@@ -1,0 +1,34 @@
+@model AgreementAdditionsViewModel
+@{
+    var listName = Html.NameFor(model => model.Rows).ToString();
+
+    Task<Microsoft.AspNetCore.Html.IHtmlContent> RowAsync(string key, AdditionRowViewModel row, int number)
+        => Html.PartialAsync("_AgreementAdditionRow", row, AgreementRepeaterRows.For(ViewData, Model, listName, key, row, number));
+}
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="hint mb-0">@T["What the agreement bills each period. A quantity from a source is read on the billing day. A billing feature for agreements turns these lines into invoices; invoices already made keep a line removed here."]</p>
+    </div>
+</div>
+<div data-repeater>
+    <div class="ocat-wrapper" data-repeater-empty hidden="@(Model.Rows.Count > 0)">
+        <div class="ocat-end-offset">
+            <p class="text-body-secondary mb-0">@T["No recurring lines yet."]</p>
+        </div>
+    </div>
+    <div data-repeater-rows>
+        @for (var i = 0; i < Model.Rows.Count; i++)
+        {
+            @await RowAsync(AgreementRepeaterRows.KeyOf(Model.RowKeys, i), Model.Rows[i], i + 1)
+        }
+    </div>
+    <template data-repeater-template>
+        @await RowAsync(AgreementRepeaterRows.TemplateKey, new AdditionRowViewModel { IsNew = true }, 0)
+    </template>
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add recurring line"]</button>
+        </div>
+    </div>
+</div>
+<partial name="_AgreementRepeaterScript" />

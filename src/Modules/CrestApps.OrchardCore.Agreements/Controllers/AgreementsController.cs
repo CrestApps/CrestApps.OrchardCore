@@ -1,8 +1,11 @@
+using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Core.Controllers;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.Core.Services;
+using QueryContext = CrestApps.Core.Models.QueryContext;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -29,6 +32,8 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     private const string IndexRouteName = "AgreementsIndex";
 
     private readonly ILocalClock _localClock;
+    private readonly IAgreementTypeManager _types;
+    private readonly IAgreementAccessService _access;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementsController"/> class.
@@ -40,16 +45,42 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         IDisplayManager<Agreement> displayManager,
         INotifier notifier,
         ILocalClock localClock,
+        IAgreementTypeManager types,
+        IAgreementAccessService access,
         IHtmlLocalizer<AgreementsController> htmlLocalizer,
         IStringLocalizer<AgreementsController> stringLocalizer)
         : base(manager, authorizationService, updateModelAccessor, displayManager, notifier, htmlLocalizer, stringLocalizer)
     {
         _localClock = localClock;
+        _types = types;
+        _access = access;
     }
 
     /// <inheritdoc/>
     protected override Permission ManagePermission
         => AgreementsPermissions.ManageAgreements;
+
+    /// <summary>
+    /// Gets the permission that opens the list: anyone who may see agreements, each user within their scope (plan
+    /// 16.2). Changing an agreement still needs <see cref="AgreementsPermissions.ManageAgreements"/>.
+    /// </summary>
+    protected override Permission ViewPermission
+        => AgreementsPermissions.ViewAccountAgreements;
+
+    /// <inheritdoc/>
+    protected override async Task<QueryContext> CreateListQueryAsync(CatalogEntryOptions options)
+    {
+        if (await _access.GetScopeAsync(User, HttpContext.RequestAborted) is not { } scope)
+        {
+            return null;
+        }
+
+        return new AgreementListQueryContext
+        {
+            Name = options?.Search,
+            AccountIds = scope.All ? null : scope.AccountIds,
+        };
+    }
 
     /// <inheritdoc/>
     protected override LocalizedString CreateDisplayName
@@ -85,6 +116,18 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         // The time zone the user sees times in: theirs, the site's, or the server's when neither is set.
         model.TimeZoneId ??= (await _localClock.GetLocalTimeZoneAsync())?.TimeZoneId;
 
+        // "New Agreement" from a type starts from its template.
+
+        if (Request.Query.TryGetValue("typeId", out var typeId) && !string.IsNullOrWhiteSpace(typeId) && await _types.FindByIdAsync(typeId.ToString().Trim()) is { } type)
+
+        {
+
+            AgreementTypeService.Apply(type, model);
+
+        }
+
+        
+
         if (Request.Query.TryGetValue("accountId", out var accountId) && !string.IsNullOrWhiteSpace(accountId))
         {
             model.AccountId = accountId.ToString().Trim();
@@ -94,12 +137,32 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// A copy is a new draft agreement with its source's terms and none of its history: no number, no signature, no
+    /// notices, no purchases, no billed milestones and no place in a chain of renewals.
+    /// </remarks>
     protected override void InitializeClone(Agreement clone, Agreement source)
     {
         clone.Number = null;
         clone.Status = AgreementStatus.Draft;
+        clone.SignedUtc = null;
         clone.ExpiringNotifiedUtc = null;
         clone.HoursWarnings = new AgreementHoursWarnings();
+        clone.EntitlementWarnings = new Dictionary<string, AgreementHoursWarnings>(StringComparer.Ordinal);
+        clone.Version = 1;
+        clone.ParentAgreementId = null;
+        clone.RenewedById = null;
+
+        foreach (var entitlement in clone.Entitlements ?? [])
+        {
+            entitlement.Purchases = [];
+        }
+
+        foreach (var milestone in clone.Milestones ?? [])
+        {
+            milestone.Status = MilestoneStatus.Pending;
+            milestone.BillableItemId = null;
+        }
     }
 
     /// <inheritdoc/>
@@ -183,4 +246,50 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     [Admin("agreements/delete/{id}", "AgreementsDelete")]
     public Task<IActionResult> Delete(string id)
         => DeleteAsync(id);
+
+    [HttpPost]
+    [Admin("agreements/lifecycle/{id}", "AgreementsLifecycle")]
+    public async Task<IActionResult> Lifecycle(string id, AgreementAction move, [FromServices] IAgreementLifecycleService lifecycle)
+    {
+        if (!await AuthorizationService.AuthorizeAsync(User, AgreementsPermissions.ManageAgreements))
+        {
+            return Forbid();
+        }
+
+        var result = await lifecycle.ApplyAsync(id, move);
+
+        if (result.Succeeded)
+        {
+            await Notifier.SuccessAsync(H["The agreement is now {0}.", result.Agreement.Status]);
+        }
+        else
+        {
+            await Notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]);
+        }
+
+        return RedirectToAction(nameof(Edit), new { id });
+    }
+
+    [HttpPost]
+    [Admin("agreements/renew/{id}", "AgreementsRenew")]
+    public async Task<IActionResult> Renew(string id, [FromServices] IAgreementRenewalService renewals)
+    {
+        if (!await AuthorizationService.AuthorizeAsync(User, AgreementsPermissions.RenewAgreements))
+        {
+            return Forbid();
+        }
+
+        var result = await renewals.RenewAsync(id);
+
+        if (!result.Succeeded)
+        {
+            await Notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]);
+
+            return RedirectToAction(nameof(Edit), new { id });
+        }
+
+        await Notifier.SuccessAsync(H["The agreement has been renewed as {0}.", result.Created.Number]);
+
+        return RedirectToAction(nameof(Edit), new { id = result.Created.ItemId });
+    }
 }

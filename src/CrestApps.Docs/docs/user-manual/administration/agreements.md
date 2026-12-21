@@ -12,7 +12,7 @@ An agreement is what you agreed with an account: a support contract with ten hou
 | --- | --- |
 | **Feature** | Agreements (it turns on Accounts); Tickets for support agreements, Work Orders' Service Agreements for visits, Time Tracker for counting ticket time, Notifications for the warnings |
 | **Permission** | **Manage agreements with accounts** to add and change them; **View agreements with accounts and their hours** to see them |
-| **Menu** | **Content** → **Agreements** |
+| **Menu** | **Content** → **Agreements** → **Agreements**, and **Types** (with **Manage agreement types**) |
 
 <AskYourAdmin />
 
@@ -24,12 +24,15 @@ An agreement is what you agreed with an account: a support contract with ten hou
 
 1. Go to **Content** → **Agreements** and select **Add agreement**, or select **New agreement** on the account's page.
 2. Enter a name, choose the account, the days it starts and ends (leave the end empty when it runs until canceled), the notice you want before the end and the time zone its days and months are counted in.
-3. Under **Covered hours**, choose **None** for an agreement without hours, **A block of hours** (used until it runs out) or **An allowance each month** (it starts again each month and what's left doesn't carry over), the hours, and what each entry of time is rounded up to (**Don't round**, 6, 15 or 30 minutes).
+3. Under **Entitlements**, add what the agreement gives (see [What an agreement gives](#what-an-agreement-gives)) and what each entry of time is rounded up to (none, 6, 15 or 30 minutes). An agreement made before entitlements shows **Covered hours** instead: a block of hours or an allowance each month.
 4. Under **Tickets**, check **Covers the account's tickets**, and choose the desks and ticket types it covers (none for all of them) and the service level of its tickets.
 5. Under **Visits**, add the recurring visits it covers, if any (see [Work Orders](../field-service/work-orders.md#recurring-visits-with-a-service-agreement)).
-6. Set the status to **Active** and select **Save**. Only an **Active** agreement is used for new work; the other statuses are **Draft**, **Paused**, **Expired** and **Canceled**.
+6. Select **Save**. A new agreement is a draft.
+7. On the **Lifecycle** card of the saved agreement, select **Activate** (or **Send for signature**, then **Mark as signed**). Only an **Active** agreement is used for new work.
 
-Only a draft agreement can be deleted; cancel one that was in force instead. **Copy as a draft** starts a new agreement from an existing one.
+The **General** card shows the status but doesn't change it: the buttons of the **Lifecycle** card do, and offer only the moves the agreement's status allows (**Suspend** and **Resume**, **Cancel agreement**). An agreement expires on its own after its end, or is renewed.
+
+Only a draft agreement can be deleted; cancel one that was in force instead. **Copy as a draft** starts a new draft agreement with the terms of an existing one: what it gives, covers and bills, and its milestones, all still to be billed. The copy keeps none of the original's history: no purchases or top-ups, no signature, no place among the original's renewals, and not the original's recurring invoices: activating the copy starts recurring invoices of its own.
 
 ## Hours used and left
 
@@ -54,13 +57,64 @@ Under **Reports** → **Billing and usage**, with **View agreements with account
 
 | Report | Shows |
 | --- | --- |
-| **Agreement Usage** | For each active agreement with covered hours: its period, the hours covered, used and left, the overage, the share used, and when the hours ran out or are expected to run out at the pace so far; then where the hours went (tickets, work orders) |
-| **Agreement Burn-down** | A chart of the hours left each day of the period against an even pace; choose an agreement to see its days |
+| **Agreement usage** | For each active agreement with covered hours: its period, the hours covered, used and left, the overage, the share used, and when the hours ran out or are expected to run out at the pace so far; then where the hours went (tickets, work orders) |
+| **Agreement Burn-Down** | A chart of the hours left each day of the period against an even pace; choose an agreement to see its days |
 
-Both show where each agreement stands on the last day you choose (today at the latest), in the period that holds that day. Choose one agreement in **Agreement** to see only it. **Account Health**, under **Reports** → **Executive**, puts each account's tickets, service levels, satisfaction and agreement hours side by side (see [Service desk reports](../service-desk/reports.md)).
+Both show where each agreement stands on the last day you choose (today at the latest), in the period that holds that day. Choose one agreement in **Agreement** to see only it. **Account health**, under **Reports** → **Executive**, puts each account's tickets, service levels, satisfaction and agreement hours side by side (see [Service desk reports](../service-desk/reports.md)).
 
 ## Warnings
 
 <YouTube video="agreements" title="Video of the warnings, permissions and deployment step of agreements" start={289} end={334} />
 
-The account's manager (the owner on its account team) gets a notification when an agreement has used 80% and then all of its hours, once each month for an allowance, and when it is about to end. Agreements past their end date become expired. In your notification preferences, the two kinds are **Agreement hours** and **Agreements ending**.
+The account's manager (the owner on its account team) gets a notification when an agreement has used 80% and then all of its hours, once each month for an allowance, and when it is about to end. Agreements past their end date become expired.
+
+## Agreement types
+
+An agreement type is a template, such as "Managed services, per device". Open **Content > Agreements > Types** and choose **Add agreement type**. Give it a name and a kind, how many months an agreement made from it runs, its currency, how time is rounded, and what it gives (its entitlements). To start an agreement from a type, choose **Add agreement** on the type's row. The new agreement copies the type; changing the type later doesn't change it.
+
+The kinds are recurring service, block of hours, retainer, per incident, time and materials, fixed price and umbrella. An umbrella agreement covers only work no other agreement of the account covers.
+
+## What an agreement gives
+
+The **Entitlements**, **Coverage**, **Recurring lines** and milestone cards each list what the agreement already has as one line, with an **Edit** button that opens its fields. To add one, choose the card's **Add entitlement**, **Add rule**, **Add recurring line** or **Add milestone** button; a new one opens below with its fields, and you can add several before you save. The trash button on a line removes it when you save: time charged and usage counted under it stay on the agreement, and invoices already made keep it. A new line left empty is not kept. If the page comes back with an error, the line that has it stays open.
+
+The **Entitlements** card lists what the agreement gives:
+
+- **Hours**: hours of work, for the whole agreement (a block) or each month, quarter or year.
+- **Money**: an amount drawn by what is billed under the agreement, such as a retainer.
+- **Incidents**: a number of tickets solved under the agreement.
+- **Unlimited**: any amount of work, with nothing to count down.
+
+For each one, choose what happens to an unused amount at the end of a period: it expires, it carries into the next period, or it carries up to a share of the allowance. Carried amounts can expire after a number of periods. Carried amounts are used first, oldest first, then the period's allowance, then purchases; what is left over is billable overage.
+
+For hours, **Overage rate** is the price of an hour past what a period gives; with Agreements Billing on, the overage is billed when the period closes, the last period's when the agreement ends. Leave it empty to bill no overage.
+
+To buy more, fill in **Add a purchase** with an amount and the days it can be used. To top up automatically, tick **Top up automatically** and set the share used that triggers it, the amount, how many months it stays valid and its price. A top-up is bought at most once per period. A top-up whose price can't be charged adds nothing; an automatic one is not tried again that period, and finance or the account manager is told.
+
+An agreement made before entitlements keeps its **Covered hours** card until you set its hours to **None**; then the Entitlements card appears.
+
+## What an agreement covers
+
+The **Coverage** card lists rules. A rule covers (or leaves out) work that matches every list it fills in: desks, ticket types, categories, record kinds, work roles, time stages, sites, or work started inside or outside a business hours schedule. Each list is chosen by name from what the site has (the sites are the account's locations), and a rule can name the **Rate card** its work is billed at; a list the site has nothing for isn't shown. A rule with nothing filled in covers all work; tick **Add this rule even with nothing filled in** to add one.
+
+When several agreements cover the same work, the one whose matching rule names the most kinds of criteria wins. Umbrella agreements always come last. Then the earliest start wins, then the account's default agreement (tick **The account's default agreement**), then the lowest number. Work a matching leave-out rule excludes goes to the next agreement, or to none, and is billed at standard rates.
+
+Agreements made before coverage rules keep covering tickets by their ticket terms until rules are written for them. When a site update rewrites agreements this way, administrators get a notification only if agreements were changed or need a look; nothing is sent when there was nothing to do.
+
+## Recurring lines
+
+People who may see agreement money see the **Recurring lines** card: what is billed each month, quarter or year (with Products on, choose the product with **Choose a product**), its quantity (fixed, or the number of contacts of the account on the billing day), its unit price and cost, whether it is billed at the start or the end of the period, and whether a part period is billed whole or by its share of days.
+
+An agreement that starts or ends during a period bills that part period once:
+
+- **By its share of days**: the agreement bills the days up to its end and its renewal the days from its start. An agreement ending on 7 December bills 7 of December's 31 days, and its renewal the other 24.
+- **Whole**: the part period is billed in full by one agreement only. If the agreement was renewed, the renewal bills the month it starts in and the old agreement bills nothing for it, unless the old agreement had already invoiced that month before it was renewed; then the renewal starts with the next month. An agreement that ends without a renewal bills its last part period in full.
+- A line billed at the end of the period bills its last part period on the agreement's last day, not at the end of that month.
+
+## Life cycle and renewals
+
+The **Lifecycle** card shows where the agreement stands and the moves it allows: **Activate**, **Send for signature**, **Mark as signed**, **Suspend**, **Resume** and **Cancel agreement**. **Renew** (with the permission to renew agreements) makes a new version that starts the day after this one ends, with the recurring lines' prices raised by the uplift. Renewed before its end, this one stays active until its last day and becomes Renewed the day after, so the customer is always covered; renewed after its end, it becomes Renewed at once. An agreement is renewed once. Tick **Renew on its own at its end** to renew it automatically. Milestones of a fixed-price agreement become billable on their day, or, with Projects on, when the project milestone chosen under **Or when achieved** is done. Amendments made to the agreement are listed with their reason and changes.
+
+## Agreements Billing
+
+With the **Agreements Billing** feature on, an active agreement with recurring lines gets a recurring invoice plan for each billing frequency and timing it uses, so monthly lines are invoiced every month, quarterly lines once a quarter and yearly lines once a year. The plans follow the agreement: suspending pauses them and resuming carries on from the next period, cancelling stops them, an expired or renewed agreement makes its last invoices and stops, and a renewal or a copy gets plans of its own. Its overage, due milestones and top-ups become billable items, each made once. An agreement converted from a quote keeps each recurring line's discount in its price, as the quote's recurring totals showed it.

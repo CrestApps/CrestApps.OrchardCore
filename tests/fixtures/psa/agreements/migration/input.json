@@ -1,0 +1,879 @@
+{
+  "schemaVersion": 1,
+  "description": "Agreements as they are today (Agreements recipe-step JSON shape, TicketAgreementTerms in Properties) with the usage their providers report, the clock, the balance checks and the coverage probes. See README.md.",
+  "cases": [
+    {
+      "id": "today-agreements",
+      "description": "Twelve agreements of five accounts covering every AgreementHoursKind, status, rounding, time zone and resume state.",
+      "timeZone": "America/New_York",
+      "input": {
+        "nowUtc": "2026-12-03T17:00:00Z",
+        "agreements": [
+          {
+            "ItemId": "agr-m01",
+            "Number": "SA-00001",
+            "Name": "Acme managed support",
+            "Status": "Active",
+            "AccountId": "acc-acme",
+            "StartDate": "2026-01-01",
+            "EndDate": null,
+            "TimeZoneId": "America/New_York",
+            "Hours": {
+              "Kind": "MonthlyAllowance",
+              "Hours": 10,
+              "RoundingMinutes": 15
+            },
+            "ExpiringNoticeDays": 30,
+            "ExpiringNotifiedUtc": null,
+            "HoursWarnings": {
+              "PeriodStart": null,
+              "Percents": []
+            },
+            "Notes": null,
+            "CreatedUtc": "2026-01-01T00:00:00Z",
+            "ModifiedUtc": null,
+            "Properties": {
+              "TicketAgreementTerms": {
+                "DeskIds": [],
+                "TicketTypes": [],
+                "ServiceLevelPolicyId": "slp-gold"
+              }
+            }
+          },
+          {
+            "ItemId": "agr-m02",
+            "Number": "SA-00002",
+            "Name": "Acme hardware block",
+            "Status": "Active",
+            "AccountId": "acc-acme",
+            "StartDate": "2026-03-01",
+            "EndDate": "2027-02-28",
+            "TimeZoneId": "America/New_York",
+            "Hours": {
+              "Kind": "Block",
+              "Hours": 40,
+              "RoundingMinutes": 6
+            },
+            "ExpiringNoticeDays": 30,
+            "ExpiringNotifiedUtc": null,
+            "HoursWarnings": {
+              "PeriodStart": null,
+              "Percents": []
+            },
+            "Notes": null,
+            "CreatedUtc": "2026-01-01T00:00:00Z",
+            "ModifiedUtc": null,
+            "Properties": {
+              "TicketAgreementTerms": {
+                "DeskIds": [
+                  "desk-hw"
+                ],
+                "TicketTypes": [],
+                "ServiceLevelPolicyId": null
+              }
+            }
+          },
+          {
+            "ItemId": "agr-m03",
+            "Number": "SA-00003",
+            "Name": "Globex monthly support",
+            "Status": "Active",
+            "AccountId": "acc-globex",
+            "StartDate": "2026-06-15",
+            "EndDate": null,
+            "TimeZoneId": "America/New_York",
+            "Hours": {
+              "Kind": "MonthlyAllowance",
+              "Hours": 5,
+              "RoundingMinutes": 0
+            },
+            "ExpiringNoticeDays": 30,
+            "ExpiringNotifiedUtc": null,
+            "HoursWarnings": {
+              "PeriodStart": null,
+              "Percents": []
+            },
+            "Notes": null,
+            "CreatedUtc": "2026-01-01T00:00:00Z",
+            "ModifiedUtc": null,
+            "Properties": {
+              "TicketAgreementTerms": {
+                "DeskIds": [
+                  "desk-service"
+                ],
+                "TicketTypes": [
+                  "Incident",
+                  "Problem"
+                ],
+                "ServiceLevelPolicyId": null
+              }
+            }
+          },
+          {
+            "ItemId": "agr-m04",
+            "Number": "SA-00004",
+            "Name": "Globex field block",
+            "Status": "Active",
+            "AccountId": "acc-globex",
+            "StartDate": "2026-09-01",
+            "EndDate": null,
+            "TimeZoneId": "America/New_York",
+            "Hours": {
+              "Kind": "Block",
+              "Hours": 20,
+              "RoundingMinutes": 30
+            },
+            "ExpiringNoticeDays": 30,
+            "ExpiringNotifiedUtc": null,
+            "HoursWarnings": {
+              "PeriodStart": null,
+              "Percents": []
+            },
+            "Notes": null,
+            "CreatedUtc": "2026-01-01T00:00:00Z",
+            "ModifiedUtc": null,
+            "Properties": {}
+          },
+          {
+            "ItemId": "agr-m05",
+            "Number": "SA-00005",
+            "Name": "Initech allowance",
+            "Status": "Active",
+            "AccountId": "acc-initech",
+            "StartDate": "2026-01-01",
+            "EndDate": null,
+            "TimeZoneId": "America/Chicago",
+            "Hours": {
+              "Kind": "MonthlyAllowance",
+              "Hours": 7.5,
+              "RoundingMinutes": 15
+            },
+            "ExpiringNoticeDays": 30,
+            "ExpiringNotifiedUtc": null,
+            "HoursWarnings": {
+              "PeriodStart": null,
+              "Percents": []
+            },
+            "Notes": null,
+            "CreatedUtc": "2026-01-01T00:00:00Z",
+            "ModifiedUtc": null,
+            "Properties": {
+              "TicketAgreementTerms": {
+                "DeskIds": [],
+                "TicketTypes": [
+                  "incident"
+                ],
+                "ServiceLevelPolicyId": null
+              }
+            }
+          },
+          {
+            "ItemId": "agr-m06",
+            "Number": "SA-00006",
+            "Name": "Initech paused allowance",
+            "Status": "Paused",
+            "AccountId": "acc-initech",
+            "StartDate": "2025-06-01",
+            "EndDate": null,
+            "TimeZoneId": "America/New_York",
+            "Hours": {
+              "Kind": "MonthlyAllowance",
+              "Hours": 4,
+              "RoundingMinutes": 0
+            },
+            "ExpiringNoticeDays": 30,
+            "ExpiringNotifiedUtc": null,
+            "HoursWarnings": {
+              "PeriodStart": null,
+              "Percents": []
+            },
+            "Notes": null,
+            "CreatedUtc": "2026-01-01T00:00:00Z",
+            "ModifiedUtc": null,
+            "Properties": {
+              "TicketAgreementTerms": {
+                "DeskIds": [],
+                "TicketTypes": [],
+                "ServiceLevelPolicyId": null
+              }
+            }
+          },
+          {
+            "ItemId": "agr-m07",
+            "Number": "SA-00007",
+            "Name": "Acme 2026 first-half block",
+            "Status": "Expired",
+            "AccountId": "acc-acme",
+            "StartDate": "2026-01-01",
+            "EndDate": "2026-06-30",
+            "TimeZoneId": "America/New_York",
+            "Hours": {
+              "Kind": "Block",
+              "Hours": 10,
+              "RoundingMinutes": 15
+            },
+            "ExpiringNoticeDays": 30,
+            "ExpiringNotifiedUtc": null,
+            "HoursWarnings": {
+              "PeriodStart": null,
+              "Percents": []
+            },
+            "Notes": null,
+            "CreatedUtc": "2026-01-01T00:00:00Z",
+            "ModifiedUtc": null,
+            "Properties": {
+              "TicketAgreementTerms": {
+                "DeskIds": [],
+                "TicketTypes": [],
+                "ServiceLevelPolicyId": null
+              }
+            }
+          },
+          {
+            "ItemId": "agr-m08",
+            "Number": "SA-00008",
+            "Name": "Hooli canceled support",
+            "Status": "Canceled",
+            "AccountId": "acc-hooli",
+            "StartDate": "2026-02-01",
+            "EndDate": null,
+            "TimeZoneId": "America/New_York",
+            "Hours": {
+              "Kind": "None",
+              "Hours": 0,
+              "RoundingMinutes": 0
+            },
+            "ExpiringNoticeDays": 30,
+            "ExpiringNotifiedUtc": null,
+            "HoursWarnings": {
+              "PeriodStart": null,
+              "Percents": []
+            },
+            "Notes": null,
+            "CreatedUtc": "2026-01-01T00:00:00Z",
+            "ModifiedUtc": null,
+            "Properties": {
+              "TicketAgreementTerms": {
+                "DeskIds": [
+                  "desk-service"
+                ],
+                "TicketTypes": [],
+                "ServiceLevelPolicyId": null
+              }
+            }
+          },
+          {
+            "ItemId": "agr-m09",
+            "Number": "SA-00009",
+            "Name": "Hooli draft",
+            "Status": "Draft",
+            "AccountId": "acc-hooli",
+            "StartDate": "2027-01-01",
+            "EndDate": null,
+            "TimeZoneId": "America/New_York",
+            "Hours": {
+              "Kind": "None",
+              "Hours": 0,
+              "RoundingMinutes": 0
+            },
+            "ExpiringNoticeDays": 30,
+            "ExpiringNotifiedUtc": null,
+            "HoursWarnings": {
+              "PeriodStart": null,
+              "Percents": []
+            },
+            "Notes": null,
+            "CreatedUtc": "2026-01-01T00:00:00Z",
+            "ModifiedUtc": null,
+            "Properties": {}
+          },
+          {
+            "ItemId": "agr-m10",
+            "Number": "SA-00010",
+            "Name": "Hooli visits",
+            "Status": "Active",
+            "AccountId": "acc-hooli",
+            "StartDate": "2026-01-01",
+            "EndDate": null,
+            "TimeZoneId": null,
+            "Hours": {
+              "Kind": "MonthlyAllowance",
+              "Hours": 2,
+              "RoundingMinutes": 6
+            },
+            "ExpiringNoticeDays": 30,
+            "ExpiringNotifiedUtc": null,
+            "HoursWarnings": {
+              "PeriodStart": null,
+              "Percents": []
+            },
+            "Notes": null,
+            "CreatedUtc": "2026-01-01T00:00:00Z",
+            "ModifiedUtc": null,
+            "Properties": {}
+          },
+          {
+            "ItemId": "agr-m11",
+            "Number": "SA-00011",
+            "Name": "Wayne change support",
+            "Status": "Active",
+            "AccountId": "acc-wayne",
+            "StartDate": "2026-02-01",
+            "EndDate": null,
+            "TimeZoneId": "America/New_York",
+            "Hours": {
+              "Kind": "Block",
+              "Hours": 15,
+              "RoundingMinutes": 0
+            },
+            "ExpiringNoticeDays": 30,
+            "ExpiringNotifiedUtc": null,
+            "HoursWarnings": {
+              "PeriodStart": null,
+              "Percents": []
+            },
+            "Notes": null,
+            "CreatedUtc": "2026-01-01T00:00:00Z",
+            "ModifiedUtc": null,
+            "Properties": {
+              "TicketAgreementTerms": {
+                "DeskIds": [],
+                "TicketTypes": [
+                  "Change"
+                ],
+                "ServiceLevelPolicyId": null
+              }
+            },
+            "Entitlements": [
+              {
+                "Id": "ent-m11",
+                "Kind": "Hours",
+                "Amount": 900,
+                "Period": "Term",
+                "Rollover": {
+                  "Mode": "None",
+                  "CapPercent": null,
+                  "ExpiresAfterPeriods": null
+                },
+                "Purchases": []
+              }
+            ]
+          },
+          {
+            "ItemId": "agr-m12",
+            "Number": "SA-00012",
+            "Name": "Wayne change block",
+            "Status": "Active",
+            "AccountId": "acc-wayne",
+            "StartDate": "2026-04-01",
+            "EndDate": null,
+            "TimeZoneId": "America/New_York",
+            "Hours": {
+              "Kind": "Block",
+              "Hours": 12,
+              "RoundingMinutes": 0
+            },
+            "ExpiringNoticeDays": 30,
+            "ExpiringNotifiedUtc": null,
+            "HoursWarnings": {
+              "PeriodStart": null,
+              "Percents": []
+            },
+            "Notes": null,
+            "CreatedUtc": "2026-01-01T00:00:00Z",
+            "ModifiedUtc": null,
+            "Properties": {
+              "TicketAgreementTerms": {
+                "DeskIds": [],
+                "TicketTypes": [
+                  "Change"
+                ],
+                "ServiceLevelPolicyId": null
+              }
+            },
+            "Entitlements": [
+              {
+                "Id": "ent-m12",
+                "Kind": "Hours",
+                "Amount": 720,
+                "Period": "Term",
+                "Rollover": {
+                  "Mode": "None",
+                  "CapPercent": null,
+                  "ExpiresAfterPeriods": null
+                },
+                "Purchases": []
+              }
+            ],
+            "CoverageRules": [
+              {
+                "Include": true,
+                "WorkRoleIds": [],
+                "TimeStageIds": [],
+                "SubjectFilters": [
+                  {
+                    "Kind": "RecordKind",
+                    "Values": [
+                      "Ticket"
+                    ]
+                  },
+                  {
+                    "Kind": "TicketType",
+                    "Values": [
+                      "Change"
+                    ]
+                  }
+                ],
+                "TimeWindow": null,
+                "SiteIds": [],
+                "RateCardId": null
+              }
+            ]
+          }
+        ],
+        "usage": {
+          "agr-m01": [
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-101",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-11-03T15:00:00Z",
+              "Minutes": 50
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-102",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-11-10T15:00:00Z",
+              "Minutes": 30.0000004
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-103",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-11-20T15:00:00Z",
+              "Minutes": 400
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-104",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-12-01T04:30:00Z",
+              "Minutes": 20
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-105",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-12-02T14:00:00Z",
+              "Minutes": 61
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-106",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-11-30T23:00:00Z",
+              "Minutes": 100
+            }
+          ],
+          "agr-m02": [
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-201",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-03-01T05:00:00Z",
+              "Minutes": 7.25
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-202",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-02-28T23:00:00Z",
+              "Minutes": 60
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-203",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-07-15T14:00:00Z",
+              "Minutes": 1200
+            },
+            {
+              "Source": "WorkOrders",
+              "SourceRef": "WorkOrder:wo-1",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-10-01T13:00:00Z",
+              "Minutes": 1100
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-204",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-12-02T16:00:00Z",
+              "Minutes": 125
+            }
+          ],
+          "agr-m03": [
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-301",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-11-02T15:00:00Z",
+              "Minutes": 100
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-302",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-11-25T15:00:00Z",
+              "Minutes": 250
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-303",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-12-01T15:00:00Z",
+              "Minutes": 45
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-304",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-12-03T16:59:00Z",
+              "Minutes": 15
+            }
+          ],
+          "agr-m04": [
+            {
+              "Source": "WorkOrders",
+              "SourceRef": "WorkOrder:wo-2",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-09-10T14:00:00Z",
+              "Minutes": 200
+            },
+            {
+              "Source": "WorkOrders",
+              "SourceRef": "WorkOrder:wo-3",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-11-10T14:00:00Z",
+              "Minutes": 5
+            },
+            {
+              "Source": "WorkOrders",
+              "SourceRef": "WorkOrder:wo-4",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-12-03T16:59:30Z",
+              "Minutes": 10
+            },
+            {
+              "Source": "WorkOrders",
+              "SourceRef": "WorkOrder:wo-5",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-12-04T15:00:00Z",
+              "Minutes": 300
+            },
+            {
+              "Source": "WorkOrders",
+              "SourceRef": "WorkOrder:wo-6",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-08-31T15:00:00Z",
+              "Minutes": 120
+            }
+          ],
+          "agr-m05": [
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-501",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-11-04T16:00:00Z",
+              "Minutes": 440
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-502",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-12-01T05:30:00Z",
+              "Minutes": 10
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-503",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-12-01T06:30:00Z",
+              "Minutes": 10
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-504",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-12-02T18:00:00Z",
+              "Minutes": 0
+            }
+          ],
+          "agr-m06": [
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-601",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-11-12T15:00:00Z",
+              "Minutes": 300
+            }
+          ],
+          "agr-m07": [
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-701",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-03-10T15:00:00Z",
+              "Minutes": 590
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-702",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-06-30T23:00:00Z",
+              "Minutes": 20
+            },
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-703",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-07-01T04:30:00Z",
+              "Minutes": 50
+            }
+          ],
+          "agr-m08": [
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-801",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-05-05T15:00:00Z",
+              "Minutes": 60
+            }
+          ],
+          "agr-m09": [],
+          "agr-m10": [
+            {
+              "Source": "WorkOrders",
+              "SourceRef": "WorkOrder:wo-7",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-11-30T23:30:00Z",
+              "Minutes": 100
+            },
+            {
+              "Source": "WorkOrders",
+              "SourceRef": "WorkOrder:wo-8",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-12-01T00:30:00Z",
+              "Minutes": 1
+            }
+          ],
+          "agr-m11": [
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-1101",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-06-01T14:00:00Z",
+              "Minutes": 1000
+            }
+          ],
+          "agr-m12": [
+            {
+              "Source": "Tickets",
+              "SourceRef": "Ticket:t-1201",
+              "Description": null,
+              "UserId": "u-tech",
+              "UserName": "tech",
+              "StartUtc": "2026-05-01T14:00:00Z",
+              "Minutes": 300
+            }
+          ]
+        },
+        "balanceChecks": [
+          {
+            "agreement": "agr-m01",
+            "date": "2026-12-03"
+          },
+          {
+            "agreement": "agr-m01",
+            "date": "2026-11-15"
+          },
+          {
+            "agreement": "agr-m02",
+            "date": "2026-12-03"
+          },
+          {
+            "agreement": "agr-m03",
+            "date": "2026-12-03"
+          },
+          {
+            "agreement": "agr-m03",
+            "date": "2026-11-15"
+          },
+          {
+            "agreement": "agr-m04",
+            "date": "2026-12-03"
+          },
+          {
+            "agreement": "agr-m05",
+            "date": "2026-12-03"
+          },
+          {
+            "agreement": "agr-m05",
+            "date": "2026-11-15"
+          },
+          {
+            "agreement": "agr-m06",
+            "date": "2026-12-03"
+          },
+          {
+            "agreement": "agr-m06",
+            "date": "2026-11-15"
+          },
+          {
+            "agreement": "agr-m07",
+            "date": "2026-12-03"
+          },
+          {
+            "agreement": "agr-m08",
+            "date": "2026-12-03"
+          },
+          {
+            "agreement": "agr-m09",
+            "date": "2026-12-03"
+          },
+          {
+            "agreement": "agr-m10",
+            "date": "2026-12-03"
+          },
+          {
+            "agreement": "agr-m10",
+            "date": "2026-11-15"
+          },
+          {
+            "agreement": "agr-m11",
+            "date": "2026-12-03"
+          },
+          {
+            "agreement": "agr-m12",
+            "date": "2026-12-03"
+          }
+        ],
+        "coverageProbes": [
+          {
+            "id": "acme-hw-incident",
+            "account": "acc-acme",
+            "desk": "desk-hw",
+            "ticketType": "Incident"
+          },
+          {
+            "id": "acme-service-request",
+            "account": "acc-acme",
+            "desk": "desk-service",
+            "ticketType": "Request"
+          },
+          {
+            "id": "globex-service-incident",
+            "account": "acc-globex",
+            "desk": "desk-service",
+            "ticketType": "Incident"
+          },
+          {
+            "id": "globex-service-task",
+            "account": "acc-globex",
+            "desk": "desk-service",
+            "ticketType": "Task"
+          },
+          {
+            "id": "initech-incident-case",
+            "account": "acc-initech",
+            "desk": "desk-service",
+            "ticketType": "Incident"
+          },
+          {
+            "id": "hooli-service-incident",
+            "account": "acc-hooli",
+            "desk": "desk-service",
+            "ticketType": "Incident"
+          },
+          {
+            "id": "wayne-change",
+            "account": "acc-wayne",
+            "desk": "desk-service",
+            "ticketType": "Change"
+          }
+        ]
+      },
+      "expected": {
+        "see": [
+          "expected-records.json",
+          "expected-report.json"
+        ]
+      }
+    }
+  ]
+}

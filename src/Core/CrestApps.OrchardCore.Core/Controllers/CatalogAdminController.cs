@@ -176,16 +176,16 @@ public abstract class CatalogAdminController<TModel> : Controller
         IOptions<PagerOptions> pagerOptions,
         IShapeFactory shapeFactory)
     {
-        if (!await AuthorizeAsync())
+        if (!await AuthorizationService.AuthorizeAsync(User, ViewPermission))
         {
             return Forbid();
         }
 
         var pager = new Pager(pagerParameters, pagerOptions.Value);
-        var result = await Manager.PageAsync(pager.Page, pager.PageSize, new QueryContext
-        {
-            Name = options.Search,
-        });
+        var query = await CreateListQueryAsync(options);
+        var result = query is null
+            ? new PageResult<TModel> { Entries = [] }
+            : await Manager.PageAsync(pager.Page, pager.PageSize, query);
 
         var routeData = new RouteData();
 
@@ -232,7 +232,7 @@ public abstract class CatalogAdminController<TModel> : Controller
     /// <returns>A redirect to the filtered list.</returns>
     protected async Task<IActionResult> IndexFilterPostAsync(ListCatalogEntryViewModel model, PagerParameters pagerParameters)
     {
-        if (!await AuthorizeAsync())
+        if (!await AuthorizationService.AuthorizeAsync(User, ViewPermission))
         {
             return Forbid();
         }
@@ -243,6 +243,26 @@ public abstract class CatalogAdminController<TModel> : Controller
             { "pageSize", pagerParameters.PageSize },
         });
     }
+
+    /// <summary>
+    /// Gets the permission that opens the paged list (<see cref="IndexAsync"/>). By default it is
+    /// <see cref="ManagePermission"/>; a catalog whose list can be read by people who may not change it, within the
+    /// scope <see cref="CreateListQueryAsync"/> gives, returns a narrower one. Every other action still needs
+    /// <see cref="ManagePermission"/>.
+    /// </summary>
+    protected virtual Permission ViewPermission
+        => ManagePermission;
+
+    /// <summary>
+    /// Builds the query of the paged list: the list's search, and any scope the catalog limits the user to.
+    /// </summary>
+    /// <param name="options">The list's options.</param>
+    /// <returns>The query, or <see langword="null"/> when the user may see no entry.</returns>
+    protected virtual Task<QueryContext> CreateListQueryAsync(CatalogEntryOptions options)
+        => Task.FromResult(new QueryContext
+        {
+            Name = options?.Search,
+        });
 
     /// <summary>
     /// Sets up a new entry from the request before its editor is built, for a catalog whose entries come in kinds.

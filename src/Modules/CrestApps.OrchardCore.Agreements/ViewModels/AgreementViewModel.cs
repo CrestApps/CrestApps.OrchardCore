@@ -21,9 +21,16 @@ public class AgreementViewModel
     public string Name { get; set; }
 
     /// <summary>
-    /// Gets or sets where it stands.
+    /// Gets or sets where it stands. It is shown, not posted: the Lifecycle card moves it.
     /// </summary>
+    [BindNever]
     public AgreementStatus Status { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the agreement is saved, so its Lifecycle card can move its status.
+    /// </summary>
+    [BindNever]
+    public bool StatusMoves { get; set; }
 
     /// <summary>
     /// Gets or sets the account.
@@ -60,6 +67,22 @@ public class AgreementViewModel
     /// Gets or sets the notes.
     /// </summary>
     public string Notes { get; set; }
+
+    /// <summary>
+    /// Gets or sets the agreement kind.
+    /// </summary>
+    public string Kind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the currency of its amounts.
+    /// </summary>
+    public string Currency { get; set; }
+
+    /// <summary>
+    /// Gets or sets the kinds to pick from.
+    /// </summary>
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public IEnumerable<SelectListItem> Kinds { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the time zones to choose from.

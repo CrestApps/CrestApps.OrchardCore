@@ -26,4 +26,24 @@ public sealed class AgreementIndex : CatalogItemIndex
     /// Gets or sets the account.
     /// </summary>
     public string AccountId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the agreement kind.
+    /// </summary>
+    public string Kind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the agreement type it was made from.
+    /// </summary>
+    public string TypeId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the version.
+    /// </summary>
+    public int Version { get; set; }
+
+    /// <summary>
+    /// Gets or sets the earlier version it renewed.
+    /// </summary>
+    public string ParentAgreementId { get; set; }
 }

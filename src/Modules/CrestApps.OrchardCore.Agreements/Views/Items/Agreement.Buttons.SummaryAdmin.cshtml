@@ -1,4 +1,11 @@
+@using Microsoft.AspNetCore.Authorization
 @model ShapeViewModel<Agreement>
+@inject IAuthorizationService AuthorizationService
+@* A user who may only see the agreements of the accounts they look after gets the list without its actions. *@
+@if (!await AuthorizationService.AuthorizeAsync(User, AgreementsPermissions.ManageAgreements))
+{
+    return;
+}
 
 <a asp-action="Edit"
    asp-route-id="@Model.Value.ItemId"

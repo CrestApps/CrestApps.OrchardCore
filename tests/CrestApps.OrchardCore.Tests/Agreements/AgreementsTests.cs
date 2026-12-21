@@ -197,6 +197,8 @@ public sealed class AgreementsTests
                 services =>
                 {
                     services.AddAgreementsCore();
+                    services.AddScoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>();
+                    services.AddScoped<ICatalogEntryHandler<AgreementAmendment>, AgreementAmendmentHandler>();
                     services.AddScoped<ICatalogEntryHandler<Agreement>, AgreementHandler>();
                     services.AddSingleton(clock.Object);
                     services.AddSingleton<INumberSequence, InMemoryNumberSequence>();
@@ -205,7 +207,7 @@ public sealed class AgreementsTests
                     configure?.Invoke(services);
                 },
                 AgreementsIndexSchema.CreateAsync,
-                [new AgreementIndexProvider()],
+                [new AgreementIndexProvider(), new AgreementTypeIndexProvider(), new AgreementCoverageIndexProvider(), new AgreementAmendmentIndexProvider()],
                 [AgreementsConstants.CollectionName]);
 
             return kit;

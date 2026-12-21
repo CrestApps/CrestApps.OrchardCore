@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Agreements.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AgreementToppedUpEvent>
+
+<header><h4><i class="fa-solid fa-file-signature" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Agreement Topped Up"])</h4></header>
+<p class="hint">@T["Starts when an entitlement is topped up. Input: AgreementId, Number, Name, Status, Kind, AccountId, StartDate, EndDate and Version."]</p>
