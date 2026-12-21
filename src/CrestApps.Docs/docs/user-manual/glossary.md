@@ -1,6 +1,7 @@
 ---
 sidebar_label: Glossary
 title: Glossary
+displayed_sidebar: userManualSidebar
 description: Plain-language definitions of the words used across the User Manual, from activity to wrap-up, each with a link to the page that explains it.
 technical_manual:
   - feature-reference

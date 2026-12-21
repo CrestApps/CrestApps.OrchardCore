@@ -64,6 +64,9 @@ const config = {
     ],
   ],
 
+  // Keeps the menu scrolled to the page being read.
+  clientModules: ['./src/clientModules/scrollMenuToCurrentPage.js'],
+
   plugins: [
     [
       '@docusaurus/plugin-client-redirects',
@@ -188,6 +191,10 @@ const config = {
               {
                 label: 'Use cases',
                 to: '/docs/user-manual/use-cases',
+              },
+              {
+                label: 'Videos',
+                to: '/docs/user-manual/videos',
               },
               {
                 label: 'Glossary',

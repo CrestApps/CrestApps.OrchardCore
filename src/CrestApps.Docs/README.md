@@ -8,7 +8,7 @@ This README is the contributor guide for people **and AI agents**. Read it befor
 
 ## Two manuals, one site
 
-The site holds two manuals. Each has its own tab in the navbar, its own sidebar in `sidebars.js`, its own color and its own place in the breadcrumbs.
+The site holds two manuals. Each has its own tab in the navbar, its own sidebar in `sidebars.js`, its own color and its own place in the breadcrumbs. The videos belong to the User Manual and have a sidebar of their own (`videosSidebar`). A page that is linked from the footer only, such as the glossary, is left out of the menu and names its manual's sidebar with `displayed_sidebar` front matter.
 
 | | User Manual | Technical Manual |
 | --- | --- | --- |
