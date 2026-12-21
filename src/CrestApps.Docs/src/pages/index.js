@@ -164,6 +164,22 @@ const AREAS = [
     technical: '/docs/modules/surveys',
   },
   {
+    title: 'Mailing Lists',
+    inHero: true,
+    icon: 'mail',
+    text: 'Mailing lists people sign up to, double opt-in, a sign-up form, welcome offers and a record of each person\'s consent.',
+    user: '/docs/user-manual/mailing-lists',
+    technical: '/docs/modules/mailing-lists',
+  },
+  {
+    title: 'Advanced SEO',
+    inHero: true,
+    icon: 'search-check',
+    text: 'Structured data, llms.txt, rules for AI crawlers, page scores, the SEO Expert and IndexNow.',
+    user: '/docs/user-manual/administration/advanced-seo',
+    technical: '/docs/modules/advanced-seo',
+  },
+  {
     title: 'Site Administration',
     icon: 'shield-check',
     text: 'Users and roles, import and export, Do Not Call lists, phone number checks and time zones.',
@@ -183,7 +199,7 @@ function HomepageHeader() {
         <p className={clsx('hero__subtitle', styles.heroDefinition)}>
           Open-source modules that turn an Orchard Core site into a business application: an AI assistant
           suite, a CRM, a contact center with phones and a dialer, omnichannel messaging, a service desk and knowledge base, workforce
-          management, field service, e-commerce, calendars and scheduling, payroll, invoicing and billing, a learning management system, and surveys and quizzes,
+          management, field service, e-commerce, calendars and scheduling, payroll, invoicing and billing, a learning management system, surveys and quizzes, mailing lists, and advanced SEO,
           all managed from the site's admin.
         </p>
         <ul className={styles.heroFacts}>
@@ -270,7 +286,7 @@ export default function Home() {
   return (
     <Layout
       title="Documentation"
-      description="The User Manual and the Technical Manual for the CrestApps Orchard Core modules: AI, CRM, Contact Center, Messaging, Phone, Service Desk, Knowledge Base, Workforce, Field Service, E-Commerce, Calendars and Scheduling, Payroll, Invoicing & Billing, Learning, and Surveys.">
+      description="The User Manual and the Technical Manual for the CrestApps Orchard Core modules: AI, CRM, Contact Center, Messaging, Phone, Service Desk, Knowledge Base, Workforce, Field Service, E-Commerce, Calendars and Scheduling, Payroll, Invoicing & Billing, Learning, Surveys, Mailing Lists, and Advanced SEO.">
       <HomepageHeader />
       <main>
         <div className={clsx('container', styles.cards)}>
