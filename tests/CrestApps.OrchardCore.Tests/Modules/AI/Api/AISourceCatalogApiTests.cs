@@ -50,6 +50,25 @@ public sealed class AISourceCatalogApiTests
         Assert.Equal(expected == StatusCodes.Status403Forbidden ? 0 : 1, _saved.Count);
     }
 
+    // The body is bound without regard to letter case, and the save reads it that way. A check that read it by exact case
+    // would miss a lowercase "properties" that the save still stores.
+    [Theory]
+    [InlineData("properties", "SecretReferences", "Names")]
+    [InlineData("PROPERTIES", "secretReferences", "names")]
+    [InlineData("pRoPeRtIeS", "SECRETREFERENCES", "NAMES")]
+    public async Task Update_NamingAnotherSecretInAnyLetterCase_TakesViewSecrets(string properties, string secretReferences, string names)
+    {
+        _stored.SetSecretName("ApiKey", "Docs.ApiKey");
+
+        var status = await SendAsync("PUT", canViewSecrets: false, new JsonObject
+        {
+            [properties] = new JsonObject { [secretReferences] = new JsonObject { [names] = new JsonObject { ["ApiKey"] = "Stripe.LiveSecretKey" } } },
+        });
+
+        Assert.Equal(StatusCodes.Status403Forbidden, status);
+        Assert.Empty(_saved);
+    }
+
     [Theory]
     [InlineData("POST", StatusCodes.Status201Created)]
     [InlineData("PUT", StatusCodes.Status200OK)]

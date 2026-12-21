@@ -195,6 +195,66 @@ public sealed class StripeSettingsDisplayDriverConfigurationTests
         Assert.Equal(new StoredSecret(null, "Stripe.DeletedKey"), settings.GetPrivateSecret(!isLive));
     }
 
+    // The keys of both environments can be typed before the switch is turned, and the save must keep both.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateAsync_KeysTypedInTheHiddenEnvironment_AreSaved(bool isLive)
+    {
+        // Arrange
+        var dataProtectionProvider = new EphemeralDataProtectionProvider();
+        var protector = dataProtectionProvider.CreateProtector(StripeSettingsDisplayDriver.ProtectionPurpose);
+        var hidden = isLive ? "test" : "live";
+        var settings = new StripeSettings { IsLive = isLive };
+        var context = CreateContext(new StripeSettingsViewModel
+        {
+            IsLive = isLive,
+            LivePublishableKey = isLive ? null : "pk_live_typed",
+            LivePrivateSecret = new SecretInputViewModel { Value = isLive ? null : "sk_live_typed" },
+            TestPublishableKey = isLive ? "pk_test_typed" : null,
+            TestPrivateSecret = new SecretInputViewModel { Value = isLive ? "sk_test_typed" : null },
+        });
+
+        var driver = CreateDriver(dataProtectionProvider, new StripeConfigurationOptions(), out var optionsUpdateNotifier);
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.Equal($"pk_{hidden}_typed", isLive ? settings.TestPublishableKey : settings.LivePublishableKey);
+        Assert.Equal($"sk_{hidden}_typed", protector.Unprotect(settings.GetPrivateSecret(!isLive).ProtectedValue));
+        optionsUpdateNotifier.Verify(notifier => notifier.RequestUpdate<StripeOptions>(It.IsAny<string>()), Times.Once);
+    }
+
+    // The error can't be seen in the hidden card, so the switch says where to look, and nothing is saved.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateAsync_WrongKeyTypedInTheHiddenEnvironment_IsReportedAtTheSwitch(bool isLive)
+    {
+        // Arrange
+        var dataProtectionProvider = new EphemeralDataProtectionProvider();
+        var settings = new StripeSettings { IsLive = isLive };
+        var wrong = new SecretInputViewModel { Value = "not_a_stripe_key" };
+        var context = CreateContext(new StripeSettingsViewModel
+        {
+            IsLive = isLive,
+            LivePrivateSecret = isLive ? null : wrong,
+            TestPrivateSecret = isLive ? wrong : null,
+        });
+
+        var driver = CreateDriver(dataProtectionProvider, new StripeConfigurationOptions(), out _);
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+
+        // Assert
+        Assert.False(context.Updater.ModelState.IsValid);
+        Assert.Contains(context.Updater.ModelState, entry => entry.Key.EndsWith(nameof(StripeSettingsViewModel.IsLive), StringComparison.Ordinal) && entry.Value.Errors.Count > 0);
+        Assert.False(settings.GetPrivateSecret(!isLive).IsSet);
+    }
+
     private static StripeSettingsDisplayDriver CreateDriver(
         IDataProtectionProvider dataProtectionProvider,
         StripeConfigurationOptions configuration,

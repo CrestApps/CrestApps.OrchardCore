@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.SigningKeys;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Secrets;
@@ -190,6 +191,20 @@ public sealed class StoredSecretTests
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() => services.ReadRequiredSecretAsync(Purpose, stored, NullLogger.Instance));
         Assert.IsType(failure, exception.InnerException);
+    }
+
+    // Orchard Core already logs why the secret is missing. A second warning, with a stack trace, would be written again by
+    // every request that sends an API key while the secret is gone.
+    [Fact]
+    public async Task ReadSecretAsync_MissingSecret_LogsOneWarningWithoutAStackTrace()
+    {
+        var logger = new Mock<ILogger>();
+        var services = SecretServices.Create(_protection, _secrets);
+
+        Assert.Null(await services.ReadSecretAsync(Purpose, new StoredSecret(null, "Service.Deleted"), logger.Object));
+
+        logger.Verify(log => log.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.Is<Exception>(exception => exception == null), It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
+        logger.Verify(log => log.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.Is<Exception>(exception => exception != null), It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Never);
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Stripe.Models;
 using CrestApps.OrchardCore.Stripe.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Entities;
@@ -162,11 +163,25 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
             settings.IsLive = model.IsLive;
         }
 
-        // The page shows the card of one environment and hides the other. What the hidden card posts is left alone: a secret
-        // of it that was deleted since would stop the page from saving with an error on a field nobody can see.
+        // The page shows the card of one environment and hides the other, and both are posted. What was typed or chosen in
+        // the hidden card is saved too. A field of it that was left as it was keeps its stored value without a word, even
+        // when it can't be applied: a secret of it that was deleted since would otherwise stop the page from saving with an
+        // error on a field nobody can see.
         var isLive = _configurationOptions.IsLive ?? model.IsLive;
 
-        changed |= await UpdateEnvironmentAsync(settings, model, context, isLive);
+        changed |= await UpdateEnvironmentAsync(settings, model, context, isLive, isShown: true);
+
+        var errorCount = context.Updater.ModelState.ErrorCount;
+
+        changed |= await UpdateEnvironmentAsync(settings, model, context, !isLive, isShown: false);
+
+        // An error in a field of the hidden card can't be seen where it is, so the switch says where to look.
+        if (context.Updater.ModelState.ErrorCount > errorCount)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.IsLive), isLive
+                ? S["The test keys you changed can't be saved. Turn off 'Enable production' to see why."]
+                : S["The production keys you changed can't be saved. Turn on 'Enable production' to see why."]);
+        }
 
         // StripeOptions keeps the keys it was built with, so saving the page is also how a secret that was changed since is
         // picked up.
@@ -184,8 +199,13 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
         StripeSettings settings,
         StripeSettingsViewModel model,
         UpdateEditorContext context,
-        bool isLive)
+        bool isLive,
+        bool isShown)
     {
+        // A field of the hidden card reports its errors only when it was changed.
+        ModelStateDictionary Errors(bool edited)
+            => isShown || edited ? context.Updater.ModelState : new ModelStateDictionary();
+
         var publishable = (isLive ? model.LivePublishableKey : model.TestPublishableKey)?.Trim();
 
         var publishablePrefix = isLive ? "pk_live_" : "pk_test_";
@@ -200,11 +220,13 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
 
         if (!configured.HasPublishableKey)
         {
+            var edited = !string.Equals(storedPublishable, publishable, StringComparison.Ordinal);
+
             if (!string.IsNullOrEmpty(publishable) && !publishable.StartsWith(publishablePrefix, StringComparison.Ordinal))
             {
-                context.Updater.ModelState.AddModelError(Prefix, isLive ? nameof(model.LivePublishableKey) : nameof(model.TestPublishableKey), S["The publishable key must start with: {0}", publishablePrefix]);
+                Errors(edited).AddModelError(Prefix, isLive ? nameof(model.LivePublishableKey) : nameof(model.TestPublishableKey), S["The publishable key must start with: {0}", publishablePrefix]);
             }
-            else if (!string.Equals(storedPublishable, publishable, StringComparison.Ordinal))
+            else if (edited)
             {
                 if (isLive)
                 {
@@ -222,10 +244,11 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
         if (!configured.HasSecretKey)
         {
             var stored = settings.GetPrivateSecret(isLive);
+            var posted = isLive ? model.LivePrivateSecret : model.TestPrivateSecret;
             var secret = await ApplySecretAsync(
-                context,
+                Errors(IsEdited(stored, posted)),
                 stored,
-                isLive ? model.LivePrivateSecret : model.TestPrivateSecret,
+                posted,
                 isLive ? nameof(model.LivePrivateSecret) : nameof(model.TestPrivateSecret),
                 secretPrefix,
                 S["The secret key must start with: {0}", secretPrefix]);
@@ -237,10 +260,11 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
         if (!configured.HasWebhookSecret)
         {
             var stored = settings.GetWebhookSecret(isLive);
+            var posted = isLive ? model.LiveWebhookSecret : model.TestWebhookSecret;
             var webhook = await ApplySecretAsync(
-                context,
+                Errors(IsEdited(stored, posted)),
                 stored,
-                isLive ? model.LiveWebhookSecret : model.TestWebhookSecret,
+                posted,
                 isLive ? nameof(model.LiveWebhookSecret) : nameof(model.TestWebhookSecret),
                 "whsec_",
                 S["The webhook signing secret must start with: {0}", "whsec_"]);
@@ -255,14 +279,14 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
     // A key typed in and a key kept in a secret are checked the same way: Stripe gives each kind of key its own prefix, so
     // a test key, or another service's secret, is refused before it is used.
     private async Task<StoredSecret> ApplySecretAsync(
-        UpdateEditorContext context,
+        ModelStateDictionary modelState,
         StoredSecret stored,
         SecretInputViewModel posted,
         string fieldName,
         string prefix,
         LocalizedString prefixError)
     {
-        var secret = await _serviceProvider.ApplySecretAsync(ProtectionPurpose, stored, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}");
+        var secret = await _serviceProvider.ApplySecretAsync(ProtectionPurpose, stored, posted, modelState, $"{Prefix}.{fieldName}");
 
         if (secret == stored)
         {
@@ -276,8 +300,16 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
             return secret;
         }
 
-        context.Updater.ModelState.AddModelError(Prefix, fieldName, prefixError);
+        modelState.AddModelError(Prefix, fieldName, prefixError);
 
         return stored;
     }
+
+    // A key typed in, or a secret other than the stored one chosen, is a change. A blank box, or the stored secret posted back
+    // (or none, when it was deleted since and the list no longer holds it), is not.
+    private static bool IsEdited(StoredSecret stored, SecretInputViewModel posted)
+        => posted is not null &&
+            (posted.Source == SecretInputSource.Secret
+                ? !string.IsNullOrWhiteSpace(posted.SecretName) && !string.Equals(posted.SecretName.Trim(), stored.SecretName, StringComparison.OrdinalIgnoreCase)
+                : !string.IsNullOrWhiteSpace(posted.Value));
 }

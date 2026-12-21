@@ -37,6 +37,7 @@
             }
             <label class="form-check-label" asp-for="IsLive">@T["Enable production"]</label>
         </div>
+        <span asp-validation-for="IsLive"></span>
         <span class="hint">@T["When enabled, the production (live) environment is used. Otherwise the test environment is used."]</span>
         @if (Model.IsLiveFromConfiguration)
         {

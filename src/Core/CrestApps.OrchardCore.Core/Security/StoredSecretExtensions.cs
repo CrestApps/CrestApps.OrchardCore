@@ -128,7 +128,21 @@ public static class StoredSecretExtensions
 
         try
         {
-            return await services.ReadRequiredSecretAsync(purpose, stored, logger);
+            var value = await ReadValueAsync(services, purpose, stored, logger);
+
+            if (string.IsNullOrEmpty(value))
+            {
+                // Orchard Core has already logged why the secret is missing or empty. A second warning here, with a stack
+                // trace, would be written by every call that reads the credential, such as each request that sends an API key.
+                if (logger?.IsEnabled(LogLevel.Debug) == true)
+                {
+                    logger.LogDebug("The credential stored for '{Purpose}' is not stored, or the secret that holds it is missing or empty.", purpose);
+                }
+
+                return null;
+            }
+
+            return value;
         }
         catch (CryptographicException exception)
         {
@@ -158,11 +172,7 @@ public static class StoredSecretExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrEmpty(purpose);
 
-        // A protected value stored next to the name of a secret, as an import can leave behind, is never used in its place:
-        // a key that was replaced by a secret must not come back when the secret is deleted or can't be read.
-        var value = string.IsNullOrWhiteSpace(stored.SecretName)
-            ? services.GetRequiredService<IDataProtectionProvider>().UnprotectSetting(purpose, stored.ProtectedValue)
-            : await ReadReferencedSecretAsync(services, stored.SecretName, logger);
+        var value = await ReadValueAsync(services, purpose, stored, logger);
 
         return string.IsNullOrEmpty(value)
             ? throw new CryptographicException("The credential is not stored, or the secret that holds it is missing or empty.")
@@ -183,6 +193,16 @@ public static class StoredSecretExtensions
         StoredSecret stored,
         ILogger logger)
         => services.ReadSecretAsync(purpose, stored, logger).GetAwaiter().GetResult();
+
+    // Returns nothing when the credential is missing or empty, and throws when it can't be read.
+    private static async Task<string> ReadValueAsync(IServiceProvider services, string purpose, StoredSecret stored, ILogger logger)
+    {
+        // A protected value stored next to the name of a secret, as an import can leave behind, is never used in its place:
+        // a key that was replaced by a secret must not come back when the secret is deleted or can't be read.
+        return string.IsNullOrWhiteSpace(stored.SecretName)
+            ? services.GetRequiredService<IDataProtectionProvider>().UnprotectSetting(purpose, stored.ProtectedValue)
+            : await ReadReferencedSecretAsync(services, stored.SecretName, logger);
+    }
 
     // Orchard Core logs why a secret is missing or empty. A store that can't be reached, such as a key vault that is down,
     // throws whatever its client throws, a timeout included, which callers see as a credential that can't be read.
