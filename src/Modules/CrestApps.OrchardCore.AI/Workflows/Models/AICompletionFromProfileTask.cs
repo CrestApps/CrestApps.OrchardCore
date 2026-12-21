@@ -1,9 +1,11 @@
 ﻿using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
-using CrestApps.Core.Services;
+using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Fluid;
 using Fluid.Values;
@@ -27,6 +29,7 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
     private readonly IAIDeploymentManager _deploymentManager;
     private readonly ILiquidTemplateManager _liquidTemplateManager;
     private readonly IAICompletionContextBuilder _completionContextBuilder;
+    private readonly IToolRegistry _toolRegistry;
     private readonly IServiceProvider _serviceProvider;
 
     private readonly ILogger _logger;
@@ -41,6 +44,8 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
     /// <param name="deploymentManager">The deployment manager for resolving deployments.</param>
     /// <param name="liquidTemplateManager">The Liquid template manager for rendering prompt templates.</param>
     /// <param name="completionContextBuilder">The completion context builder.</param>
+    /// <param name="toolRegistry">The tool registry, which offers the profile's tools the caller may use.</param>
+    /// <param name="serviceProvider">The services, which resolve who the AI tools run as.</param>
     /// <param name="logger">The logger instance.</param>
     /// <param name="stringLocalizer">The string localizer for this task.</param>
     public AICompletionFromProfileTask(
@@ -49,6 +54,7 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
         IAIDeploymentManager deploymentManager,
         ILiquidTemplateManager liquidTemplateManager,
         IAICompletionContextBuilder completionContextBuilder,
+        IToolRegistry toolRegistry,
         IServiceProvider serviceProvider,
         ILogger<AICompletionFromProfileTask> logger,
         IStringLocalizer<AICompletionFromProfileTask> stringLocalizer)
@@ -58,6 +64,7 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
         _deploymentManager = deploymentManager;
         _liquidTemplateManager = liquidTemplateManager;
         _completionContextBuilder = completionContextBuilder;
+        _toolRegistry = toolRegistry;
         _serviceProvider = serviceProvider;
         _logger = logger;
         S = stringLocalizer;
@@ -135,7 +142,17 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
             // The tools run as the role the task names, or as a visitor: never as whoever triggered the workflow.
             var principal = await AIServiceIdentityWorkflows.ResolveAsync(_serviceProvider, workflowContext, RunToolsAsRoleName, profile.ItemId);
             using var identityScope = _serviceProvider.BeginAIServiceIdentityScope(principal);
+            using var invocationScope = AIInvocationScope.Begin();
+            invocationScope.Context.ToolExecutionContext = new AIToolExecutionContext(profile);
+
             var context = await _completionContextBuilder.BuildAsync(profile);
+            invocationScope.Context.CompletionContext = context;
+
+            // The completion service is called directly, not through the orchestrator, so the profile's tools are
+            // attached here or the model sees none. The registry offers only those the identity above may use, and each
+            // call is checked again for it. Every scope is opened in this method: one opened in an async helper would end
+            // when the helper returned, before the model calls a tool.
+            await AIConversationTools.AttachAsync(_toolRegistry, context, []);
             var deployment = await _deploymentManager.ResolveSlotAsync(AIDeploymentSlotNames.Chat, deploymentName: context.ChatDeploymentName)
 
             ?? throw new InvalidOperationException("Unable to resolve a chat deployment for the profile.");
