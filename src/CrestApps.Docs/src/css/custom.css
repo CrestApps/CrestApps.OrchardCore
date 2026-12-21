@@ -465,3 +465,8 @@ html[data-manual='technical'] .navbar__link--active {
         display: none;
     }
 }
+
+/* Category pages show whole titles and descriptions; one truncated line says too little to choose by. */
+[class*='generatedIndexPage'] .text--truncate {
+    white-space: normal;
+}
