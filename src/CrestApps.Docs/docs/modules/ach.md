@@ -1,0 +1,127 @@
+---
+sidebar_label: ACH library
+title: ACH library
+description: "The ACH building block: the Nacha file model, IAchFileWriter and IAchFileReader for credits and debits (PPD, CCD, WEB), return and notification of change records with their codes, IAchReturnClassifier, the Federal Reserve IBankingCalendar and IAchFileTransport."
+---
+
+The ACH library writes and reads Nacha ACH files for every module that sends or collects money by ACH. It is two libraries, not a feature, and references no module, so Banking's Direct Deposit, a bank debit feature or any other originator uses the same format code:
+
+| Project | Holds |
+| --- | --- |
+| `CrestApps.OrchardCore.Ach.Abstractions` | The file model and the writer's request in `CrestApps.OrchardCore.Ach.Models`; the code tables `AchSecCodes`, `AchServiceClassCodes`, `AchTransactionCodes`, `AchReturnCodes`, `AchChangeCodes` and `AchWebPaymentTypes`; `AchFormat` and `AchTraceNumbers`; and the contracts `IAchFileWriter`, `IAchFileReader`, `IAchReturnClassifier`, `IBankingCalendar` and `IAchFileTransport` in `CrestApps.OrchardCore.Ach.Services`. |
+| `CrestApps.OrchardCore.Ach.Core` | `AchFileWriter`, `AchFileReader`, `AchReturnClassifier`, `FederalReserveBankingCalendar`, `ManualAchFileTransport` and `AddAchCore()`. |
+
+Never write or parse a Nacha record yourself: build an `AchFileRequest` and call the writer, or call the reader. [Banking](./banking.md) writes its Direct Deposit files and reads the bank's return files with this library.
+
+## Registration
+
+```csharp
+services.AddAchCore();
+```
+
+`AddAchCore()` registers the writer, the reader, the return classifier and the banking calendar as singletons, and the manual transport, once however many modules call it. Register your own implementation of a contract before the call to replace it. Add a transport with `services.AddAchFileTransport<TTransport>()`.
+
+## Writing a file
+
+An `AchFileRequest` says who sends the file to whom and when; each `AchBatchRequest` holds the entries of one Standard Entry Class, company and effective date:
+
+```csharp
+var result = achFileWriter.Write(new AchFileRequest
+{
+    ImmediateDestination = "021000021",
+    ImmediateDestinationName = "First Bank",
+    ImmediateOrigin = "1123456789",
+    ImmediateOriginName = "Contoso Ltd",
+    CreatedLocal = createdLocal,
+    FileIdModifier = AchFormat.FileIdModifier(filesAlreadyToday),
+    TraceSequences = sequences,
+    Batches =
+    [
+        new AchBatchRequest
+        {
+            SecCode = AchSecCodes.Ccd,
+            CompanyName = "Contoso Ltd",
+            CompanyIdentification = "1123456789",
+            CompanyEntryDescription = "INVOICE",
+            EffectiveDate = effectiveDate,
+            OriginatingDfi = AchTraceNumbers.OriginatingDfiOf("021000021"),
+            Entries =
+            [
+                new AchEntryRequest
+                {
+                    Key = invoiceId,
+                    IsDebit = true,
+                    AccountType = AchAccountType.Checking,
+                    RoutingNumber = routingNumber,
+                    AccountNumber = accountNumber,
+                    AmountCents = 125050,
+                    IndividualId = "SA-00042",
+                    Name = "Fabrikam Inc",
+                    PaymentRelatedInformation = "INV-00042",
+                },
+            ],
+        },
+    ],
+});
+```
+
+`result.Text` is the file: 94-character records, each followed by `\r\n`, filled with lines of nines to a block of ten. `result.File` holds its records, `result.TraceNumbers` the trace number of each entry by its `Key`, and `TotalCreditCents` and `TotalDebitCents` the totals.
+
+| What | How the writer does it |
+| --- | --- |
+| Classes | PPD, CCD and WEB (`AchSecCodes`). Any other class is refused. |
+| Credits and debits | `IsDebit` and `AccountType` pick the transaction code: 22 and 32 for credits, 27 and 37 for debits. `IsPrenote` writes the test codes (23, 33, 28, 38) with a zero amount. |
+| Service class | 220 for a batch of credits, 225 for debits, 200 for both. A bank that asks for 200 on every batch sets `ServiceClassCode`; a code that does not allow the batch's entries is refused. |
+| Offset entry | `Offset` names the originator's own account. The writer adds one entry that debits it for the credits over the debits, or credits it for the debits over the credits, and leaves it out when the batch nets to zero. |
+| Same day | `IsSameDay` refuses a batch whose effective date is not the day the file is made, or an entry over one million dollars (`AchFormat.SameDayEntryLimitCents`). `AchBatchRequest.SameDayDescriptiveDate(window)` gives the company descriptive date `SD1300` that some banks read as the settlement window. |
+| WEB | Put the payment type in `DiscretionaryData`: `AchWebPaymentTypes.Recurring` (`R`) or `Single` (`S`). |
+| Addenda | `PaymentRelatedInformation` adds one payment related addenda (type 05) after the entry; the controls count it. |
+| Trace numbers | The eight digits of the originating bank and a seven-digit sequence (`AchTraceNumbers.Create`). Give `TraceSequences` from a series kept per originating bank, one per entry and offset entry in file order, so no two files reuse a number; a sequence past 9999999 starts over at 1. |
+| Text | Every field is cleaned to upper-case letters, digits, spaces and `- . , & / '` (`AchFormat.Clean`): accents are dropped and other characters become spaces. An account number longer than 17 characters is refused, never cut. |
+| Controls | Entry and addenda counts, the entry hash (the first eight digits of each receiving routing number, its last ten digits), the totals and the block count. |
+
+The writer throws `ArgumentException` for a routing number that is not nine digits, an account number that is too long, a missing company entry description, an unsupported class, a service class that does not fit, or a same-day batch that breaks the same-day rules. `IAchFileWriter.Format(file)` writes the records of an `AchFile` as they are, without computing anything.
+
+## Reading files
+
+`IAchFileReader.Read(text)` reads a whole file into an `AchFile` and checks it: records of the wrong length or type, records out of place, and batch and file controls whose counts, hashes, totals or block count do not match the entries are listed in `Problems`. It reads files with or without line breaks between records. A file read back and formatted again gives the same text.
+
+`IAchFileReader.ReadReturns(text)` reads a bank's return file. Each return addenda (type 99) gives an `AchReturn` and each notification of change addenda (type 98) an `AchNotificationOfChange`, both with the entry detail record they followed; other records are skipped, and an addenda shorter than 79 characters is listed in `Problems`.
+
+| Return layout | Codes (`AchReturnKind`) | Fields read |
+| --- | --- | --- |
+| Return | R01 to R53, R80 to R85 (`Return`) | Original trace number, return code, date of death, original receiving bank, addenda information, addenda trace number. |
+| Dishonored return | R61, R62, R67, R68, R69, R70 (`Dishonored`) | Also the trace number and code of the return it dishonors. |
+| Contested dishonored return | R71 to R77 (`Contested`) | Also the trace number and code of the return and of the dishonored return it answers. |
+
+`AchReturnCodes.Describe(code, S)` gives the localized text of each code from R01 to R85, and `AchChangeCodes.Describe(code, S)` of each change code from C01 to C13. Records keep the code; describe it where it is shown.
+
+`IAchFileReader.ReadCorrection(code, correctedData)` reads the corrected data of a notification by its change code into an `AchChangeCorrection`: the routing number (C02, C03, C07), the account number (C01, C03, C06, C07), the transaction code and the account type it gives (C05, C06, C07), the name (C04), the foreign receiving bank (C08), the individual id (C09) and the company name and identification (C10, C11, C12). C13 corrects nothing, and an unknown code gives `null`. `ChangesAccount` says whether the correction changes the receiver's bank account.
+
+## Classifying returns
+
+`IAchReturnClassifier.Classify(code)` tells what a return means for the originator:
+
+| Codes | `Action` | Also |
+| --- | --- | --- |
+| R01, R09 | `Retry` | `MaxRepresentments` is 2. |
+| R02, R03, R04 | `AccountUnusable` | Ask the receiver for another account. |
+| R05, R07, R10, R11, R29 | `AuthorizationRevoked` | `RequiresReview`: revoke the authorization, notify, stop automatic payments. |
+| Any other code | `Other` | `RequiresReview`. |
+
+Each classification also says whether the code counts toward the unauthorized return rate (`IsUnauthorized`: R05, R07, R10, R11, R29, R51) or the administrative return rate (`IsAdministrative`: R02, R03, R04), whether the code is a Nacha return code (`IsKnown`), and its `Kind`.
+
+## Banking calendar
+
+`IBankingCalendar` is the days the ACH network settles. `FederalReserveBankingCalendar` follows the Federal Reserve Banks: weekdays less New Year's Day, the birthday of Martin Luther King, Jr., Washington's Birthday, Memorial Day, Juneteenth (from 2021), Independence Day, Labor Day, Columbus Day, Veterans Day, Thanksgiving Day and Christmas Day. A holiday on a Sunday is observed the next Monday; a holiday on a Saturday is not moved, so the Friday before stays a business day.
+
+| Member | Gives |
+| --- | --- |
+| `GetHolidays(year)` | Each `BankingHoliday` with its date and the day banks close for it. |
+| `IsHoliday(date)`, `IsBusinessDay(date)` | Whether banks close for a holiday, and whether entries settle. |
+| `NextBusinessDay(date)`, `AddBusinessDays(date, days)` | Business days after a day, or a number of them from it (back for a negative number). |
+| `GetSettlementDate(effectiveDate)` | The effective date when it is a business day, otherwise the next business day. |
+
+## File transport
+
+`IAchFileTransport` moves files between the originator and its bank: `SendAsync` sends a file and says where it stands (`AchTransmissionResult`, `AchTransmissionStatus`), and `ReceiveAsync` gives the files the bank sent back. The library ships only `ManualAchFileTransport`, which leaves both to a person: a file waits to be downloaded and uploaded to the bank's portal (`AwaitingManualUpload`), and return files are uploaded by hand.

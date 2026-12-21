@@ -17,7 +17,7 @@ The **Banking** module (`CrestApps.OrchardCore.Banking`) is everything about ban
 | `CrestApps.OrchardCore.Banking.Disbursements` | Disbursements | Bank Accounts |
 | `CrestApps.OrchardCore.Banking.DirectDeposit` | Direct Deposit | Disbursements |
 
-All four are in the Finance category and under the **Banking** admin menu. Projects: `CrestApps.OrchardCore.Banking.Abstractions` (models and contracts), `CrestApps.OrchardCore.Banking.Core` (stores, rules, the United States routing check and check line, English amounts in words, the PDF printer on [`CrestApps.OrchardCore.Pdf.Core`](./reports.md), the manual and check providers, the Nacha writer and reader, the prenote verifier, the encrypted file stores) and `CrestApps.OrchardCore.Banking` (the module). The namespaces are `CrestApps.OrchardCore.Banking` (bank accounts), `.Checks`, `.Disbursements` and `.DirectDeposit`.
+All four are in the Finance category and under the **Banking** admin menu. Projects: `CrestApps.OrchardCore.Banking.Abstractions` (models and contracts), `CrestApps.OrchardCore.Banking.Core` (stores, rules, the United States routing check and check line, English amounts in words, the PDF printer on [`CrestApps.OrchardCore.Pdf.Core`](./reports.md), the manual and check providers, the bank file provider, the prenote verifier, the encrypted file stores) and `CrestApps.OrchardCore.Banking` (the module). Direct Deposit writes and reads its bank files with the [ACH library](./ach.md) (`CrestApps.OrchardCore.Ach.Abstractions` and `.Core`), which Banking.Core references and registers. The namespaces are `CrestApps.OrchardCore.Banking` (bank accounts), `.Checks`, `.Disbursements` and `.DirectDeposit`.
 
 Direct Deposit writes ACH files for US dollar accounts. Other countries' bank file formats, such as Canada's CPA Standard 005, are further providers of the same feature (not built yet).
 
@@ -365,7 +365,7 @@ A `DisbursementBatch` holds the disbursements sent together: provider, source ac
 | `ReleaseBatchAsync` | Hands the batch to its provider: the file is stored encrypted (`IDisbursementFileStore`, purpose `Disbursements.Files`), trace numbers and check ids are kept, statuses move. One release at a time per batch (a lock, and the batch read again inside it); the batch is saved as `Releasing` before the provider is called, and a provider uses the batch id (or each disbursement's key) as its idempotency key. A refusal reopens the batch; a throw leaves it `Releasing`, which is never sent again until someone checks with the provider and reopens it (`ReopenReleasingBatchAsync`, **Reopen after checking** on the batch list). |
 | `CancelBatchAsync`, `SettleBatchAsync`, `SettleReleasedBatchesAsync(ageInDays)` | Cancel an open batch (its disbursements are pending again, reported as `Unbatched`); record a released batch as paid; settle every released batch whose age, counted in the site's days from the later of its arrival date and its release, is reached. |
 | `MarkSettledAsync`, `MarkClosedAsync` | Move one disbursement. |
-| `ApplyReturnsAsync`, `ApplyChangeNoticesAsync` | A return marks the disbursement returned with its code (the text is localized where it shows, `NachaReasonCodes`); a notice of change (C01, C02, C03, C05, C06, C07) corrects the payee's bank account, which is unverified again and its observers are told. The overloads take the person's source access filter (a disbursement they may not act on reads as not found) and whether they may manage bank accounts (without it a notice is reported for someone who may). |
+| `ApplyReturnsAsync`, `ApplyChangeNoticesAsync` | A return marks the disbursement returned with its code (the text is localized where it shows, `AchReturnCodes.Describe` of the ACH library); a notice of change (C01, C02, C03, C05, C06, C07, read by `IAchFileReader.ReadCorrection`) corrects the payee's bank account, which is unverified again and its observers are told. The overloads take the person's source access filter (a disbursement they may not act on reads as not found) and whether they may manage bank accounts (without it a notice is reported for someone who may). |
 
 Each bank file that leaves the site, downloaded or delivered by the **Read a disbursement batch file** step, is recorded with the batch and who (never a number) in the log and, with Audit Trail on, as a **Bank file sent** event; a delivery also stamps the batch with when and by which pipeline, shown on the batch list. A bank file needs the company entry description, refuses an account number longer than 17 characters instead of cutting it, and refuses a batch whose arrival date has passed.
 
@@ -377,7 +377,7 @@ The service checks no permission; the caller does. Observers (`IDisbursementObse
 
 | Provider | Feature | Does |
 | --- | --- | --- |
-| **Bank file (ACH)** (`Nacha`, method `Ach`) | Bank File (ACH) | Writes the file in the Nacha format: a PPD batch for people and a CCD batch for businesses, prenotes (codes 23 and 33, no amount), an optional offset debit per batch, entry hashes, totals, trace numbers (originating bank and a sequence), and lines of nines to fill the block of ten. The file id modifier letters the files of the business's day (A, B...). United States dollars only. Each account number is read once per file, as a Banking reveal the Audit Trail records. |
+| **Bank file (ACH)** (`Nacha`, method `Ach`) | Bank File (ACH) | Writes the file in the Nacha format with the [ACH library](./ach.md)'s `IAchFileWriter`: a PPD batch for people and a CCD batch for businesses, prenotes (codes 23 and 33, no amount), an optional offset debit per batch, entry hashes, totals, trace numbers (originating bank and a sequence, one number of the series for every entry and every offset entry), and lines of nines to fill the block of ten. The file id modifier letters the files of the business's day (A, B...). United States dollars only. Each account number is read once per file, as a Banking reveal the Audit Trail records. |
 | **Printed check** (`Check`) | Disbursements, when Checks is on | Issues one check per disbursement for the same record and access scope, dated the effective date. A cleared check settles the disbursement, a voided or stopped one cancels it, and a reissue moves it onto the new check. |
 | **Paid outside the system** (`Manual`) | Disbursements | Releasing records the payments as settled. |
 
@@ -391,7 +391,7 @@ With Bank File (ACH) on, Banking's **Check with** offers **Test entry (prenote)*
 
 #### Return and change files
 
-**Disbursement batches** → **Import a return file** reads the bank's file (`NachaReturnFileReader`): each return addenda (type 99) marks its disbursement returned, each notice of change (type 98) corrects the payee's account.
+**Disbursement batches** → **Import a return file** reads the bank's file with the ACH library's `IAchFileReader` (`ReadDisbursementReturns`): each return addenda (type 99) marks its disbursement returned, each notice of change (type 98) corrects the payee's account.
 
 ### Who sees which disbursements
 
