@@ -169,7 +169,7 @@ The modules in this repository build on **CrestApps.Core**. Framework-oriented t
 - [AI profiles](https://core.crestapps.com/docs/core/ai-profiles)
 - [Tools](https://core.crestapps.com/docs/core/tools)
 - [Response handlers](https://core.crestapps.com/docs/core/response-handlers)
-- [Orchestration](https://core.crestapps.com/docs/core/orchestration)
+- [Orchestration](https://core.crestapps.com/docs/orchestration/)
 
 ## Next steps
 

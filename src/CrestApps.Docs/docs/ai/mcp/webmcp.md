@@ -15,7 +15,7 @@ user_manual:
 
 [WebMCP](https://webmachinelearning.github.io/webmcp/) is a proposed web standard of the W3C Web Machine Learning Community Group. It lets a web page give tools to an AI agent in the browser, such as the browser's own assistant, an agent extension, or a chat on the page. The page registers each tool with `document.modelContext.registerTool()`: a name, a description, a JSON schema, annotations and a JavaScript `execute` function. An agent lists the tools with `getTools()` and runs one with `executeTool()`. The tool runs in the page with the user's session, so no API key or OAuth setup is needed.
 
-The module is a thin Orchard Core layer over [CrestApps.Core's WebMCP](https://crestapps.com/docs/core/mcp/webmcp) (`CrestApps.Core.AI.WebMcp` and the `@crestapps/webmcp` scripts), and uses only the standard API. It is one feature, **WebMCP**, which adds:
+The module is a thin Orchard Core layer over [CrestApps.Core's WebMCP](https://core.crestapps.com/docs/mcp/webmcp) (`CrestApps.Core.AI.WebMcp` and the `@crestapps/webmcp` scripts), and uses only the standard API. It is one feature, **WebMCP**, which adds:
 
 | Part | What it does |
 | --- | --- |
