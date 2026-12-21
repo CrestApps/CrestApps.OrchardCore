@@ -32,7 +32,7 @@ An agreement is what you agreed with an account: a support contract with ten hou
 
 The **General** card shows the status but doesn't change it: the buttons of the **Lifecycle** card do, and offer only the moves the agreement's status allows (**Suspend** and **Resume**, **Cancel agreement**). An agreement expires on its own after its end, or is renewed.
 
-Only a draft agreement can be deleted; cancel one that was in force instead. **Copy as a draft** starts a new draft agreement with the terms of an existing one: what it gives, covers and bills, and its milestones, all still to be billed. The copy keeps none of the original's history: no purchases or top-ups, no signature, no place among the original's renewals, and not the original's recurring invoices: activating the copy starts recurring invoices of its own.
+Only a draft agreement can be deleted; cancel one that was in force instead. **Copy as a draft** starts a new draft agreement with the terms of an existing one: what it gives, covers and bills, and its milestones, all still to be billed. The copy keeps none of the original's history: no purchases or top-ups, no signature and no place among the original's renewals.
 
 ## Hours used and left
 
@@ -87,17 +87,17 @@ The **Entitlements** card lists what the agreement gives:
 
 For each one, choose what happens to an unused amount at the end of a period: it expires, it carries into the next period, or it carries up to a share of the allowance. Carried amounts can expire after a number of periods. Carried amounts are used first, oldest first, then the period's allowance, then purchases; what is left over is billable overage.
 
-For hours, **Overage rate** is the price of an hour past what a period gives; with Agreements Billing on, the overage is billed when the period closes, the last period's when the agreement ends. Leave it empty to bill no overage.
+For hours, **Overage rate** is the price of an hour past what a period gives. Agreements keeps it with the agreement; billing it needs a billing feature for agreements, which isn't part of Agreements.
 
-To buy more, fill in **Add a purchase** with an amount and the days it can be used. To top up automatically, tick **Top up automatically** and set the share used that triggers it, the amount, how many months it stays valid and its price. A top-up is bought at most once per period. A top-up whose price can't be charged adds nothing; an automatic one is not tried again that period, and finance or the account manager is told.
+To buy more, fill in **Add a purchase** with an amount and the days it can be used. To top up automatically, tick **Top up automatically** and set the share used that triggers it, the amount, how many months it stays valid and its price. A top-up is bought at most once per period. A top-up whose price can't be charged adds nothing; an automatic one is not tried again that period, and the account manager is told.
 
 An agreement made before entitlements keeps its **Covered hours** card until you set its hours to **None**; then the Entitlements card appears.
 
 ## What an agreement covers
 
-The **Coverage** card lists rules. A rule covers (or leaves out) work that matches every list it fills in: desks, ticket types, categories, record kinds, work roles, time stages, sites, or work started inside or outside a business hours schedule. Each list is chosen by name from what the site has (the sites are the account's locations), and a rule can name the **Rate card** its work is billed at; a list the site has nothing for isn't shown. A rule with nothing filled in covers all work; tick **Add this rule even with nothing filled in** to add one.
+The **Coverage** card lists rules. A rule covers (or leaves out) work that matches every list it fills in: desks, ticket types, categories, record kinds, time stages, sites, or work started inside or outside a business hours schedule. Each list is chosen by name from what the site has (the sites are the account's locations); a list the site has nothing for isn't shown. A rule with nothing filled in covers all work; tick **Add this rule even with nothing filled in** to add one.
 
-When several agreements cover the same work, the one whose matching rule names the most kinds of criteria wins. Umbrella agreements always come last. Then the earliest start wins, then the account's default agreement (tick **The account's default agreement**), then the lowest number. Work a matching leave-out rule excludes goes to the next agreement, or to none, and is billed at standard rates.
+When several agreements cover the same work, the one whose matching rule names the most kinds of criteria wins. Umbrella agreements always come last. Then the earliest start wins, then the account's default agreement (tick **The account's default agreement**), then the lowest number. Work a matching leave-out rule excludes goes to the next agreement, or to none.
 
 Agreements made before coverage rules keep covering tickets by their ticket terms until rules are written for them. When a site update rewrites agreements this way, administrators get a notification only if agreements were changed or need a look; nothing is sent when there was nothing to do.
 
@@ -105,16 +105,12 @@ Agreements made before coverage rules keep covering tickets by their ticket term
 
 People who may see agreement money see the **Recurring lines** card: what is billed each month, quarter or year (with Products on, choose the product with **Choose a product**), its quantity (fixed, or the number of contacts of the account on the billing day), its unit price and cost, whether it is billed at the start or the end of the period, and whether a part period is billed whole or by its share of days.
 
-An agreement that starts or ends during a period bills that part period once:
-
-- **By its share of days**: the agreement bills the days up to its end and its renewal the days from its start. An agreement ending on 7 December bills 7 of December's 31 days, and its renewal the other 24.
-- **Whole**: the part period is billed in full by one agreement only. If the agreement was renewed, the renewal bills the month it starts in and the old agreement bills nothing for it, unless the old agreement had already invoiced that month before it was renewed; then the renewal starts with the next month. An agreement that ends without a renewal bills its last part period in full.
-- A line billed at the end of the period bills its last part period on the agreement's last day, not at the end of that month.
+Agreements keeps the recurring lines with the agreement and copies them, with their prices raised by the uplift, when it is renewed. Invoicing them needs a billing feature for agreements, which isn't part of Agreements.
 
 ## Life cycle and renewals
 
-The **Lifecycle** card shows where the agreement stands and the moves it allows: **Activate**, **Send for signature**, **Mark as signed**, **Suspend**, **Resume** and **Cancel agreement**. **Renew** (with the permission to renew agreements) makes a new version that starts the day after this one ends, with the recurring lines' prices raised by the uplift. Renewed before its end, this one stays active until its last day and becomes Renewed the day after, so the customer is always covered; renewed after its end, it becomes Renewed at once. An agreement is renewed once. Tick **Renew on its own at its end** to renew it automatically. Milestones of a fixed-price agreement become billable on their day, or, with Projects on, when the project milestone chosen under **Or when achieved** is done. Amendments made to the agreement are listed with their reason and changes.
+The **Lifecycle** card shows where the agreement stands and the moves it allows: **Activate**, **Send for signature**, **Mark as signed**, **Suspend**, **Resume** and **Cancel agreement**. **Renew** (with the permission to renew agreements) makes a new version that starts the day after this one ends, with the recurring lines' prices raised by the uplift. Renewed before its end, this one stays active until its last day and becomes Renewed the day after, so the customer is always covered; renewed after its end, it becomes Renewed at once. An agreement is renewed once. Tick **Renew on its own at its end** to renew it automatically. Milestones of a fixed-price agreement become billable on their day. Amendments made to the agreement are listed with their reason and changes.
 
-## Agreements Billing
+## The customer portal
 
-With the **Agreements Billing** feature on, an active agreement with recurring lines gets a recurring invoice plan for each billing frequency and timing it uses, so monthly lines are invoiced every month, quarterly lines once a quarter and yearly lines once a year. The plans follow the agreement: suspending pauses them and resuming carries on from the next period, cancelling stops them, an expired or renewed agreement makes its last invoices and stops, and a renewal or a copy gets plans of its own. Its overage, due milestones and top-ups become billable items, each made once. An agreement converted from a quote keeps each recurring line's discount in its price, as the quote's recurring totals showed it.
+Customers who are members of an account see its agreements at **/account/agreements** on the site, once signed in: each agreement's number, name, status and period, and, when they open one, how much of each entitlement is used and left in the current period. They never see drafts, prices, costs or the time entries. A customer sees only the agreements of the accounts they are a member of (Accounts' **Account Members** feature).
