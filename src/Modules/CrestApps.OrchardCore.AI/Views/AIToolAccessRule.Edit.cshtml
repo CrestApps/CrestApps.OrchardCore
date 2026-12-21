@@ -24,18 +24,22 @@
 {
     @* A rule saved as Anyone that what the tool does or its source no longer allows: the disabled choice is not posted,
        so saving would quietly switch it to its own permission. Say so before it happens. *@
-    <div class="alert alert-warning" role="alert">@T["This is open to anyone, which is no longer allowed for what it does or where it comes from. Saving switches it to holders of its own permission unless you choose signed-in users or specific permissions."]</div>
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="alert alert-warning" role="alert">@T["This is open to anyone, which is no longer allowed for what it does or where it comes from. Saving switches it to 'Holders of its own permission' unless you choose 'Signed-in users' or 'Holders of specific permissions'."]</div>
+        </div>
+    </div>
 }
 
-<div class="ocat-wrapper" role="radiogroup" aria-labelledby="@callersLabelId" asp-validation-class-for="Callers">
+<div class="ocat-wrapper" asp-validation-class-for="Callers">
     <span class="ocat-label" id="@callersLabelId">@T["Who may call it"]</span>
-    <div class="ocat-end">
+    <div class="ocat-end" role="radiogroup" aria-labelledby="@callersLabelId">
         <div class="form-check">
             <input type="radio" class="form-check-input" asp-for="Callers" value="@AIToolCallers.Default" id="@(callersId)_Default" />
             <label class="form-check-label" for="@(callersId)_Default">@T["Holders of its own permission"]</label>
             @if (!string.IsNullOrEmpty(Model.DefaultPermissionName))
             {
-                <span class="hint dashed">@T["Grant '{0}' to the roles that may call it, or the 'any' permission that implies it.", Model.DefaultPermissionDescription ?? Model.DefaultPermissionName] <span class="font-monospace">@Model.DefaultPermissionName</span></span>
+                <span class="hint dashed">@T["Grant '{0}' to the roles that may call it, or a permission that implies it.", Model.DefaultPermissionDescription ?? Model.DefaultPermissionName] <span class="font-monospace">@Model.DefaultPermissionName</span></span>
             }
             else
             {
@@ -73,15 +77,15 @@
     <div class="ocat-end">
         <select asp-for="Permissions" asp-items="Model.PermissionOptions" class="selectpicker show-tick" multiple data-live-search="true" data-width="100%" data-selected-text-format="count > 3" title="@T["Choose permissions"]"></select>
         <span asp-validation-for="Permissions" class="text-danger"></span>
-        <span class="hint">@T["Used when 'Holders of specific permissions' is chosen. You can only add permissions you hold."]</span>
+        <span class="hint">@T["Used when 'Holders of specific permissions' is chosen. You can only choose permissions you hold and visitors don't. Letting more callers in than before, another permission included, needs the permission that grants every record of this type."]</span>
     </div>
 </div>
 
 @if (Model.ShowKind)
 {
-    <div class="ocat-limited-wrapper" asp-validation-class-for="Kind">
+    <div class="ocat-wrapper" asp-validation-class-for="Kind">
         <label asp-for="Kind" class="ocat-label">@T["What it does"]</label>
-        <div class="ocat-limited">
+        <div class="ocat-end">
             <select asp-for="Kind" class="form-select">
                 @foreach (var kind in Model.KindOptions)
                 {
@@ -91,11 +95,11 @@
             <span asp-validation-for="Kind" class="text-danger"></span>
             @if (Model.MinimumKind != AIToolKind.Unspecified && Model.MinimumKind != AIToolKind.Read)
             {
-                <span class="hint">@T["Its source makes it at least '{0}'. Deletes data and Changes security settings tools are never open to anyone.", kindLabels.GetValueOrDefault(Model.MinimumKind, Model.MinimumKind.ToString())]</span>
+                <span class="hint">@T["Its source makes it at least '{0}'. 'Deletes data' and 'Changes security settings' tools are never open to anyone.", kindLabels.GetValueOrDefault(Model.MinimumKind, Model.MinimumKind.ToString())]</span>
             }
             else
             {
-                <span class="hint">@T["Deletes data and Changes security settings tools are never open to anyone."]</span>
+                <span class="hint">@T["'Deletes data' and 'Changes security settings' tools are never open to anyone."]</span>
             }
         </div>
     </div>

@@ -55,6 +55,25 @@ public static class AIServiceIdentityPrincipals
             AIServiceIdentity.AuthenticationType);
 
     /// <summary>
+    /// Gets every role whose permissions a principal holds as AI service identities of Orchard Core, such as the roles of
+    /// a server API key.
+    /// </summary>
+    /// <param name="principal">The principal.</param>
+    /// <returns>The roles; empty when the principal is not such a service identity.</returns>
+    public static IReadOnlyList<string> GetGrantingRoles(ClaimsPrincipal principal)
+    {
+        if (principal is null)
+        {
+            return [];
+        }
+
+        return [.. principal.Identities
+            .Where(IsGrantingIdentity)
+            .Select(identity => identity.FindFirst(RoleClaimType).Value)
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
     /// Gets the role whose permissions a principal holds when it is an AI service identity of Orchard Core.
     /// </summary>
     /// <param name="principal">The principal.</param>
@@ -66,17 +85,12 @@ public static class AIServiceIdentityPrincipals
             return null;
         }
 
-        foreach (var identity in principal.Identities)
-        {
-            if (identity.IsAuthenticated &&
-                string.Equals(identity.AuthenticationType, AIServiceIdentity.AuthenticationType, StringComparison.Ordinal) &&
-                identity.HasClaim(claim => string.Equals(claim.Type, AIServiceIdentity.ClaimType, StringComparison.Ordinal)) &&
-                identity.FindFirst(RoleClaimType)?.Value is { Length: > 0 } role)
-            {
-                return role;
-            }
-        }
-
-        return null;
+        return principal.Identities.FirstOrDefault(IsGrantingIdentity)?.FindFirst(RoleClaimType).Value;
     }
+
+    private static bool IsGrantingIdentity(ClaimsIdentity identity)
+        => identity.IsAuthenticated &&
+            string.Equals(identity.AuthenticationType, AIServiceIdentity.AuthenticationType, StringComparison.Ordinal) &&
+            identity.HasClaim(claim => string.Equals(claim.Type, AIServiceIdentity.ClaimType, StringComparison.Ordinal)) &&
+            identity.FindFirst(RoleClaimType)?.Value is { Length: > 0 };
 }

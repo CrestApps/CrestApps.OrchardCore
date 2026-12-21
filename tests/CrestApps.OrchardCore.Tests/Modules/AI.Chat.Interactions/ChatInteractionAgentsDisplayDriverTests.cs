@@ -5,6 +5,7 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
 using CrestApps.OrchardCore.AI.Chat.Interactions.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Authorization;
@@ -91,7 +92,7 @@ public sealed class ChatInteractionAgentsDisplayDriverTests
 
         return new ChatInteractionAgentsDisplayDriver(
             profiles.Object,
-            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } },
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana"), RequestServices = AgentGateTestServices.ForAgents(allowed) } },
             Authorization(allowed),
             new PassThroughStringLocalizer<ChatInteractionAgentsDisplayDriver>());
     }

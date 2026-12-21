@@ -115,7 +115,7 @@ public sealed class A2AHostSettingsDisplayDriver : SiteDisplayDriver<A2AHostSett
 
         foreach (var agent in agents ?? [])
         {
-            if (!string.IsNullOrEmpty(agent.Name) && await _authorizationService.AuthorizeAsync(user, AIPermissions.AccessAIAgent, (object)agent.Name))
+            if (await AIAgentPicking.MayPickAsync(_httpContextAccessor.HttpContext.RequestServices, user, agent))
             {
                 usable.Add(agent.Name);
             }

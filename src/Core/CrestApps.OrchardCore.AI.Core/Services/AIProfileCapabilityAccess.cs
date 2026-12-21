@@ -64,6 +64,7 @@ public static class AIProfileCapabilityAccess
             services.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value,
             services.GetRequiredService<IAIProfileManager>(),
             services.GetRequiredService<IAuthorizationService>(),
+            services,
             cancellationToken);
 
         await CheckOwnedCapabilitiesAsync(services, current, changed, user, errors, cancellationToken);
@@ -117,6 +118,10 @@ public static class AIProfileCapabilityAccess
     /// <param name="toolDefinitions">The registered tools.</param>
     /// <param name="profileManager">The profiles, for the agents.</param>
     /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="services">
+    /// The services, for the access gate that decides who may pick an agent by its own rule, or <see langword="null"/>
+    /// when no agent may be added or removed.
+    /// </param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The refused names by kind; empty when the change is allowed.</returns>
     public static async Task<Dictionary<string, string[]>> CheckAsync(
@@ -128,6 +133,7 @@ public static class AIProfileCapabilityAccess
         AIToolDefinitionOptions toolDefinitions,
         IAIProfileManager profileManager,
         IAuthorizationService authorizationService,
+        IServiceProvider services,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(changed);
@@ -176,20 +182,20 @@ public static class AIProfileCapabilityAccess
             errors[ToolInstancesKey] = [$"These tool instances can't be added or removed with your access: {string.Join(", ", refusedInstances)}."];
         }
 
-        // The rule of the agent checkboxes: an on-demand agent other than the profile itself, which the caller may use.
+        // The rule of the agent checkboxes: an on-demand agent other than the profile itself, which the caller may pick by
+        // the agent's own rule.
         var agents = (await profileManager.GetAsync(AIProfileType.Agent, cancellationToken) ?? [])
             .Where(agent => !string.Equals(agent.Name, changed.Name, StringComparison.OrdinalIgnoreCase))
             .Where(agent => agent.GetOrCreate<AgentMetadata>()?.Availability != AgentAvailability.AlwaysAvailable)
-            .Select(agent => agent.Name)
             .ToArray();
 
         var usableAgents = new List<string>();
 
         foreach (var agent in agents)
         {
-            if (user is not null && await authorizationService.AuthorizeAsync(user, AIPermissions.AccessAIAgent, (object)agent))
+            if (await AIAgentPicking.MayPickAsync(services, user, agent, cancellationToken))
             {
-                usableAgents.Add(agent);
+                usableAgents.Add(agent.Name);
             }
         }
 
@@ -197,7 +203,7 @@ public static class AIProfileCapabilityAccess
             current?.GetOrCreate<AgentInvocationMetadata>().Names,
             changed.GetOrCreate<AgentInvocationMetadata>().Names,
             usableAgents,
-            agents,
+            agents.Select(agent => agent.Name),
             mayRemoveUnknown: true);
 
         if (refusedAgents.Length > 0)

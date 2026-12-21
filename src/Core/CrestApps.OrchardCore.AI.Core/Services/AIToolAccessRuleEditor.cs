@@ -147,12 +147,32 @@ public sealed class AIToolAccessRuleEditor
     /// <param name="modelState">The model state.</param>
     /// <param name="prefix">The prefix of the editor's fields.</param>
     /// <returns><see langword="true"/> when the rule is valid.</returns>
-    public async Task<bool> ValidateAsync(
+    public Task<bool> ValidateAsync(
         AIToolAccessRuleViewModel model,
         AIToolCallerSettings previous,
         bool anyoneAllowed,
         ModelStateDictionary modelState,
         string prefix)
+        => ValidateAsync(model, previous, anyoneAllowed, modelState, prefix, _httpContextAccessor.HttpContext?.User);
+
+    /// <summary>
+    /// Checks a rule saved by <paramref name="user"/> instead of the person of the request, such as a rule an AI tool or
+    /// the profiles API saves; see the other overload.
+    /// </summary>
+    /// <param name="model">The posted editor.</param>
+    /// <param name="previous">The stored rule, or <see langword="null"/>.</param>
+    /// <param name="anyoneAllowed">Whether anyone may call the record, from its effective kind and its source.</param>
+    /// <param name="modelState">The model state.</param>
+    /// <param name="prefix">The prefix of the editor's fields.</param>
+    /// <param name="user">The person saving the rule, or <see langword="null"/> for nobody, who holds no permission.</param>
+    /// <returns><see langword="true"/> when the rule is valid.</returns>
+    public async Task<bool> ValidateAsync(
+        AIToolAccessRuleViewModel model,
+        AIToolCallerSettings previous,
+        bool anyoneAllowed,
+        ModelStateDictionary modelState,
+        string prefix,
+        ClaimsPrincipal user)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(modelState);
@@ -187,7 +207,6 @@ public sealed class AIToolAccessRuleEditor
         }
 
         var stored = new HashSet<string>(previous?.Callers == AIToolCallers.Permissions ? previous.GetPermissionNames() : [], StringComparer.OrdinalIgnoreCase);
-        var user = _httpContextAccessor.HttpContext?.User;
 
         foreach (var name in names)
         {
@@ -273,12 +292,34 @@ public sealed class AIToolAccessRuleEditor
     /// <param name="prefix">The prefix of the editor's fields.</param>
     /// <param name="ignore">Changes already checked, such as the connection's own when checking one of its tools.</param>
     /// <returns>The changes refused; <see cref="AIToolAccessLoosening.None"/> when the rule may be saved as posted.</returns>
+    public Task<AIToolAccessLoosening> ValidateLooseningAsync(
+        AIToolAccessResourceType type,
+        AIToolAccessLevel stored,
+        AIToolAccessLevel posted,
+        ModelStateDictionary modelState,
+        string prefix,
+        AIToolAccessLoosening ignore = AIToolAccessLoosening.None)
+        => ValidateLooseningAsync(type, stored, posted, modelState, prefix, _httpContextAccessor.HttpContext?.User, ignore);
+
+    /// <summary>
+    /// Refuses a rule saved by <paramref name="user"/> instead of the person of the request, such as a rule an AI tool or
+    /// the profiles API saves, when it loosens the stored one; see the other overload.
+    /// </summary>
+    /// <param name="type">The type of record.</param>
+    /// <param name="stored">The effective stored rule.</param>
+    /// <param name="posted">The effective posted rule.</param>
+    /// <param name="modelState">The model state, which receives an error for each refused change.</param>
+    /// <param name="prefix">The prefix of the editor's fields.</param>
+    /// <param name="user">The person saving the rule, or <see langword="null"/> for nobody, who holds no permission.</param>
+    /// <param name="ignore">Changes already checked.</param>
+    /// <returns>The changes refused; <see cref="AIToolAccessLoosening.None"/> when the rule may be saved as posted.</returns>
     public async Task<AIToolAccessLoosening> ValidateLooseningAsync(
         AIToolAccessResourceType type,
         AIToolAccessLevel stored,
         AIToolAccessLevel posted,
         ModelStateDictionary modelState,
         string prefix,
+        ClaimsPrincipal user,
         AIToolAccessLoosening ignore = AIToolAccessLoosening.None)
     {
         ArgumentNullException.ThrowIfNull(modelState);
@@ -302,7 +343,6 @@ public sealed class AIToolAccessRuleEditor
         }
 
         var anyPermission = AIToolAccessPermissions.GetAnyPermission(type);
-        var user = _httpContextAccessor.HttpContext?.User;
 
         if (anyPermission is not null && user is not null && await _authorizationService.AuthorizeAsync(user, anyPermission))
         {

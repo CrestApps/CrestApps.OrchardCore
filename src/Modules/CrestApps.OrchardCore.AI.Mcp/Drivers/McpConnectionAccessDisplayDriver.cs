@@ -55,8 +55,10 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
             Initialize<McpConnectionToolAccessViewModel>("McpConnectionToolAccess_Edit", async model =>
             {
                 model.ConnectionId = context is { IsNew: true } ? null : connection.ItemId;
+                var storedRules = GetRules(access);
+
                 model.Tools = GetToolNames(connection, access)
-                    .Select(name => ToRow(name, access?.Tools?.GetValueOrDefault(name)))
+                    .Select(name => ToRow(name, storedRules.GetValueOrDefault(name)))
                     .ToList();
 
                 // Each row lists the site's permissions plus its own saved ones that are not known any more, so saving
@@ -85,11 +87,17 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
             ? stored
             : new McpConnectionAccessMetadata();
 
-        var storedTools = access.Tools ?? new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal);
+        // Tool names are matched ignoring case, as the tools are, so a rule stays on its tool when the server changes only
+        // the case of its name.
+        var storedTools = GetRules(access);
 
         // What was stored, before the posted values are copied over it, to find what a save loosens.
         var storedConnection = Snapshot(access);
-        var storedRows = storedTools.ToDictionary(pair => pair.Key, pair => Snapshot(pair.Value), StringComparer.Ordinal);
+        var storedRows = storedTools.ToDictionary(pair => pair.Key, pair => Snapshot(pair.Value), StringComparer.OrdinalIgnoreCase);
+
+        // A rule can be set only for an accepted tool, which is the only kind ever offered, or kept for a tool that has
+        // one: a rule for a name the server never listed would only make the connection look usable.
+        var ruleNames = new HashSet<string>(GetToolNames(connection, access), StringComparer.OrdinalIgnoreCase);
 
         var resource = GetResource(connection);
 
@@ -100,15 +108,15 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
             AIToolAccessRuleEditor.GetConnectionLevel(storedConnection, resource),
             AIToolAccessRuleEditor.GetConnectionLevel(access, resource));
 
-        var tools = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal);
-        var posted = new HashSet<string>(StringComparer.Ordinal);
+        var tools = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.OrdinalIgnoreCase);
+        var posted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         for (var i = 0; i < (toolsModel.Tools?.Count ?? 0); i++)
         {
             var row = toolsModel.Tools[i];
             var name = row?.Name?.Trim();
 
-            if (string.IsNullOrEmpty(name) || name.Length > _maxToolNameLength || !posted.Add(name))
+            if (string.IsNullOrEmpty(name) || name.Length > _maxToolNameLength || !ruleNames.Contains(name) || !posted.Add(name))
             {
                 continue;
             }
@@ -168,7 +176,7 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
         {
             if (!posted.Contains(name))
             {
-                tools[name] = settings;
+                tools.TryAdd(name, settings);
             }
         }
 
@@ -206,9 +214,26 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
             tool.Callers != AIToolCallers.Default ? AIToolAccessRuleEditor.GetCallerPermissions(tool, resource) : level.Permissions);
     }
 
+    // The stored rules by tool name, ignoring case; of two names that differ only in case, the first is kept.
+    private static Dictionary<string, AIToolConnectionAccessSettings> GetRules(McpConnectionAccessMetadata access)
+    {
+        var rules = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (name, settings) in access?.Tools ?? [])
+        {
+            if (!string.IsNullOrEmpty(name) && settings is not null)
+            {
+                rules.TryAdd(name, settings);
+            }
+        }
+
+        return rules;
+    }
+
     private static IEnumerable<string> GetToolNames(McpConnection connection, McpConnectionAccessMetadata access)
     {
-        var names = new HashSet<string>(StringComparer.Ordinal);
+        // The accepted tools' names come first, so a rule saved under another case shows on its tool's row.
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // Only accepted tools are ever offered, so they and the tools that already have an override are the ones a rule
         // can be set for.

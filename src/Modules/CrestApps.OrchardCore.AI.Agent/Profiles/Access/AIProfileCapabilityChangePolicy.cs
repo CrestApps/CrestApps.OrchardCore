@@ -78,6 +78,7 @@ internal abstract class AIProfileCapabilityChangePolicy : AIToolPermissionPolicy
             _toolDefinitions,
             ProfileManager,
             AuthorizationService,
+            context.Services,
             cancellationToken);
 
         await AIProfileCapabilityAccess.CheckOwnedCapabilitiesAsync(context.Services, before, after, context.User, errors, cancellationToken);

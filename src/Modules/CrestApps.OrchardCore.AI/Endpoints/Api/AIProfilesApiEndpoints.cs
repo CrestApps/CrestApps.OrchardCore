@@ -310,6 +310,7 @@ internal static class AIProfilesApiEndpoints
             toolDefinitions,
             profileManager,
             authorizationService,
+            httpContext.RequestServices,
             httpContext.RequestAborted);
 
         await AIProfileCapabilityAccess.CheckOwnedCapabilitiesAsync(httpContext.RequestServices, current, changed, httpContext.User, errors, httpContext.RequestAborted);

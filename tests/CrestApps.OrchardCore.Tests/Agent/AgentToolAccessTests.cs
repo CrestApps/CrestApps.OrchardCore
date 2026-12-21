@@ -427,7 +427,8 @@ public sealed class AgentToolAccessTests
     [Fact]
     public async Task SettingAProfilesCapabilities_RefusesRemovingWhatTheCallerMayNotPick_AndAddingAnAgentTheyMayNotUse()
     {
-        // Arrange: otherTool was chosen by someone with more access, and the caller may use no agent.
+        // Arrange: otherTool was chosen by someone with more access, and the caller may use no agent: billing keeps its
+        // default rule, its own permission, which the caller doesn't hold.
         var profiles = new AIConfiguration.InMemoryProfileManager();
         var profile = new AIProfile { ItemId = "profile-1", Name = "support" };
         profile.Put(new FunctionInvocationMetadata { Names = ["otherTool", "allowedTool"] });
@@ -437,7 +438,7 @@ public sealed class AgentToolAccessTests
         instances.Setup(accessor => accessor.GetAllInstancesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
         var evaluator = new Mock<IAIToolAccessEvaluator>();
         evaluator.Setup(access => access.IsAuthorizedAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), "allowedTool")).ReturnsAsync(true);
-        using var services = CreateServices(permission => permission.Name is not ("AccessAnyAITool" or "AccessAIAgent"), collection =>
+        using var services = CreateServices(permission => permission.Name is not ("AccessAnyAITool" or "AccessAnyAIAgent") && !permission.Name.StartsWith("AccessAIAgent", StringComparison.Ordinal), collection =>
         {
             collection
                 .AddSingleton<global::CrestApps.Core.AI.Profiles.IAIProfileManager>(profiles)

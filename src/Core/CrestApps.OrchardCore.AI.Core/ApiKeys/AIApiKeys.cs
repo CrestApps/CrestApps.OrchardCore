@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using OrchardCore;
@@ -169,12 +171,50 @@ public static class AIApiKeys
     }
 
     /// <summary>
-    /// Builds the user a key acts as.
+    /// Gets the roles of a server key that it may act as: those a service identity may act as, never the Administrator
+    /// role, nor a role that holds a security-critical permission or one that runs the site. A browser key acts as none.
     /// </summary>
     /// <param name="stored">The key.</param>
-    /// <returns>The user.</returns>
-    public static ClaimsPrincipal CreatePrincipal(AIApiKey stored)
+    /// <param name="roles">The service identity roles, or <see langword="null"/> when the Roles feature is off.</param>
+    /// <returns>The roles the key may act as.</returns>
+    public static async Task<IReadOnlyList<string>> GetUsableRolesAsync(AIApiKey stored, AIServiceIdentityRoles roles)
     {
+        ArgumentNullException.ThrowIfNull(stored);
+
+        var usable = new List<string>();
+
+        if (stored.Kind == AIApiKeyKind.Browser || roles is null)
+        {
+            return usable;
+        }
+
+        foreach (var role in (stored.Roles ?? []).Where(role => !string.IsNullOrEmpty(role)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (await roles.IsUsableAsync(role))
+            {
+                usable.Add(role);
+            }
+        }
+
+        return usable;
+    }
+
+    /// <summary>
+    /// Builds the caller a key signs in: the key's identity, which carries its scopes and profiles but grants no
+    /// permission, and what the key may do. A browser key, which is public, acts as a visitor. A server key acts as each of
+    /// its roles that a service identity may act as, with exactly those roles' permissions, or as a visitor when none
+    /// is left. Never the Authenticated role's permissions, which an authenticated identity would otherwise get.
+    /// </summary>
+    /// <param name="stored">The key.</param>
+    /// <param name="usableRoles">
+    /// The key's roles a service identity may act as (see <see cref="GetUsableRolesAsync"/>);
+    /// any other name is ignored.
+    /// </param>
+    /// <returns>The caller.</returns>
+    public static ClaimsPrincipal CreatePrincipal(AIApiKey stored, IEnumerable<string> usableRoles)
+    {
+        ArgumentNullException.ThrowIfNull(stored);
+
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, "apikey:" + stored.ItemId),
@@ -191,10 +231,27 @@ public static class AIApiKeys
         else
         {
             claims.AddRange(stored.Scopes.Where(Scopes.All.Contains).Select(scope => new Claim(ScopeClaimType, ScopePrefix + scope)));
-            claims.AddRange(stored.Roles.Where(role => !string.IsNullOrEmpty(role)).Select(role => new Claim(ClaimTypes.Role, role)));
         }
 
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme, ClaimTypes.Name, ClaimTypes.Role));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme, ClaimTypes.Name, ClaimTypes.Role));
+        var keyRoles = new HashSet<string>((stored.Roles ?? []).Where(role => !string.IsNullOrEmpty(role)), StringComparer.OrdinalIgnoreCase);
+        var roles = stored.Kind == AIApiKeyKind.Browser
+            ? []
+            : (usableRoles ?? []).Where(keyRoles.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+        if (roles.Length == 0)
+        {
+            principal.AddIdentity(AIServiceIdentityPrincipals.CreateVisitorIdentity(stored.Name ?? stored.Prefix));
+
+            return principal;
+        }
+
+        foreach (var role in roles)
+        {
+            principal.AddIdentities(AIServiceIdentityPrincipals.CreateRolePrincipal(AIServiceIdentityKind.Other, role).Identities);
+        }
+
+        return principal;
     }
 
     /// <summary>

@@ -1,18 +1,21 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
 using OrchardCore.Security.Services;
 
 namespace CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 
 /// <summary>
-/// Grants an AI service identity exactly the permissions of its role, and refuses every other permission. A service
-/// identity is authenticated, so without this Orchard Core would also give it what the Authenticated role grants, and a
-/// handler that reads role claims could give it more.
+/// Grants an AI service identity exactly the permissions of its role, and what visitors may do, and refuses every other
+/// permission. A service identity is authenticated, so without this Orchard Core would also give it what the
+/// Authenticated role grants, and a handler that reads role claims could give it more. A caller that acts as several
+/// roles, such as a server API key, holds what any of them grants.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,11 +24,11 @@ namespace CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 /// </para>
 /// <para>
 /// The one exception is a permission over all records named in <see cref="AIServiceIdentityOptions.RecordPermissions"/>
-/// and checked for one record, for a principal that is nothing but a service identity acting as a role (see
-/// <see cref="AIServiceIdentityPrincipals.CreateRolePrincipal"/>): it is left to the record's handler, which grants it only
-/// when the role holds the record's own permission (an agent's <c>AccessAIAgent_{name}</c>, say), unless the Anonymous or
-/// Authenticated roles would grant it. A service identity added to another principal, such as a settings key's client
-/// acting as a visitor, keeps that principal's other claims, so it gets no exception.
+/// and checked for one record, for a principal that is nothing but service identities acting as roles (see
+/// <see cref="AIServiceIdentityPrincipals.CreateRolePrincipal"/>) and the identity of the key that let it in, which grants
+/// nothing: it is left to the record's handler, which grants it only when a role holds the record's own permission (an
+/// agent's <c>AccessAIAgent_{name}</c>, say), unless the Anonymous or Authenticated roles would grant it. A service
+/// identity added to any other principal keeps that principal's other claims, so it gets no exception.
 /// </para>
 /// <para>
 /// The role's permissions are read from the role store on each request, so a change to the role applies right away. A
@@ -58,18 +61,22 @@ public sealed class AIServiceIdentityPermissionHandler : AuthorizationHandler<Pe
     /// <inheritdoc/>
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
     {
-        var role = AIServiceIdentityPrincipals.GetGrantingRole(context.User);
+        var roles = AIServiceIdentityPrincipals.GetGrantingRoles(context.User);
 
-        if (role is null)
+        if (roles.Count == 0)
         {
             return;
         }
 
-        if (_permissionGrantingService.IsGranted(requirement, await GetRoleClaimsAsync(role)))
+        // What visitors may do, a service identity may do too, as Orchard Core gives a signed-in person.
+        foreach (var role in roles.Append(OrchardCoreConstants.Roles.Anonymous))
         {
-            context.Succeed(requirement);
+            if (_permissionGrantingService.IsGranted(requirement, await GetRoleClaimsAsync(role)))
+            {
+                context.Succeed(requirement);
 
-            return;
+                return;
+            }
         }
 
         // A permission over all records, checked for one record, is left to that record's handler, which grants it only
@@ -87,9 +94,15 @@ public sealed class AIServiceIdentityPermissionHandler : AuthorizationHandler<Pe
         context.Fail();
     }
 
+    // Service identities, and the identity of an API key or a settings key, which carries no role and no permission.
     private static bool IsOnlyAServiceIdentity(ClaimsPrincipal principal)
         => principal.Identities.All(identity =>
-            string.Equals(identity.AuthenticationType, AIServiceIdentity.AuthenticationType, StringComparison.Ordinal));
+            string.Equals(identity.AuthenticationType, AIServiceIdentity.AuthenticationType, StringComparison.Ordinal) ||
+            IsKeyIdentity(identity));
+
+    private static bool IsKeyIdentity(ClaimsIdentity identity)
+        => identity.HasClaim(claim => claim.Type is AIApiKeys.KeyClaimType or AIApiKeys.HostKeyClaimType) &&
+            !identity.HasClaim(claim => claim.Type == identity.RoleClaimType || claim.Type == ClaimTypes.Role || claim.Type == Permission.ClaimType);
 
     private async Task<bool> AreGrantedByTheBaseRolesAsync(PermissionRequirement requirement)
     {

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.AI;
+using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
@@ -101,17 +102,16 @@ public sealed class AIProfileSavePathAccessTests
             new AIProfile { Name = "secret", Type = AIProfileType.Agent, Description = "Moves money." },
         };
 
-        // Both agents are open to signed-in users; the permission to use each decides.
-        foreach (var agent in agents)
-        {
-            agent.Put(new AIAgentAccessMetadata { Callers = AIToolCallers.SignedInUsers });
-        }
+        // Each agent's own rule decides: public is open to signed-in users, secret only to holders of a permission the
+        // editor doesn't hold.
+        agents[0].Put(new AIAgentAccessMetadata { Callers = AIToolCallers.SignedInUsers });
+        agents[1].Put(new AIAgentAccessMetadata { Callers = AIToolCallers.Permissions, Permissions = ["MoveMoney"] });
 
         var profileManager = new Mock<IAIProfileManager>();
         profileManager.Setup(manager => manager.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>())).ReturnsAsync(agents);
         await using var services = new ServiceCollection()
             .AddSingleton(profileManager.Object)
-            .AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, resource) => resource is string name && name == "public"))
+            .AddSingleton<IAuthorizationService>(new FakeAuthorizationService((permission, _) => permission.Name != "MoveMoney" && permission.Name != AIPermissions.AccessAnyAIAgent.Name))
             .AddLogging()
             .AddSingleton<IUserAccessor>(new FixedUserAccessor(_editor))
             .AddScoped<IAIToolAccessGate, OrchardCoreAIToolAccessGate>()
@@ -135,15 +135,57 @@ public sealed class AIProfileSavePathAccessTests
         authentication
             .Setup(service => service.AuthenticateAsync(It.IsAny<HttpContext>(), A2AApiKeyAuthenticationDefaults.AuthenticationScheme))
             .ReturnsAsync(AuthenticateResult.Success(new AuthenticationTicket(keyClient, A2AApiKeyAuthenticationDefaults.AuthenticationScheme)));
-        var requestServices = new ServiceCollection().AddSingleton(authentication.Object).BuildServiceProvider();
-        var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
-        var withKey = new DefaultHttpContext { RequestServices = requestServices, User = anonymous };
+        var requestServices = new ServiceCollection()
+            .AddSingleton(authentication.Object)
+            .AddSingleton(Options.Create(new A2AHostOptions { AuthenticationType = A2AHostAuthenticationType.ApiKey }))
+            .BuildServiceProvider();
+        var signedIn = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "admin")], "Identity.Application"));
+        var withKey = new DefaultHttpContext { RequestServices = requestServices, User = signedIn };
         withKey.Request.Headers.Authorization = "Bearer the-key";
-        var withoutKey = new DefaultHttpContext { RequestServices = requestServices, User = anonymous };
+        var withoutKey = new DefaultHttpContext { RequestServices = requestServices, User = signedIn };
 
-        // Act & Assert
-        Assert.Same(keyClient, await A2AWellKnownEndpointHandler.GetCallerAsync(withKey));
-        Assert.Same(anonymous, await A2AWellKnownEndpointHandler.GetCallerAsync(withoutKey));
+        // Act
+        var keyCaller = await A2AWellKnownEndpointHandler.GetCallerAsync(withKey);
+        var noKeyCaller = await A2AWellKnownEndpointHandler.GetCallerAsync(withoutKey);
+
+        // Assert: without a key, the card is the anonymous view, as /a2a is, even for a person signed in to the site.
+        Assert.Same(keyClient, keyCaller);
+        Assert.False(noKeyCaller.Identity?.IsAuthenticated ?? false);
+    }
+
+    /// <summary>
+    /// Verifies that the card reads the caller only with the scheme of the host's mode, as /a2a does: in API key mode an
+    /// OpenID token is not a caller, and in OpenID mode a token without the permission to access the host is not either
+    /// when the host requires it.
+    /// </summary>
+    [Theory]
+    [InlineData(A2AHostAuthenticationType.ApiKey, false, false)]
+    [InlineData(A2AHostAuthenticationType.OpenId, false, true)]
+    [InlineData(A2AHostAuthenticationType.OpenId, true, false)]
+    public async Task TheAgentCard_ReadsAnOpenIdToken_OnlyAsTheHostsModeAllows(A2AHostAuthenticationType mode, bool requireAccessPermission, bool readsTheToken)
+    {
+        // Arrange
+        var client = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "client")], "Api"));
+        var authentication = new Mock<IAuthenticationService>();
+        authentication
+            .Setup(service => service.AuthenticateAsync(It.IsAny<HttpContext>(), "Api"))
+            .ReturnsAsync(AuthenticateResult.Success(new AuthenticationTicket(client, "Api")));
+        authentication
+            .Setup(service => service.AuthenticateAsync(It.IsAny<HttpContext>(), A2AApiKeyAuthenticationDefaults.AuthenticationScheme))
+            .ReturnsAsync(AuthenticateResult.NoResult());
+        var requestServices = new ServiceCollection()
+            .AddSingleton(authentication.Object)
+            .AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, _) => false))
+            .AddSingleton(Options.Create(new A2AHostOptions { AuthenticationType = mode, RequireAccessPermission = requireAccessPermission }))
+            .BuildServiceProvider();
+        var context = new DefaultHttpContext { RequestServices = requestServices };
+        context.Request.Headers.Authorization = "Bearer the-token";
+
+        // Act
+        var caller = await A2AWellKnownEndpointHandler.GetCallerAsync(context);
+
+        // Assert
+        Assert.Equal(readsTheToken, ReferenceEquals(client, caller));
     }
 
     private sealed class FixedUserAccessor : IUserAccessor

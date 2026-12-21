@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.A2A.ViewModels;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Authorization;
@@ -74,9 +75,12 @@ public sealed class A2AExposedAgentsTests
     [Fact]
     public async Task TheSettingsPage_ExposesOnlyAgentsThatExistAndTheEditorMayChatWith_AndKeepsTheOthers()
     {
-        // Arrange: research was exposed by someone with more access; the editor may chat only with billing.
+        // Arrange: research was exposed by someone with more access. Its own rule lets in only holders of a permission the
+        // editor doesn't hold, while billing lets anyone in.
+        var research = CreateAgent("research");
+        research.Put(new AIAgentAccessMetadata { Callers = AIToolCallers.Permissions, Permissions = ["ManageResearch"] });
         var settings = new A2AHostSettings { Agents = ["research", "deleted"] };
-        var driver = CreateDriver((permission, resource) => permission.Name != "AccessAIAgent" || Equals(resource, "billing"));
+        var driver = CreateDriver((permission, _) => permission.Name is not ("ManageResearch" or "AccessAnyAIAgent"), _billing, research);
         var updater = PostedFormUpdateModel.CreateContext(new A2AHostSettingsViewModel { SelectedAgentNames = ["billing", "made-up"] });
 
         // Act
@@ -129,14 +133,15 @@ public sealed class A2AExposedAgentsTests
     private static A2AHostSettingsDisplayDriver CreateDriver(Func<global::OrchardCore.Security.Permissions.Permission, bool> authorize)
         => CreateDriver((permission, _) => authorize(permission));
 
-    private static A2AHostSettingsDisplayDriver CreateDriver(Func<global::OrchardCore.Security.Permissions.Permission, object, bool> authorize)
+    private static A2AHostSettingsDisplayDriver CreateDriver(Func<global::OrchardCore.Security.Permissions.Permission, object, bool> authorize, params AIProfile[] agents)
     {
         var profiles = new Mock<IAIProfileManager>();
-        profiles.Setup(manager => manager.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>())).ReturnsAsync([_billing, _research]);
+        profiles.Setup(manager => manager.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>())).ReturnsAsync(agents.Length > 0 ? agents : [_billing, _research]);
+        var authorization = new FakeAuthorizationService(authorize);
 
         return new A2AHostSettingsDisplayDriver(
             profiles.Object,
-            new FakeAuthorizationService(authorize),
-            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = Caller } });
+            authorization,
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = Caller, RequestServices = AgentGateTestServices.Create(authorization) } });
     }
 }

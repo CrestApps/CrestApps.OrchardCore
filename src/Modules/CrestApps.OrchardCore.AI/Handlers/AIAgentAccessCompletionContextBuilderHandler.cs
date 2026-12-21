@@ -1,42 +1,40 @@
 using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Models;
-using CrestApps.OrchardCore.AI.Core;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
+using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Tooling;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.AI.Handlers;
 
 /// <summary>
-/// Lets a chat use only the agents the person chatting may use. Being allowed to chat with an assistant isn't enough: of
-/// the agents ticked on the assistant or the chat interaction, only those the person's roles have the permission for
-/// (<c>Access AI agent - {name}</c>, or <c>Access any AI agent</c>) are offered. A visitor who isn't signed in gets the
-/// Anonymous role's agents.
+/// Lets a chat use only the agents its caller may use. Being allowed to chat with an assistant isn't enough: of the
+/// agents ticked on the assistant or the chat interaction, only those whose own "Who may use it" rule lets the caller in
+/// stay, as the access gate decides when it offers an agent: a person, a visitor, or the service identity of work nobody
+/// watches. An agent that no longer exists is left out.
 /// </summary>
 /// <remarks>
 /// It runs after the context is built, so it sees the agents from the profile, the chat interaction and the caller's
-/// own changes. A run without a web request, such as a workflow or a background task, has no person to check, so it
-/// keeps the agents its profile names. An agent set to Always available is not ticked, so this does not limit it.
+/// own changes. An agent set to Always available is not ticked, so this does not limit it.
 /// </remarks>
 internal sealed class AIAgentAccessCompletionContextBuilderHandler : IAICompletionContextBuilderHandler
 {
-    private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IAuthorizationService _authorizationService;
+    private readonly IServiceProvider _serviceProvider;
+    private readonly IAIProfileManager _profileManager;
     private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIAgentAccessCompletionContextBuilderHandler"/> class.
     /// </summary>
-    /// <param name="httpContextAccessor">The HTTP context accessor.</param>
-    /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="serviceProvider">The services, for the access gate and the caller of the run.</param>
+    /// <param name="profileManager">The profiles, for each agent's rule.</param>
     /// <param name="logger">The logger.</param>
     public AIAgentAccessCompletionContextBuilderHandler(
-        IHttpContextAccessor httpContextAccessor,
-        IAuthorizationService authorizationService,
+        IServiceProvider serviceProvider,
+        IAIProfileManager profileManager,
         ILogger<AIAgentAccessCompletionContextBuilderHandler> logger)
     {
-        _httpContextAccessor = httpContextAccessor;
-        _authorizationService = authorizationService;
+        _serviceProvider = serviceProvider;
+        _profileManager = profileManager;
         _logger = logger;
     }
 
@@ -58,13 +56,6 @@ internal sealed class AIAgentAccessCompletionContextBuilderHandler : IAICompleti
             return;
         }
 
-        var httpContext = _httpContextAccessor.HttpContext;
-
-        if (httpContext is null)
-        {
-            return;
-        }
-
         var allowed = new List<string>(agentNames.Length);
 
         foreach (var agentName in agentNames)
@@ -78,7 +69,10 @@ internal sealed class AIAgentAccessCompletionContextBuilderHandler : IAICompleti
 
             try
             {
-                isAllowed = await _authorizationService.AuthorizeAsync(httpContext.User, AIPermissions.AccessAIAgent, (object)agentName);
+                var agent = await _profileManager.FindByNameAsync(agentName);
+
+                isAllowed = agent is { Type: AIProfileType.Agent } &&
+                    await _serviceProvider.IsAIToolOfferedAsync(AIToolAccessSubject.ForAgentProfile(agent));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

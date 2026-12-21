@@ -1,9 +1,11 @@
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Calendars;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
@@ -16,7 +18,6 @@ using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
-using OrchardCore.Security.Services;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
 
@@ -28,7 +29,8 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
     private static readonly LocalizationSource _accessSource = LocalizationSource.Create<AIApiKeyDisplayDriver>("Access");
     private static readonly LocalizationSource _availabilitySource = LocalizationSource.Create<AIApiKeyDisplayDriver>("Availability");
 
-    private readonly IRoleService _roleService;
+    private readonly AIServiceIdentityRoles _serviceIdentityRoles;
+    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAIProfileManager _profileManager;
     private readonly ILocalClock _localClock;
     private readonly INotifier _notifier;
@@ -40,7 +42,8 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
     /// <summary>
     /// Initializes a new instance of the <see cref="AIApiKeyDisplayDriver"/> class.
     /// </summary>
-    /// <param name="roleService">Lists the roles a server key may act with.</param>
+    /// <param name="serviceIdentityRoles">Decides the roles a server key may act as, and which of them the editor may choose.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor, for the person who saves the key.</param>
     /// <param name="profileManager">Lists the profiles a browser key may chat with.</param>
     /// <param name="localClock">Shows and reads the expiry in the site's time zone.</param>
     /// <param name="notifier">Warns when a browser key opens a profile with tools not safe for visitors.</param>
@@ -48,7 +51,8 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     public AIApiKeyDisplayDriver(
-        IRoleService roleService,
+        AIServiceIdentityRoles serviceIdentityRoles,
+        IHttpContextAccessor httpContextAccessor,
         IAIProfileManager profileManager,
         ILocalClock localClock,
         INotifier notifier,
@@ -56,7 +60,8 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
         IStringLocalizer<AIApiKeyDisplayDriver> stringLocalizer,
         IHtmlLocalizer<AIApiKeyDisplayDriver> htmlLocalizer)
     {
-        _roleService = roleService;
+        _serviceIdentityRoles = serviceIdentityRoles;
+        _httpContextAccessor = httpContextAccessor;
         _profileManager = profileManager;
         _localClock = localClock;
         _notifier = notifier;
@@ -116,6 +121,23 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
             key.Kind = model.Kind;
         }
 
+        // A server key acts as its roles, so only a role the person saving it may choose can be added: never the
+        // Administrator role, a role that holds a security-critical permission or one that runs the site, nor a role with a
+        // permission the person doesn't hold. A role saved before may stay.
+        if (key.Kind == AIApiKeyKind.Server)
+        {
+            var user = _httpContextAccessor.HttpContext?.User;
+            var saved = new HashSet<string>(key.Roles ?? [], StringComparer.OrdinalIgnoreCase);
+
+            foreach (var role in (model.Roles ?? []).Where(role => !string.IsNullOrEmpty(role) && !saved.Contains(role)).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (!await _serviceIdentityRoles.CanChooseAsync(user, role))
+                {
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.Roles), S["You can't choose the role '{0}'. An API key may act only as a role that is not the Administrator role, holds no security-critical permission and no permission that runs the site, and whose every permission you hold.", role]);
+                }
+            }
+        }
+
         var errors = AIApiKeyValidator.Apply(key, new AIApiKeyValues
         {
             Name = model.Name,
@@ -168,8 +190,9 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
         model.Roles = key.Roles?.ToArray() ?? [];
         model.AllowedOrigins = string.Join(Environment.NewLine, key.AllowedOrigins ?? []);
         model.AllowedProfileIds = key.AllowedProfileIds?.ToArray() ?? [];
-        model.AvailableRoles = (await _roleService.GetRoleNamesAsync())
-            .Where(role => !string.Equals(role, OrchardCoreConstants.Roles.Anonymous, StringComparison.OrdinalIgnoreCase))
+        model.AvailableRoles = (await _serviceIdentityRoles.GetChoosableRolesAsync(_httpContextAccessor.HttpContext?.User))
+            .Concat(model.Roles)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.OrdinalIgnoreCase)
             .Select(role => new SelectListItem(role, role, model.Roles.Contains(role, StringComparer.OrdinalIgnoreCase)))
             .ToList();

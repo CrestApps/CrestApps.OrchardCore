@@ -123,14 +123,14 @@ public sealed class ChatInteractionHubSelectionTests
     [Fact]
     public async Task AUserSelectableAgentTheUserMayNotUse_IsNotPickable()
     {
-        // Arrange: both agents are user-selectable, but the editor may use only "open-agent".
+        // Arrange: every agent is user-selectable, but only the rule of "open-agent" lets the editor in.
         await using var services = CreateServices();
 
         // Act
         var added = await ChatInteractionHub.ApplyAgentNamesAsync(services, _editor, [], ["open-agent", "secret-agent", "locked-agent"], TestContext.Current.CancellationToken);
         var kept = await ChatInteractionHub.ApplyAgentNamesAsync(services, _editor, ["secret-agent", "locked-agent", "open-agent"], [], TestContext.Current.CancellationToken);
 
-        // Assert: "locked-agent" is refused by its own rule, though the editor holds the permission to use it.
+        // Assert
         Assert.Equal(["open-agent"], added);
         Assert.Equal(["secret-agent", "locked-agent"], kept);
     }
@@ -159,9 +159,8 @@ public sealed class ChatInteractionHubSelectionTests
         var agents = new[]
         {
             Agent("open-agent", "Answers questions.", AIToolCallers.SignedInUsers),
-            Agent("secret-agent", "Moves money.", AIToolCallers.SignedInUsers),
-
-            // The editor holds the permission to use it, but its own rule is for those who may manage everything.
+            // Each agent's own rule decides: these two are for holders of a permission the editor doesn't hold.
+            Agent("secret-agent", "Moves money.", AIToolCallers.Permissions),
             Agent("locked-agent", "Closes accounts.", AIToolCallers.Permissions),
         };
         var profileManager = new Mock<IAIProfileManager>();
@@ -179,7 +178,7 @@ public sealed class ChatInteractionHubSelectionTests
         return services
             .AddSingleton(profileManager.Object)
             .AddSingleton(evaluator.Object)
-            .AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, resource) => resource is string name && name is "open-agent" or "locked-agent"))
+            .AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, _) => false))
             .AddSingleton<IUserAccessor>(new EditorUserAccessor())
             .AddScoped<IAIToolAccessGate, OrchardCoreAIToolAccessGate>()
             .AddSingleton(McpStore(

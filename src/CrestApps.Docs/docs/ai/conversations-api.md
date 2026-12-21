@@ -37,8 +37,8 @@ This video makes a server key and a browser key and manages them. The User Manua
 
 Under **Artificial intelligence** → **API keys**, an admin with **Manage AI API keys** makes two kinds of key:
 
-- A **server key** (`cak_...`) is secret. It acts with the permissions of the roles you choose, in the areas (scopes) you tick, and can expire. It is shown once, when it is made; the list shows only its start and when it was last used.
-- A **browser key** (`cpk_...`) is public, for a web page. It may only chat with the profiles you choose through `POST /api/ai/completion/chat`, only from the web sites (origins) you list; a request from another site, or with no `Origin` header, is refused. Allow the same sites in a CORS policy (Orchard Core's **CORS** feature) so browsers may call the API.
+- A **server key** (`cak_...`) is secret. It acts with the permissions of the roles you choose, in the areas (scopes) you tick, and can expire. It gets exactly those roles' permissions and what visitors may do, never the **Authenticated** role's. A role a service may not act as (the **Administrator** role, or a role with a security-critical permission or one that runs the site) is ignored and logged, and a key with no usable role acts as a visitor. It is shown once, when it is made; the list shows only its start and when it was last used.
+- A **browser key** (`cpk_...`) is public, for a web page, and acts as a visitor. It may only chat with the profiles you choose through `POST /api/ai/completion/chat`, only from the web sites (origins) you list; a request from another site, or with no `Origin` header, is refused. Allow the same sites in a CORS policy (Orchard Core's **CORS** feature) so browsers may call the API.
 
 Send a key in the `X-Api-Key` header, or as `Authorization: Bearer cak_...`:
 

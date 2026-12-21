@@ -167,7 +167,9 @@ public static class AISourceCatalogApi
     }
 
     /// <summary>
-    /// Merges changes into a JSON object, object by object.
+    /// Merges changes into a JSON object, object by object. Names are matched ignoring case, as the record's JSON is read
+    /// when it is saved: a change sent as <c>properties</c> changes the record's <c>Properties</c>, so the copy that is
+    /// checked holds what is saved.
     /// </summary>
     /// <param name="target">The object changed.</param>
     /// <param name="changes">The changes.</param>
@@ -178,17 +180,38 @@ public static class AISourceCatalogApi
 
         foreach (var (key, value) in changes ?? [])
         {
-            if (value is JsonObject child && target[key] is JsonObject existing)
+            var targetKey = FindKey(target, key);
+
+            if (value is JsonObject child && target[targetKey] is JsonObject existing)
             {
                 Merge(existing, child);
 
                 continue;
             }
 
-            target[key] = value?.DeepClone();
+            target[targetKey] = value?.DeepClone();
         }
 
         return target;
+    }
+
+    // The target's own name for a key, matched ignoring case, or the key itself when the target has none.
+    private static string FindKey(JsonObject target, string key)
+    {
+        if (target.ContainsKey(key))
+        {
+            return key;
+        }
+
+        foreach (var (existingKey, _) in target)
+        {
+            if (string.Equals(existingKey, key, StringComparison.OrdinalIgnoreCase))
+            {
+                return existingKey;
+            }
+        }
+
+        return key;
     }
 
     /// <summary>

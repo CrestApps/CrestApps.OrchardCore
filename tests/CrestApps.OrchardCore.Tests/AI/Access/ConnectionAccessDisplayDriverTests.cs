@@ -89,6 +89,8 @@ public sealed class ConnectionAccessDisplayDriverTests
             ],
         };
 
+        Accept(connection, "search", "list", "delete_repo");
+
         // Act
         var context = await UpdateMcpAsync(connection, posted);
 
@@ -113,10 +115,76 @@ public sealed class ConnectionAccessDisplayDriverTests
         };
 
         // Act
-        var context = await UpdateMcpAsync(new McpConnection { ItemId = "mcp1" }, posted);
+        var context = await UpdateMcpAsync(Accept(new McpConnection { ItemId = "mcp1" }, "drop"), posted);
 
         // Assert
         Assert.False(context.Updater.ModelState.IsValid);
+    }
+
+    /// <summary>
+    /// Verifies that a posted row for a tool the server never listed and nobody accepted is not saved: such a rule would
+    /// only make the connection look usable.
+    /// </summary>
+    [Fact]
+    public async Task Mcp_UpdateAsync_ARowForAToolNobodyAccepted_IsNotSaved()
+    {
+        // Arrange
+        var connection = Accept(new McpConnection { ItemId = "mcp1" }, "search");
+        var posted = new PostedRule
+        {
+            Kind = AIToolKind.Read,
+            Tools =
+            [
+                new McpToolAccessRowViewModel { Name = "search", Callers = AIToolCallers.SignedInUsers, Kind = AIToolKind.Unspecified },
+                new McpToolAccessRowViewModel { Name = "made_up", Callers = AIToolCallers.SignedInUsers, Kind = AIToolKind.Unspecified },
+            ],
+        };
+
+        // Act
+        var context = await UpdateMcpAsync(connection, posted);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.Equal(["search"], connection.GetOrCreate<McpConnectionAccessMetadata>().Tools.Keys);
+    }
+
+    /// <summary>
+    /// Verifies that a tool's own rule stays on its tool when the server changes only the case of the tool's name: the
+    /// row of the renamed tool shows the stricter rule, loosening it is still refused without the "any" permission, and
+    /// the rule is kept once, under the tool's new name.
+    /// </summary>
+    [Fact]
+    public async Task Mcp_UpdateAsync_ARuleSavedUnderAnotherCase_StaysOnItsTool()
+    {
+        // Arrange
+        var connection = Accept(new McpConnection { ItemId = "mcp1" }, "Delete_Records");
+        connection.Put(new McpConnectionAccessMetadata
+        {
+            Kind = AIToolKind.Read,
+            Tools = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal)
+            {
+                ["delete_records"] = new() { Kind = AIToolKind.Destructive, RequiresApproval = true },
+            },
+        });
+
+        var posted = new PostedRule
+        {
+            Kind = AIToolKind.Read,
+            Tools = [new McpToolAccessRowViewModel { Name = "Delete_Records", Callers = AIToolCallers.Default, Kind = AIToolKind.Unspecified }],
+        };
+
+        // Act
+        var model = (await DisplayResultModels.BuildAsync<McpConnectionToolAccessViewModel>(CreateMcpDriver().Edit(connection, null)))[0];
+        var context = await UpdateMcpAsync(connection, posted, AIToolAccessRuleEditorTestFactory.ManageOrders.Name);
+
+        // Assert
+        var row = Assert.Single(model.Tools);
+        Assert.Equal(AIToolKind.Destructive, row.Kind);
+        Assert.False(context.Updater.ModelState.IsValid);
+        var kept = Assert.Single(connection.GetOrCreate<McpConnectionAccessMetadata>().Tools);
+        Assert.Equal("Delete_Records", kept.Key);
+        Assert.Equal(AIToolKind.Destructive, kept.Value.Kind);
+        Assert.True(kept.Value.RequiresApproval);
     }
 
     [Fact]
@@ -322,6 +390,13 @@ public sealed class ConnectionAccessDisplayDriverTests
         Assert.Equal([AIToolAccessRuleEditorTestFactory.ManageRefunds.Name], connection.GetOrCreate<McpConnectionAccessMetadata>().Tools["search"].Permissions);
     }
 
+    private static McpConnection Accept(McpConnection connection, params string[] tools)
+    {
+        connection.Put(new McpConnectionToolPins { Tools = tools.ToDictionary(tool => tool, tool => "hash-" + tool, StringComparer.Ordinal) });
+
+        return connection;
+    }
+
     private static A2AConnection CreateA2AConnection()
     {
         var connection = new A2AConnection { ItemId = "a2a1" };
@@ -342,7 +417,7 @@ public sealed class ConnectionAccessDisplayDriverTests
             },
         });
 
-        return connection;
+        return Accept(connection, "search");
     }
 
     private static async Task<UpdateEditorContext> UpdateMcpAsync(McpConnection connection, PostedRule posted, string held = "*")

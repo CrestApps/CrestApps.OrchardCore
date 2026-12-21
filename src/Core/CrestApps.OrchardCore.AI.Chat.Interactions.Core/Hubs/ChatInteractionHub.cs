@@ -256,7 +256,8 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
     /// </summary>
     /// <remarks>
     /// The base hub applies the same rule; this applies it again with Orchard Core's stricter agent check: an agent is
-    /// pickable only when it is user-selectable, the user may use it (<see cref="AIPermissions.AccessAIAgent"/>) and its own rule offers it to the user. Tools
+    /// pickable only when it is user-selectable and its own rule offers it to the user, or the user holds
+    /// <see cref="AIPermissions.AccessAnyAIAgent"/> (see <see cref="AIAgentPicking"/>). Tools
     /// are pickable as the registered <see cref="IAIToolAccessEvaluator"/> decides, and connections as the registered
     /// <see cref="IAIConnectionSelectionFilter"/> chain does.
     /// </remarks>
@@ -334,16 +335,12 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
             .DistinctBy(agent => agent.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
         var usable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var agent in agents)
         {
-            // The user needs the permission to use the agent and the agent's own rule must offer it to them, as the
-            // base hub and the tool registry check.
-            if (user is not null &&
-                await authorizationService.AuthorizeAsync(user, AIPermissions.AccessAIAgent, (object)agent.Name) &&
-                await services.IsAIToolOfferedAsync(AIToolAccessSubject.ForAgentProfile(agent), cancellationToken))
+            // The agent's own rule must let the user in, as the tool registry checks when it offers the agent.
+            if (await AIAgentPicking.MayPickAsync(services, user, agent, cancellationToken))
             {
                 usable.Add(agent.Name);
             }

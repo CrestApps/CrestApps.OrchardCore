@@ -31,6 +31,9 @@ public static class AIToolCallerPrincipal
 
     private const string ClientIdClaimType = "client_id";
 
+    // Okta names the client of an access token in cid.
+    private const string OktaClientIdClaimType = "cid";
+
     private const string AuthorizedPartyClaimType = "azp";
 
     private const string SubjectClaimType = "sub";
@@ -42,11 +45,10 @@ public static class AIToolCallerPrincipal
 
     private const string AppIdentityType = "app";
 
-    // Without idtyp, an Entra ID app-only token still differs from a delegated one: it carries the app roles granted to
-    // the client (roles) and no delegated scopes (scp), with the client in appid (v1) or azp (v2) and the tenant in tid.
-    // Each claim is also read under the type the JWT handler maps it to when inbound claim mapping is on.
-    private const string RolesClaimType = "roles";
-
+    // Without idtyp, an Entra ID app-only token still differs from a delegated one: it carries no delegated scopes (scp),
+    // with the client in appid (v1) or azp (v2) and the tenant in tid. It carries the app roles granted to the client
+    // (roles) when it has any, but Entra ID issues one without roles too. Each claim is also read under the type the JWT
+    // handler maps it to when inbound claim mapping is on.
     private const string ScopeClaimType = "scp";
 
     private const string MappedScopeClaimType = "http://schemas.microsoft.com/identity/claims/scope";
@@ -144,14 +146,14 @@ public static class AIToolCallerPrincipal
     /// An OpenID token is an application's when Orchard Core marks it so (<c>oc:entyp</c>), or, from another
     /// authorization server:
     /// <list type="bullet">
-    /// <item><description>its subject is its client ID (the client credentials grant, RFC 9068 section 2.2; Okta, Keycloak
-    /// with that mapping, Orchard Core);</description></item>
+    /// <item><description>its subject is its client ID (the client credentials grant, RFC 9068 section 2.2; Keycloak with
+    /// that mapping, Orchard Core), the client being named in <c>client_id</c>, <c>azp</c> or Okta's <c>cid</c>;</description></item>
     /// <item><description>Microsoft Entra ID marks it as an app's token (<c>idtyp=app</c>, an optional claim the app
     /// registration must turn on);</description></item>
-    /// <item><description>a Microsoft Entra ID token without <c>idtyp</c> carries app roles (<c>roles</c>) and no delegated
-    /// scopes (<c>scp</c>), names its client (<c>appid</c> or <c>azp</c>) and its tenant (<c>tid</c>): only an app-only
-    /// token has roles without scopes. A subject equal to the object ID (<c>oid</c>) is not a sign: an Azure AD B2C
-    /// user's subject is their object ID;</description></item>
+    /// <item><description>a Microsoft Entra ID token without <c>idtyp</c> carries no delegated scopes (<c>scp</c>) and names
+    /// its client (<c>appid</c> or <c>azp</c>) and its tenant (<c>tid</c>): a delegated access token always carries
+    /// <c>scp</c>, and an app-only token never does, with or without app roles (<c>roles</c>). A subject equal to the
+    /// object ID (<c>oid</c>) is not a sign: an Azure AD B2C user's subject is their object ID;</description></item>
     /// <item><description>Keycloak signs it in as the client's service account, whose user name
     /// (<c>preferred_username</c>) starts with <c>service-account-</c>;</description></item>
     /// <item><description>Auth0 marks its grant as client credentials (<c>gty=client-credentials</c>), or its subject is its
@@ -187,7 +189,9 @@ public static class AIToolCallerPrincipal
             return true;
         }
 
-        var clientId = principal.FindFirst(ClientIdClaimType)?.Value ?? principal.FindFirst(AuthorizedPartyClaimType)?.Value;
+        var clientId = principal.FindFirst(ClientIdClaimType)?.Value ??
+            principal.FindFirst(AuthorizedPartyClaimType)?.Value ??
+            principal.FindFirst(OktaClientIdClaimType)?.Value;
         var subject = principal.FindFirst(SubjectClaimType)?.Value ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
         // A subject equal to the object ID (oid) is not a sign of an app: an Azure AD B2C user's subject is their object ID.
@@ -199,14 +203,14 @@ public static class AIToolCallerPrincipal
 
     private static bool IsEntraAppOnlyToken(ClaimsPrincipal principal)
     {
-        // A delegated token (a user signed in through the client) always carries scp, also when the user has app roles.
+        // A delegated token (a user signed in through the client) always carries scp, also when the user has app roles; an
+        // app-only token never does, whether or not the client was granted app roles.
         if (principal.HasClaim(claim => claim.Type is ScopeClaimType or MappedScopeClaimType))
         {
             return false;
         }
 
-        return principal.HasClaim(claim => claim.Type is RolesClaimType or ClaimTypes.Role) &&
-            principal.HasClaim(claim => (claim.Type is AppIdClaimType or AuthorizedPartyClaimType) && !string.IsNullOrEmpty(claim.Value)) &&
+        return principal.HasClaim(claim => (claim.Type is AppIdClaimType or AuthorizedPartyClaimType) && !string.IsNullOrEmpty(claim.Value)) &&
             principal.HasClaim(claim => (claim.Type is TenantIdClaimType or MappedTenantIdClaimType) && !string.IsNullOrEmpty(claim.Value));
     }
 

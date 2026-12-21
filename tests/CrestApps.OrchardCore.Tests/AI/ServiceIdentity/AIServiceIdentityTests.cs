@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +31,7 @@ public sealed class AIServiceIdentityTests
     internal static readonly Permission ManageOrders = new("ManageOrders", LocalizationSource.Create("Manage orders"));
     internal static readonly Permission ExportData = new("Export", LocalizationSource.Create("Export data"));
     internal static readonly Permission ManageUsers = new("ManageUsers", LocalizationSource.Create("Manage users"), isSecurityCritical: true);
+    internal static readonly Permission ViewCatalog = new("ViewCatalog", LocalizationSource.Create("View the catalog"));
 
     [Fact]
     public async Task ARoleIdentity_HoldsExactlyTheRolesPermissions_NotTheAuthenticatedRoles()
@@ -43,6 +45,9 @@ public sealed class AIServiceIdentityTests
         // The Authenticated role grants view orders to every signed-in principal; the service identity is refused it.
         Assert.False(await authorization.AuthorizeAsync(notifier, ViewOrders));
         Assert.True(await authorization.AuthorizeAsync(SignedInUser(), ViewOrders));
+
+        // What visitors may do, the role identity may do too: it never holds less than a visitor.
+        Assert.True(await authorization.AuthorizeAsync(notifier, ViewCatalog));
     }
 
     /// <summary>
@@ -93,6 +98,22 @@ public sealed class AIServiceIdentityTests
         keyClient.AddIdentity(AIServiceIdentityPrincipals.CreateVisitorIdentity("Key client"));
 
         Assert.False((await authorization.AuthorizeAsync(keyClient, "sales", new PermissionRequirement(ProfileResourceHandler.QueryAnyProfile))).Succeeded);
+
+        // A settings key or an API key acting as the role gets the record's permission too: its key identity carries no
+        // role and no permission.
+        var settingsKey = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "a2a-key"), new Claim(AIApiKeys.HostKeyClaimType, "a2a-key")], "A2AApiKey"));
+        settingsKey.AddIdentities(querier.Identities);
+        var apiKey = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "k1", Kind = AIApiKeyKind.Server, Roles = ["SalesQueriers"] }, ["SalesQueriers"]);
+
+        Assert.True((await authorization.AuthorizeAsync(settingsKey, "sales", new PermissionRequirement(ProfileResourceHandler.QueryAnyProfile))).Succeeded);
+        Assert.True((await authorization.AuthorizeAsync(apiKey, "sales", new PermissionRequirement(ProfileResourceHandler.QueryAnyProfile))).Succeeded);
+        Assert.False((await authorization.AuthorizeAsync(apiKey, "billing", new PermissionRequirement(ProfileResourceHandler.QueryAnyProfile))).Succeeded);
+
+        // A key identity that carries a role claim of its own is not a bare key identity, so it gets no exception.
+        var roleCarryingKey = new ClaimsPrincipal(new ClaimsIdentity([new Claim(AIApiKeys.HostKeyClaimType, "a2a-key"), new Claim(ClaimTypes.Role, "Editor")], "A2AApiKey"));
+        roleCarryingKey.AddIdentities(querier.Identities);
+
+        Assert.False((await authorization.AuthorizeAsync(roleCarryingKey, "sales", new PermissionRequirement(ProfileResourceHandler.QueryAnyProfile))).Succeeded);
     }
 
     [Fact]
@@ -269,7 +290,7 @@ public sealed class AIServiceIdentityTests
         var claims = new Dictionary<string, Claim[]>(StringComparer.OrdinalIgnoreCase)
         {
             ["Administrator"] = [],
-            ["Anonymous"] = [],
+            ["Anonymous"] = [new Claim(Permission.ClaimType, ViewCatalog.Name)],
             ["Authenticated"] = [new Claim(Permission.ClaimType, ViewOrders.Name)],
             ["Notifier"] = [new Claim(Permission.ClaimType, SendNotifications.Name)],
             ["Support"] = [new Claim(Permission.ClaimType, SendNotifications.Name), new Claim(Permission.ClaimType, ManageOrders.Name)],
@@ -298,7 +319,7 @@ public sealed class AIServiceIdentityTests
         var permissionService = new Mock<IPermissionService>();
         permissionService
             .Setup(service => service.GetPermissionsAsync())
-            .Returns(() => ValueTask.FromResult<IEnumerable<Permission>>([SendNotifications, ViewOrders, ManageOrders, ManageUsers, ExportData]));
+            .Returns(() => ValueTask.FromResult<IEnumerable<Permission>>([SendNotifications, ViewOrders, ManageOrders, ManageUsers, ExportData, ViewCatalog]));
 
         return permissionService.Object;
     }

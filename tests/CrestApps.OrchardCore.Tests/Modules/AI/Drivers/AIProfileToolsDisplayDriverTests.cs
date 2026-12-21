@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Endpoints.Api;
 using CrestApps.OrchardCore.AI.Tools.Drivers;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Doubles;
@@ -213,8 +214,8 @@ public sealed class AIProfileToolsDisplayDriverTests
         added.Put(new AgentInvocationMetadata { Names = ["billing", "helper", "admin-agent"] });
         var removed = Profile(saved: []);
         removed.Put(new AgentInvocationMetadata { Names = ["helper"] });
-        var httpContext = new DefaultHttpContext { User = TestSecurity.User("ana") };
-        var authorization = new FakeAuthorizationService((permission, resource) => permission.Name == AIPermissions.AccessAIAgent.Name && Equals(resource, "helper"));
+        var authorization = new FakeAuthorizationService((permission, _) => permission.Name == AIPermissions.CreateAIAgentPermission("helper").Name);
+        var httpContext = new DefaultHttpContext { User = TestSecurity.User("ana"), RequestServices = AgentGateTestServices.Create(authorization) };
 
         // Act
         var addedResult = await CheckAsync(current, added, httpContext, Evaluator([]), Options(), authorization);

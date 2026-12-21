@@ -114,7 +114,15 @@ public sealed class OrchardCoreAIToolAccessGateTests
         { "Azure AD B2C user, sub is oid", [new Claim("sub", "6f1c0d4e-0000-4000-8000-000000000001"), new Claim("oid", "6f1c0d4e-0000-4000-8000-000000000001"), new Claim("azp", "client-1")], AIToolCallerTrust.User },
         { "Entra user", [new Claim("sub", "pairwise-user"), new Claim("oid", "user-object"), new Claim("azp", "client-1"), new Claim("idtyp", "user")], AIToolCallerTrust.User },
 
-        // Without idtyp, an Entra ID app-only token carries app roles and no delegated scopes; a delegated token always has scp.
+        // Without idtyp, an Entra ID app-only token carries no delegated scopes, with or without app roles; a delegated
+        // token always has scp.
+        { "Entra app v2, no idtyp, no app roles", [new Claim("sub", "sp-object"), new Claim("oid", "sp-object"), new Claim("azp", "client-1"), new Claim("tid", "tenant-1")], AIToolCallerTrust.Service },
+        { "Entra app v1, no idtyp, no app roles", [new Claim("sub", "sp-object"), new Claim("appid", "client-1"), new Claim("tid", "tenant-1")], AIToolCallerTrust.Service },
+        { "Entra delegated user, no app roles", [new Claim("sub", "pairwise-user"), new Claim("oid", "user-object"), new Claim("azp", "client-1"), new Claim("tid", "tenant-1"), new Claim("scp", "Orders.Read")], AIToolCallerTrust.User },
+
+        // Okta names the client in cid; a client credentials token's subject is the client ID, a user's is their login.
+        { "Okta app", [new Claim("sub", "0oa-client"), new Claim("cid", "0oa-client")], AIToolCallerTrust.Service },
+        { "Okta user", [new Claim("sub", "ana@example.com"), new Claim("uid", "00u-user"), new Claim("cid", "0oa-client")], AIToolCallerTrust.User },
         { "Entra app v2, no idtyp", [new Claim("sub", "sp-object"), new Claim("oid", "sp-object"), new Claim("azp", "client-1"), new Claim("tid", "tenant-1"), new Claim("roles", "Orders.Read.All")], AIToolCallerTrust.Service },
         { "Entra app v1, no idtyp", [new Claim("sub", "sp-object"), new Claim("appid", "client-1"), new Claim("tid", "tenant-1"), new Claim("roles", "Orders.Read.All")], AIToolCallerTrust.Service },
         { "Entra app, mapped claims", [new Claim(ClaimTypes.NameIdentifier, "sp-object"), new Claim("appid", "client-1"), new Claim("http://schemas.microsoft.com/identity/claims/tenantid", "tenant-1"), new Claim(ClaimTypes.Role, "Orders.Read.All")], AIToolCallerTrust.Service },
@@ -172,7 +180,7 @@ public sealed class OrchardCoreAIToolAccessGateTests
         {
             "user" => new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "user-1")], "Identity.Application")),
             "visitor" => new ClaimsPrincipal(new ClaimsIdentity()),
-            "managed key" => AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "key-1", Name = "Reporting", Roles = ["Editor"] }),
+            "managed key" => AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "key-1", Name = "Reporting", Roles = ["Editor"] }, ["Editor"]),
             "host key" => new ClaimsPrincipal(new ClaimsIdentity([new Claim(AIApiKeys.HostKeyClaimType, "mcp")], "McpApiKey")),
             "application" => new ClaimsPrincipal(new ClaimsIdentity([new Claim("oc:entyp", "application")], "OpenIddict.Validation.AspNetCore")),
             "service identity" => AIServiceIdentity.CreatePrincipal("post-session"),

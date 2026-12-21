@@ -33,7 +33,7 @@ public sealed class SignedInUserAuthorizationHandlerTests
         {
             "user" => CreateUser(new Claim(ClaimTypes.NameIdentifier, "user-1")),
             "visitor" => new ClaimsPrincipal(new ClaimsIdentity()),
-            "managed key" => AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "key-1", Name = "Reporting", Roles = ["Administrator"] }),
+            "managed key" => AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "key-1", Name = "Reporting", Roles = ["Administrator"] }, ["Administrator"]),
             "host key" => CreateUser(new Claim(ClaimTypes.NameIdentifier, "mcp-api-key-user"), new Claim(AIApiKeys.HostKeyClaimType, "mcp-api-key-user")),
             "application" => CreateUser(new Claim("oc:entyp", "application")),
             "user token" => CreateUser(new Claim("oc:entyp", "user")),
