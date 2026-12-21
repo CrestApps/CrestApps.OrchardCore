@@ -10,7 +10,7 @@ description: Azure AI Search indexing and vector search support for the Orchard 
 | **Module** | `CrestApps.OrchardCore.AI.Memory.AzureAI` |
 | **Feature Name** | AI Memory indexing using Azure AI Search |
 
-Provides Azure AI Search indexing and vector search support for [AI Memory](./memory).
+Provides Azure AI Search indexing and vector search support for [AI Memory](memory.md).
 
 ## When to enable this module
 
@@ -18,7 +18,7 @@ Enable this module when you want authenticated user memories to be stored in the
 
 This module depends on:
 
-- [AI Memory](./memory)
+- [AI Memory](memory.md)
 - `OrchardCore.Indexing`
 - `OrchardCore.AzureAI`
 
@@ -47,7 +47,7 @@ This module depends on:
 
 ## Related docs
 
-- [AI Memory](./memory)
-- [Azure AI Search data sources](./data-sources/azure-ai)
-- [Azure AI Inference provider](./providers/azure-ai-inference)
-- [Azure OpenAI provider](./providers/azure-openai)
+- [AI Memory](memory.md)
+- [Azure AI Search data sources](data-sources/azure-ai.md)
+- [Azure AI Inference provider](providers/azure-ai-inference.md)
+- [Azure OpenAI provider](providers/azure-openai.md)

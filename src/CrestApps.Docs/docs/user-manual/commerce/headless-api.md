@@ -1,7 +1,7 @@
 ---
 sidebar_label: Headless API
 title: Headless commerce API
-description: Run your store from your own storefront, a phone app, a point of sale or a back-office system over the commerce API, with the features to turn on, how to let apps and servers sign in, where developers find the API's documentation, and what the API can and can't do.
+description: "Run your store from your own storefront, app or till over the commerce API: features to turn on, sign-in and limits."
 technical_manual:
   - modules/commerce-api
   - modules/products

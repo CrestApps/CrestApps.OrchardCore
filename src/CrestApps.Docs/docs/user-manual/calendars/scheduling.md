@@ -1,7 +1,7 @@
 ---
 sidebar_label: Scheduling
 title: Scheduling
-description: "Book appointments with staff, rooms and equipment from their working hours or shifts, never twice at the same time, with public booking pages, links customers use to move or cancel, a waitlist and workflows."
+description: "Book appointments with staff, rooms and equipment without double booking, with public booking pages, waitlists and workflows."
 technical_manual:
   - modules/scheduling
 ---

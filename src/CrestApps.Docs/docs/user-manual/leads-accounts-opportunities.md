@@ -2,7 +2,7 @@
 sidebar_label: Leads, Accounts and Opportunities
 sidebar_position: 11
 title: Leads, Accounts and Opportunities
-description: Keep raw prospects apart from your contacts as leads, call and text them like contacts, convert the ones that qualify, and group contacts and deals under accounts.
+description: "Keep prospects as leads apart from contacts, call and text them, convert those that qualify, and group contacts and deals under accounts."
 technical_manual:
   - omnichannel/crm
 ---

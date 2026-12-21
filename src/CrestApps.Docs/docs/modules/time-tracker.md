@@ -1,7 +1,7 @@
 ---
 sidebar_label: Time Tracker
 title: Time Tracker
-description: "Time tracking for any user: stages you set up, the categories their time counts toward, clocking in and switching stage, manager edits kept with a reason and in the Audit Trail, and a report with a column per category."
+description: "Track time by stages you set up: clock in, switch stages, keep manager edits with a reason, and report time by category."
 user_manual:
   - user-manual/workforce/time-tracker
 ---
@@ -54,7 +54,7 @@ All live in the `TimeTracker` YesSql collection, each with its own index table.
 
 <YouTube video="invoicing-billing-time-expenses-and-usage" title="Video of billing tracked time on an invoice" start={190} end={227} />
 
-With [Invoicing Billing](invoicing#billing-work-and-costs), ended entries can be billed to a customer at an hourly rate. An entry billed on an invoice records it (`TimeEntry.BilledInvoiceId` and `BilledLineId`, set and cleared through `ITimeTrackerService.SetBilledAsync`), and can't be changed or removed until the invoice lets it go: the line taken off, the draft deleted or the invoice voided.
+With [Invoicing Billing](invoicing.md#billing-work-and-costs), ended entries can be billed to a customer at an hourly rate. An entry billed on an invoice records it (`TimeEntry.BilledInvoiceId` and `BilledLineId`, set and cleared through `ITimeTrackerService.SetBilledAsync`), and can't be changed or removed until the invoice lets it go: the line taken off, the draft deleted or the invoice voided.
 
 ## Other clocks
 

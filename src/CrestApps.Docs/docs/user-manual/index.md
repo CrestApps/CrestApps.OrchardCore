@@ -60,15 +60,48 @@ What you see in the app depends on your role. Most people are not administrators
 
 ## What's in this manual
 
-- **[Getting Started](getting-started/finding-your-way.md)**: finding your way, roles and permissions, training paths, and turning features on.
+The menu on the left is grouped the same way.
+
+**Start here**
+
+- **[Getting Started](/docs/user-manual/getting-started)**: finding your way, roles and permissions, training paths, and turning features on.
 - **[Use Cases](use-cases/index.md)**: complete jobs from start to finish, each linking to the pages you need.
+
+**AI and Contact Center**
+
 - **[AI Assistant](ai/index.md)**: AI chat, AI profiles, website chat, knowledge from your documents, tools and agents, and analytics.
-- **Building the CRM**: [contacts](contacts.md), [leads, accounts and opportunities](leads-accounts-opportunities.md), [subjects](subjects.md), [dispositions](dispositions.md), [subject flows](subject-flows.md), [campaigns](campaigns.md), [omnichannel addresses](channel-endpoints.md) and [cadences](cadences.md).
-- **Loading and Managing Work**: [load activities](load-inventory.md), [automated AI SMS and voice](automated-ai.md), [activities](activities.md), [bulk activities](bulk-activities.md) and [numbers not in service](numbers-not-in-service.md).
-- **Setting Up the Contact Center**: [queues](queues.md), [skills and entitlements](skills-and-entitlements.md), [agent states](agent-states.md), [business hours](business-hours.md), [entry points and IVR menus](entry-points-and-ivr.md), [voice media](voice-media.md), [dialer profiles](dialer-profiles.md), [extensions](extensions.md) and [Contact Center settings](contact-center-settings.md).
-- **Working in the Contact Center**: the [agent workspace](agent-workspace.md), [calls](calls.md), [voicemail](voicemail.md), [call recordings](call-recordings.md), the [messaging workspace](messaging.md), the [live dashboard](live-dashboard.md), [reports](reports.md) and [workflows](workflows.md).
-- **Phone Tools**: [phone and SMS setup](telephony-settings.md), the [soft phone](soft-phone.md), and the [browser extension and Windows app](phone-apps.md).
-- **Site Administration**: [users](administration/users.md), [roles](administration/roles.md), [content access](administration/content-access-control.md), [content fields](administration/content-fields.md), [import and export](administration/import-and-export.md), [Do Not Call lists](administration/do-not-call-lists.md), [phone number verification](administration/phone-number-verification.md), [time zones](administration/time-zones.md), [wizards](administration/wizard.md) and [recipes and shared resources](administration/recipes.md).
+- **[Setting Up the Contact Center](/docs/user-manual/contact-center-setup)**: queues, agent states, business hours, entry points and IVR menus, and dialer profiles.
+- **[Working in the Contact Center](/docs/user-manual/contact-center-work)**: the agent workspace, calls, voicemail, messaging and the live dashboard.
+- **[Phone](/docs/user-manual/phone)**: phone and SMS setup, the soft phone, and the browser extension and Windows app.
+
+**Customers and Marketing**
+
+- **[CRM](/docs/user-manual/crm)**: accounts, contacts, leads and opportunities, subjects, dispositions, campaigns and cadences.
+- **[Loading and Managing Work](/docs/user-manual/loading-work)**: load activities for agents or automation, and manage them.
+- **[Service Desk](service-desk/index.md)**: tickets for customers and employees, desks, service levels and a customer portal.
+- **[Knowledge Base](knowledge-base/index.md)**: help articles for your customers and staff.
+- **[Surveys](surveys/index.md)**: surveys, polls, forms and quizzes.
+- **[Mailing Lists](mailing-lists/index.md)**: sign-up forms, members, welcome offers and consent.
+- **[Advanced SEO](administration/advanced-seo.md)**: structured data, page scores, AI crawlers and [NLWeb](administration/nlweb.md).
+
+**Teams and Field Work**
+
+- **[Calendars and Scheduling](/docs/user-manual/calendars)**: shared calendars and bookable scheduling.
+- **[Workforce](/docs/user-manual/workforce)**: teams, shift planning, time off, the time clock and the My Work portal.
+- **[Learning (LMS)](/docs/user-manual/learning)**: courses, quizzes, certifications and learning paths.
+- **[Field Service](/docs/user-manual/field-service)**: assets, work orders and dispatch.
+- **[Geo](geo/territories.md)**: territories and maps.
+
+**Sales and Money**
+
+- **[Commerce](commerce/index.md)**: your store, products, checkout, orders, payments and shipping.
+- **[Invoicing & Billing](invoicing-and-billing.md)**: invoices, payment terms, subscriptions and installment plans.
+- **[Finance and Payroll](/docs/user-manual/finance)**: bank accounts, checks, pay runs, taxes and My Pay.
+
+**Platform**
+
+- **[Reports](reports.md) and the [Report Builder](report-builder/index.md)**: ready-made reports, and your own reports and dashboards.
+- **[Site Administration](/docs/user-manual/site-administration)**: users and roles, content access, import and export, and compliance lists.
 - **[Troubleshooting](troubleshooting.md)**: what to do when something doesn't work as expected.
 
 ## Searching one manual or both

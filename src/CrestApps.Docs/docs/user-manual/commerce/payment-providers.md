@@ -1,7 +1,7 @@
 ---
 sidebar_label: Payment Providers
 title: Payment Providers
-description: Connect your Stripe account so buyers can pay by card, Apple Pay or Google Pay, offer Pay Later so buyers can confirm now and settle the balance afterwards, and try the checkout on a test site with test payments.
+description: "Connect Stripe for cards, Apple Pay and Google Pay, offer Pay Later, and test the checkout with test payments."
 technical_manual:
   - modules/payments
   - modules/pay-later

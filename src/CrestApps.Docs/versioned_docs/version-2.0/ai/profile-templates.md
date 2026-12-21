@@ -59,7 +59,7 @@ The underlying profile model and shared profile concepts are documented in **Cre
 
 ## Related Orchard docs
 
-- [AI Services](overview)
-- [AI Prompt Templates](prompt-templates)
-- [AI Chat](chat)
-- [AI Chat Interactions](chat-interactions)
+- [AI Services](overview.md)
+- [AI Prompt Templates](prompt-templates.md)
+- [AI Chat](chat.md)
+- [AI Chat Interactions](chat-interactions.md)

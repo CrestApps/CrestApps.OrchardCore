@@ -1,7 +1,7 @@
 ---
 sidebar_label: Markets
 title: Markets
-description: "Sell to several countries on their own terms: a currency and exchange rate, price rounding, a language and prices with or without tax for each market, a market picker on the storefront, and products left out of the markets they aren't sold in."
+description: "Sell to several countries, each with its own currency, rounding, language, tax display, market picker and product limits."
 technical_manual:
   - modules/markets
 ---

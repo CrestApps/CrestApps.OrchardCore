@@ -137,5 +137,5 @@ public class CustomSftpMcpResourceHandler : IMcpResourceHandler
 
 ## Related Modules
 
-- [MCP Server](../mcp/) - Core MCP Server functionality
-- [MCP FTP Resource](ftp) - FTP/FTPS support
+- [MCP Server](index.md) - Core MCP Server functionality
+- [MCP FTP Resource](ftp.md) - FTP/FTPS support

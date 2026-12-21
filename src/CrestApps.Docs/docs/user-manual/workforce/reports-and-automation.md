@@ -1,7 +1,7 @@
 ---
 sidebar_label: Reports and Automation
 title: Workforce Reports and Automation
-description: "Get started with Workforce, load the sample, build reports from punches, timesheets, attendance, time off and predictability pay, start workflows from Workforce events, ask the AI assistant who is working or for your schedule, and move settings between sites."
+description: "Load the Workforce sample, build time and attendance reports, start workflows, ask the AI assistant and move settings between sites."
 technical_manual:
   - modules/workforce
 ---

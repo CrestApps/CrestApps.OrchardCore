@@ -1,7 +1,7 @@
 ---
 sidebar_label: Protected information
 title: Protected information
-description: "Secrets on a ticket, such as a login a requester shares: kept encrypted apart from the ticket, shown for five minutes after the agent's password, never in lists, exports, e-mails or the AI, with what requesters see and when the items are deleted."
+description: "Secrets shared on a ticket: encrypted apart from it, shown briefly after the agent's password, kept out of exports, e-mails and AI."
 user_manual: user-manual/service-desk/protected-information
 ---
 
@@ -15,4 +15,4 @@ A ticket can carry protected items: a label and a secret value, such as a login 
 - **Indicators:** a lock badge on the ticket page and in the list rows (both layouts, one `FindTicketsWithItemsAsync` query a page), and on the requester's request page and list.
 - **Life cycle:** a merge moves the items to the target ticket in the merge's transaction; deleting a ticket deletes them in the removal's transaction (`TicketContentCleanup`); a personal data erasure of the requester deletes them; `TicketDesk.DeleteProtectedInformationDays` (0 keeps them) has `TicketProtectedInformationCleaner` delete them that many days after the ticket closed, run by the auto-close background task.
 
-The items are documents of the `ServiceDesk` collection (see [Storage](./storage)).
+The items are documents of the `ServiceDesk` collection (see [Storage](storage.md)).

@@ -18,6 +18,15 @@ The solution is a set of building blocks. Each module owns one concept (an accou
 
 Before you add a module, a record type, a settings page, a provider or a shared helper, read [`docs/engineering/building-blocks.md`](docs/engineering/building-blocks.md), the catalog of which building block owns which concept and how to extend it. [`docs/engineering/reusability-audit-2026-11.md`](docs/engineering/reusability-audit-2026-11.md) lists the duplicates that still exist and the plan to remove them: never copy a pattern that the audit lists as a duplicate, even though the code is in the repository.
 
+### Design priority: reuse and low maintenance over upfront cost
+
+When choosing between a design that is quicker to build now and one that is slower to build but gives smaller, reusable building blocks, choose the reusable one. A higher upfront development cost is acceptable; coupling, duplication and large modules are not.
+
+* Prefer several small building blocks, each owning one concept and reusable to solve many problems, over one large module that does many things. Split a concept out when it can serve more than one consumer, even if only one consumer exists today.
+* Do not couple two building blocks to save time. Connect them through contracts in `.Abstractions`, observers, provider interfaces, workflows or a small bridge feature, so either side can be used, replaced or tested without the other.
+* Do not take a shortcut (a hard-coded consumer, a copied helper, a private record that duplicates a building block's) because the proper extension point is more work. Add the extension point to the owner.
+* Judge a design by its cost over its life (maintenance, reuse, migrations, testing), not by its cost to deliver the first feature. Plans and pull requests that pick the cheaper design over the reusable one must say why.
+
 ### The reuse ladder
 
 Take the first step that works, and say in the pull request which step you took:
@@ -371,9 +380,14 @@ src/
 
 tests/
 ├── CrestApps.OrchardCore.Tests/                          # Unit tests (most modules)
+├── CrestApps.OrchardCore.Testing/                        # Shared site host for integration and browser tests
+├── CrestApps.OrchardCore.Testing.Playwright/             # Shared browser pool, page checks and screenshots
+├── CrestApps.OrchardCore.PlaywrightTests/                # Site browser journeys, one folder per feature
 ├── CrestApps.OrchardCore.Commerce.IntegrationTests/
 ├── CrestApps.OrchardCore.ContactCenter.DistributedTests/ # Need Redis/PostgreSQL environment variables
 ├── CrestApps.OrchardCore.ContactCenter.FeatureActivationTests/
+├── CrestApps.OrchardCore.Learning.IntegrationTests/
+├── CrestApps.OrchardCore.Surveys.IntegrationTests/
 ├── CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/
 ├── CrestApps.OrchardCore.Telephony.PlaywrightTests/
 ├── CrestApps.OrchardCore.Benchmarks/
@@ -703,6 +717,19 @@ public sealed class FeatureStartup : StartupBase
 - Mock interfaces with test implementations (e.g., `TestCatalogEntryHandler<T>`)
 - Use Func<> delegates for flexible test behavior
 
+### Site and Browser Tests
+- A test that needs a running site hosts it with `OrchardTestHost` from `tests/CrestApps.OrchardCore.Testing`: tenants set up from a setup recipe (on SQLite, or SQL Server when `CRESTAPPS_TEST_SQLSERVER_CONNECTION` is set), code run inside a tenant, recipes run from JSON, users, and a cookie HTTP client that signs in. Never write another `WebApplication` host, setup call or antiforgery-token reader in a test project; add what is missing to `OrchardTestHost`.
+- A browser test uses `tests/CrestApps.OrchardCore.Testing.Playwright`: `BrowserPool` (Chromium installed once; tests skip without a browser unless `CRESTAPPS_PLAYWRIGHT_REQUIRED=true`, which CI sets), `SitePage` (a page at a `Viewport` that records console errors, script errors, and failed requests and 4xx/5xx responses from the site itself; other hosts are ignored), `AccessibilityChecker`, `UxChecker` and `ScreenshotArtifacts`.
+- Journeys through the site's own pages go in `tests/CrestApps.OrchardCore.PlaywrightTests`, in a folder named after the feature. Its `SiteFixture` hosts the site; add the features a journey needs to `SiteFixture.Features`.
+
+### UX Review and Browser Testing (required for every UI change)
+A pull request that adds or changes a screen (an admin page, a front-end page, an e-mail or a document) is not done until the screen has been reviewed and driven in a browser:
+- **A browser journey** in `tests/CrestApps.OrchardCore.PlaywrightTests` walks the screen's main task end to end, at `Viewport.Desktop` and `Viewport.Phone`, and ends each page with `PageAssert.NoFindings`: no console or script errors, no failed requests, no accessibility or UX finding in this repository's markup. A finding in Orchard Core's or a third party's markup is listed as upstream, never silenced in ours.
+- **A UX checklist** in the pull request body for each new or changed screen: layout and hierarchy, copy in sentence case, `<breadcrumb>`, admin lists through `<admin-list>` in both layouts, form buttons in the bottom action bar, dates in the user's time zone (never UTC), and the empty, loading, error, expired-link and no-permission states.
+- **Accessibility by hand** for what the script can't decide: a keyboard-only pass with visible focus, and a screen-reader pass on public and payment pages.
+- **Screenshots** of each screen at both viewports (the journey saves them with `SitePage.ScreenshotAsync`; CI uploads them as the `site-browser-screenshots` artifact) in the pull request.
+- **A manual pass on a fresh site** (`admin` / `Password1!`) before handing the change off, with the browser console open.
+
 ### Test Coverage
 - Add tests for new features and bug fixes
 - Focus on business logic and service implementations
@@ -753,9 +780,9 @@ suite has passed:
 
 | Workflow | When | What |
 | --- | --- | --- |
-| PR - CI | Every push to a pull request (not documentation-only changes) | Linux: build with warnings as errors, unit, feature activation, integration and JavaScript suites |
-| Full - CI | Every merge queue group (documentation-only groups and groups labelled `skip-full-ci` skip the suites); a pull request labelled `full-ci` (and every push while the label is on); an approved review; a manual run | Windows and Linux: the same jobs. Plus the Telephony browser tests and the Contact Center distributed tests (Redis and PostgreSQL) |
-| Main - CI | Every push to `main` or `release/**` | Everything above, on both operating systems |
+| PR - CI | Every push to a pull request (not text-only changes, as below) | Linux: build with warnings as errors, unit, feature activation, integration and JavaScript suites |
+| Full - CI | Every merge queue group (text-only groups and groups labelled `skip-full-ci` skip the suites); a pull request labelled `full-ci` (and every push while the label is on); an approved review of more than text; a manual run | Windows and Linux: the same jobs. Plus the Telephony browser tests and the Contact Center distributed tests (Redis and PostgreSQL) |
+| Main - CI | Every push to `main` or `release/**` (not text-only changes) | Everything above, on both operating systems |
 
 Pull requests into `main` merge through the merge queue ("Merge when ready", or `gh pr merge --squash --auto`), set up
 by the "Merge queue for main" ruleset. GitHub does not allow a merge queue on wildcard branches, so `release/**` keeps
@@ -766,10 +793,14 @@ failures before queueing instead of in the queue.
 
 Two cases skip the suites in the queue, decided by `.github/workflows/classify_changes.yml`:
 
-- **Documentation only.** When every file in the group is under `src/CrestApps.Docs/`, under `docs/`, `mkdocs.yml`, or
-  a Markdown file at the root of the repository or of `.github/`, nothing is built or tested. If the documentation site
-  changed, Validate Documentation runs once more on the group, and the group merges in a couple of minutes. Markdown
-  under `src/` (AI templates), `tests/` and `.agents/` is not documentation: it still runs everything.
+- **Text only.** When every file in the group is Markdown, YAML or plain text (`.md`, `.mdx`, `.markdown`, `.yml`,
+  `.yaml`, `.txt`), or is under `docs/` or `src/CrestApps.Docs/`, nothing is built or tested, in the queue, on a pull
+  request, on an approval or on `main`. The public API baselines (`*.approved.txt`) are the exception. If the
+  documentation site or its workflows changed, Validate Documentation runs once more on the group. The queue merges in
+  order, so such a pull request still waits for any pull request ahead of it. This includes the AI templates under
+  `src/` and the workflows themselves, which the tests then do not cover until the next change to the code: add the
+  `full-ci` label to run every suite on such a pull request. PR - CI, Main - CI, CodeQL and the asset build list the
+  same paths as `classify_changes.yml`; keep them together.
 - **The `skip-full-ci` label.** When every pull request in the group carries it, the suites are skipped and the pull
   request merges as soon as the queue reaches it. Use it for an urgent fix or a change the suites cannot affect. The
   pull request still ran PR - CI on Linux, and Main - CI runs every suite after the merge, so a failure shows up

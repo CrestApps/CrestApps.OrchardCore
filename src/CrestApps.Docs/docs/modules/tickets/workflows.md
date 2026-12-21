@@ -34,4 +34,4 @@ Tasks: Create Ticket, Update Ticket, Assign Ticket, Add Ticket Reply, Add Ticket
 
 <YouTube video="service-levels-warnings-and-escalation" title="Video of the service-level warning event, the breach event and the Check Ticket Service Level task" start={143} end={239} />
 
-The **Ticket Rated** event, with Tickets Portal ratings, is described in [Portal and web form](./portal-and-web-form#ratings).
+The **Ticket Rated** event, with Tickets Portal ratings, is described in [Portal and web form](portal-and-web-form.md#ratings).

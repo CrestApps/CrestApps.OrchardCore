@@ -2,7 +2,7 @@
 sidebar_label: Observability
 sidebar_position: 4
 title: Observability with OpenTelemetry
-description: The traces, metrics and structured logs the CrestApps modules emit, how to collect them with Orchard Core's OpenTelemetry support, and the rules every instrument follows.
+description: "The traces, metrics and logs the CrestApps modules emit, how to collect them with OpenTelemetry, and the rules instruments follow."
 ---
 
 # Observability with OpenTelemetry

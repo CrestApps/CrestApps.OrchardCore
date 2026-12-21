@@ -2,7 +2,7 @@
 sidebar_label: Failure runbooks
 sidebar_position: 23
 title: Contact Center failure and deployment runbooks
-description: Operational runbooks for SQL, Redis/backplane, provider, node, and network failures plus rolling and blue-green deployment and the voice listener handover and rollback.
+description: "Runbooks for SQL, Redis, provider, node and network failures, rolling and blue-green deployment, and voice listener handover and rollback."
 ---
 
 These runbooks cover the dependency and node failures an operator must handle for a Contact Center deployment, plus the two supported deployment strategies. They assume the health, telemetry, retention, and upgrade contracts described in [Production support](production-support.md).

@@ -1,6 +1,6 @@
 ---
 sidebar_label: Roles and Permissions
-title: Roles and Permissions
+title: Managing Roles and Permissions
 description: Understand how roles decide what each person sees, give someone access, and let editors pick roles on content items.
 technical_manual:
   - modules/roles

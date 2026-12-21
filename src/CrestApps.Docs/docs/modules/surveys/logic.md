@@ -1,7 +1,7 @@
 ---
 sidebar_label: Logic
 title: Survey Logic
-description: "Visibility rules for pages, questions and choices, required and enabled rules, branching, endings, piping, formulas, variables and randomization, all decided on the server."
+description: "Visibility, required and enabled rules, branching, endings, piping, formulas, variables and randomization, all decided on the server."
 user_manual:
   - user-manual/surveys/logic
 ---

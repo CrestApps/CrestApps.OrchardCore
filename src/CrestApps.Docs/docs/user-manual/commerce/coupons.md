@@ -1,7 +1,7 @@
 ---
 sidebar_label: Coupons
 title: Coupons
-description: Create promotion codes and automatic discounts, buy X get Y offers, discount links and unique single-use codes, decide which discounts combine, and see how buyers get them at checkout.
+description: "Create promotion codes, automatic discounts, buy X get Y offers, discount links and single-use codes, and choose which combine."
 technical_manual:
   - modules/checkout
 ---
