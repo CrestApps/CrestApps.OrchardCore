@@ -11,7 +11,7 @@ The shared signing keys give a module a key pair that signs what it sends out (a
 | `CrestApps.OrchardCore.SigningKeys.Abstractions` | `ISigningKeyRing`, `SigningKey`, `SigningKeyAlgorithms`, `SigningKeySetOptions`, `SigningKeyOptions`, `ISigningKeyImportSource`, `SigningKeyImport` and `AddSigningKeySet`. |
 | `CrestApps.OrchardCore.SigningKeys.Core` | The key ring, the daily rotation task, the tenant event that makes each set's first key, and `AddSigningKeys()`. |
 
-Three modules use it: [Agentic Commerce](./agentic-commerce)'s merchant keys (ES256), [Learning External Tools](./learning-lti)' LTI platform key (RS256) and [Learning Digital Credentials](./learning-credentials)' signing key (RS256). Never keep key pairs in a document of your own, protect them with Data Protection, or write another rotation task or JWKS publisher.
+Three modules use it: [Agentic Commerce](agentic-commerce.md)'s merchant keys (ES256), [Learning External Tools](learning-lti.md)' LTI platform key (RS256) and [Learning Digital Credentials](learning-credentials.md)' signing key (RS256). Never keep key pairs in a document of your own, protect them with Data Protection, or write another rotation task or JWKS publisher.
 
 ## Registering a key set
 

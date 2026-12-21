@@ -282,7 +282,7 @@ When Assets is on:
 ## Extending
 
 - `IVisitObserver`: hear about visit events after they happen.
-- `IDispatchOptimizer`: a better solver; the last one registered is used (the [OR-Tools](or-tools) add-on is one).
+- `IDispatchOptimizer`: a better solver; the last one registered is used (the [OR-Tools](or-tools.md) add-on is one).
 - `IDispatchEquipmentService`: equipment from somewhere other than Fleet.
 - `IVisitNoticeSender`: another channel for customer notices.
 - `IDispatchSettingsProvider`: give the settings from somewhere else.

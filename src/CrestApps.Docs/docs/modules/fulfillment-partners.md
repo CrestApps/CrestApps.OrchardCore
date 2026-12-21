@@ -82,4 +82,4 @@ A provider is a module that depends on the `CrestApps.OrchardCore.Fulfillment` f
 3. Add a `SiteDisplayDriver<TSettings>` on `FulfillmentConstants.SettingsGroupId` that checks `FulfillmentPermissions.ManageFulfillmentPartners`, and call `services.AddSiteSettingsPermission(FulfillmentConstants.SettingsGroupId, FulfillmentPermissions.ManageFulfillmentPartners)` in the same startup.
 4. Keep secrets with `ProtectedSettingExtensions` (`ApplySecret`, `HasSecret`, `UnprotectSettingOrDefault`), and describe the settings to CrestApps Recipes with a `SiteSettingsSchemaBase`.
 
-Credentials are protected site settings, as the map, carrier and payment providers keep theirs, so the owner connects a partner on one page. A [data connection](data-connectors) is shaped for reading data sets and has no step for choosing an account, so it is not used here.
+Credentials are protected site settings, as the map, carrier and payment providers keep theirs, so the owner connects a partner on one page. A [data connection](data-connectors.md) is shaped for reading data sets and has no step for choosing an account, so it is not used here.

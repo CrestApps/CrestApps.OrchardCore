@@ -64,7 +64,7 @@ The holder is the user of a `User` certificate, or the users an `ISkillSubjectLi
 
 ## Required certifications and compliance
 
-A `RequiredCertification` says that the users in some roles (`Roles`), the members of a [user audience](./users#user-audiences) (`AudienceName`), or both, must hold a valid certificate of a certification (`CertificationId`), such as "every coach holds a valid safeguarding certificate". Its name is unique. **Content** → **Required certifications** (`/Admin/required-certifications`, `ManageSkills`) lists and edits them; `IRequiredCertificationManager` (an `ICatalogManager<RequiredCertification>`) is the contract, and its handler refuses a requirement without a certification, without a role or an audience, with an audience that does not exist, with a fixed due rule and no day, or with negative days. The built-in `Anonymous` and `Authenticated` roles are not offered: they name nobody in particular. A disabled requirement applies to nobody.
+A `RequiredCertification` says that the users in some roles (`Roles`), the members of a [user audience](users.md#user-audiences) (`AudienceName`), or both, must hold a valid certificate of a certification (`CertificationId`), such as "every coach holds a valid safeguarding certificate". Its name is unique. **Content** → **Required certifications** (`/Admin/required-certifications`, `ManageSkills`) lists and edits them; `IRequiredCertificationManager` (an `ICatalogManager<RequiredCertification>`) is the contract, and its handler refuses a requirement without a certification, without a role or an audience, with an audience that does not exist, with a fixed due rule and no day, or with negative days. The built-in `Anonymous` and `Authenticated` roles are not offered: they name nobody in particular. A disabled requirement applies to nobody.
 
 The due rule (`DueRule`) sets the day by which a person must hold the certification:
 
@@ -105,7 +105,7 @@ For a `DaysAfterCovered` requirement, the day each person came under it is a `Re
 
 **Who holds it** on a requirement's row (`/Admin/required-certifications/compliance/{id}`, `ViewSkills`) lists the people it applies to with their standing, filtered by state, with how many are missing, due, expiring and holding it. A person without a certificate has **Record certificate** (for `AssignSkills`), which opens a new certificate of that person and certification. **My certificates** shows the signed-in person the certifications required of them under **Required of you**, with their standing and due day. A user audience a requirement uses can't be deleted (`IUserAudienceUsage`).
 
-Required learning can require a certification too: see the **Certification held** target of [Learning Programs](./learning-programs#required-learning).
+Required learning can require a certification too: see the **Certification held** target of [Learning Programs](learning-programs.md#required-learning).
 
 ## Issued certificates
 
@@ -232,12 +232,12 @@ The **Skills and certifications** deployment step exports every skill, certifica
 
 <YouTube video="skills-import" title="Video of importing skills and competency frameworks" />
 
-With [Content Transfer](./content-transfer) on, skills and competency frameworks are a ContentTransfer import target (`SkillsImportTarget`, named `Skills.Skill`, checked by **Manage skills and certifications** (`ManageSkills`); see [Import targets that are not content types](./content-transfer#import-targets-that-are-not-content-types)). They share its background run, progress, pause and resume, and file of failed rows. The **Import** button on **Content** → **Skills** opens the import (`/Admin/import/contents/Skills.Skill`); it shows only when ContentTransfer is on. The Bulk Import row of the run shows the target by that technical name, `Skills.Skill`, as its content type. The columns are `Name`, `Category`, `Description` and `Enabled`. `SkillImportRowReader` (Skills.Core) reads each row and `SkillImporter` saves it:
+With [Content Transfer](content-transfer.md) on, skills and competency frameworks are a ContentTransfer import target (`SkillsImportTarget`, named `Skills.Skill`, checked by **Manage skills and certifications** (`ManageSkills`); see [Import targets that are not content types](content-transfer.md#import-targets-that-are-not-content-types)). They share its background run, progress, pause and resume, and file of failed rows. The **Import** button on **Content** → **Skills** opens the import (`/Admin/import/contents/Skills.Skill`); it shows only when ContentTransfer is on. The Bulk Import row of the run shows the target by that technical name, `Skills.Skill`, as its content type. The columns are `Name`, `Category`, `Description` and `Enabled`. `SkillImportRowReader` (Skills.Core) reads each row and `SkillImporter` saves it:
 
 - A **Moodle competency framework export** (Moodle's *Export competency framework*, known by its `isframework` column): the framework row's short name is the category, and each competency becomes a skill named by its short name (or ID number), its description made plain text. Nested competencies (`parentidnumber`) are imported flat.
 - A **plain file** with a `Name` column and optional `Category`, `Description` and `Enabled` columns, in any case.
 
-Skills are matched by name in any case. A new name adds a skill; a known one in the same category, or with none, is updated (an empty cell keeps the value); a known one in another category, and a name repeated in the same batch, fail with the reason, and are listed in the failed-rows file. Importing a file again changes nothing. The framework of a Moodle export is kept on the import between batches, so a resumed import keeps it. Learning shows skills as competencies and categories as competency frameworks; see [Learning Certifications](./learning-certifications#competencies).
+Skills are matched by name in any case. A new name adds a skill; a known one in the same category, or with none, is updated (an empty cell keeps the value); a known one in another category, and a name repeated in the same batch, fail with the reason, and are listed in the failed-rows file. Importing a file again changes nothing. The framework of a Moodle export is kept on the import between batches, so a resumed import keeps it. Learning shows skills as competencies and categories as competency frameworks; see [Learning Certifications](learning-certifications.md#competencies).
 
 ## User audience rules
 

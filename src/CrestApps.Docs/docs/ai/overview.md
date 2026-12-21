@@ -56,7 +56,7 @@ Once enabled, the main AI screens are available under **Artificial intelligence*
 | --- | --- | --- |
 | **Artificial Intelligence** → **Provider connections** | `ManageProviderConnections` | [Connections and deployments](../user-manual/ai/connections.md) |
 | **Artificial Intelligence** → **Deployments** | `ManageAIDeployments` | [Connections and deployments](../user-manual/ai/connections.md) |
-| **Artificial Intelligence** → **Personas** | `ManageAIPersonas` | [AI Personas](personas) |
+| **Artificial Intelligence** → **Personas** | `ManageAIPersonas` | [AI Personas](personas.md) |
 | **Artificial Intelligence** → **Profiles** | `ManageAIProfiles` | [AI profiles](../user-manual/ai/profiles.md) |
 | **Artificial Intelligence** → **Templates** | `ManageAIProfileTemplates` | [Templates](../user-manual/ai/prompt-templates.md) |
 | **Artificial Intelligence** → **Tool instances** | `ManageAIToolInstances` | [Tools and agents](../user-manual/ai/tools-and-agents.md) |
@@ -68,12 +68,12 @@ The [AI features at a glance](../user-manual/ai/index.md) page in the User Manua
 
 | Goal | Enable these areas |
 | --- | --- |
-| Manage providers and AI profiles | AI Services + one or more [provider modules](./providers/) |
-| Add profile-driven chat | AI Services + [AI Chat](chat) |
-| Add ad-hoc chat sessions | AI Services + [AI Chat Interactions](chat-interactions) |
-| Add retrieval over uploaded documents | AI Services + [Documents](./documents/) |
-| Add retrieval over external indexes | AI Services + [Data Sources](./data-sources/) |
-| Add model-to-tool connectivity | AI Services + [MCP](./mcp/) or [A2A](./a2a/) |
+| Manage providers and AI profiles | AI Services + one or more [provider modules](providers/index.md) |
+| Add profile-driven chat | AI Services + [AI Chat](chat.md) |
+| Add ad-hoc chat sessions | AI Services + [AI Chat Interactions](chat-interactions.md) |
+| Add retrieval over uploaded documents | AI Services + [Documents](documents/index.md) |
+| Add retrieval over external indexes | AI Services + [Data Sources](data-sources/index.md) |
+| Add model-to-tool connectivity | AI Services + [MCP](mcp/index.md) or [A2A](a2a/index.md) |
 
 ## Key admin surfaces
 
@@ -109,7 +109,7 @@ Use `appsettings.json` when you want startup defaults for Orchard-hosted AI beha
 }
 ```
 
-This configuration is useful for default completion parameters. Provider-specific connection examples are documented on the individual [provider pages](./providers/).
+This configuration is useful for default completion parameters. Provider-specific connection examples are documented on the individual [provider pages](providers/index.md).
 
 ### Site settings
 
@@ -173,6 +173,6 @@ The modules in this repository build on **CrestApps.Core**. Framework-oriented t
 
 ## Next steps
 
-1. Configure one or more [AI Providers](./providers/).
-2. Choose a UI surface with [AI Chat](chat) or [AI Chat Interactions](chat-interactions).
-3. Add optional capabilities such as [Memory](memory), [Documents](./documents/), [MCP](./mcp/), or [A2A](./a2a/).
+1. Configure one or more [AI Providers](providers/index.md).
+2. Choose a UI surface with [AI Chat](chat.md) or [AI Chat Interactions](chat-interactions.md).
+3. Add optional capabilities such as [Memory](memory.md), [Documents](documents/index.md), [MCP](mcp/index.md), or [A2A](a2a/index.md).

@@ -15,7 +15,7 @@ user_manual:
 
 ## Purpose
 
-The **AbstractAPI Phone Number Verification** feature verifies phone numbers using the [AbstractAPI Phone Validation](https://www.abstractapi.com/api/phone-validation-api) service. It is a provider for the [Phone Number Verifications](phone-number-verifications) framework: it calls the AbstractAPI endpoint and maps the response into the framework's provider-agnostic result model.
+The **AbstractAPI Phone Number Verification** feature verifies phone numbers using the [AbstractAPI Phone Validation](https://www.abstractapi.com/api/phone-validation-api) service. It is a provider for the [Phone Number Verifications](phone-number-verifications.md) framework: it calls the AbstractAPI endpoint and maps the response into the framework's provider-agnostic result model.
 
 Enabling this feature automatically enables the core **Phone Number Verifications** feature and registers the AbstractAPI provider under the key `AbstractApi`, making it selectable as the default provider.
 

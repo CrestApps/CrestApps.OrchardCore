@@ -9,15 +9,15 @@ user_manual:
   - user-manual/service-desk/notification-templates
 ---
 
-The service desk is set up with records under the **Service desk** menu (**Desks**, **Statuses**, **Priorities** and **Views**), managed with `ManageTicketSettings`, and with site settings under **Settings** → **Service desk**. Desks, statuses, priorities, saved views and boards are catalog records (`TicketDesk`, `TicketStatus`, `TicketPriority`, `TicketView`, `TicketBoard`), each read and written through its `ICatalog<T>` and `ICatalogManager<T>`; where they are kept is described in [Storage](./storage), and how they travel between sites in [Recipes and deployment](./recipes-and-deployment).
+The service desk is set up with records under the **Service desk** menu (**Desks**, **Statuses**, **Priorities** and **Views**), managed with `ManageTicketSettings`, and with site settings under **Settings** → **Service desk**. Desks, statuses, priorities, saved views and boards are catalog records (`TicketDesk`, `TicketStatus`, `TicketPriority`, `TicketView`, `TicketBoard`), each read and written through its `ICatalog<T>` and `ICatalogManager<T>`; where they are kept is described in [Storage](storage.md), and how they travel between sites in [Recipes and deployment](recipes-and-deployment.md).
 
 <YouTube video="service-desk-desks" title="Narrated video of setting up a desk" />
 
 ## Desks
 
-A desk keeps its own tickets, with its own permissions (see [Permissions](./permissions)). A desk also has its business hours schedule (used by the **Time elapsed** workflow event counted in business hours; service-level targets use their policy's schedule), service-level policy, default team, ticket types, reopen window, auto-close delay, how new tickets are assigned and whether requesters are e-mailed and assignees told.
+A desk keeps its own tickets, with its own permissions (see [Permissions](permissions.md)). A desk also has its business hours schedule (used by the **Time elapsed** workflow event counted in business hours; service-level targets use their policy's schedule), service-level policy, default team, ticket types, reopen window, auto-close delay, how new tickets are assigned and whether requesters are e-mailed and assignees told.
 
-How a desk assigns new tickets and which availability checks it honors are described in [Assignment and life cycle](./assignment-and-life-cycle). Other modules add their own settings to a desk's editor: the AI assistant ([AI tools and assistant](./ai)), **Time on tickets** and the **Contact center queue** ([Integrations](./integrations)), the rating delay ([Portal and web form](./portal-and-web-form)) and **Delete protected information after (days)** ([Protected information](./protected-information)).
+How a desk assigns new tickets and which availability checks it honors are described in [Assignment and life cycle](assignment-and-life-cycle.md). Other modules add their own settings to a desk's editor: the AI assistant ([AI tools and assistant](ai.md)), **Time on tickets** and the **Contact center queue** ([Integrations](integrations.md)), the rating delay ([Portal and web form](portal-and-web-form.md)) and **Delete protected information after (days)** ([Protected information](protected-information.md)).
 
 ## Statuses
 
@@ -35,7 +35,7 @@ Every status belongs to a category, which decides what it means for the ticket:
 
 ## Priorities and the priority matrix
 
-Priorities are kept in their order. A desk's **Priority matrix** (`TicketDesk.PriorityMatrix`, in the desk recipe step) gives the priority of each impact and urgency: when an update changes either and names no priority, or a new ticket has both and its request names no priority, the ticket gets the priority of its cell; a cell left empty leaves the priority alone. Impact and urgency are the ticket's planning values (see [Assignment and life cycle](./assignment-and-life-cycle#planning-values)).
+Priorities are kept in their order. A desk's **Priority matrix** (`TicketDesk.PriorityMatrix`, in the desk recipe step) gives the priority of each impact and urgency: when an update changes either and names no priority, or a new ticket has both and its request names no priority, the ticket gets the priority of its cell; a cell left empty leaves the priority alone. Impact and urgency are the ticket's planning values (see [Assignment and life cycle](assignment-and-life-cycle.md#planning-values)).
 
 ## Saved views
 
@@ -43,4 +43,4 @@ A saved view (`TicketView`) keeps a `TicketQuery` of the ticket list. Shared vie
 
 ## **Settings** → **Service desk**
 
-**Settings** → **Service desk** holds the site settings of the service desk: the **Notification templates** of the requester messages (see [E-mails and notifications](./emails-and-notifications)) and, with AI on, the **AI profile for replies** (see [AI tools and assistant](./ai)).
+**Settings** → **Service desk** holds the site settings of the service desk: the **Notification templates** of the requester messages (see [E-mails and notifications](emails-and-notifications.md)) and, with AI on, the **AI profile for replies** (see [AI tools and assistant](ai.md)).

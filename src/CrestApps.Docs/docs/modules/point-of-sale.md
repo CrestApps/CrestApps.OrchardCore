@@ -107,11 +107,11 @@ It commits that, then starts the order's checkout with `ICheckoutEngine.StartAsy
 | `POST` | `pos/sales/{orderId}/receipt/email` | Emails it to `email`; `204`. |
 | `POST` | `pos/returns` | `orderId`, `registerId`, `amount`, `reason`, `restock`; answers `refunded`, `cashBack` and the refund's `messages`. Idempotent. |
 
-Codes and gift cards go on the sale's checkout through the [checkout endpoints](checkout#the-commerce-api), and `DELETE checkout/{id}` cancels an unpaid sale.
+Codes and gift cards go on the sale's checkout through the [checkout endpoints](checkout.md#the-commerce-api), and `DELETE checkout/{id}` cancels an unpaid sale.
 
 ## Stripe Terminal
 
-With the [Stripe](payments) feature and Point of Sale both on, Stripe's `TerminalStartup` adds `StripeTerminalPaymentProvider` (`ICheckoutPaymentProvider` and `ICheckoutPaymentRefundProvider`, key `stripe-terminal`, *Card on a Stripe reader*), offered only for a session with `CheckoutCounterSale`. It uses Stripe's server-driven integration, so the till app needs no Stripe SDK:
+With the [Stripe](payments.md) feature and Point of Sale both on, Stripe's `TerminalStartup` adds `StripeTerminalPaymentProvider` (`ICheckoutPaymentProvider` and `ICheckoutPaymentRefundProvider`, key `stripe-terminal`, *Card on a Stripe reader*), offered only for a session with `CheckoutCounterSale`. It uses Stripe's server-driven integration, so the till app needs no Stripe SDK:
 
 - **Begin** creates a `card_present` PaymentIntent for the attempt's amount and tax (idempotency key `terminal-pi-` and the attempt id, or the attempt's existing PaymentIntent when begun again) and tells the reader in `ProviderData["readerId"]` to process it.
 - **Verify** reads the PaymentIntent: `succeeded` is paid, `canceled` failed, anything else still waiting.
@@ -457,8 +457,8 @@ The **Register shifts** data set (`RegisterShifts`) has one row per shift, newes
 
 ## Related modules
 
-- [Carts and Orders](carts-and-orders#sales-channels): the order's channel, location, register and shift.
-- [Inventory](inventory): the locations registers sell from.
-- [Checkout](checkout): the checkout a sale is paid through, and balances that pay after tax.
-- [Payments](payments#stripe-terminal-readers): Stripe Terminal readers.
-- [Receipts](receipts): the receipt's layout.
+- [Carts and Orders](carts-and-orders.md#sales-channels): the order's channel, location, register and shift.
+- [Inventory](inventory.md): the locations registers sell from.
+- [Checkout](checkout.md): the checkout a sale is paid through, and balances that pay after tax.
+- [Payments](payments.md#stripe-terminal-readers): Stripe Terminal readers.
+- [Receipts](receipts.md): the receipt's layout.

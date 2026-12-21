@@ -109,6 +109,6 @@ Detailed Claude runtime guidance lives in **CrestApps.Core**:
 
 ## Related Orchard docs
 
-- [AI Services](overview)
-- [AI Chat](chat)
-- [AI Chat Interactions](chat-interactions)
+- [AI Services](overview.md)
+- [AI Chat](chat.md)
+- [AI Chat Interactions](chat-interactions.md)

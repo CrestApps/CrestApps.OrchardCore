@@ -18,12 +18,12 @@ This page is the Orchard-specific catalog for the AI functions registered or doc
 
 Within Orchard Core, tools become useful through the modules that register or expose them:
 
-- [AI Services](overview)
-- [AI Agents](agent)
-- [AI Documents](./documents/)
-- [AI Data Sources](./data-sources/)
-- [MCP](./mcp/)
-- [A2A](./a2a/)
+- [AI Services](overview.md)
+- [AI Agents](agent.md)
+- [AI Documents](documents/index.md)
+- [AI Data Sources](data-sources/index.md)
+- [MCP](mcp/index.md)
+- [A2A](a2a/index.md)
 
 ## Who can run a tool
 
@@ -54,7 +54,7 @@ A function marked **Asks for approval** waits for the user to click **Allow** or
 
 Tools marked as hidden in the shared Core registry are not shown in Orchard Core capability pickers such as AI Profile, AI Profile Template, Chat Interaction, workflow-task, or post-session tool selectors. Hidden tools are reserved for internal orchestration paths such as system agents that reference them explicitly by name.
 
-This catalog only lists functions registered in code. Functions created by administrators from a tool instance source are not listed here because they are tenant data rather than code registrations. See [AI Tool Instances](tool-instances) for that surface.
+This catalog only lists functions registered in code. Functions created by administrators from a tool instance source are not listed here because they are tenant data rather than code registrations. See [AI Tool Instances](tool-instances.md) for that surface.
 
 ### System tools
 
@@ -1384,7 +1384,7 @@ The record's title comes from its own module (a ticket's number and subject, wri
 
 **Available when:** `CrestApps.OrchardCore.KnowledgeBase` with `CrestApps.OrchardCore.AI.Agent` on
 
-Both tools need **View content**, where the permission to view the knowledge article content type is enough. When the **Anonymous** role has it, a profile offered to visitors can answer from the articles for everyone. They read only published articles, with the help center's own search, change nothing and ask for no approval. They are in the **Knowledge base** category and selectable on AI profiles. See [Knowledge Base](../modules/knowledge-base).
+Both tools need **View content**, where the permission to view the knowledge article content type is enough. When the **Anonymous** role has it, a profile offered to visitors can answer from the articles for everyone. They read only published articles, with the help center's own search, change nothing and ask for no approval. They are in the **Knowledge base** category and selectable on AI profiles. See [Knowledge Base](../modules/knowledge-base.md).
 
 | Function | Description |
 | --- | --- |
@@ -1523,7 +1523,7 @@ Its caller needs **View content** on the item. Nodes that other shapes on the pa
 
 **Available when:** `CrestApps.OrchardCore.Seo` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools scan pages, fix their findings in drafts and change the Advanced SEO settings, so everything the module does can be done from a chat. The **SEO page agent** (`seo-page-agent`) and the **SEO Expert** profile template carry the page tools; the **SEO agent** (`seo-agent`) carries the site settings tools. See [Advanced SEO](../modules/advanced-seo#the-seo-expert).
+These tools scan pages, fix their findings in drafts and change the Advanced SEO settings, so everything the module does can be done from a chat. The **SEO page agent** (`seo-page-agent`) and the **SEO Expert** profile template carry the page tools; the **SEO agent** (`seo-agent`) carries the site settings tools. See [Advanced SEO](../modules/advanced-seo.md#the-seo-expert).
 
 A tool that works on one page takes `contentItemId`, or `url`: the page's public address or path, its Markdown address (`/path.md`), or the admin address of its editor or SEO report. The chat window on an admin page sends the ID of the content item being edited or viewed with each message, so "scan this page" finds the page.
 

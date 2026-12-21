@@ -57,7 +57,7 @@ Customers see the subject and only the fields you mark **Customers fill this in*
 
 <YouTube video="service-desk-ticket-types-and-categories" title="Video of fields that show only when they apply" start={260} end={311} />
 
-A ticket type's fields can show only when they apply: "Laptop model" only for laptop problems, "Who else is affected?" only when someone ticks "Is this an outage?". Edit the field in the ticket type and fill in **Show this field when**, with a condition on the category (**is or is under** covers its sub-categories) or on another field. See [Show a field only when it applies](../administration/content-fields#show-a-field-only-when-it-applies).
+A ticket type's fields can show only when they apply: "Laptop model" only for laptop problems, "Who else is affected?" only when someone ticks "Is this an outage?". Edit the field in the ticket type and fill in **Show this field when**, with a condition on the category (**is or is under** covers its sub-categories) or on another field. See [Show a field only when it applies](../administration/content-fields.md#show-a-field-only-when-it-applies).
 
 The questions appear as people choose the category and answer, on the agents' **New ticket** page, the ticket's **Details** card, in the portal and on the web form. When the ticket is sent, the site checks the conditions again and keeps nothing a hidden question received.
 

@@ -16,12 +16,12 @@ This page is the Orchard-specific catalog for the AI functions registered or doc
 
 Within Orchard Core, tools become useful through the modules that register or expose them:
 
-- [AI Services](overview)
-- [AI Agents](agent)
-- [AI Documents](./documents/)
-- [AI Data Sources](./data-sources/)
-- [MCP](./mcp/)
-- [A2A](./a2a/)
+- [AI Services](overview.md)
+- [AI Agents](agent.md)
+- [AI Documents](documents/index.md)
+- [AI Data Sources](data-sources/index.md)
+- [MCP](mcp/index.md)
+- [A2A](a2a/index.md)
 
 ## Orchard-specific AI function catalog
 
@@ -29,7 +29,7 @@ Use this catalog to see which Orchard feature makes each AI function available a
 
 Tools marked as hidden in the shared Core registry are not shown in Orchard Core capability pickers such as AI Profile, AI Profile Template, Chat Interaction, workflow-task, or post-session tool selectors. Hidden tools are reserved for internal orchestration paths such as system agents that reference them explicitly by name.
 
-This catalog only lists functions registered in code. Functions created by administrators from a tool instance source are not listed here because they are tenant data rather than code registrations. See [AI Tool Instances](tool-instances) for that surface.
+This catalog only lists functions registered in code. Functions created by administrators from a tool instance source are not listed here because they are tenant data rather than code registrations. See [AI Tool Instances](tool-instances.md) for that surface.
 
 ### System tools
 

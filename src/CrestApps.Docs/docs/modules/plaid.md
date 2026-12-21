@@ -6,7 +6,7 @@ user_manual:
   - user-manual/finance/bank-accounts
 ---
 
-The **Plaid** module links a person's bank with [Plaid](https://plaid.com) so a [Banking](./banking) account is saved with the bank's own routing and account numbers and verified at once, instead of by hand or by a prenote. It is Banking's first link provider (`IBankAccountLinkProvider`); Banking never names Plaid.
+The **Plaid** module links a person's bank with [Plaid](https://plaid.com) so a [Banking](banking.md) account is saved with the bank's own routing and account numbers and verified at once, instead of by hand or by a prenote. It is Banking's first link provider (`IBankAccountLinkProvider`); Banking never names Plaid.
 
 | Feature ID | Name | Depends on |
 | --- | --- | --- |

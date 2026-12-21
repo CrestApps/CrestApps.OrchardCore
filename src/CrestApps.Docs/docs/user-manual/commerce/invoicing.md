@@ -226,7 +226,7 @@ A charge or hours on an invoice are billed: they aren't offered again, and bille
 
 ## Invoices in other currencies
 
-With **Exchange rates** on and a reporting currency set (see [Exchange rates](exchange-rates)), an invoice issued in another currency records the rate of its issue day, and reports on invoices can total in your reporting currency.
+With **Exchange rates** on and a reporting currency set (see [Exchange rates](exchange-rates.md)), an invoice issued in another currency records the rate of its issue day, and reports on invoices can total in your reporting currency.
 
 ## Bill usage
 

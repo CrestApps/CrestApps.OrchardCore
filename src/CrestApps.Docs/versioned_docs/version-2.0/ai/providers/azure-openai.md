@@ -149,7 +149,7 @@ Use `AIProviderConnections` to create the connection, `AIDeployment` to create t
 
 Data sources and RAG are implemented in the provider-agnostic `CrestApps.OrchardCore.AI.DataSources` module.
 
-See: [AI Data Sources](../data-sources/)
+See: [AI Data Sources](../data-sources/index.md)
 
 ## Azure Speech deployments
 

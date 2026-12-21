@@ -6,17 +6,17 @@ user_manual:
   - user-manual/learning/coursework
 ---
 
-**Learning coursework** (`CrestApps.OrchardCore.Learning.Coursework`, with `Learning.Coursework.Abstractions` and `Learning.Coursework.Core`) adds the **Coursework** course item to [Learning](./learning): work a learner hands in, as typed text, files or both, which a grader scores against a rubric or out of a number of points. The grade counts in the course grade like a quiz score, and the work waits in the same **Grading** list as quiz attempts.
+**Learning coursework** (`CrestApps.OrchardCore.Learning.Coursework`, with `Learning.Coursework.Abstractions` and `Learning.Coursework.Core`) adds the **Coursework** course item to [Learning](learning.md): work a learner hands in, as typed text, files or both, which a grader scores against a rubric or out of a number of points. The grade counts in the course grade like a quiz score, and the work waits in the same **Grading** list as quiz attempts.
 
 <YouTube video="learning-coursework" title="Video of Learning Coursework" />
 
 | Feature | Id | Depends on |
 | --- | --- | --- |
-| Learning Coursework | `CrestApps.OrchardCore.Learning.Coursework` | Learning, [Learning Gradebook](./learning-assessments) |
+| Learning Coursework | `CrestApps.OrchardCore.Learning.Coursework` | Learning, [Learning Gradebook](learning-assessments.md) |
 
 ## The coursework item
 
-Coursework is a content item of the **Coursework** type (`CourseworkLesson`, defined in code with `TitlePart`, `HtmlBodyPart` for the instructions, `CourseworkPart` and `CourseItemPart`). Its course item kind is `Coursework`. A new coursework item is **gradable**, so its grade counts in the course grade with the item's weight, and its completion mode is **Graded**: the item is done once the work is graded, so the course cannot complete before the grade is in. A gradable coursework item may also use **Submitted** (done once the work is handed in, as a Moodle assignment that completes on hand-in and is graded): the grade given later still counts in the course grade, and when the course completed in between and the grade changes its outcome, the enrollment is flagged for review ([Reviews after completion](./learning#reviews-after-completion)). Add it to a course outline like any other course item.
+Coursework is a content item of the **Coursework** type (`CourseworkLesson`, defined in code with `TitlePart`, `HtmlBodyPart` for the instructions, `CourseworkPart` and `CourseItemPart`). Its course item kind is `Coursework`. A new coursework item is **gradable**, so its grade counts in the course grade with the item's weight, and its completion mode is **Graded**: the item is done once the work is graded, so the course cannot complete before the grade is in. A gradable coursework item may also use **Submitted** (done once the work is handed in, as a Moodle assignment that completes on hand-in and is graded): the grade given later still counts in the course grade, and when the course completed in between and the grade changes its outcome, the enrollment is flagged for review ([Reviews after completion](learning.md#reviews-after-completion)). Add it to a course outline like any other course item.
 
 `CourseworkPart` holds:
 
@@ -96,7 +96,7 @@ Every hand-in, grade and return runs under one lock per enrollment and coursewor
 
 <YouTube video="learning-coursework-grading" title="Video of grading coursework" />
 
-The **Grading** list of [Learning Assessments](./learning-assessments) (`/Admin/learning/grading`) shows the submissions that wait for a grader beside the quiz attempts that do, oldest first, each linking to its own grading page. Coursework adds them through the grading list's extension point, `IGradingQueueSource` (registered with `AddGradingQueueSource<T>()`).
+The **Grading** list of [Learning Assessments](learning-assessments.md) (`/Admin/learning/grading`) shows the submissions that wait for a grader beside the quiz attempts that do, oldest first, each linking to its own grading page. Coursework adds them through the grading list's extension point, `IGradingQueueSource` (registered with `AddGradingQueueSource<T>()`).
 
 ## Late work
 

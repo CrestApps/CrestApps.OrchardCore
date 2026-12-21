@@ -6,7 +6,7 @@ user_manual:
   - user-manual/learning/selling-courses
 ---
 
-**Learning Commerce** (`CrestApps.OrchardCore.Learning.Commerce`, with `Learning.Commerce.Abstractions` and `Learning.Commerce.Core`) sells [Learning](./learning) through the commerce suite. It builds on [Products](./products), [Orders and Carts](./carts-and-orders) and [Accounts](./accounts) and adds no store of its own: a course is a product, a purchase is an order line, and a business buyer is an account.
+**Learning Commerce** (`CrestApps.OrchardCore.Learning.Commerce`, with `Learning.Commerce.Abstractions` and `Learning.Commerce.Core`) sells [Learning](learning.md) through the commerce suite. It builds on [Products](products.md), [Orders and Carts](carts-and-orders.md) and [Accounts](accounts.md) and adds no store of its own: a course is a product, a purchase is an order line, and a business buyer is an account.
 
 | Feature | Id | Depends on |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ A `LicensePool` holds the seats an account bought for one course, under the cour
 | Method | What it does |
 | --- | --- |
 | `GiveAsync(poolId, userId, actor)` | Gives a seat to a member of the account and enrolls them with source `Learning.LicenseSeat` and the seat id. A person gets one seat per pool; someone who is not a member is refused. |
-| `InviteAsync(poolId, email, actor)` | A member with that e-mail gets the seat at once. Anyone else gets an [account invitation](./accounts#invitations) with source `Learning.LicenseSeat`, and the seat is held for them. When they accept, `LicenseSeatInvitationObserver` assigns the seat and enrolls them. |
+| `InviteAsync(poolId, email, actor)` | A member with that e-mail gets the seat at once. Anyone else gets an [account invitation](accounts.md#invitations) with source `Learning.LicenseSeat`, and the seat is held for them. When they accept, `LicenseSeatInvitationObserver` assigns the seat and enrolls them. |
 | `RemoveAsync(seatId, actor)` | Takes a seat back, ends its enrollment and frees the seat. |
 | `RevokeAsync(poolId, reason)` | Marks the pool revoked, takes every seat back and ends every enrollment from it. |
 | `GetRemainingAsync(pool)` | The free seats. |
@@ -81,7 +81,7 @@ A `LicensePool` holds the seats an account bought for one course, under the cour
 
 ## Schema.org
 
-With [Advanced SEO](./advanced-seo) on, the Learning module describes a course as a schema.org `Course` with its summary, `courseCode`, `educationalLevel`, `timeRequired` and the site's publisher as `provider`. It runs after the product provider, so a course sold in the store keeps its `offers`. The `provider` refers to the publisher node the site provider adds (`StructuredDataNodeIds.Publisher`), so `CourseProviderStructuredDataProvider` runs after it (`StructuredDataProviderOrder.Site`); a site whose Advanced SEO settings name no publisher gets no `provider`.
+With [Advanced SEO](advanced-seo.md) on, the Learning module describes a course as a schema.org `Course` with its summary, `courseCode`, `educationalLevel`, `timeRequired` and the site's publisher as `provider`. It runs after the product provider, so a course sold in the store keeps its `offers`. The `provider` refers to the publisher node the site provider adds (`StructuredDataNodeIds.Publisher`), so `CourseProviderStructuredDataProvider` runs after it (`StructuredDataProviderOrder.Site`); a site whose Advanced SEO settings name no publisher gets no `provider`.
 
 ## Notifications, workflows and data
 

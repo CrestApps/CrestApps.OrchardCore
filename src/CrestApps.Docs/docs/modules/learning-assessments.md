@@ -7,7 +7,7 @@ user_manual:
   - user-manual/learning/grading
 ---
 
-**Learning Assessments** (`CrestApps.OrchardCore.Learning.Assessments`, with `Learning.Assessments.Abstractions` and `Learning.Assessments.Core`) adds quizzes to [Learning](./learning) courses. It depends on Learning and on [Surveys](/docs/modules/surveys), which owns every question, question bank, attempt, score and grade: a quiz is a course item whose questions live in a survey the item owns.
+**Learning Assessments** (`CrestApps.OrchardCore.Learning.Assessments`, with `Learning.Assessments.Abstractions` and `Learning.Assessments.Core`) adds quizzes to [Learning](learning.md) courses. It depends on Learning and on [Surveys](/docs/modules/surveys), which owns every question, question bank, attempt, score and grade: a quiz is a course item whose questions live in a survey the item owns.
 
 <YouTube video="learning-quizzes" title="Video of Learning Assessments quizzes" />
 
@@ -63,7 +63,7 @@ public interface IGradingQueueSource
 services.AddGradingQueueSource<MyWorkGradingQueueSource>();
 ```
 
-A source returns the count of its waiting work and its oldest items, at most `query.Take` of them, limited to `query.CourseIds` when that is not `null`. Each `GradingQueueItem` names its kind, the record, the learner, the course, the course item with its title, a short reference, an icon, the submitted time in UTC, and the area, controller, action and route values of the page that grades it. `GradingQueue` asks every source for the items before the page and the page itself, merges them by submitted time and pages across the merged list. [Learning Coursework](./learning-coursework) adds its submissions this way.
+A source returns the count of its waiting work and its oldest items, at most `query.Take` of them, limited to `query.CourseIds` when that is not `null`. Each `GradingQueueItem` names its kind, the record, the learner, the course, the course item with its title, a short reference, an icon, the submitted time in UTC, and the area, controller, action and route values of the page that grades it. `GradingQueue` asks every source for the items before the page and the page itself, merges them by submitted time and pages across the merged list. [Learning Coursework](learning-coursework.md) adds its submissions this way.
 
 ## Gradebook
 
@@ -107,7 +107,7 @@ The course grade stored on an enrollment is computed again when the learner's pr
 
 ## Moodle import
 
-The **Learning Moodle Import** feature (`CrestApps.OrchardCore.Learning.Assessments.MoodleImport`, depends on Learning Assessments, Learning SCORM Packages, Course Categories, Content Transfer and Media) imports Moodle course backups (`.mbz`) as courses. It is a [Content Transfer](./content-transfer) file format (`MoodleFileFormatProvider`), import only, offered on the import page of the **Course** type: one backup is one course, with the same background import, progress, failed rows and permissions as a spreadsheet. Its rows may be of the Course, Learning package, Quiz, File lesson, Link lesson, Page lesson and Text types, and, while their features are on, Coursework, Feedback survey and Choice (`MoodleRowTypeProvider`, which offers a type only while its course item kind is registered); the person needs to be allowed to import each.
+The **Learning Moodle Import** feature (`CrestApps.OrchardCore.Learning.Assessments.MoodleImport`, depends on Learning Assessments, Learning SCORM Packages, Course Categories, Content Transfer and Media) imports Moodle course backups (`.mbz`) as courses. It is a [Content Transfer](content-transfer.md) file format (`MoodleFileFormatProvider`), import only, offered on the import page of the **Course** type: one backup is one course, with the same background import, progress, failed rows and permissions as a spreadsheet. Its rows may be of the Course, Learning package, Quiz, File lesson, Link lesson, Page lesson and Text types, and, while their features are on, Coursework, Feedback survey and Choice (`MoodleRowTypeProvider`, which offers a type only while its course item kind is registered); the person needs to be allowed to import each.
 
 ### Reading the backup
 

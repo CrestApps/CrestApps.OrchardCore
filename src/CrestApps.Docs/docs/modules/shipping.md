@@ -230,4 +230,4 @@ The **Shipping zones** deployment step (*Commerce*) exports every zone with its 
 
 ## Not included
 
-Return labels; carriers other than through EasyPost (another account implements `ICarrierProvider`); a parcel other than the default box when quoting at checkout; postal-code zones (local delivery lists postal codes within a zone); dimensional weight; and pick lists. Buyer returns are the Orders module's [Returns](carts-and-orders#returns) feature.
+Return labels; carriers other than through EasyPost (another account implements `ICarrierProvider`); a parcel other than the default box when quoting at checkout; postal-code zones (local delivery lists postal codes within a zone); dimensional weight; and pick lists. Buyer returns are the Orders module's [Returns](carts-and-orders.md#returns) feature.

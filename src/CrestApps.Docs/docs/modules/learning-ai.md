@@ -6,7 +6,7 @@ user_manual:
   - user-manual/learning/learning-assistant
 ---
 
-**Learning AI** (`CrestApps.OrchardCore.Learning.AI`, with `Learning.AI.Abstractions`) adds AI to [Learning](./learning) on top of the AI building blocks, and reuses them as they are: AI profiles and profile templates, prompt templates rendered with `ITemplateService`, the front-end chat widget and chat sessions of AI Chat, per-user memory, profile documents, AI data sources for retrieval, usage metering (every model call of the module is labelled with the usage purpose `Learning`), chat analytics, the AI workflow activities and the MCP server. It adds no chat interface, memory or metering of its own.
+**Learning AI** (`CrestApps.OrchardCore.Learning.AI`, with `Learning.AI.Abstractions`) adds AI to [Learning](learning.md) on top of the AI building blocks, and reuses them as they are: AI profiles and profile templates, prompt templates rendered with `ITemplateService`, the front-end chat widget and chat sessions of AI Chat, per-user memory, profile documents, AI data sources for retrieval, usage metering (every model call of the module is labelled with the usage purpose `Learning`), chat analytics, the AI workflow activities and the MCP server. It adds no chat interface, memory or metering of its own.
 
 | Feature | Id | Depends on |
 | --- | --- | --- |

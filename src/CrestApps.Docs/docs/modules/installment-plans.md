@@ -26,7 +26,7 @@ The remaining balance is collected in a fixed number of equal payments, either c
 
 The feature lives in the Subscriptions module but does not depend on the **Subscriptions** feature or on **Products**: a site that only lets customers pay balances in installments enables **Subscriptions - Installment Plans** with Transactions and Checkout alone. When Products is enabled, the admin form offers its managed currencies in a list; without it, the currency code is typed.
 
-The feature owns no payment code. Every payment on a plan is an ordinary [transaction](transactions), and every charge goes through the [Checkout](checkout) engine. So plan payments are verified against the gateway, recorded on the durable payment ledger, receipted, reminded and refundable exactly like any other payment.
+The feature owns no payment code. Every payment on a plan is an ordinary [transaction](transactions.md), and every charge goes through the [Checkout](checkout.md) engine. So plan payments are verified against the gateway, recorded on the durable payment ledger, receipted, reminded and refundable exactly like any other payment.
 
 For the admin screens, see the User Manual page [Installment Plans](../user-manual/commerce/installment-plans.md).
 
@@ -36,10 +36,10 @@ For the admin screens, see the User Manual page [Installment Plans](../user-manu
 
 | Requirement | Why |
 | --- | --- |
-| A payment provider that can **keep a card** and show its card form **on the page** | The down payment is taken on the plan's own admin page, and the card is kept for the schedule. In the checkout's terms, the provider sets both `PaymentProviderCapabilities.SupportsSavedPaymentMethods` and `SupportsEmbeddedElements` and registers an `ICheckoutSavedPaymentMethodProvider`. The [Stripe](payments) provider does all three. Without one, a new plan is refused with a message saying so. |
+| A payment provider that can **keep a card** and show its card form **on the page** | The down payment is taken on the plan's own admin page, and the card is kept for the schedule. In the checkout's terms, the provider sets both `PaymentProviderCapabilities.SupportsSavedPaymentMethods` and `SupportsEmbeddedElements` and registers an `ICheckoutSavedPaymentMethodProvider`. The [Stripe](payments.md) provider does all three. Without one, a new plan is refused with a message saying so. |
 | **Transactions** | Each payment is a transaction with the source `installment-plan`. |
-| **Transaction Reminders** (optional) | Tells the customer before each payment falls due and chases overdue ones. Invoiced payments rely on it: it sends the invoice and its pay link. See [Reminders](transactions#reminders). |
-| **Send Payment Receipts** (optional) | Sends a receipt after every payment and a notice after every refund. Printable receipts and invoices need only the Receipts module, which Subscriptions already enables. See [Payment receipts](transactions#payment-receipts). |
+| **Transaction Reminders** (optional) | Tells the customer before each payment falls due and chases overdue ones. Invoiced payments rely on it: it sends the invoice and its pay link. See [Reminders](transactions.md#reminders). |
+| **Send Payment Receipts** (optional) | Sends a receipt after every payment and a notice after every refund. Printable receipts and invoices need only the Receipts module, which Subscriptions already enables. See [Payment receipts](transactions.md#payment-receipts). |
 | A public **Base URL** (**Settings** → **General**) | Pay links in reminders are absolute URLs built from it. When it is empty, a link made outside a request (by the background task) is left out. |
 | Background tasks running | The schedule is driven by a background task. See [The background task](#the-background-task). |
 
@@ -147,7 +147,7 @@ Nothing is scheduled until the first payment (the down payment, or payment `1` o
 
 | Collection method | On the due date |
 | --- | --- |
-| Charge the saved card (`AutoCharge`) | Each payment's transaction carries its charge (`Transaction.AutoCharge`): the card the first payment's checkout kept (`SourceSessionId`, or the customer's saved card for a schedule set by staff), on its due date, retried on `RetryDays`. The [saved card charge service](transactions#charging-on-a-schedule-with-retries) charges it off-session, retries it and hands it over; the plan follows the outcome. |
+| Charge the saved card (`AutoCharge`) | Each payment's transaction carries its charge (`Transaction.AutoCharge`): the card the first payment's checkout kept (`SourceSessionId`, or the customer's saved card for a schedule set by staff), on its due date, retried on `RetryDays`. The [saved card charge service](transactions.md#charging-on-a-schedule-with-retries) charges it off-session, retries it and hands it over; the plan follows the outcome. |
 | Invoice the customer (`Invoice`) | The transaction becomes `Outstanding`. It then appears in the customer's **My transactions** and gets an invoice number, and the reminders send a pay link. |
 
 A payment can also be paid another way:
@@ -304,7 +304,7 @@ A payment plan charges a card without the customer present, so the feature is bu
   - When the payment's previous session is `AwaitingProvider` or `PaymentPending`, the charge command completes it instead of starting a new one.
   - A session that never reached the gateway is canceled, so it cannot be paid later by accident.
 - **Off-session charges are server-only.** Only the server sets the saved-card keys, so nothing the browser sends can spend a kept card.
-- **Idempotent gateway calls.** The Stripe provider sends deterministic idempotency keys. See [Payment resiliency](payments#payment-resiliency).
+- **Idempotent gateway calls.** The Stripe provider sends deterministic idempotency keys. See [Payment resiliency](payments.md#payment-resiliency).
 
 ## The background task
 
@@ -344,7 +344,7 @@ The plan's computed values (`DownPayment`, `FirstPayment`, `AmountPaid`, `Amount
 
 ## Report Builder data source
 
-When **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) is enabled, which the Report Builder enables, the feature adds the `InstallmentPlans` and `Installments` data sets to the **Subscriptions** data source (technical name `Subscriptions`). The Report Builder and Orchard Core data pipelines both read it. The feature registers the source itself, so the data sets are there without the **Subscriptions** feature; with it, the source also has the subscription data sets (see [Subscriptions](subscriptions#report-builder-data-source)).
+When **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) is enabled, which the Report Builder enables, the feature adds the `InstallmentPlans` and `Installments` data sets to the **Subscriptions** data source (technical name `Subscriptions`). The Report Builder and Orchard Core data pipelines both read it. The feature registers the source itself, so the data sets are there without the **Subscriptions** feature; with it, the source also has the subscription data sets (see [Subscriptions](subscriptions.md#report-builder-data-source)).
 
 Both data sets need **Manage installment plans** (`ManageInstallmentPlans`), the permission of the **Installment plans** screens. Without it, or without a principal, they are not listed and give no rows. The rows come newest first by when the plan was created. A date range on the creation date, a join on the plan, its customer or the transaction it replaces, and a filter on the status or the currency narrow the read. The `InstallmentPlans` rows can be grouped and added up in the database by the fields the index holds unchanged. The index cuts the title, the customer's name and email, and the record type and identifier to 255 characters, so the report groups by those itself, as it does for the computed amounts and for the payments.
 
@@ -519,7 +519,7 @@ public sealed class AcmeSavedPaymentMethodProvider : ICheckoutSavedPaymentMethod
 }
 ```
 
-For the rest of the provider contract, see [Adding another payment provider](payments#adding-another-payment-provider).
+For the rest of the provider contract, see [Adding another payment provider](payments.md#adding-another-payment-provider).
 
 ### Reacting to plan payments
 
@@ -564,7 +564,7 @@ Plan payments use the Transactions services. Each can be replaced like any other
 | `ITransactionInvoiceService` | Gives a transaction its invoice number the first time its owner is told about it. | Change when invoices are numbered. |
 | `ITransactionPayLinkService` | Signed links to `/transactions/pay/{token}` that expire after 60 days. | Change the link's format or lifetime. |
 
-See [Invoices and pay links](transactions#invoices-and-pay-links).
+See [Invoices and pay links](transactions.md#invoices-and-pay-links).
 
 ### Notices
 
@@ -585,7 +585,7 @@ The plan's own notices are sent through `ICustomerOwnerNotifier`, the same notif
 
 ## Related
 
-- [Subscriptions](subscriptions): the module this feature belongs to (the feature does not need the Subscriptions feature itself).
-- [Transactions](transactions): the ledger every plan payment is recorded on, with reminders, receipts, invoices and pay links.
-- [Checkout](checkout): the engine every charge goes through.
-- [Payments](payments): the Stripe provider, saved cards, and Apple Pay / Google Pay.
+- [Subscriptions](subscriptions.md): the module this feature belongs to (the feature does not need the Subscriptions feature itself).
+- [Transactions](transactions.md): the ledger every plan payment is recorded on, with reminders, receipts, invoices and pay links.
+- [Checkout](checkout.md): the engine every charge goes through.
+- [Payments](payments.md): the Stripe provider, saved cards, and Apple Pay / Google Pay.

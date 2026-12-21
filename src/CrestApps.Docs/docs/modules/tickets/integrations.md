@@ -17,11 +17,11 @@ user_manual:
 
 With Accounts on, an account's **Service** tab has a **Service level** card (`AccountServiceLevelDisplayDriver`, for users who may view tickets): the policy of each agreement in force that names one, for the tickets it covers, then the account's own (`TicketAccountPart`), with **Change** to edit the account and links to the policies for those who manage them. An account's page also has a **Tickets** tab with its latest 25 tickets in the user's scope, **New ticket** for the account, and **View all in the ticket list**, which opens the list filtered to the account (`?accountId=`, every state). The list shows the filter as an **Account** chip that removes it; the account's name shows to a user who may view the account.
 
-How an account's policy and e-mail domains apply to new tickets is described in [Service levels](./service-levels#accounts).
+How an account's policy and e-mail domains apply to new tickets is described in [Service levels](service-levels.md#accounts).
 
 ## Agreements
 
-With [Agreements](../agreements) on, a ticket works under an agreement with its account (`TicketPart.AgreementId`, in the index). An agreement covers tickets when it has `TicketAgreementTerms` (its **Tickets** panel): the desks and ticket types it covers (none for all) and the service-level policy of its tickets. A new ticket with an account takes the earliest agreement in force whose terms cover its desk and type (`ITicketAgreementResolver`), unless the request names one of the account's agreements (`TicketCreateRequest.AgreementId`); the agreement's policy comes before the account's entitlement, the category's, the type's and the desk's. Agents change it under **Planning** (`TicketUpdate.AgreementId`, empty to clear), with change key `Agreement` on the timeline; another account's agreement is refused, and a new agreement's policy retargets the ticket's timers. With Time Tracker on, the time logged on the agreement's tickets counts against its hours (`TicketAgreementUsageProvider`): the time in a desk's ticket stage, not in its stage for time not billed, on tickets whose billing type isn't not billable or no charge. Each time entry is charged to the agreement its ticket works under when the time is logged (`TicketTimeChargeResolver`, Time Tracker's `TimeEntry.ChargedTo`), so changing a ticket's agreement moves only the time logged after the change; the time before stays on the old agreement's hours, balance and reports. Time logged before entries remembered their agreement was charged, on upgrade, to the agreement its ticket had then. The ticket's page shows its agreement with the hours left to those who may view agreements.
+With [Agreements](../agreements.md) on, a ticket works under an agreement with its account (`TicketPart.AgreementId`, in the index). An agreement covers tickets when it has `TicketAgreementTerms` (its **Tickets** panel): the desks and ticket types it covers (none for all) and the service-level policy of its tickets. A new ticket with an account takes the earliest agreement in force whose terms cover its desk and type (`ITicketAgreementResolver`), unless the request names one of the account's agreements (`TicketCreateRequest.AgreementId`); the agreement's policy comes before the account's entitlement, the category's, the type's and the desk's. Agents change it under **Planning** (`TicketUpdate.AgreementId`, empty to clear), with change key `Agreement` on the timeline; another account's agreement is refused, and a new agreement's policy retargets the ticket's timers. With Time Tracker on, the time logged on the agreement's tickets counts against its hours (`TicketAgreementUsageProvider`): the time in a desk's ticket stage, not in its stage for time not billed, on tickets whose billing type isn't not billable or no charge. Each time entry is charged to the agreement its ticket works under when the time is logged (`TicketTimeChargeResolver`, Time Tracker's `TimeEntry.ChargedTo`), so changing a ticket's agreement moves only the time logged after the change; the time before stays on the old agreement's hours, balance and reports. Time logged before entries remembered their agreement was charged, on upgrade, to the agreement its ticket had then. The ticket's page shows its agreement with the hours left to those who may view agreements.
 
 ## Work orders
 
@@ -37,7 +37,7 @@ With Time Tracker on, a desk's editor has **Time on tickets**: the Time Tracker 
 
 <YouTube video="service-desk-web-form-and-contact-center-routing" title="Video of opening a ticket from a conversation" start={205} end={227} />
 
-With the [messaging workspace](../../omnichannel/messaging-workspace) on, each conversation row has **Open a ticket**. It opens **New ticket** with the customer as requester (their contact, or their address as a name), a subject and the latest 30 messages, oldest first, with who wrote each, as the first message, for an agent who may read the conversation (`TicketConversationSource`). The new ticket links back to the conversation (`MessagingConversation:{id}`, Related).
+With the [messaging workspace](../../omnichannel/messaging-workspace.md) on, each conversation row has **Open a ticket**. It opens **New ticket** with the customer as requester (their contact, or their address as a name), a subject and the latest 30 messages, oldest first, with who wrote each, as the first message, for an agent who may read the conversation (`TicketConversationSource`). The new ticket links back to the conversation (`MessagingConversation:{id}`, Related).
 
 ## Contact Center routing
 
@@ -45,13 +45,13 @@ The **Tickets for Contact Center** module (`CrestApps.OrchardCore.Tickets.Contac
 
 ## Personal data
 
-Tickets takes part in [personal data](../personal-data) requests: a person's tickets are found by their user and by the e-mail kept on a guest's ticket. An export lists each ticket and its public replies. An erasure:
+Tickets takes part in [personal data](../personal-data.md) requests: a person's tickets are found by their user and by the e-mail kept on a guest's ticket. An export lists each ticket and its public replies. An erasure:
 
 - removes the contact snapshot's e-mail, phone and address and replaces the name, so the ticket's index row (which the list searches) no longer holds the e-mail;
 - rewrites the subject and the text of the ticket's timeline (`ITimelineService.ScrubAsync`): bodies, author names, shown change values and text kept in entry properties, such as a "not delivered" notice;
 - deletes the files the requester sent (on entries they wrote; files an agent attached are the business's records and stay);
 - deletes the ticket's e-mails in the outbox, so a pending one never goes out.
 
-A desk's AI assistant sends the ticket's conversation to the AI profile's provider (see [AI tools and assistant](./ai)).
+A desk's AI assistant sends the ticket's conversation to the AI profile's provider (see [AI tools and assistant](ai.md)).
 
 What the site can't recall: e-mails already sent, webhook payloads already delivered (the webhook module's outbox keeps its own payloads until sent), the input of workflow instances that already ran or wait (Workflows keeps its own instances, and a reply or note event puts the message's text in `Workflow.Input.Body`; delete those instances under **Workflows** when a person must be forgotten), and anything other systems copied. The audit trail entries of tickets keep ids only, never contact details.

@@ -5,7 +5,7 @@ description: "The setup behind an AI assistant that answers from Knowledge Base 
 user_manual: user-manual/knowledge-base/ai-search
 ---
 
-Knowledge Base articles are content items, so the [AI data sources](../../ai/data-sources) pipeline turns them into a retrieval (RAG) knowledge base without code. The User Manual walks through every screen in [Let AI answer from your Knowledge Base](../../user-manual/knowledge-base/ai-search.md); this page covers what is behind it.
+Knowledge Base articles are content items, so the [AI data sources](../../ai/data-sources/index.md) pipeline turns them into a retrieval (RAG) knowledge base without code. The User Manual walks through every screen in [Let AI answer from your Knowledge Base](../../user-manual/knowledge-base/ai-search.md); this page covers what is behind it.
 
 <YouTube video="knowledge-base-ai-answers" title="Video of the indexed knowledge base and the chat widget" start={259} end={312} />
 

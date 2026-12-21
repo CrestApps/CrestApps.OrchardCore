@@ -6,11 +6,11 @@ user_manual:
   - user-manual/learning/learning-packages
 ---
 
-**Learning Packages** (`CrestApps.OrchardCore.Learning.Packages`, with `Learning.Packages.Abstractions` and `Learning.Packages.Core`) adds the **Learning package** course item to [Learning](./learning). Its **Learning SCORM Packages** feature lets an author import a package, learners run it in the course player, and what the package reports count in the learner's progress. It implements:
+**Learning Packages** (`CrestApps.OrchardCore.Learning.Packages`, with `Learning.Packages.Abstractions` and `Learning.Packages.Core`) adds the **Learning package** course item to [Learning](learning.md). Its **Learning SCORM Packages** feature lets an author import a package, learners run it in the course player, and what the package reports count in the learner's progress. It implements:
 
 - SCORM 1.2 (ADL SCORM 1.2, the Run-Time Environment and Content Aggregation Model);
 - SCORM 2004 3rd and 4th Edition (Content Aggregation Model and Run-Time Environment; Sequencing and Navigation not implemented: a package runs its first SCO, without sequencing rules, rollup or navigation requests);
-- with the **Learning cmi5 Packages** feature, cmi5 (Quartz), on the [Learning Record Store](./learning-xapi) (see [cmi5](#cmi5); `waived`, the Browse launch mode and sequencing between AUs not implemented).
+- with the **Learning cmi5 Packages** feature, cmi5 (Quartz), on the [Learning Record Store](learning-xapi.md) (see [cmi5](#cmi5); `waived`, the Browse launch mode and sequencing between AUs not implemented).
 
 <YouTube video="learning-scorm-packages" title="Video overview of importing a SCORM package into a course, attempts and score, what learners see and the content host" />
 
@@ -242,7 +242,7 @@ A course item a learner completes through a package is therefore recorded as rep
 
 <YouTube video="learning-cmi5-packages" title="Video overview of importing a cmi5 course, launching its units and reading the statements" />
 
-The **Learning cmi5 Packages** feature (`CrestApps.OrchardCore.Learning.Packages.Cmi5`) implements cmi5 (Quartz), the xAPI profile for content an LMS launches. It depends on Learning SCORM Packages, which owns the learning package item, the import page and the sandbox, and on the [Learning Record Store](./learning-xapi), which receives the statements. It reaches the Learning Record Store only through `Learning.Xapi.Abstractions` and `Learning.Xapi.Core`.
+The **Learning cmi5 Packages** feature (`CrestApps.OrchardCore.Learning.Packages.Cmi5`) implements cmi5 (Quartz), the xAPI profile for content an LMS launches. It depends on Learning SCORM Packages, which owns the learning package item, the import page and the sandbox, and on the [Learning Record Store](learning-xapi.md), which receives the statements. It reaches the Learning Record Store only through `Learning.Xapi.Abstractions` and `Learning.Xapi.Core`.
 
 ### Import
 

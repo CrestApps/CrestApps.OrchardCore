@@ -6,15 +6,15 @@ user_manual:
   - user-manual/learning/required-learning
 ---
 
-**Learning Programs** (`CrestApps.OrchardCore.Learning.Programs`, with `Learning.Programs.Abstractions` and `Learning.Programs.Core`) adds what sits above a single course in [Learning](./learning): learning paths and required learning. It has three features.
+**Learning Programs** (`CrestApps.OrchardCore.Learning.Programs`, with `Learning.Programs.Abstractions` and `Learning.Programs.Core`) adds what sits above a single course in [Learning](learning.md): learning paths and required learning. It has three features.
 
 <YouTube video="learning-paths" title="Narrated video of learning paths" />
 
 | Feature | Id | Depends on |
 | --- | --- | --- |
 | Learning Paths | `CrestApps.OrchardCore.Learning.Programs` | Learning |
-| Required Learning | `CrestApps.OrchardCore.Learning.Programs.RequiredLearning` | Learning Paths, [User Audiences](./users#user-audiences) |
-| Team Learning | `CrestApps.OrchardCore.Learning.Programs.TeamLearning` | Required Learning, [Staff](./staff) |
+| Required Learning | `CrestApps.OrchardCore.Learning.Programs.RequiredLearning` | Learning Paths, [User Audiences](users.md#user-audiences) |
+| Team Learning | `CrestApps.OrchardCore.Learning.Programs.TeamLearning` | Required Learning, [Staff](staff.md) |
 
 ## Learning paths
 
@@ -41,7 +41,7 @@ A course that is not published (hidden or deleted) is never enrolled, and an **A
 
 <YouTube video="learning-required-learning" title="Video of adding a required learning rule" start={75} end={214} />
 
-A required learning rule (`LearningRequirement`) requires a target of a [user audience](./users#user-audiences) and of named people:
+A required learning rule (`LearningRequirement`) requires a target of a [user audience](users.md#user-audiences) and of named people:
 
 | Setting | Meaning |
 | --- | --- |
@@ -51,7 +51,7 @@ A required learning rule (`LearningRequirement`) requires a target of a [user au
 | Reminders | Days before the due date. When the upkeep runs late, only the nearest reminder is sent and the earlier ones are marked as sent. |
 | Escalation | Days after the due date to tell the person's manager, the manager on their staff record. |
 
-The **Certification held** target (`CertificationHeldRequiredLearningTarget`, `ProgramsConstants.TargetKinds.CertificationHeld`, registered by `AddRequiredLearningCertificationHeldTarget()` when Skills is on) asks `ICertificationComplianceService.GetHoldingAsync` (Skills.Abstractions) for the person's certificates, their own or those of a record linked to their user: a valid certificate completes it (on the day it was checked, or issued), and a certificate waiting for a check counts as started. However the person gets the certificate (issued by a certification path, recorded by an administrator, or added on **My certificates** and checked), the state follows: a certificate checked, issued or renewed refreshes it at once (`ICertificationRecordObserver`), and the hourly upkeep catches the rest. A completed assignment stays completed when the certificate later expires; Skills' [required certifications](./skills#required-certifications-and-compliance) tell whether a person holds it today.
+The **Certification held** target (`CertificationHeldRequiredLearningTarget`, `ProgramsConstants.TargetKinds.CertificationHeld`, registered by `AddRequiredLearningCertificationHeldTarget()` when Skills is on) asks `ICertificationComplianceService.GetHoldingAsync` (Skills.Abstractions) for the person's certificates, their own or those of a record linked to their user: a valid certificate completes it (on the day it was checked, or issued), and a certificate waiting for a check counts as started. However the person gets the certificate (issued by a certification path, recorded by an administrator, or added on **My certificates** and checked), the state follows: a certificate checked, issued or renewed refreshes it at once (`ICertificationRecordObserver`), and the hourly upkeep catches the rest. A completed assignment stays completed when the certificate later expires; Skills' [required certifications](skills.md#required-certifications-and-compliance) tell whether a person holds it today.
 
 Each person under a rule has a `RequiredLearningAssignment`: **Required** (not started), **In progress**, **Completed**, **Overdue**, **Exempt** or **No longer required** (they left the audience before completing it; the record stays). The state follows the target: completing the course or the path, or holding the certificate, completes it through the enrollment and path observers.
 
