@@ -1,7 +1,7 @@
 ---
 sidebar_label: Reports
 title: Service Desk Reports
-description: "See ticket volume and backlog, response and resolution times, service-level compliance, agent and team performance, distribution, time on tickets and account health."
+description: "See ticket volume, backlog, response and resolution times, service level compliance, team performance and account health."
 technical_manual:
   - modules/tickets/data-sets-and-reports
 ---

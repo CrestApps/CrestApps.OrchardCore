@@ -1,7 +1,7 @@
 ---
 sidebar_label: Banking
 title: Banking
-description: "Everything about banking in one module, as four features: Bank Accounts (the BankAccount record with its number protected at rest, routing checks, verification, the audited reveal), Checks (layouts with the check line, the register, printing, void, reissue, stop and stale checks, positive pay), Disbursements (money sent out once by a stable key, in batches through a provider, with returns) and Direct Deposit (ACH bank files in the Nacha format for US dollar accounts, prenotes, return and change files)."
+description: "Bank accounts, check printing and the check register, batched disbursements and Nacha direct deposit files, in one module."
 user_manual:
   - user-manual/finance/bank-accounts
   - user-manual/finance/checks
@@ -85,7 +85,7 @@ The service checks no permission; the caller does. `IBankAccountManager` (a cata
 | --- | --- | --- |
 | `IBankRoutingValidator` | `AddBankRoutingValidator<T>()` | The routing and account number checks of one country. The United States check (nine-digit ABA number with its 3-7-1 check digit, account numbers of up to 17 letters and digits) is built in. A country without one gets letters and digits, up to 34 characters. |
 | `IBankAccountVerifier` | `AddBankAccountVerifier<T>()` | A way to check an account, such as a zero-amount test entry. The account page offers one **Check with** button per verifier. |
-| `IBankAccountLinkProvider` | `AddBankAccountLinkProvider<T>()` | A way for a person to link their bank in the browser so the account is saved with the bank's own numbers, usually verified at once. [Plaid](./plaid) is the first. See [Linking a bank](#linking-a-bank). |
+| `IBankAccountLinkProvider` | `AddBankAccountLinkProvider<T>()` | A way for a person to link their bank in the browser so the account is saved with the bank's own numbers, usually verified at once. [Plaid](plaid.md) is the first. See [Linking a bank](#linking-a-bank). |
 | `IBankAccountObserver` | `AddBankAccountObserver<T>()` | Told after each save (`Created`, `Updated`, `NumberChanged`, `StatusChanged`, `Deleted`) and after each reveal (`NumberRevealed`), with who did it and why. It never receives the number in clear text. Payroll uses it to send a security notice when a pay account changes. |
 | `IBankAccountUsage` | `AddBankAccountUsage<T>()` | Tells that a module's records point to an account. An account in use can't be deleted: the handler refuses (`DeletingAsync` throws with the reasons) and the admin page says why and offers to close it instead. Checks registers one for the accounts checks are drawn on. |
 | `IUserPartySource` (Parties) | `AddUserPartySource<T>()` | Tells which parties a signed-in user is. Staff registers one, so a person's staff record owns their pay accounts on **My bank accounts**. |

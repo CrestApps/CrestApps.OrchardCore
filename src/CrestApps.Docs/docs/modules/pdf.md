@@ -1,7 +1,7 @@
 ---
 sidebar_label: PDF documents
 title: PDF documents
-description: "The PDF building block: IPdfDocumentRenderer over a designed PdfDocumentLayout, and the PdfDocumentWriter, PdfCanvas and PdfFlow primitives for documents that place or flow their own content."
+description: "Render PDF documents from a designed layout, or place and flow your own content with the PDF writer, canvas and flow tools."
 ---
 
 The PDF building block writes PDF files for every module that prints something: a certificate, a check, a pay statement, an invoice, a report export. It is two libraries, not a feature:
@@ -11,7 +11,7 @@ The PDF building block writes PDF files for every module that prints something: 
 | `CrestApps.OrchardCore.Pdf.Abstractions` | `IPdfDocumentRenderer`, the layout model in `CrestApps.OrchardCore.Pdf.Models`, `PdfColor` and `PdfPageSize`. |
 | `CrestApps.OrchardCore.Pdf.Core` | The renderer, the drawing primitives, fonts, text wrapping, images and QR codes, on PdfPig and QRCoder. |
 
-A module never references another PDF library: `PdfLibraryLicenseTests` bans the libraries whose licenses do not allow it. Never copy the drawing, font or text-wrapping code, and never draw a QR code as an image. [Business Documents](./business-documents) builds its receipts and invoices on this block, and [Reports](./reports) exports PDFs with it.
+A module never references another PDF library: `PdfLibraryLicenseTests` bans the libraries whose licenses do not allow it. Never copy the drawing, font or text-wrapping code, and never draw a QR code as an image. [Business Documents](business-documents.md) builds its receipts and invoices on this block, and [Reports](reports.md) exports PDFs with it.
 
 Positions and sizes are in points (72 to the inch) from the top left of the page, as a document is laid out.
 
@@ -69,7 +69,7 @@ The layout model:
 
 `PdfPageSize` has `Letter`, `Legal`, `A4`, `FromInches` and `Landscape` (the same paper on its side). `PdfColor` has `Black`, `White` and `FromRgb`, `TryParseHex` for a stored brand color such as `#1E3A8A`, and `TryParse` and `Parse` for a color a designer typed.
 
-The certificate template of [Skills](./skills) (`CertificateDocumentBuilder`) is built this way.
+The certificate template of [Skills](skills.md) (`CertificateDocumentBuilder`) is built this way.
 
 ## Documents that place or flow their own content
 

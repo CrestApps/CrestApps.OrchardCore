@@ -1,7 +1,7 @@
 ---
 sidebar_label: Payments and Refunds
 title: Payments and Refunds
-description: Review every payment taken at checkout, see why a payment failed, give money back with a full or partial refund, and settle refunds that have to be paid back by hand.
+description: "Review checkout payments, see why one failed, give full or partial refunds and settle refunds paid back by hand."
 technical_manual:
   - modules/payments
   - modules/checkout

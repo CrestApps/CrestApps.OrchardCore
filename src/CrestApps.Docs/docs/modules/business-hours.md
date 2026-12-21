@@ -1,7 +1,7 @@
 ---
 sidebar_label: Business Hours
 title: Business Hours
-description: "The shared business hours building block: the HoursSchedule model with weekly windows and date exceptions (holidays and special hours), the IOpenHoursService every module asks whether something is open, schedule sources, the Business Hours feature with its schedules, picker, recipe step and workflow task, and the pure HoursScheduleEvaluator."
+description: "Business hours with weekly windows and date exceptions, the service every module asks whether something is open, and schedules to pick from."
 user_manual: user-manual/administration/business-hours-schedules
 ---
 

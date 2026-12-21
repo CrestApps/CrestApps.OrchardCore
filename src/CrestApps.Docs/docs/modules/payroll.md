@@ -1,7 +1,7 @@
 ---
 sidebar_label: Payroll
 title: Payroll
-description: "Payroll for Orchard Core. Pay Setup owns pay schedules (periods, the overtime week and pay dates) and pay codes (class, open kind, multiplier, premium, export code), shared by Workforce's time clock, with usage checks, recipe and deployment steps, and the migration that moved the time clock's pay periods and pay codes."
+description: "Payroll for Orchard Core: pay schedules and pay codes, shared with the Workforce time clock, with recipe and deployment steps."
 user_manual:
   - user-manual/finance/pay-setup
   - user-manual/finance/payroll-employers

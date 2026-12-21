@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning packages
 title: Learning packages (SCORM and cmi5)
-description: "Import SCORM and cmi5 packages made in authoring tools such as Articulate Rise and Storyline 360 into a course, and set up the package content host that packages in several frames need."
+description: "Import SCORM and cmi5 packages from tools such as Articulate Rise and Storyline 360, and set up the package content host."
 technical_manual:
   - modules/learning-packages
 ---

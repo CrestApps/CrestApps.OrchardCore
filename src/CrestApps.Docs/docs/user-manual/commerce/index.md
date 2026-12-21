@@ -1,7 +1,7 @@
 ---
 sidebar_label: Commerce
 title: Commerce at a Glance
-description: Learn what the commerce features do for your business (taking payments, selling plans and sites, payment plans, invoices, receipts and refunds), who sets them up, and which page explains each one.
+description: "What commerce features do: payments, plans, installments, invoices, receipts and refunds, who sets them up and where to read more."
 technical_manual:
   - modules/commerce
 ---

@@ -14,7 +14,7 @@ user_manual:
 | **Feature ID** | `CrestApps.OrchardCore.Reports` |
 | **Dependency** | `CrestApps.OrchardCore.Resources` |
 
-The **Reports** module is a reusable reporting framework. It provides a single admin **Reports** area and a small contract that any module can implement to surface an industry-standard report — with a shared from/to date-range filter, extensible filters, a uniform renderer (metric cards, tables, bars, and interactive charts), and pluggable exports (CSV built in). The feature depends on **CrestApps Resources** and loads its named `chart.js` resource only when the current report contains a chart section. Modules such as [Omnichannel](../omnichannel/index.md) and [Phone Number Verifications](phone-number-verifications) contribute their reports through this framework so every report looks and behaves the same.
+The **Reports** module is a reusable reporting framework. It provides a single admin **Reports** area and a small contract that any module can implement to surface an industry-standard report — with a shared from/to date-range filter, extensible filters, a uniform renderer (metric cards, tables, bars, and interactive charts), and pluggable exports (CSV built in). The feature depends on **CrestApps Resources** and loads its named `chart.js` resource only when the current report contains a chart section. Modules such as [Omnichannel](../omnichannel/index.md) and [Phone Number Verifications](phone-number-verifications.md) contribute their reports through this framework so every report looks and behaves the same.
 
 <YouTube video="reports-run-and-export" title="Video overview of finding, running, filtering and exporting reports" />
 
@@ -272,7 +272,7 @@ The same part, `ReportWidgetPart`, is on every widget below. A module ships a re
 | New Subscriptions Trend | `new-subscriptions-trend` | Last 12 months, chart |
 | Subscription Products | `product-performance` | Last 30 days |
 
-The **Sales Summary** and **Subscription Summary** widgets are not report widgets. They count the store's orders or subscriptions directly and have their own options; see [Sales Summary widget](carts-and-orders#sales-summary-widget) and [Subscriptions](subscriptions).
+The **Sales Summary** and **Subscription Summary** widgets are not report widgets. They count the store's orders or subscriptions directly and have their own options; see [Sales Summary widget](carts-and-orders.md#sales-summary-widget) and [Subscriptions](subscriptions.md).
 
 ### Report Builder widget
 

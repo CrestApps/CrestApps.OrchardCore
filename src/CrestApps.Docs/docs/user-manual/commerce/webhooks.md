@@ -1,7 +1,7 @@
 ---
 sidebar_label: Webhooks
 title: Webhooks
-description: Tell another system the moment an order is placed, paid, canceled, refunded or shipped, a customer is created, or stock changes, by posting signed JSON to its address, with the events you can send, how to check the signature, how retries work, and the log of every delivery.
+description: "Send signed JSON to another system when orders, payments, shipments, customers or stock change, with retries and a delivery log."
 technical_manual:
   - modules/commerce-webhooks
 ---

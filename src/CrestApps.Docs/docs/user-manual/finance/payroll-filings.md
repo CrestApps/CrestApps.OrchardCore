@@ -1,7 +1,7 @@
 ---
 sidebar_label: Liabilities and filings
 title: Payroll tax liabilities, filings and year end
-description: "See the payroll taxes owed by deposit period, record the deposits you make, prepare the quarterly and annual returns and the wage statements from the final pay statements, mark them filed or amend them, and close a year."
+description: "See payroll taxes owed, record deposits, prepare quarterly and annual returns and wage statements, file or amend them and close the year."
 technical_manual:
   - modules/payroll
 ---

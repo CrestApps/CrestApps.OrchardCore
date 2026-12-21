@@ -1,7 +1,7 @@
 ---
 sidebar_label: Store setup and theme
 title: Store setup and the Storefront theme
-description: "The store's setup guide and its IStoreSetupStep seam, the steps each commerce module adds, staff role presets, the Online store setup recipe, and the Storefront theme."
+description: "The store's setup guide, the steps each commerce module adds, staff role presets, the Online store recipe and the Storefront theme."
 user_manual: user-manual/commerce/set-up-your-store
 ---
 

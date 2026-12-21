@@ -22,9 +22,9 @@ CrestApps provides both **client** and **server** MCP support:
 
 | Feature | Feature ID | Description |
 |---------|-----------|-------------|
-| [MCP Client Integration](client) | `CrestApps.OrchardCore.AI.Mcp` / `CrestApps.OrchardCore.AI.Mcp.Stdio` | Connect to remote (SSE) or local (Stdio) MCP servers |
-| [MCP Server](server) | `CrestApps.OrchardCore.AI.Mcp.Server` | Expose Orchard Core AI capabilities to external MCP clients |
-| [WebMCP](webmcp) | `CrestApps.OrchardCore.AI.WebMcp` | Register AI tools, per-content-item tools and page tools with the standard WebMCP API, and let the AI chat use every WebMCP tool the page the user has open exposes |
+| [MCP Client Integration](client.md) | `CrestApps.OrchardCore.AI.Mcp` / `CrestApps.OrchardCore.AI.Mcp.Stdio` | Connect to remote (SSE) or local (Stdio) MCP servers |
+| [MCP Server](server.md) | `CrestApps.OrchardCore.AI.Mcp.Server` | Expose Orchard Core AI capabilities to external MCP clients |
+| [WebMCP](webmcp.md) | `CrestApps.OrchardCore.AI.WebMcp` | Register AI tools, per-content-item tools and page tools with the standard WebMCP API, and let the AI chat use every WebMCP tool the page the user has open exposes |
 
 ## Orchard admin surfaces
 
@@ -51,8 +51,8 @@ The MCP implementation supports the following capabilities:
 
 Additional resource type handlers are available as separate modules:
 
-- **[FTP/FTPS](ftp)** — Access files on FTP servers
-- **[SFTP](sftp)** — Access files via SSH/SFTP
+- **[FTP/FTPS](ftp.md)** — Access files on FTP servers
+- **[SFTP](sftp.md)** — Access files via SSH/SFTP
 
 ## Explore More MCP Servers
 

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Work Orders
 title: Work Orders
-description: "Work orders for field service: types with their defaults, checklists, service levels on the shared Service Levels block, counted in business hours and stopped while waiting, parts taken off a van's stock, invoices through Transactions, follow-ups and workflow events."
+description: "Work orders with types, checklists, service levels in business hours, parts from van stock, invoices, follow-ups and workflow events."
 user_manual:
   - user-manual/field-service/work-orders
 ---
@@ -97,7 +97,7 @@ Work Orders links up with three other features when they are on.
   - rescheduling moves the work order's window the same way and adds a note;
   - canceling cancels the work order, with the booking's reason.
 
-  The type editor lists the appointment types through `IWorkOrderLookup.AppointmentTypesAsync`. With Dispatch on, those appointment types offer only the times a technician can take the job (see [Dispatch](dispatch#booking-capacity)).
+  The type editor lists the appointment types through `IWorkOrderLookup.AppointmentTypesAsync`. With Dispatch on, those appointment types offer only the times a technician can take the job (see [Dispatch](dispatch.md#booking-capacity)).
 - **Omnichannel Management** (`CrestApps.OrchardCore.Omnichannel.Managements`). The **Create work order** subject action (`CreateWorkOrder`) makes a work order of the chosen type, and optionally priority, when its disposition is chosen. The work order has the activity's contact, the notes' first line as its summary, the whole notes as the description, and the number the activity reached as the contact phone. It is made once per activity (source `Activity`, the activity's id); Dispatch then gives it a visit.
 - **Contacts.** A CRM contact's page (any content item with `OmnichannelContactPart`) shows a **Work orders** card with the contact's latest ten work orders and a **New work order** menu of types. A work order started there keeps the contact (`ContactId` and the contact's name).
 - **Customers, accounts and contacts in the editor.** The company a work order or service agreement is for is an account of the [Accounts](./accounts.md) module (`AccountId`), the same record the CRM and Commerce B2B use, so everything kept on the account is there for field service too. With Assets on, the editors pick the customer (`CustomerId`, a user id: party kind `User`, not a Customers record id), the account and, for work orders, the CRM contact (`ContactId`) by name, through the same party sources as the asset owners (`IPartyDirectory`, in `WorkOrderCustomers`); only the kinds with a source show. A work order with no account chosen takes the account of its contact (the account's list the contact is in) or, with **Account members** on, the account its customer is a member of (`IAccountMemberService`): from the editor, the contact's **New work order**, or the **Create work order** subject action. With no service address typed, a work order or agreement takes the address of the account's first location (**Account Locations**, `AccountLocationsPart`).

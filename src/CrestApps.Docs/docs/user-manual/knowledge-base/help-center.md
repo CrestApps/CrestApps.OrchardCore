@@ -1,7 +1,7 @@
 ---
 sidebar_label: The Help Center
 title: The Help Center and Its Widgets
-description: "What readers see at /help and on each article: the search box at the top, the categories beside the page and related articles after the article, placed as widgets by the Knowledge Base recipe."
+description: "What readers see at /help and on each article: the search box, categories and related articles, placed by the Knowledge Base recipe."
 technical_manual:
   - modules/knowledge-base/widgets-and-recipe
 ---

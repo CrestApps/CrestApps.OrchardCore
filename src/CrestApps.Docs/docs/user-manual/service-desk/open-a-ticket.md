@@ -1,7 +1,7 @@
 ---
 sidebar_label: Open a Ticket
 title: Open a Ticket for Someone
-description: "Open a ticket for a customer, an employee or a guest: choose the kind of ticket, the requester, the subject, the first message, files, the desk and the priority."
+description: "Open a ticket for a customer, employee or guest: kind, requester, subject, first message, files, desk and priority."
 technical_manual:
   - modules/tickets
   - modules/tickets/ticket-types-and-categories

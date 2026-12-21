@@ -18,7 +18,7 @@ A **file source** reads a folder on a schedule and ingests every file it finds i
 source. Each file's text, figures, charts, and tables are stored as separately retrievable knowledge, so an
 AI profile attached to that data source can answer from the folder's contents and cite the figure it used.
 
-Where [AI Documents](./documents/) covers files a user uploads through a chat surface, a file source covers
+Where [AI Documents](documents/index.md) covers files a user uploads through a chat surface, a file source covers
 files that already live somewhere — a folder on the server, an FTP drop, an SFTP export — and keeps the
 knowledge base in step with them without anyone uploading anything.
 
@@ -35,7 +35,7 @@ The video shows an administrator creating the index, a data source and a file so
    - **AI File Sources - SFTP** (`CrestApps.OrchardCore.AI.FileSources.Sftp`) for SFTP.
 
 Enabling a connector adds its own section to the file source editor; it does not start an MCP server. The
-separate [MCP FTP](./mcp/ftp) and [MCP SFTP](./mcp/sftp) resource features are unrelated to ingestion.
+separate [MCP FTP](mcp/ftp.md) and [MCP SFTP](mcp/sftp.md) resource features are unrelated to ingestion.
 
 Managing file sources requires the **Manage file sources** (`ManageFileSources`) permission. The screens live
 under **Artificial intelligence** → **File sources**.
@@ -200,6 +200,6 @@ The **File sources** deployment step (Artificial Intelligence category) exports 
 
 ## Related
 
-- [AI Data Sources](./data-sources/) — the data source the ingested knowledge lands in.
-- [AI Documents](./documents/) — user-uploaded files on a chat surface.
+- [AI Data Sources](data-sources/index.md) — the data source the ingested knowledge lands in.
+- [AI Documents](documents/index.md) — user-uploaded files on a chat surface.
 - [Model Capabilities](model-capabilities.md) — the `vision` and `utility` slots ingestion draws on.

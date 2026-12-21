@@ -1,7 +1,7 @@
 ---
 sidebar_label: Memberships
 title: Memberships
-description: "Sell memberships that open content to members, for one person or a whole household: visit packs and drop-in passes used at a front-desk check-in with member cards, renewal reminders, renewed by buying again, and ended by a refund, a cancellation or its end date."
+description: "Sell memberships that open content, for one person or a household, with visit passes, member card check-in and renewal reminders."
 technical_manual:
   - modules/memberships
 ---

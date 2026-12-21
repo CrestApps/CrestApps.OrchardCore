@@ -38,7 +38,7 @@ With the **Enrollment by Cohort** feature on, the **Cohorts** card of a path enr
 
 <YouTube video="learning-required-learning" title="Narrated video of required learning" />
 
-First define who it is for: an [audience](../administration/users#audiences) such as "everyone in the Field team hired more than 30 days ago". Then open **Learning** → **Required learning** and click **Add required learning**. The editor groups the fields in four cards: **Requirement**, **Who is required**, **Due date and reminders** and **Status**.
+First define who it is for: an [audience](../administration/users.md#audiences) such as "everyone in the Field team hired more than 30 days ago". Then open **Learning** → **Required learning** and click **Add required learning**. The editor groups the fields in four cards: **Requirement**, **Who is required**, **Due date and reminders** and **Status**.
 
 | Field | What it does |
 | --- | --- |

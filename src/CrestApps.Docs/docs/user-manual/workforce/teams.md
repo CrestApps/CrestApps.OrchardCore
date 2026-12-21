@@ -1,7 +1,7 @@
 ---
 sidebar_label: Teams
 title: Teams
-description: "Build the team tree of your organization, from regions and sites down to teams and crews, once for the whole site, so Workforce and the other features that organize people use the same teams."
+description: "Build one team tree, from regions and sites to teams and crews, shared by Workforce and other features."
 technical_manual:
   - modules/teams
 ---

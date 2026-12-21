@@ -1,7 +1,7 @@
 ---
 sidebar_label: Your company and payroll access
 title: Your company and payroll access
-description: "Set up the company that pays your staff, with its tax registrations and the bank account it pays from; turn on Multiple Employers to run payroll for other employers too; give each team a ledger code and a work site's jurisdictions, and give payroll staff access to one employer or all of them."
+description: "Set up paying companies with tax registrations and bank accounts, multiple employers, ledger codes and payroll staff access."
 technical_manual:
   - modules/payroll
 ---

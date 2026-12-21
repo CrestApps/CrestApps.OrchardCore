@@ -2,7 +2,7 @@
 sidebar_label: Business Documents
 sidebar_position: 16
 title: Business Documents
-description: One document model, template catalog, HTML renderer, PDF renderer and themeable shape for receipts, payment requests, invoices, estimates, credit notes and any other printable business document.
+description: "One document model, template catalog and HTML and PDF renderers for receipts, invoices, estimates, credit notes and other printable documents."
 user_manual:
   - user-manual/commerce/document-templates-and-number-series
 ---
@@ -160,5 +160,5 @@ The number series formats travel in Orchard Core's `Settings` step:
 
 ## Consumers
 
-- **[Receipts](receipts)** registers the `Receipt` kind and maps its `ReceiptDocument` to a `BusinessDocument`: the printable receipt view renders the shape, and the receipt e-mail body comes from the HTML renderer.
-- **[Transactions](transactions)** registers the `PaymentRequest` kind (`TransactionsConstants.BusinessDocumentKinds.PaymentRequest`, listed as *Payment requests*) while the Receipts module is on: `ITransactionInvoiceBuilder` returns the payment request of a transaction (shown to customers as its invoice) as a `BusinessDocument` with the payment request template applied, and the invoice and pay pages render the `BusinessDocument` shape. An invoicing module replaces the builder so a transaction posted for a real invoice shows that invoice.
+- **[Receipts](receipts.md)** registers the `Receipt` kind and maps its `ReceiptDocument` to a `BusinessDocument`: the printable receipt view renders the shape, and the receipt e-mail body comes from the HTML renderer.
+- **[Transactions](transactions.md)** registers the `PaymentRequest` kind (`TransactionsConstants.BusinessDocumentKinds.PaymentRequest`, listed as *Payment requests*) while the Receipts module is on: `ITransactionInvoiceBuilder` returns the payment request of a transaction (shown to customers as its invoice) as a `BusinessDocument` with the payment request template applied, and the invoice and pay pages render the `BusinessDocument` shape. An invoicing module replaces the builder so a transaction posted for a real invoice shows that invoice.

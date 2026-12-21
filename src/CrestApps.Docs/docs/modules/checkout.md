@@ -5,7 +5,7 @@ title: Checkout
 user_manual:
   - user-manual/commerce/checkout
   - user-manual/commerce/headless-api
-description: A provider-agnostic checkout and payment framework for Orchard Core, reusable by subscriptions and one-time goods purchases, with a durable payment ledger that prevents orphaned records across distributed nodes.
+description: "A provider-agnostic checkout and payment framework for subscriptions and one-time purchases, with a durable payment ledger."
 ---
 
 | | |
@@ -19,14 +19,14 @@ This video shows the cart and the checkout in use:
 
 <YouTube video="carts-checkout" title="Video overview of the cart and the checkout" />
 
-The **Checkout** feature provides a provider-agnostic checkout and payment framework. It is the reusable foundation that any purchase flow builds on — recurring [Subscriptions](subscriptions) as well as one-time goods purchases — so the steps, the invoice, taxation, and the money-handling safety guarantees are written once and shared.
+The **Checkout** feature provides a provider-agnostic checkout and payment framework. It is the reusable foundation that any purchase flow builds on — recurring [Subscriptions](subscriptions.md) as well as one-time goods purchases — so the steps, the invoice, taxation, and the money-handling safety guarantees are written once and shared.
 
 It deliberately does **not** implement a storefront. It defines the contracts and the durable, distributed-safe machinery for collecting money; a consuming module (such as Subscriptions) contributes the domain-specific steps and decides what a completed checkout means.
 
 :::warning Current status
-The framework now ships a working public checkout: a customer can walk the steps, choose a payment method, pay, and land on a confirmation. Settling an outstanding [transaction](transactions) online goes through it end to end.
+The framework now ships a working public checkout: a customer can walk the steps, choose a payment method, pay, and land on a confirmation. Settling an outstanding [transaction](transactions.md) online goes through it end to end.
 
-Not yet migrated: [Subscriptions](subscriptions) still runs its own payment pipeline rather than this one, so a subscription signup does not currently settle through the engine. Moving it across is the next planned milestone.
+Not yet migrated: [Subscriptions](subscriptions.md) still runs its own payment pipeline rather than this one, so a subscription signup does not currently settle through the engine. Moving it across is the next planned milestone.
 :::
 
 ## Why a dedicated framework
@@ -46,7 +46,7 @@ A **`CheckoutSession`** is the provider-agnostic unit of work for any purchase. 
 
 Sessions are persisted by **`ICheckoutSessionStore`**, which enforces ownership: an anonymous session is bound to its originating IP address and user agent so it cannot be resumed by a different visitor.
 
-For access and erasure requests, `ICheckoutSessionStore.GetByCustomerAsync(ownerId, email, skip, take)` returns the sessions owned by a user or whose buyer gave an email (`CheckoutContactInfo.Email`, matched without case sensitivity), oldest first, and `GetManyAsync(sessionIds)` returns sessions by id. Neither enforces ownership or runs the checkout handlers, so their sessions must never resume a customer-facing flow. They read the `CheckoutSessionCustomerIndex` (session id, owner, normalized email and creation time), created by `CheckoutSessionCustomerIndexMigrations`. A session with neither an owner nor an email is not indexed. When the table is created, the sessions saved before it are saved once more in batches of 100 after the migration commits, so they are indexed too. See [Personal data requests](commerce#personal-data-requests).
+For access and erasure requests, `ICheckoutSessionStore.GetByCustomerAsync(ownerId, email, skip, take)` returns the sessions owned by a user or whose buyer gave an email (`CheckoutContactInfo.Email`, matched without case sensitivity), oldest first, and `GetManyAsync(sessionIds)` returns sessions by id. Neither enforces ownership or runs the checkout handlers, so their sessions must never resume a customer-facing flow. They read the `CheckoutSessionCustomerIndex` (session id, owner, normalized email and creation time), created by `CheckoutSessionCustomerIndexMigrations`. A session with neither an owner nor an email is not indexed. When the table is created, the sessions saved before it are saved once more in batches of 100 after the migration commits, so they are indexed too. See [Personal data requests](commerce.md#personal-data-requests).
 
 `ICheckoutSessionStore.ListByReferenceAsync(referenceType, referenceId, skip, take)` returns every session started for a reference, oldest first, including the earlier attempts that `GetByReferenceAsync` (the newest only) does not reach. Like the lookups above, it does not enforce ownership or run the checkout handlers.
 
@@ -62,7 +62,7 @@ The reference triple is intentionally generic so any consumer can drive a checko
 
 The order owns the reverse link by storing its checkout session id, and `ICheckoutSessionStore.GetByReferenceAsync(referenceType, referenceId, referenceVersionId)` resolves the most recent session for a reference when only the order is known. Payment attempts and refunds remain owned by Checkout and correlate through the session and provider transaction references. Because payment stays authoritative in the durable attempt ledger, **an order must never be marked paid from a session status alone**.
 
-The [Orders](carts-and-orders) feature is the consumer of this reference: it checks a cart out as an order and marks the order paid in its `CompletingAsync` handler. Its billing items carry a quantity and the product's tax details; see [Checkout line details](carts-and-orders#checkout-line-details).
+The [Orders](carts-and-orders.md) feature is the consumer of this reference: it checks a cart out as an order and marks the order paid in its `CompletingAsync` handler. Its billing items carry a quantity and the product's tax details; see [Checkout line details](carts-and-orders.md#checkout-line-details).
 
 ### Checkout flow and steps
 
@@ -97,8 +97,8 @@ Capabilities let the framework select a suitable provider and enforce constraint
 
 ### Built-in payment providers
 
-- **Pay later** — provided by the standalone **[Pay Later](pay-later)** module (`CrestApps.OrchardCore.PayLater`). It records an offline commitment instead of moving money through a gateway. Because it never contacts a processor, its verification reports that it is *not* the authoritative source of a charged amount, so the checkout records the commitment on the strength of a recorded transaction id alone — without an amount cross-check — while still flowing through the exact same durable ledger and reconciliation as a real gateway. This keeps the safety guarantees intact and never fabricates a *paid* record a processor could contradict.
-- **Stripe** — provided by the **[Stripe](payments#stripe-as-a-generic-checkout-provider)** module. When both the Stripe and Checkout features are enabled, Stripe registers a generic `ICheckoutPaymentProvider` (and `ICheckoutPaymentRefundProvider`) so *any* checkout — subscriptions today, a storefront tomorrow — can collect and refund a card payment through a Stripe PaymentIntent without depending on the subscription-specific endpoints. It verifies against Stripe's authoritative API and converts every amount through `StripeCurrency`.
+- **Pay later** — provided by the standalone **[Pay Later](pay-later.md)** module (`CrestApps.OrchardCore.PayLater`). It records an offline commitment instead of moving money through a gateway. Because it never contacts a processor, its verification reports that it is *not* the authoritative source of a charged amount, so the checkout records the commitment on the strength of a recorded transaction id alone — without an amount cross-check — while still flowing through the exact same durable ledger and reconciliation as a real gateway. This keeps the safety guarantees intact and never fabricates a *paid* record a processor could contradict.
+- **Stripe** — provided by the **[Stripe](payments.md#stripe-as-a-generic-checkout-provider)** module. When both the Stripe and Checkout features are enabled, Stripe registers a generic `ICheckoutPaymentProvider` (and `ICheckoutPaymentRefundProvider`) so *any* checkout — subscriptions today, a storefront tomorrow — can collect and refund a card payment through a Stripe PaymentIntent without depending on the subscription-specific endpoints. It verifies against Stripe's authoritative API and converts every amount through `StripeCurrency`.
 - **Test payments** — the **Test payments** feature (`CrestApps.OrchardCore.Checkout.TestProvider`) in this module. It confirms every payment without moving money, for development and automated tests. See [Test payments](#test-payments).
 
 ## The durable payment ledger
@@ -194,7 +194,7 @@ Within its bucket a discount takes off only what it can discount (`CheckoutDisco
 
 The **coupon catalog** ships in the box. Manage codes under **Commerce** → **Coupons**: percentage, fixed amount or free shipping, targeting the one-time amount or the first cycle, with an optional validity window, minimum and maximum amount, usage limit and limit per customer. A fixed-amount coupon only applies to an invoice in its own currency, because ten dollars off is not ten euros off.
 
-A **free-shipping** coupon (`CouponKind.FreeShipping`) contributes a discount aimed at `DiscountTarget.Shipping`: it takes off the shipping lines charged now, and nothing else, while its minimum and maximum count the items. A coupon can be **limited to some products or categories** (`Coupon.ProductIds`, `Coupon.CategoryIds`, taxonomy term ids): only the lines it applies to count toward its amounts, and its `DiscountLine.LineItemIds` keeps the share off the other lines. A line knows its product and categories through `BillingItem.ProductId` and `BillingItem.CategoryIds`; the [Orders](carts-and-orders) feature fills them in and adds the product and category pickers to the coupon editor (through `IDisplayManager<Coupon>`, so other modules can add editors too).
+A **free-shipping** coupon (`CouponKind.FreeShipping`) contributes a discount aimed at `DiscountTarget.Shipping`: it takes off the shipping lines charged now, and nothing else, while its minimum and maximum count the items. A coupon can be **limited to some products or categories** (`Coupon.ProductIds`, `Coupon.CategoryIds`, taxonomy term ids): only the lines it applies to count toward its amounts, and its `DiscountLine.LineItemIds` keeps the share off the other lines. A line knows its product and categories through `BillingItem.ProductId` and `BillingItem.CategoryIds`; the [Orders](carts-and-orders.md) feature fills them in and adds the product and category pickers to the coupon editor (through `IDisplayManager<Coupon>`, so other modules can add editors too).
 
 Entering a code and pressing **Apply** saves it and rebuilds the invoice immediately, so the customer sees what the code actually took off *before* they agree to pay. A discount a customer cannot see until after the charge is a discount they cannot check.
 
@@ -254,7 +254,7 @@ The **`Coupons`** recipe step adds or updates coupons by code; a deployment plan
 
 ### Coupons on a checkout that settles an existing balance
 
-A checkout that pays a balance that already exists (`CheckoutSession.SettlesExistingBalance`, set by the [Transactions](transactions) module for a checkout with `ReferenceType = "Transaction"`) has no price of its own to reduce. A discount there is only safe when the module that settles the balance also takes it off the balance, so the session carries a second flag, `CheckoutSession.AcceptsDiscountsOnBalance`:
+A checkout that pays a balance that already exists (`CheckoutSession.SettlesExistingBalance`, set by the [Transactions](transactions.md) module for a checkout with `ReferenceType = "Transaction"`) has no price of its own to reduce. A discount there is only safe when the module that settles the balance also takes it off the balance, so the session carries a second flag, `CheckoutSession.AcceptsDiscountsOnBalance`:
 
 - When it is `false`, `CouponCheckoutFlowDisplayDriver` renders no promotion code box and ignores a posted code, and `DefaultCheckoutDiscountService` applies no discounts (and clears any recorded earlier), so `InitialPaymentAmount` and `DueNow` are untouched and nothing is redeemed.
 - When it is `true`, discounts apply as on any checkout. `CouponRedemptionCheckoutHandler` still redeems nothing for a session that settles an existing balance: the settling module redeems the codes itself, once the balance is settled.
@@ -280,25 +280,25 @@ A coupon with neither a usage limit nor an end date will keep discounting until 
 
 ## Taxation
 
-The framework never calculates tax itself. It consumes the [Taxation](taxation) framework through the **`ICheckoutTaxService`** seam:
+The framework never calculates tax itself. It consumes the [Taxation](taxation.md) framework through the **`ICheckoutTaxService`** seam:
 
 - When the Taxation feature is **disabled**, a no-op implementation leaves the invoice untaxed and checkout keeps working.
 - When the **Checkout** and **Taxation** features are **both enabled**, a taxation-aware implementation is wired in automatically (via `[RequireFeatures]`, so there is no separate integration feature to switch on). It determines the tax for the amount due now, folds any exclusive tax into the charged amount, and captures an immutable snapshot. Recurring cycles are taxed with the rules effective at billing time, each carrying its own snapshot, so historical tax is never recalculated.
 
-An **`ICheckoutTaxProfileProvider`** resolves the merchant origin, customer destination, and classification from the flow, so tax is recomputed whenever a tax-relevant detail (such as the customer's address) changes. The default provider's destination is the address the order ships to (`CheckoutShippingInfo`, set by [Shipping](shipping)), else the buyer's billing address (`CheckoutContactInfo`); with neither, only rules without a jurisdiction apply.
+An **`ICheckoutTaxProfileProvider`** resolves the merchant origin, customer destination, and classification from the flow, so tax is recomputed whenever a tax-relevant detail (such as the customer's address) changes. The default provider's destination is the address the order ships to (`CheckoutShippingInfo`, set by [Shipping](shipping.md)), else the buyer's billing address (`CheckoutContactInfo`); with neither, only rules without a jurisdiction apply.
 
 The default provider then runs every **`ICheckoutTaxProfileHandler`**, at checkout and when a recurring charge is taxed, so modules add what they know without replacing it:
 
 - `TaxOriginCheckoutTaxProfileHandler` (with Taxation) sets `CheckoutTaxProfile.Origin` from the store's address under **Settings** → **Commerce** → **Tax origin** (`TaxOriginSettings`), for taxes sourced where the seller is.
-- `CustomerCheckoutTaxProfileHandler` (with [Customers](customers)) sets `CheckoutTaxProfile.Customer` for a signed-in buyer: business (`B2B`) or person, their tax id as the registration and VAT number, `IsTaxExempt`, and the ids of the exemption certificates on file for them. A rule the customer is exempt from charges nothing (`TaxTreatment.Exempt`). A guest is taxed as a person.
+- `CustomerCheckoutTaxProfileHandler` (with [Customers](customers.md)) sets `CheckoutTaxProfile.Customer` for a signed-in buyer: business (`B2B`) or person, their tax id as the registration and VAT number, `IsTaxExempt`, and the ids of the exemption certificates on file for them. A rule the customer is exempt from charges nothing (`TaxTreatment.Exempt`). A guest is taxed as a person.
 
 A billing item whose tax was already decided sets **`BillingItem.ExcludeFromTax`** and is left out of the
-determination. Settling an outstanding [transaction](transactions) does this: the transaction already carries its
+determination. Settling an outstanding [transaction](transactions.md) does this: the transaction already carries its
 own tax, and paying it is not a new sale.
 
 ## Balances that pay after tax
 
-A **tender** is part of a checkout's total paid from a balance the buyer holds rather than charged by a payment provider: a [gift card](carts-and-orders#gift-cards), [store credit](customers#store-credit) or [loyalty points](customers#loyalty-points). It is not a discount. Tax is worked out on the full price first, and a tender then pays toward the total, tax included, like a second way to pay. The seam ships with the Checkout feature and does nothing until a feature registers an `ICheckoutTenderProvider`.
+A **tender** is part of a checkout's total paid from a balance the buyer holds rather than charged by a payment provider: a [gift card](carts-and-orders.md#gift-cards), [store credit](customers.md#store-credit) or [loyalty points](customers.md#loyalty-points). It is not a discount. Tax is worked out on the full price first, and a tender then pays toward the total, tax included, like a second way to pay. The seam ships with the Checkout feature and does nothing until a feature registers an `ICheckoutTenderProvider`.
 
 | Type | Role |
 | --- | --- |
@@ -391,7 +391,7 @@ The driver adds or removes the choice on the `CheckoutTenderSelection`, puts it 
 
 ### Refunds
 
-What a balance paid is refundable too. The [Orders](carts-and-orders#managing-an-order) feature counts each redeemed hold's `Amount - ReturnedAmount` as refundable, and `OrderOperationsService.RefundAsync` refunds the card first (`RefundPaymentsAsync`, then `RefundTransactionsAsync`), and only what's left goes back on the balances (`RefundTendersAsync`, through `ICheckoutTenderLedger.ReturnAsync`).
+What a balance paid is refundable too. The [Orders](carts-and-orders.md#managing-an-order) feature counts each redeemed hold's `Amount - ReturnedAmount` as refundable, and `OrderOperationsService.RefundAsync` refunds the card first (`RefundPaymentsAsync`, then `RefundTransactionsAsync`), and only what's left goes back on the balances (`RefundTendersAsync`, through `ICheckoutTenderLedger.ReturnAsync`).
 
 ### Adding a kind of balance
 
@@ -423,7 +423,7 @@ same obligation its own idempotency key, so retrying with another card is not an
 
 A checkout can pay for several things of one reference type with one payment. **`StartCheckoutRequest.References`** lists them (`CheckoutReference`: `ReferenceType` and `ReferenceId`) instead of `ReferenceId`. The session keeps them in `CheckoutSession.References`, its `ReferenceType` is the shared type, and its `ReferenceId` is empty, so do not set `ReferenceVersionId` either. A list of one entry starts exactly the checkout `ReferenceType` and `ReferenceId` start. `StartAsync` throws `ArgumentException` before anything is created when the entries have different reference types, an id appears twice, or both `ReferenceId` and `References` are set.
 
-The handler of the reference type reads `CheckoutSession.References` in `ActivatingAsync` and contributes a billing item for each. It decides whether they can be paid together, and refuses the checkout with **`CheckoutFlowActivatingContext.Reject(error)`** otherwise, rather than by throwing (an exception a handler throws is logged and the next handler still runs). When any handler rejected it, `StartAsync` throws **`CheckoutRejectedException`**, whose `Errors` list the reasons, and saves nothing. The [Transactions](transactions) module uses this to settle several outstanding transactions of one customer at once; see [Paying several transactions at once](transactions.md#paying-several-transactions-at-once).
+The handler of the reference type reads `CheckoutSession.References` in `ActivatingAsync` and contributes a billing item for each. It decides whether they can be paid together, and refuses the checkout with **`CheckoutFlowActivatingContext.Reject(error)`** otherwise, rather than by throwing (an exception a handler throws is logged and the next handler still runs). When any handler rejected it, `StartAsync` throws **`CheckoutRejectedException`**, whose `Errors` list the reasons, and saves nothing. The [Transactions](transactions.md) module uses this to settle several outstanding transactions of one customer at once; see [Paying several transactions at once](transactions.md#paying-several-transactions-at-once).
 
 A refund of a payment that paid for several things can name the one it gives money back for: `RequestPaymentRefundContext.ReferenceType` and `ReferenceId` are copied onto the `PaymentRefund`, so the module that owns the reference records the refund against that one only.
 
@@ -450,7 +450,7 @@ var session = await checkoutEngine.StartAsync(new StartCheckoutRequest
 
 They are stored on the session as a `CheckoutReturnInfo` and read back with `CheckoutReturnInfo.GetFrom(session)`. `ReturnUrl` must be **local**: a path such as `Url.Action(...)` or `Url.RouteUrl(...)` produces (which includes the tenant's URL prefix), or an application-relative `~/` path. `StartAsync` throws `ArgumentException` for anything else, including absolute and protocol-relative (`//host`) URLs, before the session is created, so a checkout can never send a customer to another site. The rule is `CheckoutReturnInfo.IsLocalUrl`, the same one as ASP.NET Core's `IUrlHelper.IsLocalUrl`, and the pages apply it again when they render the link.
 
-The [Transactions](transactions) pay-link page passes itself as the return URL, with *Back to the payment page* and the heading *Payment received*.
+The [Transactions](transactions.md) pay-link page passes itself as the return URL, with *Back to the payment page* and the heading *Payment received*.
 
 A checkout that is no longer live still has a page rather than a `404`: a completed one redirects to its confirmation, and a canceled, expired or failed one shows *This checkout is no longer available.* with the reason and the **Back** link. The page is only shown to the visitor who owns the checkout, through the same ownership-checked lookup as every other checkout page.
 
@@ -513,7 +513,7 @@ Enabling the feature adds a customer-facing checkout at `/Checkout/{sessionId}/{
 - Each provider renders its own panel through an `IDisplayDriver<CheckoutFlowPaymentMethod>` grouped by its provider key. Only the selected panel is shown.
 - Two JSON endpoints (`checkout/{sessionId}/payment/begin` and `.../status`) carry the begin-then-poll conversation. Both are rate limited per visitor per checkout, resolve the session through the ownership-checked lookup, and require a same-origin request as defense in depth.
 - The begin endpoint drops the saved-card keys (`savePaymentMethod`, `offSession`, `savedCustomerReference`, `savedPaymentMethodReference`) from the provider data the browser sends. Only server code decides whether a card is kept, and nothing a browser sends can spend a card kept earlier.
-- A session whose `CheckoutSession.SavePaymentMethod` is set (server code sets it, for example when a customer chooses to pay a balance in [installments](installment-plans#installments-at-checkout)) keeps the payment method for later charges without the customer: the payment step offers only providers with `SupportsSavedPaymentMethods`, tells the customer the card is saved, and renders each provider panel with `CheckoutFlowPaymentMethod.SavePaymentMethod`; `ICheckoutEngine.BeginPaymentAsync` refuses any other provider and adds `CheckoutPaymentDataKeys.SavePaymentMethod` to the provider data itself.
+- A session whose `CheckoutSession.SavePaymentMethod` is set (server code sets it, for example when a customer chooses to pay a balance in [installments](installment-plans.md#installments-at-checkout)) keeps the payment method for later charges without the customer: the payment step offers only providers with `SupportsSavedPaymentMethods`, tells the customer the card is saved, and renders each provider panel with `CheckoutFlowPaymentMethod.SavePaymentMethod`; `ICheckoutEngine.BeginPaymentAsync` refuses any other provider and adds `CheckoutPaymentDataKeys.SavePaymentMethod` to the provider data itself.
 
 A customer who owes nothing (a free plan, a balance already covered, or an order a gift card or a code pays in full) completes without being asked for a payment method at all; the button reads **Place order**. See [Nothing left to pay](#nothing-left-to-pay).
 
@@ -781,7 +781,7 @@ The payment attempts and refunds Checkout records are in the [Transactions](tran
 
 ## Related
 
-- [Payments](payments) — the lower-level provider-agnostic payment contracts and the Stripe provider.
-- [Pay Later](pay-later) — a built-in offline payment provider packaged as its own module.
-- [Subscriptions](subscriptions) — a consumer of the checkout framework for recurring billing.
-- [Taxation](taxation) — the tax determination framework consumed through `ICheckoutTaxService`.
+- [Payments](payments.md) — the lower-level provider-agnostic payment contracts and the Stripe provider.
+- [Pay Later](pay-later.md) — a built-in offline payment provider packaged as its own module.
+- [Subscriptions](subscriptions.md) — a consumer of the checkout framework for recurring billing.
+- [Taxation](taxation.md) — the tax determination framework consumed through `ICheckoutTaxService`.
