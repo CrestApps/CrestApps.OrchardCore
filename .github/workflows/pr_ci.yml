@@ -11,11 +11,20 @@ name: PR - CI
 on:
   pull_request:
     branches: [ main, release/** ]
-    # A change that only touches documentation cannot break the build or the tests. Validate Documentation checks it.
-    paths-ignore:
-      - '**/*.md'
-      - 'mkdocs.yml'
-      - 'src/CrestApps.Docs/**'
+    # A change that only touches documentation or other text files (Markdown, YAML, plain text) does not build the
+    # project. Validate Documentation and Validate AI Templates check theirs.
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!**/*.mdx'
+      - '!**/*.markdown'
+      - '!**/*.txt'
+      - '!**/*.yml'
+      - '!**/*.yaml'
+      - '!docs/**'
+      - '!src/CrestApps.Docs/**'
+      # The public API baselines are text, but the tests compare the assemblies with them.
+      - '**/*.approved.txt'
 
 permissions:
   contents: read

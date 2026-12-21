@@ -1,15 +1,15 @@
 name: Classify Changes
 
-# Decides how much CI a merge queue group needs. Full - CI and the asset build call it so both make the same call.
+# Decides how much CI a merge queue group, or an approved pull request, needs. Full - CI calls it.
 #
 # Outputs `mode`:
 #
-# - `docs-only`: every file in the group is documentation (see the patterns below). Nothing can break the build or the
-#   tests, so the group skips them. Documentation is still validated: the pull request ran Validate Documentation,
-#   and Full - CI runs it once more on the combined group when the documentation site changed.
+# - `docs-only`: every changed file is documentation or another text file (Markdown, YAML, plain text; see the
+#   patterns below), so nothing is built or tested. Documentation is still validated: the pull request ran Validate
+#   Documentation, and Full - CI runs it once more on the combined group when the documentation site changed.
 # - `skip-full-ci`: every pull request in the group carries the `skip-full-ci` label. Only people with triage access
 #   can add it. The pull request still ran PR - CI on Linux, and Main - CI runs every suite after the merge.
-# - `full`: anything else, and every event that is not a merge queue group. The suites run.
+# - `full`: anything else, and every event that is neither a merge queue group nor a review. The suites run.
 #
 # When in doubt this answers `full`: a group it cannot read, or a commit it cannot trace to a pull request, runs the
 # suites.
@@ -51,6 +51,7 @@ jobs:
         BASE_SHA: ${{ github.event.merge_group.base_sha }}
         HEAD_SHA: ${{ github.event.merge_group.head_sha }}
         REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
         GH_TOKEN: ${{ github.token }}
         SKIP_LABEL: skip-full-ci
       run: |
@@ -65,18 +66,26 @@ jobs:
           echo "Mode: $mode. Documentation site changed: $docs_site."
         }
 
-        if [ "$EVENT" != "merge_group" ]; then
+        if [ "$EVENT" = "merge_group" ]; then
+          # A shallow fetch of the base commit is enough to compare the two trees. --no-renames lists both the old and
+          # the new path of a rename, so moving a source file into a documentation folder is not mistaken for docs.
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          files=$(git diff --no-renames --name-only "$BASE_SHA" "$HEAD_SHA")
+        elif [ "$EVENT" = "pull_request_review" ]; then
+          # Both paths of a rename, as above. The list ends at 3000 files, so a longer one runs the suites.
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+
+          if [ "$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .changed_files)" -gt 3000 ]; then
+            emit
+            exit 0
+          fi
+        else
           emit
           exit 0
         fi
 
-        # A shallow fetch of the base commit is enough to compare the two trees. --no-renames lists both the old and
-        # the new path of a rename, so moving a source file into a documentation folder is not mistaken for docs.
-        git fetch --no-tags --depth=1 origin "$BASE_SHA"
-        files=$(git diff --no-renames --name-only "$BASE_SHA" "$HEAD_SHA")
-
         if [ -z "$files" ]; then
-          echo "::warning::The group has no changed files, so the suites run."
+          echo "::warning::No changed files were listed, so the suites run."
           emit
           exit 0
         fi
@@ -85,22 +94,31 @@ jobs:
         echo "$files"
         echo
 
-        # Documentation: the documentation site, the engineering notes, mkdocs.yml and the Markdown files at the root
-        # of the repository or of .github. Markdown inside src/ (AI templates), tests/ and .agents/ is not here on
-        # purpose: templates ship in the packages and tests read them.
-        docs_pattern='^(src/CrestApps\.Docs/|docs/|mkdocs\.yml$|[^/]+\.md$|\.github/[^/]+\.md$)'
-        site_pattern='^(src/CrestApps\.Docs/|mkdocs\.yml$)'
+        # Text: the documentation folders, and Markdown, YAML and plain text files anywhere. A change to these alone
+        # does not build the project. The public API baselines are the exception: the tests compare the assemblies
+        # with them. PR - CI, Main - CI, CodeQL and the asset build list the same paths; keep them together.
+        text_pattern='^(src/CrestApps\.Docs/|docs/)|\.(md|mdx|markdown|txt|yml|yaml)$'
+        tested_pattern='\.approved\.txt$'
+        site_pattern='^(src/CrestApps\.Docs/|mkdocs\.yml$|\.github/workflows/(deploy|validate)_docs\.yml$)'
 
-        if ! echo "$files" | grep -Evq "$docs_pattern"; then
+        # Here-strings, not pipes: grep -q closing a pipe early on a long list would fail the pipeline under pipefail,
+        # and read a change to the code as documentation.
+        if ! grep -Evq "$text_pattern" <<< "$files" && ! grep -Eq "$tested_pattern" <<< "$files"; then
           mode=docs-only
-          if echo "$files" | grep -Eq "$site_pattern"; then
+          if grep -Eq "$site_pattern" <<< "$files"; then
             docs_site=true
           fi
           emit
           exit 0
         fi
 
-        # Not documentation only: skip the suites only when every pull request in the group asks for it. The queue
+        # Only the queue reads the skip-full-ci label: an approval runs the suites for a change to the code.
+        if [ "$EVENT" != "merge_group" ]; then
+          emit
+          exit 0
+        fi
+
+        # Not text only: skip the suites only when every pull request in the group asks for it. The queue
         # squashes each pull request into one commit titled "<title> (#<number>)".
         subjects=$(gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA?per_page=100" --jq '.commits[].commit.message | split("\n")[0]')
 
