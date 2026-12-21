@@ -410,6 +410,15 @@ const sidebars = {
         },
         {
             type: 'category',
+            label: 'Advanced SEO',
+            className: icon('search-check'),
+            link: { type: 'doc', id: 'user-manual/administration/advanced-seo' },
+            items: [
+                'user-manual/administration/nlweb',
+            ],
+        },
+        {
+            type: 'category',
             label: 'Phone Tools',
             className: icon('phone'),
             items: [
@@ -430,8 +439,6 @@ const sidebars = {
                 'user-manual/administration/content-access-control',
                 'user-manual/administration/content-fields',
                 'user-manual/administration/import-and-export',
-                'user-manual/administration/advanced-seo',
-                'user-manual/administration/nlweb',
                 'user-manual/data-connectors',
                 'user-manual/administration/do-not-call-lists',
                 'user-manual/administration/phone-number-verification',
@@ -817,6 +824,18 @@ const sidebars = {
         },
         {
             type: 'category',
+            label: 'Advanced SEO',
+            className: icon('search-check'),
+            link: { type: 'doc', id: 'modules/advanced-seo' },
+            items: [
+                'modules/nlweb',
+                { type: 'link', label: 'Orchard Core SEO', href: 'https://docs.orchardcore.net/en/latest/reference/modules/Seo/' },
+                { type: 'link', label: 'Orchard Core Sitemaps', href: 'https://docs.orchardcore.net/en/latest/reference/modules/Sitemaps/' },
+                { type: 'link', label: 'Orchard Core URL Rewriting', href: 'https://docs.orchardcore.net/en/latest/reference/modules/UrlRewriting/' },
+            ],
+        },
+        {
+            type: 'category',
             label: 'Standard Modules',
             className: icon('boxes'),
             link: { type: 'doc', id: 'modules/index' },
@@ -826,7 +845,6 @@ const sidebars = {
                 'modules/content-transfer',
                 'modules/data-connectors',
                 'modules/dnc-registry',
-                'modules/nlweb',
                 'modules/phone-number-verifications',
                 'modules/phone-number-verifications-abstractapi',
                 'modules/phone-number-verifications-veriphone',
@@ -834,7 +852,6 @@ const sidebars = {
                 'modules/protected-files',
                 'modules/recipes',
                 'modules/reports',
-                'modules/advanced-seo',
                 {
                     type: 'category',
                     label: 'Report Builder',

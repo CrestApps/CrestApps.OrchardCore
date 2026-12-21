@@ -406,6 +406,7 @@ html[data-manual='technical'] .navbar__link--active {
 .sidebar-icon--list-checks { --sidebar-icon: url('/img/icons/list-checks.svg'); }
 .sidebar-icon--messages-square { --sidebar-icon: url('/img/icons/messages-square.svg'); }
 .sidebar-icon--phone { --sidebar-icon: url('/img/icons/phone.svg'); }
+.sidebar-icon--search-check { --sidebar-icon: url('/img/icons/search-check.svg'); }
 .sidebar-icon--rocket { --sidebar-icon: url('/img/icons/rocket.svg'); }
 .sidebar-icon--shield-check { --sidebar-icon: url('/img/icons/shield-check.svg'); }
 .sidebar-icon--sliders-horizontal { --sidebar-icon: url('/img/icons/sliders-horizontal.svg'); }
