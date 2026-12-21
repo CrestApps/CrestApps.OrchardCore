@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using CrestApps.OrchardCore.Ach;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Parties.Models;
@@ -119,9 +120,30 @@ public sealed class DirectDepositGoldenFileTests
         Assert.Equal(expected, text);
     }
 
-    internal static async Task<string> FileOfAsync(string scenario)
+    [Fact]
+    public async Task DirectDepositFile_WithAnOffsetInEachBatch_TakesEveryTraceNumberFromTheSeries()
+    {
+        // Arrange: earlier files used the series up to 100. The file has a PPD batch of two entries and a CCD batch of
+        // one, each with its offset: five trace numbers, the fifth once numbered by its position in the file instead.
+        var expected = Enumerable.Range(101, 5).Select(sequence => AchTraceNumbers.Create("02100002", sequence)).ToList();
+
+        // Act
+        var text = await FileOfAsync("Mixed", firstTraceSequence: 101);
+        var traces = text.Split("\r\n").Where(line => line.StartsWith('6')).Select(line => line.Substring(79, 15)).ToList();
+
+        // Assert
+        Assert.Equal(expected, traces);
+    }
+
+    internal static async Task<string> FileOfAsync(string scenario, long firstTraceSequence = 0)
     {
         var context = new DisbursementsTestContext();
+
+        if (firstTraceSequence > 0)
+        {
+            await context.Numbers.SetNextAsync("Disbursements:Trace:02100002", firstTraceSequence, TestContext.Current.CancellationToken);
+        }
+
         var origin = await context.OriginAsync(offset: scenario is "Offset" or "Mixed");
         var pat = await context.PayeeAsync("123456789", staffId: "pat");
         var lee = await context.PayeeAsync("5550001112222", staffId: "lee");

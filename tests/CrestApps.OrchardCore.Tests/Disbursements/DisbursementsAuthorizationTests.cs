@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Core.SourceAccess;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Controllers;
@@ -247,6 +248,7 @@ public sealed class DisbursementsAuthorizationTests
             new global::CrestApps.OrchardCore.Banking.Disbursements.Services.DisbursementFileRecorder(new ServiceCollection().BuildServiceProvider(), Microsoft.Extensions.Logging.Abstractions.NullLogger<global::CrestApps.OrchardCore.Banking.Disbursements.Services.DisbursementFileRecorder>.Instance),
             Mock.Of<IDisplayManager<DisbursementReturnsViewModel>>(),
             Mock.Of<IUpdateModelAccessor>(),
+            new AchFileReader(),
             new EchoHtmlLocalizer<DisbursementBatchesController>());
 
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = TestSecurity.User(userName) } };

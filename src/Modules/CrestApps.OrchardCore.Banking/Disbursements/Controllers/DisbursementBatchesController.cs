@@ -1,4 +1,5 @@
 using System.Text;
+using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
@@ -42,6 +43,7 @@ public sealed class DisbursementBatchesController : Controller
     private readonly DisbursementFileRecorder _fileRecorder;
     private readonly IDisplayManager<DisbursementReturnsViewModel> _returnsDisplayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
+    private readonly IAchFileReader _achFileReader;
 
     internal readonly IHtmlLocalizer H;
 
@@ -57,11 +59,13 @@ public sealed class DisbursementBatchesController : Controller
         DisbursementFileRecorder fileRecorder,
         IDisplayManager<DisbursementReturnsViewModel> returnsDisplayManager,
         IUpdateModelAccessor updateModelAccessor,
+        IAchFileReader achFileReader,
         IHtmlLocalizer<DisbursementBatchesController> htmlLocalizer)
     {
         _fileRecorder = fileRecorder;
         _returnsDisplayManager = returnsDisplayManager;
         _updateModelAccessor = updateModelAccessor;
+        _achFileReader = achFileReader;
         _batches = batches;
         _batchStore = batchStore;
         _disbursementService = disbursementService;
@@ -248,7 +252,7 @@ public sealed class DisbursementBatchesController : Controller
             text = await reader.ReadToEndAsync(HttpContext.RequestAborted);
         }
 
-        var (returns, notices, problems) = NachaReturnFileReader.Read(text);
+        var (returns, notices, problems) = _achFileReader.ReadDisbursementReturns(text);
 
         // Only the disbursements the person may act on; a correction of bank numbers also needs Manage bank accounts.
         var access = await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted);
