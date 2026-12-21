@@ -1,0 +1,90 @@
+using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.Testing.Playwright;
+
+namespace CrestApps.OrchardCore.PlaywrightTests.Harness;
+
+/// <summary>
+/// Proves the harness itself: the hosted site signs the administrator in, core admin pages pass the page checks at both
+/// viewports, and a page records the problems a journey must fail on.
+/// </summary>
+public sealed class HarnessTests
+{
+    private readonly SiteFixture _site;
+
+    public HarnessTests(SiteFixture site)
+    {
+        _site = site;
+    }
+
+    /// <summary>
+    /// Orchard Core admin pages and the findings in their markup this repository does not own.
+    /// </summary>
+    public static TheoryData<string, string, string[]> AdminPages
+    {
+        get
+        {
+            var data = new TheoryData<string, string, string[]>();
+
+            foreach (var viewport in Viewport.All)
+            {
+                // The dashboard has no page title.
+                data.Add("Admin", viewport.Name, [PageAssert.AdminThemePhoneTitle]);
+
+                // The feature groups are third-level headings under the page title, and the Visibility and Status filters
+                // show no focus ring on the dark filter panel.
+                data.Add("Admin/Features", viewport.Name, ["heading-order: h3#feature-group-title-", "focus-visible: button \"Visibility\"", "focus-visible: button \"Status\""]);
+
+                data.Add("Admin/Settings/general", viewport.Name, []);
+            }
+
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(AdminPages))]
+    public async Task AdminPage_PassesThePageChecks(string path, string viewportName, string[] upstreamFindings)
+    {
+        // Arrange
+        await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
+
+        // Act
+        var response = await page.GotoAsync(path);
+        var accessibility = await page.CheckAccessibilityAsync();
+        var ux = await page.CheckUxAsync();
+        await page.ScreenshotAsync(path);
+
+        // Assert
+        Assert.True(response?.Ok, $"{path} answered {response?.Status}.");
+        PageAssert.NoFindings(path, page, accessibility, ux, upstreamFindings);
+    }
+
+    [Fact]
+    public async Task SignIn_ReachesTheAdminDashboard()
+    {
+        // Arrange
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
+
+        // Act
+        await page.SignInAsync(_site.UserName, _site.Password);
+        var response = await page.GotoAsync("Admin");
+
+        // Assert
+        Assert.True(response?.Ok, $"The dashboard answered {response?.Status}.");
+        Assert.DoesNotContain("/Login", page.Page.Url, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(page.Problems);
+    }
+
+    [Fact]
+    public async Task MissingPage_IsRecordedAsAProblem()
+    {
+        // Arrange
+        await using var page = await _site.OpenAsync(Viewport.Desktop);
+
+        // Act
+        await page.GotoAsync("Admin/this-page-does-not-exist");
+
+        // Assert
+        Assert.Contains(page.Problems, problem => problem.StartsWith("response: GET ", StringComparison.Ordinal) && problem.EndsWith(": 404", StringComparison.Ordinal));
+    }
+}

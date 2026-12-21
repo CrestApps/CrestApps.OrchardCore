@@ -1,6 +1,6 @@
 name: Full - CI
 
-# The slow lane: the Windows build and test jobs, the Telephony browser tests and the Contact Center distributed tests.
+# The slow lane: the Windows build and test jobs, the Telephony and site browser tests and the Contact Center distributed tests.
 # PR - CI runs the Linux jobs on every push; this workflow runs the rest when it matters:
 #
 # - The merge queue runs it for every group, on both operating systems, and the group merges only if the Merge gate

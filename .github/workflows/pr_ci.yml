@@ -4,7 +4,7 @@ name: PR - CI
 # activation, integration and JavaScript suites on Linux, the platform that catches the casing and path mistakes a
 # Windows workstation hides.
 #
-# Windows and the long suites (Telephony browser tests, Contact Center distributed tests) run in Full - CI: in the
+# Windows and the long suites (the Telephony and site browser tests, Contact Center distributed tests) run in Full - CI: in the
 # merge queue before every merge, and earlier when a pull request is approved or labelled `full-ci`. Nothing is
 # dropped; the slow jobs simply stop running on every intermediate push.
 

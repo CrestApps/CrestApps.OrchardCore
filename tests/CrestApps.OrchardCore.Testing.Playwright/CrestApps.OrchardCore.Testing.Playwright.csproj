@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The shared browser pieces of the repository's browser tests: Chromium installed once and launched in a pool, desktop
+    and phone viewports, a page session that signs in and records console errors, page errors and failed requests, a
+    scripted accessibility check, UX checks and screenshots saved as artifacts. It knows nothing of Orchard Core hosting,
+    so a suite can drive a hosted site (CrestApps.OrchardCore.Testing) or a harness page of its own.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Playwright" />
+  </ItemGroup>
+
+</Project>
