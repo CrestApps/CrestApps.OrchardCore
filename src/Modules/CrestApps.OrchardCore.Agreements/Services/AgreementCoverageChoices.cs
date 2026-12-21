@@ -10,7 +10,8 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.Agreements.Services;
 
 /// <summary>
-/// The named values the criteria of a coverage rule offer in the agreement editor: time stages (Time Tracker), Business Hours schedules, the kinds of records work is on and the account's locations.
+/// The named values the criteria of a coverage rule offer in the agreement editor: time stages (Time Tracker), Business
+/// Hours schedules, the kinds of records work is on and the account's locations.
 /// A building block whose feature is off offers nothing, so the editor leaves its criterion out.
 /// </summary>
 internal sealed class AgreementCoverageChoices

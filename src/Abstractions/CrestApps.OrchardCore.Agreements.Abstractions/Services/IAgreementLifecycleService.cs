@@ -160,8 +160,8 @@ public interface IAgreementTopUpService
 }
 
 /// <summary>
-/// Charges a top-up when it is bought, such as a billing feature for agreements making a billable item. When it fails, the
-/// failure is recorded as a payment issue when Checkout is on, otherwise the account manager is told.
+/// Charges a top-up when it is bought, such as a billing feature for agreements making a billable item. When it fails,
+/// the account manager is told.
 /// </summary>
 public interface IAgreementTopUpCharger
 {

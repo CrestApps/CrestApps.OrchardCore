@@ -40,7 +40,7 @@
     <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(isNew ? T["New entitlement"] : T["Entitlement {0}", string.IsNullOrEmpty(row.Name) ? KindName(row.Kind) : row.Name])</legend>
     <input type="hidden" name="@(listName).Index" value="@key" />
     <input type="hidden" asp-for="Id" />
-    <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2">
         <span class="flex-grow-1">
             @if (!isNew && row.Kind is EntitlementKind.Unlimited)
             {

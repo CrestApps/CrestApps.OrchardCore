@@ -65,7 +65,7 @@
     <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(row.IsNew ? T["New rule"] : T["Rule {0}", number])</legend>
     <input type="hidden" name="@(listName).Index" value="@key" />
     <input type="hidden" asp-for="IsNew" />
-    <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2">
         <span class="flex-grow-1">
             @if (!row.IsNew)
             {
