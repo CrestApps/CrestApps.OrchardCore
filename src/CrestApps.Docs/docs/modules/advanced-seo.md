@@ -1,6 +1,6 @@
 ---
 sidebar_label: Advanced SEO
-title: Advanced SEO (structured data, llms.txt and page scores)
+title: Advanced SEO
 description: Publish schema.org structured data, llms.txt and Markdown versions of pages, set rules for AI crawlers, score every page for SEO, AEO, GEO, AIO and LLMO, improve pages with the SEO Expert and notify search engines through IndexNow.
 user_manual:
   - user-manual/administration/advanced-seo

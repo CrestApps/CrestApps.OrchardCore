@@ -1,15 +1,17 @@
 ---
 sidebar_label: Advanced SEO
-title: "Advanced SEO: Describe Your Site to Search Engines and AI"
+title: Advanced SEO
 description: Describe the site and its pages with schema.org structured data, score every page for search engines and AI answers, improve pages with the SEO Expert, and offer the site to AI agents.
 technical_manual:
   - modules/advanced-seo
 ---
 
-Structured data describes the site and each page in a standard vocabulary, [schema.org](https://schema.org), that search engines and AI agents read. A product page can say its price and whether it is in stock. An event can say when and where it takes place. Search engines use this for rich results, such as prices, dates and star ratings in search results, and AI agents use it to answer questions about your content.
+Advanced SEO helps search engines and AI assistants find your site, understand it and cite it. With it you can:
 
-
-People find a site in more ways than a list of search results, and five short names describe them. **SEO** (search engine optimization) is helping search engines find, understand and rank your pages. **AEO** (answer engine optimization) is being the direct answer: the box above the results, or what a voice assistant reads out. **GEO** (generative engine optimization) is being cited when an AI writes an answer, as in ChatGPT search or Perplexity. **AIO** is appearing in the AI summaries that search engines show above their results, such as Google's AI Overviews. **LLMO** (large language model optimization) is making sure AI models understand your site and describe it correctly, from facts they can read and trust. Advanced SEO scores every page for all five, and offers the site to AI agents.
+- [say who publishes the site](#describe-who-publishes-the-site) and [describe your content](#describe-a-content-type), so results can show prices, dates and ratings,
+- [score your pages](#score-your-pages) and [fix what the scores find](#improve-pages-with-the-seo-expert),
+- [offer the site to AI agents](#offer-the-site-to-ai-agents) and [choose which AI crawlers may read it](#choose-which-ai-crawlers-may-read-the-site),
+- [tell search engines about changes](#tell-search-engines-about-changes).
 
 <YouTube video="seo-ai-visibility" title="Video of SEO and AI visibility: what the five terms mean, turning on Advanced SEO and a tour of what it does" />
 
@@ -28,6 +30,12 @@ The first video covers the whole feature: the site, the publisher, a content typ
 <YouTube video="advanced-seo" title="Video of Advanced SEO: describing the site, its breadcrumbs and its publisher, a content type with the Schema.org part, and an item's details" />
 
 <YouTube video="advanced-seo-assistant-and-administration" title="Video of Advanced SEO with an AI assistant: the tools, asking the assistant, the SEO part, the permission and a deployment plan" />
+
+## The terms used here
+
+Structured data describes the site and each page in a standard vocabulary, [schema.org](https://schema.org), that search engines and AI agents read. A product page can say its price and whether it is in stock. An event can say when and where it takes place. Search engines use this for rich results, such as prices, dates and star ratings in search results, and AI agents use it to answer questions about your content.
+
+People find a site in more ways than a list of search results, and five short names describe them. **SEO** (search engine optimization) is helping search engines find, understand and rank your pages. **AEO** (answer engine optimization) is being the direct answer: the box above the results, or what a voice assistant reads out. **GEO** (generative engine optimization) is being cited when an AI writes an answer, as in ChatGPT search or Perplexity. **AIO** is appearing in the AI summaries that search engines show above their results, such as Google's AI Overviews. **LLMO** (large language model optimization) is making sure AI models understand your site and describe it correctly, from facts they can read and trust. Advanced SEO scores every page for all five, and offers the site to AI agents.
 
 ## Describe who publishes the site
 
