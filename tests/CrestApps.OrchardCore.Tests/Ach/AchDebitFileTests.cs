@@ -296,6 +296,86 @@ public sealed class AchDebitFileTests
     }
 
     [Fact]
+    public void Write_FewerTraceSequencesThanEntries_IsRefused_NotNumberedByPosition()
+    {
+        // Arrange: the third entry, the offset, has no number of the series; numbered by its position it would repeat
+        // the trace number of an earlier file.
+        var request = Request(Person("a", "021000021", 100, debit: true), Person("b", "021000021", 100, debit: true));
+        request.Batches[0].Offset = new AchOffsetRequest
+        {
+            RoutingNumber = "900000001",
+            AccountNumber = "555000111",
+        };
+        request.TraceSequences = [501, 502];
+
+        // Act + Assert
+        Assert.Throws<ArgumentException>(() => _writer.Write(request));
+        request.TraceSequences.Add(503);
+        Assert.Equal(["900000000000501", "900000000000502", "900000000000503"], _writer.Write(request).File.Batches[0].Entries.Select(entry => entry.TraceNumber));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Write_ATraceSequenceBelowOne_IsRefused(long sequence)
+    {
+        // Arrange
+        var request = Request(Person("a", "021000021", 100, debit: true));
+        request.TraceSequences = [sequence];
+
+        // Act + Assert
+        Assert.ThrowsAny<ArgumentException>(() => _writer.Write(request));
+    }
+
+    [Fact]
+    public void Write_AKeyUsedTwice_IsRefused()
+    {
+        // Arrange: a return is matched by the trace number of the entry's key, so one key can't name two entries.
+        var request = Request(Person("a", "021000021", 100, debit: true));
+        var second = Batch(AchSecCodes.Ccd);
+        second.Entries.Add(Person("a", "011000015", 200, debit: true));
+        request.Batches.Add(second);
+
+        // Act + Assert
+        Assert.Throws<ArgumentException>(() => _writer.Write(request));
+    }
+
+    [Fact]
+    public void Write_ABatchWithoutEntries_IsRefused()
+        => Assert.Throws<ArgumentException>(() => _writer.Write(Request()));
+
+    [Fact]
+    public void Write_TheFileControl_AddsTheBatches_AndKeepsTheLastTenDigitsOfTheHash()
+    {
+        // Arrange: each batch hashes to 101 x 99,999,999 = 10,099,999,899, which keeps 99,999,899; the file to twice that.
+        var request = Request([.. Enumerable.Range(1, 101).Select(index => Person("p" + index, "999999995", 100, debit: true))]);
+        var second = Batch(AchSecCodes.Ccd);
+
+        foreach (var index in Enumerable.Range(1, 101))
+        {
+            second.Entries.Add(Person("c" + index, "999999995", 200, debit: true));
+        }
+
+        request.Batches.Add(second);
+
+        // Act
+        var lines = Lines(_writer.Write(request));
+        var controls = lines.Where(line => line[0] == '8').ToList();
+        var fileControl = lines.Single(line => line[0] == '9' && line[1] != '9');
+
+        // Assert: 208 records fill 21 blocks.
+        Assert.All(controls, control => Assert.Equal("0099999899", control[10..20]));
+        Assert.All(controls, control => Assert.Equal("225", control[1..4]));
+        Assert.Equal("000002", fileControl[1..7]);
+        Assert.Equal("000021", fileControl[7..13]);
+        Assert.Equal("00000202", fileControl[13..21]);
+        Assert.Equal("0199999798", fileControl[21..31]);
+        Assert.Equal("000000030300", fileControl[31..43]);
+        Assert.Equal("000000000000", fileControl[43..55]);
+        Assert.Equal(210, lines.Count);
+    }
+
+    [Fact]
     public void Write_AnUnsupportedClass_IsRefused()
     {
         // Arrange

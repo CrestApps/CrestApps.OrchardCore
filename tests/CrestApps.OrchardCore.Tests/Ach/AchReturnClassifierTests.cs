@@ -85,6 +85,24 @@ public sealed class AchReturnClassifierTests
     }
 
     [Fact]
+    public void Classify_EveryCodeOutsideTheTable_GoesToReview_AndIsNeverRetried()
+    {
+        // Arrange: R00 to R99, less the codes the table gives an action.
+        string[] table = ["R01", "R02", "R03", "R04", "R05", "R07", "R09", "R10", "R11", "R29"];
+        var codes = Enumerable.Range(0, 100).Select(number => $"R{number:00}").Except(table).Concat(["", " ", "R1", "R011", "C01"]);
+
+        // Act + Assert
+        Assert.All(codes, code =>
+        {
+            var classification = _classifier.Classify(code);
+
+            Assert.Equal(AchReturnAction.Other, classification.Action);
+            Assert.True(classification.RequiresReview);
+            Assert.Equal(0, classification.MaxRepresentments);
+        });
+    }
+
+    [Fact]
     public void TraceNumbers_AreTheOriginatingBankAndASevenDigitSequence()
     {
         // Act

@@ -38,9 +38,12 @@ public static class AchTraceNumbers
     /// <param name="originatingDfi">The eight digits of the originating bank.</param>
     /// <param name="sequence">The sequence number, from 1.</param>
     /// <returns>The fifteen-digit trace number.</returns>
+    /// <exception cref="ArgumentException">The originating bank does not have eight digits, or the sequence is below
+    /// 1.</exception>
     public static string Create(string originatingDfi, long sequence)
     {
         ArgumentException.ThrowIfNullOrEmpty(originatingDfi);
+        ArgumentOutOfRangeException.ThrowIfLessThan(sequence, 1);
 
         if (originatingDfi.Length != 8 || !originatingDfi.All(char.IsAsciiDigit))
         {

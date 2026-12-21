@@ -76,11 +76,11 @@ var result = achFileWriter.Write(new AchFileRequest
 | Same day | `IsSameDay` refuses a batch whose effective date is not the day the file is made, or an entry over one million dollars (`AchFormat.SameDayEntryLimitCents`). `AchBatchRequest.SameDayDescriptiveDate(window)` gives the company descriptive date `SD1300` that some banks read as the settlement window. |
 | WEB | Put the payment type in `DiscretionaryData`: `AchWebPaymentTypes.Recurring` (`R`) or `Single` (`S`). |
 | Addenda | `PaymentRelatedInformation` adds one payment related addenda (type 05) after the entry; the controls count it. |
-| Trace numbers | The eight digits of the originating bank and a seven-digit sequence (`AchTraceNumbers.Create`). Give `TraceSequences` from a series kept per originating bank, one per entry and offset entry in file order, so no two files reuse a number; a sequence past 9999999 starts over at 1. |
+| Trace numbers | The eight digits of the originating bank and a seven-digit sequence (`AchTraceNumbers.Create`). Give `TraceSequences` from a series kept per originating bank, one per entry and offset entry in file order, so no two files reuse a number: fewer than the file needs are refused, and a sequence past 9999999 starts over at 1. Every feature that sends files through one bank must take its numbers from one series, or two entries share a trace number and a return matches both. Leave `TraceSequences` empty only for a file that is never sent, such as in a test. |
 | Text | Every field is cleaned to upper-case letters, digits, spaces and `- . , & / '` (`AchFormat.Clean`): accents are dropped and other characters become spaces. An account number longer than 17 characters is refused, never cut. |
 | Controls | Entry and addenda counts, the entry hash (the first eight digits of each receiving routing number, its last ten digits), the totals and the block count. |
 
-The writer throws `ArgumentException` for a routing number that is not nine digits, an account number that is too long, a missing company entry description, an unsupported class, a service class that does not fit, or a same-day batch that breaks the same-day rules. `IAchFileWriter.Format(file)` writes the records of an `AchFile` as they are, without computing anything.
+The writer throws `ArgumentException` for a routing number that is not nine digits, an account number that is too long, a missing company entry description, an unsupported class, a service class that does not fit, a same-day batch that breaks the same-day rules, a batch without entries, a `Key` two entries share, or fewer trace sequences than entries. It does not check a routing number's check digit, a zero amount on an entry that is not a prenote, or that the effective date is a banking day: check those before you build the request. `IAchFileWriter.Format(file)` writes the records of an `AchFile` as they are, without computing anything.
 
 ## Reading files
 
@@ -125,3 +125,22 @@ Each classification also says whether the code counts toward the unauthorized re
 ## File transport
 
 `IAchFileTransport` moves files between the originator and its bank: `SendAsync` sends a file and says where it stands (`AchTransmissionResult`, `AchTransmissionStatus`), and `ReceiveAsync` gives the files the bank sent back. The library ships only `ManualAchFileTransport`, which leaves both to a person: a file waits to be downloaded and uploaded to the bank's portal (`AwaitingManualUpload`), and return files are uploaded by hand.
+
+## Rules to confirm with your bank
+
+The credit file format is the one Direct Deposit already sent. These rules are not verified against the Nacha Operating Rules; confirm them with your originating bank before you send money with them:
+
+| Rule | What the library does |
+| --- | --- |
+| Same-day limit | Refuses an entry over $1,000,000. Nacha has announced a limit of $10,000,000 from September 17, 2027, which the library does not apply. |
+| Same-day batches | Requires the effective date to be the day the file is made, and offers `SD` and the window's time as the descriptive date. |
+| WEB entries | Leaves the payment type (`R` or `S`) to the caller and does not require it. |
+| Offset entries of debits | Credits the originator's account in the same batch, which makes its service class 200 rather than 225, in a WEB batch too. |
+| Payment related addenda | Writes at most one type 05 addenda per entry. |
+| Trace numbers in one batch | Follow the order of the entries, so a series that starts over at 1 inside a batch is no longer ascending there. |
+| Dishonored and contested returns | Reads the return trace number, the return codes and the dishonored return's trace number at the positions of the type 99 layouts above. |
+| Changes C04 and C08 to C12 | Reads the name, foreign bank, individual id and company fields at fixed positions of the corrected data. |
+| Return code descriptions | Gives each code from R01 to R85 a short text in its own words. |
+| Return rates | Counts R05, R07, R10, R11, R29 and R51 as unauthorized, and R02, R03 and R04 as administrative. |
+| Retries | Allows two after R01 or R09. It does not know the time window in which an entry may be presented again. |
+| Effective dates on a closed day | Takes the next business day as the settlement date. |

@@ -48,8 +48,8 @@ public sealed class AchFileRequest
 
     /// <summary>
     /// Gets or sets the sequence numbers the trace numbers use, in the order of the entries, one per entry and offset
-    /// entry, from a series kept per originating bank so no two files reuse one. When there are fewer, the remaining
-    /// entries are numbered by their position in the file from 1.
+    /// entry, from a series kept per originating bank so no two files reuse one. Fewer than the file needs are refused.
+    /// Empty numbers the entries by their position in the file from 1, which is only for a file that is never sent.
     /// </summary>
     public IList<long> TraceSequences { get; set; } = [];
 }

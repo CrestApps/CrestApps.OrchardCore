@@ -7,7 +7,7 @@ public sealed class AchEntryRequest
 {
     /// <summary>
     /// Gets or sets the key the caller knows the entry by, such as a disbursement id; the result gives the trace
-    /// number of each key.
+    /// number of each key. No two entries of a file may share one.
     /// </summary>
     public string Key { get; set; }
 

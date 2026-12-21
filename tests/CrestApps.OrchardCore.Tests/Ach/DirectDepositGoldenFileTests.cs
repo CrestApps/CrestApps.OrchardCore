@@ -135,16 +135,34 @@ public sealed class DirectDepositGoldenFileTests
         Assert.Equal(expected, traces);
     }
 
-    internal static async Task<string> FileOfAsync(string scenario, long firstTraceSequence = 0)
+    [Theory]
+    [MemberData(nameof(Scenarios))]
+    [InlineData("PrenotesWithOffset")]
+    public async Task DirectDepositFile_TakesExactlyTheTraceNumbersItUses(string scenario)
     {
+        // Arrange
         var context = new DisbursementsTestContext();
+
+        // Act
+        var text = await FileOfAsync(scenario, firstTraceSequence: 101, context);
+        var traces = text.Split("\r\n").Where(line => line.StartsWith('6')).Select(line => line.Substring(79, 15)).ToList();
+        var last = await context.Numbers.GetLastAsync("Disbursements:Trace:02100002", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(Enumerable.Range(101, traces.Count).Select(sequence => AchTraceNumbers.Create("02100002", sequence)), traces);
+        Assert.Equal(100 + traces.Count, last);
+    }
+
+    internal static async Task<string> FileOfAsync(string scenario, long firstTraceSequence = 0, DisbursementsTestContext context = null)
+    {
+        context ??= new DisbursementsTestContext();
 
         if (firstTraceSequence > 0)
         {
             await context.Numbers.SetNextAsync("Disbursements:Trace:02100002", firstTraceSequence, TestContext.Current.CancellationToken);
         }
 
-        var origin = await context.OriginAsync(offset: scenario is "Offset" or "Mixed");
+        var origin = await context.OriginAsync(offset: scenario is "Offset" or "Mixed" or "PrenotesWithOffset");
         var pat = await context.PayeeAsync("123456789", staffId: "pat");
         var lee = await context.PayeeAsync("5550001112222", staffId: "lee");
 
@@ -180,7 +198,7 @@ public sealed class DirectDepositGoldenFileTests
                 await AddAsync(lee, 980.07m, "statement-2");
                 break;
 
-            case "Prenotes":
+            case "Prenotes" or "PrenotesWithOffset":
                 await AddAsync(pat, 0m, "prenote-1", prenote: true);
                 await AddAsync(lee, 0m, "prenote-2", prenote: true);
                 break;

@@ -37,10 +37,16 @@ public sealed class AchFileWriter : IAchFileWriter
 
         var sequence = 0;
 
-        // The sequences come from a series the caller keeps per originating bank; past them, entries count from 1.
+        // The sequences come from a series the caller keeps per originating bank. A series that is too short is refused:
+        // an entry numbered by its place in the file could repeat a trace number of an earlier file.
         string NextTrace(string originatingDfi)
         {
-            var value = sequence < request.TraceSequences.Count ? request.TraceSequences[sequence] : sequence + 1;
+            if (request.TraceSequences.Count > 0 && sequence >= request.TraceSequences.Count)
+            {
+                throw new ArgumentException($"The file has more entries than its {request.TraceSequences.Count} trace sequences.", nameof(request));
+            }
+
+            var value = request.TraceSequences.Count > 0 ? request.TraceSequences[sequence] : sequence + 1;
 
             sequence++;
 
@@ -195,6 +201,11 @@ public sealed class AchFileWriter : IAchFileWriter
             throw new ArgumentException($"The Standard Entry Class {batchRequest.SecCode} is not one this library writes.", nameof(request));
         }
 
+        if (batchRequest.Entries.Count == 0)
+        {
+            throw new ArgumentException($"Batch {batchNumber} has no entries.", nameof(request));
+        }
+
         if (string.IsNullOrWhiteSpace(batchRequest.CompanyEntryDescription))
         {
             throw new ArgumentException("The company entry description is required.", nameof(request));
@@ -258,9 +269,9 @@ public sealed class AchFileWriter : IAchFileWriter
 
             batch.Entries.Add(entry);
 
-            if (!string.IsNullOrEmpty(entryRequest.Key))
+            if (!string.IsNullOrEmpty(entryRequest.Key) && !traceNumbers.TryAdd(entryRequest.Key, entry.TraceNumber))
             {
-                traceNumbers[entryRequest.Key] = entry.TraceNumber;
+                throw new ArgumentException($"The key {entryRequest.Key} names two entries, so a return could not be matched to one.", nameof(request));
             }
 
             if (entryRequest.IsDebit)
