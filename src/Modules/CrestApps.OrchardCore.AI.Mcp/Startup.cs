@@ -167,7 +167,8 @@ public sealed class McpServerStartup : StartupBase
         // Register the authorization handler for MCP server.
         services.AddScoped<IAuthorizationHandler, McpServerAuthorizationHandler>();
 
-        // Register API key authentication scheme.
+        // Register API key authentication scheme. The key kept in a secret is read once for the tenant every few seconds.
+        services.AddSingleton<McpServerApiKeyCache>();
         services.AddAuthentication()
             .AddScheme<McpApiKeyAuthenticationOptions, McpApiKeyAuthenticationHandler>(
                 McpApiKeyAuthenticationDefaults.AuthenticationScheme, options => { });

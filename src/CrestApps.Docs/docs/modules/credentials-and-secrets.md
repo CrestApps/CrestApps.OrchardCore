@@ -14,7 +14,7 @@ A secret that is deleted or can't be read is never replaced by the value the set
 
 ## When a secret changes
 
-Most credentials are read each time they are used, so a changed secret is used from the next call. That includes the MCP server's API key: the old key stops working as soon as the secret changes.
+Most credentials are read each time they are used, so a changed secret is used from the next call. The MCP server's API key is read again every 5 seconds, because anyone can send a key to check: the old key stops working within 5 seconds of the secret changing, without saving the settings again.
 
 Some providers keep the credential in memory after its first use:
 

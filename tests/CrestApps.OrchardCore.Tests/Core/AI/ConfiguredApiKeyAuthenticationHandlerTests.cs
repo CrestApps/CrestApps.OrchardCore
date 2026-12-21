@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
 using CrestApps.OrchardCore.AI.Mcp.Models;
+using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
@@ -74,6 +75,7 @@ public sealed class ConfiguredApiKeyAuthenticationHandlerTests
             new TestOptionsMonitor<McpApiKeyAuthenticationOptions>(new McpApiKeyAuthenticationOptions()),
             new TestOptionsMonitor<McpServerOptions>(new McpServerOptions { AuthenticationType = authenticationType, ApiKey = serverApiKey }),
             SiteServiceFactory.Create(new McpServerSettings()),
+            new McpServerApiKeyCache(new StubClock()),
             NullLoggerFactory.Instance,
             UrlEncoder.Default);
 

@@ -63,8 +63,8 @@ internal sealed class McpServerOptionsConfiguration : IConfigureOptions<McpServe
 
     private string ReadApiKey(McpServerSettings settings)
     {
-        // A key kept in a secret is read for each call instead, by McpApiKeyAuthenticationHandler: these options are kept
-        // until the settings are saved, and a key that was replaced must stop working at once.
+        // A key kept in a secret is read by McpApiKeyAuthenticationHandler instead, again every few seconds: these options are
+        // kept until the settings are saved, and a key that was replaced must stop working soon after.
         if (!string.IsNullOrWhiteSpace(settings.ApiKeySecretName))
         {
             return null;
