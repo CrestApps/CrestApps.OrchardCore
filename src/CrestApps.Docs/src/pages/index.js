@@ -1,10 +1,12 @@
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
+import Head from '@docusaurus/Head';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import ManualSearch from '@site/src/components/Manual/ManualSearch';
 import Icon from '@site/src/components/SiteIcon';
+import {organization} from '@site/src/data/organization';
 import styles from './index.module.css';
 
 const MANUALS = [
@@ -196,6 +198,37 @@ const AREAS = [
   },
 ];
 
+/** What the site and the modules are, in the schema.org vocabulary that search engines and AI assistants read. */
+function HomepageStructuredData() {
+  const {siteConfig} = useDocusaurusContext();
+  const url = `${siteConfig.url}/`;
+  const data = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {'@type': 'WebSite', name: siteConfig.title, url, inLanguage: 'en', publisher: organization},
+      {
+        '@type': 'SoftwareApplication',
+        name: siteConfig.title,
+        description: 'Open-source modules that turn an Orchard Core CMS site into a business application.',
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Windows, Linux, macOS',
+        license: 'https://opensource.org/license/mit',
+        offers: {'@type': 'Offer', price: 0, priceCurrency: 'USD'},
+        featureList: AREAS.map((area) => `${area.title}: ${area.text}`),
+        url,
+        sameAs: ['https://github.com/CrestApps/CrestApps.OrchardCore'],
+        author: organization,
+      },
+    ],
+  };
+
+  return (
+    <Head>
+      <script type="application/ld+json">{JSON.stringify(data)}</script>
+    </Head>
+  );
+}
+
 function HomepageHeader() {
   const {siteConfig} = useDocusaurusContext();
   return (
@@ -205,8 +238,8 @@ function HomepageHeader() {
           {siteConfig.title}
         </Heading>
         <p className={clsx('hero__subtitle', styles.heroDefinition)}>
-          Open-source modules that turn an Orchard Core site into a business application, all managed from the site's
-          admin.
+          CrestApps Orchard Core is a set of open-source modules that turn an Orchard Core CMS site into a business
+          application, all managed from the site's admin.
         </p>
         <ul className={styles.heroFacts}>
           {AREAS.filter((area) => area.inHero).map((area) => (
@@ -294,8 +327,9 @@ function ProductAreas() {
 export default function Home() {
   return (
     <Layout
-      title="Documentation"
-      description="The User Manual and the Technical Manual for the CrestApps Orchard Core modules: AI, CRM, Contact Center, Messaging, Phone, Service Desk, Knowledge Base, Workforce, Field Service, Commerce, Calendars and Scheduling, Finance and Payroll, Invoicing & Billing, Learning, Surveys, Mailing Lists, Advanced SEO, and Reports.">
+      title="Documentation: AI, CRM, Contact Center and more"
+      description="User and Technical Manuals for CrestApps, the open-source Orchard Core modules for AI, CRM, contact center, commerce, service desk, payroll and more.">
+      <HomepageStructuredData />
       <HomepageHeader />
       <main>
         <div className={clsx('container', styles.cards)}>

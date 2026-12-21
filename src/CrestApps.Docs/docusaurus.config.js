@@ -1,6 +1,12 @@
 // @ts-check
 
 import {themes as prismThemes} from 'prism-react-renderer';
+import releasedVersions from './versions.json' with {type: 'json'};
+
+// Released versions stay readable but out of search results, so they do not compete with the latest pages.
+const olderVersions = Object.fromEntries(
+  releasedVersions.map((version) => [version, {label: version, path: version, noIndex: true}]),
+);
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -15,6 +21,9 @@ const config = {
 
   url: 'https://orchardcore.crestapps.com',
   baseUrl: '/',
+  // GitHub Pages serves a page at its address with a slash and redirects the one without, so links, canonical
+  // addresses and the sitemap all use the slash.
+  trailingSlash: true,
 
   organizationName: 'CrestApps',
   projectName: 'CrestApps.OrchardCore',
@@ -68,6 +77,7 @@ const config = {
   clientModules: ['./src/clientModules/scrollMenuToCurrentPage.js'],
 
   plugins: [
+    './plugins/llms-txt.js',
     [
       '@docusaurus/plugin-client-redirects',
       /** @type {import('@docusaurus/plugin-client-redirects').Options} */
@@ -103,26 +113,23 @@ const config = {
           editUrl:
             'https://github.com/CrestApps/CrestApps.OrchardCore/tree/main/src/CrestApps.Docs/',
           lastVersion: 'current',
+          // Also dates the sitemap and the pages' structured data.
+          showLastUpdateTime: true,
           versions: {
             current: {
               label: 'Latest',
               path: '',
             },
-            '2.1': {
-              label: '2.1',
-              path: '2.1',
-            },
-            '2.0': {
-              label: '2.0',
-              path: '2.0',
-            },
-            '1.2': {
-              label: '1.2',
-              path: '1.2',
-            },
+            ...olderVersions,
           },
         },
         blog: false,
+        sitemap: {
+          lastmod: 'date',
+          changefreq: null,
+          priority: null,
+          ignorePatterns: ['/search/**'],
+        },
         theme: {
           customCss: './src/css/custom.css',
         },
@@ -133,7 +140,13 @@ const config = {
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
-      image: 'img/logo.png',
+      image: 'img/social-card.jpg',
+      metadata: [
+        {property: 'og:type', content: 'website'},
+        {property: 'og:site_name', content: 'CrestApps Orchard Core'},
+        {property: 'og:image:width', content: '1200'},
+        {property: 'og:image:height', content: '630'},
+      ],
       colorMode: {
         defaultMode: 'light',
         respectPrefersColorScheme: true,
@@ -156,11 +169,6 @@ const config = {
             sidebarId: 'technicalSidebar',
             position: 'left',
             label: 'Technical Manual',
-          },
-          {
-            to: '/docs/user-manual/videos',
-            position: 'left',
-            label: 'Videos',
           },
           {
             type: 'docsVersionDropdown',
