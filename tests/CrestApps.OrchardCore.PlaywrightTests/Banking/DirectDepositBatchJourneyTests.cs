@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking;
@@ -52,6 +53,8 @@ public sealed class DirectDepositBatchJourneyTests
         var response = await page.GotoAsync("Admin/banking/disbursement-batches");
         Assert.True(response?.Ok, $"The batch list answered {response?.Status}.");
         Assert.True(await page.Page.GetByText("Payroll funding").CountAsync() >= 2, "The batch list shows the batches of the funding account.");
+        // Nobody signed in released the seeded batch, so its line names no one.
+        await Assertions.Expect(page.Page.Locator(".admin-list-secondary").Filter(new() { HasText = "released" })).Not.ToContainTextAsync(new Regex("\\bby\\b"));
         await CheckAsync(page, "banking-disbursement-batches");
 
         // The bank file, downloaded from the released batch's actions.
@@ -86,8 +89,8 @@ public sealed class DirectDepositBatchJourneyTests
         await page.Page.Locator(".action-bar-bottom button[type='submit']").ClickAsync();
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        // The first viewport returns the entry; the next finds it returned already and says so.
-        await Assertions.Expect(page.Page.Locator(".alert").First).ToBeVisibleAsync();
+        // The first viewport returns the entry; a file imported again finds it returned already and changes nothing.
+        await Assertions.Expect(page.Page.Locator(".alert").First).ToContainTextAsync(new Regex("(1 disbursement|0 disbursements) marked returned\\. 0 bank accounts corrected\\."));
         await CheckAsync(page, "banking-disbursement-returns-imported");
     }
 
