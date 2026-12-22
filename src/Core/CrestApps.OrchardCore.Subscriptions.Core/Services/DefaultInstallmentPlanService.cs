@@ -905,6 +905,12 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
                 AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined when charged early by an administrator ({1}). It will still be charged on {2:d}.", payment.Number, reason, payment.DueUtc].Value, payment.Number, manual ? CurrentUserName() : null);
 
+                if (!manual)
+                {
+                    // It failed days later, and the payer saw it being processed meanwhile.
+                    await NotifyDeclinedAsync(plan, transaction, payment, reason, await ToLocalAsync(payment.DueUtc), cancellationToken);
+                }
+
                 return result;
             }
 
@@ -929,28 +935,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             {
                 AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined ({1}). It will be charged again on {2:d}.", payment.Number, reason, nextAttempt].Value, payment.Number);
 
-                var amount = CurrencyFormat.WithCode(payment.Amount, plan.Currency);
-                var delivered = false;
-
-                // The buyer knows the plan and the payer's billing contacts can put the payment method right, so both are told.
-                foreach (var recipient in await GetRecipientsAsync(plan, transaction, includeCustomer: true, cancellationToken))
-                {
-                    delivered |= await NotifyAsync(
-                        plan,
-                        recipient.Owner,
-                        recipient.Contact,
-                        S["We could not take your payment"].Value,
-                        await MayNamePaymentMethodToAsync(plan, transaction, recipient.Owner, cancellationToken)
-                            ? S["We could not charge {0} for {1} of {2}: {3}. We will try again on {4:d}. If your payment method has changed, please contact us.", plan.PaymentMethod.Describe(), plan.Title, amount, reason, nextAttempt].Value
-                            : S["The payment of {0} for {1} was not taken: {2}. We will try again on {3:d}.", amount, plan.Title, reason, nextAttempt].Value,
-                        payUrl: null,
-                        cancellationToken);
-                }
-
-                if (!delivered)
-                {
-                    await ReportUnreachablePayerAsync(payment, cancellationToken);
-                }
+                await NotifyDeclinedAsync(plan, transaction, payment, reason, nextAttempt, cancellationToken);
             }
 
             UpdateStatus(plan);
@@ -2006,6 +1991,32 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             }
 
             delivered |= await NotifyAsync(plan, recipient.Owner, recipient.Contact, S["Your payment is overdue"].Value, body, isGuest ? payUrl : null, cancellationToken);
+        }
+
+        if (!delivered)
+        {
+            await ReportUnreachablePayerAsync(payment, cancellationToken);
+        }
+    }
+
+    // The buyer knows the plan and the payer's billing contacts can put the payment method right, so both are told.
+    private async Task NotifyDeclinedAsync(InstallmentPlan plan, Transaction transaction, InstallmentPlanPayment payment, string reason, DateTime nextAttempt, CancellationToken cancellationToken)
+    {
+        var amount = CurrencyFormat.WithCode(payment.Amount, plan.Currency);
+        var delivered = false;
+
+        foreach (var recipient in await GetRecipientsAsync(plan, transaction, includeCustomer: true, cancellationToken))
+        {
+            delivered |= await NotifyAsync(
+                plan,
+                recipient.Owner,
+                recipient.Contact,
+                S["We could not take your payment"].Value,
+                await MayNamePaymentMethodToAsync(plan, transaction, recipient.Owner, cancellationToken)
+                    ? S["We could not charge {0} for {1} of {2}: {3}. We will try again on {4:d}. If your payment method has changed, please contact us.", plan.PaymentMethod.Describe(), plan.Title, amount, reason, nextAttempt].Value
+                    : S["The payment of {0} for {1} was not taken: {2}. We will try again on {3:d}.", amount, plan.Title, reason, nextAttempt].Value,
+                payUrl: null,
+                cancellationToken);
         }
 
         if (!delivered)

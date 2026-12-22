@@ -153,7 +153,7 @@ When the plan charges the card, each payment is charged on its due date. If the 
 
 If the payment service could not be reached at all, nothing is known about the card, so the charge is simply tried again shortly and does not use up a retry.
 
-A payment that takes a few days to go through stays **Scheduled** meanwhile. **Charge now** is refused, and the plan can't be canceled until the payment goes through or fails. When the customer's bank takes a payment back, the payment is **Failed** and owed again, also on a plan that was completed. See [A payment being processed](transactions.md#a-payment-being-processed).
+A payment that takes a few days to go through stays **Scheduled** meanwhile. **Charge now** is refused, and the plan can't be canceled until the payment goes through or fails. When it fails, the customer is told, also when it was charged before its due date. When the customer's bank takes a payment back, the payment is **Failed** and owed again, also on a plan that was completed. See [A payment being processed](transactions.md#a-payment-being-processed).
 
 Cards are charged the same way for invoices, payment plans and booking balances: each payment's transaction shows **Charged to a saved payment method** with the time of its next charge, and a declined charge is on its timeline with the card's reason. A **Charge now** on a payment that is already due counts as one of its tries, and its retries carry on as set. A **Charge now** on a payment the customer pays themselves is made once: when nothing is charged, for example because the customer is just paying it from its link, nothing is charged later either.
 

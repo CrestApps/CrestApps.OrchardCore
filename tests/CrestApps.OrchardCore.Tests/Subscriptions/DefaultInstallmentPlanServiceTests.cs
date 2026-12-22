@@ -662,6 +662,26 @@ public sealed class DefaultInstallmentPlanServiceTests
     }
 
     [Fact]
+    public async Task AnEarlyChargeThatFailsDaysLater_IsToldToTheCustomer()
+    {
+        // Arrange: charged early by staff, and processed by the bank for days.
+        var context = new TestContextBuilder();
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service);
+        var payment = plan.Payments[1];
+        var transaction = await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken);
+
+        // Act
+        await new InstallmentPlanAutoChargeHandler(service).AutoChargeDeclinedAsync(transaction, "Insufficient funds.", payment.DueUtc, TestContext.Current.CancellationToken);
+
+        // Assert: still scheduled for its due date, and the customer knows it didn't go through.
+        Assert.Equal((InstallmentPaymentStatus.Scheduled, 0), (payment.Status, payment.ChargeAttempts));
+        context.Notifications.Verify(
+            notifications => notifications.SendAsync(It.IsAny<object>(), It.Is<INotificationMessage>(message => message.Subject == "We could not take your payment" && message.TextBody.Contains("Insufficient funds.", StringComparison.Ordinal)), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task ChargeAsync_ForAPaymentHandedToTheCustomer_ChargesItOnceWithoutRetries()
     {
         // Arrange: the payment's charges ran out and it was handed to the customer.
