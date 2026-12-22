@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Signatures.Models;
 
 namespace CrestApps.OrchardCore.Waivers.Models;
 
@@ -59,4 +60,28 @@ public sealed class WaiverSignRequest
     /// Gets or sets the drawn signature as a PNG data URL, with <see cref="WaiverSignatureMethods.Drawn"/>.
     /// </summary>
     public string DrawnSignature { get; set; }
+
+    /// <summary>
+    /// Gets or sets the network address the signature comes from, kept with its evidence the way the Signatures settings
+    /// say.
+    /// </summary>
+    public string RemoteAddress { get; set; }
+
+    /// <summary>
+    /// Gets or sets the user agent of the browser the signature comes from.
+    /// </summary>
+    public string UserAgent { get; set; }
+
+    /// <summary>
+    /// Gets or sets the evidence of a signature made through a signing link (a Signatures signature request), which needs
+    /// no account. When it is set, <see cref="SignerUserId"/> may be empty, <see cref="VersionNumber"/> is the version
+    /// the link was sent for, and the way it was signed comes from the evidence.
+    /// </summary>
+    public AssentEvidence Evidence { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the signature request the <see cref="Evidence"/> comes from. The waiver signature is kept
+    /// under the same id, so recording the same request again finds the signature instead of adding a second one.
+    /// </summary>
+    public string SignatureRequestId { get; set; }
 }

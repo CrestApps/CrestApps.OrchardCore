@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Signatures.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SignedEvent>
+
+<header><h4><i class="fa-solid fa-signature" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Document Signed"])</h4></header>

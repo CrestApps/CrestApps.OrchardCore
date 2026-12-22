@@ -150,9 +150,9 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
                 : S["A deposit of {0}% ({1}) is due when the estimate is accepted.", estimate.DepositPercent.Value.ToString("0.##", culture ?? CultureInfo.CurrentCulture), Money(Math.Round((document.Totals?.Total ?? 0m) * estimate.DepositPercent.Value / 100m, 2, MidpointRounding.AwayFromZero))]));
         }
 
-        if (estimate?.Acceptance is { } acceptance)
+        if (estimate?.GetAcceptanceEvidence() is { } acceptance)
         {
-            business.Sections.Add(new BusinessDocumentSection(S["Accepted"], S["Accepted by {0}.", acceptance.Name]));
+            business.Sections.Add(new BusinessDocumentSection(S["Accepted"], S["Accepted by {0}.", acceptance.SignerName]));
         }
 
         if (creditNote is not null && !string.IsNullOrWhiteSpace(creditNote.Reason))

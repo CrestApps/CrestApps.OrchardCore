@@ -1,0 +1,316 @@
+@model SignatureRequestDetailsViewModel
+
+@{
+    var request = Model.Request;
+    var evidence = request.Evidence;
+    var signedAsSent = evidence is null || string.Equals(evidence.SignerName, request.Signer.Name, StringComparison.OrdinalIgnoreCase);
+    var lacksSignedCopy = evidence is not null && !request.HasSignedCopy();
+    var method = evidence?.Method switch
+    {
+        AssentMethod.Drawn => T["Drew their signature"],
+        AssentMethod.Typed => T["Typed their name"],
+        AssentMethod.Click => T["Checked and clicked to agree"],
+        AssentMethod.Recorded => T["Agreed elsewhere; recorded by staff"],
+        _ => null,
+    };
+}
+
+<zone Name="Title">
+    <breadcrumb name="SignatureRequestsDetails" title="@(new Microsoft.AspNetCore.Html.HtmlContentBuilder().Append(request.DocumentTitle))">
+        <breadcrumb-item id="SignatureRequestsIndex" action="Index" controller="SignatureRequests" area="@SignaturesConstants.Features.Signatures" permission="@SignaturesPermissions.ViewSignatureRequests.Name">@T["Signature requests"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (!Model.Integrity.IsDocumentIntact)
+{
+    <div class="alert alert-danger" role="alert" data-signature-tampered>
+        <strong>@T["The text of this request was changed."]</strong>
+        @(evidence is null
+            ? T["It is no longer the text that was sent, so it can't be signed. Revoke this request and send a new one."]
+            : T["It is no longer the text that was signed: it doesn't match the SHA-256 in the evidence. The text below proves nothing."])
+        @if (evidence is not null && Model.Integrity.IsCertificateIntact == true)
+        {
+            @T["The signed copy was made when the document was signed and has not changed; it still shows the text that was signed."]
+        }
+    </div>
+}
+
+@if (Model.Integrity.IsCertificateIntact == false)
+{
+    <div class="alert alert-warning" role="alert" data-signed-copy-changed>
+        <strong>@T["The signed copy that was kept is missing or was changed."]</strong>
+        @(Model.Integrity.IsDocumentIntact ? T["A download makes it again from the evidence."] : T["It can't be made again, because the text was changed too."])
+    </div>
+}
+
+@if (lacksSignedCopy)
+{
+    <div class="alert alert-warning" role="alert" data-signed-copy-problem="@request.CertificateProblem">
+        <strong>@T["There is no signed copy of this document."]</strong>
+        @if (request.CertificateProblem == CrestApps.OrchardCore.BusinessDocuments.Models.BusinessDocumentPdfProblem.MissingCharacters)
+        {
+            @T["No font installed on the server can write all of its text, names included, and a copy with characters missing is never made. Install a TrueType font that has the characters below, then choose Try again now."]
+        }
+        else
+        {
+            @T["Its text can't be written as a PDF: text that runs from right to left, text whose letters are joined or stacked, and characters such as emoji are not supported, whatever font is installed."]
+        }
+        @T["The signature and its evidence below are complete and stay valid."]
+        @if (!string.IsNullOrEmpty(request.CertificateMissingCharacters))
+        {
+            <div class="mt-1">@T["Characters that can't be written:"] <bdi class="fw-semibold text-break">@request.CertificateMissingCharacters</bdi></div>
+        }
+    </div>
+}
+
+@if (Model.Outstanding.Count > 0)
+{
+    <div class="alert alert-warning" role="status" data-signature-outstanding>
+        <strong>@T["Not everything after this request is done yet."]</strong>
+        <ul class="mb-0">
+            @foreach (var work in Model.Outstanding)
+            {
+                <li>
+                    @(work.IsCertificate ? T["The signed copy is not made yet."] : T["{0} was not told yet.", work.Observer.Split('.')[^1]])
+                    @if (work.Status == CrestApps.OrchardCore.WorkQueues.LeasedWorkItemStatus.DeadLettered)
+                    {
+                        <span>@T["It failed too often, so it is no longer tried."]</span>
+                    }
+                    else
+                    {
+                        <span>@T["It is tried again automatically."]</span>
+                    }
+                    @if (!string.IsNullOrEmpty(work.LastError) && !(work.IsCertificate && lacksSignedCopy))
+                    {
+                        <div class="small text-break">@work.LastError</div>
+                    }
+                </li>
+            }
+        </ul>
+        @if (Model.CanRetry)
+        {
+            <form method="post" asp-action="FinishFollowUps" asp-route-id="@request.ItemId" class="no-multisubmit mt-2">
+                <button type="submit" class="btn btn-sm btn-secondary">@T["Try again now"]</button>
+            </form>
+        }
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(Model.NewSignUrl))
+{
+    <div class="ocat-wrapper">
+        <label class="ocat-label" for="new-sign-url">@T["New signing link"]</label>
+        <div class="ocat-end">
+            <input id="new-sign-url" class="form-control" value="@Model.NewSignUrl" readonly data-new-sign-url />
+            <span class="hint">@T["Shown once. Anyone with this link can sign as {0}, so send it only to them.", request.Signer.Name]</span>
+        </div>
+    </div>
+}
+
+<div class="card text-bg-theme mb-3">
+    <div class="card-header">@T["Request"]</div>
+    <div class="card-body">
+        <div class="ocat-wrapper">
+            <span class="ocat-label">@T["Status"]</span>
+            <div class="ocat-end text-break">
+                @await DisplayAsync(await New.SignatureRequestStatusBadge(Status: Model.Status))
+                @if (Model.Status == SignatureRequestStatus.Pending)
+                {
+                    <div class="hint">@T["The link works until"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(request.ExpiresUtc, DateTimeKind.Utc), Format: "g"))</div>
+                }
+                else if (Model.Status == SignatureRequestStatus.Declined)
+                {
+                    <div class="hint">@(string.IsNullOrEmpty(request.DeclineReason) ? T["The signer gave no reason."] : T["The signer said: {0}", request.DeclineReason])</div>
+                }
+                else if (Model.Status == SignatureRequestStatus.Revoked)
+                {
+                    <div class="hint">@if (!string.IsNullOrEmpty(request.RevokedByUserId)) { @T["Revoked by {0}.", Model.RevokedByName ?? T["a user who no longer exists"].Value] } @request.RevokeReason</div>
+                }
+            </div>
+        </div>
+
+        <div class="ocat-wrapper">
+            <span class="ocat-label">@T["Document"]</span>
+            <div class="ocat-end text-break">
+                @request.DocumentTitle
+                @if (!string.IsNullOrEmpty(request.DocumentVersion))
+                {
+                    <span class="text-body-secondary">@T["version {0}", request.DocumentVersion]</span>
+                }
+                <div class="hint">
+                    @if (string.IsNullOrEmpty(Model.Owner?.Title))
+                    {
+                        @T["For record {0}", request.Owner.ToString()]
+                    }
+                    else if (string.IsNullOrEmpty(Model.Owner.AdminUrl))
+                    {
+                        @T["For {0}", Model.Owner.Title]
+                    }
+                    else
+                    {
+                        <a href="@Model.Owner.AdminUrl">@T["For {0}", Model.Owner.Title]</a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="ocat-wrapper">
+            <span class="ocat-label">@T["Sent to"]</span>
+            <div class="ocat-end">
+                @request.Signer.Name
+                @if (!string.IsNullOrEmpty(request.Signer.Email))
+                {
+                    <span class="text-body-secondary">· @request.Signer.Email</span>
+                }
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(request.Message))
+        {
+            <div class="ocat-wrapper">
+                <span class="ocat-label">@T["Note to the signer"]</span>
+                <div class="ocat-end text-break">
+                    @request.Message
+                    <div class="hint">@T["Not part of the document, so its SHA-256 doesn't cover it."]</div>
+                </div>
+            </div>
+        }
+
+        <div class="ocat-wrapper">
+            <span class="ocat-label">@T["Requested"]</span>
+            <div class="ocat-end">
+                @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(request.CreatedUtc, DateTimeKind.Utc), Format: "g"))
+                @if (!string.IsNullOrEmpty(request.RequestedByName))
+                {
+                    <span class="text-body-secondary">@T["by {0}", request.RequestedByName]</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (evidence is not null)
+{
+    <div class="card text-bg-theme mb-3">
+        <div class="card-header">@T["Evidence of the signature"]</div>
+        <div class="card-body">
+            <div class="ocat-wrapper">
+                <span class="ocat-label">@T["Signed"]</span>
+                <div class="ocat-end">@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(evidence.SignedUtc, DateTimeKind.Utc), Format: "g"))</div>
+            </div>
+
+            <div class="ocat-wrapper">
+                <span class="ocat-label">@T["Signed by"]</span>
+                <div class="ocat-end text-break" data-signed-name>
+                    @evidence.SignerName
+                    @if (!signedAsSent)
+                    {
+                        <span class="badge text-bg-warning" data-other-name>@T["Another name"]</span>
+                        <div class="hint">@T["The link was sent to {0}.", request.Signer.Name]</div>
+                    }
+                </div>
+            </div>
+
+            <div class="ocat-wrapper">
+                <span class="ocat-label">@T["Signature"]</span>
+                <div class="ocat-end">
+                    @if (evidence.Method == AssentMethod.Drawn && !string.IsNullOrEmpty(evidence.DrawnImage))
+                    {
+                        <img src="@evidence.DrawnImage" alt="@T["The signature {0} drew", evidence.SignerName]" class="border rounded bg-white mw-100" height="120" />
+                    }
+                    else if (!string.IsNullOrEmpty(evidence.TypedName))
+                    {
+                        <span class="fst-italic fs-5">@evidence.TypedName</span>
+                    }
+                    else
+                    {
+                        <span>@T["No drawing or typed name"]</span>
+                    }
+                    <div class="hint">@method</div>
+                </div>
+            </div>
+
+            <div class="ocat-wrapper">
+                <span class="ocat-label">@T["Document SHA-256"]</span>
+                <div class="ocat-end"><code class="text-break" data-document-hash>@evidence.DocumentSha256</code></div>
+            </div>
+
+            <div class="ocat-wrapper">
+                <span class="ocat-label">@T["Consent text"]</span>
+                <div class="ocat-end">
+                    <div>@evidence.ConsentText</div>
+                    <div class="hint">@(evidence.ConsentTextVersion > 0 ? T["Version {0}", evidence.ConsentTextVersion] : T["The built-in text"])</div>
+                </div>
+            </div>
+
+            <div class="ocat-wrapper">
+                <span class="ocat-label">@T["Network address"]</span>
+                <div class="ocat-end">@Model.AddressText</div>
+            </div>
+
+            <div class="ocat-wrapper">
+                <span class="ocat-label">@T["Browser"]</span>
+                <div class="ocat-end text-break">
+                    @(evidence.UserAgent ?? T["Not known"].Value)
+                    @if (!string.IsNullOrEmpty(evidence.OtherSignedInUserId))
+                    {
+                        <div class="hint" data-other-account>@T["{0} was signed in on this browser. Nothing links that account to the signer, so it doesn't count as the person who signed.", Model.OtherSignedInName ?? T["A user who no longer exists"].Value]</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="card text-bg-theme mb-3">
+    <div class="card-header">@T["Document text"]</div>
+    <div class="card-body">
+        @if (request.IsErased())
+        {
+            <p class="mb-0" data-erased-document>@T["The text was erased with the personal data of the person it was sent to. It was never signed."]</p>
+        }
+        else
+        {
+            @await DisplayAsync(await New.SignatureDocument(Request: request))
+        }
+    </div>
+</div>
+
+@if (Model.CanManage && Model.Status == SignatureRequestStatus.Pending)
+{
+    <form method="post" asp-action="Revoke" asp-route-id="@request.ItemId" class="no-multisubmit" id="revoke-form">
+        <div class="card text-bg-theme mb-3">
+            <div class="card-header">@T["Revoke this request"]</div>
+            <div class="card-body">
+                <div class="ocat-wrapper">
+                    <label asp-for="Reason" class="ocat-label">@T["Why it is revoked"]</label>
+                    <div class="ocat-end">
+                        <input asp-for="Reason" name="reason" class="form-control" />
+                        <span class="hint">@T["Revoke a request that was sent by mistake or is no longer needed. Its link stops working, and the record stays."]</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+}
+
+@if (Model.CanManage)
+{
+    <form method="post" asp-action="NewLink" asp-route-id="@request.ItemId" class="no-multisubmit" id="new-link-form"></form>
+}
+
+<div class="action-bar-bottom">
+    @if (request.HasSignedCopy() && (Model.Integrity.IsDocumentIntact || Model.Integrity.IsCertificateIntact == true))
+    {
+        <a class="btn btn-primary" asp-action="SignedCopy" asp-route-id="@request.ItemId" data-signed-copy><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> @T["Download signed copy"]</a>
+    }
+    @if (Model.CanManage)
+    {
+        <button type="submit" form="new-link-form" class="btn btn-secondary">@(string.IsNullOrEmpty(request.Signer.Email) ? T["Make a new link"] : T["Send a new link"])</button>
+    }
+    @if (Model.CanManage && Model.Status == SignatureRequestStatus.Pending)
+    {
+        <button type="submit" form="revoke-form" class="btn btn-danger action-bar-secondary">@T["Revoke"]</button>
+    }
+    <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back to signature requests"]</a>
+</div>

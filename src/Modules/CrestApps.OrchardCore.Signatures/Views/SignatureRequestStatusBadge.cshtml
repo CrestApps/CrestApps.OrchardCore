@@ -1,0 +1,12 @@
+@{
+    var status = (SignatureRequestStatus)Model.Status;
+    var (tone, icon, text) = status switch
+    {
+        SignatureRequestStatus.Signed => ("success", "fa-circle-check", T["Signed"]),
+        SignatureRequestStatus.Declined => ("danger", "fa-circle-xmark", T["Declined"]),
+        SignatureRequestStatus.Expired => ("warning", "fa-clock", T["Expired"]),
+        SignatureRequestStatus.Revoked => ("secondary", "fa-ban", T["Revoked"]),
+        _ => ("info", "fa-hourglass-half", T["Waiting to be signed"]),
+    };
+}
+<span class="badge text-bg-@tone fw-normal" data-signature-status="@status"><i class="fa-solid @icon" aria-hidden="true"></i> @text</span>

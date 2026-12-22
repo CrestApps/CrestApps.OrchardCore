@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.PlaywrightTests.FollowUps;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Testing;
@@ -49,6 +50,9 @@ public sealed class SiteFixture : IAsyncLifetime
     [
         "CrestApps.OrchardCore.BusinessHours",
         "CrestApps.OrchardCore.FollowUps",
+        "CrestApps.OrchardCore.Signatures",
+        "CrestApps.OrchardCore.Waivers.SigningLinks",
+        SiteTheme,
     ];
 
     /// <summary>
@@ -59,6 +63,9 @@ public sealed class SiteFixture : IAsyncLifetime
     [
         services => services.AddJourneyFollowUps(),
     ];
+
+    // The Blank recipe sets no site theme, and a public page has no layout without one.
+    private const string SiteTheme = "CrestApps.OrchardCore.StorefrontTheme";
 
     private BrowserPool _browsers;
 
@@ -126,6 +133,15 @@ public sealed class SiteFixture : IAsyncLifetime
         });
 
         await Host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, Features);
+        await Host.InTenantAsync(ShellSettings.DefaultShellName, services => OrchardTestHost.RunRecipeAsync(services, new JsonObject
+        {
+            ["name"] = "PlaywrightSiteTheme",
+            ["steps"] = new JsonArray(new JsonObject
+            {
+                ["name"] = "Themes",
+                ["Site"] = SiteTheme,
+            }),
+        }));
 
         SiteUrl = Host.BaseAddress;
         UserName = TestSiteLogin.UserName;
