@@ -108,7 +108,9 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
 
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
     {
-        return Outcome(S["Done"], S["Drew blank"], S["Failed"]);
+        // Saved workflows store these names in their transitions, and Orchard Core matches them case-sensitively, so a
+        // casing sweep must not change them: they are the exception to sentence case.
+        return Outcome(S["Done"], S["Drew Blank"], S["Failed"]);
     }
 
     public override async Task<ActivityExecutionResult> ExecuteAsync(WorkflowExecutionContext workflowContext, ActivityContext activityContext)

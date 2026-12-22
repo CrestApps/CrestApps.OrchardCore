@@ -30,6 +30,7 @@ using OrchardCore.Security;
 using OrchardCore.Security.AuthorizationHandlers;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Security.Services;
+using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Models;
 
 namespace CrestApps.OrchardCore.Tests.AI.Workflows;
@@ -115,6 +116,48 @@ public sealed class WorkflowAITaskToolTests
         // Assert
         Assert.Equal([ManageOrderTool, SendNoticeTool], harness.Completion.OfferedToolNames.Order(StringComparer.Ordinal));
         Assert.Equal("Support", AIServiceIdentityPrincipals.GetGrantingRole(harness.CallerOf(ManageOrderTool)));
+    }
+
+    [Fact]
+    public async Task TheDirectConfigTask_WithAnEmptyAnswer_ReturnsTheDrewBlankOutcomeItDeclares()
+    {
+        // Arrange
+        var harness = new Harness();
+        harness.Completion.Answer = string.Empty;
+        var task = harness.CreateConfigTask([], roleName: null);
+
+        // Act
+        var outcome = await harness.ExecuteAsync(task);
+
+        // Assert
+        AssertDeclaredDrewBlank(task, outcome);
+    }
+
+    [Fact]
+    public async Task TheProfileTask_WithAnEmptyAnswer_ReturnsTheDrewBlankOutcomeItDeclares()
+    {
+        // Arrange
+        var harness = new Harness();
+        harness.Completion.Answer = string.Empty;
+        var task = harness.CreateProfileTask([], roleName: null);
+
+        // Act
+        var outcome = await harness.ExecuteAsync(task);
+
+        // Assert
+        AssertDeclaredDrewBlank(task, outcome);
+    }
+
+    /// <summary>
+    /// Orchard Core follows a branch only when the returned outcome equals the saved transition's name, casing included.
+    /// Saved workflows hold "Drew Blank", so neither the declared nor the returned name may change.
+    /// </summary>
+    private static void AssertDeclaredDrewBlank(IActivity task, IEnumerable<string> outcome)
+    {
+        var returned = Assert.Single(outcome);
+
+        Assert.Equal("Drew Blank", returned);
+        Assert.Contains(returned, task.GetPossibleOutcomes(null, null).Select(possible => possible.Name));
     }
 
     private sealed class Harness
@@ -217,7 +260,7 @@ public sealed class WorkflowAITaskToolTests
             };
         }
 
-        public async Task<IEnumerable<string>> ExecuteAsync(global::OrchardCore.Workflows.Activities.IActivity task)
+        public async Task<IEnumerable<string>> ExecuteAsync(IActivity task)
         {
             var workflowContext = new WorkflowExecutionContext(
                 new WorkflowType { WorkflowTypeId = "notify-on-ship" },
@@ -295,6 +338,11 @@ public sealed class WorkflowAITaskToolTests
             _services = services;
         }
 
+        /// <summary>
+        /// Gets or sets the text the model answers with.
+        /// </summary>
+        public string Answer { get; set; } = "Sent.";
+
         public List<string> OfferedToolNames { get; } = [];
 
         public Dictionary<string, object> Results { get; } = [];
@@ -313,7 +361,7 @@ public sealed class WorkflowAITaskToolTests
                 }
             }
 
-            return new ChatResponse(new ChatMessage(ChatRole.Assistant, "Sent."));
+            return new ChatResponse(new ChatMessage(ChatRole.Assistant, Answer));
         }
 
         public IAsyncEnumerable<ChatResponseUpdate> CompleteStreamingAsync(AIDeployment deployment, IEnumerable<ChatMessage> messages, AICompletionContext context, CancellationToken cancellationToken = default)
