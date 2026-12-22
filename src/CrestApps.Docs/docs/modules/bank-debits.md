@@ -1,0 +1,156 @@
+---
+sidebar_label: Bank Debits
+title: Bank Debits
+description: "Collect money from customers' US bank accounts by ACH debit: verified accounts, signed authorizations, bank files, returns, and payment of invoices in Checkout."
+user_manual:
+  - user-manual/finance/bank-debits
+---
+
+The **Bank Debits** feature of [Banking](banking.md) collects US dollars from a customer's bank account. It makes one debit for each payment, only from a verified account and only within an active [payment authorization](payment-authorizations.md), and sends the debits to the business's own bank in files of [ACH Origination](ach-origination.md).
+
+| Feature | Feature ID | Purpose |
+| --- | --- | --- |
+| Bank Debits | `CrestApps.OrchardCore.Banking.BankDebits` | The debits, their rules, bank files, returns and the check of an account by two small deposits. |
+| Pay by Bank Account | `CrestApps.OrchardCore.Checkout.BankDebits` | Pays Checkout balances with bank debits. See [Paying in Checkout](#paying-in-checkout). |
+
+:::warning Confirm with your bank and your attorney
+No bank has accepted a debit file made by this feature yet, and nothing here is legal advice. Before you collect money, go through [what others must confirm](#what-your-bank-and-your-attorney-must-confirm).
+:::
+
+## The debit
+
+`BankDebit` names its payer (`PartyRef`), its bank account, the record it pays (`RecordRef`), its authorization and one stable idempotency key. It keeps the last digits of the account, never the number.
+
+| Status | Means | Who moves it |
+| --- | --- | --- |
+| `Created` | It waits for a bank file. | `IBankDebitService.CreateAsync`, or a return for missing funds that is presented again |
+| `Batched` | It is in a file that was not sent yet. | `CreateFileAsync` |
+| `Transmitted` | The file was sent to the bank. | The file, when it is marked sent |
+| `Settling` | The money moved, and the bank can still return it. | The clearing task, on the effective date |
+| `Cleared` | It counts as paid. | The clearing task, after the clearing time |
+| `Returned` | It ended without the money, also after it cleared. | The bank's return |
+| `Canceled` | It ended before it was in a file. | Staff, the module that asked for it, or a check that failed |
+
+## Asking for a debit
+
+```csharp
+var result = await bankDebitService.CreateAsync(new BankDebitRequest
+{
+    IdempotencyKey = "my-module:" + record.ItemId,
+    Payer = payer,
+    AccountOwners = [payer],
+    Amount = 125.50m,
+    Currency = "USD",
+    BankAccountId = account.ItemId,
+    MethodReference = savedPaymentMethodId,
+    Source = new RecordRef("MyRecord", record.ItemId),
+}, cancellationToken);
+```
+
+- The same key always gives the same debit. While a debit of a record is open, a second one for that record is refused.
+- When `IsBusy` is set, nothing was made and asking again can succeed. For any other refusal, `Errors` says why and `Failure` says what would help.
+- `CheckAsync` answers the same questions without making a debit.
+- Call it outside a unit of work you still need: it saves the session.
+
+A debit is made only when all of this is true. The same checks run again when the file is made, and once more before the file leaves the site:
+
+1. The account belongs to one of `AccountOwners`, is **Verified**, and is a US dollar checking or savings account.
+2. An active authorization of the payer, or of the account's owner, covers the amount, the day and the record for this `MethodReference`.
+3. The account has the last digits that the authorization shows. See [below](#an-authorization-for-another-account).
+4. The account's numbers did not change after the authorization was signed.
+5. No earlier return stopped the account or the authorization.
+
+The entry class comes from the authorization: `CCD` for a business's account, `WEB` for a consumer's.
+
+### An authorization for another account
+
+Staff can request an authorization by hand and type the reference of a payment method. When that reference stands for another account than the last digits the payer signed for, nothing is collected. The failure is `BankDebitFailure.AuthorizationMismatch`, and `AuthorizationId` says which authorization to correct. A debit that already waits ends when its file is made and is marked for a person. Checkout records one payment issue for each such authorization.
+
+An authorization for a single record is used before a broader one. A wrong one therefore blocks a right one that is broader, until staff revoke it.
+
+## Bank files
+
+`CreateFileAsync`, the **Make a bank file** page and the **Create Bank Debit Batch** workflow task put waiting debits in one file, the oldest first. The file takes as many as the originator's limits for one file and one day allow, and at most 1,000. The others wait. Same-day entries are off unless the originator allows them.
+
+If an authorization is revoked or an account fails after the file was made, a file that surely never left the site is given up and its other debits wait for a new one. If the bank may have the file, the debit is marked for a person, who asks the bank to stop it.
+
+## Returns
+
+| Return | What happens |
+| --- | --- |
+| Missing funds (R01, R09) | It is presented again, at most twice and within 180 days of the first time, by the same originator. After that it ends. |
+| The account can't be debited (R02, R03, R04 and others) | The debit ends and the account becomes **Failed**. The payer needs another account. |
+| The customer did not allow it (R05, R07, R10, R11, R29) | The debit ends, its authorization is revoked, the other open debits under it stop, and a person is asked to look. |
+| Any other code | The debit ends and a person is asked to look. |
+| After it cleared | As above, but it is never presented again. What it paid is owed again. |
+
+The codes come from the [ACH library](ach.md). A return is applied once. A new debit reads the returns themselves, so it is refused from the moment a return is saved.
+
+## Checking an account by two small deposits
+
+The `SmallDeposits` verifier sends two deposits below one dollar by [Direct Deposit](banking.md#disbursements-and-direct-deposit). The account holder reads the amounts on their statement and enters them.
+
+- The amounts are stored encrypted. No screen, log, export, event or audit entry shows them. The bank file has to hold them, so whoever may download ACH files can read them there: give that permission to few people.
+- Each check has a few tries, counted before the answer is given, and a time limit. After the last wrong try the account is **Failed**.
+- The number of checks of one account number in 30 days is limited too, whoever adds the account.
+
+## Settings, recipe and deployment
+
+**Settings** → **Bank debits** holds the settings. The recipe step `BankDebitSettings` and the deployment step of the same settings carry them to another site. No debit and no bank account is exported.
+
+```json
+{
+  "name": "BankDebitSettings",
+  "ClearingDays": 5,
+  "MaxRepresentments": 2,
+  "RepresentmentDelayDays": 2,
+  "MaxAmount": 5000,
+  "EntryDescription": "PAYMENT",
+  "CheckTries": 3,
+  "CheckDays": 14,
+  "MaxChecksPerAccount": 3
+}
+```
+
+## Permissions, workflows and reports
+
+- **Manage bank debits and their settings** (`ManageBankDebits`) and **View bank debits** (`ViewBankDebits`). Making a file needs the first. Downloading and sending it need the permissions of [ACH Origination](ach-origination.md).
+- Events: **Bank Debit Created**, **Bank Debit Transmitted**, **Bank Debit Cleared** and **Bank Debit Returned**. Task: **Create Bank Debit Batch**.
+- The **Bank debits** data set for reports and data pipelines, and Audit Trail events.
+- `IBankDebitObserver` (`AddBankDebitObserver<T>()`) hears of every change. Each observer runs in a scope of its own and is called again when it throws, so it must accept the same change twice.
+
+## Paying in Checkout
+
+The **Pay by Bank Account** feature adds the **Bank account** payment method to balances in US dollars, such as invoices. It implements Checkout's seams with bank debits:
+
+| Bank debit | Payment |
+| --- | --- |
+| Created to settling | Processing. The balance is not paid, and no second payment starts. |
+| Cleared | Succeeded, with a receipt |
+| Returned or canceled before it cleared | Failed. The balance is owed again. |
+| Returned after it cleared | Returned. The balance is open again and a payment issue is recorded. |
+
+- A payer sees and uses only the accounts of the parties whose bills they pay. A charge without a person, such as an automatic payment, uses only the payer's own saved accounts.
+- Only an account its owner chose to pay from becomes a saved payment method. A payroll or vendor account never does by itself.
+- A payment is canceled only while its debit is in no bank file.
+- The payer's authorization is prepared from the kept account: its payment method and last digits are never typed.
+- A refund is an ACH credit to the account that was debited. It is refused before the debit cleared, and all refunds together never exceed the debit. A refund the bank returns after it was recorded as paid becomes a payment issue.
+
+:::caution
+A consumer's bank can return an unauthorized debit about 60 days after it settled. If you refund a debit soon after it cleared and it is returned later, you pay twice.
+:::
+
+## What your bank and your attorney must confirm
+
+Your bank:
+
+- your origination agreement, the entry classes and limits it allows, and whether it accepts these files, with a test file first
+- the clearing time, how often and when a debit may be presented again, and its return rate limits
+- how it wants to be told to stop a debit or reverse a file
+
+Your attorney or an ACH adviser:
+
+- the authorization texts, the copy the payer gets, and how long to keep authorizations
+- notice before a debit of a different amount, and the rights of consumers
+- fraud screening and account checks for debits authorized online, and how account numbers are protected
+- fees and interest after a returned payment, and the yearly audit of the Nacha rules

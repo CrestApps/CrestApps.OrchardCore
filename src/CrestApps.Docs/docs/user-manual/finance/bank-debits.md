@@ -1,0 +1,70 @@
+---
+sidebar_label: Bank debits
+title: Bank debits
+description: "Collect what customers owe from their bank accounts, send the debits to your bank, and deal with returned ones. For payers: add, verify and use a bank account."
+technical_manual:
+  - modules/bank-debits
+---
+
+A bank debit takes what a customer owes from their bank account, after they signed that you may. You send the debits to your own bank in a file.
+
+| | |
+| --- | --- |
+| **Menu** | **Banking** → **Bank debits**, **Settings** → **Bank debits** |
+| **Permission** | View bank debits; Manage bank debits and their settings |
+| **Feature** | Bank Debits (Banking module); Pay by Bank Account, so customers can pay invoices with it |
+
+<AskYourAdmin />
+
+## Before the first debit
+
+1. Ask your bank whether you may collect money by ACH debit, and with which limits.
+2. Set up an [ACH originator](ach-files.md#add-an-ach-originator) with its limits for collecting.
+3. Have your attorney review the texts under **Settings** → **Payment authorizations**.
+4. Open **Settings** → **Bank debits** and confirm the values with your bank.
+
+| Setting | What it does |
+| --- | --- |
+| **Clearing time in banking days** | How long after the money moved a debit counts as paid. |
+| **Times to present a debit again** | Only for missing funds. At most two. |
+| **Banking days before it is presented again** | Counted from the day the return was imported. |
+| **Largest debit** | Leave it empty for no limit besides those of the originator. |
+| **Description on the bank statement** | What payers read beside your company name. |
+| **Tries to enter the amounts**, **Days to enter the amounts**, **Checks of one account in 30 days** | How strict the check with two small deposits is. |
+
+## Send debits to your bank
+
+1. Open **Banking** → **Bank debits** and choose **Make a bank file**.
+2. Choose the originator and the day, then **Make the file**. Each account and authorization is checked again. The page says what was left out and why.
+3. [Send the file](ach-files.md#send-a-file-to-the-bank) like any other ACH file, and choose **Mark sent** once the bank has it.
+4. Import the bank's returns under **Banking** → **ACH returns** every banking day.
+
+The small deposits that verify customers' accounts are disbursements: release them under **Banking** → **Disbursements** and send their file too.
+
+## When a person is needed
+
+Select **Needs a person** in the filter to see debits someone must look at. Open one to read why.
+
+- **The customer did not allow it.** The authorization is revoked already. Talk to the customer, and keep the authorization: the bank may ask for it.
+- **It was returned after it counted as paid.** The invoice is owed again.
+- **The bank may have the debit already.** Ask your bank to stop it, or give the money back once it arrived.
+- **The authorization names another bank account.** The last digits the customer signed for are not those of the account it is linked to. Revoke the authorization and request a new one for the right account.
+
+When it is dealt with, choose **Record as reviewed**. This changes no payment.
+
+## Refunds
+
+Refund the payment as you refund any other. The money goes to the same bank account in your next disbursement file. You can refund only a debit that cleared.
+
+:::caution
+A person's bank can take back an unauthorized debit about 60 days later. A refund you already sent is not returned with it.
+:::
+
+## For payers: pay from a bank account
+
+1. Open **Bank accounts** in your account and choose **Add a bank account**. Enter the routing and account number.
+2. Wait for two deposits of less than one dollar, usually one to three banking days. Enter both amounts in cents and choose **Verify**. You have only a few tries.
+3. Choose **Allow payments**. Say which payments you allow and who owns the account, then read the authorization and sign it.
+4. Open the invoice, choose **Bank account** and pay.
+
+The payment shows as processing for about a week or longer, while your bank can still return it. If it is returned, the amount is owed again. To stop payments, revoke the authorization or choose **Remove** beside the account. A payment that was already sent may still complete.
