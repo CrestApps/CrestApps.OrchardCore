@@ -20,6 +20,12 @@
         CrestApps.OrchardCore.Agreements.Services.AgreementAction.Resume => T["Resume"].Value,
         _ => T["Cancel agreement"].Value,
     };
+    Microsoft.AspNetCore.Html.IHtmlContent Question(CrestApps.OrchardCore.Agreements.Services.AgreementAction action)
+        => action is not CrestApps.OrchardCore.Agreements.Services.AgreementAction.Cancel
+            ? T["Move this agreement? Changes on this page that aren't saved are lost."]
+            : string.IsNullOrEmpty(Model.RenewalCanceledToo)
+                ? T["Cancel this agreement? It can't be activated again. Changes on this page that aren't saved are lost."]
+                : T["Cancel this agreement? Its renewal {0}, which hasn't started, is canceled too. Neither can be activated again. Changes on this page that aren't saved are lost.", Model.RenewalCanceledToo];
 }
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
@@ -47,7 +53,7 @@
                        href="@Url.Action("Lifecycle", "Agreements", new { area = "CrestApps.OrchardCore.Agreements", id = Model.AgreementId, move = action })"
                        data-url-af="RemoveUrl UnsafeUrl"
                        data-title="@ActionName(action)"
-                       data-message="@T["Move this agreement? Changes on this page that aren't saved are lost."]"
+                       data-message="@Question(action)"
                        data-ok-text="@T["Yes"]"
                        data-cancel-text="@T["Cancel"]">@ActionName(action)</a>
                 }

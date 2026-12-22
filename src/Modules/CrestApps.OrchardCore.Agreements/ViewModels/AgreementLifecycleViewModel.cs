@@ -54,6 +54,13 @@ public class AgreementLifecycleViewModel
     [BindNever]
     public string RenewedById { get; set; }
 
+    /// <summary>
+    /// Gets or sets the number of the renewal that canceling the agreement cancels too, as it hasn't started; empty when
+    /// there is none.
+    /// </summary>
+    [BindNever]
+    public string RenewalCanceledToo { get; set; }
+
     /// <summary>Gets or sets the moves the state allows.</summary>
     [BindNever]
     public IReadOnlyList<AgreementAction> Actions { get; set; } = [];
