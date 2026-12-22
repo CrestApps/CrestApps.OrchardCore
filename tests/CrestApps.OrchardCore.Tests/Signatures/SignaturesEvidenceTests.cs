@@ -1,0 +1,340 @@
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Signatures;
+using CrestApps.OrchardCore.Signatures.Core.Services;
+using CrestApps.OrchardCore.Signatures.Models;
+using CrestApps.OrchardCore.Signatures.Services;
+using CrestApps.OrchardCore.Signatures.Workflows;
+using CrestApps.OrchardCore.Tests.Agent.AIModels;
+using CrestApps.OrchardCore.Tests.MailingLists;
+using Microsoft.AspNetCore.DataProtection;
+using Moq;
+using OrchardCore.Modules;
+using OrchardCore.Settings;
+using OrchardCore.Workflows.Models;
+using OrchardCore.Workflows.Services;
+
+namespace CrestApps.OrchardCore.Tests.Signatures;
+
+/// <summary>
+/// The evidence every signature and assent keeps: the SHA-256 of what was signed, the consent text and its version, the
+/// way it was signed, and the network address kept the way the settings say.
+/// </summary>
+public sealed class SignaturesEvidenceTests
+{
+    private static readonly DateTime _now = new(2026, 12, 1, 18, 30, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void Sha256_IsTheLowercaseHexOfTheUtf8Text_AndMatchesWhateverTheCase()
+    {
+        // Act
+        var hash = AssentHashing.Sha256("abc");
+
+        // Assert
+        Assert.Equal("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", hash);
+        Assert.True(AssentHashing.Matches("abc", hash.ToUpperInvariant()));
+        Assert.False(AssentHashing.Matches("abd", hash));
+    }
+
+    [Theory]
+    [InlineData(RemoteAddressStorageMode.PlainText, "203.0.113.7", true)]
+    [InlineData(RemoteAddressStorageMode.Encrypted, "203.0.113.7", true)]
+    [InlineData(RemoteAddressStorageMode.Hashed, null, true)]
+    [InlineData(RemoteAddressStorageMode.Disabled, null, false)]
+    public void Addresses_AreKeptTheWayTheModeSays(RemoteAddressStorageMode mode, string revealed, bool kept)
+    {
+        // Arrange
+        var addresses = new EvidenceAddresses(ConsentAddressesDoubles.Protector());
+
+        // Act
+        var stored = addresses.Store(SignaturesConstants.AddressPurpose, " 203.0.113.7 ", mode);
+
+        // Assert
+        Assert.Equal(kept, stored is not null);
+        Assert.Equal(revealed, addresses.Reveal(SignaturesConstants.AddressPurpose, stored));
+        Assert.Equal(kept, addresses.Matches(SignaturesConstants.AddressPurpose, stored, "203.0.113.7"));
+        Assert.Null(addresses.Store(SignaturesConstants.AddressPurpose, "  ", RemoteAddressStorageMode.PlainText));
+    }
+
+    [Fact]
+    public void AnEncryptedAddressThatCantBeDecrypted_IsKept_UnlessNoAddressIsKept()
+    {
+        // Arrange: an address encrypted with keys this site no longer has.
+        var addresses = new EvidenceAddresses(ConsentAddressesDoubles.Protector());
+        var foreign = new StoredRemoteAddress { Mode = RemoteAddressStorageMode.Encrypted, Value = "not-a-cipher-of-this-site" };
+
+        // Act
+        var hashed = addresses.Convert(SignaturesConstants.AddressPurpose, foreign, RemoteAddressStorageMode.Hashed);
+        var disabled = addresses.Convert(SignaturesConstants.AddressPurpose, foreign, RemoteAddressStorageMode.Disabled);
+
+        // Assert
+        Assert.Same(foreign, hashed);
+        Assert.Null(disabled);
+    }
+
+    [Fact]
+    public async Task Evidence_KeepsTheHashTheSiteConsentTextItsVersionAndTheHashedAddress()
+    {
+        // Arrange
+        var factory = CreateFactory(new SignatureSettings { ConsentText = "  I sign electronically.  ", ConsentTextVersion = 3, RemoteAddressMode = RemoteAddressStorageMode.Hashed });
+
+        // Act
+        var evidence = await factory.CreateAsync(new AssentCapture
+        {
+            Method = AssentMethod.Typed,
+            SignerName = " Pat Doe ",
+            TypedName = "Pat Doe",
+            DrawnImage = "data:image/png;base64,AAAA",
+            DocumentTitle = "Agreement",
+            DocumentText = "<p>Terms</p>",
+            RemoteAddress = "198.51.100.4",
+            UserAgent = new string('x', 600),
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(("Pat Doe", "Pat Doe", null), (evidence.SignerName, evidence.TypedName, evidence.DrawnImage));
+        Assert.Equal(AssentHashing.Sha256("<p>Terms</p>"), evidence.DocumentSha256);
+        Assert.Equal(("I sign electronically.", 3), (evidence.ConsentText, evidence.ConsentTextVersion));
+        Assert.Equal(RemoteAddressStorageMode.Hashed, evidence.Address.Mode);
+        Assert.NotEqual("198.51.100.4", evidence.Address.Value);
+        Assert.Equal(SignaturesConstants.MaxUserAgentLength, evidence.UserAgent.Length);
+        Assert.Equal(_now, evidence.SignedUtc);
+        Assert.Equal(DateTimeKind.Utc, evidence.SignedUtc.Kind);
+    }
+
+    [Fact]
+    public async Task Evidence_UsesTheBuiltInConsentText_AsVersionZero_WhenTheSiteHasNone_AndAModulesOwnTextWhenGiven()
+    {
+        // Arrange
+        var factory = CreateFactory(new SignatureSettings());
+
+        // Act
+        var builtIn = await factory.CreateAsync(new AssentCapture { Method = AssentMethod.Click, SignerName = "Pat", DocumentText = "x" }, TestContext.Current.CancellationToken);
+        var own = await factory.CreateAsync(new AssentCapture { Method = AssentMethod.Click, SignerName = "Pat", DocumentSha256 = "ABCDEF", ConsentText = "By accepting, you agree.", ConsentTextVersion = 0 }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.StartsWith("I agree to sign this document electronically.", builtIn.ConsentText, StringComparison.Ordinal);
+        Assert.Equal(0, builtIn.ConsentTextVersion);
+        Assert.Equal(("By accepting, you agree.", "abcdef"), (own.ConsentText, own.DocumentSha256));
+    }
+
+    [Fact]
+    public void Anonymize_KeepsWhatWasSignedAndWhen_AndRemovesWhoSigned()
+    {
+        // Arrange
+        var evidence = new AssentEvidence
+        {
+            Method = AssentMethod.Drawn,
+            SignerName = "Pat Doe",
+            SignerEmail = "pat@example.com",
+            SignerUserId = "u1",
+            SignerParty = new PartyRef(PartyKinds.User, "u1"),
+            DrawnImage = "data:image/png;base64,AAAA",
+            UserAgent = "Browser",
+            Address = new StoredRemoteAddress { Mode = RemoteAddressStorageMode.PlainText, Value = "203.0.113.7" },
+            DocumentSha256 = "abc",
+            SignedUtc = _now,
+        };
+
+        // Act
+        evidence.Anonymize("[erased]");
+
+        // Assert
+        Assert.Equal(("[erased]", null, null, null, null, null), (evidence.SignerName, evidence.SignerEmail, evidence.SignerUserId, evidence.DrawnImage, evidence.UserAgent, evidence.Address));
+        Assert.True(evidence.SignerParty.IsEmpty);
+        Assert.Equal(("abc", _now, AssentMethod.Drawn), (evidence.DocumentSha256, evidence.SignedUtc, evidence.Method));
+    }
+
+    [Fact]
+    public void ADrawnSignature_IsAPngDataUrlOnly()
+    {
+        // Arrange
+        var png = "data:image/png;base64," + Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x01]);
+        var gif = "data:image/png;base64," + Convert.ToBase64String("GIF89a-----"u8.ToArray());
+
+        // Act and assert
+        Assert.True(DrawnSignatureImage.IsValid(png));
+        Assert.False(DrawnSignatureImage.IsValid(gif));
+        Assert.False(DrawnSignatureImage.IsValid(png.Replace("image/png", "image/jpeg", StringComparison.Ordinal)));
+        Assert.False(DrawnSignatureImage.IsValid(png, maxLength: 10));
+        Assert.False(DrawnSignatureImage.IsValid(null));
+    }
+
+    [Fact]
+    public void CertificateText_KeepsTheParagraphsAndListsOfTheDocument_WithoutMarkupOrScript()
+    {
+        // Act
+        var text = ToText("<h2>Terms</h2><p>One &amp; two<br>three</p><script>alert(1)</script><ul><li>First</li><li>Second</li></ul>");
+
+        // Assert
+        Assert.Equal("Terms\n\nOne & two\nthree\n\n• First\n• Second", text);
+    }
+
+    [Theory]
+    [InlineData("<ol><li>Pay</li><li>Work</li></ol>", "1. Pay\n2. Work")]
+    [InlineData("<ol start=\"4\"><li>Pay</li><li value=\"9\">Work</li><li>End</li></ol>", "4. Pay\n9. Work\n10. End")]
+    [InlineData("<ol type=\"a\"><li>Pay</li><li>Work</li></ol>", "a. Pay\nb. Work")]
+    [InlineData("<ol type=\"I\" start=\"3\"><li>Pay</li><li>Work</li></ol>", "III. Pay\nIV. Work")]
+    [InlineData("<ol reversed><li>Pay</li><li>Work</li></ol>", "2. Pay\n1. Work")]
+    [InlineData("<ol><li>Pay<ol type=\"a\"><li>Fees</li><li>Taxes</li></ol></li><li>Work</li></ol>", "1. Pay\n    a. Fees\n    b. Taxes\n2. Work")]
+    [InlineData("<ol><li><p>Pay in 30 days.</p><p>Late fees apply.</p></li><li>Work</li></ol>", "1. Pay in 30 days.\n    Late fees apply.\n2. Work")]
+    [InlineData("<ol><li></li><li>Work</li></ol>", "1.\n2. Work")]
+    [InlineData("<p>We agree:</p><ol><li><ul><li>Pay</li></ul></li></ol><p>Signed below.</p>", "We agree:\n\n1.\n    • Pay\n\nSigned below.")]
+    public void CertificateText_KeepsTheNumbersOfTheClauses(string html, string expected)
+        => Assert.Equal(expected, ToText(html));
+
+    [Theory]
+    [InlineData("<table><thead><tr><th>Item</th><th>Price</th></tr></thead><tbody><tr><td>Roof</td><td>$1,200</td></tr><tr><td>Gutter</td><td>$300</td></tr></tbody></table>", "Item | Price\nRoof | $1,200\nGutter | $300")]
+    [InlineData("<table><tr><td>Roof</td><td></td><td>$1,200</td></tr></table>", "Roof | | $1,200")]
+    [InlineData("<table><tr><td rowspan=\"2\">Roof</td><td>Tiles</td></tr><tr><td>Work</td></tr></table>", "Roof | Tiles\nRoof | Work")]
+    [InlineData("<table><tr><td colspan=\"2\">Total</td><td>$5</td></tr></table>", "Total | | $5")]
+    [InlineData("<table><tr><td><p>One</p><p>Two</p></td><td>$5</td></tr></table>", "One / Two | $5")]
+    [InlineData("<p>Prices</p><table><tr><td>Roof</td><td>$5</td></tr></table><p>Net 30</p>", "Prices\n\nRoof | $5\n\nNet 30")]
+    public void CertificateText_KeepsTheCellsOfATableApart(string html, string expected)
+        => Assert.Equal(expected, ToText(html));
+
+    [Theory]
+    [InlineData("See <a href=\"https://example.com/terms\">our terms</a>.", "See our terms (https://example.com/terms).")]
+    [InlineData("<a href=\"https://example.com\">https://example.com</a>", "https://example.com")]
+    [InlineData("<a href=\"mailto:pat@example.com\">pat@example.com</a>", "pat@example.com")]
+    [InlineData("<a href=\"#part2\">Part 2</a>", "Part 2")]
+    [InlineData("<img src=\"/media/plan.png\" alt=\"Floor plan\">", "[Image: Floor plan (/media/plan.png)]")]
+    [InlineData("<img src=\"data:image/png;base64,AAAA\">", "[Image]")]
+    [InlineData("Pay <s>$100</s> $80", "Pay [struck out: $100] $80")]
+    [InlineData("10<sup>2</sup> units", "10^2 units")]
+    public void CertificateText_SaysWhatTextAloneWouldLose(string html, string expected)
+        => Assert.Equal(expected, ToText(html));
+
+    [Fact]
+    public void LinkTokens_ReadBackTheirRequest_AndNothingWhenAlteredExpiredOrEmpty()
+    {
+        // Arrange
+        var clock = new Mock<IClock>();
+        var now = _now;
+        clock.SetupGet(value => value.UtcNow).Returns(() => now);
+        var tokens = new SignatureLinkTokens(new SignedTokenService(new EphemeralDataProtectionProvider(), clock.Object));
+        var token = tokens.Create("request1", "nonce1", TimeSpan.FromDays(1));
+
+        // Act
+        var read = tokens.TryRead(token, out var requestId, out var nonce);
+        var altered = tokens.TryRead(token[..^2] + (token[^2] == 'A' ? "BB" : "AA"), out _, out _);
+        var empty = tokens.TryRead(" ", out _, out _);
+        now = now.AddDays(2);
+        var expired = tokens.TryRead(token, out _, out _);
+
+        // Assert
+        Assert.True(read);
+        Assert.Equal(("request1", "nonce1"), (requestId, nonce));
+        Assert.False(altered);
+        Assert.False(empty);
+        Assert.False(expired);
+    }
+
+    [Theory]
+    [InlineData(null, null, "u1", null, false)]
+    [InlineData("u1", null, "u1", null, false)]
+    [InlineData("u1", null, "u2", null, true)]
+    [InlineData(null, "pat@example.com", "u2", "PAT@example.com", false)]
+    [InlineData(null, "pat@example.com", "u2", "sam@example.com", true)]
+    [InlineData(null, "pat@example.com", null, null, false)]
+    public void ALink_IsForSomeoneElse_OnlyWhenTheSignedInUserIsAnotherPerson(string signerUserId, string signerEmail, string visitorUserId, string visitorEmail, bool wrong)
+    {
+        // Arrange
+        var request = new SignatureRequest
+        {
+            Signer = new SignatureSigner { Name = "Pat", UserId = signerUserId, Email = signerEmail },
+        };
+
+        // Act
+        var result = DefaultSignatureRequestService.IsWrongPerson(request, new SignatureSubmission { UserId = visitorUserId, UserEmail = visitorEmail });
+
+        // Assert
+        Assert.Equal(wrong, result);
+    }
+
+    [Fact]
+    public void APendingRequest_ReadsAsExpired_OnceItsTimePasses()
+    {
+        // Arrange
+        var request = new SignatureRequest { Status = SignatureRequestStatus.Pending, ExpiresUtc = _now };
+        var signed = new SignatureRequest { Status = SignatureRequestStatus.Signed, ExpiresUtc = _now };
+
+        // Act and assert
+        Assert.Equal(SignatureRequestStatus.Pending, request.GetStatus(_now.AddSeconds(-1)));
+        Assert.Equal(SignatureRequestStatus.Expired, request.GetStatus(_now.AddSeconds(1)));
+        Assert.Equal(SignatureRequestStatus.Signed, signed.GetStatus(_now.AddDays(1)));
+    }
+
+    [Fact]
+    public async Task Evidence_KeepsNoConsentText_WhenThePersonWasShownNone_AndTheTextSignedWhenAsked()
+    {
+        // Act
+        var evidence = await CreateFactory(new SignatureSettings { ConsentText = "The site's text" }).CreateAsync(new AssentCapture
+        {
+            Method = AssentMethod.Click,
+            SignerName = "Pat",
+            DocumentText = "the text",
+            DocumentFormat = "test/1",
+            KeepDocumentText = true,
+            ConsentText = string.Empty,
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(evidence.ConsentText);
+        Assert.Equal(("the text", "test/1", AssentHashing.Sha256("the text")), (evidence.DocumentText, evidence.DocumentFormat, evidence.DocumentSha256));
+    }
+
+    [Theory]
+    [InlineData(true, true, "Done")]
+    [InlineData(true, false, "Not sent")]
+    [InlineData(false, false, "Failed")]
+    public async Task TheWorkflowTask_SaysWhetherTheLinkWasSent(bool made, bool sent, string outcome)
+    {
+        // Arrange: a request that is made, with or without its e-mail, or refused.
+        var result = new SignatureRequestResult { Request = new SignatureRequest { ItemId = "request1" }, EmailSent = sent };
+
+        if (!made)
+        {
+            result.Fail("No name.");
+        }
+
+        var requests = new Mock<ISignatureRequestService>();
+        requests.Setup(service => service.CreateAsync(It.IsAny<SignatureRequestCreate>(), It.IsAny<CancellationToken>())).ReturnsAsync(result);
+
+        var task = new RequestSignatureTask(Mock.Of<IWorkflowExpressionEvaluator>(), requests.Object, new PassThroughStringLocalizer<RequestSignatureTask>())
+        {
+            Properties = [],
+        };
+        var context = new WorkflowExecutionContext(new WorkflowType(), new Workflow(), null, null, null, null, null, [], null);
+
+        // Act
+        var executed = await task.ExecuteAsync(context, new ActivityContext());
+
+        // Assert
+        Assert.Equal([outcome], executed.Outcomes);
+        Assert.Contains(task.GetPossibleOutcomes(context, null), possible => possible.Name == outcome);
+    }
+
+    // Indents and numbers use a no-break space, which the PDF keeps where a line wraps.
+    private static string ToText(string html)
+        => CertificateText.FromHtml(html, new PassThroughStringLocalizer<SignaturesEvidenceTests>()).Replace('\u00A0', ' ').Replace(". \n", ".\n", StringComparison.Ordinal);
+
+    private static DefaultAssentEvidenceFactory CreateFactory(SignatureSettings settings)
+    {
+        var site = new Mock<ISite>();
+        site.Setup(value => value.GetOrCreate<SignatureSettings>()).Returns(settings);
+
+        var siteService = new Mock<ISiteService>();
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site.Object);
+
+        var clock = new Mock<IClock>();
+        clock.SetupGet(value => value.UtcNow).Returns(DateTime.SpecifyKind(_now, DateTimeKind.Unspecified));
+
+        return new DefaultAssentEvidenceFactory(
+            new EvidenceAddresses(ConsentAddressesDoubles.Protector()),
+            siteService.Object,
+            clock.Object,
+            new PassThroughStringLocalizer<DefaultAssentEvidenceFactory>());
+    }
+}

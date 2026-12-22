@@ -1,8 +1,12 @@
+using System.Text.Json;
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Signatures.Core.Services;
+using CrestApps.OrchardCore.Signatures.Models;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
@@ -52,17 +56,203 @@ public sealed class EstimateTests
 
         // Act
         var nameless = await RunAsync(harness, commands => commands.AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest { Today = _today }, TestContext.Current.CancellationToken));
-        var accepted = await RunAsync(harness, commands => commands.AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest { Name = "Pat Doe", IpAddress = "203.0.113.9", Today = _today }, TestContext.Current.CancellationToken));
+        var accepted = await RunAsync(harness, commands => commands.AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest { Name = "Pat Doe", IpAddress = "203.0.113.9", StatementShown = "By accepting, you agree to the terms.", Today = _today }, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.False(nameless.Succeeded);
         Assert.True(accepted.Succeeded, string.Join(" ", accepted.Errors));
-        Assert.Equal((EstimateStatus.Invoiced, "Pat Doe", "203.0.113.9"), (accepted.Estimate.Status, accepted.Estimate.Acceptance.Name, accepted.Estimate.Acceptance.IpAddress));
+        var evidence = accepted.Estimate.AcceptanceEvidence;
+        Assert.Equal((EstimateStatus.Invoiced, "Pat Doe", AssentMethod.Typed), (accepted.Estimate.Status, evidence.SignerName, evidence.Method));
+        Assert.Null(accepted.Estimate.Acceptance);
+        Assert.Equal(AssentHashing.Sha256(evidence.DocumentText), evidence.DocumentSha256);
+        Assert.Equal("estimate/1", evidence.DocumentFormat);
+        Assert.Contains("\"name\": \"Consulting\"", evidence.DocumentText, StringComparison.Ordinal);
+        Assert.Equal("Estimate EST-1001", evidence.DocumentTitle);
+        Assert.StartsWith("By accepting, you agree to the terms.", evidence.ConsentText, StringComparison.Ordinal);
+        Assert.NotNull(evidence.Address);
 
         var invoice = await harness.FindInvoiceAsync(accepted.Invoice.ItemId);
         Assert.Equal((InvoiceStatus.Draft, InvoiceKind.Standard, InvoicingConstants.EstimateReferenceType, estimate.ItemId, "EST-1001", 100m), (invoice.Status, invoice.Kind, invoice.SourceType, invoice.SourceId, invoice.Reference, invoice.Totals.Total));
         Assert.Equal("Consulting", Assert.Single(invoice.Lines).Name);
         Assert.Equal(["EstimateSent:EST-1001", "EstimateAccepted:EST-1001", "EstimateConverted:EST-1001"], harness.Observed.Where(entry => entry.StartsWith("Estimate", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void TheTextOfAnEstimate_CoversWhatTheCustomerReads()
+    {
+        // Arrange
+        var estimate = new Estimate { Number = "EST-1", Notes = "Two visits.", Terms = "Net 30", Footer = "Thank you", Reference = "R1", PurchaseOrderNumber = "PO1" };
+        var text = EstimateAcceptanceText.Write(estimate);
+
+        // Act and assert: changing any of them changes the text.
+        Assert.Equal(text, EstimateAcceptanceText.Write(estimate));
+
+        foreach (var change in new Action<Estimate>[] { e => e.Notes = "One visit.", e => e.Terms = "Net 15", e => e.Footer = "Bye", e => e.Reference = "R2", e => e.PurchaseOrderNumber = "PO2" })
+        {
+            var changed = new Estimate { Number = "EST-1", Notes = "Two visits.", Terms = "Net 30", Footer = "Thank you", Reference = "R1", PurchaseOrderNumber = "PO1" };
+            change(changed);
+            Assert.NotEqual(text, EstimateAcceptanceText.Write(changed));
+        }
+    }
+
+    [Fact]
+    public void TheTextOfAnEstimate_IsFixedForItsVersion_AndReadsTheSameOnceStored()
+    {
+        // Arrange
+        var estimate = new Estimate
+        {
+            Number = "EST-1",
+            IssueDate = new DateOnly(2026, 12, 1),
+            Currency = "USD",
+            Issuer = null,
+            BillTo = null,
+            Lines = [new DocumentLine { Name = "Rock & roll", Quantity = 2m, UnitPrice = 50.00m, Net = 100.00m, Total = 100.00m }],
+            Totals = new DocumentTotals { Subtotal = 100.00m, Total = 100.00m },
+        };
+        var stored = JsonSerializer.Deserialize<Estimate>(JsonSerializer.Serialize(estimate));
+        stored.Totals.Total = 100m;
+
+        // Act
+        var text = EstimateAcceptanceText.Write(estimate);
+
+        // Assert: "estimate/1" is written in evidence that is kept for years. A change here needs a new format version,
+        // not another text in this test.
+        Assert.Equal(text, EstimateAcceptanceText.Write(stored));
+        Assert.Equal(
+            """
+            {
+              "format": "estimate/1",
+              "number": "EST-1",
+              "revision": 1,
+              "issueDate": "2026-12-01",
+              "expiryDate": null,
+              "currency": "USD",
+              "pricesIncludeTax": false,
+              "issuer": null,
+              "billTo": null,
+              "purchaseOrderNumber": null,
+              "reference": null,
+              "lines": [
+                {
+                  "kind": "Item",
+                  "sku": null,
+                  "name": "Rock & roll",
+                  "description": null,
+                  "quantity": "2",
+                  "unit": null,
+                  "unitPrice": "50",
+                  "discountPercent": null,
+                  "discountAmount": null,
+                  "serviceStart": null,
+                  "serviceEnd": null,
+                  "net": "100",
+                  "documentDiscount": "0",
+                  "taxAmount": "0",
+                  "total": "100"
+                }
+              ],
+              "charges": [],
+              "taxes": [],
+              "totals": {
+                "subtotal": "100",
+                "discountTotal": "0",
+                "chargeTotal": "0",
+                "taxTotal": "0",
+                "roundingAmount": "0",
+                "total": "100"
+              },
+              "depositPercent": null,
+              "depositAmount": null,
+              "notes": null,
+              "terms": null,
+              "footer": null
+            }
+            """.ReplaceLineEndings("\n"),
+            text);
+    }
+
+    [Fact]
+    public async Task AnAcceptance_KeepsNoStatement_WhenTheCustomerWasShownNone()
+    {
+        // Arrange: an estimate without terms, whose page shows no statement.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var estimate = await SendAsync(harness, await CreateAsync(harness, draft => draft.Terms = null));
+
+        // Act
+        var accepted = await RunAsync(harness, commands => commands.AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest { Name = "Pat Doe", Today = _today }, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True(accepted.Succeeded, string.Join(" ", accepted.Errors));
+        Assert.Null(accepted.Estimate.AcceptanceEvidence.ConsentText);
+        Assert.NotNull(accepted.Estimate.AcceptanceEvidence.DocumentText);
+    }
+
+    [Fact]
+    public async Task AnAcceptanceStaffRecord_KeepsWhoRecordedIt_ButNotTheirAddressOrBrowser()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var estimate = await SendAsync(harness, await CreateAsync(harness));
+
+        // Act
+        var accepted = await RunAsync(harness, commands => commands.AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest
+        {
+            Name = "Pat Doe",
+            IpAddress = "198.51.100.1",
+            UserAgent = "Staff browser",
+            RecordedByUserId = "staff1",
+            StatementShown = "By accepting, you agree to the terms.",
+            Today = _today,
+        }, TestContext.Current.CancellationToken));
+
+        // Assert
+        var evidence = accepted.Estimate.AcceptanceEvidence;
+        Assert.True(accepted.Succeeded, string.Join(" ", accepted.Errors));
+        Assert.Equal((AssentMethod.Recorded, "staff1", "Pat Doe"), (evidence.Method, evidence.RecordedByUserId, evidence.SignerName));
+        Assert.Null(evidence.Address);
+        Assert.Null(evidence.UserAgent);
+        Assert.Null(evidence.TypedName);
+        Assert.Null(evidence.ConsentText);
+    }
+
+    [Fact]
+    public async Task AnEstimateAcceptedBeforeTheEvidence_ReadsAsEvidence_AndIsNotAcceptedAgain()
+    {
+        // Arrange: an estimate an earlier version accepted, keeping only Acceptance.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var estimate = await SendAsync(harness, await CreateAsync(harness));
+
+        await harness.InScopeAsync(async services =>
+        {
+            var store = services.GetRequiredService<IEstimateStore>();
+            var stored = await store.FindByIdAsync(estimate.ItemId, TestContext.Current.CancellationToken);
+            stored.Status = EstimateStatus.Accepted;
+            stored.Acceptance = new EstimateAcceptance
+            {
+                Name = "Lee Legacy",
+                AcceptedUtc = InvoicingTestHarness.Now,
+                IpAddress = "203.0.113.5",
+                TermsShown = "Net 30",
+                UserId = "u7",
+            };
+
+            await store.UpdateAsync(stored, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        // Act
+        var again = await RunAsync(harness, commands => commands.AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest { Name = "Someone", Today = _today }, TestContext.Current.CancellationToken));
+        var legacy = await FindAsync(harness, estimate.ItemId);
+        var evidence = legacy.GetAcceptanceEvidence();
+
+        // Assert
+        Assert.True(again.AlreadyDone);
+        Assert.True(legacy.HasAcceptance());
+        Assert.Null(legacy.AcceptanceEvidence);
+        Assert.Equal(("Lee Legacy", "Lee Legacy", "u7", "Net 30", AssentMethod.Typed), (evidence.SignerName, evidence.TypedName, evidence.SignerUserId, evidence.ConsentText, evidence.Method));
+        Assert.Equal((RemoteAddressStorageMode.PlainText, "203.0.113.5"), (evidence.Address.Mode, evidence.Address.Value));
+        Assert.Null(new Estimate().GetAcceptanceEvidence());
     }
 
     [Fact]

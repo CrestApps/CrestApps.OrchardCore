@@ -3,6 +3,8 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.PersonalData;
+using CrestApps.OrchardCore.Signatures.Core.Services;
+using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Waivers;
 using CrestApps.OrchardCore.Waivers.Core.Indexes;
@@ -149,6 +151,66 @@ public sealed class WaiverServicesTests
     }
 
     [Fact]
+    public async Task ASignature_KeepsItsEvidence_WhenSignedInTheSite()
+    {
+        // Arrange
+        await using var kit = await Kit.CreateAsync();
+        var document = await kit.CreateDocumentAsync("Liability waiver");
+
+        // Act
+        var signed = await kit.SignAsync(document, default, configure: request =>
+        {
+            request.RemoteAddress = "203.0.113.7";
+            request.UserAgent = "Browser";
+        });
+
+        // Assert
+        var evidence = signed.Signature.Evidence;
+        Assert.True(signed.Succeeded, string.Join(" ", signed.Errors.Select(error => error.ErrorMessage)));
+        Assert.Equal((AssentMethod.Typed, "jane doe", Guardian, "Browser"), (evidence.Method, evidence.TypedName, evidence.SignerUserId, evidence.UserAgent));
+        Assert.Equal(AssentHashing.Sha256(document.GetCurrentVersion().Body), evidence.DocumentSha256);
+        Assert.Equal("I have read the text above and I agree to it.", evidence.ConsentText);
+        Assert.NotNull(evidence.Address);
+    }
+
+    [Fact]
+    public async Task ASignatureThroughASigningLink_NeedsNoAccount_ButNeedsThePersonItIsFor()
+    {
+        // Arrange
+        await using var kit = await Kit.CreateAsync();
+        var document = await kit.CreateDocumentAsync("Liability waiver");
+        var evidence = new AssentEvidence
+        {
+            Method = AssentMethod.Drawn,
+            SignerName = "Casey Customer",
+            DrawnImage = Drawing,
+            DocumentSha256 = AssentHashing.Sha256(document.GetCurrentVersion().Body),
+            SignatureRequestId = "request1",
+        };
+
+        // Act
+        var nobody = await kit.SignAsync(document, default, configure: request =>
+        {
+            request.SignerUserId = null;
+            request.Evidence = evidence;
+        });
+        var signed = await kit.SignAsync(document, new PartyRef(PartyKinds.Customer, "c1"), "Casey Customer", configure: request =>
+        {
+            request.SignerUserId = null;
+            request.SignerName = "Casey Customer";
+            request.TypedSignature = null;
+            request.Evidence = evidence;
+        });
+
+        // Assert
+        Assert.Contains(nobody.Errors, error => error.MemberNames.Contains(nameof(WaiverSignRequest.SignedFor)));
+        Assert.True(signed.Succeeded, string.Join(" ", signed.Errors.Select(error => error.ErrorMessage)));
+        Assert.Equal((WaiverSignatureMethods.Drawn, Drawing, null), (signed.Signature.Method, signed.Signature.DrawnSignature, signed.Signature.SignerUserId));
+        Assert.Equal("request1", signed.Signature.Evidence.SignatureRequestId);
+        Assert.True(await kit.HasSignedAsync(new PartyRef(PartyKinds.Customer, "c1"), document.ItemId));
+    }
+
+    [Fact]
     public async Task TheGate_OpensOnceSigned_AndClosesForANewVersionThatAsksAgain_TheIntervalPassing_OrAWithdrawal()
     {
         // Arrange
@@ -230,7 +292,7 @@ public sealed class WaiverServicesTests
             await services.GetRequiredService<IEnumerable<IPersonalDataContributor>>().OfType<WaiverPersonalDataContributor>().Single()
                 .ExportAsync(new PersonalDataExportContext(new PersonalDataSubject(Guardian), export));
 
-            return export.Records.Count;
+            return export.Records;
         }, commit: false);
 
         await kit.Harness.RunAsync(services => services.GetRequiredService<IEnumerable<IPersonalDataContributor>>().OfType<WaiverPersonalDataContributor>().Single()
@@ -239,12 +301,17 @@ public sealed class WaiverServicesTests
         var stored = await kit.Harness.RunAsync(async services => (await services.GetRequiredService<ICatalogManager<WaiverSignature>>().GetAllAsync()).Single(), commit: false);
 
         // Assert
-        Assert.Equal(1, exported);
+        var fields = Assert.Single(exported).Fields;
+        Assert.Contains(nameof(AssentEvidence.UserAgent), fields.Keys);
+        Assert.Contains(nameof(AssentEvidence.Address), fields.Keys);
+        Assert.Contains(nameof(WaiverSignature.DrawnSignature), fields.Keys);
         Assert.Null(stored.SignerUserId);
         Assert.Null(stored.TypedSignature);
         Assert.NotEqual("Jane Doe", stored.SignerName);
         Assert.Equal("Sam Doe", stored.SignedForName);
         Assert.Equal(document.ItemId, stored.DocumentId);
+        Assert.Equal((stored.SignerName, null, null, null), (stored.Evidence.SignerName, stored.Evidence.TypedName, stored.Evidence.SignerUserId, stored.Evidence.UserAgent));
+        Assert.Equal(AssentHashing.Sha256(document.GetCurrentVersion().Body), stored.Evidence.DocumentSha256);
     }
 
     private sealed class Kit : IAsyncDisposable
