@@ -92,7 +92,7 @@ public sealed class AgreementEntitlementsStepTests
             Hours = new AgreementHours { Kind = AgreementHoursKind.Block, Hours = 10 },
             Entitlements = [new AgreementEntitlement { Id = "e", Kind = EntitlementKind.Hours, Amount = 1200, Period = EntitlementPeriod.Term }],
         };
-        var service = new AgreementBalanceService(null, null, [], Mock.Of<IClock>(value => value.UtcNow == AgreementsTests.Noon), Microsoft.Extensions.Logging.Abstractions.NullLogger<AgreementBalanceService>.Instance, state);
+        var service = new AgreementBalanceService(null, new AgreementStore(null), [], Mock.Of<IClock>(value => value.UtcNow == AgreementsTests.Noon), Microsoft.Extensions.Logging.Abstractions.NullLogger<AgreementBalanceService>.Instance, state);
 
         // Act
         var balance = await service.GetBalanceAsync(agreement, cancellationToken: TestContext.Current.CancellationToken);

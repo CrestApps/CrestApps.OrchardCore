@@ -354,7 +354,7 @@ public sealed class AgreementLifecycleCommandsTests
         // Arrange
         var renewals = new Mock<IAgreementRenewalService>();
         renewals.Setup(service => service.RenewAsync(It.IsAny<string>(), It.IsAny<decimal?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new AgreementCommandResult { Errors = ["Not now."], CanRetry = canRetry });
+            .ReturnsAsync(new AgreementCommandResult { CanRetry = canRetry }.Fail("Not now."));
         await using var kit = await AgreementsTests.Kit.CreateAsync(services => services.AddSingleton(renewals.Object));
         var agreement = await kit.CreateAsync(item =>
         {

@@ -29,7 +29,7 @@ public sealed class AgreementsCharacterizationTests
         var agreements = AgreementFixtures.MigrationAgreements().ToDictionary(agreement => agreement.ItemId, StringComparer.Ordinal);
         var checks = AgreementFixtures.MigrationReport["entitlements"]["balances"].AsArray();
         var clock = Mock.Of<IClock>(value => value.UtcNow == AgreementFixtures.MigrationNow);
-        var service = new AgreementBalanceService(null, null, [AgreementFixtures.MigrationUsageProvider()], clock, NullLogger<AgreementBalanceService>.Instance);
+        var service = new AgreementBalanceService(null, new AgreementStore(null), [AgreementFixtures.MigrationUsageProvider()], clock, NullLogger<AgreementBalanceService>.Instance);
 
         foreach (var check in checks)
         {
@@ -113,7 +113,7 @@ public sealed class AgreementsCharacterizationTests
                 new AgreementUsage { StartUtc = now.AddSeconds(30), Minutes = 10 },
                 new AgreementUsage { StartUtc = now.AddMinutes(2), Minutes = 10 },
             ]);
-        var service = new AgreementBalanceService(null, null, [provider.Object], Mock.Of<IClock>(value => value.UtcNow == now), NullLogger<AgreementBalanceService>.Instance);
+        var service = new AgreementBalanceService(null, new AgreementStore(null), [provider.Object], Mock.Of<IClock>(value => value.UtcNow == now), NullLogger<AgreementBalanceService>.Instance);
 
         // Act
         var balance = await service.GetBalanceAsync(agreement, cancellationToken: TestContext.Current.CancellationToken);

@@ -130,7 +130,7 @@ public sealed class AgreementLateWorkTests
         // Arrange: November closed with five hours, and the renewal runs since 1 December.
         var (observer, told) = Listen();
         await using var kit = await AgreementsTests.Kit.CreateAsync(services => services.AddSingleton(observer));
-        var agreement = await CreateNovemberAsync(kit);
+        var agreement = await CreateNovemberAsync(kit, renewalMonths: 12);
         kit.Usage.Add((agreement.ItemId, At(11, 10), 300));
         var renewed = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId, cancellationToken: TestContext.Current.CancellationToken));
         kit.Now = At(12, 4);
@@ -167,13 +167,14 @@ public sealed class AgreementLateWorkTests
         return AgreementsTests.Kit.CreateAsync(services => services.AddSingleton(provider.Object));
     }
 
-    private static Task<Agreement> CreateNovemberAsync(AgreementsTests.Kit kit)
+    private static Task<Agreement> CreateNovemberAsync(AgreementsTests.Kit kit, int? renewalMonths = null)
         => kit.CreateAsync(item =>
         {
             item.Name = "Support";
             item.Status = AgreementStatus.Active;
             item.StartDate = new DateOnly(2026, 11, 1);
             item.EndDate = new DateOnly(2026, 11, 30);
+            item.RenewalPolicy = renewalMonths is null ? null : new AgreementRenewalPolicy { TermMonths = renewalMonths };
             item.Entitlements = [new AgreementEntitlement { Id = "h", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, OverageRate = 150m }];
         });
 

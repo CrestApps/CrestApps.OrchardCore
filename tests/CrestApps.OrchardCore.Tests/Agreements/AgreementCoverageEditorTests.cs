@@ -131,13 +131,13 @@ public sealed class AgreementCoverageEditorTests
             ("AgreementCoverage.Rows[0].IsNew", "false"),
             ("AgreementCoverage.Rows[0].Position", "0"),
             ("AgreementCoverage.Rows[0].Include", "true"),
-            ("AgreementCoverage.Rows[0].Subjects[0].Kind", "Record"),
+            ("AgreementCoverage.Rows[0].Subjects[0].Kind", "RecordKind"),
             ("AgreementCoverage.Rows[0].Subjects[0].Values", "Ticket")));
 
         // Assert
         Assert.Equal(2, agreement.CoverageRules.Count);
         Assert.Empty(agreement.CoverageRules[0].SubjectFilters);
-        Assert.Equal(["Desk=desk-a,desk-b", "Record=Ticket"], agreement.CoverageRules[1].SubjectFilters.Select(filter => filter.Kind + "=" + string.Join(',', filter.Values)));
+        Assert.Equal(["Desk=desk-a,desk-b", "RecordKind=Ticket"], agreement.CoverageRules[1].SubjectFilters.Select(filter => filter.Kind + "=" + string.Join(',', filter.Values)));
     }
 
     [Fact]

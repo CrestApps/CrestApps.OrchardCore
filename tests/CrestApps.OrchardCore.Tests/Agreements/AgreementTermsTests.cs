@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Agreements;
+using CrestApps.OrchardCore.Tickets.Models;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Agreements;
@@ -300,7 +301,12 @@ public sealed class AgreementTermsTests
     {
         // Arrange: ticket terms that only name a service level, which read as every desk and type; no rules.
         var state = new AgreementEntitlementsStepTests.InMemoryShapeState();
-        await state.SaveCoverageReportAsync(new AgreementCoverageReport { CompletedUtc = verified ? AgreementsTests.Noon : null });
+
+        if (verified)
+        {
+            await state.SaveCoverageReportAsync(new AgreementCoverageReport { CompletedUtc = AgreementsTests.Noon });
+        }
+
         await using var kit = await AgreementsTests.Kit.CreateAsync(services => services
             .AddSingleton<IAgreementShapeState>(state)
             .AddScoped<IAgreementCoverageFallback, TicketCoverageFallback>());
