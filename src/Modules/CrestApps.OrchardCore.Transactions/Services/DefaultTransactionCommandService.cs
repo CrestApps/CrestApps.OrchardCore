@@ -848,12 +848,12 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 ? null
                 : await paymentMethods.FindByIdAsync(savedPaymentMethodId, cancellationToken);
 
-            // Only the owner's own card may pay their transaction: an identifier can name anyone's card.
+            // Only a payment method of the payer (or of a party that pays for it) may pay the transaction: an identifier
+            // can name anyone's payment method.
             if (saved?.PaymentMethod is null ||
-                string.IsNullOrEmpty(transaction.OwnerId) ||
-                !string.Equals(saved.OwnerId, transaction.OwnerId, StringComparison.Ordinal))
+                !TransactionPaymentMethodOwners.IsOwnedByAny(saved, await TransactionPaymentMethodOwners.GetAsync(transaction, _serviceProvider.GetService<IPaymentMethodOwnerResolver>(), cancellationToken)))
             {
-                return (null, null, S["The saved card could not be found among the cards the transaction's owner kept."].Value);
+                return (null, null, S["The saved payment method could not be found among those the transaction's payer kept."].Value);
             }
 
             return (saved.PaymentMethod, saved.ItemId, null);
@@ -895,7 +895,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         if (checkoutEngine is null || sessionStore is null || paymentMethods is null)
         {
-            return result.Fail(S["Saved cards are charged through the 'Checkout' feature. Enable it to charge one."]);
+            return result.Fail(S["Saved payment methods are charged through the 'Checkout' feature. Enable it to charge one."]);
         }
 
         if (string.IsNullOrEmpty(transactionId))
@@ -953,12 +953,17 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         if (card is null)
         {
-            return result.Fail(cardError ?? S["The saved card could not be found."].Value);
+            return result.Fail(cardError ?? S["The saved payment method could not be found."].Value);
         }
 
         if (card.IsExpired(_clock.UtcNow))
         {
-            return result.Fail(S["The saved card has expired, so it was not charged."]);
+            return result.Fail(S["The saved payment method has expired, so it was not charged."]);
+        }
+
+        if (!card.IsOfCurrentMode(_serviceProvider.GetServices<ICheckoutGatewayModeProvider>()))
+        {
+            return result.Fail(S["The saved payment method was kept in the payment provider's other mode, test or live, so it was not charged."]);
         }
 
         // A charge already handed to the provider is finished rather than repeated: charging again while it is settling is
@@ -1126,8 +1131,8 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
         return recorded.Fail(status switch
         {
             SavedPaymentMethodChargeStatus.RequiresAuthentication => S["The card's bank asked the cardholder to approve this payment, so the owner has to pay it themselves."].Value,
-            SavedPaymentMethodChargeStatus.Failed => S["The saved card could not be charged right now. Try again later."].Value,
-            _ => S["The saved card was declined."].Value,
+            SavedPaymentMethodChargeStatus.Failed => S["The saved payment method could not be charged right now. Try again later."].Value,
+            _ => S["The saved payment method was declined."].Value,
         });
     }
 

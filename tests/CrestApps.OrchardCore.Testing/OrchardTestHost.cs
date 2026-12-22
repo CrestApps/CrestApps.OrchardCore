@@ -235,7 +235,7 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
     /// <param name="features">The ids of the features to enable; their dependencies come along.</param>
     /// <returns>The tenant.</returns>
     public Task<TestTenant> SetupTenantAsync(string name, string recipeName, params string[] features)
-        => SetupTenantAsync(name, recipeName, TestSiteLogin.UserName, TestSiteLogin.Password, features);
+        => SetupTenantAsync(name, recipeName, TestAdministrator.Default, features);
 
     /// <summary>
     /// Sets up an uninitialized tenant from a setup recipe with an administrator of the test's choosing, and enables the
@@ -243,17 +243,17 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
     /// </summary>
     /// <param name="name">The tenant name.</param>
     /// <param name="recipeName">The setup recipe, such as <see cref="BlankRecipe"/>.</param>
-    /// <param name="adminUserName">The administrator's user name; the e-mail address is the user name at example.com,
-    /// or <see cref="TestSiteLogin.Email"/> for the usual administrator.</param>
-    /// <param name="adminPassword">The administrator's password.</param>
+    /// <param name="administrator">The administrator. It has a type of its own, so that feature ids can never be taken
+    /// for a user name and a password.</param>
     /// <param name="features">The ids of the features to enable; their dependencies come along.</param>
     /// <returns>The tenant.</returns>
-    public async Task<TestTenant> SetupTenantAsync(string name, string recipeName, string adminUserName, string adminPassword, params string[] features)
+    public async Task<TestTenant> SetupTenantAsync(string name, string recipeName, TestAdministrator administrator, params string[] features)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentException.ThrowIfNullOrEmpty(recipeName);
-        ArgumentException.ThrowIfNullOrEmpty(adminUserName);
-        ArgumentException.ThrowIfNullOrEmpty(adminPassword);
+        ArgumentNullException.ThrowIfNull(administrator);
+        ArgumentException.ThrowIfNullOrEmpty(administrator.UserName, nameof(administrator));
+        ArgumentException.ThrowIfNullOrEmpty(administrator.Password, nameof(administrator));
         ArgumentNullException.ThrowIfNull(features);
 
         var settings = GetSettings(name) ?? throw new InvalidOperationException($"No tenant '{name}'.");
@@ -283,9 +283,9 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
                         Properties =
                         {
                             [SetupConstants.SiteName] = name,
-                            [SetupConstants.AdminUsername] = adminUserName,
-                            [SetupConstants.AdminEmail] = adminUserName == TestSiteLogin.UserName ? TestSiteLogin.Email : adminUserName + "@example.com",
-                            [SetupConstants.AdminPassword] = adminPassword,
+                            [SetupConstants.AdminUsername] = administrator.UserName,
+                            [SetupConstants.AdminEmail] = administrator.Email,
+                            [SetupConstants.AdminPassword] = administrator.Password,
                             [SetupConstants.DatabaseProvider] = TestDatabase.Provider,
                         },
                     };

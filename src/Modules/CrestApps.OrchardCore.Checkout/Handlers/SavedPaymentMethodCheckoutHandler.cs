@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.Logging;
@@ -6,8 +7,8 @@ using Microsoft.Extensions.Logging;
 namespace CrestApps.OrchardCore.Checkout.Handlers;
 
 /// <summary>
-/// Adds the card a completed checkout kept (<see cref="CheckoutSession.SavePaymentMethod"/>) to the buyer's kept payment
-/// methods in <see cref="ISavedPaymentMethodStore"/>, so it can be found and charged later without them present. That
+/// Adds the payment method a completed checkout kept (<see cref="CheckoutSession.SavePaymentMethod"/>) to the buyer's
+/// user's kept payment methods in <see cref="ISavedPaymentMethodStore"/>, so it can be found and charged later without them present. That
 /// covers every checkout that keeps the card, such as an installment plan's first payment and a booking deposit.
 /// </summary>
 /// <remarks>
@@ -66,7 +67,7 @@ internal sealed class SavedPaymentMethodCheckoutHandler : CheckoutHandlerBase
                     continue;
                 }
 
-                await _store.SaveAsync(session.OwnerId, paymentMethod, session.SessionId);
+                await _store.SaveAsync(new PartyRef(PartyKinds.User, session.OwnerId), paymentMethod, session.SessionId, session.OwnerId);
             }
             catch (Exception exception)
             {
