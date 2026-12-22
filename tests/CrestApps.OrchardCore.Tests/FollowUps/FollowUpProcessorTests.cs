@@ -554,17 +554,25 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
         Assert.Equal(new DateTime(2026, 1, 18, 17, 0, 0, DateTimeKind.Utc), stored.NextAttemptUtc);
     }
 
-    [Fact]
-    public async Task Schedule_AtTheSameTimeTwice_SendsEachStepOnce()
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(0, true)]
+    [InlineData(5, false)]
+    [InlineData(5, true)]
+    [InlineData(1500, false)]
+    [InlineData(1500, true)]
+    public async Task Schedule_AtTheSameTimeTwice_SendsEachStepOnce(int millisecondsApart, bool firstHasTheHigherId)
     {
-        // Arrange: two requests schedule the same kind about the same record, and neither sees the other's follow-up.
+        // Arrange: two requests schedule the same kind about the same record, and neither sees the other's follow-up. The
+        // stored follow-up keeps whole seconds, and its index the milliseconds until the queue saves it again.
         await using var first = _provider.CreateAsyncScope();
         await using var second = _provider.CreateAsyncScope();
         var one = await first.ServiceProvider.GetRequiredService<IFollowUpService>()
             .ScheduleAsync(Kind, _subject, _clock.UtcNow, cancellationToken: TestContext.Current.CancellationToken);
-        _clock.UtcNow = _clock.UtcNow.AddMilliseconds(5);
+        _clock.UtcNow = _clock.UtcNow.AddMilliseconds(millisecondsApart);
         var two = await second.ServiceProvider.GetRequiredService<IFollowUpService>()
             .ScheduleAsync(Kind, _subject, _clock.UtcNow, cancellationToken: TestContext.Current.CancellationToken);
+        OrderIds(one, two, firstHasTheHigherId);
         await first.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
         await second.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -574,10 +582,11 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
         _clock.UtcNow = _clock.UtcNow.AddDays(3);
         await RunDueAsync();
 
-        // Assert: the newer one wins.
+        // Assert: the newer one wins, and of two from the same moment the one with the higher id.
+        var (winner, loser) = millisecondsApart == 0 && firstHasTheHigherId ? (one, two) : (two, one);
         Assert.Equal(2, _handler.Sent);
-        Assert.Equal(FollowUpState.Canceled, (await LoadAsync(one.ItemId)).State);
-        Assert.Equal(FollowUpState.Completed, (await LoadAsync(two.ItemId)).State);
+        Assert.Equal(FollowUpState.Canceled, (await LoadAsync(loser.ItemId)).State);
+        Assert.Equal(FollowUpState.Completed, (await LoadAsync(winner.ItemId)).State);
     }
 
     [Fact]
@@ -763,9 +772,11 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Schedule_AtTheSameTimeTwice_SendsOnce_WhenTheNewerOneHasEndedFirst(bool cancelNewer)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Schedule_AtTheSameTimeTwice_SendsOnce_WhenTheNewerOneHasEndedFirst(bool cancelNewer, bool olderHasTheHigherId)
     {
         // Arrange: two requests with the same single step; the newer one is saved, and has ended, before the older one.
         _kinds.Settings.Offsets = [TimeSpan.FromDays(2)];
@@ -777,6 +788,7 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
         _clock.UtcNow = _clock.UtcNow.AddMilliseconds(5);
         var newer = await second.ServiceProvider.GetRequiredService<IFollowUpService>()
             .ScheduleAsync(Kind, _subject, anchorUtc, cancellationToken: TestContext.Current.CancellationToken);
+        OrderIds(older, newer, olderHasTheHigherId);
         await second.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
 
         if (cancelNewer)
@@ -808,10 +820,59 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task Schedule_AtTheSameTimeTwice_SendsOnce_WhenTheNewerOneEndsInTheSameSecond(bool olderHasTheHigherId)
+    {
+        // Arrange: a single step that is due at once. The newer one is sent before the older one is saved.
+        _kinds.Settings.Offsets = [TimeSpan.Zero];
+        var anchorUtc = _clock.UtcNow;
+        await using var first = _provider.CreateAsyncScope();
+        await using var second = _provider.CreateAsyncScope();
+        var older = await first.ServiceProvider.GetRequiredService<IFollowUpService>()
+            .ScheduleAsync(Kind, _subject, anchorUtc, cancellationToken: TestContext.Current.CancellationToken);
+        _clock.UtcNow = _clock.UtcNow.AddMilliseconds(5);
+        var newer = await second.ServiceProvider.GetRequiredService<IFollowUpService>()
+            .ScheduleAsync(Kind, _subject, anchorUtc, cancellationToken: TestContext.Current.CancellationToken);
+        OrderIds(older, newer, olderHasTheHigherId);
+        await second.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+        await RunDueAsync();
+        Assert.Equal(1, _handler.Sent);
+        await first.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        await RunDueAsync();
+
+        // Assert
+        Assert.Equal(1, _handler.Sent);
+        Assert.Equal(FollowUpState.Completed, (await LoadAsync(newer.ItemId)).State);
+        Assert.Equal(FollowUpState.Canceled, (await LoadAsync(older.ItemId)).State);
+    }
+
+    [Fact]
+    public async Task Schedule_Again_OnANodeWhoseClockIsBehind_SendsTheNewOne()
+    {
+        // Arrange: a node whose clock is ahead scheduled the first one, and another schedules it again.
+        _kinds.Settings.Offsets = [TimeSpan.FromDays(2)];
+        var earlier = await ScheduleAsync();
+        _clock.UtcNow = _clock.UtcNow.AddMinutes(-3);
+        var again = await ScheduleAsync();
+        _clock.UtcNow = _clock.UtcNow.AddDays(3);
+
+        // Act
+        await RunDueAsync();
+
+        // Assert
+        Assert.Equal(1, _handler.Sent);
+        Assert.Equal(FollowUpState.Canceled, (await LoadAsync(earlier.ItemId)).State);
+        Assert.Equal(FollowUpState.Completed, (await LoadAsync(again.ItemId)).State);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task Schedule_AfterAnEarlierOneEnded_SendsAgain(bool canceled)
     {
-        // Arrange: the clock stands still from the end of the first to the start of the second, as on a database that keeps
-        // whole seconds. Several records, since the ids that settle a tie are random.
+        // Arrange: the clock stands still from the end of the first to the start of the second. Several records, since the
+        // ids are random and must not matter.
         _kinds.Settings.Offsets = [TimeSpan.FromDays(2)];
         var subjects = Enumerable.Range(1, 8).Select(number => new RecordRef("Estimate", $"again-{number}")).ToList();
         var anchorUtc = _clock.UtcNow.AddDays(-3);
@@ -945,6 +1006,13 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
         }
 
         return windows;
+    }
+
+    // The ids are random, and settle nothing but a tie. They are set before the follow-ups are saved.
+    private static void OrderIds(FollowUp first, FollowUp second, bool firstHasTheHigherId)
+    {
+        first.ItemId = firstHasTheHigherId ? "id-2" : "id-1";
+        second.ItemId = firstHasTheHigherId ? "id-1" : "id-2";
     }
 
     private Task<FollowUp> ScheduleAsync()

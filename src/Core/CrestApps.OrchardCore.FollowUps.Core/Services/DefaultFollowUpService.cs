@@ -84,6 +84,10 @@ public sealed class DefaultFollowUpService : IFollowUpService
 
         var settings = await _kinds.GetSettingsAsync(kind.Name, cancellationToken);
 
+        // Read before anything is added to the session: a query saves what was added first, and the database would stay
+        // locked for the queue until the caller saves.
+        var sequence = await GetNextSequenceAsync(kind.Name, request.Subject, cancellationToken);
+
         // Scheduling again starts over: the open follow-up of the same kind and record goes first.
         await CancelAsync(kind.Name, request.Subject, S["Scheduled again."], cancellationToken);
 
@@ -115,6 +119,7 @@ public sealed class DefaultFollowUpService : IFollowUpService
             Data = new Dictionary<string, string>(request.Data ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase),
             CreatedBy = request.CreatedBy,
             CreatedUtc = now,
+            Sequence = sequence,
             NextAttemptUtc = steps[0].DueUtc,
         };
 
@@ -271,6 +276,18 @@ public sealed class DefaultFollowUpService : IFollowUpService
                 index => index.Subject == key && (index.State == active || index.State == paused),
                 collection: FollowUpsConstants.CollectionName)
             .ListAsync(cancellationToken)];
+    }
+
+    // Later than every follow-up this request can see, whatever the clocks of the nodes that scheduled those said. Only two
+    // requests that don't see each other's can get the same number, and then the ids settle it (FollowUpStepRunner).
+    private async Task<long> GetNextSequenceAsync(string kind, RecordRef subject, CancellationToken cancellationToken)
+    {
+        var key = subject.ToString();
+        var last = await _session.QueryIndex<FollowUpIndex>(index => index.Subject == key && index.Kind == kind, collection: FollowUpsConstants.CollectionName)
+            .OrderByDescending(index => index.Sequence)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return Math.Max(_clock.UtcNow.Ticks, (last?.Sequence ?? 0) + 1);
     }
 
     private async Task<bool> RequestAsync(FollowUp followUp, FollowUpChangeKind kind, string reason, string actor, CancellationToken cancellationToken)

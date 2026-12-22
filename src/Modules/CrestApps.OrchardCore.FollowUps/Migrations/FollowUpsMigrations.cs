@@ -17,6 +17,7 @@ internal sealed class FollowUpsMigrations : DataMigration
             .Column<string>(nameof(FollowUpIndex.State), column => column.WithLength(20))
             .Column<DateTime>(nameof(FollowUpIndex.NextDueUtc), column => column.Nullable())
             .Column<DateTime>(nameof(FollowUpIndex.CreatedUtc))
+            .Column<long>(nameof(FollowUpIndex.Sequence))
             .Column<DateTime>(nameof(FollowUpIndex.ModifiedUtc)),
             collection: FollowUpsConstants.CollectionName);
 

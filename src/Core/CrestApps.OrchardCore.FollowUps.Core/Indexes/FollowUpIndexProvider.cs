@@ -32,6 +32,7 @@ public sealed class FollowUpIndexProvider : IndexProvider<FollowUp>
                 State = followUp.State.ToString(),
                 NextDueUtc = followUp.IsOpen ? followUp.GetNextStep()?.DueUtc : null,
                 CreatedUtc = followUp.CreatedUtc,
+                Sequence = followUp.Sequence,
                 ModifiedUtc = followUp.ModifiedUtc ?? followUp.CreatedUtc,
             });
     }

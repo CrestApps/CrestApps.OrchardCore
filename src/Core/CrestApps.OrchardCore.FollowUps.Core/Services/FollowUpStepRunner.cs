@@ -193,37 +193,21 @@ public sealed class FollowUpStepRunner
         return followUp;
     }
 
-    // Two requests that schedule the same follow-up at the same moment don't see each other's, so both are kept. The newer
-    // one stands for the record, as when the requests come one after the other, also when it has ended by now: the queue may
-    // have claimed it first. One that had ended when this follow-up was scheduled is history, whatever its creation time.
+    // Two requests that schedule the same follow-up at the same moment don't see each other's, so both are kept. The one with
+    // the highest sequence stands for the record, as when the requests come one after the other, also when it has ended by
+    // now: the queue may have claimed it first. Neither the sequence nor the id ever changes, so every node picks the same
+    // one at any time, and that one is never replaced.
     private async Task<bool> IsReplacedAsync(FollowUp followUp, CancellationToken cancellationToken)
     {
-        var itemId = followUp.ItemId;
         var kind = followUp.Kind;
         var subject = followUp.Subject.ToString();
-        var others = await _session.QueryIndex<FollowUpIndex>(
-                index => index.Subject == subject && index.Kind == kind && index.ItemId != itemId,
+        var sequence = followUp.Sequence;
+        var rivals = await _session.QueryIndex<FollowUpIndex>(
+                index => index.Subject == subject && index.Kind == kind && index.Sequence >= sequence,
                 collection: FollowUpsConstants.CollectionName)
             .ListAsync(cancellationToken);
-        var own = await _session.QueryIndex<FollowUpIndex>(index => index.ItemId == itemId, collection: FollowUpsConstants.CollectionName)
-            .FirstOrDefaultAsync(cancellationToken);
 
-        if (own is null)
-        {
-            return false;
-        }
-
-        // Compared as the index keeps them both, with the id to settle a tie, so every node agrees which is newer.
-        foreach (var other in others.Where(other => other.CreatedUtc > own.CreatedUtc ||
-            (other.CreatedUtc == own.CreatedUtc && string.CompareOrdinal(other.ItemId, own.ItemId) > 0)))
-        {
-            if (await LoadAsync(other.ItemId, cancellationToken) is { } newer && (newer.IsOpen || newer.ClosedUtc > followUp.CreatedUtc))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return rivals.Any(rival => rival.Sequence > sequence || string.CompareOrdinal(rival.ItemId, followUp.ItemId) > 0);
     }
 
     private async Task<FollowUpStepRun> CancelClaimedAsync(FollowUp claimed, string reason)

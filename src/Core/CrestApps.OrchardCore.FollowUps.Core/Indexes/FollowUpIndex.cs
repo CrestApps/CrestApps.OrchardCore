@@ -38,6 +38,11 @@ public sealed class FollowUpIndex : CatalogItemIndex
     public DateTime CreatedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets the follow-up's place among those of the same kind and record.
+    /// </summary>
+    public long Sequence { get; set; }
+
+    /// <summary>
     /// Gets or sets when the follow-up last changed, in UTC.
     /// </summary>
     public DateTime ModifiedUtc { get; set; }
