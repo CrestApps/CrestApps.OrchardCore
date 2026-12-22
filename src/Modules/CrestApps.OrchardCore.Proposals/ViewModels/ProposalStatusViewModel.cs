@@ -42,4 +42,9 @@ public class ProposalStatusViewModel
     /// Whether the user may try the conversion again.
     /// </summary>
     public bool CanConvert { get; set; }
+
+    /// <summary>
+    /// Whether the user may close the signed proposal without an agreement.
+    /// </summary>
+    public bool CanClose { get; set; }
 }

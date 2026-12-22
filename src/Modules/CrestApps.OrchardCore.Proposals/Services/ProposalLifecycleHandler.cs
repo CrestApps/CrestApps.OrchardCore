@@ -37,6 +37,12 @@ internal sealed class ProposalLifecycleHandler : IEstimateLifecycleHandler
             return [];
         }
 
+        // One that is closed without an agreement can only be canceled.
+        if (estimate.GetProposalConversion()?.ClosedUtc is not null && status != EstimateStatus.Canceled)
+        {
+            return [S["This proposal was closed without an agreement."]];
+        }
+
         // Its signature request is taken back first, which fails once the client signed. After that nobody can sign it, so
         // it can't be closed and signed at once.
         return await _signing.WithdrawAsync(estimate, S["The proposal was withdrawn."], cancellationToken)

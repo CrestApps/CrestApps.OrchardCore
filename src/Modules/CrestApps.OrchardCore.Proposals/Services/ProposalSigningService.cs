@@ -112,9 +112,11 @@ internal sealed class ProposalSigningService
     {
         ArgumentNullException.ThrowIfNull(estimate);
 
+        var isClosed = estimate.GetProposalConversion()?.ClosedUtc is not null;
         var requests = await _scopes.RunAsync(services => ProposalScopes.Get<ISignatureRequestService>(services).ListForOwnerAsync(ProposalSignatures.OwnerOf(estimate.ItemId), cancellationToken));
 
-        foreach (var request in requests)
+        // The signature on one that is closed stays; only the master agreement may still wait.
+        foreach (var request in isClosed ? [] : requests)
         {
             if (request.Status == SignatureRequestStatus.Signed)
             {
@@ -207,13 +209,19 @@ internal sealed class ProposalSigningService
             case EstimateStatus.Declined:
                 return ProposalPageState.Declined;
             case EstimateStatus.Canceled:
-                return ProposalPageState.Withdrawn;
+                return estimate.GetProposalConversion()?.ClosedUtc is null ? ProposalPageState.Withdrawn : ProposalPageState.Closed;
             case EstimateStatus.Expired:
                 return ProposalPageState.Expired;
             case EstimateStatus.Sent:
                 break;
             default:
                 return ProposalPageState.Invalid;
+        }
+
+        // Being closed: it is canceled in a moment.
+        if (estimate.GetProposalConversion()?.ClosedUtc is not null)
+        {
+            return ProposalPageState.Closed;
         }
 
         // Signed in time, with the master agreement left to sign: its last day doesn't matter any more.

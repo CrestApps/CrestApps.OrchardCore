@@ -1,5 +1,6 @@
 using CrestApps.Core;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing;
@@ -145,20 +146,36 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
         var today = await SiteDates.GetTodayAsync(_siteService, _clock);
         var estimate = await estimates.NewAsync(cancellationToken: cancellationToken);
 
+        var sources = services.GetServices<IAdditionQuantitySource>();
+        var quantities = new Dictionary<AgreementAddition, decimal>();
+
+        // Counted lines show today's count. One that can't be read now is read again when the proposal is sent.
+        foreach (var addition in renewal.Additions ?? [])
+        {
+            quantities[addition] = await AgreementAdditionCalculator.ReadQuantityAsync(renewal, addition, today, sources, cancellationToken) ?? 0m;
+        }
+
         estimate.BillTo.Party = new PartyRef(PartyKinds.Account, renewal.AccountId);
         estimate.Reference = S["Renewal of {0}", prepared.Agreement?.Number ?? renewal.Name];
         estimate.Currency = renewal.Currency;
         estimate.PricesIncludeTax = settings.PricesIncludeTax;
         // The last day of the term is the last day to renew it, unless that is over.
         estimate.ExpiryDate = prepared.Agreement?.EndDate is { } end && end >= today ? end : null;
-        estimate.Lines = [.. (renewal.Additions ?? []).Where(addition => addition.Quantity > 0m).Select(addition => new DocumentLine
+        estimate.Lines = [.. (renewal.Additions ?? []).Select(addition => new DocumentLine
         {
             Id = IdGenerator.GenerateId(),
             Kind = DocumentLineKind.Recurring,
             ProductId = addition.ProductId,
             Name = addition.Description,
-            Quantity = addition.Quantity,
+            Quantity = quantities[addition],
             UnitPrice = addition.UnitPrice,
+            // Its tax when the agreement says it; otherwise the product's, which is written on it when it is sent.
+            TaxCategoryCode = addition.TaxCategoryCode,
+            TaxTreatment = addition.TaxTreatment,
+            TaxTreatmentReason = addition.TaxTreatmentReason,
+            // The line it renews, so the agreement goes on with it: how it is counted, its days and what it cost.
+            SourceType = ProposalsConstants.AgreementLineSource,
+            SourceId = addition.Id,
             EstimateOptions = new EstimateLineOptions
             {
                 Recurrence = new EstimateRecurrence
@@ -169,6 +186,7 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
                         AdditionFrequency.Year => EstimateRecurringFrequency.Year,
                         _ => EstimateRecurringFrequency.Month,
                     },
+                    IsCounted = !string.IsNullOrEmpty(addition.QuantitySource),
                 },
             },
         })];

@@ -38,6 +38,17 @@ public sealed class ProposalOffer
     public string AgreementJson { get; set; }
 
     /// <summary>
+    /// The SHA-256 of <see cref="AgreementJson"/> as it was frozen, which the fingerprint holds.
+    /// </summary>
+    public string AgreementSha256 { get; set; }
+
+    /// <summary>
+    /// When a person was erased from <see cref="AgreementJson"/>. What was agreed is still that of the fingerprint: only
+    /// names, notes and the parts of modules may differ since.
+    /// </summary>
+    public DateTime? AgreementErasedUtc { get; set; }
+
+    /// <summary>
     /// The first day of the agreement. Empty means the day the client signs.
     /// </summary>
     public DateOnly? StartDate { get; set; }
@@ -57,6 +68,11 @@ public sealed class ProposalOffer
     /// line.
     /// </summary>
     public Dictionary<string, int> LineMonths { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// What each recurring line comes to, as the billing of the agreement worked it out and the text says it.
+    /// </summary>
+    public IList<ProposalCharge> Charges { get; set; } = [];
 
     /// <summary>
     /// The agreement this proposal renews.

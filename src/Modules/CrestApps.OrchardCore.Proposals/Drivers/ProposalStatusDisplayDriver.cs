@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Proposals.Services;
 using CrestApps.OrchardCore.Proposals.ViewModels;
 using CrestApps.OrchardCore.Waivers.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -55,6 +56,12 @@ internal sealed class ProposalStatusDisplayDriver : DisplayDriver<Estimate>
             model.Conversion = estimate.GetProposalConversion();
             model.WaiverName = string.IsNullOrEmpty(offer.WaiverDocumentId) ? null : (await _waivers.FindByIdAsync(offer.WaiverDocumentId))?.Name;
             model.CanConvert = await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ManageEstimates);
+
+            // A renewal is saved before the proposal says so, so its agreement is looked for as well.
+            model.CanClose = model.CanConvert
+                && ProposalConversionService.CanClose(estimate)
+                && await _authorizationService.AuthorizeAsync(user, AgreementsPermissions.ManageAgreements)
+                && (string.IsNullOrEmpty(offer.AgreementId) || await _agreements.FindByIdAsync(offer.AgreementId) is null);
 
             if (model.Conversion?.AgreementId is { } agreementId
                 && await _authorizationService.AuthorizeAsync(user, AgreementsPermissions.ManageAgreements)

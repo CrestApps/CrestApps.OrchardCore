@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.FollowUps;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -52,6 +53,13 @@ public sealed class Startup : StartupBase
         services.AddScoped<ProposalSenderAccess>();
         services.AddScoped<ProposalOfferBuilder>();
         services.AddScoped<ProposalSigningService>();
+        services.AddScoped<ProposalClosedEmail>();
+        services.AddTemplatedEmails();
+        services.AddTemplatedEmailKind(
+            ProposalsConstants.EmailGroup,
+            ProposalsConstants.ClosedEmailKind,
+            LocalizationSource.Create<Startup>("Signed proposal closed without an agreement"),
+            LocalizationSource.Create<Startup>("{{ Values.SignerName }}, {{ Values.Number }}, {{ Values.Reason }} and {{ Values.ViewUrl }}"));
         services.AddScoped<ProposalRenewalService>();
         services.AddScoped<IProposalRenewalService>(provider => provider.GetRequiredService<ProposalRenewalService>());
         services.AddScoped<IProposalConversionService, ProposalConversionService>();

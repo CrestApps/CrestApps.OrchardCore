@@ -29,6 +29,7 @@
                 ProposalPageState.Declined => ("fa-circle-xmark", "secondary", T["Declined"], T["This proposal was declined. If that was a mistake, ask the sender for a new one."]),
                 ProposalPageState.Expired => ("fa-clock", "warning", T["This proposal has expired"], T["The time to sign it has passed. Ask the sender for a new one."]),
                 ProposalPageState.Withdrawn => ("fa-ban", "secondary", T["This proposal was withdrawn"], T["The sender took it back, so there is nothing to sign."]),
+                ProposalPageState.Closed => ("fa-ban", "secondary", T["This proposal was closed"], T["You signed it, and the sender closed it without an agreement. Nothing starts and nothing is billed from it."]),
                 ProposalPageState.Replaced => ("fa-envelope-open-text", "info", T["This proposal is being revised"], T["Another version takes its place. The sender gives you a new link to it."]),
                 ProposalPageState.WrongPerson => ("fa-user-slash", "warning", T["This proposal is for someone else"], T["You are signed in as another person than the one it was sent to. If it was sent to you, sign out and open it again."]),
                 ProposalPageState.Unavailable => ("fa-hourglass-half", "warning", T["This proposal can't be opened right now"], T["Try again in a moment. If it stays this way, tell the sender."]),
@@ -41,7 +42,7 @@
                     <h1 class="h3">@heading</h1>
                     <p class="mb-0" role="status">@text</p>
 
-                    @if (state == ProposalPageState.Signed && proposal?.Evidence is { } evidence)
+                    @if (state is ProposalPageState.Signed or ProposalPageState.Closed && proposal?.Evidence is { } evidence)
                     {
                         <p class="text-body-secondary mt-2 mb-0">
                             @proposal.DocumentTitle ·

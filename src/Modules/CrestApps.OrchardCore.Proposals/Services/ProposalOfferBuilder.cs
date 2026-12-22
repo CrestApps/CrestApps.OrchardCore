@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -29,6 +30,7 @@ internal sealed class ProposalOfferBuilder
     private readonly IAgreementManager _agreements;
     private readonly IAgreementRenewalService _renewals;
     private readonly IAgreementBillingService _billing;
+    private readonly IAgreementBillingForecaster _forecaster;
     private readonly IInvoicePrepaymentService _prepayments;
     private readonly IInvoiceDocumentBuilder _documents;
     private readonly IEstimateStore _estimates;
@@ -47,6 +49,7 @@ internal sealed class ProposalOfferBuilder
         IAgreementManager agreements,
         IAgreementRenewalService renewals,
         IAgreementBillingService billing,
+        IAgreementBillingForecaster forecaster,
         IInvoicePrepaymentService prepayments,
         IInvoiceDocumentBuilder documents,
         IEstimateStore estimates,
@@ -64,6 +67,7 @@ internal sealed class ProposalOfferBuilder
         _agreements = agreements;
         _renewals = renewals;
         _billing = billing;
+        _forecaster = forecaster;
         _prepayments = prepayments;
         _documents = documents;
         _estimates = estimates;
@@ -77,6 +81,9 @@ internal sealed class ProposalOfferBuilder
         _clock = clock;
         S = stringLocalizer;
     }
+
+    // How far ahead the amounts of an agreement without an end are worked out.
+    private const int OpenEndedMonths = 24;
 
     /// <summary>
     /// Freezes the offer onto an estimate that is being sent. The estimate has its number and dates already.
@@ -110,12 +117,18 @@ internal sealed class ProposalOfferBuilder
         var waiverName = await SetWaiverAsync(estimate, offer, errors, cancellationToken);
         var section = FindAgreementSection(estimate, terms, errors);
         Agreement agreement = null;
+        AgreementBillingForecast forecast = null;
         var (mode, usualMode) = (AgreementCollectionMode.Manual, AgreementCollectionMode.Manual);
 
         if (section is not null)
         {
             (mode, usualMode) = await GetCollectionModeAsync(terms, cancellationToken);
             agreement = await BuildAgreementAsync(estimate, terms, offer, section, mode, errors, cancellationToken);
+
+            if (agreement is not null && errors.Count == 0)
+            {
+                forecast = await SetChargesAsync(estimate, agreement, offer, section, errors, cancellationToken);
+            }
         }
 
         errors.AddRange(await _access.CheckAsync(terms, section is not null, mode, usualMode));
@@ -143,7 +156,7 @@ internal sealed class ProposalOfferBuilder
 
         if (agreement is not null)
         {
-            offer.Summary = _summary.Describe(agreement, offer, mode, waiverName);
+            offer.Summary = _summary.Describe(agreement, offer, forecast, await SiteDates.GetTodayAsync(_siteService, _clock), mode, waiverName);
         }
         else if (waiverName is not null)
         {
@@ -157,7 +170,7 @@ internal sealed class ProposalOfferBuilder
                 : S["You are invoiced {0} once you sign", ProposalSummary.Money(first, estimate.Currency)]);
         }
 
-        offer.Fingerprint = ProposalFingerprint.Compute(estimate, offer);
+        ProposalFingerprint.Seal(estimate, offer);
         offer.DocumentHtml = _writer.Write(await _documents.BuildAsync(estimate, cancellationToken), offer.Summary, offer.Fingerprint);
 
         if (offer.DocumentHtml.Length > SignaturesConstants.MaxDocumentLength)
@@ -305,12 +318,24 @@ internal sealed class ProposalOfferBuilder
             return null;
         }
 
-        var lines = section.Lines.Where(line => EstimateSections.IsRecurring(line) && line.Quantity > 0m).ToList();
+        var lines = section.Lines.Where(EstimateSections.IsRecurring).ToList();
         var additions = ProposalAgreements.ToAdditions(lines, agreement.Additions);
 
         for (var i = 0; i < lines.Count; i++)
         {
-            if (!ProposalAgreements.ComesTo(additions[i], lines[i], estimate.Currency))
+            var isCounted = !string.IsNullOrEmpty(additions[i].QuantitySource);
+
+            lines[i].EstimateOptions.Recurrence.IsCounted = isCounted;
+
+            if (!isCounted && lines[i].Quantity <= 0m)
+            {
+                errors.Add(S["Enter how many of \"{0}\" are billed each period.", lines[i].Name]);
+            }
+            else if (isCounted && lines[i].DiscountAmount is not null)
+            {
+                errors.Add(S["\"{0}\" is counted for each period, so a discount of a fixed amount can't be worked out for it. Lower its price, or take a percentage off.", lines[i].Name]);
+            }
+            else if (!ProposalAgreements.ComesTo(additions[i], lines[i], estimate.Currency))
             {
                 errors.Add(S["\"{0}\" can't be billed each period at exactly the amount shown. Change its quantity or its discount.", lines[i].Name]);
             }
@@ -352,6 +377,61 @@ internal sealed class ProposalOfferBuilder
         }
 
         return agreement;
+    }
+
+    // What the agreement will be invoiced at, asked of its billing, becomes what the client is shown: the amounts and taxes of
+    // the recurring lines, and the first and last charge of each. How each line is taxed is agreed with it.
+    private async Task<AgreementBillingForecast> SetChargesAsync(Estimate estimate, Agreement agreement, ProposalOffer offer, EstimateSection section, List<string> errors, CancellationToken cancellationToken)
+    {
+        var asked = ProposalAgreements.Read(offer, await SiteDates.GetTodayAsync(_siteService, _clock), null);
+        var forecast = await _forecaster.ForecastAsync(asked, asked.EndDate ?? asked.StartDate.AddMonths(OpenEndedMonths).AddDays(-1), cancellationToken);
+
+        if (forecast.Problems.Count > 0)
+        {
+            errors.AddRange(forecast.Problems);
+
+            return forecast;
+        }
+
+        // The additions were made of these lines, in this order.
+        var lines = section.Lines.Where(EstimateSections.IsRecurring).ToList();
+
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var (line, addition) = (lines[i], agreement.Additions[i]);
+            var billed = forecast.WholePeriods[addition.Id];
+
+            line.Quantity = addition.Quantity = billed.Quantity;
+            line.TaxCategoryCode = addition.TaxCategoryCode = billed.TaxCategoryCode;
+            line.TaxTreatment = addition.TaxTreatment = billed.TaxTreatment;
+            line.TaxTreatmentReason = addition.TaxTreatmentReason = billed.TaxTreatmentReason;
+            (line.Taxes, line.Net, line.DocumentDiscount, line.TaxAmount, line.Total) = (billed.Taxes, billed.Net, billed.DocumentDiscount, billed.TaxAmount, billed.Total);
+
+            var charges = forecast.Charges.Where(charge => string.Equals(charge.AdditionId, addition.Id, StringComparison.Ordinal)).ToList();
+
+            offer.Charges.Add(new ProposalCharge
+            {
+                LineId = addition.Id,
+                Count = charges.Count,
+                First = charges.Count > 0 ? charges[0].Total : 0m,
+                Last = charges.Count > 0 ? charges[^1].Total : 0m,
+                Net = asked.EndDate is null ? null : charges.Sum(charge => charge.Net),
+                Tax = asked.EndDate is null ? null : charges.Sum(charge => charge.Tax),
+                Total = asked.EndDate is null ? null : charges.Sum(charge => charge.Total),
+            });
+        }
+
+        estimate.RecurringTotals = [.. lines.GroupBy(EstimateCalculation.FrequencyOf).OrderBy(group => group.Key).Select(group => new EstimateRecurringTotal
+        {
+            Frequency = group.Key,
+            Subtotal = group.Sum(line => line.Net),
+            TaxTotal = group.Sum(line => line.TaxAmount),
+            Total = group.Sum(line => line.Total),
+        })];
+        estimate.MonthlyRecurringTotal = CurrencyScale.Round(estimate.RecurringTotals.Sum(total => total.Total / EstimateSections.MonthsOf(total.Frequency)), estimate.Currency);
+        offer.AgreementJson = ProposalAgreements.Write(agreement);
+
+        return forecast;
     }
 
     private async Task<Agreement> StartAgreementAsync(ProposalTerms terms, ProposalOffer offer, List<string> errors, CancellationToken cancellationToken)

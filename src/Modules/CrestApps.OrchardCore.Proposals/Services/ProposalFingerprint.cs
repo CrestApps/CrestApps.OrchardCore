@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Proposals.Models;
 using CrestApps.OrchardCore.Signatures.Core.Services;
@@ -23,11 +25,25 @@ internal static class ProposalFingerprint
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static string Compute(Estimate estimate, ProposalOffer offer)
-        => AssentHashing.Sha256(Write(estimate, offer));
+    /// <summary>
+    /// Works out the fingerprint of an offer whose every value is set, and writes it on the offer.
+    /// </summary>
+    public static void Seal(Estimate estimate, ProposalOffer offer)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
 
+        offer.AgreementSha256 = offer.AgreementJson is null ? null : AssentHashing.Sha256(offer.AgreementJson);
+        offer.Fingerprint = AssentHashing.Sha256(Write(estimate, offer));
+    }
+
+    /// <summary>
+    /// Whether an offer still says what it was sealed with. Once a person was erased from its agreement, the names, notes
+    /// and module parts in it are no longer compared; prices, days, lines and terms always are.
+    /// </summary>
     public static bool Matches(Estimate estimate, ProposalOffer offer)
-        => offer is not null && AssentHashing.Matches(Write(estimate, offer), offer.Fingerprint);
+        => offer is not null
+            && (offer.AgreementJson is null || offer.AgreementErasedUtc is not null || AssentHashing.Matches(offer.AgreementJson, offer.AgreementSha256))
+            && AssentHashing.Matches(Write(estimate, offer), offer.Fingerprint);
 
     internal static string Write(Estimate estimate, ProposalOffer offer)
     {
@@ -72,7 +88,8 @@ internal static class ProposalFingerprint
             ["terms"] = estimate.Terms,
             ["section"] = offer.SectionId,
             ["agreementId"] = offer.AgreementId,
-            ["agreement"] = offer.AgreementJson,
+            ["agreement"] = TermsOf(offer.AgreementJson),
+            ["agreementSha256"] = offer.AgreementSha256,
             ["startDate"] = Date(offer.StartDate),
             ["endDate"] = Date(offer.EndDate),
             ["termMonths"] = offer.TermMonths,
@@ -80,6 +97,16 @@ internal static class ProposalFingerprint
             {
                 ["line"] = pair.Key,
                 ["months"] = pair.Value,
+            })]),
+            ["recurringCharges"] = new JsonArray([.. (offer.Charges ?? []).Select(charge => new JsonObject
+            {
+                ["line"] = charge.LineId,
+                ["count"] = charge.Count,
+                ["first"] = Number(charge.First),
+                ["last"] = Number(charge.Last),
+                ["net"] = Number(charge.Net),
+                ["tax"] = Number(charge.Tax),
+                ["total"] = Number(charge.Total),
             })]),
             ["renews"] = offer.RenewsAgreementId,
             ["waiver"] = offer.WaiverDocumentId,
@@ -109,6 +136,38 @@ internal static class ProposalFingerprint
             ["frequency"] = line.EstimateOptions?.Recurrence?.Frequency.ToString(),
             ["months"] = line.EstimateOptions?.Recurrence?.TermMonths,
         };
+
+    // The agreement without what an erasure may change.
+    private static JsonObject TermsOf(string agreementJson)
+    {
+        if (agreementJson is null || JsonNode.Parse(agreementJson) is not JsonObject agreement)
+        {
+            return null;
+        }
+
+        agreement.Remove(nameof(Agreement.Name));
+        agreement.Remove(nameof(Agreement.Notes));
+
+        foreach (var addition in (agreement[nameof(Agreement.Additions)] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            addition.Remove(nameof(AgreementAddition.Description));
+        }
+
+        foreach (var entitlement in (agreement[nameof(Agreement.Entitlements)] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            entitlement.Remove(nameof(AgreementEntitlement.Name));
+        }
+
+        if (agreement[nameof(Agreement.Properties)] is JsonObject properties)
+        {
+            foreach (var part in properties.Select(property => property.Key).Where(name => name != nameof(AgreementBillingTerms)).ToArray())
+            {
+                properties.Remove(part);
+            }
+        }
+
+        return agreement;
+    }
 
     // Without the trailing zeros a decimal gains or loses when it is stored: 100.00 and 100 are one amount.
     private static string Number(decimal? value)

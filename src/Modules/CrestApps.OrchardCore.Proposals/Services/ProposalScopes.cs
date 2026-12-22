@@ -29,6 +29,19 @@ internal sealed class ProposalScopes
         return result;
     }
 
+    /// <summary>
+    /// Runs a step of the conversion, which the site makes: staff decided everything in it with their own permissions when
+    /// they sent the proposal. Whoever is behind the request, the client or the background task, may do nothing by themselves.
+    /// </summary>
+    public async Task<T> RunForSiteAsync<T>(Func<IServiceProvider, Task<T>> work)
+    {
+        T result = default;
+
+        await AgreementScopes.RunForSiteAsync(_services, async services => { result = await work(services); });
+
+        return result;
+    }
+
     public static T Get<T>(IServiceProvider services)
         => services.GetRequiredService<T>();
 }

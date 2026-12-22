@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -6,6 +7,7 @@ using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Proposals.Indexes;
 using CrestApps.OrchardCore.Proposals.Models;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Modules;
 using YesSql;
 using YesSql.Services;
 
@@ -26,15 +28,21 @@ internal sealed class ProposalPersonalDataContributor : IPersonalDataContributor
 
     private readonly ISession _session;
     private readonly IEstimateStore _estimates;
+    private readonly AgreementPersonalDataEraser _agreements;
+    private readonly IClock _clock;
     internal readonly IStringLocalizer S;
 
     public ProposalPersonalDataContributor(
         ISession session,
         IEstimateStore estimates,
+        AgreementPersonalDataEraser agreements,
+        IClock clock,
         IStringLocalizer<ProposalPersonalDataContributor> stringLocalizer)
     {
         _session = session;
         _estimates = estimates;
+        _agreements = agreements;
+        _clock = clock;
         S = stringLocalizer;
     }
 
@@ -95,17 +103,37 @@ internal sealed class ProposalPersonalDataContributor : IPersonalDataContributor
 
                 if (isSigned)
                 {
-                    // What was agreed is kept, as the signed copy is.
+                    // What was agreed is kept, as the signed copy is. The person goes out of the agreement it holds, which it
+                    // may still become; its terms, and so the fingerprint, stay as they are.
                     kept = true;
+                    offer.Summary = [.. (offer.Summary ?? []).Select(context.Scrub)];
+
+                    if (!string.IsNullOrEmpty(offer.AgreementJson))
+                    {
+                        var agreement = ProposalAgreements.ReadFrozen(offer);
+
+                        _agreements.Erase(agreement, context);
+                        offer.AgreementJson = ProposalAgreements.Write(agreement);
+                        offer.AgreementErasedUtc = _clock.UtcNow;
+                    }
                 }
                 else
                 {
                     offer.DocumentHtml = null;
                     offer.Fingerprint = null;
+                    offer.AgreementJson = null;
+                    offer.AgreementSha256 = null;
+                    offer.Summary = [];
                     estimate.Terms = context.Scrub(estimate.Terms);
                 }
 
                 estimate.Put(offer);
+            }
+
+            if (estimate.GetProposalConversion() is { ClosedReason: not null } conversion)
+            {
+                conversion.ClosedReason = context.Scrub(conversion.ClosedReason);
+                estimate.Put(conversion);
             }
 
             estimate.RecipientEmail = null;

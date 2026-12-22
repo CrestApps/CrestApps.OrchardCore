@@ -49,4 +49,9 @@ public enum ProposalPageState
     /// It can't be opened for signing now.
     /// </summary>
     Unavailable = 8,
+
+    /// <summary>
+    /// It was signed and then closed without an agreement.
+    /// </summary>
+    Closed = 9,
 }

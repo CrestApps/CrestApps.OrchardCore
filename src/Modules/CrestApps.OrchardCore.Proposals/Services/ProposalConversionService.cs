@@ -30,6 +30,7 @@ namespace CrestApps.OrchardCore.Proposals.Services;
 internal sealed class ProposalConversionService : IProposalConversionService
 {
     private const int BatchSize = 50;
+    private const int MaxEmailAttempts = 5;
 
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(5);
@@ -58,7 +59,29 @@ internal sealed class ProposalConversionService : IProposalConversionService
         S = stringLocalizer;
     }
 
-    public async Task<ProposalConversionResult> ConvertAsync(string estimateId, CancellationToken cancellationToken = default)
+    public Task<ProposalConversionResult> ConvertAsync(string estimateId, CancellationToken cancellationToken = default)
+        // Once begun it goes on when the client closes the page.
+        => RunLockedAsync(estimateId, () => ConvertLockedAsync(estimateId, cancellationToken));
+
+    public Task<ProposalConversionResult> CloseAsync(string estimateId, string reason, string userId, CancellationToken cancellationToken = default)
+    {
+        reason = reason?.Trim();
+
+        if (string.IsNullOrEmpty(reason) || reason.Length > ProposalsConstants.MaxReasonLength)
+        {
+            return Task.FromResult(new ProposalConversionResult { Error = S["Say why the proposal is closed, in at most {0} characters.", ProposalsConstants.MaxReasonLength] });
+        }
+
+        // Under the lock of the conversion: it is closed, or it is converted, never both.
+        return RunLockedAsync(estimateId, async () =>
+        {
+            var noted = await NoteClosingAsync(estimateId, reason, userId, cancellationToken);
+
+            return noted.Error is null ? await FinishClosingAsync(noted) : noted;
+        });
+    }
+
+    private async Task<ProposalConversionResult> RunLockedAsync(string estimateId, Func<Task<ProposalConversionResult>> run)
     {
         ArgumentException.ThrowIfNullOrEmpty(estimateId);
 
@@ -73,8 +96,7 @@ internal sealed class ProposalConversionService : IProposalConversionService
         {
             try
             {
-                // Once begun it goes on when the client closes the page.
-                return await ConvertLockedAsync(estimateId, cancellationToken);
+                return await run();
             }
             catch (TimeoutException exception)
             {
@@ -84,6 +106,15 @@ internal sealed class ProposalConversionService : IProposalConversionService
             }
         }
     }
+
+    /// <summary>
+    /// Whether nothing was made of a signed proposal yet, as far as the proposal itself tells.
+    /// </summary>
+    public static bool CanClose(Estimate estimate)
+        => estimate.GetProposalConversion() is { ConvertedUtc: null, ClosedUtc: null, AgreementId: null }
+            && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted
+            && estimate.InvoiceIds.Count == 0
+            && !estimate.Conversions.Any(conversion => conversion.Status == EstimateConversionStatus.Done);
 
     public async Task<int> ConvertDueAsync(CancellationToken cancellationToken = default)
     {
@@ -104,13 +135,118 @@ internal sealed class ProposalConversionService : IProposalConversionService
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if ((await ConvertAsync(estimateId, cancellationToken)).IsConverted)
+            try
             {
-                converted++;
+                if ((await ConvertAsync(estimateId, cancellationToken)).IsConverted)
+                {
+                    converted++;
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // One that can't even be begun doesn't keep the others waiting, now or the next time.
+                _logger.LogError(exception, "The signed proposal '{EstimateId}' could not be converted; it is tried again later.", estimateId.SanitizeLogValue());
+
+                await PostponeAsync(estimateId);
             }
         }
 
         return converted;
+    }
+
+    private async Task PostponeAsync(string estimateId)
+    {
+        try
+        {
+            await SaveAsync(estimateId, conversion =>
+            {
+                conversion.Attempts++;
+                conversion.NextAttemptUtc = _clock.UtcNow + DelayAfter(conversion.Attempts);
+                conversion.Error = S["Something went wrong. It is tried again by itself; the log says more."];
+            });
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "The next try of the signed proposal '{EstimateId}' could not be planned.", estimateId.SanitizeLogValue());
+        }
+    }
+
+    // Written down before anything else changes, so that a crash after it is finished by the background task.
+    private Task<ProposalConversionResult> NoteClosingAsync(string estimateId, string reason, string userId, CancellationToken cancellationToken)
+        => ChangeAsync(estimateId, async (services, estimate) =>
+        {
+            var conversion = estimate?.GetProposalConversion();
+            var result = new ProposalConversionResult { Estimate = estimate, Conversion = conversion };
+
+            if (conversion is null)
+            {
+                result.Error = S["Only a proposal the client signed is closed this way."];
+
+                return (result, false);
+            }
+
+            if (conversion.ClosedUtc is not null)
+            {
+                return (result, false);
+            }
+
+            // A renewal is saved before the proposal is accepted, so its agreement can be there and nothing here says so yet.
+            if (!CanClose(estimate) ||
+                estimate.GetProposalOffer()?.AgreementId is { Length: > 0 } agreementId &&
+                await ProposalScopes.Get<IAgreementManager>(services).FindByIdAsync(agreementId, cancellationToken) is not null)
+            {
+                result.Error = S["Something was made of this proposal already, so it can't be closed. Finish its conversion, or cancel its agreement and invoice."];
+
+                return (result, false);
+            }
+
+            conversion.ClosedUtc = _clock.UtcNow;
+            conversion.ClosedReason = reason;
+            conversion.ClosedByUserId = userId;
+            conversion.WaitsForClient = false;
+            conversion.Error = null;
+            conversion.Attempts = 0;
+            conversion.NextAttemptUtc = _clock.UtcNow + DelayAfter(1);
+            estimate.Put(conversion);
+
+            return (result, true);
+        });
+
+    // The estimate is canceled, which frees what it held, and the client is told. Both are safe to do again.
+    private async Task<ProposalConversionResult> FinishClosingAsync(ProposalConversionResult noted)
+    {
+        if (noted.Conversion.IsDone())
+        {
+            return noted;
+        }
+
+        var estimateId = noted.Estimate.ItemId;
+        var canceled = await _scopes.RunAsync(services => ProposalScopes.Get<IEstimateCommandService>(services).CancelAsync(estimateId, noted.Conversion.ClosedReason));
+
+        if (!canceled.Succeeded)
+        {
+            var error = string.Join(" ", canceled.Errors);
+
+            return await SaveAsync(estimateId, conversion => conversion.Error = error, error);
+        }
+
+        var told = await _scopes.RunAsync(async services => await ProposalScopes.Get<ProposalClosedEmail>(services).SendAsync(await FindAsync(services, estimateId)));
+
+        return await SaveAsync(estimateId, conversion =>
+        {
+            conversion.Error = null;
+
+            if (told == true)
+            {
+                conversion.ClientToldUtc = _clock.UtcNow;
+            }
+
+            // An e-mail that failed is tried again a few times. After that, staff see that the client wasn't told.
+            if (told != false || conversion.Attempts >= MaxEmailAttempts)
+            {
+                conversion.AnnouncedUtc = _clock.UtcNow;
+            }
+        });
     }
 
     private async Task<ProposalConversionResult> ConvertLockedAsync(string estimateId, CancellationToken cancellationToken)
@@ -120,6 +256,11 @@ internal sealed class ProposalConversionService : IProposalConversionService
         if (!begun.MustGoOn)
         {
             return begun.Result;
+        }
+
+        if (begun.Result.Conversion.ClosedUtc is not null)
+        {
+            return await FinishClosingAsync(begun.Result);
         }
 
         string error;
@@ -182,7 +323,7 @@ internal sealed class ProposalConversionService : IProposalConversionService
                 // Signed on a request whose ID was never kept here.
                 ?? (await requests.ListForOwnerAsync(ProposalSignatures.OwnerOf(estimateId), cancellationToken)).FirstOrDefault(candidate => candidate.Status == SignatureRequestStatus.Signed);
 
-            if (request?.Status != SignatureRequestStatus.Signed && conversion?.ConvertedUtc is null)
+            if (request?.Status != SignatureRequestStatus.Signed && conversion is not { ConvertedUtc: not null } and not { ClosedUtc: not null })
             {
                 return (new Begun(result, null, false), false);
             }
@@ -197,8 +338,8 @@ internal sealed class ProposalConversionService : IProposalConversionService
 
             var goesOn = true;
 
-            // What was converted before is only announced.
-            if (conversion.ConvertedUtc is null)
+            // What was converted before is only announced, and what was closed only finished.
+            if (conversion.ConvertedUtc is null && conversion.ClosedUtc is null)
             {
                 if (!ProposalSignatures.IsSignatureOf(request, estimate, offer))
                 {
@@ -231,7 +372,7 @@ internal sealed class ProposalConversionService : IProposalConversionService
         if (offer.RenewsAgreementId is not null)
         {
             // Before the proposal is accepted: the agreement it renews may have been renewed or canceled by hand meanwhile.
-            var renewed = await _scopes.RunAsync(async services => await ProposalScopes.Get<IAgreementRenewalService>(services)
+            var renewed = await _scopes.RunForSiteAsync(async services => await ProposalScopes.Get<IAgreementRenewalService>(services)
                 .RenewWithAsync(offer.RenewsAgreementId, ProposalAgreements.Read(offer, await GetDayAsync(signature), signature.SignedUtc)));
 
             if (!renewed.Succeeded)
@@ -240,7 +381,7 @@ internal sealed class ProposalConversionService : IProposalConversionService
             }
         }
 
-        var accepted = await _scopes.RunAsync(services => ProposalScopes.Get<IEstimateCommandService>(services)
+        var accepted = await _scopes.RunForSiteAsync(services => ProposalScopes.Get<IEstimateCommandService>(services)
             .AcceptAsync(estimateId, new EstimateAcceptanceRequest { Evidence = signature }));
 
         if (!accepted.Succeeded)
@@ -266,7 +407,7 @@ internal sealed class ProposalConversionService : IProposalConversionService
     private async Task<string> MakeAgreementAsync(string estimateId, ProposalOffer offer)
     {
         // The estimate names what its section became, and the target gives back the agreement when it is there already.
-        var made = await _scopes.RunAsync(services => ProposalScopes.Get<IEstimateCommandService>(services)
+        var made = await _scopes.RunForSiteAsync(services => ProposalScopes.Get<IEstimateCommandService>(services)
             .ConvertSectionAsync(estimateId, offer.SectionId, ProposalAgreementTarget.TargetName));
 
         if (!made.Succeeded)
@@ -281,7 +422,7 @@ internal sealed class ProposalConversionService : IProposalConversionService
 
         await SaveAsync(estimateId, conversion => conversion.AgreementId = offer.AgreementId);
 
-        var activated = await _scopes.RunAsync(async services =>
+        var activated = await _scopes.RunForSiteAsync(async services =>
         {
             var agreement = await ProposalScopes.Get<IAgreementManager>(services).FindByIdAsync(offer.AgreementId);
 
@@ -296,7 +437,7 @@ internal sealed class ProposalConversionService : IProposalConversionService
             return string.Join(" ", activated.Errors);
         }
 
-        var billing = await _scopes.RunAsync(services => ProposalScopes.Get<IAgreementBillingService>(services).StartAsync(offer.AgreementId));
+        var billing = await _scopes.RunForSiteAsync(services => ProposalScopes.Get<IAgreementBillingService>(services).StartAsync(offer.AgreementId));
 
         return billing.Succeeded ? null : string.Join(" ", billing.Errors);
     }

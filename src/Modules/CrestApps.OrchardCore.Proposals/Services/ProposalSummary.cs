@@ -19,7 +19,7 @@ internal sealed class ProposalSummary
         S = stringLocalizer;
     }
 
-    public List<string> Describe(Agreement agreement, ProposalOffer offer, AgreementCollectionMode collectionMode, string waiverName)
+    public List<string> Describe(Agreement agreement, ProposalOffer offer, AgreementBillingForecast forecast, DateOnly today, AgreementCollectionMode collectionMode, string waiverName)
     {
         ArgumentNullException.ThrowIfNull(agreement);
         ArgumentNullException.ThrowIfNull(offer);
@@ -40,9 +40,7 @@ internal sealed class ProposalSummary
                 : S["Included: {0} hours each month", Number(hours.Hours)]);
         }
 
-        lines.AddRange((agreement.Additions ?? [])
-            .Where(addition => addition.Timing == AdditionTiming.Arrears)
-            .Select(addition => S["{0} is billed at the end of each period", addition.Description].Value));
+        lines.AddRange(DescribeRecurring(agreement, offer, forecast, today));
         lines.Add(Renewal(agreement));
         lines.Add(collectionMode == AgreementCollectionMode.AutoPay
             ? S["Recurring charges are charged to your default payment method when they are due"]
@@ -55,6 +53,106 @@ internal sealed class ProposalSummary
 
         return lines;
     }
+
+    // How each recurring line is billed, and what it comes to: the first and the last charge, and all of them together.
+    private IEnumerable<string> DescribeRecurring(Agreement agreement, ProposalOffer offer, AgreementBillingForecast forecast, DateOnly today)
+    {
+        var additions = agreement.Additions ?? [];
+
+        if (additions.Count == 0 || forecast is null)
+        {
+            yield break;
+        }
+
+        yield return S["Recurring prices are for a calendar month, quarter or year"];
+
+        if (additions.Exists(addition => addition.ProRata == AdditionProRata.Daily))
+        {
+            yield return S["A part of a month, quarter or year is billed by its days: the price times the days that are covered, divided by all days of it"];
+        }
+
+        foreach (var addition in additions)
+        {
+            if (addition.ProRata != AdditionProRata.Daily)
+            {
+                yield return S["{0} is billed for the whole month, quarter or year, also when it covers only a part of it", addition.Description];
+            }
+
+            if (addition.Timing == AdditionTiming.Arrears)
+            {
+                yield return S["{0} is billed at the end of each period", addition.Description];
+            }
+
+            if (!string.IsNullOrEmpty(addition.QuantitySource))
+            {
+                yield return S["{0} is counted for each period and billed for that number. Today it is {1}, which the amounts here are for", addition.Description, Number(addition.Quantity)];
+            }
+
+            if (addition.Start is { } first)
+            {
+                yield return S["{0} starts on {1}", addition.Description, Day(first)];
+            }
+
+            if (offer.LineMonths.TryGetValue(addition.Id, out var months))
+            {
+                yield return months == 1 ? S["{0} runs for 1 month", addition.Description] : S["{0} runs for {1} months", addition.Description, months];
+            }
+            else if (addition.End is { } last)
+            {
+                yield return S["{0} ends on {1}", addition.Description, Day(last)];
+            }
+
+            var charges = forecast.Charges.Where(charge => string.Equals(charge.AdditionId, addition.Id, StringComparison.Ordinal)).ToList();
+
+            if (charges.Count > 0)
+            {
+                yield return DescribeCharges(addition, charges, agreement.Currency, offer, today);
+            }
+        }
+
+        var hasEnd = offer.EndDate is not null || offer.TermMonths is not null;
+
+        if (hasEnd && additions.Count > 1 && forecast.Charges.Count > 0)
+        {
+            yield return S["All recurring charges over the term together: {0}", Money(forecast.Charges.Sum(charge => charge.Total), agreement.Currency)];
+        }
+
+        if (forecast.Charges.Any(charge => charge.Tax != 0m))
+        {
+            yield return S["These amounts include tax at the rates of {0}. Each invoice uses the rates of its own day", Day(today)];
+        }
+
+        if (offer.RenewsAgreementId is not null && additions.Exists(addition => addition.ProRata != AdditionProRata.Daily))
+        {
+            yield return S["A month, quarter or year that the agreement you renew has billed whole isn't billed again"];
+        }
+    }
+
+    private string DescribeCharges(AgreementAddition addition, List<AgreementBillingForecastCharge> charges, string currency, ProposalOffer offer, DateOnly today)
+    {
+        var (first, last) = (charges[0], charges[^1]);
+        var hasEnd = offer.EndDate is not null || offer.TermMonths is not null || addition.End is not null || offer.LineMonths.ContainsKey(addition.Id);
+        var what = offer.StartDate is null ? S["{0}, if you sign on {1}", addition.Description, Day(today)].Value : addition.Description;
+
+        if (!hasEnd)
+        {
+            var regular = charges.Find(charge => !charge.IsPart) ?? last;
+
+            return S["{0}: first {1} for {2} to {3}, then {4}", what, Money(first.Total, currency), Day(first.First), Day(first.Last), Every(addition.Frequency, Money(regular.Total, currency))];
+        }
+
+        return charges.Count == 1
+            ? S["{0}: {1} once, for {2} to {3}", what, Money(first.Total, currency), Day(first.First), Day(first.Last)]
+            : S["{0}: {1} charges, the first {2} for {3} to {4}, the last {5} for {6} to {7}, together {8}", what, charges.Count, Money(first.Total, currency), Day(first.First), Day(first.Last), Money(last.Total, currency), Day(last.First), Day(last.Last), Money(charges.Sum(charge => charge.Total), currency)];
+    }
+
+    private string Every(AdditionFrequency frequency, string what)
+        => frequency switch
+        {
+            AdditionFrequency.Quarter => S["{0} each quarter", what],
+            AdditionFrequency.Year => S["{0} each year", what],
+            _ => S["{0} each month", what],
+        };
 
     public string Term(ProposalOffer offer)
         => offer switch

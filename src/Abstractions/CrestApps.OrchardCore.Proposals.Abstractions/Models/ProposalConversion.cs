@@ -51,7 +51,27 @@ public sealed class ProposalConversion
     public DateTime? ConvertedUtc { get; set; }
 
     /// <summary>
-    /// When the observers were told.
+    /// When it was closed without an agreement: someone decided that nothing is made of what the client signed.
+    /// </summary>
+    public DateTime? ClosedUtc { get; set; }
+
+    /// <summary>
+    /// Why it was closed, as the client is told.
+    /// </summary>
+    public string ClosedReason { get; set; }
+
+    /// <summary>
+    /// The user who closed it.
+    /// </summary>
+    public string ClosedByUserId { get; set; }
+
+    /// <summary>
+    /// When the client was told that it was closed. Empty when no e-mail could be sent.
+    /// </summary>
+    public DateTime? ClientToldUtc { get; set; }
+
+    /// <summary>
+    /// When the observers were told, or everything about its closing was done.
     /// </summary>
     public DateTime? AnnouncedUtc { get; set; }
 
@@ -59,5 +79,5 @@ public sealed class ProposalConversion
     /// Whether nothing is left to do.
     /// </summary>
     public bool IsDone()
-        => ConvertedUtc is not null && AnnouncedUtc is not null;
+        => (ConvertedUtc is not null || ClosedUtc is not null) && AnnouncedUtc is not null;
 }

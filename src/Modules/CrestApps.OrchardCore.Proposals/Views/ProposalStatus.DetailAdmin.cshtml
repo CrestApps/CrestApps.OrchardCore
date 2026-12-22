@@ -11,6 +11,29 @@
         {
             <p class="text-success mb-2" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> @T["Signed and converted"]</p>
         }
+        else if (conversion is { ClosedUtc: { } closedUtc })
+        {
+            <div class="alert alert-secondary" role="status" data-proposal-closed>
+                <p class="mb-1">@T["Closed without an agreement on {0}.", await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(closedUtc, DateTimeKind.Utc), Format: "g"))]</p>
+                <p class="mb-1 text-break">@conversion.ClosedReason</p>
+                @if (!string.IsNullOrEmpty(conversion.Error))
+                {
+                    <p class="mb-0 text-break">@conversion.Error</p>
+                }
+                else if (conversion.ClientToldUtc is not null)
+                {
+                    <p class="mb-0">@T["The client was told by e-mail."]</p>
+                }
+                else if (conversion.IsDone())
+                {
+                    <p class="mb-0">@T["The client wasn't told by e-mail. Tell them yourself."]</p>
+                }
+                else
+                {
+                    <p class="mb-0">@T["The client is told by e-mail in a moment."]</p>
+                }
+            </div>
+        }
         else if (conversion is { WaitsForClient: true })
         {
             <div class="alert alert-info" role="status">@T["The client signed the proposal. It is converted once they sign {0} as well.", Model.WaiverName]</div>
@@ -74,11 +97,28 @@
             </details>
         }
 
-        @if (Model.CanConvert && conversion is { ConvertedUtc: null })
+        @if (Model.CanConvert && conversion is { ConvertedUtc: null, ClosedUtc: null })
         {
             <form action="@Url.Action("Convert", "ProposalsAdmin", new { area = ProposalsConstants.Features.Area, id = Model.Estimate.ItemId })" method="post" asp-antiforgery="true" class="d-grid mt-3 no-multisubmit">
                 <button type="submit" class="btn btn-outline-primary">@T["Try again now"]</button>
             </form>
+        }
+
+        @if (Model.CanClose)
+        {
+            <details class="mt-3" data-proposal-close>
+                <summary>@T["Close without an agreement"]</summary>
+                <form action="@Url.Action("Close", "ProposalsAdmin", new { area = ProposalsConstants.Features.Area, id = Model.Estimate.ItemId })" method="post" asp-antiforgery="true" class="mt-2 no-multisubmit">
+                    <div class="mb-2">
+                        <label for="proposal-close-reason" class="form-label">@T["Reason"]</label>
+                        <textarea id="proposal-close-reason" name="reason" class="form-control" rows="3" maxlength="@ProposalsConstants.MaxReasonLength" required aria-describedby="proposal-close-hint"></textarea>
+                        <span class="hint" id="proposal-close-hint">@T["The client reads it in the e-mail that tells them. Nothing is made of what they signed; the signature and the signed copy are kept."]</span>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-outline-danger" data-title="@T["Close without an agreement"]" data-message="@T["Close this signed proposal without an agreement? The client is told by e-mail, and this can't be undone."]" data-url-af="RemoveUrl">@T["Close without an agreement"]</button>
+                    </div>
+                </form>
+            </details>
         }
     </div>
 </div>

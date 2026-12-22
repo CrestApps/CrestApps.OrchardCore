@@ -16,6 +16,26 @@ public static class ProposalsConstants
     public const string FollowUpKind = "ProposalFollowUp";
 
     /// <summary>
+    /// The source of an estimate's line that renews a recurring line of an agreement; its source ID is that line's ID.
+    /// </summary>
+    public const string AgreementLineSource = "AgreementLine";
+
+    /// <summary>
+    /// The group the e-mails of proposals are listed in.
+    /// </summary>
+    public const string EmailGroup = "Proposals";
+
+    /// <summary>
+    /// The kind of the e-mail that tells a client that what they signed was closed without an agreement.
+    /// </summary>
+    public const string ClosedEmailKind = "ProposalClosed";
+
+    /// <summary>
+    /// The most characters of the reason a signed proposal is closed for.
+    /// </summary>
+    public const int MaxReasonLength = 1000;
+
+    /// <summary>
     /// The longest term an agreement made from a proposal may have, in months.
     /// </summary>
     public const int MaxTermMonths = 120;
