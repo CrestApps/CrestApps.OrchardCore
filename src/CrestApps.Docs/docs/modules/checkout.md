@@ -391,7 +391,7 @@ The driver adds or removes the choice on the `CheckoutTenderSelection`, puts it 
 
 ### Refunds
 
-What a balance paid is refundable too. The [Orders](carts-and-orders.md#managing-an-order) feature counts each redeemed hold's `Amount - ReturnedAmount` as refundable, and `OrderOperationsService.RefundAsync` refunds the card first (`RefundPaymentsAsync`, then `RefundTransactionsAsync`), and only what's left goes back on the balances (`RefundTendersAsync`, through `ICheckoutTenderLedger.ReturnAsync`).
+What a balance paid is refundable too. The [Orders](carts-and-orders.md#managing-an-order) feature counts each redeemed hold's `Amount - ReturnedAmount` as refundable, and `OrderOperationsService.RefundAsync` refunds the card first (`RefundPaymentsAsync`, then `RefundTransactionsAsync`), and only what's left goes back on the balances (`RefundTendersAsync`, through `ICheckoutTenderLedger.ReturnAsync`). When a refund of the card or the transaction fails, it stops there, and nothing goes back on the balances instead.
 
 ### Adding a kind of balance
 

@@ -207,11 +207,19 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             return result;
         }
 
+        // The card is refunded first, up to what it paid; what a gift card or store credit paid goes back on it last. A
+        // refund that fails stops there: what it was meant to give back never goes to another payment or balance instead.
         left = await RefundPaymentsAsync(order, left, reason, result, cancellationToken);
-        left = await RefundTransactionsAsync(order, left, reason, result, cancellationToken);
 
-        // The card is refunded first, up to what it paid; what a gift card or store credit paid goes back on it last.
-        left = await RefundTendersAsync(order, left, reason, cancellationToken);
+        if (result.Succeeded)
+        {
+            left = await RefundTransactionsAsync(order, left, reason, result, cancellationToken);
+        }
+
+        if (result.Succeeded)
+        {
+            left = await RefundTendersAsync(order, left, reason, cancellationToken);
+        }
 
         result.Refunded = Money.Round((amount ?? money.Refundable) - left, order.Currency);
 
@@ -220,8 +228,8 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
 
     /// <summary>
     /// Plans where a refund would go, as <see cref="RefundAsync(Order, decimal?, string, bool, string, bool, CancellationToken)"/>
-    /// would refund it, without refunding or saving anything: store credit, or the online payments newest first (skipping
-    /// one whose refund waits to be settled by hand), then the order's transactions, then the balances the checkout used.
+    /// would refund it, without refunding or saving anything: store credit, or the online payments newest first (stopping
+    /// at one whose refund waits to be settled by hand), then the order's transactions, then the balances the checkout used.
     /// Keep it in step with <c>RefundAsync</c>, <c>RefundPaymentsAsync</c>, <c>RefundTransactionsAsync</c> and
     /// <c>RefundTendersAsync</c>.
     /// </summary>
@@ -258,8 +266,9 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             if (refunds.Any(existing => existing.Status == RefundStatus.PendingManualReview))
             {
                 plan.Skipped.Add(new OrderRefundPortion(OrderRefundPortionKind.Payment, description, remaining, attempt.CreatedUtc, provider?.Capabilities?.SupportsRefunds));
+                plan.NotCovered = left;
 
-                continue;
+                return plan;
             }
 
             var portion = Math.Min(left, remaining);
@@ -425,7 +434,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             {
                 result.Errors.Add(S["A refund of this order's payment is waiting to be settled by hand. Mark it settled on the 'Refunds' page before starting another."]);
 
-                continue;
+                return left;
             }
 
             var portion = Math.Min(left, remaining);
@@ -447,7 +456,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
 
                 result.Errors.Add(S["The refund couldn't be started. Another refund for this payment may still be in progress. Try again in a moment."]);
 
-                continue;
+                return left;
             }
 
             switch (refund.Status)
@@ -455,7 +464,8 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
                 case RefundStatus.Failed:
                 case RefundStatus.Canceled:
                     result.Errors.Add(S["The refund of {0} failed: {1}", ProductPriceFormatter.Format(portion, order.Currency), refund.FailureReason ?? S["The provider did not say why."].Value]);
-                    continue;
+
+                    return left;
 
                 case RefundStatus.PendingManualReview:
                     result.Messages.Add(S["This payment method can't refund automatically. The refund of {0} was recorded for you to settle by hand.", ProductPriceFormatter.Format(portion, order.Currency)]);
@@ -533,7 +543,12 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             {
                 result.Errors.AddRange(refunded.Errors);
 
-                continue;
+                // Some of the transaction's payments may have been refunded before one failed.
+                var given = refunded.Refunds
+                    .Where(refund => refund.Status is not (RefundStatus.Failed or RefundStatus.Canceled))
+                    .Sum(refund => refund.RefundGrossAmount);
+
+                return Money.Round(left - given, order.Currency);
             }
 
             left = Money.Round(left - portion, order.Currency);

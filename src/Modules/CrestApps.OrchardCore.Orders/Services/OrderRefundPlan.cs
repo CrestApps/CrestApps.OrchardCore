@@ -17,7 +17,7 @@ internal interface IOrderRefundPlanner
     /// <param name="amount">The amount to refund, in the order's currency.</param>
     /// <param name="asStoreCredit">Whether the refund would be given as store credit.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>Where the amount would go, what would be skipped, and what no payment would cover.</returns>
+    /// <returns>Where the amount would go, the payment it would stop at, and what would not be refunded.</returns>
     Task<OrderRefundPlan> PlanRefundAsync(Order order, decimal amount, bool asStoreCredit, CancellationToken cancellationToken = default);
 }
 
@@ -32,13 +32,13 @@ internal sealed class OrderRefundPlan
     public List<OrderRefundPortion> Portions { get; } = [];
 
     /// <summary>
-    /// Gets the online payments the refund would skip, because a refund of them waits to be settled by hand, with what
-    /// each could still give back.
+    /// Gets the online payment the refund would stop at, because an earlier refund of it waits to be settled by hand, with
+    /// what it could still give back. Nothing goes to the payments and balances after it.
     /// </summary>
     public List<OrderRefundPortion> Skipped { get; } = [];
 
     /// <summary>
-    /// Gets or sets the part of the amount no payment would cover, such as when a payment is skipped.
+    /// Gets or sets the part of the amount that would not be refunded, such as when the refund stops at a payment.
     /// </summary>
     public decimal NotCovered { get; set; }
 }

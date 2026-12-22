@@ -78,6 +78,8 @@ You can mark a return received without approving it first, such as when a parcel
 
 For a buyer who wants their money back, **Refund** shows the **Amount**, which starts at what the items were paid, before tax and shipping, and can be up to what can still be refunded on the order. Click **Refund and close**. The money goes back the way the buyer paid, the order shows the refund, and the buyer is emailed. You can refund before the items arrive, such as for a damaged item you don't want back, but only once you have approved the return: **Refund** and **Exchange** appear after you approve it, or once it is received.
 
+When the refund stops part way, such as when one of two cards declines it, the page says why and how much was refunded. The return stays open, and **Amount** then starts at the rest.
+
 ### Exchange
 
 <YouTube video="returns" title="Exchanges and declines" start={207} end={238} />

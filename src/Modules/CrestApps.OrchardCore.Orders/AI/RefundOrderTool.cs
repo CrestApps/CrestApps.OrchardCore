@@ -274,7 +274,7 @@ internal sealed class RefundOrderTool : OrderRefundAIToolBase
 
         if (problems.Count > 0)
         {
-            // As the Returns page: a refused step keeps nothing of it.
+            // As the Returns page: a refused step keeps nothing of it but what the service committed of a partial refund.
             await services.GetRequiredService<YesSqlSession>().CancelAsync();
             CloseSession(services);
 
@@ -285,7 +285,7 @@ internal sealed class RefundOrderTool : OrderRefundAIToolBase
                 returnId = orderReturn.ItemId,
                 returnNumber = orderReturn.Number,
                 errors = problems,
-                message = "The return was not refunded or closed; read the errors. Check the Refunds page before trying again, with a new previewToken from previewRefund and a new key.",
+                message = "The refund stopped and the return was not closed; read the errors, which say what was refunded before it stopped, if anything. Check the Refunds page before trying again, with a new previewToken from previewRefund and a new key.",
             }), Keep: true);
         }
 

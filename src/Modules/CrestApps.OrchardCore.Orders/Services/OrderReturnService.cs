@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Orders.Services;
 
@@ -40,6 +41,7 @@ public sealed class OrderReturnService
     private readonly INumberSequence _numberSequence;
     private readonly ISiteService _siteService;
     private readonly IClock _clock;
+    private readonly ISession _session;
 
     internal readonly IStringLocalizer S;
 
@@ -53,6 +55,7 @@ public sealed class OrderReturnService
         INumberSequence numberSequence,
         ISiteService siteService,
         IClock clock,
+        ISession session,
         IStringLocalizer<OrderReturnService> stringLocalizer)
     {
         _returns = returns;
@@ -64,6 +67,7 @@ public sealed class OrderReturnService
         _numberSequence = numberSequence;
         _siteService = siteService;
         _clock = clock;
+        _session = session;
         S = stringLocalizer;
     }
 
@@ -295,7 +299,21 @@ public sealed class OrderReturnService
 
         if (result.Errors.Count > 0)
         {
-            return [.. result.Errors];
+            if (result.Refunded <= 0m)
+            {
+                return [.. result.Errors];
+            }
+
+            // Part of the money went back before the refund stopped, so the return stays open for the rest. The callers let
+            // go of the session when there are problems, so the record of that part is committed here, or a retry would give
+            // the same money back again.
+            orderReturn.RefundedAmount += result.Refunded;
+            orderReturn.ModifiedUtc = _clock.UtcNow;
+
+            await _returns.UpdateAsync(orderReturn, CancellationToken.None);
+            await _session.SaveChangesAsync(CancellationToken.None);
+
+            return [.. result.Errors, S["{0} was refunded before the refund stopped. The return stays open for the rest.", ProductPriceFormatter.Format(result.Refunded, order.Currency)]];
         }
 
         orderReturn.RefundedAmount += result.Refunded;

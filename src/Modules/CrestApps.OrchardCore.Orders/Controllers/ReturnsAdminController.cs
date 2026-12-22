@@ -193,7 +193,7 @@ public sealed class ReturnsAdminController : Controller
             Order = order,
             Locations = locations,
             Refundable = refundable,
-            SuggestedRefund = Math.Min(refundable, OrderReturnPolicy.GetItemsValue(orderReturn)),
+            SuggestedRefund = Math.Min(refundable, Math.Max(0m, OrderReturnPolicy.GetItemsValue(orderReturn) - orderReturn.RefundedAmount)),
             Instructions = (await _siteService.GetSettingsAsync<ReturnSettings>()).Instructions,
         });
     }
