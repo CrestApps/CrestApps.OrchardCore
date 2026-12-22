@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Agreements.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
@@ -20,14 +22,24 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
 
     private readonly IAgreementBalanceService _balances;
     private readonly AgreementBillingOptions _billing;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
 
-    public AgreementEntitlementsDisplayDriver(IAgreementBalanceService balances, IOptions<AgreementBillingOptions> billing, IClock clock, IStringLocalizer<AgreementEntitlementsDisplayDriver> stringLocalizer)
+    public AgreementEntitlementsDisplayDriver(
+        IAgreementBalanceService balances,
+        IOptions<AgreementBillingOptions> billing,
+        IClock clock,
+        IAuthorizationService authorizationService,
+        IHttpContextAccessor httpContextAccessor,
+        IStringLocalizer<AgreementEntitlementsDisplayDriver> stringLocalizer)
     {
         _balances = balances;
         _billing = billing.Value;
+        _authorizationService = authorizationService;
+        _httpContextAccessor = httpContextAccessor;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -54,7 +66,7 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
         var rows = model.Rows ?? [];
         var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(model.Rows)}"), AgreementEntitlementRows.Keeps);
 
-        agreement.Entitlements = AgreementEntitlementRows.Apply(agreement.Entitlements, rows, _clock.UtcNow);
+        agreement.Entitlements = AgreementEntitlementRows.Apply(agreement.Entitlements, rows, _clock.UtcNow, await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor));
         agreement.Hours ??= new AgreementHours();
         agreement.Hours.RoundingMinutes = model.RoundingMinutes;
 
@@ -84,6 +96,7 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
             model.RowKeys = postedKeys;
             model.Billing = _billing;
             model.HasDates = true;
+            model.ShowMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
 
             if (!context.IsNew && agreement.Entitlements is { Count: > 0 })
             {

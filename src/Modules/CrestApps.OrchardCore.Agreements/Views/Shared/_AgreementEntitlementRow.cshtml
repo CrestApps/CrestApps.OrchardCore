@@ -12,7 +12,7 @@
     var balance = isNew ? null : editor.Balances.FirstOrDefault(item => item.Entitlement.Id == row.Id);
     var prefix = ViewData.TemplateInfo.HtmlFieldPrefix;
     var collapseId = Html.GenerateIdFromName(prefix) + "_fields";
-    var showPrice = editor.Billing.PricedTopUps || row.TopUpPrice > 0;
+    var showPrice = editor.ShowMoney && (editor.Billing.PricedTopUps || row.TopUpPrice > 0);
     var open = AgreementEditorSections.IsOpen(ViewData.ModelState, prefix);
 
     Microsoft.AspNetCore.Html.IHtmlContent Amount(EntitlementKind kind, decimal value)
@@ -133,13 +133,16 @@
                 <span class="hint">@T["Periods after the one they came from; empty keeps them while the agreement runs."]</span>
             </div>
         </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="OverageRate" class="ocat-label">@T["Overage rate"]</label>
-            <div class="ocat-limited">
-                <input asp-for="OverageRate" type="number" step="0.01" min="0" class="form-control" />
-                <span class="hint">@T["For hours: the price of an hour past what a period gives, for a billing feature to bill when the period closes. Empty bills no overage."]</span>
+        @if (editor.ShowMoney)
+        {
+            <div class="ocat-limited-wrapper">
+                <label asp-for="OverageRate" class="ocat-label">@T["Overage rate"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="OverageRate" type="number" step="0.01" min="0" class="form-control" />
+                    <span class="hint">@T["For hours: the price of an hour past what a period gives, for a billing feature to bill when the period closes. Empty bills no overage."]</span>
+                </div>
             </div>
-        </div>
+        }
         <div class="ocat-wrapper">
             <div class="ocat-end-offset">
                 <div class="form-check">
@@ -247,7 +250,7 @@
                             }
                             @if (balance.LateUsage > 0)
                             {
-                                <span class="text-danger ms-2">@T["{0} logged after the last period closed, not counted", Amount(kind, balance.LateUsage)]</span>
+                                <span class="text-danger ms-2">@T["{0} logged after the last period closed, recorded as a late adjustment by the next hourly run", Amount(kind, balance.LateUsage)]</span>
                             }
                         </p>
                     }

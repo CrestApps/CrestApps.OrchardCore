@@ -1,8 +1,12 @@
 using CrestApps.OrchardCore.Agreements.Drivers;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Agreements.ViewModels;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.DisplayManagement.Handlers;
 
 namespace CrestApps.OrchardCore.Tests.Agreements;
 
@@ -96,6 +100,44 @@ public sealed class AgreementCoverageEditorTests
 
         // Act & Assert
         Assert.True(AgreementCoverageDisplayDriver.IsEmpty(row));
+    }
+
+    [Fact]
+    public async Task ASaveWithAFiltersFeatureOff_KeepsTheFilter()
+    {
+        // Arrange: a rule for two desks, a catch-all after it, and Tickets, which registers the desks, turned off.
+        var agreement = new Agreement
+        {
+            CoverageRules =
+            [
+                new CoverageRule { Include = true, SubjectFilters = [new CoverageSubjectFilter { Kind = "Desk", Values = ["desk-a", "desk-b"] }] },
+                new CoverageRule { Include = false },
+            ],
+        };
+        var driver = new AgreementCoverageDisplayDriver(
+            [],
+            new AgreementCoverageFilterNames(RecipeRoundTrip.Localizer<AgreementCoverageFilterNames>()),
+            new AgreementCoverageChoices(new ServiceCollection().BuildServiceProvider(), null),
+            new AgreementEntitlementsStepTests.InMemoryShapeState(),
+            RecipeRoundTrip.Localizer<AgreementCoverageDisplayDriver>());
+
+        // Act: the page shows the rule without its desks, and a rule is added above it.
+        await ((IDisplayDriver<Agreement>)driver).UpdateEditorAsync(agreement, BoundFormUpdateModel.CreateContext(
+            ("AgreementCoverage.Rows.Index", "k1"),
+            ("AgreementCoverage.Rows[k1].IsNew", "true"),
+            ("AgreementCoverage.Rows[k1].Include", "true"),
+            ("AgreementCoverage.Rows[k1].Sites", "site-1"),
+            ("AgreementCoverage.Rows.Index", "0"),
+            ("AgreementCoverage.Rows[0].IsNew", "false"),
+            ("AgreementCoverage.Rows[0].Position", "0"),
+            ("AgreementCoverage.Rows[0].Include", "true"),
+            ("AgreementCoverage.Rows[0].Subjects[0].Kind", "Record"),
+            ("AgreementCoverage.Rows[0].Subjects[0].Values", "Ticket")));
+
+        // Assert
+        Assert.Equal(2, agreement.CoverageRules.Count);
+        Assert.Empty(agreement.CoverageRules[0].SubjectFilters);
+        Assert.Equal(["Desk=desk-a,desk-b", "Record=Ticket"], agreement.CoverageRules[1].SubjectFilters.Select(filter => filter.Kind + "=" + string.Join(',', filter.Values)));
     }
 
     [Fact]

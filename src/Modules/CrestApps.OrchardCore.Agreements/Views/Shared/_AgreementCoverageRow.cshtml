@@ -32,6 +32,11 @@
             }
         }
 
+        foreach (var name in row.KeptFilters)
+        {
+            parts.Add(T.GetString("{0}: kept while its feature is off", name).Value);
+        }
+
         if (row.WorkRoles is { Length: > 0 })
         {
             parts.Add($"{T["Work roles"].Value}: {Names(editor.WorkRoleChoices, row.WorkRoles)}");
@@ -65,6 +70,10 @@
     <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(row.IsNew ? T["New rule"] : T["Rule {0}", number])</legend>
     <input type="hidden" name="@(listName).Index" value="@key" />
     <input type="hidden" asp-for="IsNew" />
+    @if (!row.IsNew)
+    {
+        <input type="hidden" asp-for="Position" />
+    }
     <div class="d-flex align-items-center gap-2">
         <span class="flex-grow-1">
             @if (!row.IsNew)

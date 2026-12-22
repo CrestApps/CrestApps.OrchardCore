@@ -70,9 +70,10 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
     protected override void BuildPrefix(Agreement model, string htmlFieldPrefix)
         => Prefix = string.IsNullOrEmpty(htmlFieldPrefix) ? FieldPrefix : $"{htmlFieldPrefix}.{FieldPrefix}";
 
-    // A removed milestone, or a new one left without a name, is dropped.
-    private static bool Keeps(MilestoneRowViewModel row)
-        => !row.Remove && !(row.IsNew && string.IsNullOrWhiteSpace(row.Name));
+    // A removed milestone, or a new one left without a name, is dropped. So is a new one of someone who may not see
+    // money: the page offers them none, since its amount can't be given.
+    private static bool Keeps(MilestoneRowViewModel row, bool showMoney)
+        => !row.Remove && !(row.IsNew && (!showMoney || string.IsNullOrWhiteSpace(row.Name)));
 
     private ShapeResult BuildEditor(Agreement agreement, BuildEditorContext context, IReadOnlyList<string> postedKeys)
         => Initialize<AgreementLifecycleViewModel>("AgreementLifecycle_Edit", async model =>
@@ -82,7 +83,8 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
             model.AgreementId = context.IsNew ? null : agreement.ItemId;
             model.Status = agreement.Status;
             model.VersionNumber = agreement.VersionNumber;
-            model.ShowMilestones = _billing.Milestones || agreement.Milestones is { Count: > 0 };
+            model.ShowMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
+            model.ShowMilestones = _billing.Milestones && model.ShowMoney || agreement.Milestones is { Count: > 0 };
             model.ParentAgreementId = agreement.ParentAgreementId;
             model.RenewedById = agreement.RenewedById;
             model.AutoRenew = agreement.RenewalPolicy?.AutoRenew ?? false;
@@ -102,13 +104,19 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
             {
                 Id = milestone.Id,
                 Name = milestone.Name,
-                Amount = milestone.Amount,
+                Amount = model.ShowMoney ? milestone.Amount : 0,
                 DueDate = milestone.DueDate,
                 DueOn = milestone.DueOn,
                 Status = milestone.Status,
             })];
             model.MilestoneKeys = postedKeys;
             model.Amendments = context.IsNew ? [] : await _amendments.ListAsync(agreement.ItemId);
+
+            if (!model.ShowMoney)
+            {
+                model.AmendmentChanges = model.Amendments.ToDictionary(amendment => amendment.ItemId, AgreementChanges.WithoutMoney, StringComparer.Ordinal);
+            }
+
             model.CanPickProjectMilestones = _services.GetService<IRecordDirectory>()?.GetSource(ProjectTaskKind) is not null;
         }).Location(l => l.Zone("Content", "5").Card(_lifecycleSource, "50"));
 
@@ -124,11 +132,12 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
             TermMonths = model.RenewalTermMonths,
         };
 
+        var showMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
         var rows = model.Milestones ?? [];
-        var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(model.Milestones)}"), Keeps);
+        var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(model.Milestones)}"), row => Keeps(row, showMoney));
         var existing = (agreement.Milestones ?? []).Where(milestone => !string.IsNullOrEmpty(milestone.Id)).ToDictionary(milestone => milestone.Id, StringComparer.Ordinal);
         agreement.Milestones = [.. rows
-            .Where(Keeps)
+            .Where(row => Keeps(row, showMoney))
             .Select(row =>
             {
                 var milestone = !string.IsNullOrEmpty(row.Id) && existing.TryGetValue(row.Id, out var found) ? found : new AgreementMilestone { Id = Guid.NewGuid().ToString("n")[..12] };
@@ -137,7 +146,7 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
                 if (milestone.Status == MilestoneStatus.Pending)
                 {
                     milestone.Name = row.Name?.Trim();
-                    milestone.Amount = row.Amount;
+                    milestone.Amount = showMoney ? row.Amount : milestone.Amount;
                     milestone.DueDate = row.DueDate;
                     milestone.DueOn = string.IsNullOrWhiteSpace(row.DueOn) ? null : row.DueOn.Trim();
                 }

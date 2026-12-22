@@ -112,10 +112,11 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        // The page comes back with what was typed; the agreement as it is now opens with the page itself.
-        if (!context.IsNew && !string.Equals(model.EditVersion, StoredVersionOf(agreement), StringComparison.Ordinal))
+        // The agreement's rules refuse a form opened before someone else's change. The page comes back with what was typed;
+        // the agreement as it is now opens with the page itself.
+        if (!context.IsNew)
         {
-            context.Updater.ModelState.AddModelError(string.Empty, S["Someone else changed the agreement while you were saving, so your changes weren't saved. Check it and make them again."]);
+            _store.ExpectVersion(agreement.ItemId, model.EditVersion);
         }
 
         // The editor's rules, which the tools that change agreements without the editor apply too. The status is not

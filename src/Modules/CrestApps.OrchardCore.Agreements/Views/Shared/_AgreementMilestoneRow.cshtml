@@ -20,7 +20,10 @@
         <span class="flex-grow-1">
             @if (!row.IsNew)
             {
-                @row.Amount.ToString("N2", CultureInfo.CurrentCulture)
+                @if (editor.ShowMoney)
+                {
+                    @row.Amount.ToString("N2", CultureInfo.CurrentCulture)
+                }
                 @if (row.DueDate is { } due)
                 {
                     <span class="text-body-secondary"> · @T["billable on {0}", due.ToString("d", CultureInfo.CurrentCulture)]</span>
@@ -48,12 +51,15 @@
                     }
                 </div>
             </div>
-            <div class="ocat-limited-wrapper">
-                <label asp-for="Amount" class="ocat-label">@T["Amount"]</label>
-                <div class="ocat-limited">
-                    <input asp-for="Amount" type="number" step="0.01" min="0" class="form-control" />
+            @if (editor.ShowMoney)
+            {
+                <div class="ocat-limited-wrapper">
+                    <label asp-for="Amount" class="ocat-label">@T["Amount"]</label>
+                    <div class="ocat-limited">
+                        <input asp-for="Amount" type="number" step="0.01" min="0" class="form-control" />
+                    </div>
                 </div>
-            </div>
+            }
             <div class="ocat-limited-wrapper">
                 <label asp-for="DueDate" class="ocat-label">@T["Billable on"]</label>
                 <div class="ocat-limited">

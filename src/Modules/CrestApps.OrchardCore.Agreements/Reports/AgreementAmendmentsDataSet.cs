@@ -1,5 +1,7 @@
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Reports.DataSources;
@@ -14,9 +16,18 @@ using ISession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Agreements.Reports;
 
 /// <summary>
-/// One row per agreement amendment: what changed, why and when.
+/// One amendment, with the changes its reader may see.
 /// </summary>
-public sealed class AgreementAmendmentsDataSet : IndexedReportDataSet<AgreementAmendment, AgreementAmendmentIndex>, IAgreementsReportDataSet
+/// <param name="Amendment">The amendment.</param>
+/// <param name="Changes">What changed, without money for a reader who may not see it.</param>
+public sealed record AgreementAmendmentRow(AgreementAmendment Amendment, IReadOnlyList<string> Changes);
+
+/// <summary>
+/// One row per agreement amendment: what changed, why and when. Someone without
+/// <see cref="AgreementsPermissions.ViewAgreementFinancials"/> reads the changes without prices, costs, recurring lines
+/// and what other modules keep on the agreement.
+/// </summary>
+public sealed class AgreementAmendmentsDataSet : IndexedReportDataSet<AgreementAmendment, AgreementAmendmentIndex, AgreementAmendmentRow>, IAgreementsReportDataSet
 {
     /// <summary>
     /// The data set's name.
@@ -25,6 +36,7 @@ public sealed class AgreementAmendmentsDataSet : IndexedReportDataSet<AgreementA
 
     private readonly ISession _session;
     private readonly IAgreementAccessService _access;
+    private readonly IAuthorizationService _authorizationService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementAmendmentsDataSet"/> class.
@@ -39,22 +51,38 @@ public sealed class AgreementAmendmentsDataSet : IndexedReportDataSet<AgreementA
     {
         _session = session;
         _access = access;
+        _authorizationService = authorizationService;
 
         var S = stringLocalizer;
         var group = S["Amendment"].Value;
 
-        AddField("AmendmentId", S["Amendment ID"], DataFieldType.Text, record => record.ItemId, group).Identifier();
-        AddField(AgreementRegisterDataSet.AgreementIdField, S["Agreement ID"], DataFieldType.Text, record => record.AgreementId, group)
+        AddField("AmendmentId", S["Amendment ID"], DataFieldType.Text, row => row.Amendment.ItemId, group).Identifier();
+        AddField(AgreementRegisterDataSet.AgreementIdField, S["Agreement ID"], DataFieldType.Text, row => row.Amendment.AgreementId, group)
             .Identifier(new DataFieldReference(AgreementsReportDataSource.Name, AgreementRegisterDataSet.DataSetName, AgreementRegisterDataSet.AgreementIdField));
-        AddField(nameof(AgreementAmendment.AgreementNumber), S["Agreement number"], DataFieldType.Text, record => record.AgreementNumber, group);
-        AddField(nameof(AgreementAmendment.Sequence), S["Amendment number"], DataFieldType.Integer, record => record.Sequence, group);
-        AddField(nameof(AgreementAmendment.EffectiveDate), S["Effective"], DataFieldType.Date, record => record.EffectiveDate.ToDateTime(TimeOnly.MinValue), group);
-        AddField(nameof(AgreementAmendment.Reason), S["Reason"], DataFieldType.Text, record => record.Reason, group);
-        AddField(nameof(AgreementAmendment.Changes), S["Changes"], DataFieldType.Text, record => string.Join("; ", record.Changes ?? []), group);
-        AddField(nameof(AgreementAmendment.UserName), S["By"], DataFieldType.Text, record => record.UserName, group);
-        AddField(nameof(AgreementAmendment.CreatedUtc), S["Made"], DataFieldType.DateTime, record => record.CreatedUtc, group);
+        AddField(nameof(AgreementAmendment.AgreementNumber), S["Agreement number"], DataFieldType.Text, row => row.Amendment.AgreementNumber, group);
+        AddField(nameof(AgreementAmendment.Sequence), S["Amendment number"], DataFieldType.Integer, row => row.Amendment.Sequence, group);
+        AddField(nameof(AgreementAmendment.EffectiveDate), S["Effective"], DataFieldType.Date, row => row.Amendment.EffectiveDate.ToDateTime(TimeOnly.MinValue), group);
+        AddField(nameof(AgreementAmendment.Reason), S["Reason"], DataFieldType.Text, row => row.Amendment.Reason, group);
+        AddField(nameof(AgreementAmendment.Changes), S["Changes"], DataFieldType.Text, row => string.Join("; ", row.Changes ?? []), group);
+        AddField(nameof(AgreementAmendment.UserName), S["By"], DataFieldType.Text, row => row.Amendment.UserName, group);
+        AddField(nameof(AgreementAmendment.CreatedUtc), S["Made"], DataFieldType.DateTime, row => row.Amendment.CreatedUtc, group);
 
         CompleteDescription();
+    }
+
+    /// <inheritdoc/>
+    protected override IEnumerable<AgreementAmendmentRow> GetRows(AgreementAmendment document)
+        => [new AgreementAmendmentRow(document, document.Changes)];
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<AgreementAmendmentRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var seesMoney = query.Context?.User is { } user && await _authorizationService.AuthorizeAsync(user, AgreementsPermissions.ViewAgreementFinancials);
+
+        await foreach (var row in base.LoadAsync(query, cancellationToken))
+        {
+            yield return seesMoney ? row : row with { Changes = AgreementChanges.WithoutMoney(row.Amendment) };
+        }
     }
 
     /// <inheritdoc/>

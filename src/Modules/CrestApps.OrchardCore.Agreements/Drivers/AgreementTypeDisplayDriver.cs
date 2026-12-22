@@ -2,6 +2,8 @@ using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Agreements.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -23,14 +25,24 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
 
     private readonly IEnumerable<IAgreementKind> _kinds;
     private readonly AgreementBillingOptions _billing;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IStringLocalizerFactory _localizerFactory;
 
     internal readonly IStringLocalizer S;
 
-    public AgreementTypeDisplayDriver(IEnumerable<IAgreementKind> kinds, IOptions<AgreementBillingOptions> billing, IStringLocalizerFactory localizerFactory, IStringLocalizer<AgreementTypeDisplayDriver> stringLocalizer)
+    public AgreementTypeDisplayDriver(
+        IEnumerable<IAgreementKind> kinds,
+        IOptions<AgreementBillingOptions> billing,
+        IStringLocalizerFactory localizerFactory,
+        IAuthorizationService authorizationService,
+        IHttpContextAccessor httpContextAccessor,
+        IStringLocalizer<AgreementTypeDisplayDriver> stringLocalizer)
     {
         _kinds = kinds;
         _billing = billing.Value;
+        _authorizationService = authorizationService;
+        _httpContextAccessor = httpContextAccessor;
         _localizerFactory = localizerFactory;
         S = stringLocalizer;
     }
@@ -78,12 +90,13 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
                 model.Enabled = type.Enabled;
                 model.Kinds = [.. _kinds.Where(kind => kind.Name == type.Kind || AgreementBillingRules.Offers(_billing, kind.Name)).Select(kind => new SelectListItem(KindName(kind.Name), kind.Name, string.Equals(kind.Name, type.Kind, StringComparison.Ordinal)))];
             }).Location(l => l.Zone("Content", "1").Card(_generalSource, "10")),
-            Initialize<AgreementEntitlementsViewModel>("AgreementEntitlements_Edit", model =>
+            Initialize<AgreementEntitlementsViewModel>("AgreementEntitlements_Edit", async model =>
             {
                 model.RoundingMinutes = type.RoundingMinutes;
                 model.Rows = [.. (type.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow)];
                 model.RowKeys = postedKeys;
                 model.Billing = _billing;
+                model.ShowMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
             }).Location(l => l.Zone("Content", "2").Card(_entitlementsSource, "20")));
 
     public override async Task<IDisplayResult> UpdateAsync(AgreementType type, UpdateEditorContext context)
@@ -103,7 +116,7 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
         var rows = entitlements.Rows ?? [];
         var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(entitlements.Rows)}"), AgreementEntitlementRows.Keeps);
         type.RoundingMinutes = entitlements.RoundingMinutes;
-        type.Entitlements = AgreementEntitlementRows.Apply(type.Entitlements, rows, null);
+        type.Entitlements = AgreementEntitlementRows.Apply(type.Entitlements, rows, null, await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor));
 
         return BuildEditor(type, keys);
     }

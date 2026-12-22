@@ -84,13 +84,14 @@
 <div class="ocat-limited-wrapper">
     <label asp-for="UpliftPercent" class="ocat-label">@T["Uplift on renewal, in percent"]</label>
     <div class="ocat-limited">
-        <input asp-for="UpliftPercent" type="number" step="0.01" class="form-control" />
+        <input asp-for="UpliftPercent" type="number" step="0.01" min="-@AgreementsConstants.MaxUpliftPercent" max="@AgreementsConstants.MaxUpliftPercent" class="form-control" />
+        <span class="hint">@T["Raises the recurring lines' prices, at most {0}%. A negative number lowers them.", AgreementsConstants.MaxUpliftPercent]</span>
     </div>
 </div>
 <div class="ocat-limited-wrapper">
     <label asp-for="RenewalTermMonths" class="ocat-label">@T["Renewal term in months"]</label>
     <div class="ocat-limited">
-        <input asp-for="RenewalTermMonths" type="number" min="1" class="form-control" />
+        <input asp-for="RenewalTermMonths" type="number" min="1" max="@AgreementsConstants.MaxRenewalMonths" class="form-control" />
         <span class="hint">@T["Empty repeats the agreement's own length."]</span>
     </div>
 </div>
@@ -118,11 +119,14 @@
         <template data-repeater-template>
             @await MilestoneAsync(AgreementRepeaterRows.TemplateKey, new MilestoneRowViewModel { IsNew = true }, 0)
         </template>
-        <div class="ocat-wrapper">
-            <div class="ocat-end-offset">
-                <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add milestone"]</button>
+        @if (Model.ShowMoney)
+        {
+            <div class="ocat-wrapper">
+                <div class="ocat-end-offset">
+                    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add milestone"]</button>
+                </div>
             </div>
-        </div>
+        }
     </div>
     <partial name="_AgreementRepeaterScript" />
 }
@@ -137,9 +141,9 @@
                 <span class="fw-semibold">@T["Amendment {0}", amendment.Sequence]</span>
                 <span class="text-body-secondary">@amendment.EffectiveDate.ToString("d", CultureInfo.CurrentCulture)</span>
                 @amendment.Reason
-                @if (amendment.Changes.Count > 0)
+                @if (Model.ChangesOf(amendment) is { Count: > 0 } changes)
                 {
-                    <span class="hint d-block">@string.Join("; ", amendment.Changes)</span>
+                    <span class="hint d-block">@string.Join("; ", changes)</span>
                 }
             </li>
         }

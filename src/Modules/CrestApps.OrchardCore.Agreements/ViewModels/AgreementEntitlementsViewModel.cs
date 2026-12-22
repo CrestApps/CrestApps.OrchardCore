@@ -42,6 +42,12 @@ public class AgreementEntitlementsViewModel
     /// </summary>
     [BindNever]
     public bool HasDates { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the person may see prices.
+    /// </summary>
+    [BindNever]
+    public bool ShowMoney { get; set; }
 }
 
 /// <summary>

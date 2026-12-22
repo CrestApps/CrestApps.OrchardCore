@@ -155,5 +155,5 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
         };
 
     private async Task<bool> CanSeeMoneyAsync()
-        => _httpContextAccessor.HttpContext?.User is { } user && await _authorizationService.AuthorizeAsync(user, AgreementsPermissions.ViewAgreementFinancials);
+        => await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
 }
