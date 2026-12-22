@@ -47,11 +47,26 @@ public static class BankAccountNumberHistory
     }
 
     /// <summary>
-    /// Returns when the numbers a check was made for were entered: the numbers of now, and those the bank corrected into them.
+    /// Returns which numbers the account has now. A saved time keeps whole seconds, so an account that was just added and
+    /// the same account read again give the same answer.
     /// </summary>
     /// <param name="account">The account.</param>
-    internal static IEnumerable<DateTime> GetVersions(BankAccount account)
+    internal static long VersionOf(BankAccount account)
+        => VersionOf(account, account.NumberChangedUtc);
+
+    /// <summary>
+    /// Returns the numbers the account has now and those it had before each correction by its bank.
+    /// </summary>
+    /// <param name="account">The account.</param>
+    internal static IEnumerable<long> GetVersions(BankAccount account)
         => account.Corrections.Select(correction => correction.PreviousChangedUtc)
             .Append(account.NumberChangedUtc)
-            .Select(changedUtc => changedUtc ?? account.CreatedUtc);
+            .Select(changedUtc => VersionOf(account, changedUtc));
+
+    private static long VersionOf(BankAccount account, DateTime? changedUtc)
+    {
+        var ticks = (changedUtc ?? account.CreatedUtc).Ticks;
+
+        return ticks - (ticks % TimeSpan.TicksPerSecond);
+    }
 }

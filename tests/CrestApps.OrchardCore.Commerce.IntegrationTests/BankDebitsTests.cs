@@ -1,10 +1,12 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.BankDebits;
 using CrestApps.OrchardCore.Banking.BankDebits.Core.Services;
 using CrestApps.OrchardCore.Banking.BankDebits.Models;
 using CrestApps.OrchardCore.Banking.BankDebits.Services;
+using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Banking.Models;
@@ -19,6 +21,7 @@ using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 
@@ -307,6 +310,48 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
         });
     }
 
+    [Fact]
+    public async Task AnAccountThatIsAddedAndCheckedInOneRequest_IsVerifiedWithTheAmountsOfItsDeposits()
+    {
+        // Arrange: like a customer who adds an account, whose deposits are sent in the same request.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var owner = new PartyRef(PartyKinds.Account, "one-request");
+        var id = await _site.InTenantAsync(async services =>
+        {
+            var account = await BankDebitsFixture.AddAccountAsync(services, "Checking", "6677889900", owner);
+            var started = await services.GetRequiredService<IBankAccountService>().StartVerificationAsync(account, BankDebitsConstants.SmallDepositsVerifier, cancellationToken);
+
+            Assert.True(started.Succeeded, started.Message);
+
+            return account.ItemId;
+        });
+
+        // Act
+        var amounts = await _site.InTenantAsync(async services =>
+        {
+            var disbursements = services.GetRequiredService<IDisbursementService>();
+            var deposits = (await services.GetRequiredService<IDisbursementManager>().GetAllAsync(cancellationToken)).Where(entry => entry.DestinationBankAccountId == id).ToArray();
+            var today = DateOnly.FromDateTime((await services.GetRequiredService<ILocalClock>().GetLocalNowAsync()).DateTime);
+            var (batch, problems) = await disbursements.CreateBatchAsync(
+                DisbursementsConstants.Providers.Nacha,
+                [.. deposits.Select(deposit => deposit.ItemId)],
+                services.GetRequiredService<IBankingCalendar>().NextBusinessDay(today),
+                cancellationToken: cancellationToken);
+
+            Assert.Empty(problems);
+            Assert.Empty(await disbursements.ReleaseBatchAsync(batch, cancellationToken));
+
+            return deposits.Select(deposit => deposit.Amount).ToArray();
+        });
+        var state = await _site.InTenantAsync(async services => await services.GetRequiredService<IBankAccountCheckService>().GetStateAsync(await services.GetRequiredService<IBankAccountManager>().FindByIdAsync(id, cancellationToken), cancellationToken));
+        var confirmed = await _site.InTenantAsync(services => services.GetRequiredService<IBankAccountCheckService>().ConfirmAsync(id, amounts[1], amounts[0], cancellationToken));
+
+        // Assert
+        Assert.True(state?.CanConfirm);
+        Assert.True(confirmed.Succeeded, confirmed.Message);
+        Assert.Equal(BankAccountStatus.Verified, (await _site.InTenantAsync(services => services.GetRequiredService<IBankAccountManager>().FindByIdAsync(id, cancellationToken).AsTask())).Status);
+    }
+
     private Task<PaymentAuthorizationReservation> ReserveAsync(PartyRef payer, string key, decimal amount)
         => _site.InTenantAsync(services => services.GetRequiredService<IPaymentAuthorizationService>().ReserveAsync(new PaymentAuthorizationQuery
         {
@@ -347,6 +392,9 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
             TestContext.Current.CancellationToken));
 
         Assert.True(made.Count == 1, string.Join(' ', made.Problems));
+
+        // The debit's own payment is under way, and its balance still allows it to leave the site.
+        Assert.NotNull(await _site.InTenantAsync(services => services.GetRequiredService<IAchFileService>().DownloadAsync(made.FileId, TestContext.Current.CancellationToken)));
 
         var sent = await _site.InTenantAsync(services => services.GetRequiredService<IAchFileService>().MarkTransmittedAsync(made.FileId, "pat"));
 

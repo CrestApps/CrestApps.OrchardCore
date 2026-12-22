@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
+using CrestApps.OrchardCore.Banking.Core.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
@@ -67,7 +68,7 @@ public sealed class NachaPrenoteVerifier : IBankAccountVerifier
         }
 
         // A new number gets a new test entry; asking again for the same number gives the same one.
-        var version = (account.NumberChangedUtc ?? account.CreatedUtc).Ticks.ToString(CultureInfo.InvariantCulture);
+        var version = BankAccountNumberHistory.VersionOf(account).ToString(CultureInfo.InvariantCulture);
         var disbursements = _serviceProvider.GetRequiredService<IDisbursementService>();
         var request = new DisbursementRequest
         {

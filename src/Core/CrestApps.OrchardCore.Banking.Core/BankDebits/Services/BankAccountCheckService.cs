@@ -140,17 +140,17 @@ public sealed class BankAccountCheckService : IBankAccountCheckService
     /// </summary>
     /// <param name="account">The account.</param>
     internal static long VersionOf(BankAccount account)
-        => (account.NumberChangedUtc ?? account.CreatedUtc).Ticks;
+        => BankAccountNumberHistory.VersionOf(account);
+
+    // Also for the numbers the bank corrected since: its correction says the deposits went to the same account.
+    internal static bool IsFor(BankAccountCheck check, BankAccount account)
+        => BankAccountNumberHistory.GetVersions(account).Contains(check.NumberVersion);
 
     /// <summary>
     /// Returns whether the deposits of a check are on their way or wait for an answer.
     /// </summary>
     /// <param name="check">The check.</param>
     /// <param name="now">The time, in UTC.</param>
-    // Also for the numbers the bank corrected since: its correction says the deposits went to the same account.
-    internal static bool IsFor(BankAccountCheck check, BankAccount account)
-        => BankAccountNumberHistory.GetVersions(account).Any(version => version.Ticks == check.NumberVersion);
-
     internal static bool IsUnderWay(BankAccountCheck check, DateTime now)
         => StatusOf(check, now) is BankAccountCheckStatus.Sending or BankAccountCheckStatus.Sent;
 

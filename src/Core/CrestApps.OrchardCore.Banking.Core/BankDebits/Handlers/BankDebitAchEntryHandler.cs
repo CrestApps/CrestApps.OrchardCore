@@ -206,6 +206,7 @@ public sealed class BankDebitAchEntryHandler : IAchEntryHandler
             }
         }
     }
+
     // The unit of work may have read the debit before the lock of the file was taken.
     private async Task<BankDebit> ReloadAsync(AchOriginatedEntry entry, CancellationToken cancellationToken)
         => BankDebitPresentments.DebitIdOf(entry.OwnerId) is { Length: > 0 } id ? await _store.ReloadAsync(id, cancellationToken) : null;

@@ -241,7 +241,7 @@ public sealed class BankDebitsFixture : IAsyncLifetime
         return requested.Authorization.ItemId;
     }
 
-    private static async Task<BankAccount> AddAccountAsync(IServiceProvider services, string name, string number, PartyRef owner)
+    public static async Task<BankAccount> AddAccountAsync(IServiceProvider services, string name, string number, PartyRef owner)
     {
         var manager = services.GetRequiredService<IBankAccountManager>();
         var account = await manager.NewAsync();
