@@ -111,6 +111,7 @@ public static class InvoicingServiceCollectionExtensions
     {
         services.TryAddScoped<IEstimateStore, EstimateStore>();
         services.TryAddScoped<IEstimateManager, EstimateManager>();
+        services.AddAssentEvidence();
         services.TryAddScoped<IEstimateCommandService, DefaultEstimateCommandService>();
         services.TryAddScoped<EstimateShareLinkService>();
         services.TryAddScoped<EstimateSender>();

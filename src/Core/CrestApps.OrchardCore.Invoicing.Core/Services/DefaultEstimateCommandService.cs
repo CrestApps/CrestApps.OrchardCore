@@ -2,6 +2,8 @@ using System.Globalization;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Numbering;
+using CrestApps.OrchardCore.Signatures.Models;
+using CrestApps.OrchardCore.Signatures.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -158,7 +160,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            if (estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced && estimate.Acceptance is not null)
+            if (estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced && estimate.HasAcceptance())
             {
                 result.AlreadyDone = true;
 
@@ -189,15 +191,31 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             }
 
             var now = _clock.UtcNow;
+            var recorded = !string.IsNullOrEmpty(request.RecordedByUserId);
+            var statement = recorded ? null : request.StatementShown?.Trim();
 
-            estimate.Acceptance = new EstimateAcceptance
+            // The evidence is kept the way every signature and assent is. An acceptance staff record for the customer
+            // keeps neither the staff member's address nor their browser: they are not the customer's. The statement is the
+            // one the customer was shown, or none; the terms themselves are part of the text of the estimate either way.
+            estimate.AcceptanceEvidence = await _serviceProvider.GetRequiredService<IAssentEvidenceFactory>().CreateAsync(new AssentCapture
             {
-                Name = name,
-                AcceptedUtc = now,
-                IpAddress = request.IpAddress,
-                TermsShown = estimate.Terms,
-                UserId = request.UserId,
-            };
+                Method = recorded ? AssentMethod.Recorded : AssentMethod.Typed,
+                SignerName = name,
+                SignerUserId = recorded ? null : request.UserId,
+                RecordedByUserId = request.RecordedByUserId,
+                DocumentTitle = S["Estimate {0}", estimate.Number].Value,
+                DocumentVersion = estimate.Revision.ToString(CultureInfo.InvariantCulture),
+                DocumentText = EstimateAcceptanceText.Write(estimate),
+                DocumentFormat = EstimateAcceptanceText.Format,
+                KeepDocumentText = true,
+                ConsentText = string.IsNullOrEmpty(statement) || string.IsNullOrWhiteSpace(estimate.Terms)
+                    ? statement ?? string.Empty
+                    : statement + "\n\n" + estimate.Terms.Trim(),
+                ConsentTextVersion = 0,
+                TypedName = recorded ? null : name,
+                RemoteAddress = recorded ? null : request.IpAddress,
+                UserAgent = recorded ? null : request.UserAgent,
+            }, cancellationToken);
             estimate.Status = EstimateStatus.Accepted;
             estimate.ClosedUtc = now;
 

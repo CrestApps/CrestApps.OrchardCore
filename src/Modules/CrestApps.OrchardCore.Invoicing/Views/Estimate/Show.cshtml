@@ -39,9 +39,9 @@
                         <input id="estimate-accept-name" name="name" class="form-control" maxlength="255" required autocomplete="name" />
                         <button type="submit" class="btn btn-success">@T["Accept"]</button>
                     </div>
-                    @if (!string.IsNullOrEmpty(Model.Estimate.Terms))
+                    @if (!string.IsNullOrEmpty(Model.AcceptanceStatement))
                     {
-                        <span class="hint">@T["By accepting, you agree to the terms printed on the estimate."]</span>
+                        <span class="hint">@Model.AcceptanceStatement</span>
                     }
                 </form>
                 <form method="post" asp-route="@(InvoicingConstants.RouteNames.EstimateView + "Decline")" asp-route-token="@Model.Token">

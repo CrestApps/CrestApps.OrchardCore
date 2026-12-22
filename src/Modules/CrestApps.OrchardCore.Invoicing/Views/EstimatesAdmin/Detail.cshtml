@@ -1,5 +1,6 @@
 @model EstimateDetailViewModel
 @inject OrchardCore.Modules.ILocalClock LocalClock
+@inject CrestApps.OrchardCore.Signatures.Services.IAssentEvidenceFactory AssentEvidenceFactory
 
 @functions {
     // Stored times are UTC; people read them in the site time zone.
@@ -166,16 +167,30 @@
             </div>
         }
 
-        @if (estimate.Acceptance is { } acceptance)
+        @if (estimate.GetAcceptanceEvidence() is { } acceptance)
         {
-            <div class="card mb-3">
+            var acceptedFrom = AssentEvidenceFactory.RevealAddress(acceptance);
+
+            <div class="card mb-3" data-estimate-acceptance>
                 <div class="card-header">@T["Accepted"]</div>
                 <div class="card-body small">
-                    <div>@T["By {0}", acceptance.Name]</div>
-                    <div>@((await LocalAsync(acceptance.AcceptedUtc)).ToString("g"))</div>
-                    @if (!string.IsNullOrEmpty(acceptance.IpAddress))
+                    <div>@T["By {0}", acceptance.SignerName]</div>
+                    <div>@((await LocalAsync(acceptance.SignedUtc)).ToString("g"))</div>
+                    @if (acceptance.Method == CrestApps.OrchardCore.Signatures.Models.AssentMethod.Recorded)
                     {
-                        <div class="text-muted">@T["From {0}", acceptance.IpAddress]</div>
+                        <div class="text-muted">@T["Recorded by staff"]</div>
+                    }
+                    else if (!string.IsNullOrEmpty(acceptedFrom))
+                    {
+                        <div class="text-muted">@T["From {0}", acceptedFrom]</div>
+                    }
+                    else if (acceptance.Address is not null)
+                    {
+                        <div class="text-muted">@T["Address kept as a hash"]</div>
+                    }
+                    @if (!string.IsNullOrEmpty(acceptance.DocumentSha256))
+                    {
+                        <div class="text-muted text-break" title="@T["The SHA-256 of what the estimate said when it was accepted"]">SHA-256 @acceptance.DocumentSha256</div>
                     }
                 </div>
             </div>

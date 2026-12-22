@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Invoicing.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 
@@ -66,6 +67,7 @@ public sealed class EstimateController : Controller
             PdfUrl = Url.RouteUrl(InvoicingConstants.RouteNames.EstimateView + "Pdf", new { token }),
             CanAnswer = estimate.Status == EstimateStatus.Sent && !expired,
             IsExpired = expired,
+            AcceptanceStatement = GetAcceptanceStatement(estimate),
         });
     }
 
@@ -103,8 +105,10 @@ public sealed class EstimateController : Controller
         var result = await _commands.AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest
         {
             Name = name,
-            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+            IpAddress = (await HttpContext.RequestServices.GetRequiredService<IClientIPAddressAccessor>().GetIPAddressAsync())?.ToString(),
+            UserAgent = Request.Headers.UserAgent.ToString(),
             UserId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null,
+            StatementShown = GetAcceptanceStatement(estimate),
             Today = await GetTodayAsync(),
         }, HttpContext.RequestAborted);
 
@@ -160,6 +164,11 @@ public sealed class EstimateController : Controller
             await _notifier.WarningAsync(new LocalizedHtmlString(error, HtmlEncoder.Default.Encode(error)));
         }
     }
+
+    // One place, so the evidence of an acceptance keeps the very statement the page shows. An estimate without terms shows
+    // none.
+    private string GetAcceptanceStatement(Estimate estimate)
+        => string.IsNullOrWhiteSpace(estimate.Terms) ? null : H["By accepting, you agree to the terms printed on the estimate."].Value;
 
     private async Task<Estimate> FindAsync(string token)
     {

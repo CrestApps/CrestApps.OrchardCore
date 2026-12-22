@@ -89,4 +89,10 @@ public class EstimatePublicViewModel
     public bool CanAnswer { get; set; }
 
     public bool IsExpired { get; set; }
+
+    /// <summary>
+    /// Gets or sets the statement shown next to the accept button, or <see langword="null"/> when the estimate has no terms
+    /// to agree to. The evidence of an acceptance keeps it.
+    /// </summary>
+    public string AcceptanceStatement { get; set; }
 }

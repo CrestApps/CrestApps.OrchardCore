@@ -124,6 +124,24 @@ public sealed class EstimateAcceptanceRequest
     public string UserId { get; set; }
 
     /// <summary>
+    /// Gets or sets the user agent of the browser they accepted with.
+    /// </summary>
+    public string UserAgent { get; set; }
+
+    /// <summary>
+    /// Gets or sets the staff member who records an acceptance the customer gave somewhere else, such as on the phone.
+    /// The evidence then keeps neither the staff member's address nor their browser.
+    /// </summary>
+    public string RecordedByUserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the statement the page showed next to the accept button, exactly as shown, such as that accepting means
+    /// agreeing to the terms. The evidence keeps it with the estimate's terms. Leave it empty when the customer was shown
+    /// none: the evidence then says so. It is ignored for an acceptance staff record, which no page showed the customer.
+    /// </summary>
+    public string StatementShown { get; set; }
+
+    /// <summary>
     /// Gets or sets the day it is in the site's time zone, which decides whether the estimate has expired.
     /// </summary>
     public DateOnly Today { get; set; }
