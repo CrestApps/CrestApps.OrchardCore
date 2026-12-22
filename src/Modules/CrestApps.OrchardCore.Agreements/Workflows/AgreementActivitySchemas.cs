@@ -102,7 +102,7 @@ internal sealed class AgreementAmendedEventSchema : AgreementEventSchemaBase
 
     protected override string DisplayText => "Agreement Amended";
 
-    protected override string Description => "Starts when an agreement is amended; AmendmentId, Sequence and Reason describe the change." + Input;
+    protected override string Description => "Starts when an agreement is amended; AmendmentId, Sequence, Reason and Changes (what changed, without prices and costs) describe the change." + Input;
 }
 
 internal sealed class AgreementThresholdReachedEventSchema : AgreementEventSchemaBase

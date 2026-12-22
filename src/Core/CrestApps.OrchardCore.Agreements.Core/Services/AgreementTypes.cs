@@ -1,4 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
@@ -218,10 +221,12 @@ public sealed class AgreementTypeService : IAgreementTypeService
             agreement.EndDate = agreement.StartDate.AddMonths(months).AddDays(-1);
         }
 
-        agreement.Entitlements = [.. (type.Entitlements ?? []).Select(entitlement =>
+        // The ids are the agreement's own, and the same each time the type is applied: the form is filled from the type when
+        // it opens and again when it is posted, and finds its entitlements by them.
+        agreement.Entitlements = [.. (type.Entitlements ?? []).Select((entitlement, position) =>
         {
             var copy = JsonSerializer.Deserialize<AgreementEntitlement>(JsonSerializer.Serialize(entitlement, _copyOptions), _copyOptions);
-            copy.Id = Guid.NewGuid().ToString("n")[..12];
+            copy.Id = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{type.ItemId}:{entitlement.Id ?? position.ToString(CultureInfo.InvariantCulture)}")))[..12];
             copy.Purchases = [];
 
             return copy;

@@ -50,7 +50,7 @@ public sealed class AgreementUsageUnitsTests
                 new AgreementUsage { StartUtc = now.AddDays(-2), Unit = AgreementUsageUnit.Money, Quantity = 400, Currency = "USD", Minutes = 400 },
                 new AgreementUsage { StartUtc = now.AddDays(-1), Unit = AgreementUsageUnit.Incidents, Quantity = 1, Minutes = 60 },
             ]);
-        var service = new AgreementBalanceService(null, null, [provider.Object], Mock.Of<IClock>(value => value.UtcNow == now), NullLogger<AgreementBalanceService>.Instance);
+        var service = new AgreementBalanceService(null, new AgreementStore(null), [provider.Object], Mock.Of<IClock>(value => value.UtcNow == now), NullLogger<AgreementBalanceService>.Instance);
 
         // Act
         var balance = await service.GetBalanceAsync(agreement, cancellationToken: TestContext.Current.CancellationToken);

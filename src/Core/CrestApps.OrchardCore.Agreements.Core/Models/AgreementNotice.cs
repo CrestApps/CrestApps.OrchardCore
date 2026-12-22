@@ -65,6 +65,11 @@ public enum AgreementNoticeKind
     PeriodClosed,
 
     /// <summary>
+    /// Usage was logged for a closed period of an agreement that ended.
+    /// </summary>
+    LateUsage,
+
+    /// <summary>
     /// A milestone became billable.
     /// </summary>
     MilestoneBillable,
@@ -125,6 +130,11 @@ public sealed class AgreementNotice : CatalogItem, ILeasedWorkItem
     /// Gets or sets the closed period.
     /// </summary>
     public AgreementClosedPeriod Period { get; set; }
+
+    /// <summary>
+    /// Gets or sets the late usage.
+    /// </summary>
+    public AgreementLateAdjustment LateAdjustment { get; set; }
 
     /// <summary>
     /// Gets or sets why a top-up failed.

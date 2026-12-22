@@ -93,8 +93,9 @@ public sealed class Agreement : CatalogItem
     public string Currency { get; set; }
 
     /// <summary>
-    /// Gets or sets the rules of the work the agreement covers or leaves out (plan M09 C). When it is empty, the terms
-    /// other modules keep on the agreement (such as Tickets' ticket terms) are read as rules.
+    /// Gets or sets the rules of the work the agreement covers or leaves out (plan M09 C). Until the
+    /// rules written from the terms other modules keep on agreements (such as Tickets' ticket terms) are verified, those
+    /// terms are read instead; from then on an agreement without rules covers nothing.
     /// </summary>
     public List<CoverageRule> CoverageRules { get; set; } = [];
 
@@ -149,6 +150,7 @@ public sealed class Agreement : CatalogItem
     /// Gets or sets the 80% and 100% notices sent for each entitlement's current period, by entitlement.
     /// </summary>
     public Dictionary<string, AgreementHoursWarnings> EntitlementWarnings { get; set; } = new(StringComparer.Ordinal);
+
     /// <summary>
     /// Gets or sets the times it was suspended, the earliest first.
     /// </summary>
@@ -164,6 +166,17 @@ public sealed class Agreement : CatalogItem
     /// Gets or sets whether it ended and its last periods are closed, so there is nothing left to close.
     /// </summary>
     public bool PeriodsSettled { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last day usage logged late for its closed periods is still looked for, once it ended and its
+    /// periods are closed; <see langword="null"/> otherwise.
+    /// </summary>
+    public DateOnly? LateWorkUntil { get; set; }
+
+    /// <summary>
+    /// Gets or sets the usage logged after its last period closed that no renewal counts, the earliest record first.
+    /// </summary>
+    public List<AgreementLateAdjustment> LateAdjustments { get; set; } = [];
 
     /// <summary>
     /// Gets or sets when it was made, in UTC.

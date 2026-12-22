@@ -424,10 +424,10 @@ public sealed class AgreementPeriodsTests
         return (observer.Object, told);
     }
 
-    private static DateTime At(int month, int day)
+    internal static DateTime At(int month, int day)
         => new(2026, month, day, 12, 0, 0, DateTimeKind.Utc);
 
-    private static Task<Agreement> CreateAsync(AgreementsTests.Kit kit)
+    internal static Task<Agreement> CreateAsync(AgreementsTests.Kit kit)
         => kit.CreateAsync(item =>
         {
             item.Name = "Support";
@@ -436,19 +436,19 @@ public sealed class AgreementPeriodsTests
             item.Entitlements = [new AgreementEntitlement { Id = AnHour, Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, OverageRate = 150m }];
         });
 
-    private static async Task ApplyAsync(AgreementsTests.Kit kit, string id, AgreementAction action)
+    internal static async Task ApplyAsync(AgreementsTests.Kit kit, string id, AgreementAction action)
     {
         var result = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(id, action, TestContext.Current.CancellationToken));
         Assert.True(result.Succeeded, string.Join(" ", result.Errors));
     }
 
-    private static Task<AgreementCommandResult> AmendAsync(AgreementsTests.Kit kit, string id, Action<Agreement> change)
+    internal static Task<AgreementCommandResult> AmendAsync(AgreementsTests.Kit kit, string id, Action<Agreement> change)
         => kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementAmendmentService>().AmendAsync(id, change, "Agreed with the client", cancellationToken: TestContext.Current.CancellationToken));
 
-    private static Task<Agreement> FindAsync(AgreementsTests.Kit kit, string id)
+    internal static Task<Agreement> FindAsync(AgreementsTests.Kit kit, string id)
         => kit.Harness.RunAsync(async services => await services.GetRequiredService<IAgreementManager>().FindByIdAsync(id, TestContext.Current.CancellationToken), commit: false);
 
-    private static Task<EntitlementPeriodBalance> PeriodAsync(AgreementsTests.Kit kit, string id, DateOnly day)
+    internal static Task<EntitlementPeriodBalance> PeriodAsync(AgreementsTests.Kit kit, string id, DateOnly day)
         => kit.Harness.RunAsync(async services =>
         {
             var agreement = await services.GetRequiredService<IAgreementManager>().FindByIdAsync(id, TestContext.Current.CancellationToken);

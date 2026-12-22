@@ -35,18 +35,21 @@ internal sealed class TicketIncidentUsageProvider : IAgreementUsageProvider
 
         // A ticket opened under an earlier version and solved under this one counts here.
         var ids = await _versions.ListIdsAsync(agreement, cancellationToken);
-        var tickets = await _session.QueryIndex<TicketIndex>(index => index.AgreementId.IsIn(ids) && index.SolvedUtc >= fromUtc && index.SolvedUtc < toUtc)
+        var tickets = await _session.QueryIndex<TicketIndex>(index => index.AgreementId.IsIn(ids)
+                && ((index.FirstSolvedUtc >= fromUtc && index.FirstSolvedUtc < toUtc)
+                    || (index.FirstSolvedUtc == null && index.SolvedUtc >= fromUtc && index.SolvedUtc < toUtc)))
             .ListAsync(cancellationToken);
 
+        // A ticket indexed before its first solution was kept has only the last one.
         return [.. tickets
-            .Where(ticket => ticket.SolvedUtc is not null)
-            .OrderBy(ticket => ticket.SolvedUtc)
+            .OrderBy(ticket => ticket.FirstSolvedUtc ?? ticket.SolvedUtc)
             .Select(ticket => new AgreementUsage
             {
                 Source = Name,
+                EntryId = ticket.ContentItemId,
                 SourceRef = TicketsConstants.RecordKind + ":" + ticket.ContentItemId,
                 Description = ticket.Number,
-                StartUtc = ticket.SolvedUtc.Value,
+                StartUtc = (ticket.FirstSolvedUtc ?? ticket.SolvedUtc).Value,
                 Unit = AgreementUsageUnit.Incidents,
                 Quantity = 1,
             })];

@@ -70,6 +70,12 @@ public sealed class AgreementCommandResult
         => Errors.Count == 0;
 
     /// <summary>
+    /// Gets or sets whether the command failed only for now, as when someone else changed the agreement at the same time:
+    /// the same command can succeed when it is tried again.
+    /// </summary>
+    public bool CanRetry { get; set; }
+
+    /// <summary>
     /// Fails the result.
     /// </summary>
     /// <param name="error">Why.</param>
@@ -131,6 +137,16 @@ public interface IAgreementAmendmentService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The amendments.</returns>
     Task<IReadOnlyList<AgreementAmendment>> ListAsync(string agreementId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Says in words what an amendment changed. Every page, report or message that shows an amendment uses this text.
+    /// </summary>
+    /// <param name="amendment">The amendment.</param>
+    /// <param name="includeMoney">Whether the reader may see prices and costs
+    /// (<see cref="AgreementsPermissions.ViewAgreementFinancials"/>); without them the recurring lines are left out too.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The changes.</returns>
+    Task<IReadOnlyList<string>> DescribeAsync(AgreementAmendment amendment, bool includeMoney, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

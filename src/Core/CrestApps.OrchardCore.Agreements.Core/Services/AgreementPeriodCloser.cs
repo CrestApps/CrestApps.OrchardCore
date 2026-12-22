@@ -17,6 +17,11 @@ internal sealed class AgreementPeriodCloser
     /// </summary>
     public const int DaysForLateWork = 3;
 
+    /// <summary>
+    /// How many days after the end of an agreement that isn't renewed work logged for it is still counted.
+    /// </summary>
+    public const int DaysForLateAdjustments = 90;
+
     private readonly IEnumerable<IAgreementUsageProvider> _providers;
     private readonly IEnumerable<IAgreementShapeState> _shapeStates;
     private readonly AgreementStore _store;
@@ -65,8 +70,94 @@ internal sealed class AgreementPeriodCloser
 
         agreement.PeriodsSettled = ended && lastDay <= through;
 
+        if (agreement.PeriodsSettled)
+        {
+            agreement.LateWorkUntil = lastDay.Value.AddDays(DaysForLateAdjustments);
+        }
+
         return closed;
     }
+
+    /// <summary>
+    /// Records the usage logged for the closed periods of an agreement that ended, once its last one closed, when no
+    /// renewal goes on to count it. What the last period had left covers it first. The caller saves the agreement.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The adjustments recorded.</returns>
+    public async Task<IReadOnlyList<AgreementLateAdjustment>> AdjustLateAsync(Agreement agreement, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        if (!agreement.PeriodsSettled || agreement.LateWorkUntil is not { } until)
+        {
+            return [];
+        }
+
+        var today = AgreementPeriods.DayOf(agreement, _clock.UtcNow);
+
+        if (today > until)
+        {
+            agreement.LateWorkUntil = null;
+
+            return [];
+        }
+
+        var versions = await _store.ListVersionsAsync(agreement, cancellationToken);
+        var entitlements = AgreementBalanceService.EntitlementsOf(agreement);
+
+        if (entitlements.All(versions.GoesOn))
+        {
+            return [];
+        }
+
+        agreement.LateAdjustments ??= [];
+        List<Agreement> all = [agreement, .. versions.Earlier, .. versions.Later];
+        var recorded = new List<AgreementLateAdjustment>();
+
+        foreach (var (entitlement, result) in await AgreementBalanceService.CalculateAsync(agreement, versions, entitlements, today, _clock.UtcNow, _providers, _logger, closing: true, cancellationToken))
+        {
+            if (versions.GoesOn(entitlement))
+            {
+                continue;
+            }
+
+            foreach (var late in result.Late)
+            {
+                var last = agreement.ClosedPeriods.Where(period => AgreementBalanceService.IsOf(period, entitlement)).MaxBy(period => period.End);
+                var left = last.Left - agreement.LateAdjustments.Where(adjustment => string.Equals(adjustment.CoveredByPeriodId, last.Id, StringComparison.Ordinal)).Sum(adjustment => adjustment.Covered);
+                var covered = entitlement.Kind == EntitlementKind.Unlimited ? late.Amount : Math.Clamp(left, 0, late.Amount);
+                var number = 1 + all.Sum(version => (version.LateAdjustments ?? []).Count(adjustment => string.Equals(adjustment.PeriodId, late.Period.Id, StringComparison.Ordinal)));
+                var adjustment = new AgreementLateAdjustment
+                {
+                    Id = FormattableString.Invariant($"{late.Period.Id}:late:{number}"),
+                    PeriodId = late.Period.Id,
+                    PeriodStart = late.Period.Start,
+                    PeriodEnd = late.Period.End,
+                    EntitlementId = late.Period.EntitlementId,
+                    EntitlementName = late.Period.EntitlementName,
+                    Kind = late.Period.Kind,
+                    Amount = late.Amount,
+                    Covered = covered,
+                    CoveredByPeriodId = covered > 0 ? last.Id : null,
+                    Overage = late.Amount - covered,
+                    OverageRate = late.Period.OverageRate,
+                    Currency = late.Period.Currency,
+                    Counted = late.Counted,
+                    RecordedUtc = _clock.UtcNow,
+                };
+
+                CountLater(agreement, late.Period.Id, late.Amount);
+                agreement.LateAdjustments.Add(adjustment);
+                recorded.Add(adjustment);
+            }
+        }
+
+        return recorded;
+    }
+
+    private static void CountLater(Agreement agreement, string periodId, decimal amount)
+        => agreement.ClosedPeriods.Find(period => string.Equals(period.Id, periodId, StringComparison.Ordinal))?.CountedLater += amount;
 
     /// <summary>
     /// Closes the periods that ended by a day, with the terms the agreement had.
@@ -153,7 +244,7 @@ internal sealed class AgreementPeriodCloser
                 : EntitlementCalculator.CalendarPeriodOf(same.Period, today).Start.AddDays(-1);
         }
 
-        var others = after.Where(candidate => UnitOf(candidate.Kind) == UnitOf(entitlement.Kind)).ToList();
+        var others = after.Where(candidate => EntitlementCalculator.UnitOf(candidate.Kind) == EntitlementCalculator.UnitOf(entitlement.Kind)).ToList();
         var added = others.Where(candidate => !before.Any(earlier => IsSame(earlier, candidate))).ToList();
 
         if (added.Count > 0)
@@ -167,20 +258,11 @@ internal sealed class AgreementPeriodCloser
         return others.Count > 0 ? today.AddDays(-1) : today;
     }
 
-    // Hours and unlimited work both take time.
-    private static AgreementUsageUnit UnitOf(EntitlementKind kind)
-        => kind switch
-        {
-            EntitlementKind.Money => AgreementUsageUnit.Money,
-            EntitlementKind.Incidents => AgreementUsageUnit.Incidents,
-            _ => AgreementUsageUnit.Minutes,
-        };
-
     private async Task<IReadOnlyList<AgreementClosedPeriod>> CloseAsync(Agreement agreement, Agreement terms, IReadOnlyList<AgreementEntitlement> entitlements, DateOnly through, Func<int, bool> closes, CancellationToken cancellationToken)
     {
         var closed = new List<AgreementClosedPeriod>();
         var history = await HistoryEndsAsync(agreement);
-        var results = await AgreementBalanceService.CalculateAsync(terms, entitlements, through, _clock.UtcNow, _providers, _logger, closing: true, cancellationToken);
+        var results = await AgreementBalanceService.CalculateAsync(terms, await _store.ListVersionsAsync(agreement, cancellationToken), entitlements, through, _clock.UtcNow, _providers, _logger, closing: true, cancellationToken);
 
         for (var i = 0; i < results.Count; i++)
         {
@@ -197,7 +279,7 @@ internal sealed class AgreementPeriodCloser
 
                 foreach (var late in period.LateUsage)
                 {
-                    agreement.ClosedPeriods.Find(earlier => string.Equals(earlier.Id, late.PeriodId, StringComparison.Ordinal))?.CountedLater += late.Amount;
+                    CountLater(agreement, late.PeriodId, late.Amount);
                 }
 
                 closed.Add(period);
@@ -234,15 +316,7 @@ internal sealed class AgreementPeriodCloser
     // renewal was here since the first version was, however late it was made.
     private async Task<DateOnly> HistoryEndsAsync(Agreement agreement)
     {
-        var kept = agreement.CreatedUtc;
-        var parentId = agreement.ParentAgreementId;
-        var seen = new HashSet<string>(StringComparer.Ordinal) { agreement.ItemId ?? string.Empty };
-
-        while (!string.IsNullOrEmpty(parentId) && seen.Add(parentId) && await _store.FindByIdAsync(parentId) is { } earlier)
-        {
-            kept = earlier.CreatedUtc < kept ? earlier.CreatedUtc : kept;
-            parentId = earlier.ParentAgreementId;
-        }
+        var kept = (await _store.ListVersionsAsync(agreement)).Earlier.Select(version => version.CreatedUtc).Append(agreement.CreatedUtc).Min();
 
         foreach (var state in _shapeStates)
         {

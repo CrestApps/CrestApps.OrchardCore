@@ -265,6 +265,9 @@ internal sealed class AgreementNotices
             case AgreementNoticeKind.PeriodClosed:
                 await observer.OnPeriodClosedAsync(agreement, notice.Period, cancellationToken);
                 break;
+            case AgreementNoticeKind.LateUsage:
+                await observer.OnLateUsageAsync(agreement, notice.LateAdjustment, cancellationToken);
+                break;
             case AgreementNoticeKind.MilestoneBillable when agreement.Milestones?.Find(milestone => milestone.Id == notice.RelatedId) is { } milestone:
                 await observer.OnMilestoneBillableAsync(agreement, milestone, cancellationToken);
                 break;

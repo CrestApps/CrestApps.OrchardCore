@@ -323,6 +323,48 @@ public sealed class TicketAgreementUsageTests
     }
 
     [Fact]
+    public async Task ATicketSolvedAgain_IsOneIncident_WhenItWasFirstSolved()
+    {
+        // Arrange: solved on the first day, and again the day after; another was solved before its first time was kept.
+        await using var harness = await CreateAsync();
+        await harness.RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+            var again = Ticket("a1", "gold", null);
+            again.Alter<TicketPart>(part =>
+            {
+                part.FirstSolvedUtc = _day.AddHours(3);
+                part.SolvedUtc = _day.AddDays(1).AddHours(3);
+            });
+            await session.SaveAsync(again);
+            var earlier = Ticket("a2", "gold", null);
+            earlier.Alter<TicketPart>(part => part.SolvedUtc = _day.AddDays(1).AddHours(5));
+            await session.SaveAsync(earlier);
+
+            return true;
+        });
+        var agreement = new Agreement
+        {
+            ItemId = "gold",
+            Entitlements = [new AgreementEntitlement { Id = "i", Kind = EntitlementKind.Incidents, Amount = 5, Period = EntitlementPeriod.Month }],
+        };
+
+        // Act
+        var (first, second) = await harness.RunAsync(async services =>
+        {
+            var provider = ActivatorUtilities.CreateInstance<TicketIncidentUsageProvider>(services);
+
+            return (
+                await provider.ListAsync(agreement, _day, _day.AddDays(1), TestContext.Current.CancellationToken),
+                await provider.ListAsync(agreement, _day.AddDays(1), _day.AddDays(2), TestContext.Current.CancellationToken));
+        }, commit: false);
+
+        // Assert
+        Assert.Equal(["a1"], first.Select(usage => usage.EntryId));
+        Assert.Equal(["a2"], second.Select(usage => usage.EntryId));
+    }
+
+    [Fact]
     public async Task ARunningTimer_IsReadUpToTheTimeAsked()
     {
         // Arrange: a timer started at midnight; the clock says noon.

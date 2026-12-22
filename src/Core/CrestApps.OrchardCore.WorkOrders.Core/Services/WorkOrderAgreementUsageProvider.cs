@@ -44,6 +44,7 @@ internal sealed class WorkOrderAgreementUsageProvider : IAgreementUsageProvider
             .Select(workOrder => new AgreementUsage
             {
                 Source = Name,
+                EntryId = workOrder.ItemId,
                 SourceRef = "WorkOrder:" + workOrder.ItemId,
                 Description = string.IsNullOrEmpty(workOrder.Summary) ? workOrder.Number : workOrder.Number + " " + workOrder.Summary,
                 StartUtc = workOrder.CompletedUtc.Value,

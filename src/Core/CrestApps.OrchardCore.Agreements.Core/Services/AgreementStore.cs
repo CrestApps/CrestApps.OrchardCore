@@ -16,6 +16,7 @@ namespace CrestApps.OrchardCore.Agreements.Core.Services;
 public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
 {
     private readonly Dictionary<string, (Agreement Agreement, string Json)> _stored = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _expected = new(StringComparer.Ordinal);
     private readonly IServiceProvider _services;
 
     /// <summary>
@@ -72,6 +73,23 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
             : null;
 
     /// <summary>
+    /// Says which version of an agreement a change is made to, such as the one a form was opened with. The agreement's
+    /// rules refuse the change when it is another by now.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="version">The version (<see cref="AgreementChanges.VersionOf"/>); an unknown one is refused.</param>
+    internal void ExpectVersion(string agreementId, string version)
+        => _expected[agreementId] = version ?? string.Empty;
+
+    /// <summary>
+    /// Tells whether an agreement is still the version a change is made to.
+    /// </summary>
+    /// <param name="agreement">The agreement as it is stored.</param>
+    /// <returns>Whether it is, or no version was named.</returns>
+    internal bool IsExpectedVersion(Agreement agreement)
+        => !_expected.TryGetValue(agreement.ItemId, out var version) || string.Equals(version, AgreementChanges.VersionOf(agreement), StringComparison.Ordinal);
+
+    /// <summary>
     /// Tells whether an agreement is the one this store read, and not a copy of it.
     /// </summary>
     /// <param name="agreement">The agreement.</param>
@@ -97,6 +115,34 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
         }
 
         _stored.Remove(agreementId ?? string.Empty);
+    }
+
+    /// <summary>
+    /// Gives the other versions of an agreement: the ones it renewed, the nearest first, and the ones that renewed it.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The versions.</returns>
+    internal async Task<AgreementVersions> ListVersionsAsync(Agreement agreement, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        // An imported chain can be a loop.
+        var seen = new HashSet<string>(StringComparer.Ordinal) { agreement.ItemId ?? string.Empty };
+        var earlier = new List<Agreement>();
+        var later = new List<Agreement>();
+
+        for (var id = agreement.ParentAgreementId; !string.IsNullOrEmpty(id) && seen.Add(id) && await FindByIdAsync(id, cancellationToken) is { } version; id = version.ParentAgreementId)
+        {
+            earlier.Add(version);
+        }
+
+        for (var id = agreement.RenewedById; !string.IsNullOrEmpty(id) && seen.Add(id) && await FindByIdAsync(id, cancellationToken) is { } version; id = version.RenewedById)
+        {
+            later.Add(version);
+        }
+
+        return new AgreementVersions(earlier, later);
     }
 
     /// <inheritdoc/>
@@ -199,6 +245,30 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
             ? AgreementsConstants.NumberPrefix + value.ToString("D5", CultureInfo.InvariantCulture)
             : text.ToUpperInvariant();
     }
+}
+
+/// <summary>
+/// The other versions of an agreement.
+/// </summary>
+/// <param name="Earlier">The ones it renewed, the nearest first.</param>
+/// <param name="Later">The ones that renewed it, the nearest first.</param>
+internal sealed record AgreementVersions(IReadOnlyList<Agreement> Earlier, IReadOnlyList<Agreement> Later)
+{
+    /// <summary>
+    /// An agreement that was never renewed.
+    /// </summary>
+    public static readonly AgreementVersions None = new([], []);
+
+    /// <summary>
+    /// Tells whether a renewal goes on with an entitlement, and so counts the usage logged late for it. One canceled before
+    /// it started goes on with nothing.
+    /// </summary>
+    /// <param name="entitlement">The entitlement.</param>
+    /// <returns>Whether one does.</returns>
+    public bool GoesOn(AgreementEntitlement entitlement)
+        => Later.Any(version => !(AgreementPeriods.LastDayOf(version) < version.StartDate)
+            && (AgreementBalanceService.EntitlementsOf(version).Any(candidate => candidate.Kind == entitlement.Kind && string.Equals(candidate.Id, entitlement.Id, StringComparison.Ordinal))
+                || (version.ClosedPeriods ?? []).Exists(period => AgreementBalanceService.IsOf(period, entitlement))));
 }
 
 /// <summary>

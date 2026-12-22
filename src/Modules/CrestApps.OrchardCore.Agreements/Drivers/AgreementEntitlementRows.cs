@@ -41,8 +41,9 @@ internal static class AgreementEntitlementRows
     /// <param name="stored">The stored entitlements.</param>
     /// <param name="rows">The posted rows.</param>
     /// <param name="purchasedUtc">When a purchase added now is bought; <see langword="null"/> ignores purchases (types).</param>
+    /// <param name="setsPrices">Whether the person may see prices; when not, the stored ones are kept.</param>
     /// <returns>The entitlements.</returns>
-    public static List<AgreementEntitlement> Apply(IEnumerable<AgreementEntitlement> stored, IEnumerable<EntitlementRowViewModel> rows, DateTime? purchasedUtc)
+    public static List<AgreementEntitlement> Apply(IEnumerable<AgreementEntitlement> stored, IEnumerable<EntitlementRowViewModel> rows, DateTime? purchasedUtc, bool setsPrices)
     {
         var existing = (stored ?? []).Where(entitlement => !string.IsNullOrEmpty(entitlement.Id)).ToDictionary(entitlement => entitlement.Id, StringComparer.Ordinal);
         var entitlements = new List<AgreementEntitlement>();
@@ -74,10 +75,12 @@ internal static class AgreementEntitlementRows
                     ThresholdPercent = row.TopUpThresholdPercent,
                     Amount = row.TopUpAmount * scale,
                     ValidMonths = row.TopUpValidMonths,
-                    Price = row.TopUpPrice,
+                    Price = setsPrices ? row.TopUpPrice : entitlement.TopUp?.Price ?? 0,
                 }
                 : null;
-            entitlement.OverageRate = kind == EntitlementKind.Hours && row.OverageRate is > 0m ? row.OverageRate : null;
+
+            var overageRate = setsPrices ? row.OverageRate : entitlement.OverageRate;
+            entitlement.OverageRate = kind == EntitlementKind.Hours && overageRate is > 0m ? overageRate : null;
             entitlement.Purchases ??= [];
 
             if (purchasedUtc is not null && row.PurchaseAmount is { } amount && amount != 0 && row.PurchaseFrom is { } from && row.PurchaseTo is { } to)

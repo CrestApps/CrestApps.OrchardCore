@@ -134,11 +134,21 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
     }
 
     /// <inheritdoc/>
-    public Task<AgreementCommandResult> ApplyAsync(string agreementId, AgreementAction action, CancellationToken cancellationToken = default)
+    public async Task<AgreementCommandResult> ApplyAsync(string agreementId, AgreementAction action, CancellationToken cancellationToken = default)
     {
-        var renewalLocks = new List<ILocker>();
+        var otherLocks = new List<ILocker>();
 
-        return RunAsync(agreementId, async (agreement, result) =>
+        // Canceling a renewal changes the agreement it renews too. An agreement is always locked before its renewal.
+        var parentId = action == AgreementAction.Cancel && !string.IsNullOrEmpty(agreementId)
+            ? (await _agreements.FindByIdAsync(agreementId, cancellationToken))?.ParentAgreementId
+            : null;
+
+        if (!string.IsNullOrEmpty(parentId) && !string.Equals(parentId, agreementId, StringComparison.Ordinal))
+        {
+            otherLocks.Add(await AgreementLock.AcquireAsync(_locks, parentId));
+        }
+
+        return await RunAsync(agreementId, async (agreement, result) =>
         {
             if (!AgreementStates.CanApply(agreement.Status, action))
             {
@@ -147,6 +157,7 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
                 return;
             }
 
+            var started = !AgreementStates.IsCanceledWithItsParent(agreement, _clock.UtcNow);
             var from = Move(agreement, action);
 
             if (!await ValidateAsync(agreement, result, cancellationToken))
@@ -155,7 +166,8 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
             }
 
             // Read before anything is saved. A renewal that already started is an agreement in force: it stays.
-            var renewals = action == AgreementAction.Cancel ? await LockUnstartedRenewalsAsync(agreement, renewalLocks, cancellationToken) : [];
+            var renewals = action == AgreementAction.Cancel ? await LockUnstartedRenewalsAsync(agreement, otherLocks, cancellationToken) : [];
+            var parent = action == AgreementAction.Cancel && !started ? await FindRenewedByAsync(agreement, parentId, cancellationToken) : null;
 
             await SaveMoveAsync(agreement, from, cancellationToken);
 
@@ -163,7 +175,29 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
             {
                 await SaveMoveAsync(renewal, Move(renewal, action), cancellationToken);
             }
-        }, cancellationToken, renewalLocks);
+
+            // A renewal that never started renewed nothing: the agreement before it can be renewed again.
+            if (parent is not null)
+            {
+                parent.RenewedById = null;
+                await _agreements.UpdateAsync(parent, null, cancellationToken);
+            }
+        }, cancellationToken, otherLocks);
+    }
+
+    // The agreement a renewal renews, read again under the lock the caller holds.
+    private async Task<Agreement> FindRenewedByAsync(Agreement renewal, string parentId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(parentId) || !string.Equals(parentId, renewal.ParentAgreementId, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        await _store.ForgetAsync(parentId, cancellationToken);
+
+        return await _agreements.FindByIdAsync(parentId, cancellationToken) is { } parent && string.Equals(parent.RenewedById, renewal.ItemId, StringComparison.Ordinal)
+            ? parent
+            : null;
     }
 
     // Moves an agreement and keeps when it was signed, suspended or canceled. Returns the status it had.
@@ -209,7 +243,7 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
     private async Task<List<Agreement>> LockUnstartedRenewalsAsync(Agreement agreement, List<ILocker> held, CancellationToken cancellationToken)
     {
         var renewals = new List<Agreement>();
-        var seen = new HashSet<string>(StringComparer.Ordinal) { agreement.ItemId };
+        var seen = new HashSet<string>(StringComparer.Ordinal) { agreement.ItemId, agreement.ParentAgreementId ?? string.Empty };
 
         for (var id = agreement.RenewedById; !string.IsNullOrEmpty(id) && seen.Add(id); id = renewals[^1].RenewedById)
         {
@@ -248,6 +282,13 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
             if (!string.IsNullOrEmpty(agreement.RenewedById))
             {
                 result.Fail("The agreement was renewed already.");
+
+                return;
+            }
+
+            if (upliftPercent is { } asked && Math.Abs(asked) > AgreementsConstants.MaxUpliftPercent)
+            {
+                result.Fail($"The uplift is between -{AgreementsConstants.MaxUpliftPercent}% and {AgreementsConstants.MaxUpliftPercent}%.");
 
                 return;
             }
@@ -347,6 +388,10 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
             .OrderByDescending(amendment => amendment.Sequence)];
 
     /// <inheritdoc/>
+    public Task<IReadOnlyList<string>> DescribeAsync(AgreementAmendment amendment, bool includeMoney, CancellationToken cancellationToken = default)
+        => _changes.DescribeAsync(amendment, includeMoney, cancellationToken);
+
+    /// <inheritdoc/>
     public async Task<AgreementCommandResult> TopUpAsync(string agreementId, string entitlementId, string requestId, decimal? amount = null, int? validMonths = null, CancellationToken cancellationToken = default)
         => string.IsNullOrWhiteSpace(requestId)
             ? new AgreementCommandResult().Fail("A top-up needs an id of its request, so that it is bought once.")
@@ -373,7 +418,10 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
             }
 
             var share = (period.FromCarried + period.FromAllowance + period.Overage) / (allowance + period.CarriedIn) * 100;
-            var key = $"{balance.Entitlement.Id}:{topUp.ThresholdPercent}:{period.Start:yyyy-MM-dd}";
+
+            // The purchase's id is made of it, and is what a charger charges once: entitlements of different agreements can
+            // have the same id, as a renewal's have.
+            var key = $"{agreement.ItemId}:{balance.Entitlement.Id}:{topUp.ThresholdPercent}:{period.Start:yyyy-MM-dd}";
 
             if (share >= topUp.ThresholdPercent && !WasTried(agreement, balance.Entitlement, key))
             {
@@ -624,8 +672,10 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
     {
         var result = new AgreementCommandResult();
 
-        await using (await AgreementLock.AcquireAsync(_locks, agreementId))
+        try
         {
+            await using var held = await AgreementLock.AcquireAsync(_locks, agreementId);
+
             try
             {
                 // Read once the lock is held: this session may have read the agreement before another command changed it.
@@ -656,14 +706,16 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
                 await _session.CancelAsync();
                 _notices.Drop();
 
+                result.CanRetry = true;
+
                 return result.Fail(ChangedMeanwhile);
             }
-            finally
+        }
+        finally
+        {
+            foreach (var locker in otherLocks ?? [])
             {
-                foreach (var locker in otherLocks ?? [])
-                {
-                    await locker.DisposeAsync();
-                }
+                await locker.DisposeAsync();
             }
         }
 

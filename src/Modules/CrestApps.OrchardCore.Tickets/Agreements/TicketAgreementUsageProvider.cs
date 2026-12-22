@@ -112,6 +112,7 @@ internal sealed class TicketAgreementUsageProvider : ITimedAgreementUsageProvide
             usage.Add(new AgreementUsage
             {
                 Source = Name,
+                EntryId = entry.ItemId,
                 SourceRef = entry.SourceRef,
                 Description = string.IsNullOrEmpty(part.Number) ? ticket.DisplayText : part.Number + " " + ticket.DisplayText,
                 UserId = entry.UserId,

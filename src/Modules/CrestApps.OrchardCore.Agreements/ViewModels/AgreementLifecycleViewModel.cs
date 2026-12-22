@@ -46,6 +46,12 @@ public class AgreementLifecycleViewModel
     [BindNever]
     public bool ShowMilestones { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the person may see prices.
+    /// </summary>
+    [BindNever]
+    public bool ShowMoney { get; set; }
+
     /// <summary>Gets or sets the earlier version.</summary>
     [BindNever]
     public string ParentAgreementId { get; set; }
@@ -75,6 +81,12 @@ public class AgreementLifecycleViewModel
     /// <summary>Gets or sets the amendments, the latest first.</summary>
     [BindNever]
     public IReadOnlyList<AgreementAmendment> Amendments { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets what each amendment changed, by its id, in the words the reader may see.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> AmendmentChanges { get; set; } = new Dictionary<string, IReadOnlyList<string>>();
 }
 
 /// <summary>

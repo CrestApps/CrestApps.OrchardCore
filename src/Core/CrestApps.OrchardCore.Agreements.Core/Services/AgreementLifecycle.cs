@@ -12,7 +12,8 @@ namespace CrestApps.OrchardCore.Agreements.Core.Services;
 
 /// <summary>
 /// Keeps agreements current: marks Renewed the ones past their end that were renewed early, renews the ones past their
-/// end that renew on their own and expires the others; closes the periods that ended; tells once when one is within its
+/// end that renew on their own and expires the others; closes the periods that ended and records what is logged late for
+/// an agreement that isn't renewed; tells once when one is within its
 /// notice of its end, and once a period when its used hours (and each other entitlement) pass 80% and 100% of what the
 /// period gives; and buys the automatic top-ups that are due. Each agreement is worked on in a scope of its own, read
 /// again under its lock, so a command that changes it at the same time is never undone.
@@ -110,11 +111,16 @@ internal sealed class AgreementLifecycle
         }
 
         // An agreement that renews on its own becomes Renewed, with its new version active. The renewal takes the lock
-        // itself, and does nothing when someone renewed it first. One that can't be renewed expires, and shows as such.
-        var changed = agreement is { Status: AgreementStatus.Active, RenewedById: null or "", RenewalPolicy.AutoRenew: true, EndDate: { } end }
+        // itself, and does nothing when someone renewed it first. One that can't be renewed expires, and shows as such;
+        // one that couldn't be just now stays active, and the next run tries again.
+        var renewals = _services.GetService<IAgreementRenewalService>();
+        var renewed = renewals is not null
+            && agreement is { Status: AgreementStatus.Active, RenewedById: null or "", RenewalPolicy.AutoRenew: true, EndDate: { } end }
             && end < AgreementPeriods.DayOf(agreement, _clock.UtcNow)
-            && _services.GetService<IAgreementRenewalService>() is { } renewals
-            && (await renewals.RenewAsync(agreementId, cancellationToken: cancellationToken)).Succeeded;
+                ? await renewals.RenewAsync(agreementId, cancellationToken: cancellationToken)
+                : null;
+        var changed = renewed is { Succeeded: true };
+        var canRenew = renewals is not null && renewed is null or { Succeeded: false, CanRetry: true };
 
         await using (await AgreementLock.AcquireAsync(_locks, agreementId))
         {
@@ -129,7 +135,7 @@ internal sealed class AgreementLifecycle
 
                 agreement = current;
 
-                if (await BringUpToDateAsync(agreement, cancellationToken))
+                if (await BringUpToDateAsync(agreement, canRenew, cancellationToken))
                 {
                     await _agreements.UpdateAsync(agreement, null, cancellationToken);
                     changed = true;
@@ -158,12 +164,12 @@ internal sealed class AgreementLifecycle
         return changed;
     }
 
-    private async Task<bool> BringUpToDateAsync(Agreement agreement, CancellationToken cancellationToken)
+    private async Task<bool> BringUpToDateAsync(Agreement agreement, bool canRenew, CancellationToken cancellationToken)
     {
         var changed = false;
         var today = AgreementPeriods.DayOf(agreement, _clock.UtcNow);
 
-        if (agreement.Status == AgreementStatus.Active && agreement.EndDate < today)
+        if (agreement.Status == AgreementStatus.Active && agreement.EndDate < today && !(canRenew && agreement is { RenewedById: null or "", RenewalPolicy.AutoRenew: true }))
         {
             // An agreement renewed before its end stayed in force until then; its renewal takes over now.
             agreement.Status = string.IsNullOrEmpty(agreement.RenewedById) ? AgreementStatus.Expired : AgreementStatus.Renewed;
@@ -210,7 +216,15 @@ internal sealed class AgreementLifecycle
             var closed = await _closer.CloseDueAsync(agreement, cancellationToken);
             await _notices.AddClosedAsync(agreement, closed, cancellationToken);
 
-            return closed.Count > 0 || agreement.PeriodsSettled != settled;
+            var until = agreement.LateWorkUntil;
+            var late = settled ? await _closer.AdjustLateAsync(agreement, cancellationToken) : [];
+
+            foreach (var adjustment in late)
+            {
+                await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.LateUsage, AgreementId = agreement.ItemId, LateAdjustment = adjustment }, cancellationToken);
+            }
+
+            return closed.Count > 0 || late.Count > 0 || agreement.PeriodsSettled != settled || agreement.LateWorkUntil != until;
         }
         catch (Exception exception) when (exception is not OperationCanceledException and not ConcurrencyException)
         {

@@ -150,6 +150,8 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         clone.Suspensions = [];
         clone.ClosedPeriods = [];
         clone.PeriodsSettled = false;
+        clone.LateWorkUntil = null;
+        clone.LateAdjustments = [];
         clone.ExpiringNotifiedUtc = null;
         clone.HoursWarnings = new AgreementHoursWarnings();
         clone.EntitlementWarnings = new Dictionary<string, AgreementHoursWarnings>(StringComparer.Ordinal);

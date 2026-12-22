@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
@@ -58,11 +59,18 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     }
 
     /// <inheritdoc/>
-    public override Task InitializingAsync(InitializingContext<Agreement> context, CancellationToken cancellationToken = default)
+    public override async Task InitializingAsync(InitializingContext<Agreement> context, CancellationToken cancellationToken = default)
     {
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
 
-        return Task.CompletedTask;
+        // An export made before coverage rules names what the agreement covers in the terms of other modules only.
+        if (context.Data is JsonObject { Count: > 0 } data
+            && !data.Any(pair => string.Equals(pair.Key, nameof(Agreement.CoverageRules), StringComparison.OrdinalIgnoreCase))
+            && _services.GetService<IAgreementShapeState>() is { } state
+            && await state.CoverageVerifiedAsync())
+        {
+            context.Model.CoverageRules = [.. _services.GetServices<IAgreementCoverageFallback>().SelectMany(source => source.GetRules(context.Model) ?? [])];
+        }
     }
 
     /// <inheritdoc/>
@@ -98,7 +106,13 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         }
 
         AgreementLineIds.Assign(context.Model, stored, isImport);
-        KeepOmitted(context.Model, stored);
+
+        // Only an import leaves out what it doesn't know of: a day cleared in the editor is cleared.
+        if (isImport)
+        {
+            KeepHistory(context.Model, stored);
+            KeepOmitted(context.Model, stored);
+        }
 
         context.Model.Name = context.Model.Name?.Trim();
         context.Model.ModifiedUtc = _clock.UtcNow;
@@ -149,6 +163,11 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             context.Result.Fail(new ValidationResult(S["The agreement covers hours by its entitlements. Change those instead."], [nameof(Agreement.Hours)]));
         }
 
+        if (stored is not null && !_store.IsExpectedVersion(stored))
+        {
+            context.Result.Fail(new ValidationResult(S["Someone else changed the agreement while you were saving, so your changes weren't saved. Check it and make them again."]));
+        }
+
         var hours = agreement.Hours;
 
         if (string.IsNullOrWhiteSpace(agreement.Name))
@@ -165,6 +184,21 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         if (!string.IsNullOrEmpty(stored?.RenewedById) && stored.EndDate != agreement.EndDate)
         {
             context.Result.Fail(new ValidationResult(S["The agreement was renewed, so its end can't change. Change the renewal instead."], [nameof(Agreement.EndDate)]));
+        }
+
+        if (await StartsBeforeItsParentEndsAsync(agreement, stored, cancellationToken))
+        {
+            context.Result.Fail(new ValidationResult(S["A renewal starts after the agreement it renews ends."], [nameof(Agreement.StartDate)]));
+        }
+
+        if (agreement.RenewalPolicy?.TermMonths is < 1 or > AgreementsConstants.MaxRenewalMonths)
+        {
+            context.Result.Fail(new ValidationResult(S["The renewal term is between 1 and {0} months.", AgreementsConstants.MaxRenewalMonths], [nameof(Agreement.RenewalPolicy)]));
+        }
+
+        if (agreement.RenewalPolicy is { } policy && Math.Abs(policy.UpliftPercent) > AgreementsConstants.MaxUpliftPercent)
+        {
+            context.Result.Fail(new ValidationResult(S["The renewal uplift is between -{0}% and {0}%.", AgreementsConstants.MaxUpliftPercent], [nameof(Agreement.RenewalPolicy)]));
         }
 
         if (agreement.ExpiringNoticeDays is < 0 or > 365)
@@ -213,6 +247,20 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         }
     }
 
+    // The days of two versions never overlap, or their work would count in both. Only a change of them is checked: an
+    // agreement that is wrong already can still be canceled.
+    private async Task<bool> StartsBeforeItsParentEndsAsync(Agreement agreement, Agreement stored, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(agreement.ParentAgreementId)
+            || stored is not null && stored.StartDate == agreement.StartDate && string.Equals(stored.ParentAgreementId, agreement.ParentAgreementId, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return await _store.FindByIdAsync(agreement.ParentAgreementId, cancellationToken) is { } parent
+            && (AgreementPeriods.LastDayOf(parent) is not { } last || agreement.StartDate <= last);
+    }
+
     // The save closes the periods of the terms it changes, as it will find them. The usage providers may use the agreements'
     // manager, so what reads them is resolved only here.
     private async Task<bool> CanKeepAsync(Agreement stored, Agreement agreement, CancellationToken cancellationToken)
@@ -228,8 +276,68 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         return await changes.CanKeepAsync(stored, saved, cancellationToken);
     }
 
-    // A recipe or a caller names an entitlement's terms, not the bookkeeping it doesn't know of: the day it counts from is
-    // kept.
+    // An import brings an agreement's terms. What happened to the agreement here since it was exported stays: its status
+    // moves only by a command, and its closed periods, purchases and versions never go back.
+    private static void KeepHistory(Agreement agreement, Agreement stored)
+    {
+        if (stored is null)
+        {
+            return;
+        }
+
+        agreement.Status = stored.Status;
+        agreement.SignedUtc = stored.SignedUtc;
+        agreement.CanceledUtc = stored.CanceledUtc;
+        agreement.Suspensions = stored.Suspensions;
+        agreement.ClosedPeriods = stored.ClosedPeriods;
+        agreement.PeriodsSettled = stored.PeriodsSettled;
+        agreement.LateWorkUntil = stored.LateWorkUntil;
+        agreement.LateAdjustments = stored.LateAdjustments;
+        agreement.VersionNumber = stored.VersionNumber;
+        agreement.ParentAgreementId = stored.ParentAgreementId;
+        agreement.RenewedById = stored.RenewedById;
+        agreement.ExpiringNotifiedUtc = stored.ExpiringNotifiedUtc;
+        agreement.HoursWarnings = stored.HoursWarnings;
+        agreement.EntitlementWarnings = stored.EntitlementWarnings;
+
+        foreach (var entitlement in agreement.Entitlements ?? [])
+        {
+            var bought = stored.Entitlements?.Find(candidate => candidate.Id == entitlement.Id && candidate.Kind == entitlement.Kind)?.Purchases ?? [];
+            entitlement.Purchases = [.. bought, .. (entitlement.Purchases ?? []).Where(purchase => !bought.Exists(candidate => candidate.Id == purchase.Id))];
+        }
+
+        if (stored.TryGet<AgreementTopUpState>(out var topUps))
+        {
+            agreement.Put(topUps);
+        }
+
+        // A milestone that was reached or billed stays as it is; another keeps where it stands.
+        agreement.Milestones ??= [];
+
+        foreach (var milestone in stored.Milestones ?? [])
+        {
+            var index = agreement.Milestones.FindIndex(candidate => candidate.Id == milestone.Id);
+
+            if (milestone.Status != MilestoneStatus.Pending)
+            {
+                if (index < 0)
+                {
+                    agreement.Milestones.Add(milestone);
+                }
+                else
+                {
+                    agreement.Milestones[index] = milestone;
+                }
+            }
+            else if (index >= 0)
+            {
+                agreement.Milestones[index].Status = milestone.Status;
+                agreement.Milestones[index].BillableItemId = milestone.BillableItemId;
+            }
+        }
+    }
+
+    // A recipe names an entitlement's terms, not the bookkeeping it doesn't know of: the day it counts from is kept.
     private static void KeepOmitted(Agreement agreement, Agreement stored)
     {
         foreach (var entitlement in (agreement.Entitlements ?? []).Where(entitlement => entitlement.From is null && !string.IsNullOrEmpty(entitlement.Id)))
