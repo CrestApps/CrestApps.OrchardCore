@@ -495,6 +495,10 @@ runtime MCP skills shipped by the `CrestApps.OrchardCore.AI.Mcp` module (which c
 - **Example**: `.agents/skills/crestapps-payment-authorizations` — how to ask a payer for a signed permission to charge a
   saved bank account or card, and how to check and count every charge against it: `IPaymentAuthorizationService`,
   payment rails, observers and the rules a module that charges follows.
+- **Example**: `.agents/skills/crestapps-ach-origination` — how a module sends or collects US dollars by ACH bank file:
+  `IAchFileService`, originator profiles, trace numbers, returns, notices of change, return rates and delivery.
+- **Example**: `.agents/skills/crestapps-bank-debits` — how a module makes, cancels, refunds or reacts to a bank debit, and
+  how an account is verified by small deposits: `IBankDebitService`, its observers and the bridge to Checkout.
 - **Example**: `.agents/skills/crestapps-follow-ups` — how a module follows up on its records on a schedule with the
   Follow-ups module: `AddFollowUpKind` and its handler, scheduling, pausing and canceling with `IFollowUpService`,
   notices, observers, the record's timeline, the send-once rule and its limit, and the tests to add.
