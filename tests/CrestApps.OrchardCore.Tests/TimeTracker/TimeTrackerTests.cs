@@ -327,6 +327,49 @@ public sealed class TimeTrackerTests
         Assert.Equal(first.ItemId, entries[0].ItemId);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThePiecesOfASplitEntry_KeepTheIdOfTheEntryTheyWereCutFrom(bool bySync)
+    {
+        // Arrange: four hours of work, of a manager or of a clock.
+        await using var kit = await Kit.CreateAsync();
+        var work = await kit.StageAsync("Work");
+        var other = await kit.StageAsync("Other");
+        kit.Now = _nine.AddHours(6);
+
+        if (bySync)
+        {
+            await kit.SyncAsync(new TimeEntry { StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(4) });
+        }
+        else
+        {
+            await kit.InsertAsync(new TimeEntry { UserId = "ana", StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(4), Source = TimeTrackerConstants.Sources.Manager });
+        }
+
+        var first = Assert.Single(await kit.EntriesAsync());
+
+        // Act: cut in two, and its second piece in two again; the clock then says the same as before.
+        foreach (var hour in new[] { 1.0, 2.5 })
+        {
+            var cut = new TimeEntry { UserId = "ana", StageId = other.ItemId, StartUtc = _nine.AddHours(hour), EndUtc = _nine.AddHours(hour + 0.5), Source = TimeTrackerConstants.Sources.Ticket, SourceRef = "Ticket:t1" };
+            var result = bySync ? await kit.RangeSyncAsync(cut.StartUtc, [Kit.ClockId], cut) : await kit.InsertAsync(cut);
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+
+            if (bySync)
+            {
+                await kit.SyncAsync(new TimeEntry { StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(4) });
+            }
+        }
+
+        var pieces = (await kit.EntriesAsync()).Where(entry => entry.StageId == work.ItemId).OrderBy(entry => entry.StartUtc).ToList();
+
+        // Assert
+        Assert.Equal([_nine, _nine.AddHours(1.5), _nine.AddHours(3)], pieces.Select(entry => entry.StartUtc));
+        Assert.Equal(first.ItemId, pieces[0].ItemId);
+        Assert.Equal([null, first.ItemId, first.ItemId], pieces.Select(entry => System.Text.Json.JsonSerializer.SerializeToNode(entry)["OriginId"]?.GetValue<string>()));
+    }
+
     [Fact]
     public async Task ASyncThatOverridesAnotherClock_CutsItsTime_AndThatClocksNextSyncGoesAroundIt()
     {

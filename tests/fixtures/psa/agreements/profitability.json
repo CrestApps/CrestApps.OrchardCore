@@ -1,0 +1,1440 @@
+{
+  "schemaVersion": 1,
+  "description": "Golden agreement profitability (plan M09 C profitability read model): billed revenue against cost per agreement and period. See README.md.",
+  "cases": [
+    {
+      "id": "msp-month",
+      "description": "Managed-services month: additions and overage against time, an expense and parts.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-msp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "add-ws",
+            "kind": "Addition",
+            "date": "2026-12-01",
+            "amount": {
+              "amount": "1125.00",
+              "currency": "USD"
+            },
+            "billed": true
+          },
+          {
+            "id": "add-srv",
+            "kind": "Addition",
+            "date": "2026-12-01",
+            "amount": {
+              "amount": "450.00",
+              "currency": "USD"
+            },
+            "billed": true
+          },
+          {
+            "id": "ovg-1",
+            "kind": "Overage",
+            "date": "2026-12-20",
+            "amount": {
+              "amount": "150.00",
+              "currency": "USD"
+            },
+            "billed": true
+          }
+        ],
+        "time": [
+          {
+            "id": "e1",
+            "date": "2026-12-02",
+            "minutes": 120,
+            "costRate": {
+              "amount": "60.00",
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "e2",
+            "date": "2026-12-09",
+            "minutes": 90,
+            "costRate": {
+              "amount": "45.00",
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "e3",
+            "date": "2026-12-15",
+            "minutes": 300,
+            "costRate": {
+              "amount": "60.00",
+              "currency": "USD"
+            }
+          }
+        ],
+        "expenses": [
+          {
+            "id": "x1",
+            "date": "2026-12-10",
+            "cost": {
+              "amount": "42.10",
+              "currency": "USD"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "id": "p1",
+            "date": "2026-12-11",
+            "quantity": "2",
+            "unitCost": {
+              "amount": "85.00",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "1725.00",
+          "currency": "USD"
+        },
+        "revenueByKind": {
+          "Addition": {
+            "amount": "1575.00",
+            "currency": "USD"
+          },
+          "Overage": {
+            "amount": "150.00",
+            "currency": "USD"
+          }
+        },
+        "cost": {
+          "amount": "699.60",
+          "currency": "USD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "487.50",
+            "currency": "USD"
+          },
+          "expenses": {
+            "amount": "42.10",
+            "currency": "USD"
+          },
+          "parts": {
+            "amount": "170.00",
+            "currency": "USD"
+          }
+        },
+        "grossProfit": {
+          "amount": "1025.40",
+          "currency": "USD"
+        },
+        "minutes": 510,
+        "effectiveHourlyRate": {
+          "amount": "202.94",
+          "currency": "USD"
+        },
+        "marginPercent": "59.44"
+      }
+    },
+    {
+      "id": "time-cost-rounded-per-entry",
+      "description": "Time cost is rounded to the cent per entry before summing: three 10-minute entries at 100.00/h cost 50.01.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-msp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "add-1",
+            "kind": "Addition",
+            "date": "2026-12-01",
+            "amount": {
+              "amount": "300.00",
+              "currency": "USD"
+            },
+            "billed": true
+          }
+        ],
+        "time": [
+          {
+            "id": "e1",
+            "date": "2026-12-02",
+            "minutes": 10,
+            "costRate": {
+              "amount": "100.00",
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "e2",
+            "date": "2026-12-03",
+            "minutes": 10,
+            "costRate": {
+              "amount": "100.00",
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "e3",
+            "date": "2026-12-04",
+            "minutes": 10,
+            "costRate": {
+              "amount": "100.00",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "300.00",
+          "currency": "USD"
+        },
+        "revenueByKind": {
+          "Addition": {
+            "amount": "300.00",
+            "currency": "USD"
+          }
+        },
+        "cost": {
+          "amount": "50.01",
+          "currency": "USD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "50.01",
+            "currency": "USD"
+          },
+          "expenses": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "parts": {
+            "amount": "0.00",
+            "currency": "USD"
+          }
+        },
+        "grossProfit": {
+          "amount": "249.99",
+          "currency": "USD"
+        },
+        "minutes": 30,
+        "effectiveHourlyRate": {
+          "amount": "600.00",
+          "currency": "USD"
+        },
+        "marginPercent": "83.33"
+      }
+    },
+    {
+      "id": "unbilled-milestone-excluded",
+      "description": "Only billed revenue counts: a milestone not billed yet adds nothing.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-fp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "ms-1",
+            "kind": "Milestone",
+            "date": "2026-12-15",
+            "amount": {
+              "amount": "8000.00",
+              "currency": "USD"
+            },
+            "billed": true
+          },
+          {
+            "id": "ms-2",
+            "kind": "Milestone",
+            "date": "2026-12-28",
+            "amount": {
+              "amount": "6000.00",
+              "currency": "USD"
+            },
+            "billed": false
+          }
+        ],
+        "time": [
+          {
+            "id": "e1",
+            "date": "2026-12-03",
+            "minutes": 1200,
+            "costRate": {
+              "amount": "70.00",
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "e2",
+            "date": "2026-12-17",
+            "minutes": 1200,
+            "costRate": {
+              "amount": "70.00",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "8000.00",
+          "currency": "USD"
+        },
+        "revenueByKind": {
+          "Milestone": {
+            "amount": "8000.00",
+            "currency": "USD"
+          }
+        },
+        "cost": {
+          "amount": "2800.00",
+          "currency": "USD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "2800.00",
+            "currency": "USD"
+          },
+          "expenses": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "parts": {
+            "amount": "0.00",
+            "currency": "USD"
+          }
+        },
+        "grossProfit": {
+          "amount": "5200.00",
+          "currency": "USD"
+        },
+        "minutes": 2400,
+        "effectiveHourlyRate": {
+          "amount": "200.00",
+          "currency": "USD"
+        },
+        "marginPercent": "65.00"
+      }
+    },
+    {
+      "id": "period-boundaries-inclusive",
+      "description": "Items on the first and last day of the period count; the days before and after do not.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-msp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "add-nov",
+            "kind": "Addition",
+            "date": "2026-11-30",
+            "amount": {
+              "amount": "500.00",
+              "currency": "USD"
+            },
+            "billed": true
+          },
+          {
+            "id": "add",
+            "kind": "Addition",
+            "date": "2026-12-01",
+            "amount": {
+              "amount": "500.00",
+              "currency": "USD"
+            },
+            "billed": true
+          },
+          {
+            "id": "ovg",
+            "kind": "Overage",
+            "date": "2026-12-31",
+            "amount": {
+              "amount": "75.00",
+              "currency": "USD"
+            },
+            "billed": true
+          },
+          {
+            "id": "ovg-jan",
+            "kind": "Overage",
+            "date": "2027-01-01",
+            "amount": {
+              "amount": "99.00",
+              "currency": "USD"
+            },
+            "billed": true
+          }
+        ],
+        "time": [
+          {
+            "id": "e1",
+            "date": "2026-11-30",
+            "minutes": 600,
+            "costRate": {
+              "amount": "60.00",
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "e2",
+            "date": "2026-12-01",
+            "minutes": 60,
+            "costRate": {
+              "amount": "60.00",
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "e3",
+            "date": "2026-12-31",
+            "minutes": 30,
+            "costRate": {
+              "amount": "60.00",
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "e4",
+            "date": "2027-01-01",
+            "minutes": 600,
+            "costRate": {
+              "amount": "60.00",
+              "currency": "USD"
+            }
+          }
+        ],
+        "expenses": [
+          {
+            "id": "x-out",
+            "date": "2027-01-01",
+            "cost": {
+              "amount": "10.00",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "575.00",
+          "currency": "USD"
+        },
+        "revenueByKind": {
+          "Addition": {
+            "amount": "500.00",
+            "currency": "USD"
+          },
+          "Overage": {
+            "amount": "75.00",
+            "currency": "USD"
+          }
+        },
+        "cost": {
+          "amount": "90.00",
+          "currency": "USD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "90.00",
+            "currency": "USD"
+          },
+          "expenses": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "parts": {
+            "amount": "0.00",
+            "currency": "USD"
+          }
+        },
+        "grossProfit": {
+          "amount": "485.00",
+          "currency": "USD"
+        },
+        "minutes": 90,
+        "effectiveHourlyRate": {
+          "amount": "383.33",
+          "currency": "USD"
+        },
+        "marginPercent": "84.35"
+      }
+    },
+    {
+      "id": "fixed-price-loss",
+      "description": "A fixed-price milestone overrun by time gives a negative margin.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-fp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "ms-1",
+            "kind": "Milestone",
+            "date": "2026-12-10",
+            "amount": {
+              "amount": "5000.00",
+              "currency": "USD"
+            },
+            "billed": true
+          }
+        ],
+        "time": [
+          {
+            "id": "e1",
+            "date": "2026-12-05",
+            "minutes": 3000,
+            "costRate": {
+              "amount": "65.00",
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "e2",
+            "date": "2026-12-12",
+            "minutes": 3000,
+            "costRate": {
+              "amount": "65.00",
+              "currency": "USD"
+            }
+          }
+        ],
+        "expenses": [
+          {
+            "id": "x1",
+            "date": "2026-12-06",
+            "cost": {
+              "amount": "120.00",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "5000.00",
+          "currency": "USD"
+        },
+        "revenueByKind": {
+          "Milestone": {
+            "amount": "5000.00",
+            "currency": "USD"
+          }
+        },
+        "cost": {
+          "amount": "6620.00",
+          "currency": "USD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "6500.00",
+            "currency": "USD"
+          },
+          "expenses": {
+            "amount": "120.00",
+            "currency": "USD"
+          },
+          "parts": {
+            "amount": "0.00",
+            "currency": "USD"
+          }
+        },
+        "grossProfit": {
+          "amount": "-1620.00",
+          "currency": "USD"
+        },
+        "minutes": 6000,
+        "effectiveHourlyRate": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "marginPercent": "-32.40"
+      }
+    },
+    {
+      "id": "no-revenue-margin-null",
+      "description": "No billed revenue: the margin is null; the effective rate is 0.00.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-block",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [],
+        "time": [
+          {
+            "id": "e1",
+            "date": "2026-12-05",
+            "minutes": 45,
+            "costRate": {
+              "amount": "80.00",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "0.00",
+          "currency": "USD"
+        },
+        "revenueByKind": {},
+        "cost": {
+          "amount": "60.00",
+          "currency": "USD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "60.00",
+            "currency": "USD"
+          },
+          "expenses": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "parts": {
+            "amount": "0.00",
+            "currency": "USD"
+          }
+        },
+        "grossProfit": {
+          "amount": "-60.00",
+          "currency": "USD"
+        },
+        "minutes": 45,
+        "effectiveHourlyRate": {
+          "amount": "0.00",
+          "currency": "USD"
+        },
+        "marginPercent": null
+      }
+    },
+    {
+      "id": "no-time-rate-null",
+      "description": "No time in the period: the effective hourly rate is null.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-msp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "add-1",
+            "kind": "Addition",
+            "date": "2026-12-01",
+            "amount": {
+              "amount": "900.00",
+              "currency": "USD"
+            },
+            "billed": true
+          }
+        ],
+        "parts": [
+          {
+            "id": "p1",
+            "date": "2026-12-04",
+            "quantity": "1",
+            "unitCost": {
+              "amount": "300.00",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "900.00",
+          "currency": "USD"
+        },
+        "revenueByKind": {
+          "Addition": {
+            "amount": "900.00",
+            "currency": "USD"
+          }
+        },
+        "cost": {
+          "amount": "300.00",
+          "currency": "USD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "expenses": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "parts": {
+            "amount": "300.00",
+            "currency": "USD"
+          }
+        },
+        "grossProfit": {
+          "amount": "600.00",
+          "currency": "USD"
+        },
+        "minutes": 0,
+        "effectiveHourlyRate": null,
+        "marginPercent": "66.67"
+      }
+    },
+    {
+      "id": "credit-reduces-revenue",
+      "description": "A billed credit (negative amount) reduces revenue of its kind.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-msp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "add-1",
+            "kind": "Addition",
+            "date": "2026-12-01",
+            "amount": {
+              "amount": "1200.00",
+              "currency": "USD"
+            },
+            "billed": true
+          },
+          {
+            "id": "ovg-1",
+            "kind": "Overage",
+            "date": "2026-12-15",
+            "amount": {
+              "amount": "300.00",
+              "currency": "USD"
+            },
+            "billed": true
+          },
+          {
+            "id": "ovg-credit",
+            "kind": "Overage",
+            "date": "2026-12-20",
+            "amount": {
+              "amount": "-100.00",
+              "currency": "USD"
+            },
+            "billed": true
+          }
+        ],
+        "time": [
+          {
+            "id": "e1",
+            "date": "2026-12-10",
+            "minutes": 480,
+            "costRate": {
+              "amount": "50.00",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "1400.00",
+          "currency": "USD"
+        },
+        "revenueByKind": {
+          "Addition": {
+            "amount": "1200.00",
+            "currency": "USD"
+          },
+          "Overage": {
+            "amount": "200.00",
+            "currency": "USD"
+          }
+        },
+        "cost": {
+          "amount": "400.00",
+          "currency": "USD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "400.00",
+            "currency": "USD"
+          },
+          "expenses": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "parts": {
+            "amount": "0.00",
+            "currency": "USD"
+          }
+        },
+        "grossProfit": {
+          "amount": "1000.00",
+          "currency": "USD"
+        },
+        "minutes": 480,
+        "effectiveHourlyRate": {
+          "amount": "175.00",
+          "currency": "USD"
+        },
+        "marginPercent": "71.43"
+      }
+    },
+    {
+      "id": "retainer-month",
+      "description": "Retainer: the monthly fee and the overage beyond it against the time cost.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-ret",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "add-ret",
+            "kind": "Addition",
+            "date": "2026-12-01",
+            "amount": {
+              "amount": "4000.00",
+              "currency": "USD"
+            },
+            "billed": true
+          },
+          {
+            "id": "ovg-1",
+            "kind": "Overage",
+            "date": "2026-12-29",
+            "amount": {
+              "amount": "640.00",
+              "currency": "USD"
+            },
+            "billed": true
+          }
+        ],
+        "time": [
+          {
+            "id": "e1",
+            "date": "2026-12-08",
+            "minutes": 1500,
+            "costRate": {
+              "amount": "72.50",
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "e2",
+            "date": "2026-12-22",
+            "minutes": 960,
+            "costRate": {
+              "amount": "72.50",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "4640.00",
+          "currency": "USD"
+        },
+        "revenueByKind": {
+          "Addition": {
+            "amount": "4000.00",
+            "currency": "USD"
+          },
+          "Overage": {
+            "amount": "640.00",
+            "currency": "USD"
+          }
+        },
+        "cost": {
+          "amount": "2972.50",
+          "currency": "USD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "2972.50",
+            "currency": "USD"
+          },
+          "expenses": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "parts": {
+            "amount": "0.00",
+            "currency": "USD"
+          }
+        },
+        "grossProfit": {
+          "amount": "1667.50",
+          "currency": "USD"
+        },
+        "minutes": 2460,
+        "effectiveHourlyRate": {
+          "amount": "113.17",
+          "currency": "USD"
+        },
+        "marginPercent": "35.94"
+      }
+    },
+    {
+      "id": "time-and-materials-cad",
+      "description": "A CAD time-and-materials agreement: billed time and rebilled expenses are revenue.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-tm",
+        "currency": "CAD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "t-bill",
+            "kind": "Time",
+            "date": "2026-12-31",
+            "amount": {
+              "amount": "2850.00",
+              "currency": "CAD"
+            },
+            "billed": true
+          },
+          {
+            "id": "x-bill",
+            "kind": "Expense",
+            "date": "2026-12-12",
+            "amount": {
+              "amount": "132.00",
+              "currency": "CAD"
+            },
+            "billed": true
+          }
+        ],
+        "time": [
+          {
+            "id": "e1",
+            "date": "2026-12-03",
+            "minutes": 900,
+            "costRate": {
+              "amount": "75.00",
+              "currency": "CAD"
+            }
+          }
+        ],
+        "expenses": [
+          {
+            "id": "x1",
+            "date": "2026-12-12",
+            "cost": {
+              "amount": "120.00",
+              "currency": "CAD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "2982.00",
+          "currency": "CAD"
+        },
+        "revenueByKind": {
+          "Time": {
+            "amount": "2850.00",
+            "currency": "CAD"
+          },
+          "Expense": {
+            "amount": "132.00",
+            "currency": "CAD"
+          }
+        },
+        "cost": {
+          "amount": "1245.00",
+          "currency": "CAD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "1125.00",
+            "currency": "CAD"
+          },
+          "expenses": {
+            "amount": "120.00",
+            "currency": "CAD"
+          },
+          "parts": {
+            "amount": "0.00",
+            "currency": "CAD"
+          }
+        },
+        "grossProfit": {
+          "amount": "1737.00",
+          "currency": "CAD"
+        },
+        "minutes": 900,
+        "effectiveHourlyRate": {
+          "amount": "198.80",
+          "currency": "CAD"
+        },
+        "marginPercent": "58.25"
+      }
+    },
+    {
+      "id": "quarter-period",
+      "description": "A quarter period sums three months of additions and time.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-msp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-10-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "a-oct",
+            "kind": "Addition",
+            "date": "2026-10-01",
+            "amount": {
+              "amount": "1000.00",
+              "currency": "USD"
+            },
+            "billed": true
+          },
+          {
+            "id": "a-nov",
+            "kind": "Addition",
+            "date": "2026-11-01",
+            "amount": {
+              "amount": "1000.00",
+              "currency": "USD"
+            },
+            "billed": true
+          },
+          {
+            "id": "a-dec",
+            "kind": "Addition",
+            "date": "2026-12-01",
+            "amount": {
+              "amount": "1000.00",
+              "currency": "USD"
+            },
+            "billed": true
+          }
+        ],
+        "time": [
+          {
+            "id": "e1",
+            "date": "2026-10-15",
+            "minutes": 600,
+            "costRate": {
+              "amount": "60.00",
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "e2",
+            "date": "2026-11-15",
+            "minutes": 600,
+            "costRate": {
+              "amount": "60.00",
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "e3",
+            "date": "2026-12-15",
+            "minutes": 600,
+            "costRate": {
+              "amount": "60.00",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "3000.00",
+          "currency": "USD"
+        },
+        "revenueByKind": {
+          "Addition": {
+            "amount": "3000.00",
+            "currency": "USD"
+          }
+        },
+        "cost": {
+          "amount": "1800.00",
+          "currency": "USD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "1800.00",
+            "currency": "USD"
+          },
+          "expenses": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "parts": {
+            "amount": "0.00",
+            "currency": "USD"
+          }
+        },
+        "grossProfit": {
+          "amount": "1200.00",
+          "currency": "USD"
+        },
+        "minutes": 1800,
+        "effectiveHourlyRate": {
+          "amount": "100.00",
+          "currency": "USD"
+        },
+        "marginPercent": "40.00"
+      }
+    },
+    {
+      "id": "margin-midpoint-away-from-zero",
+      "description": "A margin of exactly 12.495% rounds to 12.50.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-msp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "a1",
+            "kind": "Addition",
+            "date": "2026-12-01",
+            "amount": {
+              "amount": "800.00",
+              "currency": "USD"
+            },
+            "billed": true
+          }
+        ],
+        "time": [
+          {
+            "id": "e1",
+            "date": "2026-12-02",
+            "minutes": 120,
+            "costRate": {
+              "amount": "0.00",
+              "currency": "USD"
+            }
+          }
+        ],
+        "expenses": [
+          {
+            "id": "x1",
+            "date": "2026-12-02",
+            "cost": {
+              "amount": "700.04",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "800.00",
+          "currency": "USD"
+        },
+        "revenueByKind": {
+          "Addition": {
+            "amount": "800.00",
+            "currency": "USD"
+          }
+        },
+        "cost": {
+          "amount": "700.04",
+          "currency": "USD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "expenses": {
+            "amount": "700.04",
+            "currency": "USD"
+          },
+          "parts": {
+            "amount": "0.00",
+            "currency": "USD"
+          }
+        },
+        "grossProfit": {
+          "amount": "99.96",
+          "currency": "USD"
+        },
+        "minutes": 120,
+        "effectiveHourlyRate": {
+          "amount": "400.00",
+          "currency": "USD"
+        },
+        "marginPercent": "12.50"
+      }
+    },
+    {
+      "id": "negative-margin-midpoint-away-from-zero",
+      "description": "A margin of exactly -12.505% rounds to -12.51.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-msp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "a1",
+            "kind": "Addition",
+            "date": "2026-12-01",
+            "amount": {
+              "amount": "800.00",
+              "currency": "USD"
+            },
+            "billed": true
+          }
+        ],
+        "expenses": [
+          {
+            "id": "x1",
+            "date": "2026-12-02",
+            "cost": {
+              "amount": "900.04",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "800.00",
+          "currency": "USD"
+        },
+        "revenueByKind": {
+          "Addition": {
+            "amount": "800.00",
+            "currency": "USD"
+          }
+        },
+        "cost": {
+          "amount": "900.04",
+          "currency": "USD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "expenses": {
+            "amount": "900.04",
+            "currency": "USD"
+          },
+          "parts": {
+            "amount": "0.00",
+            "currency": "USD"
+          }
+        },
+        "grossProfit": {
+          "amount": "-100.04",
+          "currency": "USD"
+        },
+        "minutes": 0,
+        "effectiveHourlyRate": null,
+        "marginPercent": "-12.51"
+      }
+    },
+    {
+      "id": "rate-and-part-midpoints",
+      "description": "The effective rate 50.005 rounds to 50.01 and a part line 2.5 x 13.33 = 33.325 rounds to 33.33.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-msp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "o1",
+            "kind": "Overage",
+            "date": "2026-12-05",
+            "amount": {
+              "amount": "100.01",
+              "currency": "USD"
+            },
+            "billed": true
+          }
+        ],
+        "time": [
+          {
+            "id": "e1",
+            "date": "2026-12-05",
+            "minutes": 120,
+            "costRate": {
+              "amount": "0.00",
+              "currency": "USD"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "id": "p1",
+            "date": "2026-12-05",
+            "quantity": "2.5",
+            "unitCost": {
+              "amount": "13.33",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "revenue": {
+          "amount": "100.01",
+          "currency": "USD"
+        },
+        "revenueByKind": {
+          "Overage": {
+            "amount": "100.01",
+            "currency": "USD"
+          }
+        },
+        "cost": {
+          "amount": "33.33",
+          "currency": "USD"
+        },
+        "costByKind": {
+          "time": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "expenses": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "parts": {
+            "amount": "33.33",
+            "currency": "USD"
+          }
+        },
+        "grossProfit": {
+          "amount": "66.68",
+          "currency": "USD"
+        },
+        "minutes": 120,
+        "effectiveHourlyRate": {
+          "amount": "50.01",
+          "currency": "USD"
+        },
+        "marginPercent": "66.67"
+      }
+    },
+    {
+      "id": "refuse-currency-mismatch",
+      "description": "An item in another currency than the agreement's is refused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-msp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [
+          {
+            "id": "a1",
+            "kind": "Addition",
+            "date": "2026-12-01",
+            "amount": {
+              "amount": "100.00",
+              "currency": "EUR"
+            },
+            "billed": true
+          }
+        ]
+      },
+      "expected": {
+        "error": "currency-mismatch"
+      }
+    },
+    {
+      "id": "refuse-invalid-period",
+      "description": "A period that ends before it starts is refused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-msp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-31",
+          "end": "2026-12-01"
+        },
+        "revenue": []
+      },
+      "expected": {
+        "error": "invalid-period"
+      }
+    },
+    {
+      "id": "refuse-negative-minutes",
+      "description": "A time entry with negative minutes is refused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "agreement": "agr-msp",
+        "currency": "USD",
+        "period": {
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        },
+        "revenue": [],
+        "time": [
+          {
+            "id": "e1",
+            "date": "2026-12-02",
+            "minutes": -15,
+            "costRate": {
+              "amount": "60.00",
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "error": "negative-minutes"
+      }
+    }
+  ]
+}

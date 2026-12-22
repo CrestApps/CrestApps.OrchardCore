@@ -28,6 +28,13 @@ public class TicketAgreementTermsViewModel
     /// </summary>
     public string ServiceLevelPolicyId { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether the agreements' coverage rules decide which tickets are covered, so only the service level
+    /// is edited here.
+    /// </summary>
+    [BindNever]
+    public bool CoverageByRules { get; set; }
+
     [BindNever]
     public List<SelectListItem> Desks { get; set; } = [];
 

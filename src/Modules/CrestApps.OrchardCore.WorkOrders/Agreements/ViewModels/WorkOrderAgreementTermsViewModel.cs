@@ -56,6 +56,12 @@ public class WorkOrderAgreementTermsViewModel
 
     public decimal PricePerVisit { get; set; }
 
+    /// <summary>
+    /// Gets or sets the agreement's currency, shown with the price; empty when it has none.
+    /// </summary>
+    [BindNever]
+    public string Currency { get; set; }
+
     public List<ScheduleEditModel> Schedules { get; set; } = [];
 
     [BindNever]

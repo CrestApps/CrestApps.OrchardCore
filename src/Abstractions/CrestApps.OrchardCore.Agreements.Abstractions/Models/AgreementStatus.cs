@@ -29,4 +29,14 @@ public enum AgreementStatus
     /// Ended before its end date.
     /// </summary>
     Canceled,
+
+    /// <summary>
+    /// Sent for signature, not active yet.
+    /// </summary>
+    PendingSignature,
+
+    /// <summary>
+    /// Replaced by a renewal: a new version runs on.
+    /// </summary>
+    Renewed,
 }

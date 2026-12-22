@@ -6,12 +6,14 @@ using Microsoft.AspNetCore.Http;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tickets.Agreements;
 
 /// <summary>
 /// The agreement a ticket works under, beside it, with how the agreement's hours stand, for those who may see agreements.
 /// </summary>
+[RequireFeatures(AgreementsConstants.Features.Agreements)]
 internal sealed class TicketAgreementDisplayDriver : ContentPartDisplayDriver<TicketPart>
 {
     private readonly IAgreementManager _agreements;

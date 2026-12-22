@@ -1,0 +1,30 @@
+@model CrestApps.OrchardCore.Agreements.Workflows.AgreementTaskViewModel
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="AgreementId" class="ocat-label">@T["Agreement ID"]</label>
+    <div class="ocat-limited">
+        <input asp-for="AgreementId" class="form-control" />
+        <span class="hint">@T["A plain string that supports Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="EntitlementId" class="ocat-label">@T["Entitlement ID"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EntitlementId" class="form-control" />
+        <span class="hint">@T["A plain string that supports Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Amount" class="ocat-label">@T["Amount"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Amount" class="form-control" />
+        <span class="hint">@T["A plain string that supports Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="ValidMonths" class="ocat-label">@T["Valid for, in months"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ValidMonths" class="form-control" />
+        <span class="hint">@T["A plain string that supports Liquid."]</span>
+    </div>
+</div>

@@ -1,0 +1,30 @@
+@* The shared repeater behind the agreement editor's lists, and the pickers of a row added from a template: a template's
+   markup is inert, so its select pickers and record pickers start when the row is added. *@
+<script asp-name="crestapps-repeater" at="Foot"></script>
+<script at="Foot">
+    (function () {
+        if (window.crestAppsAgreementRows) {
+            return;
+        }
+
+        window.crestAppsAgreementRows = true;
+
+        document.addEventListener('crestapps:repeater-added', function (event) {
+            const row = event.detail && event.detail.row;
+
+            if (!row) {
+                return;
+            }
+
+            if (window.CrestAppsItemSelector) {
+                window.CrestAppsItemSelector.initAll(row);
+            }
+
+            if (window.Selectpicker) {
+                row.querySelectorAll('select.selectpicker:not([data-item-selector])').forEach(function (select) {
+                    window.Selectpicker.getOrCreateInstance(select);
+                });
+            }
+        });
+    })();
+</script>
