@@ -1,0 +1,59 @@
+@using CrestApps.OrchardCore.Parties.Models
+@model ProposalTermsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="RequiresSignature" type="checkbox" class="form-check-input" />
+            <label asp-for="RequiresSignature" class="form-check-label">@T["Send as a proposal to sign online"]</label>
+            <span class="hint dashed">@T["The client signs it on the page its link opens, and it can't be accepted any other way. What they sign becomes the agreement and the first invoice. Nothing below is used otherwise."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="SignerParty">
+    <span class="ocat-label">@T["Signed by"]</span>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("PartyPicker", new
+        {
+            name = Html.NameFor(m => m.SignerParty).ToString(),
+            selectedValues = string.IsNullOrEmpty(Model.SignerParty) ? Array.Empty<string>() : new[] { Model.SignerParty },
+            kinds = new[] { PartyKinds.Contact, PartyKinds.User, PartyKinds.Customer },
+            buttonText = T["Find a person"].Value,
+        })
+        <span class="hint">@T["The person at the client who signs. Left empty, the name and e-mail below are used, or those the estimate is prepared for."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="SignerName">
+    <label asp-for="SignerName" class="ocat-label">@T["Signer's full name"]</label>
+    <div class="ocat-end">
+        <input asp-for="SignerName" class="form-control" autocomplete="off" maxlength="200" />
+        <span asp-validation-for="SignerName"></span>
+        <span class="hint">@T["Left empty, the name of the person above is used."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="SignerEmail">
+    <label asp-for="SignerEmail" class="ocat-label">@T["Signer's e-mail"]</label>
+    <div class="ocat-end">
+        <input asp-for="SignerEmail" type="email" class="form-control" autocomplete="off" maxlength="254" />
+        <span asp-validation-for="SignerEmail"></span>
+        <span class="hint">@T["Where the link and its reminders go. Someone signed in with another address can't open the proposal."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <details>
+            <summary>@T["Merge fields for the terms"]</summary>
+            <p class="hint">@T["Write these in the terms of the estimate. They are filled in once, when it is sent, and never change after that. A field with nothing to say stops the proposal from being sent."]</p>
+            <ul class="list-unstyled mb-0">
+                @foreach (var field in Model.MergeFields)
+                {
+                    <li><code>@("{{ " + field + " }}")</code></li>
+                }
+            </ul>
+        </details>
+    </div>
+</div>

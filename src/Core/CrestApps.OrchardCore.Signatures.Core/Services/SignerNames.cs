@@ -8,7 +8,7 @@ namespace CrestApps.OrchardCore.Signatures.Core.Services;
 /// punctuation such as an apostrophe or a hyphen. An emoji or another symbol is no part of a name, and the signed copy,
 /// which prints the name, could never be written with it.
 /// </summary>
-internal static class SignerNames
+public static class SignerNames
 {
     private const int ZeroWidthNonJoiner = 0x200C;
     private const int ZeroWidthJoiner = 0x200D;

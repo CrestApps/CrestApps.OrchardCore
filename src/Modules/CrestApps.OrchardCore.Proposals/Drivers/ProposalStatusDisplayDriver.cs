@@ -1,0 +1,72 @@
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Invoicing.Core;
+using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Proposals.ViewModels;
+using CrestApps.OrchardCore.Waivers.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using OrchardCore;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.Views;
+
+namespace CrestApps.OrchardCore.Proposals.Drivers;
+
+/// <summary>
+/// Shows on the page of an estimate where its proposal stands and what it became.
+/// </summary>
+internal sealed class ProposalStatusDisplayDriver : DisplayDriver<Estimate>
+{
+    private readonly IAgreementManager _agreements;
+    private readonly IInvoiceManager _invoices;
+    private readonly ICatalog<WaiverDocument> _waivers;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    public ProposalStatusDisplayDriver(
+        IAgreementManager agreements,
+        IInvoiceManager invoices,
+        ICatalog<WaiverDocument> waivers,
+        IAuthorizationService authorizationService,
+        IHttpContextAccessor httpContextAccessor)
+    {
+        _agreements = agreements;
+        _invoices = invoices;
+        _waivers = waivers;
+        _authorizationService = authorizationService;
+        _httpContextAccessor = httpContextAccessor;
+    }
+
+    public override IDisplayResult Display(Estimate estimate, BuildDisplayContext context)
+    {
+        if (estimate.GetProposalOffer() is not { } offer)
+        {
+            return null;
+        }
+
+        return Initialize<ProposalStatusViewModel>("ProposalStatus_DetailAdmin", async model =>
+        {
+            var user = _httpContextAccessor.HttpContext?.User;
+
+            model.Estimate = estimate;
+            model.Offer = offer;
+            model.Conversion = estimate.GetProposalConversion();
+            model.WaiverName = string.IsNullOrEmpty(offer.WaiverDocumentId) ? null : (await _waivers.FindByIdAsync(offer.WaiverDocumentId))?.Name;
+            model.CanConvert = await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ManageEstimates);
+
+            if (model.Conversion?.AgreementId is { } agreementId
+                && await _authorizationService.AuthorizeAsync(user, AgreementsPermissions.ManageAgreements)
+                && await _agreements.FindByIdAsync(agreementId) is { } agreement)
+            {
+                model.AgreementName = $"{agreement.Number} - {agreement.Name}";
+            }
+
+            if (model.Conversion?.InvoiceId is { } invoiceId)
+            {
+                model.InvoiceNumber = (await _invoices.FindByIdAsync(invoiceId))?.Number;
+            }
+        }).Location(OrchardCoreConstants.DisplayType.DetailAdmin, "Sidebar:5");
+    }
+}

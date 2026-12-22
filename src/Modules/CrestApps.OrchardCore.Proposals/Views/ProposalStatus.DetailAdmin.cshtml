@@ -1,0 +1,84 @@
+@model ProposalStatusViewModel
+@{
+    var conversion = Model.Conversion;
+    var invoiceId = conversion?.InvoiceId;
+}
+
+<div class="card mb-3" data-proposal-status>
+    <div class="card-header">@T["Proposal"]</div>
+    <div class="card-body">
+        @if (conversion?.ConvertedUtc is not null)
+        {
+            <p class="text-success mb-2" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> @T["Signed and converted"]</p>
+        }
+        else if (conversion is { WaitsForClient: true })
+        {
+            <div class="alert alert-info" role="status">@T["The client signed the proposal. It is converted once they sign {0} as well.", Model.WaiverName]</div>
+        }
+        else if (conversion is not null)
+        {
+            <div class="alert alert-warning" role="status" data-proposal-problem>
+                <p class="mb-1">@T["The client signed, and the proposal isn't converted yet. It is tried again by itself."]</p>
+                @if (!string.IsNullOrEmpty(conversion.Error))
+                {
+                    <p class="mb-0 text-break">@conversion.Error</p>
+                }
+            </div>
+        }
+        else if (Model.Estimate.Status == EstimateStatus.Sent)
+        {
+            <p class="mb-2" role="status">@T["Waiting for the client to sign"]</p>
+        }
+
+        @if (!string.IsNullOrEmpty(conversion?.InvoiceProblem))
+        {
+            <div class="alert alert-warning text-break" role="status">@conversion.InvoiceProblem</div>
+        }
+
+        <dl class="mb-0">
+            <dt>@T["Signer"]</dt>
+            <dd class="text-break">
+                @Model.Offer.Signer.Name
+                @if (!string.IsNullOrEmpty(Model.Offer.Signer.Email))
+                {
+                    <span class="d-block text-body-secondary">@Model.Offer.Signer.Email</span>
+                }
+            </dd>
+            @if (!string.IsNullOrEmpty(Model.WaiverName))
+            {
+                <dt>@T["Signed with it, when the client hasn't yet"]</dt>
+                <dd>@Model.WaiverName</dd>
+            }
+            @if (!string.IsNullOrEmpty(Model.AgreementName))
+            {
+                <dt>@T["Agreement"]</dt>
+                <dd><a href="@Url.Action("Edit", "Agreements", new { area = AgreementsConstants.Features.Agreements, id = conversion.AgreementId })" data-proposal-agreement>@Model.AgreementName</a></dd>
+            }
+            @if (!string.IsNullOrEmpty(invoiceId))
+            {
+                <dt>@T["First invoice"]</dt>
+                <dd><a href="@Url.Action("Detail", "InvoicesAdmin", new { area = InvoicingConstants.Features.Area, itemId = invoiceId })" data-proposal-invoice>@(string.IsNullOrEmpty(Model.InvoiceNumber) ? T["Draft"].Value : Model.InvoiceNumber)</a></dd>
+            }
+        </dl>
+
+        @if (Model.Offer.Summary is { Count: > 0 } summary)
+        {
+            <details class="mt-2">
+                <summary>@T["What the client agrees to"]</summary>
+                <ul class="mt-2 mb-0">
+                    @foreach (var line in summary)
+                    {
+                        <li>@line</li>
+                    }
+                </ul>
+            </details>
+        }
+
+        @if (Model.CanConvert && conversion is { ConvertedUtc: null })
+        {
+            <form action="@Url.Action("Convert", "ProposalsAdmin", new { area = ProposalsConstants.Features.Area, id = Model.Estimate.ItemId })" method="post" asp-antiforgery="true" class="d-grid mt-3 no-multisubmit">
+                <button type="submit" class="btn btn-outline-primary">@T["Try again now"]</button>
+            </form>
+        }
+    </div>
+</div>

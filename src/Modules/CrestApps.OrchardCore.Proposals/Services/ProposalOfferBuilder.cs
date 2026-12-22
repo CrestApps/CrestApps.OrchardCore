@@ -1,0 +1,565 @@
+using CrestApps.Core;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Invoicing.Services;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
+using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.Proposals.Models;
+using CrestApps.OrchardCore.Signatures;
+using CrestApps.OrchardCore.Signatures.Core.Services;
+using CrestApps.OrchardCore.Waivers.Models;
+using Microsoft.Extensions.Localization;
+using OrchardCore.Modules;
+using OrchardCore.Settings;
+
+namespace CrestApps.OrchardCore.Proposals.Services;
+
+/// <summary>
+/// Freezes the offer of a proposal when it is sent: the whole agreement, the deducted prepayments, the terms with their
+/// merge fields filled in and the document to sign. What can't be agreed as it stands stops the proposal.
+/// </summary>
+internal sealed class ProposalOfferBuilder
+{
+    private readonly IAgreementTypeService _types;
+    private readonly IAgreementManager _agreements;
+    private readonly IAgreementRenewalService _renewals;
+    private readonly IAgreementBillingService _billing;
+    private readonly IInvoicePrepaymentService _prepayments;
+    private readonly IInvoiceDocumentBuilder _documents;
+    private readonly IEstimateStore _estimates;
+    private readonly IPartyDirectory _parties;
+    private readonly ICatalog<WaiverDocument> _waivers;
+    private readonly ProposalSenderAccess _access;
+    private readonly ProposalTermsRenderer _terms;
+    private readonly ProposalSummary _summary;
+    private readonly ProposalDocumentWriter _writer;
+    private readonly ISiteService _siteService;
+    private readonly IClock _clock;
+    internal readonly IStringLocalizer S;
+
+    public ProposalOfferBuilder(
+        IAgreementTypeService types,
+        IAgreementManager agreements,
+        IAgreementRenewalService renewals,
+        IAgreementBillingService billing,
+        IInvoicePrepaymentService prepayments,
+        IInvoiceDocumentBuilder documents,
+        IEstimateStore estimates,
+        IPartyDirectory parties,
+        ICatalog<WaiverDocument> waivers,
+        ProposalSenderAccess access,
+        ProposalTermsRenderer terms,
+        ProposalSummary summary,
+        ProposalDocumentWriter writer,
+        ISiteService siteService,
+        IClock clock,
+        IStringLocalizer<ProposalOfferBuilder> stringLocalizer)
+    {
+        _types = types;
+        _agreements = agreements;
+        _renewals = renewals;
+        _billing = billing;
+        _prepayments = prepayments;
+        _documents = documents;
+        _estimates = estimates;
+        _parties = parties;
+        _waivers = waivers;
+        _access = access;
+        _terms = terms;
+        _summary = summary;
+        _writer = writer;
+        _siteService = siteService;
+        _clock = clock;
+        S = stringLocalizer;
+    }
+
+    /// <summary>
+    /// Freezes the offer onto an estimate that is being sent. The estimate has its number and dates already.
+    /// </summary>
+    /// <returns>What stops it, or nothing.</returns>
+    public async Task<IReadOnlyList<string>> FreezeAsync(Estimate estimate, ProposalTerms terms, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(estimate);
+        ArgumentNullException.ThrowIfNull(terms);
+
+        var errors = new List<string>();
+        var offer = new ProposalOffer
+        {
+            FrozenUtc = _clock.UtcNow,
+            SentByUserId = _access.UserId,
+            Signer = await GetSignerAsync(estimate, terms, cancellationToken),
+            RenewsAgreementId = string.IsNullOrWhiteSpace(terms.RenewsAgreementId) ? null : terms.RenewsAgreementId,
+            TermsTemplate = estimate.Terms,
+        };
+
+        if (string.IsNullOrEmpty(offer.Signer.Name) || !SignerNames.IsValid(offer.Signer.Name))
+        {
+            errors.Add(S["Say who signs the proposal: enter the person's full name."]);
+        }
+
+        if (estimate.ExpiryDate is { } expiry && expiry < await SiteDates.GetTodayAsync(_siteService, _clock))
+        {
+            errors.Add(S["The date the proposal is valid until has passed. Choose a later one."]);
+        }
+
+        var waiverName = await SetWaiverAsync(estimate, offer, errors, cancellationToken);
+        var section = FindAgreementSection(estimate, terms, errors);
+        Agreement agreement = null;
+        var (mode, usualMode) = (AgreementCollectionMode.Manual, AgreementCollectionMode.Manual);
+
+        if (section is not null)
+        {
+            (mode, usualMode) = await GetCollectionModeAsync(terms, cancellationToken);
+            agreement = await BuildAgreementAsync(estimate, terms, offer, section, mode, errors, cancellationToken);
+        }
+
+        errors.AddRange(await _access.CheckAsync(terms, section is not null, mode, usualMode));
+
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        if (await SetFirstInvoiceAsync(estimate, terms, offer, cancellationToken) is { } depositError)
+        {
+            return [depositError];
+        }
+
+        var (text, error) = await _terms.RenderAsync(estimate, offer, agreement);
+
+        if (error is not null)
+        {
+            return [error];
+        }
+
+        estimate.Terms = text;
+        estimate.RequiresSignature = true;
+        estimate.RecipientEmail = offer.Signer.Email;
+
+        if (agreement is not null)
+        {
+            offer.Summary = _summary.Describe(agreement, offer, mode, waiverName);
+        }
+        else if (waiverName is not null)
+        {
+            offer.Summary = [S["{0} applies as well", waiverName]];
+        }
+
+        if (offer.FirstInvoiceTotal is { } first)
+        {
+            offer.Summary.Add(estimate.OnAcceptance == EstimateConversion.Deposit
+                ? S["You are invoiced a deposit of {0} once you sign", ProposalSummary.Money(first, estimate.Currency)]
+                : S["You are invoiced {0} once you sign", ProposalSummary.Money(first, estimate.Currency)]);
+        }
+
+        offer.Fingerprint = ProposalFingerprint.Compute(estimate, offer);
+        offer.DocumentHtml = _writer.Write(await _documents.BuildAsync(estimate, cancellationToken), offer.Summary, offer.Fingerprint);
+
+        if (offer.DocumentHtml.Length > SignaturesConstants.MaxDocumentLength)
+        {
+            return [S["The proposal is too long to be signed online."]];
+        }
+
+        estimate.Put(offer);
+
+        return [];
+    }
+
+    private async Task<ProposalSigner> GetSignerAsync(Estimate estimate, ProposalTerms terms, CancellationToken cancellationToken)
+    {
+        var known = terms.SignerParty.IsEmpty ? null : await _parties.GetContactInfoAsync(terms.SignerParty, cancellationToken);
+        var contact = estimate.BillTo?.Contact;
+
+        // The estimate's contact is a person only when no other one is chosen. Its name may be the company's, which is why
+        // the name can be typed.
+        return new ProposalSigner
+        {
+            Name = SignerNames.Clean(First(terms.SignerName, known?.Name, terms.SignerParty.IsEmpty ? contact?.Name : null)),
+            Email = First(terms.SignerEmail, known?.Email, terms.SignerParty.IsEmpty ? contact?.Email : null),
+            Party = !terms.SignerParty.IsEmpty
+                ? terms.SignerParty
+                : estimate.BillTo?.Party is { IsEmpty: false, Kind: not PartyKinds.Account } person ? person : default,
+        };
+    }
+
+    // The document the site asks every client to sign. Which version it is, and whether the client has signed it, is looked
+    // at when they open the page: a new version may come out in between.
+    private async Task<string> SetWaiverAsync(Estimate estimate, ProposalOffer offer, List<string> errors, CancellationToken cancellationToken)
+    {
+        var settings = await _siteService.GetSettingsAsync<ProposalSettings>();
+
+        if (string.IsNullOrEmpty(settings.MasterAgreementDocumentId))
+        {
+            return null;
+        }
+
+        if (await _waivers.FindByIdAsync(settings.MasterAgreementDocumentId, cancellationToken) is not { } document || !document.CanBeSigned())
+        {
+            errors.Add(S["The master agreement chosen in the proposal settings can't be signed now. Publish it, or choose another."]);
+
+            return null;
+        }
+
+        if (estimate.BillTo?.Party is not { IsEmpty: false })
+        {
+            errors.Add(S["Choose who the proposal is prepared for. {0} is signed for a client on record.", document.Name]);
+
+            return null;
+        }
+
+        if (estimate.BillTo.Party.Kind == PartyKinds.Account && !document.AllowSigningOnBehalf)
+        {
+            errors.Add(S["{0} can't be signed by a person for a business account. Allow signing for someone else on that document.", document.Name]);
+
+            return null;
+        }
+
+        offer.WaiverDocumentId = document.ItemId;
+
+        return document.Name;
+    }
+
+    private EstimateSection FindAgreementSection(Estimate estimate, ProposalTerms terms, List<string> errors)
+    {
+        var sections = EstimateSections.Of(estimate);
+        var recurring = sections.Where(section => section.Lines.Any(EstimateSections.IsRecurring)).ToList();
+
+        if (recurring.Count > 1)
+        {
+            errors.Add(S["A proposal makes one agreement. Put its recurring lines in one section."]);
+
+            return null;
+        }
+
+        if (recurring.Count == 1)
+        {
+            return recurring[0];
+        }
+
+        // Hours sold once, such as a prepaid block, make an agreement as well.
+        if (string.IsNullOrEmpty(terms.AgreementTypeId) && string.IsNullOrEmpty(terms.RenewsAgreementId))
+        {
+            return null;
+        }
+
+        return sections.FirstOrDefault(section => section.Lines.Any(line => line.HasAmount));
+    }
+
+    private async Task<(AgreementCollectionMode Mode, AgreementCollectionMode Usual)> GetCollectionModeAsync(ProposalTerms terms, CancellationToken cancellationToken)
+    {
+        // A renewal goes on being collected as the agreement it renews, whatever the site's default is by now.
+        var usual = !string.IsNullOrEmpty(terms.RenewsAgreementId)
+            ? (await _billing.FindAsync(terms.RenewsAgreementId, cancellationToken))?.CollectionMode ?? AgreementCollectionMode.Manual
+            : (await _siteService.GetSettingsAsync<AgreementBillingSettings>()).DefaultCollectionMode;
+
+        return (terms.CollectionMode ?? usual, usual);
+    }
+
+    private async Task<Agreement> BuildAgreementAsync(
+        Estimate estimate,
+        ProposalTerms terms,
+        ProposalOffer offer,
+        EstimateSection section,
+        AgreementCollectionMode mode,
+        List<string> errors,
+        CancellationToken cancellationToken)
+    {
+        if (estimate.BillTo?.Party is not { IsEmpty: false, Kind: PartyKinds.Account } account)
+        {
+            errors.Add(S["An agreement is made with an account. Choose one in 'Prepared for'."]);
+
+            return null;
+        }
+
+        // Agreements are invoiced by this setting, so the prices would mean something else on the invoices.
+        if (estimate.PricesIncludeTax != (await _siteService.GetSettingsAsync<InvoicingSettings>()).PricesIncludeTax)
+        {
+            errors.Add(S["The prices of the agreement would be invoiced with the tax setting of the site, which isn't that of this proposal. Change one of them."]);
+
+            return null;
+        }
+
+        var agreement = await StartAgreementAsync(terms, offer, errors, cancellationToken);
+
+        if (agreement is null)
+        {
+            return null;
+        }
+
+        if (section.ConversionTarget is not null)
+        {
+            errors.Add(S["The section of the agreement can't be turned into something else as well. Clear what it becomes."]);
+
+            return null;
+        }
+
+        if (offer.RenewsAgreementId is not null && !string.Equals(agreement.AccountId, account.Id, StringComparison.Ordinal))
+        {
+            errors.Add(S["A renewal is for the account of the agreement it renews."]);
+
+            return null;
+        }
+
+        var lines = section.Lines.Where(line => EstimateSections.IsRecurring(line) && line.Quantity > 0m).ToList();
+        var additions = ProposalAgreements.ToAdditions(lines, agreement.Additions);
+
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (!ProposalAgreements.ComesTo(additions[i], lines[i], estimate.Currency))
+            {
+                errors.Add(S["\"{0}\" can't be billed each period at exactly the amount shown. Change its quantity or its discount.", lines[i].Name]);
+            }
+
+            if (lines[i].EstimateOptions?.Recurrence?.TermMonths is > 0 and var months)
+            {
+                offer.LineMonths[additions[i].Id] = months;
+            }
+        }
+
+        agreement.Name = First(terms.AgreementName, agreement.Name, section.Title, estimate.Reference) ?? S["Agreement from proposal {0}", estimate.Number].Value;
+        agreement.AccountId = account.Id;
+        agreement.Currency = estimate.Currency;
+        agreement.Status = AgreementStatus.Draft;
+        // Only what the client is shown: a recurring line of the type that isn't in the proposal isn't agreed.
+        agreement.Additions = additions;
+        agreement.Milestones = [];
+
+        ApplyTerms(agreement, terms, offer);
+        agreement.Put(new AgreementBillingTerms { CollectionMode = mode });
+
+        offer.SectionId = section.Id;
+        offer.AgreementId = agreement.ItemId;
+        offer.AgreementJson = ProposalAgreements.Write(agreement);
+
+        // As it will be made, on the day it would be if the client signed today. A renewal is checked as the one it is.
+        var today = await SiteDates.GetTodayAsync(_siteService, _clock);
+        var validation = await _agreements.ValidateAsync(ProposalAgreements.Read(offer, today, null), cancellationToken);
+
+        errors.AddRange(validation.Errors.Select(error => error.ErrorMessage));
+
+        // A line can't outlive its agreement.
+        foreach (var addition in ProposalAgreements.Read(offer, today, null).Additions)
+        {
+            if (offer.LineMonths.ContainsKey(addition.Id) && ProposalAgreements.Read(offer, today, null).EndDate is { } end && addition.End > end)
+            {
+                errors.Add(S["\"{0}\" runs longer than the agreement.", addition.Description]);
+            }
+        }
+
+        return agreement;
+    }
+
+    private async Task<Agreement> StartAgreementAsync(ProposalTerms terms, ProposalOffer offer, List<string> errors, CancellationToken cancellationToken)
+    {
+        if (offer.RenewsAgreementId is not null)
+        {
+            var prepared = await _renewals.PrepareRenewalAsync(offer.RenewsAgreementId, cancellationToken: cancellationToken);
+
+            if (!prepared.Succeeded || prepared.Created is null)
+            {
+                errors.AddRange(prepared.Errors);
+
+                return null;
+            }
+
+            offer.StartDate = prepared.Created.StartDate;
+            offer.TermMonths = terms.TermMonths;
+            offer.EndDate = terms.TermMonths is null && !terms.RunsUntilCanceled ? prepared.Created.EndDate : null;
+
+            return prepared.Created;
+        }
+
+        Agreement agreement;
+
+        if (string.IsNullOrEmpty(terms.AgreementTypeId))
+        {
+            agreement = await _agreements.NewAsync(cancellationToken: cancellationToken);
+            agreement.Kind = AgreementKinds.RecurringService;
+            offer.TermMonths = terms.RunsUntilCanceled ? null : terms.TermMonths;
+        }
+        else
+        {
+            agreement = await _types.NewFromTypeAsync(terms.AgreementTypeId, cancellationToken);
+
+            if (agreement is null)
+            {
+                errors.Add(S["The agreement type doesn't exist any more. Choose another."]);
+
+                return null;
+            }
+
+            offer.TermMonths = terms.RunsUntilCanceled ? null : terms.TermMonths ?? MonthsOf(agreement);
+        }
+
+        offer.StartDate = terms.StartDate;
+
+        return agreement;
+    }
+
+    private void ApplyTerms(Agreement agreement, ProposalTerms terms, ProposalOffer offer)
+    {
+        agreement.Entitlements ??= [];
+
+        if (terms.IncludedHours is { } included)
+        {
+            var hours = agreement.Entitlements.Find(entitlement => entitlement.Kind == EntitlementKind.Hours);
+
+            if (included <= 0m)
+            {
+                agreement.Entitlements.RemoveAll(entitlement => entitlement.Kind == EntitlementKind.Hours);
+            }
+            else
+            {
+                if (hours is null)
+                {
+                    hours = new AgreementEntitlement
+                    {
+                        Id = Guid.NewGuid().ToString("n")[..12],
+                        Name = S["Included hours"],
+                        Kind = EntitlementKind.Hours,
+                    };
+                    agreement.Entitlements.Add(hours);
+                }
+
+                hours.Amount = included * 60m;
+                hours.Period = terms.IncludedHoursPeriod;
+            }
+
+            // The older way to cover hours would count them twice.
+            agreement.Hours ??= new AgreementHours();
+            agreement.Hours.Kind = AgreementHoursKind.None;
+        }
+
+        if (terms.OverageRate is { } rate)
+        {
+            foreach (var hours in agreement.Entitlements.Where(entitlement => entitlement.Kind == EntitlementKind.Hours))
+            {
+                hours.OverageRate = rate;
+            }
+        }
+
+        agreement.RenewalPolicy ??= new AgreementRenewalPolicy();
+
+        if (terms.Renewal is { } renewal)
+        {
+            agreement.RenewalPolicy.AutoRenew = renewal == ProposalRenewal.Automatic;
+            agreement.RenewalPolicy.ByProposal = renewal == ProposalRenewal.ByProposal;
+        }
+
+        agreement.RenewalPolicy.UpliftPercent = terms.RenewalUpliftPercent ?? agreement.RenewalPolicy.UpliftPercent;
+        agreement.RenewalPolicy.TermMonths = terms.RenewalTermMonths ?? agreement.RenewalPolicy.TermMonths;
+
+        // One that has no end has nothing to renew.
+        if (offer.TermMonths is null && offer.EndDate is null)
+        {
+            agreement.RenewalPolicy.AutoRenew = false;
+            agreement.RenewalPolicy.ByProposal = false;
+        }
+    }
+
+    // Says why the first invoice could never be made: after the client signs it is too late to find out.
+    private async Task<string> SetFirstInvoiceAsync(Estimate estimate, ProposalTerms terms, ProposalOffer offer, CancellationToken cancellationToken)
+    {
+        estimate.PrepaymentCredits = [];
+
+        if (!EstimateSections.OneTimeLines(estimate).Any(line => line.HasAmount))
+        {
+            estimate.OnAcceptance = EstimateConversion.None;
+
+            return null;
+        }
+
+        var total = estimate.Totals?.Total ?? 0m;
+
+        // Accepting is what makes the first invoice.
+        if (estimate.OnAcceptance == EstimateConversion.None)
+        {
+            estimate.OnAcceptance = EstimateConversion.Full;
+        }
+
+        offer.IssueFirstInvoice = terms.IssueFirstInvoice;
+
+        if (estimate.OnAcceptance == EstimateConversion.Deposit)
+        {
+            // What was paid before is deducted from the final invoice then, which staff make once the work is done.
+            offer.FirstInvoiceTotal = estimate.DepositAmount is > 0m and var deposit
+                ? deposit
+                : Math.Round(total * (estimate.DepositPercent ?? 0m) / 100m, 2, MidpointRounding.AwayFromZero);
+
+            return offer.FirstInvoiceTotal > 0m ? null : S["Say how much the deposit is, or choose what accepting does without one."].Value;
+        }
+
+        if (terms.DeductPrepayments && estimate.BillTo?.Party is { IsEmpty: false } party)
+        {
+            var promised = await ListPromisedAsync(estimate, party, cancellationToken);
+            var left = total;
+
+            foreach (var prepayment in await _prepayments.ListAvailableAsync(party, estimate.Currency, cancellationToken))
+            {
+                var amount = Math.Min(prepayment.AmountPaid, left);
+
+                if (amount <= 0m)
+                {
+                    break;
+                }
+
+                if (promised.Contains(prepayment.ItemId))
+                {
+                    continue;
+                }
+
+                estimate.PrepaymentCredits.Add(new EstimatePrepaymentCredit
+                {
+                    InvoiceId = prepayment.ItemId,
+                    InvoiceNumber = prepayment.Number,
+                    Amount = amount,
+                });
+                left -= amount;
+            }
+
+            total = left;
+        }
+
+        offer.FirstInvoiceTotal = total;
+
+        return null;
+    }
+
+    // The prepayments another proposal the client can still sign deducts already: one payment isn't promised twice.
+    private async Task<HashSet<string>> ListPromisedAsync(Estimate estimate, PartyRef party, CancellationToken cancellationToken)
+    {
+        var open = await _estimates.PageAsync(1, 200, new EstimateQuery { BillTo = [party], Status = EstimateStatus.Sent }, cancellationToken);
+
+        return [.. (open.Entries ?? [])
+            .Where(other => !string.Equals(other.ItemId, estimate.ItemId, StringComparison.Ordinal))
+            .SelectMany(other => other.PrepaymentCredits ?? [])
+            .Select(credit => credit.InvoiceId)];
+    }
+
+    // The type's term: it is kept as days on the new agreement, which are known only once the client signs.
+    private static int? MonthsOf(Agreement agreement)
+    {
+        if (agreement.EndDate is not { } end)
+        {
+            return null;
+        }
+
+        for (var months = 1; months <= ProposalsConstants.MaxTermMonths; months++)
+        {
+            if (agreement.StartDate.AddMonths(months).AddDays(-1) == end)
+            {
+                return months;
+            }
+        }
+
+        return null;
+    }
+
+    private static string First(params string[] values)
+        => values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))?.Trim();
+}
