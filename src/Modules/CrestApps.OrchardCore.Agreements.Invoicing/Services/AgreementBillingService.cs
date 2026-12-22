@@ -32,6 +32,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
     private readonly IServiceProvider _services;
     private readonly IDistributedLock _locks;
     private readonly AgreementBillingWork _work;
+    private readonly AgreementBillingReleases _releases;
     private readonly AgreementBillingPlans _plans;
     private readonly AgreementBillingInvoices _invoices;
     private readonly AgreementBillingCredits _credits;
@@ -43,6 +44,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
         IServiceProvider services,
         IDistributedLock locks,
         AgreementBillingWork work,
+        AgreementBillingReleases releases,
         AgreementBillingPlans plans,
         AgreementBillingInvoices invoices,
         AgreementBillingCredits credits,
@@ -53,6 +55,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
         _services = services;
         _locks = locks;
         _work = work;
+        _releases = releases;
         _plans = plans;
         _invoices = invoices;
         _credits = credits;
@@ -63,11 +66,15 @@ internal sealed class AgreementBillingService : IAgreementBillingService
 
     /// <inheritdoc/>
     public Task<AgreementBillingResult> StartAsync(string agreementId, AgreementBillingStart start = null, CancellationToken cancellationToken = default)
-        => BringUpToDateAsync(agreementId, start ?? new AgreementBillingStart(), cancellationToken);
+        => BringUpToDateAsync(agreementId, start ?? new AgreementBillingStart(), null, cancellationToken);
 
     /// <inheritdoc/>
     public Task<AgreementBillingResult> SyncAsync(string agreementId, CancellationToken cancellationToken = default)
-        => BringUpToDateAsync(agreementId, null, cancellationToken);
+        => BringUpToDateAsync(agreementId, null, null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<AgreementBillingResult> BillAgainAsync(string agreementId, string invoiceId, CancellationToken cancellationToken = default)
+        => BringUpToDateAsync(agreementId, null, invoiceId, cancellationToken);
 
     /// <inheritdoc/>
     public async Task<int> SyncDueAsync(CancellationToken cancellationToken = default)
@@ -107,7 +114,25 @@ internal sealed class AgreementBillingService : IAgreementBillingService
     public async Task<AgreementBillingRecord> FindAsync(string agreementId, CancellationToken cancellationToken = default)
         => string.IsNullOrEmpty(agreementId) ? null : await _services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
 
-    private async Task<AgreementBillingResult> BringUpToDateAsync(string agreementId, AgreementBillingStart start, CancellationToken cancellationToken)
+    /// <summary>
+    /// Tells whether this flow of work is billing an agreement, so what it does to its invoices is seen to already.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <returns>Whether it is.</returns>
+    internal static bool IsBilling(string agreementId)
+    {
+        for (var flow = _flow.Value; flow is not null; flow = flow.Outer)
+        {
+            if (flow.AgreementId == agreementId)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task<AgreementBillingResult> BringUpToDateAsync(string agreementId, AgreementBillingStart start, string voidInvoiceId, CancellationToken cancellationToken)
     {
         var result = new AgreementBillingResult();
 
@@ -142,12 +167,17 @@ internal sealed class AgreementBillingService : IAgreementBillingService
 
         try
         {
-            for (var pass = 0; pass < 2; pass++)
+            if (voidInvoiceId is not null)
+            {
+                await _releases.ReleaseVoidAsync(agreementId, voidInvoiceId, result, cancellationToken);
+            }
+
+            for (var pass = 0; pass < 2 && result.Succeeded; pass++)
             {
                 flow.LookAgain = false;
                 await PassAsync(agreementId, start, result, cancellationToken);
 
-                if (!flow.LookAgain || !result.Succeeded)
+                if (!flow.LookAgain)
                 {
                     break;
                 }
@@ -174,6 +204,9 @@ internal sealed class AgreementBillingService : IAgreementBillingService
             return;
         }
 
+        await _payments.StopAutomaticChargesAsync(agreementId, result, cancellationToken);
+        await _releases.FollowAsync(agreementId, cancellationToken);
+
         var plans = await _plans.PreparePlansAsync(agreementId, cancellationToken);
 
         await _plans.RunPlansAsync(plans, result, cancellationToken);
@@ -182,7 +215,8 @@ internal sealed class AgreementBillingService : IAgreementBillingService
         await _credits.CreditAsync(agreementId, cancellationToken);
         await _invoices.HandleInvoicesAsync(agreementId, cancellationToken);
         await _invoices.MarkMilestonesBilledAsync(agreementId, cancellationToken);
-        await _payments.CheckPaymentSetupAsync(agreementId, cancellationToken);
+        await _payments.FollowInvoicesAsync(agreementId, cancellationToken);
+        await _payments.FollowChargesAsync(agreementId, result, cancellationToken);
         await _payments.FollowInvoicesAsync(agreementId, cancellationToken);
         await TellAsync(agreementId, cancellationToken);
         await SettleAsync(agreementId, cancellationToken);
@@ -191,22 +225,25 @@ internal sealed class AgreementBillingService : IAgreementBillingService
     // Makes the agreement's record, or brings what it copies from the agreement up to date.
     private async Task<bool> EnsureAsync(string agreementId, AgreementBillingStart start, AgreementBillingResult result, CancellationToken cancellationToken)
     {
-        var bills = false;
-
-        if (!await _payments.StopAutomaticChargesAsync(agreementId, cancellationToken))
-        {
-            result.Fail(S["The agreement doesn't exist."]);
-
-            return false;
-        }
+        var (bills, isGone) = (false, false);
 
         await _work.RunAsync(async services =>
         {
             var records = services.GetRequiredService<AgreementBillingStore>();
 
-            var agreement = await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, cancellationToken);
+            var agreements = services.GetRequiredService<IAgreementManager>();
+            var agreement = await agreements.FindByIdAsync(agreementId, cancellationToken);
+
+            if (agreement is null)
+            {
+                isGone = true;
+
+                return;
+            }
+
             var record = await records.FindByIdAsync(agreementId, cancellationToken);
             var terms = agreement.TryGet<AgreementBillingTerms>(out var found) ? found : new AgreementBillingTerms();
+            var isChosen = start?.CollectionMode is { } chosen && terms.CollectionMode is not null && terms.CollectionMode != chosen;
 
             if (record is null)
             {
@@ -234,6 +271,12 @@ internal sealed class AgreementBillingService : IAgreementBillingService
                     return;
                 }
 
+                if (isChosen)
+                {
+                    await ChooseAsync();
+                    record.CollectionMode = start.CollectionMode.Value;
+                }
+
                 await records.CreateAsync(record, cancellationToken);
                 await services.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
                 bills = true;
@@ -243,7 +286,12 @@ internal sealed class AgreementBillingService : IAgreementBillingService
 
             bills = true;
 
-            var changed = false;
+            var changed = isChosen;
+
+            if (isChosen)
+            {
+                await ChooseAsync();
+            }
 
             // The activation itself may have started the billing already: what this caller agreed counts from now on.
             if (start?.CollectionMode is { } agreed && record.DefaultCollectionMode != agreed)
@@ -293,7 +341,22 @@ internal sealed class AgreementBillingService : IAgreementBillingService
             {
                 await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
             }
+
+            // What was agreed when the billing was started is what the agreement says from now on, for people to see and
+            // change; it is saved with the record.
+            async Task ChooseAsync()
+            {
+                terms.CollectionMode = start.CollectionMode;
+                agreement.Put(terms);
+                await agreements.UpdateAsync(agreement, null, cancellationToken);
+            }
         });
+
+        if (isGone)
+        {
+            await _payments.EndAsync(agreementId, result, cancellationToken);
+            result.Fail(S["The agreement doesn't exist."]);
+        }
 
         return bills;
     }
@@ -314,7 +377,12 @@ internal sealed class AgreementBillingService : IAgreementBillingService
         }
 
         var settings = await AgreementBillingWork.SettingsAsync(services);
-        var mode = parent?.DefaultCollectionMode ?? (start is null ? AgreementCollectionMode.Manual : start.CollectionMode ?? settings.DefaultCollectionMode);
+
+        // The settings are for new agreements: one that renews another goes on as that one was collected, and by hand when it
+        // was never billed here, as one that is only found does.
+        var mode = start?.CollectionMode
+            ?? parent?.DefaultCollectionMode
+            ?? (start is null || !string.IsNullOrEmpty(agreement.ParentAgreementId) ? AgreementCollectionMode.Manual : settings.DefaultCollectionMode);
         var from = parent is not null
             ? parent.BillFrom > agreement.StartDate ? parent.BillFrom : agreement.StartDate
             : start is not null && agreement.StartDate >= today.AddDays(-DaysBilledBack) || agreement.StartDate > today ? agreement.StartDate : today;
@@ -383,6 +451,8 @@ internal sealed class AgreementBillingService : IAgreementBillingService
         {
             var (agreement, record) = await AgreementBillingWork.LoadAsync(services, agreementId, cancellationToken);
             var isSettled = AgreementBillingReader.HasEnded(agreement)
+                && record.MilestonesToRelease.Count == 0
+                && !record.Charges.Exists(charge => charge.IsDrafted)
                 && agreement.PeriodsSettled
                 && record.Problem is null
                 && record.Notices.Count == 0

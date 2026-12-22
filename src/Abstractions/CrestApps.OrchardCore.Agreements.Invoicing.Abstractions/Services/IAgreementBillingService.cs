@@ -11,8 +11,8 @@ public interface IAgreementBillingService
 {
     /// <summary>
     /// Creates the billing of an agreement that was just activated, such as one made from an accepted estimate, and bills
-    /// what is due. Without it, billing starts on its own with the activation. Calling it again bills nothing more. What it
-    /// is told counts from then on, unless the agreement has <see cref="AgreementBillingTerms"/> that say otherwise. To
+    /// what is due. Without it, billing starts on its own with the activation. Calling it again bills nothing more. The
+    /// way of collecting it is told counts from then on, also over the agreement's <see cref="AgreementBillingTerms"/>. To
     /// have the very first invoice collected as agreed, put those on the agreement before it is activated.
     /// </summary>
     /// <param name="agreementId">The agreement, active.</param>
@@ -29,6 +29,16 @@ public interface IAgreementBillingService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>What was billed of it, or why it couldn't be brought up to date.</returns>
     Task<AgreementBillingResult> SyncAsync(string agreementId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Bills again what a void invoice of an agreement billed, as it comes to now. Nothing does so by itself, because an
+    /// invoice may be voided to let the amount go. Asking again bills nothing more.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="invoiceId">The void invoice, which no revision took the place of.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>What was billed of it, or why it couldn't be billed again.</returns>
+    Task<AgreementBillingResult> BillAgainAsync(string agreementId, string invoiceId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Brings every agreement that isn't settled up to date, and starts the billing of the active ones that have none.

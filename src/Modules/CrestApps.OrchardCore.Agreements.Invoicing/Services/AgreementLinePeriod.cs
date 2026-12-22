@@ -21,6 +21,23 @@ internal sealed record AgreementLineDays(DateOnly First, DateOnly Last, Agreemen
 internal sealed record AgreementLinePeriod(string Key, string PlanKey, DateOnly Start, DateOnly End, IReadOnlyList<AgreementLineDays> Days)
 {
     /// <summary>
+    /// Gets the line.
+    /// </summary>
+    public string AdditionId { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether other days of the period were billed in another way, so even a line billed whole
+    /// periods is billed here for its days only.
+    /// </summary>
+    public bool IsCut { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the agreement no longer knows the line as it was billed, such as after an import, so
+    /// what the period comes to can only be told from what was billed.
+    /// </summary>
+    public bool IsForgotten { get; init; }
+
+    /// <summary>
     /// Gets the terms the period is described and, when it is billed whole, priced with: those of its first day in
     /// advance, of its last day in arrears.
     /// </summary>

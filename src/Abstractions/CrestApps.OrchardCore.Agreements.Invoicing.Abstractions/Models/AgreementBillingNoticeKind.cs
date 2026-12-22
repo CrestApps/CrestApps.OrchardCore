@@ -11,7 +11,7 @@ public enum AgreementBillingNoticeKind
     PaymentSetupMissing,
 
     /// <summary>
-    /// The account has a default payment method again, or the agreement is no longer charged automatically.
+    /// The account has a default payment method that can be charged again.
     /// </summary>
     PaymentSetupCompleted,
 

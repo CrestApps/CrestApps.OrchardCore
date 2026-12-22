@@ -7,11 +7,15 @@ using OrchardCore.Environment.Shell.Scope;
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 
 /// <summary>
-/// Looks at an agreement's billing again when one of its invoices is paid, falls overdue, or is voided, credited or
-/// written off. It waits for the invoice to be saved; what it misses, the hourly run finds.
+/// Looks at an agreement's billing again when one of its invoices is issued by someone, is paid, falls overdue, or is
+/// voided, credited or written off. It waits for the invoice to be saved; what it misses, the hourly run finds.
 /// </summary>
 internal sealed class AgreementInvoicesObserver : IInvoiceObserver
 {
+    /// <inheritdoc/>
+    public Task IssuedAsync(Invoice invoice, CancellationToken cancellationToken = default)
+        => AgreementsOf(invoice).All(AgreementBillingService.IsBilling) ? Task.CompletedTask : LookAgain(invoice);
+
     /// <inheritdoc/>
     public Task PaidAsync(Invoice invoice, CancellationToken cancellationToken = default)
         => LookAgain(invoice);
@@ -47,7 +51,12 @@ internal sealed class AgreementInvoicesObserver : IInvoiceObserver
             .Select(line => line.SourceId[..line.SourceId.IndexOf('|', StringComparison.Ordinal)])
             .Distinct(StringComparer.Ordinal)];
 
-    private static Task LookAgain(Invoice invoice)
+    /// <summary>
+    /// Has the billing of the agreements an invoice bills brought up to date once this unit of work is saved.
+    /// </summary>
+    /// <param name="invoice">The invoice.</param>
+    /// <returns>A task.</returns>
+    public static Task LookAgain(Invoice invoice)
     {
         var agreements = AgreementsOf(invoice);
 

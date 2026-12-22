@@ -1,11 +1,13 @@
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 
 /// <summary>
-/// Tells whether the account of an agreement can be charged: it, or whoever pays for it, has a default payment method.
+/// Tells whether the account of an agreement can be charged: it, or whoever pays for it, has a default payment
+/// method that hasn't expired and belongs to the mode, live or test, its provider is in.
 /// </summary>
 internal sealed class AgreementPaymentSetup
 {
@@ -37,6 +39,8 @@ internal sealed class AgreementPaymentSetup
             ? await resolver.GetOwnersAsync(payer, cancellationToken)
             : [payer];
 
-        return await TransactionPaymentMethodOwners.GetDefaultAsync(methods, owners, cancellationToken) is not null;
+        return await TransactionPaymentMethodOwners.GetDefaultAsync(methods, owners, cancellationToken) is { PaymentMethod: { } card }
+            && !card.IsExpired(_services.GetRequiredService<IClock>().UtcNow)
+            && card.IsOfCurrentMode(_services.GetServices<ICheckoutGatewayModeProvider>());
     }
 }

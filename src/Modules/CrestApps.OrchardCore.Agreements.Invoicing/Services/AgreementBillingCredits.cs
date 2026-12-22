@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore;
 using OrchardCore.Modules;
 using ISession = YesSql.ISession;
 
@@ -33,8 +34,12 @@ internal sealed class AgreementBillingCredits
     // writes down that they aren't, so they are looked at once.
     public async Task CreditAsync(string agreementId, CancellationToken cancellationToken)
     {
+        // The invoices whose days can't be credited yet: one that isn't issued, or that has another draft credit note. They
+        // hold up neither the other invoices nor the days let go.
+        var waiting = new HashSet<string>(StringComparer.Ordinal);
+
         // One invoice at a time: a credit note is written with the record.
-        for (var round = 0; round < 50; round++)
+        for (var round = 0; round < 1000; round++)
         {
             var again = false;
 
@@ -44,8 +49,6 @@ internal sealed class AgreementBillingCredits
                 var settings = await AgreementBillingWork.SettingsAsync(services);
                 var now = services.GetRequiredService<IClock>().UtcNow;
                 var due = await services.GetRequiredService<AgreementBillingReader>().ReadAsync(agreement, record, await AgreementBillingWork.TodayAsync(services), cancellationToken);
-                var invoices = services.GetRequiredService<IInvoiceManager>();
-                var wait = new HashSet<string>(StringComparer.Ordinal);
                 var parts = new Dictionary<string, List<(AgreementBillingCredit Credit, string ChargeLineId, string LineId)>>(StringComparer.Ordinal);
                 var waived = false;
 
@@ -61,7 +64,7 @@ internal sealed class AgreementBillingCredits
                             var credited = -record.Charges.Where(other => other.Amount < 0 && other.LineId == charge.LineId).Sum(other => other.Amount);
                             var part = Math.Min(left, charge.Amount - credited);
 
-                            if (part <= 0 || await CreditableAsync(invoices, charge.InvoiceId, cancellationToken) is not { } invoice)
+                            if (part <= 0 || await CreditableAsync(services, charge.InvoiceId, cancellationToken) is not { } invoice)
                             {
                                 continue;
                             }
@@ -69,7 +72,11 @@ internal sealed class AgreementBillingCredits
                             if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.PendingApproval)
                             {
                                 // Credited once it is issued.
-                                wait.Add(credit.Key);
+                                waiting.Add(invoice.ItemId);
+                            }
+
+                            if (waiting.Contains(invoice.ItemId))
+                            {
                                 left -= part;
 
                                 continue;
@@ -93,9 +100,9 @@ internal sealed class AgreementBillingCredits
                         }
                     }
 
-                    if (left > 0 && !wait.Contains(credit.Key))
+                    if (left > 0)
                     {
-                        record.Charges.Add(Credited(credit with { Amount = left }, null, null, now));
+                        record.Charges.Add(Credited(credit with { Amount = left }, null, null, null, now));
                         waived = true;
                     }
                 }
@@ -110,10 +117,12 @@ internal sealed class AgreementBillingCredits
 
                 foreach (var (invoiceId, list) in parts)
                 {
+                    var creditNoteId = IdGenerator.GenerateId();
+
                     // Written before the draft is: the credit note's command saves both, or neither.
                     foreach (var (credit, chargeLineId, _) in list)
                     {
-                        record.Charges.Add(Credited(credit, invoiceId, chargeLineId, now));
+                        record.Charges.Add(Credited(credit, invoiceId, chargeLineId, creditNoteId, now));
                     }
 
                     record.IsSettled = false;
@@ -123,6 +132,7 @@ internal sealed class AgreementBillingCredits
                         invoiceId,
                         list.GroupBy(item => item.LineId, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Sum(item => item.Credit.Amount), StringComparer.Ordinal),
                         S["Days that no longer run"],
+                        creditNoteId,
                         cancellationToken);
 
                     if (drafted.Succeeded && !drafted.AlreadyDone)
@@ -133,7 +143,9 @@ internal sealed class AgreementBillingCredits
                     }
 
                     // Another credit note of the invoice is still a draft, or it can't be credited now: it is tried again
-                    // on the next run.
+                    // on the next run, and the other invoices are credited meanwhile.
+                    waiting.Add(invoiceId);
+                    again = parts.Count > 1;
                     await services.GetRequiredService<ISession>().CancelAsync();
 
                     if (_logger.IsEnabled(LogLevel.Warning))
@@ -147,12 +159,28 @@ internal sealed class AgreementBillingCredits
 
             if (!again)
             {
-                return;
+                break;
             }
         }
+
+        await _work.RunAsync(async services =>
+        {
+            var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
+            var changed = record.Invoices.Where(invoice => invoice.AwaitsCredit != waiting.Contains(invoice.InvoiceId)).ToList();
+
+            foreach (var invoice in changed)
+            {
+                invoice.AwaitsCredit = !invoice.AwaitsCredit;
+            }
+
+            if (changed.Count > 0)
+            {
+                await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
+            }
+        });
     }
 
-    private static AgreementBillingCharge Credited(AgreementBillingCredit credit, string invoiceId, string lineId, DateTime now)
+    private static AgreementBillingCharge Credited(AgreementBillingCredit credit, string invoiceId, string lineId, string creditNoteId, DateTime now)
         => new()
         {
             Key = credit.Key,
@@ -162,21 +190,14 @@ internal sealed class AgreementBillingCredits
             DueDate = credit.DueDate,
             InvoiceId = invoiceId,
             LineId = lineId,
+            CreditNoteId = creditNoteId,
+            IsDrafted = creditNoteId is not null,
             IsWaived = invoiceId is null,
             CreatedUtc = now,
         };
 
-    // The invoice that stands for a charge: the one that replaced it when it was revised. One that is void, written off
-    // or gone asks for nothing that could be given back.
-    private static async Task<Invoice> CreditableAsync(IInvoiceManager invoices, string invoiceId, CancellationToken cancellationToken)
-    {
-        var invoice = await invoices.FindByIdAsync(invoiceId, cancellationToken);
-
-        for (var i = 0; i < 20 && !string.IsNullOrEmpty(invoice?.ReplacedById); i++)
-        {
-            invoice = await invoices.FindByIdAsync(invoice.ReplacedById, cancellationToken);
-        }
-
-        return invoice is { Status: InvoiceStatus.Void or InvoiceStatus.Uncollectible } ? null : invoice;
-    }
+    // The invoice that stands for a charge. One that is void, written off or gone asks for nothing that could be given
+    // back.
+    private static async Task<Invoice> CreditableAsync(IServiceProvider services, string invoiceId, CancellationToken cancellationToken)
+        => await AgreementBillingWork.StandingInvoiceAsync(services, invoiceId, cancellationToken) is { Status: not InvoiceStatus.Void and not InvoiceStatus.Uncollectible } invoice ? invoice : null;
 }

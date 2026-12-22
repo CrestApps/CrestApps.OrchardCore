@@ -67,6 +67,14 @@ internal sealed class AgreementBillingReader
         => MilestonePrefix + milestoneId;
 
     /// <summary>
+    /// Gives the milestone of a key.
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <returns>The milestone's id.</returns>
+    public static string MilestoneOf(string key)
+        => key[MilestonePrefix.Length..];
+
+    /// <summary>
     /// Gives the key of a top-up.
     /// </summary>
     /// <param name="purchaseId">Its purchase.</param>
@@ -124,20 +132,39 @@ internal sealed class AgreementBillingReader
         return due;
     }
 
+    /// <summary>
+    /// Tells whether what fell due before the first day billed is left out: the agreement ran before it was billed here, or
+    /// someone chose a later day. A new agreement is billed for everything, such as a deposit due before its start.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="record">What was billed of it.</param>
+    /// <returns>Whether it is.</returns>
+    public static bool IsLimited(Agreement agreement, AgreementBillingRecord record)
+        => record.BillFrom > agreement.StartDate;
+
     private async Task AddLinesAsync(AgreementBillingDue due, Agreement agreement, AgreementBillingRecord record, DateOnly today, CancellationToken cancellationToken)
     {
+        // A period billed already is looked at even when it starts later than this day, so it isn't taken for one that
+        // doesn't run.
+        var lastBilled = record.Charges.Where(charge => charge.InvoiceId is not null && charge.ServiceStart > today).Max(charge => charge.ServiceStart) ?? today;
         var timeline = AgreementTermsTimeline.Of(agreement, await _amendments.ListAsync(agreement.ItemId, cancellationToken), today);
-        var periods = AgreementBillingCalculator.PeriodsOf(agreement, timeline, await IsRenewedAsync(agreement, cancellationToken), today);
-        var handedOver = await PeriodsOfEarlierVersionsAsync(agreement, record, periods, today, cancellationToken);
-        var billed = record.Charges.ToLookup(charge => charge.Key, StringComparer.Ordinal);
+        var billed = record.Charges.Where(charge => charge.Kind == AgreementBillingChargeKind.RecurringLine).ToLookup(charge => charge.Key, StringComparer.Ordinal);
+        var periods = await PeriodsOfAsync(agreement, record, timeline, billed, today, lastBilled, cancellationToken);
 
         foreach (var period in periods)
         {
             var before = billed[period.Key].ToList();
+            var isNew = !IsBilled(before);
 
-            if (before.Count == 0 && (period.DueDate > today || period.DueDate < record.BillFrom || handedOver.Contains(period.Key))
-                || before.Count > 0 && period.IsWhole)
+            if (isNew && period.DueDate > today || !isNew && (period.IsWhole || before.Exists(charge => charge.IsWhole)))
             {
+                continue;
+            }
+
+            if (isNew && IsLimited(agreement, record) && period.DueDate < record.BillFrom)
+            {
+                due.Skip(DescriptionOf(period.Terms), period.DueDate);
+
                 continue;
             }
 
@@ -157,9 +184,22 @@ internal sealed class AgreementBillingReader
                 }
             }
 
-            var target = AgreementBillingCalculator.AmountOf(period, quantity, record.Currency);
-            var sum = before.Sum(charge => charge.Amount);
-            var amount = target - sum;
+            // What the period comes to, what is settled for it (billed, given back or let go), and what the customer is
+            // still asked for: a credit that was let go, or is only a draft, lowers the first two and not the last.
+            var target = period.IsForgotten ? ShareOf(before, period, record.Currency) : AgreementBillingCalculator.AmountOf(period, quantity, record.Currency);
+            var settled = before.Sum(charge => charge.Amount);
+            var asked = AgreementBillingCalculator.AskedOf(before);
+
+            // Less than was billed is credited; a line that takes off, such as a discount, is billed below zero.
+            if (target < settled && settled > 0)
+            {
+                due.Credits.Add(new AgreementBillingCredit(period.Key, DescriptionOf(period.Terms), settled - target, today));
+
+                continue;
+            }
+
+            // Only what exceeds what the customer is asked for already.
+            var amount = asked > 0 ? Math.Max(0, target - asked) : target - asked;
             var charge = new AgreementBillingCharge
             {
                 Key = period.Key,
@@ -169,8 +209,25 @@ internal sealed class AgreementBillingReader
                 Amount = amount,
                 ServiceStart = period.Days[0].First,
                 ServiceEnd = period.Days[^1].Last,
-                DueDate = before.Count == 0 ? period.DueDate : today,
+                IsWhole = period.IsWhole,
+                DueDate = isNew ? period.DueDate : today,
             };
+
+            // Days whose amount was let go run after all, and are paid for: from now on they count as billed.
+            var letGo = -before.Where(charge => charge.IsWaived).Sum(charge => charge.Amount);
+
+            if (Math.Min(letGo, target - settled - amount) is > 0 and var restored)
+            {
+                due.Nothing.Add(new AgreementBillingCharge
+                {
+                    Key = period.Key,
+                    Kind = AgreementBillingChargeKind.RecurringLine,
+                    Description = charge.Description,
+                    Quantity = charge.Quantity,
+                    Amount = restored,
+                    DueDate = today,
+                });
+            }
 
             if (amount == 0)
             {
@@ -182,40 +239,133 @@ internal sealed class AgreementBillingReader
                 continue;
             }
 
-            // Less than was billed is credited; a line that takes off, such as a discount, is billed below zero.
-            if (amount < 0 && sum > 0)
-            {
-                due.Credits.Add(new AgreementBillingCredit(period.Key, charge.Description, -amount, today));
-
-                continue;
-            }
-
             var unitPrice = period.Terms.UnitPrice;
-            var isWhole = before.Count == 0 && CurrencyScale.Round(charge.Quantity * unitPrice, record.Currency) == amount;
-            var note = before.Count > 0
+            var isWhole = isNew && CurrencyScale.Round(charge.Quantity * unitPrice, record.Currency) == amount;
+            var note = !isNew
                 ? S["Change during the period"].Value
-                : period.IsWhole || period.DayCount == period.Length ? null : S["{0} of {1} days", period.DayCount, period.Length].Value;
+                : period.IsWhole && !period.IsCut || period.DayCount == period.Length ? null : S["{0} of {1} days", period.DayCount, period.Length].Value;
 
             due.Items.Add(new AgreementBillingItem(charge, period.PlanKey, period.Terms.ProductId, isWhole ? unitPrice : amount, null, note));
         }
 
-        // A period that no longer runs at all, such as after the agreement's start was moved, was billed for nothing.
+        // A period that no longer runs at all, such as after the agreement's start was moved, was billed for nothing. One
+        // billed whole is never given back: neither the part a cancellation leaves, nor one its renewal would bill had it
+        // not been billed already.
         var running = periods.Select(period => period.Key).ToHashSet(StringComparer.Ordinal);
 
-        foreach (var charges in billed.Where(charges => !running.Contains(charges.Key) && charges.First().Kind == AgreementBillingChargeKind.RecurringLine))
+        foreach (var charges in billed.Where(charges => !running.Contains(charges.Key)))
         {
-            if (charges.Sum(charge => charge.Amount) is > 0 and var amount && !IsBilledWhole(timeline, charges.Key))
+            if (charges.Sum(charge => charge.Amount) is > 0 and var amount && !charges.Any(charge => charge.IsWhole))
             {
                 due.Credits.Add(new AgreementBillingCredit(charges.Key, charges.First().Description, amount, today));
             }
         }
     }
 
-    // Whether the line of a key is billed whole periods, which are never given back: neither the part a cancellation
-    // leaves, nor one its renewal would bill had it not been billed already.
-    private static bool IsBilledWhole(AgreementTermsTimeline timeline, string key)
-        => timeline.AdditionIds.FirstOrDefault(id => key.StartsWith("line:" + id + "|", StringComparison.Ordinal)) is not { } id
-            || timeline.FormsOf(id).Last().ProRata != AdditionProRata.Daily;
+    // The periods of the recurring lines, each day of a line in one of them: a day that is billed stays with the frequency
+    // and timing that billed it. What is due and not billed yet counts as billed in the order it falls due, so billing late
+    // comes to the same as billing in time.
+    private async Task<IReadOnlyList<AgreementLinePeriod>> PeriodsOfAsync(
+        Agreement agreement,
+        AgreementBillingRecord record,
+        AgreementTermsTimeline timeline,
+        ILookup<string, AgreementBillingCharge> billed,
+        DateOnly today,
+        DateOnly until,
+        CancellationToken cancellationToken)
+    {
+        var isRenewed = await IsRenewedAsync(agreement, cancellationToken);
+        var claims = AgreementBillingCalculator.ClaimsOf(record.Charges).ToList();
+        var periods = AgreementBillingCalculator.PeriodsOf(agreement, timeline, isRenewed, until, claims);
+
+        if (!string.IsNullOrEmpty(agreement.ParentAgreementId) && periods.Any(period => period.Start < agreement.StartDate))
+        {
+            claims.InsertRange(0, await ClaimsOfEarlierVersionsAsync(agreement, record, today, cancellationToken));
+            periods = AgreementBillingCalculator.PeriodsOf(agreement, timeline, isRenewed, until, claims);
+        }
+
+        var changed = timeline.AdditionIds.Where(id => timeline.FormsOf(id).Select(AgreementBillingCalculator.PlanKeyOf).Distinct(StringComparer.Ordinal).Skip(1).Any()).ToHashSet(StringComparer.Ordinal);
+
+        if (changed.Count == 0)
+        {
+            return periods;
+        }
+
+        var counted = new HashSet<string>(StringComparer.Ordinal);
+
+        while (periods.FirstOrDefault(period => period.DueDate <= today && changed.Contains(period.AdditionId) && !IsBilled(billed[period.Key]) && !counted.Contains(period.Key)) is { } next)
+        {
+            counted.Add(next.Key);
+            claims.Add(new AgreementLineClaim(next.AdditionId, next.PlanKey, next.Days[0].First, next.IsWhole ? next.End : next.Days[^1].Last));
+            periods = AgreementBillingCalculator.PeriodsOf(agreement, timeline, isRenewed, until, claims);
+        }
+
+        return periods;
+    }
+
+    // The days that earlier versions of the agreement billed, or that were billed in another way before the billing of the
+    // one it renews started.
+    private async Task<List<AgreementLineClaim>> ClaimsOfEarlierVersionsAsync(Agreement agreement, AgreementBillingRecord record, DateOnly today, CancellationToken cancellationToken)
+    {
+        var claims = new List<AgreementLineClaim>();
+
+        foreach (var id in (await _versions.ListIdsAsync(agreement, cancellationToken)).Where(id => id != agreement.ItemId))
+        {
+            var earlier = await _records.FindByIdAsync(id, cancellationToken);
+            var isParent = id == agreement.ParentAgreementId;
+
+            if (earlier is null && !isParent)
+            {
+                continue;
+            }
+
+            var version = await _agreements.FindByIdAsync(id, cancellationToken);
+            var lastDay = version is null ? agreement.StartDate.AddDays(-1) : AgreementPeriods.LastDayOf(version) ?? agreement.StartDate.AddDays(-1);
+
+            foreach (var claim in AgreementBillingCalculator.ClaimsOf(earlier?.Charges ?? []))
+            {
+                Add(claim, claim.Terms.ProRata != AdditionProRata.Daily);
+            }
+
+            if (!isParent || version is null)
+            {
+                continue;
+            }
+
+            var timeline = AgreementTermsTimeline.Of(version, await _amendments.ListAsync(id, cancellationToken), today);
+
+            foreach (var period in AgreementBillingCalculator.PeriodsOf(version, timeline, renewed: false, today)
+                .Where(period => !period.IsArrears && period.DueDate < (earlier?.BillFrom ?? record.BillFrom) && !(earlier?.Charges.Exists(charge => charge.Key == period.Key) == true)))
+            {
+                Add(new AgreementLineClaim(period.AdditionId, null, period.Days[0].First, period.IsWhole ? period.End : period.Days[^1].Last), period.IsWhole);
+            }
+
+            // Days past its end were given back, or never billed; a line billed whole was billed for them too.
+            void Add(AgreementLineClaim claim, bool isWhole)
+            {
+                var last = isWhole || claim.Last <= lastDay ? claim.Last : lastDay;
+
+                if (claim.First <= last)
+                {
+                    claims.Add(claim with { PlanKey = null, Last = last, Terms = null });
+                }
+            }
+        }
+
+        return claims;
+    }
+
+    private static bool IsBilled(IEnumerable<AgreementBillingCharge> charges)
+        => charges.Any(charge => charge.InvoiceId is not null);
+
+    // What a period comes to when only its bill still tells: its share of the days it was billed for.
+    private static decimal ShareOf(List<AgreementBillingCharge> billed, AgreementLinePeriod period, string currency)
+    {
+        var invoiced = billed.Where(charge => charge.ServiceStart is not null).ToList();
+        var days = invoiced.Max(charge => charge.ServiceEnd ?? charge.ServiceStart.Value).DayNumber - invoiced.Min(charge => charge.ServiceStart.Value).DayNumber + 1;
+
+        return CurrencyScale.Round(invoiced.Sum(charge => charge.Amount) * Math.Min(period.DayCount, days) / days, currency);
+    }
 
     private static void AddOverage(AgreementBillingDue due, Agreement agreement, AgreementBillingRecord record, DateOnly today)
     {
@@ -227,7 +377,6 @@ internal sealed class AgreementBillingReader
             // the period it is recorded in, and is billed with that one.
             if (period.IsHistory
                 || period is not { Kind: EntitlementKind.Hours, Overage: > 0, OverageRate: > 0 }
-                || period.End < record.BillFrom
                 || record.Charges.Exists(charge => charge.Key == OveragePrefix + period.Id))
             {
                 continue;
@@ -239,6 +388,13 @@ internal sealed class AgreementBillingReader
 
             if (amount <= 0)
             {
+                continue;
+            }
+
+            if (IsLimited(agreement, record) && period.End < record.BillFrom)
+            {
+                due.Skip(period.EntitlementName, period.End);
+
                 continue;
             }
 
@@ -271,9 +427,15 @@ internal sealed class AgreementBillingReader
             if (milestone.Amount <= 0
                 || milestone.Status == MilestoneStatus.Billed
                 || !IsDue(milestone, lastDay, today)
-                || milestone.DueDate < record.BillFrom
                 || record.Charges.Exists(charge => charge.Key == KeyOfMilestone(milestone.Id)))
             {
+                continue;
+            }
+
+            if (IsLimited(agreement, record) && milestone.DueDate < record.BillFrom)
+            {
+                due.Skip(milestone.Name, milestone.DueDate.Value);
+
                 continue;
             }
 
@@ -311,44 +473,6 @@ internal sealed class AgreementBillingReader
         => !string.IsNullOrEmpty(agreement.RenewedById)
             && await _agreements.FindByIdAsync(agreement.RenewedById, cancellationToken) is { } renewal
             && !(AgreementPeriods.LastDayOf(renewal) < renewal.StartDate);
-
-    // The periods billed whole that an earlier version of the agreement billed, or that were billed in another way before
-    // its billing started.
-    private async Task<HashSet<string>> PeriodsOfEarlierVersionsAsync(Agreement agreement, AgreementBillingRecord record, IReadOnlyList<AgreementLinePeriod> periods, DateOnly today, CancellationToken cancellationToken)
-    {
-        var keys = new HashSet<string>(StringComparer.Ordinal);
-        var shared = periods.Where(period => period.IsWhole && period.Start < agreement.StartDate).ToList();
-
-        if (shared.Count == 0 || string.IsNullOrEmpty(agreement.ParentAgreementId))
-        {
-            return keys;
-        }
-
-        foreach (var id in (await _versions.ListIdsAsync(agreement, cancellationToken)).Where(id => id != agreement.ItemId))
-        {
-            var earlier = await _records.FindByIdAsync(id, cancellationToken);
-
-            foreach (var period in shared.Where(period => earlier?.Charges.Exists(charge => charge.Key == period.Key) == true))
-            {
-                keys.Add(period.Key);
-            }
-
-            if (id != agreement.ParentAgreementId || await _agreements.FindByIdAsync(id, cancellationToken) is not { } parent)
-            {
-                continue;
-            }
-
-            var timeline = AgreementTermsTimeline.Of(parent, await _amendments.ListAsync(id, cancellationToken), today);
-
-            foreach (var period in AgreementBillingCalculator.PeriodsOf(parent, timeline, renewed: false, today)
-                .Where(period => !period.IsArrears && period.DueDate < (earlier?.BillFrom ?? record.BillFrom)))
-            {
-                keys.Add(period.Key);
-            }
-        }
-
-        return keys;
-    }
 
     private string DescriptionOf(AgreementAddition addition)
         => string.IsNullOrWhiteSpace(addition.Description) ? S["Recurring service"].Value : addition.Description.Trim();

@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Agreements.Core.Services;
+using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Currencies;
 
@@ -60,8 +61,9 @@ internal static class AgreementBillingCalculator
     /// <param name="timeline">Its recurring lines on each day.</param>
     /// <param name="renewed">Whether another agreement carries it on after its end.</param>
     /// <param name="today">The day.</param>
+    /// <param name="claims">The days billed already, the first billed first: they stay with the form that billed them.</param>
     /// <returns>The periods, the earliest first.</returns>
-    public static IReadOnlyList<AgreementLinePeriod> PeriodsOf(Agreement agreement, AgreementTermsTimeline timeline, bool renewed, DateOnly today)
+    public static IReadOnlyList<AgreementLinePeriod> PeriodsOf(Agreement agreement, AgreementTermsTimeline timeline, bool renewed, DateOnly today, IReadOnlyList<AgreementLineClaim> claims = null)
     {
         ArgumentNullException.ThrowIfNull(agreement);
         ArgumentNullException.ThrowIfNull(timeline);
@@ -78,23 +80,31 @@ internal static class AgreementBillingCalculator
 
         foreach (var id in timeline.AdditionIds)
         {
-            var forms = timeline.FormsOf(id).ToList();
+            var billed = (claims ?? []).Where(claim => string.Equals(claim.AdditionId, id, StringComparison.Ordinal)).ToList();
+            var known = timeline.FormsOf(id).ToList();
+            var forms = known.Concat(billed.Where(claim => claim.Terms is not null).Select(claim => claim.Terms)).ToList();
+            var first = known.Select(form => form.Start ?? agreement.StartDate).Concat(billed.Where(claim => claim.Terms is not null).Select(claim => claim.First)).Min();
 
             foreach (var (frequency, timing) in forms.Select(form => (form.Frequency, form.Timing)).Distinct())
             {
-                var first = forms.Select(form => form.Start ?? agreement.StartDate).Min();
                 var (start, end) = AgreementAdditionCalculator.PeriodOf(frequency, first > agreement.StartDate ? first : agreement.StartDate);
 
                 for (; start <= today && !(lastDay < start); (start, end) = AgreementAdditionCalculator.PeriodOf(frequency, end.AddDays(1)))
                 {
-                    var days = DaysOf(agreement, timeline, id, frequency, timing, start, end, lastDay, suspended);
+                    var days = DaysOf(agreement, timeline, id, frequency, timing, start, end, lastDay, suspended, billed);
 
                     if (days.Count == 0)
                     {
                         continue;
                     }
 
-                    var period = new AgreementLinePeriod(KeyOf(id, frequency, timing, start), frequency + ":" + timing, start, end, days);
+                    var planKey = frequency + ":" + timing;
+                    var period = new AgreementLinePeriod(KeyOf(id, frequency, timing, start), planKey, start, end, days)
+                    {
+                        AdditionId = id,
+                        IsCut = billed.Exists(claim => claim.PlanKey != planKey && claim.First <= end && claim.Last >= start),
+                        IsForgotten = !known.Exists(form => form.Frequency == frequency && form.Timing == timing),
+                    };
 
                     // A period billed whole belongs to the agreement that runs at its end.
                     if (period.IsWhole && renewed && agreement.EndDate < end)
@@ -111,6 +121,60 @@ internal static class AgreementBillingCalculator
     }
 
     /// <summary>
+    /// Lists the days of each recurring line that are billed, from what is written down. Days given back on an issued credit
+    /// note don't count once nothing of their period is asked for any more.
+    /// </summary>
+    /// <param name="charges">What was billed.</param>
+    /// <returns>The days, the first billed first.</returns>
+    public static IEnumerable<AgreementLineClaim> ClaimsOf(IEnumerable<AgreementBillingCharge> charges)
+    {
+        ArgumentNullException.ThrowIfNull(charges);
+
+        foreach (var period in charges.Where(charge => charge.Kind == AgreementBillingChargeKind.RecurringLine).GroupBy(charge => charge.Key, StringComparer.Ordinal))
+        {
+            var billed = period.Where(charge => charge.InvoiceId is not null && charge.ServiceStart is not null).ToList();
+            var parts = period.Key.Split('|');
+
+            // An id may hold the separator too, so the key is read from its end.
+            if (billed.Count == 0
+                || AskedOf(period) == 0
+                || parts.Length < 4
+                || !Enum.TryParse<AdditionFrequency>(parts[^3], out var frequency)
+                || !Enum.TryParse<AdditionTiming>(parts[^2], out var timing)
+                || !DateOnly.TryParseExact(parts[^1], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start))
+            {
+                continue;
+            }
+
+            var isWhole = billed.Exists(charge => charge.IsWhole);
+            var id = string.Join('|', parts[..^3])["line:".Length..];
+
+            yield return new AgreementLineClaim(
+                id,
+                frequency + ":" + timing,
+                billed.Min(charge => charge.ServiceStart.Value),
+                isWhole ? AgreementAdditionCalculator.PeriodOf(frequency, start).End : billed.Max(charge => charge.ServiceEnd ?? charge.ServiceStart.Value),
+                new AgreementAddition
+                {
+                    Id = id,
+                    Description = billed[^1].Description,
+                    Quantity = billed[^1].Quantity,
+                    Frequency = frequency,
+                    Timing = timing,
+                    ProRata = isWhole ? AdditionProRata.None : AdditionProRata.Daily,
+                });
+        }
+    }
+
+    /// <summary>
+    /// Gives what the customer is asked for: what was invoiced, less what was credited on issued credit notes.
+    /// </summary>
+    /// <param name="charges">The charges of one key.</param>
+    /// <returns>The amount.</returns>
+    public static decimal AskedOf(IEnumerable<AgreementBillingCharge> charges)
+        => charges.Where(charge => !charge.IsWaived && !charge.IsDrafted).Sum(charge => charge.Amount);
+
+    /// <summary>
     /// Works out what a period comes to: whole, or by its share of days. The amount of each stretch of days is the
     /// difference of two rounded running totals, so however a period is cut, its parts add up to the whole to the cent.
     /// Amounts are rounded to the currency's minor unit, halves away from zero.
@@ -124,7 +188,7 @@ internal static class AgreementBillingCalculator
     {
         ArgumentNullException.ThrowIfNull(period);
 
-        if (period.IsWhole)
+        if (period.IsWhole && !period.IsCut)
         {
             return CurrencyScale.Round((quantity ?? period.Terms.Quantity) * period.Terms.UnitPrice, currency);
         }
@@ -160,7 +224,8 @@ internal static class AgreementBillingCalculator
         DateOnly start,
         DateOnly end,
         DateOnly? lastDay,
-        List<(DateOnly First, DateOnly? Last)> suspended)
+        List<(DateOnly First, DateOnly? Last)> suspended,
+        List<AgreementLineClaim> billed)
     {
         // The days something changes: between two of them, every day is like the first.
         var cuts = new SortedSet<DateOnly> { start };
@@ -169,7 +234,8 @@ internal static class AgreementBillingCalculator
             .Append(agreement.StartDate)
             .Append(lastDay?.AddDays(1) ?? start)
             .Concat(timeline.FormsOf(additionId).SelectMany(form => new[] { form.Start ?? start, form.End?.AddDays(1) ?? start }))
-            .Concat(suspended.SelectMany(days => new[] { days.First, days.Last?.AddDays(1) ?? start })))
+            .Concat(suspended.SelectMany(days => new[] { days.First, days.Last?.AddDays(1) ?? start }))
+            .Concat(billed.SelectMany(claim => new[] { claim.First, claim.Last.AddDays(1) })))
         {
             if (day > start && day <= end)
             {
@@ -188,10 +254,26 @@ internal static class AgreementBillingCalculator
                 || lastDay < first
                 || suspended.Exists(days => days.First <= first && !(days.Last < first))
                 || timeline.On(additionId, first) is not { } terms
-                || terms.Frequency != frequency
-                || terms.Timing != timing
                 || terms.Start > first
                 || terms.End < first)
+            {
+                continue;
+            }
+
+            // A day that is billed stays with the frequency and timing that billed it, at the terms they last had.
+            if (billed.Find(claim => claim.Covers(first)) is { } claim)
+            {
+                if (claim.PlanKey != frequency + ":" + timing)
+                {
+                    continue;
+                }
+
+                if (terms.Frequency != frequency || terms.Timing != timing)
+                {
+                    terms = timeline.LastFormOf(additionId, frequency, timing, first) ?? claim.Terms;
+                }
+            }
+            else if (terms.Frequency != frequency || terms.Timing != timing)
             {
                 continue;
             }

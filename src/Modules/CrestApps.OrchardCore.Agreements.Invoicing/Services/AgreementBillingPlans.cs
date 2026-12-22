@@ -49,13 +49,28 @@ internal sealed class AgreementBillingPlans
                     .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal)
                 : [];
 
+            var ran = new Dictionary<string, DateOnly>(StringComparer.Ordinal);
+
             foreach (var (key, planId) in record.Plans.ToList())
             {
                 var plan = await manager.FindByIdAsync(planId, cancellationToken);
                 var isOver = plan is null or { Status: RecurringPlanStatus.Completed or RecurringPlanStatus.Canceled };
 
-                if (isOver && groups.ContainsKey(key))
+                if (isOver && groups.TryGetValue(key, out var lines))
                 {
+                    var lastRun = plan?.Runs is { Count: > 0 } runs ? runs.Max(run => run.Occurrence) : (DateOnly?)null;
+
+                    // A plan that ran for the last time, on the agreement's last run day, is done: another one is only made
+                    // when a run day comes after it, such as when the agreement got a later end.
+                    if (plan?.Status == RecurringPlanStatus.Completed && lastRun is { } day
+                        && lastDay < AgreementBillingCalculator.RunDayOnOrAfter(lines[0].Frequency, lines[0].Timing, day.AddDays(1)))
+                    {
+                        groups.Remove(key);
+
+                        continue;
+                    }
+
+                    ran[key] = lastRun?.AddDays(1) ?? DateOnly.MinValue;
                     record.Plans.Remove(key);
                     changed = true;
                 }
@@ -74,7 +89,7 @@ internal sealed class AgreementBillingPlans
 
                 if (isNew)
                 {
-                    var from = Latest(today, agreement.StartDate, record.BillFrom, additions.Min(addition => addition.Start ?? agreement.StartDate));
+                    var from = Latest(today, agreement.StartDate, record.BillFrom, ran.GetValueOrDefault(key), additions.Min(addition => addition.Start ?? agreement.StartDate));
                     var start = AgreementBillingCalculator.RunDayOnOrAfter(first.Frequency, first.Timing, from);
 
                     // What falls before the next whole period is billed on an invoice of its own.
@@ -202,6 +217,7 @@ internal sealed class AgreementBillingPlans
             });
         }
 
+        await services.GetRequiredService<AgreementProductTax>().ApplyAsync(lines, cancellationToken);
         plan.Lines = lines;
 
         if (Shape(plan) == before)
@@ -215,7 +231,7 @@ internal sealed class AgreementBillingPlans
 
         static string Shape(RecurringPlan plan)
             => string.Join('\n', new object[] { plan.Name, plan.Mode, plan.EndDate, plan.Currency, plan.PricesIncludeTax, plan.PaymentTermId, plan.BillTo?.Party }
-                .Concat(plan.Lines.SelectMany(line => new object[] { line.Id, line.ProductId, line.Name, line.Quantity.ToString("0.######"), line.UnitPrice.ToString("0.######") })));
+                .Concat(plan.Lines.SelectMany(line => new object[] { line.Id, line.ProductId, line.TaxCategoryCode, line.TaxTreatment, line.Name, line.Quantity.ToString("0.######"), line.UnitPrice.ToString("0.######") })));
     }
 
     public async Task RunPlansAsync(IReadOnlyList<string> planIds, AgreementBillingResult result, CancellationToken cancellationToken)

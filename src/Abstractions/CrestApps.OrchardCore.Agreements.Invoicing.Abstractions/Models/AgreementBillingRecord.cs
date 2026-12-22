@@ -30,7 +30,8 @@ public sealed class AgreementBillingRecord : CatalogItem
     public AgreementCollectionMode CollectionMode { get; set; }
 
     /// <summary>
-    /// Gets or sets the first day whose charges are billed: what fell due before is not.
+    /// Gets or sets the first day billed. It is the agreement's start, unless the agreement was here before billing was or
+    /// someone chose a later day: then what fell due before isn't billed (<see cref="Skipped"/>).
     /// </summary>
     public DateOnly BillFrom { get; set; }
 
@@ -48,6 +49,17 @@ public sealed class AgreementBillingRecord : CatalogItem
     /// Gets or sets the invoices made, the latest last.
     /// </summary>
     public List<AgreementBillingInvoice> Invoices { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the milestones whose invoice was let go of and that aren't marked billable again yet, each with that
+    /// invoice.
+    /// </summary>
+    public Dictionary<string, string> MilestonesToRelease { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets what isn't billed because it was due before <see cref="BillFrom"/>.
+    /// </summary>
+    public List<AgreementBillingSkipped> Skipped { get; set; } = [];
 
     /// <summary>
     /// Gets or sets why part of the agreement can't be billed, ready to show, or <see langword="null"/>.

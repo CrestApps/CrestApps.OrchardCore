@@ -31,6 +31,31 @@ public sealed class AgreementBillingInvoice
     public bool IsOverdue { get; set; }
 
     /// <summary>
+    /// Gets or sets whether it is void and no revision took its place. What it billed isn't billed again unless someone asks.
+    /// </summary>
+    public bool IsVoid { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether what it billed was let go after it was voided, and billed again.
+    /// </summary>
+    public bool IsReleased { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether days on it are to be credited, but no credit note could be drafted yet.
+    /// </summary>
+    public bool AwaitsCredit { get; set; }
+
+    /// <summary>
+    /// Gets or sets where its automatic charge stands.
+    /// </summary>
+    public AgreementInvoiceChargeState ChargeState { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ledger transactions whose automatic charge was taken off, to put back once it may be charged again.
+    /// </summary>
+    public List<string> StoppedTransactionIds { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets when it was made, in UTC.
     /// </summary>
     public DateTime CreatedUtc { get; set; }

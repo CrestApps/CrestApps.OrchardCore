@@ -33,9 +33,15 @@ internal sealed class AgreementBillingDue
     public List<AgreementBillingItem> Items { get; } = [];
 
     /// <summary>
-    /// Gets the periods that come to nothing, to write down so their quantity stays.
+    /// Gets what to write down without billing it: a period that comes to nothing, so its quantity stays, and days that run
+    /// after all once their amount was let go.
     /// </summary>
     public List<AgreementBillingCharge> Nothing { get; } = [];
+
+    /// <summary>
+    /// Gets what isn't billed because it was due before the first day billed.
+    /// </summary>
+    public List<AgreementBillingSkipped> Skipped { get; } = [];
 
     /// <summary>
     /// Gets what to credit.
@@ -46,4 +52,22 @@ internal sealed class AgreementBillingDue
     /// Gets what can't be billed and why, ready to show.
     /// </summary>
     public List<string> Problems { get; } = [];
+
+    /// <summary>
+    /// Adds something that was due before the first day billed.
+    /// </summary>
+    /// <param name="description">What it is.</param>
+    /// <param name="dueDate">The day it was due.</param>
+    public void Skip(string description, DateOnly dueDate)
+    {
+        if (Skipped.Find(skipped => skipped.Description == description) is not { } known)
+        {
+            Skipped.Add(new AgreementBillingSkipped { Description = description, Count = 1, LastDueDate = dueDate });
+
+            return;
+        }
+
+        known.Count++;
+        known.LastDueDate = dueDate > known.LastDueDate ? dueDate : known.LastDueDate;
+    }
 }

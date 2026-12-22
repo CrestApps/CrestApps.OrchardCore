@@ -1,3 +1,4 @@
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Drivers;
 using CrestApps.OrchardCore.Agreements.Invoicing.Indexes;
@@ -9,10 +10,12 @@ using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Workflows;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.SiteSettings;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
@@ -47,6 +50,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<AgreementBillingReader>();
         services.AddScoped<AgreementPaymentSetup>();
         services.AddScoped<AgreementBillingWork>();
+        services.AddScoped<AgreementBillingReleases>();
+        services.AddScoped<AgreementProductTax>();
         services.AddScoped<AgreementBillingPlans>();
         services.AddScoped<AgreementBillingInvoices>();
         services.AddScoped<AgreementBillingCredits>();
@@ -58,6 +63,9 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementTermsValidator, AgreementBillingTermsValidator>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementProfitabilitySource, AgreementBillingProfitabilitySource>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInvoiceObserver, AgreementInvoicesObserver>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Invoice>, AgreementInvoiceHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ITransactionEventHandler, AgreementChargesHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IBillableCoverage, AgreementTimeCoverage>());
         services.AddIndexProvider<AgreementBillingIndexProvider>();
         services.AddDataMigration<AgreementBillingMigrations>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgreementBillingBackgroundTask>());

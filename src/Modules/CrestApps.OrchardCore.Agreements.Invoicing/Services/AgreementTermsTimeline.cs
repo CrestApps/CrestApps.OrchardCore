@@ -98,6 +98,22 @@ internal sealed class AgreementTermsTimeline
     public AgreementAddition On(string additionId, DateOnly day)
         => _terms.FindLast(term => term.From <= day).Additions?.FirstOrDefault(addition => string.Equals(addition.Id, additionId, StringComparison.Ordinal));
 
+    /// <summary>
+    /// Gives a recurring line as it last was with a frequency and timing it had before a day, or else as it first was.
+    /// </summary>
+    /// <param name="additionId">The line.</param>
+    /// <param name="frequency">The frequency.</param>
+    /// <param name="timing">The timing.</param>
+    /// <param name="day">The day.</param>
+    /// <returns>The line, or <see langword="null"/> when it never had them.</returns>
+    public AgreementAddition LastFormOf(string additionId, AdditionFrequency frequency, AdditionTiming timing, DateOnly day)
+    {
+        return Forms(_terms.Where(term => term.From <= day)).LastOrDefault() ?? Forms(_terms).FirstOrDefault();
+
+        IEnumerable<AgreementAddition> Forms(IEnumerable<(DateOnly From, IReadOnlyList<AgreementAddition> Additions)> terms)
+            => terms.SelectMany(term => term.Additions).Where(addition => string.Equals(addition.Id, additionId, StringComparison.Ordinal) && addition.Frequency == frequency && addition.Timing == timing);
+    }
+
     private static Dictionary<string, JsonObject> LinesOf(string terms)
     {
         var lines = new Dictionary<string, JsonObject>(StringComparer.Ordinal);

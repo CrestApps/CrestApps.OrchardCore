@@ -47,7 +47,7 @@ internal sealed class AgreementBillingInvoices
             if (agreement.Status == AgreementStatus.Active || AgreementBillingReader.HasEnded(agreement))
             {
                 due = [.. (agreement.Milestones ?? [])
-                    .Where(milestone => milestone.Status == MilestoneStatus.Pending && AgreementBillingReader.IsDue(milestone, lastDay, today) && !(milestone.DueDate < record.BillFrom))
+                    .Where(milestone => milestone.Status == MilestoneStatus.Pending && AgreementBillingReader.IsDue(milestone, lastDay, today) && !(AgreementBillingReader.IsLimited(agreement, record) && milestone.DueDate < record.BillFrom))
                     .Select(milestone => milestone.Id)];
             }
         });
@@ -98,9 +98,10 @@ internal sealed class AgreementBillingInvoices
             var now = services.GetRequiredService<IClock>().UtcNow;
             var due = await services.GetRequiredService<AgreementBillingReader>().ReadAsync(agreement, record, today, cancellationToken);
             var problem = due.Problems.Count == 0 ? null : string.Join(" ", due.Problems);
-            var changed = record.Problem != problem || due.Nothing.Count > 0;
+            var changed = record.Problem != problem || due.Nothing.Count > 0 || !SameSkipped(record.Skipped, due.Skipped);
 
             record.Problem = problem;
+            record.Skipped = due.Skipped;
 
             foreach (var charge in due.Nothing)
             {
@@ -114,6 +115,8 @@ internal sealed class AgreementBillingInvoices
 
             if (AgreementInvoiceBuilder.AddLines(invoice, agreement, due.Items))
             {
+                await services.GetRequiredService<AgreementProductTax>().ApplyAsync(invoice.Lines, cancellationToken);
+
                 var settings = await AgreementBillingWork.SettingsAsync(services);
                 var invoicing = await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>();
 
@@ -160,25 +163,31 @@ internal sealed class AgreementBillingInvoices
             }
         });
 
+    private static bool SameSkipped(List<AgreementBillingSkipped> before, List<AgreementBillingSkipped> after)
+        => before.Select(item => (item.Description, item.Count, item.LastDueDate)).SequenceEqual(after.Select(item => (item.Description, item.Count, item.LastDueDate)));
+
     // Issues the invoices that are still drafts, such as those just made and those a crash left behind.
     public async Task HandleInvoicesAsync(string agreementId, CancellationToken cancellationToken)
     {
         List<string> open = [];
-        var mode = AgreementCollectionMode.Manual;
+        var isAutomatic = false;
+        var held = new HashSet<string>(StringComparer.Ordinal);
 
         await _work.RunAsync(async services =>
         {
             var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
 
+            // One with days to credit is issued without its charge, which is put back once they are credited.
             open = [.. record.Invoices.Where(invoice => !invoice.IsHandled).Select(invoice => invoice.InvoiceId)];
-            mode = record.CollectionMode;
+            held = record.Invoices.Where(invoice => invoice.AwaitsCredit).Select(invoice => invoice.InvoiceId).ToHashSet(StringComparer.Ordinal);
+            isAutomatic = record.CollectionMode == AgreementCollectionMode.AutoPay;
         });
 
         foreach (var invoiceId in open)
         {
             string problem = null;
 
-            await _work.RunAsync(async services => problem = await IssueAsync(services, invoiceId, mode, cancellationToken));
+            await _work.RunAsync(async services => problem = await IssueAsync(services, invoiceId, isAutomatic, isAutomatic && !held.Contains(invoiceId), cancellationToken));
             await _work.RunAsync(async services =>
             {
                 var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
@@ -195,11 +204,10 @@ internal sealed class AgreementBillingInvoices
         }
     }
 
-    private async Task<string> IssueAsync(IServiceProvider services, string invoiceId, AgreementCollectionMode mode, CancellationToken cancellationToken)
+    private async Task<string> IssueAsync(IServiceProvider services, string invoiceId, bool isAutomatic, bool isCharged, CancellationToken cancellationToken)
     {
         var invoices = services.GetRequiredService<IInvoiceManager>();
         var invoice = await invoices.FindByIdAsync(invoiceId, cancellationToken);
-        var isCharged = mode == AgreementCollectionMode.AutoPay;
 
         if (invoice is null or { Status: not InvoiceStatus.Draft and not InvoiceStatus.Open })
         {
@@ -241,7 +249,7 @@ internal sealed class AgreementBillingInvoices
 
         var settings = await AgreementBillingWork.SettingsAsync(services);
 
-        if (!isCharged && settings.SendInvoices && invoice.SentUtc is null && services.GetService<IInvoiceSender>() is { } sender)
+        if (!isAutomatic && settings.SendInvoices && invoice.SentUtc is null && services.GetService<IInvoiceSender>() is { } sender)
         {
             var sent = await sender.SendAsync(new InvoiceSendRequest { InvoiceId = invoiceId }, cancellationToken);
 

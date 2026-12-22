@@ -21,7 +21,8 @@ public interface IAgreementBillingObserver
         => Task.CompletedTask;
 
     /// <summary>
-    /// The payment method that was missing was added, or none is needed any more.
+    /// The payment method that was missing was added, and can be charged. An agreement that no longer needs one, because it
+    /// is collected by hand or ended with everything paid, isn't told.
     /// </summary>
     /// <param name="agreement">The agreement.</param>
     /// <param name="billing">What was billed of it.</param>

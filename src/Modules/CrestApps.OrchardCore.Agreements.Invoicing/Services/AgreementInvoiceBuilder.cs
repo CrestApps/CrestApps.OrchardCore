@@ -54,7 +54,6 @@ internal static class AgreementInvoiceBuilder
                 Kind = charge.Kind switch
                 {
                     AgreementBillingChargeKind.Overage => DocumentLineKind.Time,
-                    AgreementBillingChargeKind.TopUp => DocumentLineKind.Fee,
                     _ => DocumentLineKind.Service,
                 },
                 ProductId = item.ProductId,

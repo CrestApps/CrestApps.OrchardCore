@@ -2,8 +2,10 @@ using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Currencies;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 
@@ -15,20 +17,20 @@ internal sealed class AgreementTopUpCharger : IAgreementTopUpCharger
 {
     private readonly AgreementBillingStore _records;
     private readonly AgreementPaymentSetup _setup;
-    private readonly ILocalClock _localClock;
+    private readonly ISiteService _siteService;
     private readonly IClock _clock;
     private readonly IStringLocalizer S;
 
     public AgreementTopUpCharger(
         AgreementBillingStore records,
         AgreementPaymentSetup setup,
-        ILocalClock localClock,
+        ISiteService siteService,
         IClock clock,
         IStringLocalizer<AgreementTopUpCharger> stringLocalizer)
     {
         _records = records;
         _setup = setup;
-        _localClock = localClock;
+        _siteService = siteService;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -76,7 +78,7 @@ internal sealed class AgreementTopUpCharger : IAgreementTopUpCharger
             return S["The account has no default payment method to charge."];
         }
 
-        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+        var today = await SiteDates.GetTodayAsync(_siteService, _clock);
 
         record.Charges.Add(new AgreementBillingCharge
         {

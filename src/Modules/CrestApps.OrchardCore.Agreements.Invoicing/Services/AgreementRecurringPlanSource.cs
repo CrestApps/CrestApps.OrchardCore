@@ -1,10 +1,12 @@
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 
@@ -17,7 +19,8 @@ internal sealed class AgreementRecurringPlanSource : IRecurringPlanSource
     private readonly IAgreementManager _agreements;
     private readonly AgreementBillingStore _records;
     private readonly AgreementBillingReader _reader;
-    private readonly ILocalClock _localClock;
+    private readonly AgreementProductTax _tax;
+    private readonly ISiteService _siteService;
     private readonly IClock _clock;
     private readonly IStringLocalizer S;
 
@@ -27,14 +30,16 @@ internal sealed class AgreementRecurringPlanSource : IRecurringPlanSource
         IAgreementManager agreements,
         AgreementBillingStore records,
         AgreementBillingReader reader,
-        ILocalClock localClock,
+        AgreementProductTax tax,
+        ISiteService siteService,
         IClock clock,
         IStringLocalizer<AgreementRecurringPlanSource> stringLocalizer)
     {
         _agreements = agreements;
         _records = records;
         _reader = reader;
-        _localClock = localClock;
+        _tax = tax;
+        _siteService = siteService;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -64,7 +69,7 @@ internal sealed class AgreementRecurringPlanSource : IRecurringPlanSource
             return;
         }
 
-        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+        var today = await SiteDates.GetTodayAsync(_siteService, _clock);
         var due = await _reader.ReadAsync(agreement, record, context.Occurrence > today ? context.Occurrence : today, cancellationToken);
         var items = due.Items.Where(item => item.PlanKey == planKey).ToList();
 
@@ -77,6 +82,8 @@ internal sealed class AgreementRecurringPlanSource : IRecurringPlanSource
 
             return;
         }
+
+        await _tax.ApplyAsync(context.Invoice.Lines, cancellationToken);
 
         // As the agreement says now, not as the plan did when it was last brought up to date: collected by hand is never
         // charged.

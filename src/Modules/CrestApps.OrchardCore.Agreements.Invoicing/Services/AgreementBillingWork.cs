@@ -1,7 +1,9 @@
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
@@ -39,8 +41,9 @@ internal sealed class AgreementBillingWork
         await services.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
     }
 
-    public static async Task<DateOnly> TodayAsync(IServiceProvider services)
-        => DateOnly.FromDateTime((await services.GetRequiredService<ILocalClock>().GetLocalNowAsync()).DateTime);
+    // The site's day, whoever is signed in: what is due doesn't depend on who asks.
+    public static Task<DateOnly> TodayAsync(IServiceProvider services)
+        => SiteDates.GetTodayAsync(services.GetRequiredService<ISiteService>(), services.GetRequiredService<IClock>());
 
     public static async Task<AgreementBillingSettings> SettingsAsync(IServiceProvider services)
         => await services.GetRequiredService<ISiteService>().GetSettingsAsync<AgreementBillingSettings>();
@@ -52,6 +55,20 @@ internal sealed class AgreementBillingWork
             : agreement.Currency;
 
         return string.IsNullOrWhiteSpace(currency) ? null : currency.Trim().ToUpperInvariant();
+    }
+
+    // The invoice that stands for one that was billed: the one that replaced it when it was revised.
+    public static async Task<Invoice> StandingInvoiceAsync(IServiceProvider services, string invoiceId, CancellationToken cancellationToken)
+    {
+        var invoices = services.GetRequiredService<IInvoiceManager>();
+        var invoice = await invoices.FindByIdAsync(invoiceId, cancellationToken);
+
+        for (var i = 0; i < 20 && !string.IsNullOrEmpty(invoice?.ReplacedById); i++)
+        {
+            invoice = await invoices.FindByIdAsync(invoice.ReplacedById, cancellationToken);
+        }
+
+        return invoice;
     }
 
     // A scope of its own, whose session holds only this step. A tenant's scope also runs what the step leaves for after

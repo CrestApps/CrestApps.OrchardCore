@@ -1,14 +1,18 @@
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
-using CrestApps.OrchardCore.Calendars;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 
@@ -20,150 +24,149 @@ internal sealed class AgreementBillingPayments
     private readonly AgreementBillingWork _work;
     private readonly ILogger _logger;
 
+    internal readonly IStringLocalizer S;
+
     public AgreementBillingPayments(
         AgreementBillingWork work,
-        ILogger<AgreementBillingPayments> logger)
+        ILogger<AgreementBillingPayments> logger,
+        IStringLocalizer<AgreementBillingPayments> stringLocalizer)
     {
         _work = work;
         _logger = logger;
+        S = stringLocalizer;
     }
 
-    // Keeps whether the account can be charged. When it can again, what it left unpaid meanwhile is charged, as agreed.
-    public async Task CheckPaymentSetupAsync(string agreementId, CancellationToken cancellationToken)
+    // Has the automatic charge of each open invoice follow the agreement: taken off while the agreement is collected by hand
+    // or days on the invoice are to be credited, put back after, and made once a payment method is there again. A charge
+    // someone else took off stays off. Then keeps whether the account can be charged.
+    public async Task FollowChargesAsync(string agreementId, AgreementBillingResult result, CancellationToken cancellationToken)
     {
-        var (isNeeded, isMissing, isChanged) = (false, false, false);
+        var (isAutomatic, isNeeded, canCharge, wasMissing) = (false, false, false, false);
         List<string> open = [];
 
         await _work.RunAsync(async services =>
         {
             var (agreement, record) = await AgreementBillingWork.LoadAsync(services, agreementId, cancellationToken);
-            isNeeded = record.CollectionMode == AgreementCollectionMode.AutoPay
-                && (agreement.Status is AgreementStatus.Active or AgreementStatus.Paused || record.Invoices.Exists(invoice => !invoice.IsClosed));
-            isMissing = isNeeded && !await services.GetRequiredService<AgreementPaymentSetup>().CanChargeAsync(agreement, cancellationToken);
 
-            isChanged = isMissing != record.PaymentSetupMissingSinceUtc.HasValue;
+            isAutomatic = record.CollectionMode == AgreementCollectionMode.AutoPay;
+            isNeeded = isAutomatic && (agreement.Status is AgreementStatus.Active or AgreementStatus.Paused || record.Invoices.Exists(invoice => !invoice.IsClosed));
+            canCharge = isNeeded && await services.GetRequiredService<AgreementPaymentSetup>().CanChargeAsync(agreement, cancellationToken);
+            wasMissing = record.PaymentSetupMissingSinceUtc is not null;
             open = [.. record.Invoices.Where(invoice => !invoice.IsClosed).Select(invoice => invoice.InvoiceId)];
         });
 
-        if (!isChanged)
+        if (isAutomatic)
         {
-            return;
+            foreach (var invoiceId in open)
+            {
+                await FollowChargeAsync(agreementId, invoiceId, canCharge, isBack: wasMissing && canCharge, result, cancellationToken);
+            }
         }
 
-        if (isNeeded && !isMissing)
+        var isMissing = isNeeded && !canCharge;
+
+        // Saved after the charges: a stop in between makes them again, of what is still owed.
+        if (isMissing != wasMissing)
         {
-            await ChargeOpenAsync(open, cancellationToken);
-        }
-
-        await _work.RunAsync(async services =>
-        {
-            var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
-
-            if (isMissing)
+            await _work.RunAsync(async services =>
             {
-                record.PaymentSetupMissingSinceUtc = services.GetRequiredService<IClock>().UtcNow;
-                AddNotice(record, AgreementBillingNoticeKind.PaymentSetupMissing, AgreementBillingNoticeKind.PaymentSetupCompleted, null);
-            }
-            else
-            {
-                record.PaymentSetupMissingSinceUtc = null;
-                AddNotice(record, AgreementBillingNoticeKind.PaymentSetupCompleted, AgreementBillingNoticeKind.PaymentSetupMissing, null);
-            }
+                var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
 
-            await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
-        });
-    }
-
-    private async Task ChargeOpenAsync(IReadOnlyList<string> invoiceIds, CancellationToken cancellationToken)
-    {
-        foreach (var invoiceId in invoiceIds)
-        {
-            // The charge has its own lock and unit of work, and asks only for what is still owed, so charging again after
-            // a crash takes nothing twice.
-            await _work.RunAsync(async scope =>
-            {
-                var invoice = await scope.GetRequiredService<IInvoiceManager>().FindByIdAsync(invoiceId, cancellationToken);
-
-                if (scope.GetService<ISavedPaymentMethodChargeService>() is not { } charges
-                    || invoice is not { Status: InvoiceStatus.Open, AutoCharge: true, AmountDue: > 0, TransactionId: { Length: > 0 } transactionId }
-                    || invoice.Schedule is { Count: > 0 })
+                if (isMissing)
                 {
-                    return;
+                    record.PaymentSetupMissingSinceUtc = services.GetRequiredService<IClock>().UtcNow;
+                    AddNotice(record, AgreementBillingNoticeKind.PaymentSetupMissing, AgreementBillingNoticeKind.PaymentSetupCompleted, null);
                 }
-
-                var isDue = invoice.DueDate is not { } dueDate || dueDate <= await AgreementBillingWork.TodayAsync(scope);
-                var chargeOn = isDue ? scope.GetRequiredService<IClock>().UtcNow : await scope.GetRequiredService<ILocalClock>().ToUtcLenientAsync(invoice.DueDate.Value.ToDateTime(TimeOnly.MinValue));
-                var scheduled = await charges.ScheduleAsync(transactionId, savedPaymentMethodId: null, chargeOn, cancellationToken);
-
-                if (!scheduled.Succeeded)
+                else
                 {
-                    if (_logger.IsEnabled(LogLevel.Warning))
+                    record.PaymentSetupMissingSinceUtc = null;
+
+                    if (isNeeded)
                     {
-                        _logger.LogWarning("The invoice {InvoiceId} couldn't be charged to the payment method that was added: {Errors}", invoice.ItemId, string.Join(" ", scheduled.Errors));
+                        AddNotice(record, AgreementBillingNoticeKind.PaymentSetupCompleted, AgreementBillingNoticeKind.PaymentSetupMissing, null);
+                    }
+                    else
+                    {
+                        // Nothing was set up: it is no longer needed, so nobody is told of it, nor that it is missing.
+                        record.Notices.RemoveAll(notice => notice.Kind == AgreementBillingNoticeKind.PaymentSetupMissing);
                     }
                 }
-                else if (isDue)
-                {
-                    await charges.ChargeAsync(transactionId, cancellationToken);
-                }
+
+                await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
             });
         }
     }
 
-    // From the moment an agreement is collected by hand, or gone, nothing of it is charged: not even what was scheduled
-    // before. Returns whether the agreement exists.
-    public async Task<bool> StopAutomaticChargesAsync(string agreementId, CancellationToken cancellationToken)
+    // While an agreement is collected by hand, or is gone, nothing of it is charged: neither what was scheduled before, nor
+    // a draft or an invoice waiting for approval once it is issued, nor a part of a payment schedule. Run each time, so what
+    // couldn't be stopped is tried until it is.
+    public async Task StopAutomaticChargesAsync(string agreementId, AgreementBillingResult result, CancellationToken cancellationToken)
     {
-        var exists = false;
-        List<string> invoices = [];
-        List<string> plans = [];
+        List<string> open = [];
 
         await _work.RunAsync(async services =>
         {
-            var agreement = await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, cancellationToken);
             var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
-            exists = agreement is not null;
 
-            if (record is null)
+            if (record is null || record.CollectionMode == AgreementCollectionMode.AutoPay && await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, cancellationToken) is not null)
             {
                 return;
             }
 
-            if (agreement is null)
+            var changed = false;
+
+            // The revisions people drafted, which the record doesn't know yet.
+            foreach (var invoice in await ListUnissuedAsync(services, agreementId, record.AccountId, cancellationToken))
             {
-                plans = [.. record.Plans.Values];
+                if (!record.Invoices.Exists(entry => entry.InvoiceId == invoice.ItemId))
+                {
+                    record.Invoices.Add(new AgreementBillingInvoice
+                    {
+                        InvoiceId = invoice.ItemId,
+                        IsHandled = true,
+                        ChargeState = invoice.AutoCharge || record.Invoices.Exists(entry => entry.InvoiceId == invoice.RevisionOfId && entry.ChargeState == AgreementInvoiceChargeState.Stopped)
+                            ? AgreementInvoiceChargeState.Stopped
+                            : AgreementInvoiceChargeState.None,
+                        CreatedUtc = services.GetRequiredService<IClock>().UtcNow,
+                    });
+                    changed = true;
+                }
             }
 
-            if (record.CollectionMode == AgreementCollectionMode.AutoPay
-                && (agreement is null || AgreementBillingReader.CollectionModeOf(agreement, record) == AgreementCollectionMode.Manual))
+            if (changed)
             {
-                invoices = [.. record.Invoices.Where(invoice => !invoice.IsClosed).Select(invoice => invoice.InvoiceId)];
+                await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
             }
+
+            open = [.. record.Invoices.Where(invoice => !invoice.IsClosed).Select(invoice => invoice.InvoiceId)];
         });
 
-        foreach (var invoiceId in invoices)
+        foreach (var invoiceId in open)
         {
-            await _work.RunAsync(async services =>
-            {
-                if (services.GetService<ISavedPaymentMethodChargeService>() is { } charges
-                    && await services.GetRequiredService<IInvoiceManager>().FindByIdAsync(invoiceId, cancellationToken) is { Status: InvoiceStatus.Open, AutoCharge: true, TransactionId: { Length: > 0 } transactionId })
-                {
-                    await charges.CancelAsync(transactionId, cancellationToken);
-                }
-            });
+            await FollowChargeAsync(agreementId, invoiceId, canCharge: false, isBack: false, result, cancellationToken);
         }
+    }
 
-        if (exists)
-        {
-            return true;
-        }
+    // Ends the billing of a deleted agreement. Its invoices stay, to be followed where they are, but nothing charges them.
+    public async Task EndAsync(string agreementId, AgreementBillingResult result, CancellationToken cancellationToken)
+    {
+        List<string> plans = [];
+
+        await _work.RunAsync(async services =>
+            plans = [.. (await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken))?.Plans.Values ?? Enumerable.Empty<string>()]);
 
         foreach (var planId in plans)
         {
             await _work.RunAsync(services => services.GetRequiredService<IRecurringPlanService>().CancelAsync(planId, cancellationToken));
         }
 
-        // Its invoices stay, to be followed where they are; its billing is over.
+        await StopAutomaticChargesAsync(agreementId, result, cancellationToken);
+
+        if (!result.Succeeded)
+        {
+            return;
+        }
+
         await _work.RunAsync(async services =>
         {
             if (await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken) is { IsSettled: false } record)
@@ -172,8 +175,301 @@ internal sealed class AgreementBillingPayments
                 await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
             }
         });
+    }
+
+    private async Task FollowChargeAsync(string agreementId, string invoiceId, bool canCharge, bool isBack, AgreementBillingResult result, CancellationToken cancellationToken)
+    {
+        var (isStopped, mustSend) = (false, false);
+
+        // Looked at first, in a unit of work that changes nothing on the ledger: taking a charge off commits on its own.
+        List<string> scheduled = [];
+        List<string> put = [];
+
+        await _work.RunAsync(async services =>
+        {
+            var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
+            var agreement = await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, cancellationToken);
+            var invoices = services.GetRequiredService<IInvoiceStore>();
+
+            if (record.Invoices.Find(item => item.InvoiceId == invoiceId) is not { } entry || await invoices.FindByIdAsync(invoiceId, cancellationToken) is not { } invoice)
+            {
+                return;
+            }
+
+            var isByHand = agreement is null || record.CollectionMode == AgreementCollectionMode.Manual;
+            var isHeld = !isByHand && await IsHeldAsync(services, agreement, record, entry, cancellationToken);
+            var before = entry.ChargeState;
+
+            isStopped = isByHand || isHeld;
+
+            var off = isByHand ? AgreementInvoiceChargeState.Stopped : AgreementInvoiceChargeState.Held;
+
+            if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.PendingApproval)
+            {
+                var isCharged = invoice.AutoCharge;
+
+                if (isStopped && invoice.AutoCharge)
+                {
+                    invoice.AutoCharge = false;
+                    entry.ChargeState = off;
+                }
+                else if (!isStopped && entry.ChargeState is AgreementInvoiceChargeState.Stopped or AgreementInvoiceChargeState.Held)
+                {
+                    invoice.AutoCharge = true;
+                    entry.ChargeState = AgreementInvoiceChargeState.None;
+                }
+
+                // A revision that was just found is written down as stopped before it is, so the state alone doesn't tell.
+                if (entry.ChargeState != before || invoice.AutoCharge != isCharged)
+                {
+                    await invoices.UpdateAsync(invoice, cancellationToken);
+                    await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
+                }
+
+                return;
+            }
+
+            if (invoice is not { Status: InvoiceStatus.Open, AmountDue: > 0 })
+            {
+                return;
+            }
+
+            var transactions = services.GetRequiredService<ITransactionManager>();
+
+            foreach (var id in TransactionsOf(invoice))
+            {
+                if (await transactions.FindByIdAsync(id, cancellationToken) is { AutoCharge: not null })
+                {
+                    scheduled.Add(id);
+                }
+            }
+
+            var isUnseen = entry.ChargeState == AgreementInvoiceChargeState.None && invoice.AutoCharge && invoice.Schedule is not { Count: > 0 };
+
+            if (isStopped)
+            {
+                if (scheduled.Count > 0 || isUnseen || entry.ChargeState is AgreementInvoiceChargeState.Awaiting or AgreementInvoiceChargeState.Held)
+                {
+                    entry.ChargeState = off;
+                    entry.StoppedTransactionIds = [.. entry.StoppedTransactionIds.Union(scheduled, StringComparer.Ordinal)];
+                    mustSend = isByHand && invoice.SentUtc is null && (await AgreementBillingWork.SettingsAsync(services)).SendInvoices;
+                }
+                else if (entry.ChargeState == AgreementInvoiceChargeState.Scheduled)
+                {
+                    entry.ChargeState = AgreementInvoiceChargeState.Left;
+                }
+            }
+            else
+            {
+                // One that was issued while its charge failed to be scheduled is charged like one whose payment method is back.
+                var isPutBack = entry.ChargeState is AgreementInvoiceChargeState.Stopped or AgreementInvoiceChargeState.Held
+                    || entry.ChargeState == AgreementInvoiceChargeState.Awaiting && isBack
+                    || isUnseen && scheduled.Count == 0;
+
+                if (isPutBack)
+                {
+                    put = entry.StoppedTransactionIds.Count > 0 ? [.. entry.StoppedTransactionIds.Except(scheduled, StringComparer.Ordinal)]
+                        : scheduled.Count == 0 && invoice.Schedule is not { Count: > 0 } ? [invoice.TransactionId] : [];
+                }
+
+                if (put.Count > 0)
+                {
+                    // Kept until each is scheduled, so a stop in between tries it again.
+                    if (!canCharge)
+                    {
+                        entry.ChargeState = AgreementInvoiceChargeState.Awaiting;
+                        put = [];
+                    }
+                }
+                else if (scheduled.Count > 0)
+                {
+                    entry.ChargeState = AgreementInvoiceChargeState.Scheduled;
+                    entry.StoppedTransactionIds = [];
+                }
+                else if (entry.ChargeState == AgreementInvoiceChargeState.Scheduled)
+                {
+                    // It was taken off, and not by this: someone wants it paid by hand.
+                    entry.ChargeState = AgreementInvoiceChargeState.Left;
+                }
+            }
+
+            if (entry.ChargeState != before || scheduled.Count > 0 && isStopped)
+            {
+                await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
+            }
+        });
+
+        if (isStopped)
+        {
+            foreach (var transactionId in scheduled)
+            {
+                await _work.RunAsync(async services =>
+                {
+                    if (services.GetService<ISavedPaymentMethodChargeService>() is not { } charges)
+                    {
+                        return;
+                    }
+
+                    var canceled = await charges.CancelAsync(transactionId, cancellationToken);
+
+                    if (!canceled.Succeeded)
+                    {
+                        result.Fail(S["An automatic charge couldn't be stopped, and is tried again on the next run: {0}", string.Join(" ", canceled.Errors)]);
+                        mustSend = false;
+                    }
+                });
+            }
+
+            if (mustSend)
+            {
+                await _work.RunAsync(async services =>
+                {
+                    if (services.GetService<IInvoiceSender>() is { } sender
+                        && await sender.SendAsync(new InvoiceSendRequest { InvoiceId = invoiceId }, cancellationToken) is { Succeeded: false } sent
+                        && _logger.IsEnabled(LogLevel.Warning))
+                    {
+                        _logger.LogWarning("The invoice {InvoiceId} is no longer charged automatically but couldn't be sent: {Errors}", invoiceId, string.Join(" ", sent.Errors));
+                    }
+                });
+            }
+
+            return;
+        }
+
+        if (put.Count > 0)
+        {
+            await PutBackAsync(agreementId, invoiceId, put, cancellationToken);
+        }
+    }
+
+    // Schedules charges again. Each has its own lock and unit of work, and asks only for what is still owed, so doing it
+    // again after a stop in between takes nothing twice.
+    private async Task PutBackAsync(string agreementId, string invoiceId, List<string> transactionIds, CancellationToken cancellationToken)
+    {
+        var isScheduled = true;
+        List<string> due = [];
+
+        foreach (var transactionId in transactionIds)
+        {
+            await _work.RunAsync(async services =>
+            {
+                var invoice = await services.GetRequiredService<IInvoiceStore>().FindByIdAsync(invoiceId, cancellationToken);
+                var transaction = await services.GetRequiredService<ITransactionManager>().FindByIdAsync(transactionId, cancellationToken);
+
+                if (transaction is null or { OutstandingAmount: <= 0 })
+                {
+                    return;
+                }
+
+                if (services.GetService<ISavedPaymentMethodChargeService>() is not { } charges)
+                {
+                    isScheduled = false;
+
+                    return;
+                }
+
+                var part = invoice.Schedule?.FirstOrDefault(part => part.TransactionId == transactionId);
+                var dueDate = part?.DueDate ?? invoice.DueDate;
+                var clock = services.GetRequiredService<IClock>();
+                var isDue = dueDate is not { } day || day <= await AgreementBillingWork.TodayAsync(services);
+                var chargeOn = isDue ? clock.UtcNow : await SiteDates.ToUtcAsync(services.GetRequiredService<ISiteService>(), clock, dueDate.Value);
+                var scheduled = await charges.ScheduleAsync(transactionId, savedPaymentMethodId: null, chargeOn, cancellationToken);
+
+                if (!scheduled.Succeeded)
+                {
+                    isScheduled = false;
+
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                    {
+                        _logger.LogWarning("The invoice {InvoiceId} couldn't be charged again: {Errors}", invoiceId, string.Join(" ", scheduled.Errors));
+                    }
+                }
+                else if (isDue)
+                {
+                    due.Add(transactionId);
+                }
+            });
+        }
+
+        await _work.RunAsync(async services =>
+        {
+            var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
+
+            if (record.Invoices.Find(item => item.InvoiceId == invoiceId) is { } entry)
+            {
+                entry.ChargeState = isScheduled ? AgreementInvoiceChargeState.Scheduled : AgreementInvoiceChargeState.Awaiting;
+                entry.StoppedTransactionIds = isScheduled ? [] : entry.StoppedTransactionIds;
+                await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
+            }
+        });
+
+        // Charged last: one that is declined for good is noted on the record (AgreementChargesHandler).
+        foreach (var transactionId in due)
+        {
+            await _work.RunAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().ChargeAsync(transactionId, cancellationToken));
+        }
+    }
+
+    private static IEnumerable<string> TransactionsOf(Invoice invoice)
+        => (invoice.Schedule is { Count: > 0 } parts ? parts.Select(part => part.TransactionId) : [invoice.TransactionId]).Where(id => !string.IsNullOrEmpty(id));
+
+    // Whether days on an invoice are to be given back, so charging it whole would take too much: they are on a draft credit
+    // note, they wait for one, or the agreement is suspended and they are credited once it is resumed or canceled.
+    private static async Task<bool> IsHeldAsync(IServiceProvider services, Agreement agreement, AgreementBillingRecord record, AgreementBillingInvoice entry, CancellationToken cancellationToken)
+    {
+        if (entry.AwaitsCredit || record.Charges.Exists(charge => charge.IsDrafted && charge.InvoiceId == entry.InvoiceId))
+        {
+            return true;
+        }
+
+        if (agreement.Status != AgreementStatus.Paused
+            || agreement.Suspensions?.LastOrDefault(suspension => suspension.ToUtc is null) is not { } suspended
+            || !(await AgreementBillingWork.SettingsAsync(services)).CreditUnusedDays)
+        {
+            return false;
+        }
+
+        var firstDay = AgreementPeriods.DayOf(agreement, suspended.FromUtc);
+
+        foreach (var invoiceId in record.Charges
+            .Where(charge => charge is { Kind: AgreementBillingChargeKind.RecurringLine, IsWhole: false, Amount: > 0, InvoiceId: not null } && charge.ServiceEnd >= firstDay)
+            .Select(charge => charge.InvoiceId)
+            .Distinct(StringComparer.Ordinal))
+        {
+            if (invoiceId == entry.InvoiceId || (await AgreementBillingWork.StandingInvoiceAsync(services, invoiceId, cancellationToken))?.ItemId == entry.InvoiceId)
+            {
+                return true;
+            }
+        }
 
         return false;
+    }
+
+    // The invoices of an agreement nobody issued yet: drafts, those sent back by their approver, those waiting for approval
+    // and revisions.
+    private static async Task<List<Invoice>> ListUnissuedAsync(IServiceProvider services, string agreementId, string accountId, CancellationToken cancellationToken)
+    {
+        const int PageSize = 100;
+
+        var found = new List<Invoice>();
+
+        foreach (var status in new[] { InvoiceStatus.Draft, InvoiceStatus.PendingApproval })
+        {
+            for (var page = 1; ; page++)
+            {
+                var query = new InvoiceQuery { Status = status, BillTo = [new PartyRef(PartyKinds.Account, accountId)] };
+                var entries = (await services.GetRequiredService<IInvoiceManager>().PageAsync(page, PageSize, query, cancellationToken)).Entries.ToList();
+
+                found.AddRange(entries.Where(invoice => AgreementInvoicesObserver.AgreementsOf(invoice).Contains(agreementId, StringComparer.Ordinal)));
+
+                if (entries.Count < PageSize)
+                {
+                    break;
+                }
+            }
+        }
+
+        return found;
     }
 
     // Follows the invoices until nothing more happens to them, and keeps whether one is overdue.
@@ -188,6 +484,13 @@ internal sealed class AgreementBillingPayments
             foreach (var entry in record.Invoices.Where(entry => !entry.IsClosed).ToList())
             {
                 var invoice = await invoices.FindByIdAsync(entry.InvoiceId, cancellationToken);
+
+                if (invoice is null && string.IsNullOrEmpty(entry.Number))
+                {
+                    // Deleted meanwhile: what it billed is let go at the start of the next run.
+                    continue;
+                }
+
                 var isClosed = invoice is null
                     || invoice.Status is InvoiceStatus.Void or InvoiceStatus.Uncollectible
                     || invoice.Status == InvoiceStatus.Open && invoice.AmountDue <= 0;
@@ -197,6 +500,14 @@ internal sealed class AgreementBillingPayments
                 {
                     // The people who revised it issue it.
                     record.Invoices.Add(new AgreementBillingInvoice { InvoiceId = replacement, IsHandled = true, CreatedUtc = services.GetRequiredService<IClock>().UtcNow });
+                    changed = true;
+                }
+
+                var isVoid = invoice is { Status: InvoiceStatus.Void, ReplacedById: null or "" };
+
+                if (entry.IsVoid != isVoid)
+                {
+                    entry.IsVoid = isVoid;
                     changed = true;
                 }
 
