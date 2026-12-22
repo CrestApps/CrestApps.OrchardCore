@@ -36,7 +36,9 @@
         }
         else if (conversion is { WaitsForClient: true })
         {
-            <div class="alert alert-info" role="status">@T["The client signed the proposal. It is converted once they sign {0} as well.", Model.WaiverName]</div>
+            <div class="alert alert-info" role="status">@(string.IsNullOrEmpty(Model.WaiverName)
+                ? T["The client signed the proposal. It is converted once they sign the other document as well."]
+                : T["The client signed the proposal. It is converted once they sign {0} as well.", Model.WaiverName])</div>
         }
         else if (Model.IsSigned)
         {
