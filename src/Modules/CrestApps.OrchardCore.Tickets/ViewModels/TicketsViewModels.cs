@@ -689,7 +689,7 @@ public sealed class TicketLinkView
     public TicketLink Link { get; set; }
 
     /// <summary>
-    /// Gets or sets the linked record's name.
+    /// Gets or sets the linked record's name, or <see langword="null"/> when no module describes records of its kind.
     /// </summary>
     public string Name { get; set; }
 

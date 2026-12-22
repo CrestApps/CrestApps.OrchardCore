@@ -10,8 +10,10 @@ using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tests.Tickets;
 
@@ -56,6 +58,8 @@ public sealed class TicketLinkVisibilityTests
         var records = new TestRecordSource("Contract", ("seen", "Contract one"), ("hidden", "Contract two"));
         records.Hidden.Add("hidden");
         await using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
+        var options = new TicketLinkOptions();
+        options.RecordKindNames["MessagingConversation"] = LocalizationSource.Create<TicketLinkVisibilityTests>("Conversation");
         var driver = new TicketPartDisplayDriver(
             null,
             null,
@@ -69,6 +73,7 @@ public sealed class TicketLinkVisibilityTests
             null,
             services,
             services.GetRequiredService<IStringLocalizerFactory>(),
+            Options.Create(options),
             RecipeRoundTrip.Localizer<TicketPartDisplayDriver>());
         var part = new TicketPart
         {
@@ -76,6 +81,7 @@ public sealed class TicketLinkVisibilityTests
             [
                 new TicketLink { Record = new RecordRef("Contract", "seen"), Kind = TicketLinkKinds.Related },
                 new TicketLink { Record = new RecordRef("Contract", "hidden"), Kind = TicketLinkKinds.Related },
+                new TicketLink { Record = new RecordRef("MessagingConversation", "m1"), Kind = TicketLinkKinds.Related },
                 new TicketLink { Record = new RecordRef("Boat", "b1"), Kind = TicketLinkKinds.Related },
             ],
         };
@@ -86,10 +92,28 @@ public sealed class TicketLinkVisibilityTests
         // Assert
         Assert.Equal("Contract one", links[0].Name);
         Assert.Equal("/Admin/contracts/seen", links[0].Url);
-        Assert.All(links.Skip(1), link =>
-        {
-            Assert.Equal("A record you can't see", link.Name);
-            Assert.Null(link.Url);
-        });
+        Assert.Equal("A record you can't see", links[1].Name);
+
+        // Of a kind no module describes, only the kind is shown.
+        Assert.All(links.Skip(2), link => Assert.Null(link.Name));
+        Assert.Equal(["Conversation", "Boat"], links.Skip(2).Select(link => link.KindName));
+        Assert.All(links.Skip(1), link => Assert.Null(link.Url));
+    }
+
+    [Fact]
+    public void TheModules_NameTheKindsNoRecordSourceDescribes()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        new CrestApps.OrchardCore.Tickets.Startup().ConfigureServices(services);
+        new CrestApps.OrchardCore.Tickets.ContactCenter.Startup().ConfigureServices(services);
+
+        // Assert
+        using var provider = services.BuildServiceProvider();
+        var names = provider.GetRequiredService<IOptions<TicketLinkOptions>>().Value.RecordKindNames;
+
+        Assert.Equal(["MessagingConversation", "OmnichannelActivity"], names.Keys.Order(StringComparer.Ordinal));
     }
 }
