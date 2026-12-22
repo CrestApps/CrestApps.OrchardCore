@@ -179,7 +179,11 @@ public sealed class AgreementBillingTests
     {
         // Arrange
         await using var kit = await CreateAsync();
-        var agreement = await kit.CreateAgreementAsync(item => item.Put(new AgreementBillingTerms { BillFrom = new DateOnly(2026, 11, 1) }));
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.StartDate = new DateOnly(2026, 10, 1);
+            item.Put(new AgreementBillingTerms { BillFrom = new DateOnly(2026, 11, 1) });
+        });
 
         // Act
         await kit.ChangeAsync(agreement.ItemId, item => item.ClosedPeriods =
@@ -927,9 +931,9 @@ public sealed class AgreementBillingTests
 
     // The activation is told first, with the settings' choice; whoever made the agreement then says what was agreed.
     [Theory]
-    [InlineData(null, AgreementCollectionMode.AutoPay)]
-    [InlineData(AgreementCollectionMode.Manual, AgreementCollectionMode.Manual)]
-    public async Task StartedAfterItsActivation_WhatWasAgreedCounts_UnlessTheAgreementSaysOtherwise(AgreementCollectionMode? own, AgreementCollectionMode expected)
+    [InlineData(null)]
+    [InlineData(AgreementCollectionMode.Manual)]
+    public async Task StartedAfterItsActivation_WhatWasAgreedCounts_WhateverTheAgreementSaid(AgreementCollectionMode? own)
     {
         // Arrange
         await using var kit = await CreateAsync();
@@ -947,9 +951,9 @@ public sealed class AgreementBillingTests
 
         // Assert
         Assert.True(started.Succeeded, string.Join(" ", started.Errors));
-        Assert.Equal(expected, (await kit.FindAsync(agreement.ItemId)).CollectionMode);
+        Assert.Equal(AgreementCollectionMode.AutoPay, (await kit.FindAsync(agreement.ItemId)).CollectionMode);
         Assert.Equal(2, (await kit.InvoicesAsync()).Count);
-        Assert.Equal(expected == AgreementCollectionMode.AutoPay, (await kit.InvoicesAsync())[^1].AutoCharge);
+        Assert.True((await kit.InvoicesAsync())[^1].AutoCharge);
     }
 
     private static AgreementEntitlement MonthlyHours(string id, decimal rate)

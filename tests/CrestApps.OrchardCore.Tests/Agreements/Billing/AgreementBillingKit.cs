@@ -1,3 +1,4 @@
+using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
@@ -48,6 +49,12 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
 
     public DateOnly Today => DateOnly.FromDateTime(Now);
 
+    /// <summary>The time zone of the user signed in; the site's is in its settings.</summary>
+    public string UserZone { get; set; } = "UTC";
+
+    /// <summary>Whether taking an automatic charge off fails, as while the ledger is busy.</summary>
+    public bool RefuseCancel { get; set; }
+
     /// <summary>What billing observers were told, in order.</summary>
     public List<string> Told { get; } = [];
 
@@ -67,10 +74,10 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
         clock.SetupGet(value => value.UtcNow).Returns(() => kit.Now);
 
         var localClock = new Mock<ILocalClock>();
-        localClock.Setup(value => value.GetLocalNowAsync()).ReturnsAsync(() => new DateTimeOffset(kit.Now));
-        localClock.Setup(value => value.GetLocalTimeZoneAsync()).ReturnsAsync(Mock.Of<ITimeZone>(zone => zone.TimeZoneId == "UTC"));
-        localClock.Setup(value => value.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => utc);
-        localClock.Setup(value => value.ConvertToUtcAsync(It.IsAny<DateTime>())).ReturnsAsync((DateTime local) => DateTime.SpecifyKind(local, DateTimeKind.Utc));
+        localClock.Setup(value => value.GetLocalNowAsync()).ReturnsAsync(() => TimeZoneInfo.ConvertTime(new DateTimeOffset(kit.Now), TimeZoneInfo.FindSystemTimeZoneById(kit.UserZone)));
+        localClock.Setup(value => value.GetLocalTimeZoneAsync()).ReturnsAsync(() => Mock.Of<ITimeZone>(zone => zone.TimeZoneId == kit.UserZone));
+        localClock.Setup(value => value.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => TimeZoneInfo.ConvertTime(utc, TimeZoneInfo.FindSystemTimeZoneById(kit.UserZone)));
+        localClock.Setup(value => value.ConvertToUtcAsync(It.IsAny<DateTime>())).ReturnsAsync((DateTime local) => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), TimeZoneInfo.FindSystemTimeZoneById(kit.UserZone)));
 
         var issues = new Mock<IPaymentIssueRecorder>();
         issues.Setup(value => value.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
@@ -104,6 +111,9 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
             services.AddSingleton<INumberSequence, InMemoryNumberSequence>();
             new CrestApps.OrchardCore.Agreements.Invoicing.Startup().ConfigureServices(services);
             services.AddScoped<IAgreementBillingObserver>(_ => new RecordingObserver(kit.Told));
+
+            var charges = services.Last(descriptor => descriptor.ServiceType == typeof(ISavedPaymentMethodChargeService));
+            services.AddScoped<ISavedPaymentMethodChargeService>(sp => new RefusingCharges((ISavedPaymentMethodChargeService)charges.ImplementationFactory(sp), kit));
             configure?.Invoke(services);
         });
 
@@ -123,12 +133,80 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
             return true;
         });
 
+    /// <summary>Has invoices wait for approval from a total.</summary>
+    /// <param name="threshold">The total from which an invoice waits for approval.</param>
+    public Task SetApprovalAsync(decimal threshold)
+        => RunAsync(async services =>
+        {
+            // The site keeps the settings it read, so those are the ones to change.
+            var site = await services.GetRequiredService<ISiteService>().GetSiteSettingsAsync();
+            var settings = await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>();
+
+            settings.ApprovalThreshold = threshold;
+            site.Put(settings);
+
+            return true;
+        });
+
+    /// <summary>Changes the site's time zone.</summary>
+    /// <param name="zone">The time zone.</param>
+    public Task SetSiteZoneAsync(string zone)
+        => RunAsync(async services =>
+        {
+            ((SiteSettings)await services.GetRequiredService<ISiteService>().GetSiteSettingsAsync()).TimeZoneId = zone;
+
+            return true;
+        });
+
+    /// <summary>Has every invoice due ten days after it is issued, so its automatic charge waits until then.</summary>
+    /// <param name="services">The services.</param>
+    public static void DueInTenDays(IServiceCollection services)
+    {
+        var terms = new Mock<IPaymentTermManager>();
+        terms.Setup(value => value.FindByIdAsync("ten-days", It.IsAny<CancellationToken>())).ReturnsAsync(new PaymentTerm { ItemId = "ten-days", Name = "10 days" });
+        var calculator = new Mock<IPaymentTermCalculator>();
+        calculator.Setup(value => value.GetDueDate(It.IsAny<PaymentTerm>(), It.IsAny<DateOnly>())).Returns((PaymentTerm _, DateOnly issued) => issued.AddDays(10));
+        services.AddSingleton(terms.Object);
+        services.AddSingleton(calculator.Object);
+    }
+
+    /// <summary>Tells when what an invoice owes is charged automatically.</summary>
+    /// <param name="transactionId">What it owes.</param>
+    /// <returns>When, or <see langword="null"/> when it isn't.</returns>
+    public async Task<DateTime?> ChargedOnAsync(string transactionId)
+        => (await Harness.FindTransactionAsync(transactionId)).AutoCharge?.NextAttemptUtc;
+
+    /// <summary>Makes the automatic charges that are due, as the background task of transactions does.</summary>
+    public Task ChargeDueAsync()
+        => RunAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().ChargeDueAsync(Now));
+
+    /// <summary>Issues a draft credit note.</summary>
+    /// <param name="id">The credit note.</param>
+    public async Task IssueCreditNoteAsync(string id)
+    {
+        var issued = await RunAsync(services => services.GetRequiredService<ICreditNoteCommandService>().IssueAsync(id));
+
+        Assert.True(issued.Succeeded, string.Join(" ", issued.Errors));
+    }
+
+    /// <summary>Has an agreement collected in another way, as its editor saves it, and its billing look at it.</summary>
+    /// <param name="id">The agreement.</param>
+    /// <param name="mode">How.</param>
+    /// <returns>What billing it came to.</returns>
+    public async Task<AgreementBillingResult> CollectAsync(string id, AgreementCollectionMode mode)
+    {
+        await ChangeAsync(id, agreement => agreement.Put(new AgreementBillingTerms { CollectionMode = mode }));
+
+        return await SyncAsync(id);
+    }
+
     public Task<T> RunAsync<T>(Func<IServiceProvider, Task<T>> work)
         => Harness.InScopeAsync(work);
 
     /// <summary>Gives the account a default card, or takes it away.</summary>
     /// <param name="has">Whether it has one.</param>
-    public void SetCard(bool has)
+    /// <param name="expires">The year it expires in.</param>
+    public void SetCard(bool has, int expires = 2030)
         => Harness.SavedCards
             .Setup(store => store.GetDefaultAsync(new PartyRef(PartyKinds.Account, AccountId), It.IsAny<CancellationToken>()))
             .ReturnsAsync(has
@@ -136,7 +214,7 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
                 {
                     ItemId = "card-1",
                     Owner = new PartyRef(PartyKinds.Account, AccountId),
-                    PaymentMethod = new SavedPaymentMethod { ProviderKey = "Stripe", Brand = "Visa", Last4 = "4242", ExpirationMonth = 12, ExpirationYear = 2030 },
+                    PaymentMethod = new SavedPaymentMethod { ProviderKey = "Stripe", Brand = "Visa", Last4 = "4242", ExpirationMonth = 12, ExpirationYear = expires },
                     IsDefault = true,
                 }
                 : null);
@@ -295,6 +373,33 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
 
             return true;
         });
+
+    private sealed class RefusingCharges : ISavedPaymentMethodChargeService
+    {
+        private readonly ISavedPaymentMethodChargeService _inner;
+        private readonly AgreementBillingKit _kit;
+
+        public RefusingCharges(ISavedPaymentMethodChargeService inner, AgreementBillingKit kit)
+        {
+            _inner = inner;
+            _kit = kit;
+        }
+
+        public Task<SavedPaymentMethodChargeResult> ScheduleAsync(string transactionId, string savedPaymentMethodId, DateTime chargeOnUtc, CancellationToken cancellationToken = default)
+            => _inner.ScheduleAsync(transactionId, savedPaymentMethodId, chargeOnUtc, cancellationToken);
+
+        public Task<SavedPaymentMethodChargeResult> ScheduleAsync(SavedPaymentMethodChargeRequest request, CancellationToken cancellationToken = default)
+            => _inner.ScheduleAsync(request, cancellationToken);
+
+        public Task<SavedPaymentMethodChargeResult> ChargeAsync(string transactionId, CancellationToken cancellationToken = default)
+            => _inner.ChargeAsync(transactionId, cancellationToken);
+
+        public Task<int> ChargeDueAsync(DateTime utcNow, CancellationToken cancellationToken = default)
+            => _inner.ChargeDueAsync(utcNow, cancellationToken);
+
+        public Task<SavedPaymentMethodChargeResult> CancelAsync(string transactionId, CancellationToken cancellationToken = default)
+            => _kit.RefuseCancel ? Task.FromResult(new SavedPaymentMethodChargeResult().Fail("The transaction is busy.")) : _inner.CancelAsync(transactionId, cancellationToken);
+    }
 
     private sealed class RecordingObserver : IAgreementBillingObserver
     {

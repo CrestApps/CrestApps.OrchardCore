@@ -167,7 +167,7 @@ public sealed class AgreementBillingTests
     }
 
     [Fact]
-    public async Task WhoManagesAgreementsButNotInvoices_SeesNoBilling_AndBillsNothing()
+    public async Task WhoManagesAgreementsButNotInvoices_SeesNoBilling_BillsNothing_AndLeavesTheCollectionAsItIs()
     {
         // Arrange: an agreement that is billed, and a clerk who may manage agreements only.
         var tenant = await _host.CreateTenantAsync(_features);
@@ -193,14 +193,60 @@ public sealed class AgreementBillingTests
         using var billed = await clerk.PostAsync($"Admin/agreements/bill/{id}", content, TestContext.Current.CancellationToken);
         using var settings = await clerk.GetAsync($"Admin/Settings/{AgreementInvoicingConstants.SettingsGroupId}", TestContext.Current.CancellationToken);
 
+        // What the clerk saves as it is drawn goes through; a collection mode or first day added to it doesn't.
+        var (action, fields) = TestForm.Read(page, "/agreements/edit/");
+        await PostAsync(clerk, action, fields);
+        var refused = new List<HttpStatusCode>();
+
+        foreach (var added in new KeyValuePair<string, string>[] { new("AgreementBilling.CollectionMode", nameof(AgreementCollectionMode.AutoPay)), new("AgreementBilling.BillFrom", "2020-01-01") })
+        {
+            (action, fields) = TestForm.Read(await GetAsync(clerk, $"Admin/agreements/edit/{id}"), "/agreements/edit/");
+            using var changed = new FormUrlEncodedContent([.. fields, added]);
+            using var answer = await clerk.PostAsync(action, changed, TestContext.Current.CancellationToken);
+            refused.Add(answer.StatusCode);
+        }
+
         // Assert
-        Assert.Contains("AgreementBilling.CollectionMode", page, StringComparison.Ordinal);
+        Assert.Contains("AgreementBilling_CollectionMode", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"AgreementBilling.CollectionMode\"", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"AgreementBilling.BillFrom\"", page, StringComparison.Ordinal);
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK], refused);
+        Assert.True((await ReadAsync(tenant, id)).TryGet<AgreementBillingTerms>(out var terms));
+        Assert.Equal((AgreementCollectionMode.Manual, null), (terms.CollectionMode, terms.BillFrom));
         Assert.DoesNotContain("data-agreement-billing", page, StringComparison.Ordinal);
         Assert.Contains(billed.StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.Redirect, HttpStatusCode.NotFound });
         Assert.DoesNotContain("/agreements/edit/", billed.Headers.Location?.ToString() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
         Assert.NotEqual(HttpStatusCode.OK, settings.StatusCode);
         Assert.Contains("data-agreement-billing", await GetAsync(admin, $"Admin/agreements/edit/{id}"), StringComparison.Ordinal);
         Assert.Contains("DefaultCollectionMode", await GetAsync(admin, $"Admin/Settings/{AgreementInvoicingConstants.SettingsGroupId}"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AVoidInvoice_IsShownOnTheCard_AndBilledAgainWhenAsked()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync(_features);
+        var id = await CreateAgreementAsync(tenant, await CreateAccountAsync(tenant), AgreementCollectionMode.Manual, AgreementStatus.Active);
+        await BillAsync(tenant, id);
+        var invoice = Assert.Single(await ListInvoicesAsync(tenant));
+        var voided = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IInvoiceCommandService>().VoidAsync(invoice.ItemId, "Wrong address", TestContext.Current.CancellationToken));
+        Assert.True(voided.Succeeded, string.Join(" ", voided.Errors));
+        await BillAsync(tenant, id);
+        using var client = await _host.CreateAdminClientAsync(tenant);
+        var page = await GetAsync(client, $"Admin/agreements/edit/{id}");
+        var token = OrchardTestHost.AntiforgeryToken(page);
+
+        // Act
+        var before = await ListInvoicesAsync(tenant);
+        await PostAsync(client, $"Admin/agreements/bill/{id}/again/{invoice.ItemId}", [new("__RequestVerificationToken", token)]);
+        await PostAsync(client, $"Admin/agreements/bill/{id}/again/{invoice.ItemId}", [new("__RequestVerificationToken", token)]);
+
+        // Assert
+        Assert.Contains("data-agreement-void-invoice", page, StringComparison.Ordinal);
+        Assert.Contains($"/agreements/bill/{id}/again/{invoice.ItemId}", page, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(before);
+        Assert.Equal([InvoiceStatus.Open, InvoiceStatus.Void], (await ListInvoicesAsync(tenant)).Select(item => item.Status).Order());
+        Assert.DoesNotContain("data-agreement-void-invoice", await GetAsync(client, $"Admin/agreements/edit/{id}"), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -182,7 +182,7 @@ public sealed class AgreementBillingJourneyTests
             agreement.Name = "Managed services";
             agreement.AccountId = accountId;
             agreement.Currency = "USD";
-            agreement.TimeZoneId = "UTC";
+            agreement.TimeZoneId = "America/Los_Angeles";
             agreement.Status = AgreementStatus.Active;
             agreement.StartDate = new DateOnly(today.Year, today.Month, 1);
             agreement.Additions = [new AgreementAddition { Id = "support", Description = "Support", Quantity = 1, UnitPrice = 300m, ProRata = AdditionProRata.Daily }];

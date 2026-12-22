@@ -1,0 +1,64 @@
+using System.Security.Claims;
+using CrestApps.Core;
+using CrestApps.OrchardCore.Agreements.Invoicing.Drivers;
+using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Invoicing.ViewModels;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Invoicing.Core;
+using CrestApps.OrchardCore.Tests.Taxation.Fakes;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Security;
+using static CrestApps.OrchardCore.Tests.Agreements.Billing.AgreementBillingKit;
+
+namespace CrestApps.OrchardCore.Tests.Agreements.Billing;
+
+/// <summary>
+/// The Billing card of the agreement editor: how an agreement is collected and from when are changed only by those who may
+/// issue invoices, whatever is posted.
+/// </summary>
+public sealed class AgreementBillingEditorTests
+{
+    [Theory]
+    [InlineData(false, AgreementCollectionMode.AutoPay, "2026-11-13", 1)]
+    [InlineData(false, AgreementCollectionMode.Manual, "2020-01-01", 1)]
+    [InlineData(false, AgreementCollectionMode.Manual, "2026-11-13", 0)]
+    [InlineData(true, AgreementCollectionMode.AutoPay, "2020-01-01", 0)]
+    public async Task TheCollectionAndTheFirstDay_AreChangedOnlyByWhoMayIssueInvoices(bool mayIssue, AgreementCollectionMode mode, string from, int errors)
+    {
+        // Arrange (billed from 13 November, by hand; nothing is billed yet)
+        var authorization = new Mock<IAuthorizationService>();
+        authorization
+            .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
+            .ReturnsAsync((ClaimsPrincipal _, object _, IEnumerable<IAuthorizationRequirement> requirements) =>
+                mayIssue && requirements.OfType<PermissionRequirement>().Any(requirement => requirement.Permission.Name == InvoicingPermissions.IssueInvoices.Name)
+                    ? AuthorizationResult.Success()
+                    : AuthorizationResult.Failed());
+        await using var kit = await CreateAsync(configure: services =>
+        {
+            services.AddSingleton(authorization.Object);
+            services.AddSingleton(Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == new DefaultHttpContext()));
+        });
+        var agreement = await kit.CreateAgreementAsync(item => item.Put(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.Manual, BillFrom = new DateOnly(2026, 11, 13) }));
+        var day = DateOnly.Parse(from, System.Globalization.CultureInfo.InvariantCulture);
+        var updater = new FakeUpdateModel(new AgreementBillingTermsViewModel { CollectionMode = mode, BillFrom = day });
+
+        // Act
+        await kit.RunAsync(async services =>
+        {
+            var driver = ActivatorUtilities.CreateInstance<AgreementBillingDisplayDriver>(services);
+
+            return await driver.UpdateAsync(agreement, new UpdateEditorContext(null, string.Empty, false, string.Empty, null, null, updater));
+        });
+
+        // Assert
+        Assert.True(agreement.TryGet<AgreementBillingTerms>(out var terms));
+        Assert.Equal(errors, updater.ModelState.ErrorCount);
+        Assert.Equal(
+            mayIssue ? (mode, day) : (AgreementCollectionMode.Manual, new DateOnly(2026, 11, 13)),
+            (terms.CollectionMode.Value, terms.BillFrom.Value));
+    }
+}
