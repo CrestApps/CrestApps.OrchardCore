@@ -364,7 +364,87 @@ public sealed class BankAccountKindsAndNumbersTests
         return account;
     }
 
+    // The page was opened while the account was verified. It failed or was corrected since, and is being checked again.
+    [Theory]
+    [InlineData(BankAccountStatus.Failed, null)]
+    [InlineData(BankAccountStatus.Unverified, null)]
+    [InlineData(BankAccountStatus.VerificationSent, null)]
+    [InlineData(BankAccountStatus.Closed, null)]
+    [InlineData(BankAccountStatus.Failed, "123456789")]
+    public async Task AdminEditor_APageOpenedBeforeTheStatusChanged_LeavesTheStatus(BankAccountStatus status, string number)
+    {
+        // Arrange
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, status);
+
+        account.NeedsCheckBeforePayout = true;
+        account.StatusReason = "The bank sent a payment back.";
+
+        var posted = Post(account, BankAccountStatus.Verified, accountNumber: number, shown: BankAccountStatus.Verified);
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        Assert.True(posted.Updater.ModelState.IsValid);
+        Assert.Equal((status, true, "The bank sent a payment back."), (account.Status, account.NeedsCheckBeforePayout, account.StatusReason));
+    }
+
+    // The last two pages don't say what they showed, or say it wrong.
+    [Theory]
+    [InlineData(BankAccountStatus.Unverified, BankAccountStatus.Failed, BankAccountStatus.Verified, null)]
+    [InlineData(BankAccountStatus.Verified, BankAccountStatus.Failed, BankAccountStatus.Unverified, null)]
+    [InlineData(BankAccountStatus.Unverified, BankAccountStatus.Failed, BankAccountStatus.Verified, "987654321")]
+    [InlineData(null, BankAccountStatus.Failed, BankAccountStatus.Verified, null)]
+    [InlineData((BankAccountStatus)99, BankAccountStatus.Failed, BankAccountStatus.Verified, null)]
+    public async Task AdminEditor_AStatusChosenOnAPageOpenedBeforeItChanged_IsRefused_AndTheNextSaveWorks(BankAccountStatus? shown, BankAccountStatus status, BankAccountStatus chosen, string number)
+    {
+        // Arrange
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, status);
+
+        account.NeedsCheckBeforePayout = true;
+
+        var posted = Post(account, chosen, accountNumber: number, shown: shown);
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        var state = posted.Updater.ModelState;
+        var error = Assert.Single(state.Values.SelectMany(entry => entry.Errors)).ErrorMessage;
+
+        Assert.Contains("since you opened this page", error, StringComparison.Ordinal);
+        Assert.NotEqual(BankAccountStatus.Verified, account.Status);
+        Assert.True(account.NeedsCheckBeforePayout);
+
+        // The page is shown again with the status the account has, so what was chosen can be saved.
+        var field = state.Single(entry => entry.Key.EndsWith("." + nameof(BankAccountViewModel.ShownStatus), StringComparison.Ordinal)).Value;
+
+        Assert.Equal(status.ToString(), field.AttemptedValue);
+        Assert.Equal(status.ToString(), field.RawValue);
+    }
+
+    [Fact]
+    public async Task AdminEditor_TheStatusTheAccountGotMeanwhile_IsNotRefused()
+    {
+        // Arrange
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, BankAccountStatus.Failed);
+        var posted = Post(account, BankAccountStatus.Failed, shown: BankAccountStatus.Verified);
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        Assert.True(posted.Updater.ModelState.IsValid);
+        Assert.Equal(BankAccountStatus.Failed, account.Status);
+    }
+
     private static UpdateEditorContext Post(BankAccount account, BankAccountStatus status, string routingNumber = null, string accountNumber = null)
+        => Post(account, status, account.Status, routingNumber, accountNumber);
+
+    private static UpdateEditorContext Post(BankAccount account, BankAccountStatus status, BankAccountStatus? shown, string routingNumber = null, string accountNumber = null)
         => PostedFormUpdateModel.CreateContext(
             new BankAccountViewModel
             {
@@ -376,6 +456,7 @@ public sealed class BankAccountKindsAndNumbersTests
                 RoutingNumber = routingNumber,
                 AccountNumber = accountNumber,
                 Status = status,
+                ShownStatus = shown,
             },
             isNew: false);
 

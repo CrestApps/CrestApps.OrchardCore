@@ -99,6 +99,7 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
             model.MaskedAccountNumber = account.AccountNumber is { HasValue: true } ? BankAccountNumbers.Masked(account) : null;
             model.AccountNumberLastFour = account.AccountNumberLastFour;
             model.Status = account.Status;
+            model.ShownStatus = account.Status;
             model.StatusReason = account.StatusReason;
             model.KindOptions =
             [
@@ -183,13 +184,20 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
             }
         }
 
-        // The form posts the status it showed. Other numbers make the account unverified, and only a status somebody chose
-        // changes it after that.
-        if (!isOwn && !context.IsNew && model.Status != status)
+        // Only a status somebody chose changes the account. The form posts the status it showed too, because the account may
+        // have failed or been corrected since, and other numbers make it unverified.
+        if (!isOwn && !context.IsNew && model.Status != status && model.Status != model.ShownStatus)
         {
             var hasNewNumbers = !string.Equals(routingNumber, account.RoutingNumber, StringComparison.Ordinal) || !ReferenceEquals(accountNumber, account.AccountNumber);
 
-            if (hasNewNumbers && model.Status == BankAccountStatus.Verified)
+            if (model.ShownStatus != status)
+            {
+                context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.Status), S["The status changed to {0} since you opened this page. Check whether your choice is still right, then save again.", StatusText(status)]);
+
+                // The page is shown again with what was typed. Whoever read this may save their choice.
+                context.Updater.ModelState.SetModelValue(Prefix + "." + nameof(model.ShownStatus), status.ToString(), status.ToString());
+            }
+            else if (hasNewNumbers && model.Status == BankAccountStatus.Verified)
             {
                 context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.Status), S["Save the new numbers first. Then check the account and set it to verified."]);
             }
@@ -263,18 +271,29 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
     {
         var allowed = BankAccountStatuses.Transitions.Next(current).Append(current).ToHashSet();
 
-        return new (BankAccountStatus Status, string Text)[]
+        return new[]
         {
-            (BankAccountStatus.Unverified, S["Unverified"]),
-            (BankAccountStatus.VerificationSent, S["Verification sent"]),
-            (BankAccountStatus.Verified, S["Verified"]),
-            (BankAccountStatus.Failed, S["Failed"]),
-            (BankAccountStatus.Closed, S["Closed"]),
+            BankAccountStatus.Unverified,
+            BankAccountStatus.VerificationSent,
+            BankAccountStatus.Verified,
+            BankAccountStatus.Failed,
+            BankAccountStatus.Closed,
         }
-            .Where(option => allowed.Contains(option.Status))
-            .Select(option => new SelectListItem(option.Text, option.Status.ToString(), option.Status == current))
+            .Where(allowed.Contains)
+            .Select(status => new SelectListItem(StatusText(status), status.ToString(), status == current))
             .ToList();
     }
+
+    private string StatusText(BankAccountStatus status)
+        => status switch
+        {
+            BankAccountStatus.Unverified => S["Unverified"],
+            BankAccountStatus.VerificationSent => S["Verification sent"],
+            BankAccountStatus.Verified => S["Verified"],
+            BankAccountStatus.Failed => S["Failed"],
+            BankAccountStatus.Closed => S["Closed"],
+            _ => status.ToString(),
+        };
 
     private static string Clean(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
