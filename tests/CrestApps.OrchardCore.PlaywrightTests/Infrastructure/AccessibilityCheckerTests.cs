@@ -32,7 +32,7 @@ public sealed class AccessibilityCheckerTests
     public async Task WhatAClosedDetailsElementHolds_IsCheckedOnceItIsOpen()
     {
         // Arrange
-        await using var page = await _site.OpenAsync(signedIn: false);
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
         await page.Page.SetContentAsync(Folded);
 
         // Act
@@ -49,7 +49,7 @@ public sealed class AccessibilityCheckerTests
     public async Task ASummaryWithoutAName_IsStillChecked_WhileItsDetailsAreClosed()
     {
         // Arrange
-        await using var page = await _site.OpenAsync(signedIn: false);
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
         await page.Page.SetContentAsync("""
             <!DOCTYPE html>
             <html lang="en"><head><title>Summary</title></head><body>
