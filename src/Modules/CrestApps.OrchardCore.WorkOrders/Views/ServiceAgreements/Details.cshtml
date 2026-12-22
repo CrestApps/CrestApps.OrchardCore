@@ -6,6 +6,7 @@
     var terms = Model.Terms;
     var culture = CultureInfo.CurrentCulture;
     var address = terms.ServiceAddress;
+    var price = $"{CrestApps.OrchardCore.Currencies.CurrencyScale.FormatForDisplay(terms.PricePerVisit, agreement.Currency, culture)} {agreement.Currency}".TrimEnd();
     var active = agreement.Status == CrestApps.OrchardCore.Agreements.Models.AgreementStatus.Active;
 }
 
@@ -16,7 +17,7 @@
         <div class="row gx-2 gy-2 align-items-center">
             <div class="col">
                 <span class="badge @(active ? "text-bg-success" : "text-bg-secondary") fw-normal">@agreement.Status</span>
-                <span class="text-muted small">@(agreement.EndDate is { } end ? T["{0} to {1}", agreement.StartDate.ToString("d", culture), end.ToString("d", culture)] : T["From {0}", agreement.StartDate.ToString("d", culture)]) · @(terms.Pricing == AgreementPricing.Included ? T["Visits included"] : T["{0} a visit", terms.PricePerVisit.ToString("N2", culture)])</span>
+                <span class="text-muted small">@(agreement.EndDate is { } end ? T["{0} to {1}", agreement.StartDate.ToString("d", culture), end.ToString("d", culture)] : T["From {0}", agreement.StartDate.ToString("d", culture)]) · @(terms.Pricing == AgreementPricing.Included ? T["Visits included"] : string.IsNullOrEmpty(agreement.Currency) ? T["{0} a visit (no currency)", price] : T["{0} a visit", price])</span>
             </div>
             <div class="col-auto">
                 @if (active)

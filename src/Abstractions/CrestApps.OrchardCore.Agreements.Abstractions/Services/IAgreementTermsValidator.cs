@@ -17,4 +17,13 @@ public interface IAgreementTermsValidator
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>What is wrong, or nothing.</returns>
     Task<IReadOnlyList<ValidationResult>> ValidateAsync(Agreement agreement, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gives the amounts of money in an agreement's terms, such as the price of a visit. An agreement with any needs a
+    /// <see cref="Agreement.Currency"/>, and only someone who may view agreement prices changes it.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <returns>The amounts; none by default.</returns>
+    IEnumerable<decimal> GetAmounts(Agreement agreement)
+        => [];
 }

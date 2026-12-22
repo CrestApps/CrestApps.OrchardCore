@@ -136,6 +136,11 @@ jobs:
     - name: Banking integration tests
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Banking.IntegrationTests/CrestApps.OrchardCore.Banking.IntegrationTests.csproj
+    # The Agreements suite upgrades a tenant whose database is as the first release of Agreements left it, and drives
+    # coverage, incidents, top-ups and renewals on real tenants.
+    - name: Agreements integration tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Agreements.IntegrationTests/CrestApps.OrchardCore.Agreements.IntegrationTests.csproj
     - name: Signatures integration tests
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Signatures.IntegrationTests/CrestApps.OrchardCore.Signatures.IntegrationTests.csproj

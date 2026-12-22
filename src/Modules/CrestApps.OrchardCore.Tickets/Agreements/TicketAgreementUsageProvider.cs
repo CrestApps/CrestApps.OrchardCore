@@ -24,7 +24,7 @@ namespace CrestApps.OrchardCore.Tickets.Agreements;
 /// (not its stage for time not billed), unless the ticket is marked not billable or no charge. A change of a ticket's
 /// agreement leaves the time logged before it where it was.
 /// </summary>
-internal sealed class TicketAgreementUsageProvider : IAgreementUsageProvider
+internal sealed class TicketAgreementUsageProvider : ITimedAgreementUsageProvider
 {
     // How many tickets are read at a time.
     private const int BatchSize = 500;
@@ -34,13 +34,15 @@ internal sealed class TicketAgreementUsageProvider : IAgreementUsageProvider
     private readonly ISession _session;
     private readonly ITimeTrackerService _tracker;
     private readonly ICatalog<TicketDesk> _desks;
+    private readonly IAgreementVersionService _versions;
     private readonly IClock _clock;
 
-    public TicketAgreementUsageProvider(ISession session, ITimeTrackerService tracker, ICatalog<TicketDesk> desks, IClock clock)
+    public TicketAgreementUsageProvider(ISession session, ITimeTrackerService tracker, ICatalog<TicketDesk> desks, IAgreementVersionService versions, IClock clock)
     {
         _session = session;
         _tracker = tracker;
         _desks = desks;
+        _versions = versions;
         _clock = clock;
     }
 
@@ -48,17 +50,28 @@ internal sealed class TicketAgreementUsageProvider : IAgreementUsageProvider
     public string Name => "Tickets";
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<AgreementUsage>> ListAsync(Agreement agreement, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<AgreementUsage>> ListAsync(Agreement agreement, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+        => ListAsync(agreement, fromUtc, toUtc, _clock.UtcNow, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<AgreementUsage>> ListAsync(Agreement agreement, DateTime fromUtc, DateTime toUtc, DateTime nowUtc, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(agreement);
 
-        var entries = (await _tracker.ListAsync(new TimeEntryQuery
+        // Time logged after an earlier version ended and before it was renewed was charged to that version; it was done in
+        // this one's days, so it counts here.
+        var entries = new List<TimeEntry>();
+
+        foreach (var id in await _versions.ListIdsAsync(agreement, cancellationToken))
         {
-            Source = TimeTrackerConstants.Sources.Ticket,
-            ChargedTo = new RecordRef(AgreementsConstants.RecordKind, agreement.ItemId),
-            FromUtc = fromUtc,
-            ToUtc = toUtc,
-        }, cancellationToken)).Where(entry => entry.StartUtc >= fromUtc && entry.StartUtc < toUtc).ToList();
+            entries.AddRange((await _tracker.ListAsync(new TimeEntryQuery
+            {
+                Source = TimeTrackerConstants.Sources.Ticket,
+                ChargedTo = new RecordRef(AgreementsConstants.RecordKind, id),
+                FromUtc = fromUtc,
+                ToUtc = toUtc,
+            }, cancellationToken)).Where(entry => entry.StartUtc >= fromUtc && entry.StartUtc < toUtc));
+        }
 
         if (entries.Count == 0)
         {
@@ -85,7 +98,6 @@ internal sealed class TicketAgreementUsageProvider : IAgreementUsageProvider
             }
         }
 
-        var now = _clock.UtcNow;
         var usage = new List<AgreementUsage>();
 
         foreach (var entry in entries.Where(entry => !notBilled.Contains(entry.StageId ?? string.Empty)))
@@ -100,12 +112,15 @@ internal sealed class TicketAgreementUsageProvider : IAgreementUsageProvider
             usage.Add(new AgreementUsage
             {
                 Source = Name,
+
+                // The pieces of an entry cut around a break are one entry.
+                EntryId = entry.OriginId ?? entry.ItemId,
                 SourceRef = entry.SourceRef,
                 Description = string.IsNullOrEmpty(part.Number) ? ticket.DisplayText : part.Number + " " + ticket.DisplayText,
                 UserId = entry.UserId,
                 UserName = entry.UserName,
                 StartUtc = entry.StartUtc,
-                Minutes = ((entry.EndUtc ?? now) - entry.StartUtc).TotalMinutes,
+                Minutes = ((entry.EndUtc ?? nowUtc) - entry.StartUtc).TotalMinutes,
             });
         }
 
