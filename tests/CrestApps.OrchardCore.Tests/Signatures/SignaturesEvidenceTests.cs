@@ -9,6 +9,8 @@ using CrestApps.OrchardCore.Signatures.Workflows;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.MailingLists;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
@@ -160,6 +162,66 @@ public sealed class SignaturesEvidenceTests
         Assert.False(DrawnSignatureImage.IsValid(png, maxLength: 10));
         Assert.False(DrawnSignatureImage.IsValid(null));
     }
+
+    [Fact]
+    public void ADrawnSignature_IsReadForTheCertificate_OnlyWhenItsDataIsExactlyItsSize()
+    {
+        // Arrange: a drawing, one whose data unpacks to a hundred megabytes, and one cut short.
+        var drawing = SignaturePng.Create();
+        var bomb = SignaturePng.Create(extraBytes: 100_000_000);
+        var cut = drawing[..^30];
+
+        // Act
+        var read = DrawnSignatureImage.TryRead(SignaturePng.ToDataUrl(drawing), out var image);
+
+        // Assert
+        Assert.True(read);
+        Assert.Equal(drawing, image);
+        Assert.True(bomb.Length < 200_000, "The large picture should be a small file, or this proves nothing.");
+        Assert.True(DrawnSignatureImage.IsValid(SignaturePng.ToDataUrl(bomb)));
+        Assert.False(DrawnSignatureImage.TryRead(SignaturePng.ToDataUrl(bomb), out _));
+        Assert.False(DrawnSignatureImage.TryRead(SignaturePng.ToDataUrl(cut), out _));
+        Assert.False(DrawnSignatureImage.TryRead(null, out _));
+    }
+
+    [Theory]
+    [InlineData("<p>Pay $100.</p><p style=\"display: none\">Pay $900 more.</p>", "<p>Pay $100.</p>")]
+    [InlineData("<p>Pay $100<span style=\"color: red; DISPLAY:none !important\"> a day</span>.</p>", "<p>Pay $100.</p>")]
+    [InlineData("<p>Pay $100.</p><div style=\"visibility: hidden\"><p>And more.</p></div>", "<p>Pay $100.</p>")]
+    [InlineData("<p>Pay $100.</p><p hidden>And more.</p>", "<p>Pay $100.</p>")]
+    [InlineData("<p>Pay $100.</p><p class=\"lead d-none\">And more.</p>", "<p>Pay $100.</p>")]
+    [InlineData("<p>Pay $100.</p><p class=\"d-md-none\">Only a phone shows this.</p>", "<p>Pay $100.</p>")]
+    [InlineData("<p style=\"display: none\">Nothing to see.</p>", "")]
+    public void WhatAPageHides_IsRemovedFromTheTextToSign(string html, string expected)
+        => Assert.Equal(expected, HiddenContent.Remove(html));
+
+    [Theory]
+    [InlineData("<p style=\"display: block; color: red\">A &amp; B<br/>C &nbsp; <b>D</p>")]
+    [InlineData("<ul><li>One<li>Two</ul>")]
+    [InlineData("  <p class='lead'>Quoted another way</p>\r\n")]
+    public void ATextThatHidesNothing_IsKeptToTheCharacter(string html)
+        => Assert.Same(html, HiddenContent.Remove(html));
+
+    [Theory]
+    [InlineData("Pay <span style=\"text-decoration: line-through\">$100</span> $80", "Pay [struck out: $100] $80")]
+    [InlineData("Pay <span style=\"color: red; text-decoration-line: underline line-through\">$100</span> $80", "Pay [struck out: $100] $80")]
+    [InlineData("Pay <s style=\"text-decoration: none\">$100</s>", "Pay $100")]
+    [InlineData("Pay <span style=\"text-decoration: line-through\"><s>$100</s> now</span>", "Pay [struck out: $100 now]")]
+    [InlineData("<p>One</p><p style=\"text-decoration: line-through\">Two</p><p>Three</p>", "One\n\n[struck out: Two]\n\nThree")]
+    [InlineData("<ol><li>Pay</li><li style=\"text-decoration: line-through\">Work</li></ol>", "1. Pay\n2. [struck out: Work]")]
+    [InlineData("<table><tr><td>Roof</td><td style=\"text-decoration: line-through\">$9</td></tr><tr style=\"text-decoration: line-through\"><td>Gutter</td><td>$3</td></tr></table>", "Roof | [struck out: $9]\n[struck out: Gutter] | [struck out: $3]")]
+    public void CertificateText_MarksWhatAnInlineStyleStrikesOut(string html, string expected)
+        => Assert.Equal(expected, ToText(html));
+
+    [Theory]
+    [InlineData("<ol style=\"list-style-type: lower-alpha\"><li>Pay</li><li>Work</li></ol>", "a. Pay\nb. Work")]
+    [InlineData("<ol type=\"a\" style=\"list-style: inside upper-roman\"><li>Pay</li><li>Work</li></ol>", "I. Pay\nII. Work")]
+    [InlineData("<ol style=\"list-style-type: upper-latin\" start=\"27\"><li>Pay</li><li style=\"list-style-type: decimal\">Work</li></ol>", "AA. Pay\n28. Work")]
+    [InlineData("<ul style=\"list-style-type: decimal\"><li>Pay</li><li>Work</li></ul>", "1. Pay\n2. Work")]
+    [InlineData("<ul style=\"list-style: none\"><li>Pay</li><li>Work</li></ul>", "Pay\n    Work")]
+    [InlineData("<ol style=\"list-style-type: lower-greek\"><li>Pay</li></ol>", "α. Pay")]
+    public void CertificateText_NumbersTheClausesAsTheirInlineStyleDoes(string html, string expected)
+        => Assert.Equal(expected, ToText(html));
 
     [Fact]
     public void CertificateText_KeepsTheParagraphsAndListsOfTheDocument_WithoutMarkupOrScript()
@@ -314,6 +376,52 @@ public sealed class SignaturesEvidenceTests
         // Assert
         Assert.Equal([outcome], executed.Outcomes);
         Assert.Contains(task.GetPossibleOutcomes(context, null), possible => possible.Name == outcome);
+    }
+
+    [Theory]
+    [InlineData(AssentMethod.Drawn, true)]
+    [InlineData(AssentMethod.Typed, false)]
+    public async Task TheCertificate_ShowsADrawnSignature(AssentMethod method, bool shown)
+    {
+        // Arrange
+        var drawing = SignaturePng.Create();
+        var settings = Mock.Of<ISite>(site => site.SiteName == "Contoso");
+        var siteService = Mock.Of<ISiteService>(service => service.GetSiteSettingsAsync() == Task.FromResult(settings));
+        var localClock = new Mock<ILocalClock>();
+        localClock.Setup(value => value.GetLocalTimeZoneAsync()).ReturnsAsync(Mock.Of<ITimeZone>(zone => zone.TimeZoneId == "UTC"));
+        localClock.Setup(value => value.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => utc);
+        await using var services = new ServiceCollection().BuildServiceProvider();
+        var certificates = new DefaultSignatureCertificateService(
+            CreateFactory(new SignatureSettings()),
+            siteService,
+            localClock.Object,
+            services,
+            NullLogger<DefaultSignatureCertificateService>.Instance,
+            new PassThroughStringLocalizer<DefaultSignatureCertificateService>());
+        var request = new SignatureRequest
+        {
+            ItemId = "request1",
+            DocumentTitle = "Agreement",
+            DocumentText = "I agree.",
+            Signer = new SignatureSigner { Name = "Pat Doe" },
+            Evidence = new AssentEvidence
+            {
+                Method = method,
+                SignerName = "Pat Doe",
+                TypedName = method == AssentMethod.Typed ? "Pat Doe" : null,
+                DrawnImage = method == AssentMethod.Drawn ? SignaturePng.ToDataUrl(drawing) : null,
+                SignedUtc = _now,
+            },
+        };
+
+        // Act
+        var document = await certificates.BuildAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert: between the document and the certificate, with no heading for a consent text nobody was shown.
+        Assert.Equal(
+            shown ? ["Agreement", "Signature of Pat Doe", "Certificate of signature"] : ["Agreement", "Certificate of signature"],
+            document.Sections.Select(section => section.Title));
+        Assert.Equal(shown ? drawing : null, document.Sections[1].Image);
     }
 
     // Indents and numbers use a no-break space, which the PDF keeps where a line wraps.

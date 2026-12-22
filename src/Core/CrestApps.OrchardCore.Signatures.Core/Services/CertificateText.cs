@@ -9,7 +9,8 @@ namespace CrestApps.OrchardCore.Signatures.Core.Services;
 /// <summary>
 /// Turns the HTML of a signed document into the plain text its certificate prints, without losing what the page showed:
 /// table cells stay apart, numbered clauses keep their numbers (start, value, letters and roman numerals, nested lists),
-/// a link says where it goes, struck out text says so, and a picture or other embedded content leaves a mark.
+/// a link says where it goes, struck out text says so, and a picture or other embedded content leaves a mark. What an
+/// inline style strikes out or numbers another way reads as it does on the page.
 /// </summary>
 internal static class CertificateText
 {
@@ -42,6 +43,9 @@ internal static class CertificateText
 
     private sealed class Writer
     {
+        private const string LatinLetters = "abcdefghijklmnopqrstuvwxyz";
+        private const string GreekLetters = "αβγδεζηθικλμνξοπρστυφχψω";
+
         private readonly StringBuilder _text = new();
         private readonly StringBuilder _line = new();
         private readonly IStringLocalizer S;
@@ -50,6 +54,9 @@ internal static class CertificateText
         private string _marker;
         private string _indent = string.Empty;
         private int _listDepth;
+
+        // Set inside text that is marked as struck out already, which is marked once.
+        private bool _struckOut;
 
         public Writer(IStringLocalizer stringLocalizer)
         {
@@ -85,6 +92,41 @@ internal static class CertificateText
                 return;
             }
 
+            if (IsStruckOut(element))
+            {
+                WriteStruckOut(element, indent);
+
+                return;
+            }
+
+            WriteElement(element, indent);
+        }
+
+        private bool IsStruckOut(IElement element)
+            => !_struckOut && (InlineStyle.IsStruckOut(element) ?? element.LocalName is "s" or "strike" or "del");
+
+        // A block keeps its place between the paragraphs around it.
+        private void WriteStruckOut(IElement element, int indent)
+        {
+            var text = Mark(Flatten(writer => writer.WriteElement(element, indent: 0), struckOut: true));
+
+            if (!IsBlock(element.LocalName))
+            {
+                Append(text);
+
+                return;
+            }
+
+            StartParagraph();
+            WithIndent(indent, () => Append(text));
+            StartParagraph();
+        }
+
+        private string Mark(string struckOut)
+            => struckOut.Length == 0 ? string.Empty : S["[struck out: {0}]", struckOut].Value;
+
+        private void WriteElement(IElement element, int indent)
+        {
             switch (element.LocalName)
             {
                 case "script" or "style" or "template" or "noscript" or "head" or "title":
@@ -120,10 +162,6 @@ internal static class CertificateText
                     WriteBlock(element, indent + 1);
                     return;
 
-                case "p" or "div" or "h1" or "h2" or "h3" or "h4" or "h5" or "h6" or "section" or "article" or "header" or "footer" or "main" or "aside" or "nav" or "address" or "figure" or "figcaption" or "fieldset" or "legend" or "details" or "summary" or "dl" or "dt" or "center" or "form" or "li":
-                    WriteBlock(element, indent);
-                    return;
-
                 case "a":
                     WriteLink(element, indent);
                     return;
@@ -136,10 +174,6 @@ internal static class CertificateText
                     WriteEmbedded(element);
                     return;
 
-                case "s" or "strike" or "del":
-                    Append(S["[struck out: {0}]", Flatten(element)].Value);
-                    return;
-
                 case "sup":
                     WriteSuperscript(element, indent);
                     return;
@@ -150,11 +184,18 @@ internal static class CertificateText
                     Append("”");
                     return;
 
+                case var name when IsBlock(name):
+                    WriteBlock(element, indent);
+                    return;
+
                 default:
                     WriteChildren(element, indent);
                     return;
             }
         }
+
+        private static bool IsBlock(string name)
+            => name is "p" or "div" or "h1" or "h2" or "h3" or "h4" or "h5" or "h6" or "section" or "article" or "header" or "footer" or "main" or "aside" or "nav" or "address" or "figure" or "figcaption" or "fieldset" or "legend" or "details" or "summary" or "dl" or "dt" or "dd" or "center" or "form" or "li" or "ul" or "ol" or "menu" or "table" or "pre" or "blockquote";
 
         private void WriteBlock(IElement element, int indent)
         {
@@ -170,7 +211,7 @@ internal static class CertificateText
 
             var items = list.Children.Where(child => child.LocalName == "li").ToArray();
             var reversed = ordered && list.HasAttribute("reversed");
-            var number = Number(list.GetAttribute("start")) ?? (reversed ? items.Length : 1);
+            var number = (ordered ? Number(list.GetAttribute("start")) : null) ?? (reversed ? items.Length : 1);
 
             foreach (var child in list.ChildNodes)
             {
@@ -189,9 +230,21 @@ internal static class CertificateText
                 EndLine();
                 EndMarker();
 
-                _marker = Indent(indent) + (ordered ? Marker(number, item.GetAttribute("type") ?? list.GetAttribute("type")) + "." : "•") + NoBreakSpace;
+                var marker = Marker(number, MarkerStyle(item) ?? MarkerStyle(list) ?? (ordered ? "decimal" : "disc"));
 
-                WithIndent(indent + 1, () => WriteChildren(item, indent + 1));
+                _marker = marker.Length == 0 ? null : Indent(indent) + marker + NoBreakSpace;
+
+                WithIndent(indent + 1, () =>
+                {
+                    if (IsStruckOut(item))
+                    {
+                        Append(Mark(Flatten(writer => writer.WriteChildren(item, indent: 0), struckOut: true)));
+                    }
+                    else
+                    {
+                        WriteChildren(item, indent + 1);
+                    }
+                });
                 EndMarker();
 
                 number += reversed ? -1 : 1;
@@ -232,7 +285,10 @@ internal static class CertificateText
                 {
                     TakeSpans(spans, cells);
 
-                    var text = Flatten(cell);
+                    var struckOut = IsStruckOut(cell) || IsStruckOut(row) || (row.ParentElement != table && IsStruckOut(row.ParentElement));
+                    var text = struckOut
+                        ? Mark(Flatten(writer => writer.WriteChildren(cell, indent: 0), struckOut: true))
+                        : Flatten(cell);
                     var columns = Math.Clamp(Number(cell.GetAttribute("colspan")) ?? 1, 1, 100);
                     var rows = Math.Clamp(Number(cell.GetAttribute("rowspan")) ?? 1, 1, 1000);
 
@@ -333,10 +389,16 @@ internal static class CertificateText
         }
 
         private string Flatten(IElement element)
-        {
-            var writer = new Writer(S);
+            => Flatten(writer => writer.WriteChildren(element, indent: 0), _struckOut);
 
-            writer.WriteChildren(element, indent: 0);
+        private string Flatten(Action<Writer> write, bool struckOut)
+        {
+            var writer = new Writer(S)
+            {
+                _struckOut = struckOut,
+            };
+
+            write(writer);
 
             return string.Join(" / ", writer.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim()));
         }
@@ -444,25 +506,45 @@ internal static class CertificateText
         private static int? Number(string value)
             => int.TryParse(value, NumberStyles.AllowLeadingSign | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite, CultureInfo.InvariantCulture, out var number) ? number : null;
 
-        private static string Marker(int number, string type)
-            => type switch
+        // The style an element gives its numbers, by its inline style first and then its type attribute, as a browser does.
+        private static string MarkerStyle(IElement element)
+            => InlineStyle.Get(element, "list-style-type").Concat(InlineStyle.Get(element, "list-style"))
+                .FirstOrDefault(word => word is not ("inside" or "outside" or "initial" or "inherit" or "unset" or "revert") && !word.StartsWith("url(", StringComparison.Ordinal))
+                ?? element.GetAttribute("type")?.Trim() switch
+                {
+                    "1" => "decimal",
+                    "a" => "lower-alpha",
+                    "A" => "upper-alpha",
+                    "i" => "lower-roman",
+                    "I" => "upper-roman",
+                    "disc" or "circle" or "square" => "disc",
+                    _ => null,
+                };
+
+        // The mark in front of an item, or nothing for an item the page shows without one.
+        private static string Marker(int number, string style)
+            => style switch
             {
-                "a" when number > 0 => Letters(number, 'a'),
-                "A" when number > 0 => Letters(number, 'A'),
-                "i" when number is > 0 and < 4000 => Roman(number).ToLowerInvariant(),
-                "I" when number is > 0 and < 4000 => Roman(number),
-                _ => number.ToString(CultureInfo.InvariantCulture),
+                "none" => string.Empty,
+                "disc" or "circle" or "square" => "•",
+                "lower-alpha" or "lower-latin" when number > 0 => Letters(number, LatinLetters) + ".",
+                "upper-alpha" or "upper-latin" when number > 0 => Letters(number, LatinLetters).ToUpperInvariant() + ".",
+                "lower-greek" when number > 0 => Letters(number, GreekLetters) + ".",
+                "lower-roman" when number is > 0 and < 4000 => Roman(number).ToLowerInvariant() + ".",
+                "upper-roman" when number is > 0 and < 4000 => Roman(number) + ".",
+                "decimal-leading-zero" => number.ToString("00", CultureInfo.InvariantCulture) + ".",
+                _ => number.ToString(CultureInfo.InvariantCulture) + ".",
             };
 
-        private static string Letters(int number, char first)
+        private static string Letters(int number, string alphabet)
         {
             var letters = string.Empty;
 
             while (number > 0)
             {
                 number--;
-                letters = (char)(first + (number % 26)) + letters;
-                number /= 26;
+                letters = alphabet[number % alphabet.Length] + letters;
+                number /= alphabet.Length;
             }
 
             return letters;

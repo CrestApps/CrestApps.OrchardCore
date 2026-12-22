@@ -83,17 +83,8 @@
                 <div class="alert alert-info text-break" role="note">@request.Message</div>
             }
 
-            <section class="border rounded p-3 mb-3 overflow-auto bg-body-tertiary signature-document" style="max-height: 28rem; overflow-wrap: break-word" tabindex="0" aria-label="@T["The text of {0}", request.DocumentTitle]">
-                @if (request.DocumentIsHtml)
-                {
-                    @Html.Raw(request.DocumentText)
-                }
-                else
-                {
-                    <div style="white-space: pre-wrap">@request.DocumentText</div>
-                }
-            </section>
-            <p class="small text-body-secondary mb-4">@T["Expires"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(request.ExpiresUtc, DateTimeKind.Utc), Format: "f"))</p>
+            @await DisplayAsync(await New.SignatureDocument(Request: request, Tinted: true))
+            <p class="small text-body-secondary mt-3 mb-4">@T["Expires"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(request.ExpiresUtc, DateTimeKind.Utc), Format: "f"))</p>
 
             <form method="post" action="@signUrl" asp-antiforgery="true" class="no-multisubmit mb-4" data-signature-form>
                 @if (!ViewData.ModelState.IsValid)

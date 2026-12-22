@@ -28,8 +28,7 @@ public sealed class SignatureFollowUps
     /// </summary>
     public const int MaxAttempts = 35;
 
-    private const int BatchSize = 20;
-    private const int MaxBatches = 10;
+    private const int MaxPerRun = 200;
     private const int MaxErrorLength = 1_000;
     private const int MaxIdsKept = 200;
 
@@ -90,12 +89,28 @@ public sealed class SignatureFollowUps
             added.Add(new SignatureFollowUp(await EnqueueAsync(request, change, observer: null, cancellationToken), RunsAfterResponse: false));
         }
 
-        foreach (var observer in _services.GetServices<ISignatureObserver>())
+        var metadata = request.GetOrCreate<SignatureWorkMetadata>();
+        var registered = _services.GetServices<ISignatureObserver>()
+            .DistinctBy(observer => observer.GetType())
+            .ToDictionary(observer => observer.GetType().FullName, observer => observer.RunsAfterResponse, StringComparer.Ordinal);
+
+        foreach (var (observer, runsAfterResponse) in registered)
         {
-            added.Add(new SignatureFollowUp(await EnqueueAsync(request, change, observer.GetType().FullName, cancellationToken), observer.RunsAfterResponse));
+            added.Add(new SignatureFollowUp(await EnqueueAsync(request, change, observer, cancellationToken), runsAfterResponse));
         }
 
-        var metadata = request.GetOrCreate<SignatureWorkMetadata>();
+        // The ones the request was made with whose feature is off now, such as the one that records a signed waiver: their
+        // work waits in the queue until the feature is back. No one waits for it, so it runs after the response.
+        foreach (var observer in metadata.Observers.Where(observer => !registered.ContainsKey(observer)))
+        {
+            added.Add(new SignatureFollowUp(await EnqueueAsync(request, change, observer, cancellationToken), RunsAfterResponse: true));
+        }
+
+        if (change == SignatureRequestEvent.Requested)
+        {
+            metadata.Observers = [.. metadata.Observers.Union(registered.Keys, StringComparer.Ordinal)];
+        }
+
         metadata.Ids = [.. metadata.Ids.Concat(added.Select(work => work.WorkId)).TakeLast(MaxIdsKept)];
         request.Put(metadata);
 
@@ -146,7 +161,8 @@ public sealed class SignatureFollowUps
     }
 
     /// <summary>
-    /// Does the work that is due, oldest first, a batch at a time.
+    /// Does the work that is due, oldest first. Each piece is claimed only when its turn comes, so its lease never runs out
+    /// while others are done before it.
     /// </summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>How many pieces of work were done, and how many failed.</returns>
@@ -155,25 +171,23 @@ public sealed class SignatureFollowUps
         var done = 0;
         var failed = 0;
 
-        for (var batch = 0; batch < MaxBatches && !cancellationToken.IsCancellationRequested; batch++)
+        while (done + failed < MaxPerRun && !cancellationToken.IsCancellationRequested)
         {
-            var claimed = await _queue.ClaimDueAsync(BatchSize, _lease, cancellationToken);
+            var claimed = await _queue.ClaimDueAsync(1, _lease, cancellationToken);
 
-            foreach (var work in claimed)
+            if (claimed.Count == 0)
             {
-                if (await SettleAsync(work))
-                {
-                    done++;
-                }
-                else
-                {
-                    failed++;
-                }
+                // Nothing is due, or another server took it first and goes on with the rest.
+                break;
             }
 
-            if (claimed.Count < BatchSize)
+            if (await SettleAsync(claimed[0]))
             {
-                break;
+                done++;
+            }
+            else
+            {
+                failed++;
             }
         }
 
@@ -212,26 +226,60 @@ public sealed class SignatureFollowUps
     public async Task<int> RetryAsync(SignatureRequest request, CancellationToken cancellationToken = default)
     {
         var outstanding = await ListOutstandingAsync(request, cancellationToken);
-        var retried = outstanding.Where(work => work.Status != LeasedWorkItemStatus.Claimed).ToArray();
 
-        foreach (var work in retried)
+        foreach (var work in outstanding)
         {
-            work.Status = LeasedWorkItemStatus.Pending;
-            work.AttemptCount = 0;
-            work.NextAttemptUtc = _clock.UtcNow;
-
-            await _session.SaveAsync(work, checkConcurrency: true, collection: SignatureWork.CollectionName, cancellationToken: cancellationToken);
-        }
-
-        await _session.SaveChangesAsync(cancellationToken);
-
-        foreach (var work in retried)
-        {
+            // Read again below, by the scope that does it and once it is done.
             _session.Detach(work, SignatureWork.CollectionName);
-            await RunAsync(work.ItemId);
+
+            if (await MakeDueAsync(work.ItemId, cancellationToken))
+            {
+                await RunAsync(work.ItemId);
+            }
         }
 
         return (await ListOutstandingAsync(request, cancellationToken)).Count;
+    }
+
+    // Returns whether the work is due now. In a scope of its own, because a lost race leaves its session unusable.
+    private async Task<bool> MakeDueAsync(string workId, CancellationToken cancellationToken)
+    {
+        var due = false;
+
+        try
+        {
+            await InScopeAsync(async services =>
+            {
+                var session = services.GetRequiredService<ISession>();
+                var work = await session.Query<SignatureWork, LeasedWorkItemIndex>(index => index.ItemId == workId, collection: SignatureWork.CollectionName)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (work is null || work.Status == LeasedWorkItemStatus.Claimed)
+                {
+                    return;
+                }
+
+                work.Status = LeasedWorkItemStatus.Pending;
+                work.AttemptCount = 0;
+                work.NextAttemptUtc = _clock.UtcNow;
+
+                await session.SaveAsync(work, checkConcurrency: true, collection: SignatureWork.CollectionName, cancellationToken: cancellationToken);
+                await session.SaveChangesAsync(cancellationToken);
+                due = true;
+            });
+        }
+        catch (ConcurrencyException)
+        {
+            // The background task, or someone else on this page, took the work meanwhile and does it.
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("The follow-up work '{WorkId}' of a signature request is being done elsewhere, so it was not tried again here.", workId.SanitizeLogValue());
+            }
+
+            return false;
+        }
+
+        return due;
     }
 
     private async Task<string> EnqueueAsync(SignatureRequest request, SignatureRequestEvent change, string observer, CancellationToken cancellationToken)

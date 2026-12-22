@@ -54,14 +54,8 @@ internal sealed class SignatureTimelinePersonalDataContributor : IPersonalDataCo
                 continue;
             }
 
-            var identifiers = record
-                .SelectMany(request => new[] { request.Signer.Email, request.Signer.Name })
-                .Where(value => !string.IsNullOrWhiteSpace(value))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderByDescending(value => value.Length)
-                .ToArray();
-
-            var changed = await _timeline.ScrubAsync(record.Key, text => Scrub(context, identifiers, text), cancellationToken);
+            var signer = ReadSigner(record);
+            var changed = await _timeline.ScrubAsync(record.Key, text => context.Scrub(signer.Scrub(text, context.ReplacementText)), cancellationToken);
 
             for (var entry = 0; entry < changed; entry++)
             {
@@ -76,18 +70,18 @@ internal sealed class SignatureTimelinePersonalDataContributor : IPersonalDataCo
     }
 
     // The subject may know the person by their e-mail address alone, while the entries hold the name they were asked as.
-    private static string Scrub(PersonalDataAnonymizeContext context, IReadOnlyList<string> identifiers, string text)
+    private static PersonalDataSubject ReadSigner(IEnumerable<SignatureRequest> requests)
     {
-        if (string.IsNullOrEmpty(text))
+        PersonalDataSubject signer = null;
+
+        foreach (var request in requests)
         {
-            return text;
+            // Found by one of the two, so each request has at least one.
+            signer ??= new PersonalDataSubject(request.Signer.UserId, request.Signer.Email);
+            signer.AddEmail(request.Signer.Email);
+            signer.AddName(request.Signer.Name);
         }
 
-        foreach (var identifier in identifiers)
-        {
-            text = text.Replace(identifier, context.ReplacementText ?? string.Empty, StringComparison.OrdinalIgnoreCase);
-        }
-
-        return context.Scrub(text);
+        return signer;
     }
 }
