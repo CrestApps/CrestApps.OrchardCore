@@ -4,6 +4,13 @@
 {
     <p class="hint">@Model.Description</p>
 }
+@if (Model.NeverOpen)
+{
+    <div class="alert alert-warning follow-up-never-open" role="alert">
+        <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+        @T["The send window is never open: its times and its business hours don't overlap in the next year. The steps wait until that changes."]
+    </div>
+}
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
         <div class="form-check">
@@ -39,9 +46,9 @@
 </div>
 @if (Model.CanUseBusinessHours)
 {
-    <div class="ocat-wrapper">
+    <div class="ocat-limited-wrapper">
         <label asp-for="HoursScheduleId" class="ocat-label">@T["Business hours"]</label>
-        <div class="ocat-end">
+        <div class="ocat-limited">
             @await Component.InvokeAsync("HoursSchedulePicker", new { name = Html.NameFor(model => model.HoursScheduleId).ToString(), selectedValue = Model.HoursScheduleId, emptyText = T["Any day"].Value })
             <span class="hint">@T["Steps are only sent while these business hours are open, so weekends and holidays are left out."]</span>
         </div>

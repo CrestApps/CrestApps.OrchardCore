@@ -32,6 +32,7 @@ public static class FollowUpsCoreServiceCollectionExtensions
         services.TryAddScoped<FollowUpSendWindowService>();
         services.TryAddScoped<FollowUpAnnouncer>();
         services.TryAddScoped<FollowUpRequestedChanges>();
+        services.TryAddScoped<FollowUpRecords>();
         services.TryAddScoped<FollowUpAccess>();
         services.TryAddScoped<FollowUpStepRunner>();
         services.TryAddScoped<FollowUpProcessor>();

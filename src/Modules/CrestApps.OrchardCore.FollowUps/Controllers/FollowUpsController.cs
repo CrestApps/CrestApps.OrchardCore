@@ -169,7 +169,7 @@ public sealed class FollowUpsController : Controller
     [HttpPost]
     [Admin("follow-ups/{id}/pause", "FollowUpsPause")]
     public Task<IActionResult> Pause(string id, string returnUrl)
-        => ChangeAsync(id, returnUrl, async followUp =>
+        => ChangeAsync(id, returnUrl, _access.CanManageAsync, async followUp =>
         {
             if (await _followUps.PauseAsync(followUp, actor: UserId(), cancellationToken: HttpContext.RequestAborted))
             {
@@ -187,7 +187,7 @@ public sealed class FollowUpsController : Controller
     [HttpPost]
     [Admin("follow-ups/{id}/resume", "FollowUpsResume")]
     public Task<IActionResult> Resume(string id, string returnUrl)
-        => ChangeAsync(id, returnUrl, async followUp =>
+        => ChangeAsync(id, returnUrl, _access.CanManageAsync, async followUp =>
         {
             if (await _followUps.ResumeAsync(followUp, UserId(), HttpContext.RequestAborted))
             {
@@ -205,7 +205,7 @@ public sealed class FollowUpsController : Controller
     [HttpPost]
     [Admin("follow-ups/{id}/cancel", "FollowUpsCancel")]
     public Task<IActionResult> Cancel(string id, string returnUrl)
-        => ChangeAsync(id, returnUrl, async followUp =>
+        => ChangeAsync(id, returnUrl, _access.CanCancelAsync, async followUp =>
         {
             if (await _followUps.CancelAsync(followUp, actor: UserId(), cancellationToken: HttpContext.RequestAborted))
             {
@@ -217,7 +217,7 @@ public sealed class FollowUpsController : Controller
             }
         });
 
-    private async Task<IActionResult> ChangeAsync(string id, string returnUrl, Func<FollowUp, Task> change)
+    private async Task<IActionResult> ChangeAsync(string id, string returnUrl, Func<ClaimsPrincipal, RecordRef, CancellationToken, Task<bool>> isAllowed, Func<FollowUp, Task> change)
     {
         if (!await _authorizationService.AuthorizeAsync(User, FollowUpsPermissions.ManageFollowUps))
         {
@@ -225,7 +225,7 @@ public sealed class FollowUpsController : Controller
         }
 
         if (await _followUps.FindByIdAsync(id, HttpContext.RequestAborted) is not { } followUp ||
-            !await _access.CanManageAsync(User, followUp.Subject, HttpContext.RequestAborted))
+            !await isAllowed(User, followUp.Subject, HttpContext.RequestAborted))
         {
             return NotFound();
         }

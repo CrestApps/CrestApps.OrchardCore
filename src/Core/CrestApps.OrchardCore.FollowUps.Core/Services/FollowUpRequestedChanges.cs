@@ -131,18 +131,25 @@ public sealed class FollowUpRequestedChanges
             return true;
         }, CancellationToken.None);
 
-        await RemoveAsync(change.ItemId);
-
-        if (stored is null || !changed)
+        // Told before the request is removed, since that may fail; whoever finds the request again sees that it was applied,
+        // and only removes it.
+        if (stored is not null && changed)
         {
-            return;
+            await _announcer.AnnounceAsync(change.Kind, stored, actor: change.Actor);
+
+            if (stored.State == FollowUpState.Completed)
+            {
+                await _announcer.AnnounceAsync(FollowUpChangeKind.Completed, stored, actor: change.Actor);
+            }
         }
 
-        await _announcer.AnnounceAsync(change.Kind, stored, actor: change.Actor);
-
-        if (stored.State == FollowUpState.Completed)
+        try
         {
-            await _announcer.AnnounceAsync(FollowUpChangeKind.Completed, stored, actor: change.Actor);
+            await RemoveAsync(change.ItemId);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "The applied change {Change} of the follow-up {FollowUpId} could not be removed and is removed by the next run.", change.Kind, change.FollowUpId);
         }
     }
 

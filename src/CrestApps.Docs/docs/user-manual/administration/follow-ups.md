@@ -24,6 +24,8 @@ A follow-up reminds someone about a record on a schedule, such as a customer who
 
 You see only the follow-ups of records you may see yourself. Is one missing? Ask your administrator for access to the record.
 
+When a record is deleted, its follow-ups are canceled, at once or when their next step is due. If you have the Manage follow-ups permission, you still find them in the list, marked **the record was deleted**, and can cancel one that is still open. Only its steps are shown, not who it was for.
+
 Each step shows what became of it, in your time zone:
 
 | Step | What it means |
@@ -33,7 +35,7 @@ Each step shows what became of it, in your time zone:
 | **On hold** | The next step of a paused follow-up |
 | **Sent** | It was sent, with when |
 | **Skipped** | Nothing was sent this time, with why. When several steps are overdue at once, only the latest is sent and the ones before it are skipped |
-| **Not sent** | Every try to send it failed. The steps after it still come |
+| **Not sent** | It could not be sent: every try failed, or a try failed and a later step came due before the next one. The steps after it still come |
 | **Canceled** | The follow-up ended before it was sent |
 
 When a try to send a step fails, the step says when it is tried next. The card also names who scheduled, paused or canceled the follow-up.
@@ -59,7 +61,7 @@ A step that was already on its way when you paused or canceled still goes out, o
 | **Business hours** | Only sends while a business hours schedule is open, so weekends and holidays are left out. Shown when the Business Hours feature is on. See [Business hours schedules](./business-hours-schedules.md) |
 
 :::warning[The send window is never open]
-You see this after saving, and on the follow-ups that wait, when the times and the business hours of a kind don't overlap, such as sending from 18:00 with business hours that end at 17:00. Nothing is sent until you correct one of them; the steps then go out within a day.
+You see this on the kind's card, and on the follow-ups that wait, when the times and the business hours of a kind don't overlap, such as sending from 18:00 with business hours that end at 17:00. Nothing is sent until you correct one of them; the steps then go out within a day.
 :::
 
 ## Choose how follow-ups reach you

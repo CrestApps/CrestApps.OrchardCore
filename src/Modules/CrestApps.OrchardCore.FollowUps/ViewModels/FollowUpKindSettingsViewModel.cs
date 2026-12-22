@@ -51,6 +51,12 @@ public class FollowUpKindSettingsViewModel
     public string DefaultSchedule { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the saved send window is never open, so that no step can go out.
+    /// </summary>
+    [BindNever]
+    public bool NeverOpen { get; set; }
+
+    /// <summary>
     /// Gets or sets whether a business hours schedule can be chosen.
     /// </summary>
     [BindNever]

@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.FollowUps.Services;
 using CrestApps.OrchardCore.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 using YesSql;
 
@@ -29,10 +30,12 @@ public sealed class FollowUpStepRunner
     private readonly IFollowUpKindCatalog _kinds;
     private readonly FollowUpSendWindowService _sendWindows;
     private readonly FollowUpRequestedChanges _changes;
+    private readonly FollowUpRecords _records;
     private readonly FollowUpAnnouncer _announcer;
     private readonly IEnumerable<IFollowUpObserver> _observers;
     private readonly IServiceProvider _serviceProvider;
     private readonly IClock _clock;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -44,10 +47,12 @@ public sealed class FollowUpStepRunner
     /// <param name="kinds">The registered kinds and their settings.</param>
     /// <param name="sendWindows">The time zone and send window rules.</param>
     /// <param name="changes">The changes asked for, which are applied before the step is sent.</param>
+    /// <param name="records">Tells whether the follow-up's record was deleted.</param>
     /// <param name="announcer">Tells the observers what was recorded.</param>
     /// <param name="observers">The observers, which send the steps of a kind without a handler.</param>
     /// <param name="serviceProvider">The services of the step's unit of work, which the kind's handler is taken from.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public FollowUpStepRunner(
         ISession session,
@@ -55,10 +60,12 @@ public sealed class FollowUpStepRunner
         IFollowUpKindCatalog kinds,
         FollowUpSendWindowService sendWindows,
         FollowUpRequestedChanges changes,
+        FollowUpRecords records,
         FollowUpAnnouncer announcer,
         IEnumerable<IFollowUpObserver> observers,
         IServiceProvider serviceProvider,
         IClock clock,
+        ILogger<FollowUpStepRunner> logger,
         IStringLocalizer<FollowUpStepRunner> stringLocalizer)
     {
         _session = session;
@@ -66,10 +73,12 @@ public sealed class FollowUpStepRunner
         _kinds = kinds;
         _sendWindows = sendWindows;
         _changes = changes;
+        _records = records;
         _announcer = announcer;
         _observers = observers;
         _serviceProvider = serviceProvider;
         _clock = clock;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -110,7 +119,12 @@ public sealed class FollowUpStepRunner
 
         if (await IsReplacedAsync(followUp, cancellationToken))
         {
-            return await CancelReplacedAsync(claimed);
+            return await CancelClaimedAsync(claimed, S["Replaced by a newer follow-up."]);
+        }
+
+        if (await _records.IsDeletedAsync(followUp.Subject, cancellationToken))
+        {
+            return await CancelClaimedAsync(claimed, S["The record was deleted."]);
         }
 
         if (_kinds.Find(followUp.Kind) is not { } kind)
@@ -141,7 +155,7 @@ public sealed class FollowUpStepRunner
         // goes out: the ones before it would reach the same person at the same moment.
         if (followUp.Steps.Last(candidate => candidate.Status == FollowUpStepStatus.Scheduled && candidate.DueUtc <= now) is var latest && latest.Number != step.Number)
         {
-            followUp = await SkipStepsBeforeAsync(claimed, latest.Number);
+            followUp = await CloseStepsBeforeAsync(claimed, latest.Number);
 
             if (followUp is null)
             {
@@ -180,32 +194,44 @@ public sealed class FollowUpStepRunner
     }
 
     // Two requests that schedule the same follow-up at the same moment don't see each other's, so both are kept. The newer
-    // one stands for the record, as when the requests come one after the other.
+    // one stands for the record, as when the requests come one after the other, also when it has ended by now: the queue may
+    // have claimed it first. One that had ended when this follow-up was scheduled is history, whatever its creation time.
     private async Task<bool> IsReplacedAsync(FollowUp followUp, CancellationToken cancellationToken)
     {
         var itemId = followUp.ItemId;
         var kind = followUp.Kind;
         var subject = followUp.Subject.ToString();
-        var active = nameof(FollowUpState.Active);
-        var paused = nameof(FollowUpState.Paused);
         var others = await _session.QueryIndex<FollowUpIndex>(
-                index => index.Subject == subject && index.Kind == kind && index.ItemId != itemId && (index.State == active || index.State == paused),
+                index => index.Subject == subject && index.Kind == kind && index.ItemId != itemId,
                 collection: FollowUpsConstants.CollectionName)
             .ListAsync(cancellationToken);
         var own = await _session.QueryIndex<FollowUpIndex>(index => index.ItemId == itemId, collection: FollowUpsConstants.CollectionName)
             .FirstOrDefaultAsync(cancellationToken);
 
+        if (own is null)
+        {
+            return false;
+        }
+
         // Compared as the index keeps them both, with the id to settle a tie, so every node agrees which is newer.
-        return own is not null && others.Any(other => other.CreatedUtc > own.CreatedUtc ||
-            (other.CreatedUtc == own.CreatedUtc && string.CompareOrdinal(other.ItemId, own.ItemId) > 0));
+        foreach (var other in others.Where(other => other.CreatedUtc > own.CreatedUtc ||
+            (other.CreatedUtc == own.CreatedUtc && string.CompareOrdinal(other.ItemId, own.ItemId) > 0)))
+        {
+            if (await LoadAsync(other.ItemId, cancellationToken) is { } newer && (newer.IsOpen || newer.ClosedUtc > followUp.CreatedUtc))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
-    private async Task<FollowUpStepRun> CancelReplacedAsync(FollowUp claimed)
+    private async Task<FollowUpStepRun> CancelClaimedAsync(FollowUp claimed, string reason)
     {
         var now = _clock.UtcNow;
         var stored = await _queue.UpdateAsync(
             claimed.ItemId,
-            item => IsHeld(item, claimed) && FollowUpTransitions.Cancel(item, S["Replaced by a newer follow-up."], now),
+            item => IsHeld(item, claimed) && FollowUpTransitions.Cancel(item, reason, now),
             CancellationToken.None);
 
         if (stored is not null)
@@ -216,10 +242,10 @@ public sealed class FollowUpStepRunner
         return FollowUpStepRun.Lost();
     }
 
-    private async Task<FollowUp> SkipStepsBeforeAsync(FollowUp claimed, int stepNumber)
+    private async Task<FollowUp> CloseStepsBeforeAsync(FollowUp claimed, int stepNumber)
     {
         var now = _clock.UtcNow;
-        IReadOnlyList<FollowUpStep> skipped = [];
+        IReadOnlyList<FollowUpStep> closed = [];
         var stored = await _queue.UpdateAsync(claimed.ItemId, item =>
         {
             if (!IsHeld(item, claimed))
@@ -227,16 +253,21 @@ public sealed class FollowUpStepRunner
                 return false;
             }
 
-            skipped = FollowUpTransitions.SkipStepsBefore(item, stepNumber, S["A later step was due too, so only that one is sent."], now);
+            closed = FollowUpTransitions.CloseStepsBefore(item, stepNumber, S["A later step was due too, so only that one is sent."], now);
 
             return true;
         }, CancellationToken.None);
 
         if (stored is not null)
         {
-            foreach (var step in skipped)
+            foreach (var step in closed)
             {
-                await _announcer.AnnounceAsync(FollowUpChangeKind.StepSkipped, stored, step);
+                if (step.Status == FollowUpStepStatus.Failed)
+                {
+                    _logger.LogError("Step {Step} of the follow-up {FollowUpId} ({Kind}) could not be sent before a later step was due, and is given up on.", step.Number, stored.ItemId, stored.Kind);
+                }
+
+                await _announcer.AnnounceAsync(step.Status == FollowUpStepStatus.Failed ? FollowUpChangeKind.StepFailed : FollowUpChangeKind.StepSkipped, stored, step);
             }
         }
 

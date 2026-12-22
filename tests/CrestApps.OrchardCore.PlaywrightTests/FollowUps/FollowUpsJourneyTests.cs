@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.PlaywrightTests.FollowUps;
 /// <summary>
 /// The Follow-ups journey: an administrator changes a kind's schedule in the settings, a follow-up starts on it, and they
 /// find it in the list, read its steps, pause it, resume it and cancel it. They also see which overdue step was skipped,
-/// and are warned about a send window that never opens.
+/// are warned about a send window that never opens, and cancel the follow-up of a deleted record.
 /// </summary>
 public sealed class FollowUpsJourneyTests
 {
@@ -156,8 +156,9 @@ public sealed class FollowUpsJourneyTests
         try
         {
             // Assert: saved, with a warning there and on the follow-up that waits.
-            await Expect(page.Page.GetByText("Renewal notice: the send window is never open")).ToBeVisibleAsync();
-            await CheckAsync(page, "follow-ups-settings-never-open", [.. _message, "target-size: button.btn-close:"]);
+            await Expect(page.Page.Locator(".follow-up-never-open")).ToHaveCountAsync(1);
+            await Expect(page.Page.GetByText("The send window is never open")).ToBeVisibleAsync();
+            await CheckAsync(page, "follow-ups-settings-never-open", _message);
             await page.Page.GotoAsync(timelineUrl);
             await Expect(followUp.Locator(".follow-up-never-open")).ToBeVisibleAsync();
             await CheckAsync(page, "follow-ups-timeline-never-open");
@@ -169,6 +170,43 @@ public sealed class FollowUpsJourneyTests
 
         await page.Page.GotoAsync(timelineUrl);
         await Expect(followUp.Locator(".follow-up-never-open")).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [InlineData("desktop")]
+    [InlineData("phone")]
+    public async Task Administrator_CancelsTheFollowUpOfADeletedRecord(string viewportName)
+    {
+        // Arrange: the proposal no longer exists, so its title and who may see it are gone too.
+        await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
+
+        if (_site.Host is null)
+        {
+            Assert.Skip("The journey schedules a follow-up of a test kind on the hosted site.");
+        }
+
+        var number = $"{JourneyFollowUps.DeletedPrefix}{viewportName}";
+        await ScheduleAsync(JourneyFollowUps.Kind, number, DateTime.UtcNow);
+
+        // Act
+        await page.GotoAsync("Admin/follow-ups");
+        await Expect(page.Page.GetByText("the record was deleted").First).ToBeVisibleAsync();
+        await CheckAsync(page, "follow-ups-list-deleted", _filterFocus);
+        await page.Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = $"{JourneyFollowUps.RecordKind}:{number}" }).ClickAsync();
+        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+
+        // Assert: it can only be canceled.
+        var followUp = page.Page.Locator(".follow-up").First;
+        await Expect(page.Page.GetByText("This record was deleted.")).ToBeVisibleAsync();
+        await Expect(followUp.GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Pause" })).ToHaveCountAsync(0);
+        await CheckAsync(page, "follow-ups-timeline-deleted");
+
+        // Act
+        await followUp.GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Cancel" }).ClickAsync();
+        await page.Page.Locator(".modal.show").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Cancel follow-up" }).ClickAsync();
+
+        // Assert
+        await Expect(followUp).ToHaveAttributeAsync("data-state", "Canceled");
     }
 
     private static async Task SaveRenewalHoursAsync(SitePage page, string hoursScheduleId, string sendUntil)

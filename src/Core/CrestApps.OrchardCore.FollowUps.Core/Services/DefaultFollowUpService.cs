@@ -150,6 +150,22 @@ public sealed class DefaultFollowUpService : IFollowUpService
     }
 
     /// <inheritdoc/>
+    public async Task<int> CancelAllAsync(RecordRef subject, string reason = null, CancellationToken cancellationToken = default)
+    {
+        var count = 0;
+
+        foreach (var followUp in await ListOpenAsync(subject, cancellationToken))
+        {
+            if (await CancelAsync(followUp, reason, actor: null, cancellationToken))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /// <inheritdoc/>
     public async Task<int> PauseAsync(string kind, RecordRef subject, string reason = null, CancellationToken cancellationToken = default)
     {
         var count = 0;
@@ -234,22 +250,25 @@ public sealed class DefaultFollowUpService : IFollowUpService
             .ListAsync(cancellationToken)];
     }
 
+    // Names are compared without regard to case, which not every database does.
     private async Task<IReadOnlyList<FollowUp>> ListOpenAsync(string kind, RecordRef subject, CancellationToken cancellationToken)
+        => string.IsNullOrEmpty(kind)
+            ? []
+            : [.. (await ListOpenAsync(subject, cancellationToken)).Where(followUp => string.Equals(followUp.Kind, kind, StringComparison.OrdinalIgnoreCase))];
+
+    private async Task<IReadOnlyList<FollowUp>> ListOpenAsync(RecordRef subject, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(kind) || subject.IsEmpty)
+        if (subject.IsEmpty)
         {
             return [];
         }
-
-        // Names are stored as their module registered them, and compared without regard to case.
-        kind = _kinds.Find(kind)?.Name ?? kind;
 
         var key = subject.ToString();
         var active = nameof(FollowUpState.Active);
         var paused = nameof(FollowUpState.Paused);
 
         return [.. await _session.Query<FollowUp, FollowUpIndex>(
-                index => index.Subject == key && index.Kind == kind && (index.State == active || index.State == paused),
+                index => index.Subject == key && (index.State == active || index.State == paused),
                 collection: FollowUpsConstants.CollectionName)
             .ListAsync(cancellationToken)];
     }

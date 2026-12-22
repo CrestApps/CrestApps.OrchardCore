@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.FollowUps.Core.Services;
 using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Timeline;
@@ -36,9 +37,15 @@ public sealed class FollowUpsSiteFixture : IAsyncLifetime
                 .AddFollowUpKind<TestFollowUpHandler>(TestFollowUpHandler.AccessKind, kind => Configure(kind, LocalizationSource.Create<TestFollowUpHandler>("Access follow-up")))
                 .AddFollowUpKind<TestFollowUpHandler>(TestFollowUpHandler.WindowKind, kind => Configure(kind, LocalizationSource.Create<TestFollowUpHandler>("Window follow-up")))
                 .AddFollowUpKind(FlakyWorkflowTask.Kind, kind => Configure(kind, LocalizationSource.Create<TestFollowUpHandler>("Workflow follow-up")))
+                .AddFollowUpKind(SendingWorkflowTask.Kind, kind => Configure(kind, LocalizationSource.Create<TestFollowUpHandler>("Two workflows follow-up")))
+                .AddRecordSource<TestRecordSource>()
                 .AddTimelineAccessProvider<TestRecordAccess>()
                 .AddHoursScheduleSource<ClosedHoursSource>()
-                .Configure<WorkflowOptions>(options => options.RegisterActivityType<FlakyWorkflowTask>())),
+                .Configure<WorkflowOptions>(options =>
+                {
+                    options.RegisterActivityType<FlakyWorkflowTask>();
+                    options.RegisterActivityType<SendingWorkflowTask>();
+                })),
         });
 
         await _host.SetupTenantAsync(
@@ -47,6 +54,7 @@ public sealed class FollowUpsSiteFixture : IAsyncLifetime
             "OrchardCore.Recipes",
             "OrchardCore.Deployment",
             "OrchardCore.Workflows",
+            "OrchardCore.Contents",
             BusinessHoursConstants.Features.BusinessHours,
             FollowUpsConstants.Features.FollowUps);
     }
@@ -57,8 +65,9 @@ public sealed class FollowUpsSiteFixture : IAsyncLifetime
     /// <param name="subjectId">The record's id.</param>
     /// <param name="kind">The kind of follow-up.</param>
     /// <param name="createdBy">The id of the user who schedules it, if any.</param>
+    /// <param name="recipient">Who the steps are sent to, if anyone.</param>
     /// <returns>The follow-up's id.</returns>
-    public Task<string> ScheduleAsync(string subjectId, string kind = TestFollowUpHandler.Kind, string createdBy = null)
+    public Task<string> ScheduleAsync(string subjectId, string kind = TestFollowUpHandler.Kind, string createdBy = null, PartyRef recipient = default)
         => InTenantAsync(async services =>
         {
             var followUp = await services.GetRequiredService<IFollowUpService>().ScheduleAsync(new FollowUpRequest
@@ -67,6 +76,7 @@ public sealed class FollowUpsSiteFixture : IAsyncLifetime
                 Subject = new RecordRef(TestRecordAccess.RecordKind, subjectId),
                 AnchorUtc = DateTime.UtcNow.AddDays(-3),
                 CreatedBy = createdBy,
+                Recipient = recipient,
             });
 
             await services.GetRequiredService<ISession>().SaveChangesAsync();

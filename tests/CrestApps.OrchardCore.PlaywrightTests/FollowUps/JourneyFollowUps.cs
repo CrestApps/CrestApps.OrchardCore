@@ -41,6 +41,11 @@ internal static class JourneyFollowUps
     public const string RecordKind = "JourneyProposal";
 
     /// <summary>
+    /// What the ids of the proposals that no longer exist start with.
+    /// </summary>
+    public const string DeletedPrefix = "X-";
+
+    /// <summary>
     /// Registers the kinds, the records with who may see them, and the business hours.
     /// </summary>
     /// <param name="services">The tenant services.</param>
@@ -75,7 +80,7 @@ internal static class JourneyFollowUps
         public string SubjectKind => RecordKind;
 
         public Task<bool> CanViewAsync(ClaimsPrincipal user, RecordRef subject, TimelineVisibility visibility, CancellationToken cancellationToken = default)
-            => Task.FromResult(user.Identity?.IsAuthenticated == true);
+            => Task.FromResult(user.Identity?.IsAuthenticated == true && !subject.Id.StartsWith(DeletedPrefix, StringComparison.Ordinal));
 
         public Task<bool> CanAddAsync(ClaimsPrincipal user, RecordRef subject, string kind, TimelineVisibility visibility, CancellationToken cancellationToken = default)
             => Task.FromResult(false);
@@ -106,7 +111,7 @@ internal static class JourneyFollowUps
             => Task.FromResult<IReadOnlyList<RecordSummary>>([]);
 
         public Task<IReadOnlyDictionary<string, RecordSummary>> GetSummariesAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyDictionary<string, RecordSummary>>(ids.ToDictionary(id => id, id => new RecordSummary
+            => Task.FromResult<IReadOnlyDictionary<string, RecordSummary>>(ids.Where(id => !id.StartsWith(DeletedPrefix, StringComparison.Ordinal)).ToDictionary(id => id, id => new RecordSummary
             {
                 Id = id,
                 Title = $"Proposal {id} for Contoso",

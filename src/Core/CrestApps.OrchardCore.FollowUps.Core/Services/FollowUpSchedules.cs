@@ -98,6 +98,13 @@ public static class FollowUpSchedules
         var start = time < from ? local.Date + from : local.Date.AddDays(1) + from;
         var opens = CalendarTime.ToUtc(start, zone);
 
-        return DateTime.SpecifyKind(opens < instant ? instant : opens, DateTimeKind.Utc);
+        // Ahead on the clock but behind in time: the start is in the hour that repeats when the clock goes back, and this
+        // is its second pass, so the window opens the second time the clock shows it.
+        if (opens < instant)
+        {
+            opens = CalendarTime.GetZone(zone).MapLocal(CalendarTime.ToLocalDateTime(start)).Last().ToDateTimeUtc();
+        }
+
+        return DateTime.SpecifyKind(opens, DateTimeKind.Utc);
     }
 }

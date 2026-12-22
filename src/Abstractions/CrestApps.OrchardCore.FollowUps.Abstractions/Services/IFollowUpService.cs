@@ -39,6 +39,16 @@ public interface IFollowUpService
     Task<int> CancelAsync(string kind, RecordRef subject, string reason = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Cancels every open follow-up of a record, whatever its kind. Call it where the record is deleted; content items do so
+    /// by themselves, and the queue checks the records of a kind with an <see cref="IRecordSource"/> before each step.
+    /// </summary>
+    /// <param name="subject">The record.</param>
+    /// <param name="reason">Why; optional.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>How many open follow-ups are being canceled.</returns>
+    Task<int> CancelAllAsync(RecordRef subject, string reason = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Pauses the active follow-ups of a record by a kind, such as while a payment is processing.
     /// </summary>
     /// <param name="kind">The kind's name.</param>

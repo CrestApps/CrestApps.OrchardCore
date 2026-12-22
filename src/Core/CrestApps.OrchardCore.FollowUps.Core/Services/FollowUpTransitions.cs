@@ -153,19 +153,28 @@ internal static class FollowUpTransitions
     }
 
     /// <summary>
-    /// Passes over the steps before one that is overdue too, so that they don't go out right after each other.
+    /// Closes the steps before one that is overdue too, so that they don't go out right after each other: as failed the one
+    /// that was tried already, with its error, and as skipped the others.
     /// </summary>
-    /// <returns>The steps passed over.</returns>
-    public static IReadOnlyList<FollowUpStep> SkipStepsBefore(FollowUp followUp, int stepNumber, string note, DateTime now)
+    /// <returns>The closed steps.</returns>
+    public static IReadOnlyList<FollowUpStep> CloseStepsBefore(FollowUp followUp, int stepNumber, string note, DateTime now)
     {
-        var skipped = followUp.Steps.Where(step => step.Status == FollowUpStepStatus.Scheduled && step.Number < stepNumber).ToList();
+        var closed = followUp.Steps.Where(step => step.Status == FollowUpStepStatus.Scheduled && step.Number < stepNumber).ToList();
 
-        foreach (var step in skipped)
+        foreach (var step in closed)
         {
-            CloseStep(followUp, step, FollowUpStepStatus.Skipped, note, now);
+            // The tries are those of the first of them, and closing it starts them over.
+            if (followUp.AttemptCount > 0)
+            {
+                CloseStep(followUp, step, FollowUpStepStatus.Failed, followUp.LastError, now);
+            }
+            else
+            {
+                CloseStep(followUp, step, FollowUpStepStatus.Skipped, note, now);
+            }
         }
 
-        return skipped;
+        return closed;
     }
 
     /// <summary>

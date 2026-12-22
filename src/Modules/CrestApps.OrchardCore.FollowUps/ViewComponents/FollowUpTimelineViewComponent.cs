@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.FollowUps.ViewComponents;
 
 /// <summary>
 /// The follow-up timeline of a record: each follow-up about it with its steps, sent, skipped and still to come, and
-/// pause, resume and cancel for who may manage follow-ups. Any record's admin page shows it by name, with no reference
+/// pause, resume and cancel for who may manage follow-ups. Of a deleted record they see the steps, and may cancel. Any record's admin page shows it by name, with no reference
 /// to this module:
 /// <c>@await Component.InvokeAsync("FollowUpTimeline", new { subject = "Kind:Id" })</c>.
 /// It renders nothing for a reader without the View follow-ups permission or who may not see the record, or for a record
@@ -24,6 +24,7 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
     private readonly IPartyDirectory _parties;
     private readonly FollowUpUserNames _userNames;
     private readonly FollowUpAccess _access;
+    private readonly FollowUpRecords _records;
     private readonly IFollowUpKindCatalog _kinds;
     private readonly FollowUpSendWindowService _sendWindows;
     private readonly ILocalClock _localClock;
@@ -38,6 +39,7 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
         IPartyDirectory parties,
         FollowUpUserNames userNames,
         FollowUpAccess access,
+        FollowUpRecords records,
         IFollowUpKindCatalog kinds,
         FollowUpSendWindowService sendWindows,
         ILocalClock localClock,
@@ -48,6 +50,7 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
         _parties = parties;
         _userNames = userNames;
         _access = access;
+        _records = records;
         _kinds = kinds;
         _sendWindows = sendWindows;
         _localClock = localClock;
@@ -81,6 +84,8 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
             Subject = record,
             ShowEmpty = showEmpty,
             CanManage = await _access.CanManageAsync(UserClaimsPrincipal, record, HttpContext.RequestAborted),
+            CanCancel = await _access.CanCancelAsync(UserClaimsPrincipal, record, HttpContext.RequestAborted),
+            RecordDeleted = await _records.IsDeletedAsync(record, HttpContext.RequestAborted),
             ReturnUrl = string.IsNullOrEmpty(returnUrl) ? Request.PathBase + Request.Path + Request.QueryString : returnUrl,
         };
 
@@ -100,7 +105,7 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
             {
                 FollowUp = followUp,
                 KindName = _kindNames.Get(followUp.Kind),
-                RecipientName = followUp.Recipient.IsEmpty ? null : await _parties.GetNameAsync(followUp.Recipient, HttpContext.RequestAborted),
+                RecipientName = followUp.Recipient.IsEmpty || model.RecordDeleted ? null : await _parties.GetNameAsync(followUp.Recipient, HttpContext.RequestAborted),
                 Anchor = await ToLocalAsync(followUp.AnchorUtc),
                 ScheduledByName = await _userNames.GetAsync(followUp.CreatedBy, HttpContext.RequestAborted),
                 ChangedByName = await _userNames.GetAsync(followUp.StateChangedBy, HttpContext.RequestAborted),

@@ -3,11 +3,14 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
 using CrestApps.OrchardCore.FollowUps.Workflows;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement;
 using OrchardCore.Users;
+using OrchardCore.Workflows.Models;
 using YesSql;
 
 namespace CrestApps.OrchardCore.FollowUps.IntegrationTests;
@@ -157,7 +160,9 @@ public sealed class FollowUpsTests
     public async Task AStepThatAWorkflowSends_IsTriedAgain_WhenTheWorkflowFails()
     {
         // Arrange: a kind without a handler, and a workflow whose task fails the first time.
+        // Another workflow starts with the same event for another kind, so it does nothing here.
         await AddWorkflowAsync("flaky0", FlakyWorkflowTask.Kind, nameof(FlakyWorkflowTask), []);
+        await AddWorkflowAsync("other0", "AnotherFollowUp", nameof(SendingWorkflowTask), []);
         var followUpId = await _site.ScheduleAsync("flaky", FlakyWorkflowTask.Kind);
 
         // Act
@@ -169,6 +174,9 @@ public sealed class FollowUpsTests
         Assert.Equal(FollowUpStepStatus.Scheduled, followUp.Steps[0].Status);
         Assert.Equal(1, followUp.AttemptCount);
 
+        // And an administrator finds the failed workflow.
+        Assert.Equal(1, await CountFaultedWorkflowsAsync("flaky0"));
+
         // Act
         await _site.RedeliverAsync(followUpId);
         await _site.RunQueueAsync();
@@ -177,6 +185,122 @@ public sealed class FollowUpsTests
         followUp = await _site.LoadAsync(followUpId);
         Assert.Equal(2, FlakyWorkflowTask.RunsAbout("flaky"));
         Assert.Equal(FollowUpStepStatus.Sent, followUp.Steps[0].Status);
+    }
+
+    [Fact]
+    public async Task AStepThatOneOfTwoWorkflowsSent_IsNotSentAgain_WhenTheOtherFails()
+    {
+        // Arrange: a kind without a handler, one workflow that works and one that always fails.
+        await AddWorkflowAsync("steady", SendingWorkflowTask.Kind, nameof(SendingWorkflowTask), new JsonObject { ["Label"] = "steady" });
+        await AddWorkflowAsync("broken", SendingWorkflowTask.Kind, nameof(SendingWorkflowTask), new JsonObject { ["Label"] = "broken", ["Fails"] = true });
+        var followUpId = await _site.ScheduleAsync("two-workflows", SendingWorkflowTask.Kind);
+
+        // Act
+        await _site.RunQueueAsync();
+        await _site.RedeliverAsync(followUpId);
+        await _site.RunQueueAsync();
+
+        // Assert: the recipient hears once, and the failed workflow is kept for an administrator.
+        var followUp = await _site.LoadAsync(followUpId);
+        Assert.Equal(1, SendingWorkflowTask.Runs("steady", "two-workflows"));
+        Assert.Equal(1, SendingWorkflowTask.Runs("broken", "two-workflows"));
+        Assert.Equal([FollowUpStepStatus.Sent, FollowUpStepStatus.Scheduled], followUp.Steps.Select(step => step.Status));
+        Assert.Equal(1, await CountFaultedWorkflowsAsync("broken"));
+    }
+
+    [Fact]
+    public async Task RemovingAContentItem_CancelsItsFollowUps()
+    {
+        // Arrange
+        await _site.RunRecipeAsync(Recipe(new JsonObject
+        {
+            ["name"] = "ContentDefinition",
+            ["ContentTypes"] = new JsonArray(new JsonObject
+            {
+                ["Name"] = "Proposal",
+                ["DisplayName"] = "Proposal",
+                ["Settings"] = new JsonObject(),
+                ["ContentTypePartDefinitionRecords"] = new JsonArray(),
+            }),
+            ["ContentParts"] = new JsonArray(),
+        }));
+        var (contentItemId, followUpId) = await _site.InTenantAsync(async services =>
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+            var proposal = await contentManager.NewAsync("Proposal");
+            await contentManager.CreateAsync(proposal, VersionOptions.Published);
+
+            var followUp = await services.GetRequiredService<IFollowUpService>()
+                .ScheduleAsync(TestFollowUpHandler.Kind, new RecordRef(RecordKinds.ContentItem, proposal.ContentItemId), DateTime.UtcNow);
+            await services.GetRequiredService<ISession>().SaveChangesAsync();
+
+            return (proposal.ContentItemId, followUp.ItemId);
+        });
+
+        // Act
+        await _site.InTenantAsync(async services =>
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+            await contentManager.RemoveAsync(await contentManager.GetAsync(contentItemId));
+            await services.GetRequiredService<ISession>().SaveChangesAsync();
+
+            return true;
+        });
+
+        // Assert: at once, without waiting for the next step.
+        var stored = await _site.LoadAsync(followUpId);
+        Assert.Equal(FollowUpState.Canceled, stored.State);
+        Assert.Equal("The record was deleted.", stored.StateReason);
+    }
+
+    [Fact]
+    public async Task FollowUpsOfADeletedRecord_AreSeenAndCanceled_ByWhoMayManageFollowUps()
+    {
+        // Arrange: a reader with the View permission only, and a follow-up whose record was deleted since.
+        await _site.RunRecipeAsync(Recipe(new JsonObject
+        {
+            ["name"] = "Roles",
+            ["Roles"] = new JsonArray(new JsonObject
+            {
+                ["Name"] = "FollowUpReader",
+                ["Description"] = "Reads follow-ups.",
+                ["PermissionBehavior"] = "Add",
+                ["Permissions"] = new JsonArray("AccessAdminPanel", "ViewFollowUps"),
+            }),
+        }));
+        await _site.CreateUserAsync("reader", "FollowUpReader");
+        var recipientId = await _site.CreateUserAsync("secret.recipient");
+        var followUpId = await _site.ScheduleAsync("removed", TestFollowUpHandler.AccessKind, recipient: new PartyRef(PartyKinds.User, recipientId));
+        using var admin = await _site.CreateClientAsync();
+        using var reader = await _site.CreateClientAsync("reader");
+        var before = await admin.GetStringAsync($"Admin/follow-ups/{followUpId}", TestContext.Current.CancellationToken);
+        TestRecordSource.Delete("removed");
+        var list = $"Admin/follow-ups?Kind={TestFollowUpHandler.AccessKind}&pagesize=100";
+
+        // Act
+        var listed = await admin.GetStringAsync(list, TestContext.Current.CancellationToken);
+        var readerList = await reader.GetStringAsync(list, TestContext.Current.CancellationToken);
+        using var readerPage = await reader.GetAsync($"Admin/follow-ups/{followUpId}", TestContext.Current.CancellationToken);
+        using var response = await admin.GetAsync($"Admin/follow-ups/{followUpId}", TestContext.Current.CancellationToken);
+
+        // Assert: the administrator sees the follow-up and that its record is gone, not who it was for.
+        Assert.Contains("secret.recipient", before, StringComparison.Ordinal);
+        Assert.Contains("TestRecord:removed", listed, StringComparison.Ordinal);
+        Assert.DoesNotContain("TestRecord:removed", readerList, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, readerPage.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var page = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("This record was deleted.", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret.recipient", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret.recipient", listed, StringComparison.Ordinal);
+
+        // Act and assert: it can be canceled, and not paused.
+        var token = OrchardTestHost.AntiforgeryToken(page);
+        using var paused = await SendAsync(admin, followUpId, "pause", token);
+        Assert.Equal(HttpStatusCode.NotFound, paused.StatusCode);
+        using var canceled = await SendAsync(admin, followUpId, "cancel", token);
+        Assert.Equal(HttpStatusCode.Redirect, canceled.StatusCode);
+        Assert.Equal(FollowUpState.Canceled, (await _site.LoadAsync(followUpId)).State);
     }
 
     [Fact]
@@ -306,7 +430,7 @@ public sealed class FollowUpsTests
             [prefix + "HoursScheduleId"] = ClosedHoursSource.ScheduleId,
         };
 
-        foreach (var kind in new[] { TestFollowUpHandler.Kind, TestFollowUpHandler.AccessKind, FlakyWorkflowTask.Kind })
+        foreach (var kind in new[] { TestFollowUpHandler.Kind, TestFollowUpHandler.AccessKind, FlakyWorkflowTask.Kind, SendingWorkflowTask.Kind })
         {
             form[$"ISite.FollowUpSettings.{kind}.Schedule"] = "1, 300";
             form[$"ISite.FollowUpSettings.{kind}.Enabled"] = "true";
@@ -320,7 +444,7 @@ public sealed class FollowUpsTests
 
         // Assert: the settings are kept, with a warning, and the step waits.
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
-        Assert.Contains("Window follow-up: the send window is never open", settings, StringComparison.Ordinal);
+        Assert.Contains("The send window is never open", settings, StringComparison.Ordinal);
         Assert.Contains("the send window is never open", timeline, StringComparison.Ordinal);
         Assert.Equal(0, TestFollowUpHandler.SentAbout("never-opens"));
 
@@ -342,6 +466,10 @@ public sealed class FollowUpsTests
         // Assert
         Assert.Equal(1, TestFollowUpHandler.SentAbout("never-opens"));
     }
+
+    private Task<int> CountFaultedWorkflowsAsync(string id)
+        => _site.InTenantAsync(async services => (await services.GetRequiredService<ISession>().Query<Workflow>().ListAsync())
+            .Count(workflow => workflow.WorkflowTypeId == $"4kx0testfollowuptype{id}" && workflow.Status == WorkflowStatus.Faulted));
 
     private static JsonObject Recipe(JsonObject step)
         => new()

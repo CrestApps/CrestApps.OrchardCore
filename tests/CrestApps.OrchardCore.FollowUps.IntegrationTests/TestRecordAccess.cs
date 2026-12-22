@@ -8,7 +8,7 @@ namespace CrestApps.OrchardCore.FollowUps.IntegrationTests;
 
 /// <summary>
 /// Who may see the made-up records: the administrator sees all of them, and anyone else those whose id does not start
-/// with <c>hidden</c>.
+/// with <c>hidden</c>. Nobody may see a deleted one, as with every module's own records.
 /// </summary>
 public sealed class TestRecordAccess : ITimelineAccessProvider
 {
@@ -22,7 +22,8 @@ public sealed class TestRecordAccess : ITimelineAccessProvider
 
     /// <inheritdoc/>
     public Task<bool> CanViewAsync(ClaimsPrincipal user, RecordRef subject, TimelineVisibility visibility, CancellationToken cancellationToken = default)
-        => Task.FromResult(user.Identity?.Name == TestSiteLogin.UserName || !subject.Id.StartsWith("hidden", StringComparison.Ordinal));
+        => Task.FromResult(!TestRecordSource.IsDeleted(subject.Id) &&
+            (user.Identity?.Name == TestSiteLogin.UserName || !subject.Id.StartsWith("hidden", StringComparison.Ordinal)));
 
     /// <inheritdoc/>
     public Task<bool> CanAddAsync(ClaimsPrincipal user, RecordRef subject, string kind, TimelineVisibility visibility, CancellationToken cancellationToken = default)

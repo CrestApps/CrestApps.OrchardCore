@@ -1,6 +1,6 @@
 ---
 name: crestapps-follow-ups
-description: How to follow up on a module's records on a schedule with the CrestApps Follow-ups building block (CrestApps.OrchardCore.FollowUps) instead of writing another reminder loop. Use when a module needs to remind, nudge or chase someone about a record after 2, 5 and 10 days, or before or after a date - an unsigned proposal, a payment setup that is missing, a renewal notice, an hours upsell; when adding a kind of follow-up; when a workflow should start or stop one; or when a record's admin page should show its follow-ups. Covers AddFollowUpKind, IFollowUpKindHandler and FollowUpStepResult, IFollowUpService (ScheduleAsync, PauseAsync, ResumeAsync, CancelAsync, ListBySubjectAsync), FollowUpRequest, send windows, IFollowUpNoticeSender, IFollowUpObserver, the FollowUpTimeline view component, the Follow-up Due event and tasks, the send-once rule and its limit, settings recipes and tests.
+description: How to follow up on a module's records on a schedule with the CrestApps Follow-ups building block (CrestApps.OrchardCore.FollowUps) instead of writing another reminder loop. Use when a module needs to remind, nudge or chase someone about a record after 2, 5 and 10 days, or before or after a date - an unsigned proposal, a payment setup that is missing, a renewal notice, an hours upsell; when adding a kind of follow-up; when a workflow should start or stop one; or when a record's admin page should show its follow-ups. Covers AddFollowUpKind, IFollowUpKindHandler and FollowUpStepResult, IFollowUpService (ScheduleAsync, PauseAsync, ResumeAsync, CancelAsync, CancelAllAsync, ListBySubjectAsync), FollowUpRequest, send windows, IFollowUpNoticeSender, IFollowUpObserver, the FollowUpTimeline view component, the Follow-up Due event and tasks, the send-once rule and its limit, settings recipes and tests.
 license: Apache-2.0
 metadata:
   author: CrestApps Team
@@ -33,6 +33,7 @@ Not this block: reminders of a calendar event (`ICalendarReminderOffsetProvider`
    Always set `DisplayName` and `Description`: they title the settings card and name the notification type. The name is stored and never changes. Leave the handler type out for a kind whose steps are sent by a workflow.
 4. Make sure your record has an `ITimelineAccessProvider` (`services.AddTimelineAccessProvider<T>()`, `CrestApps.OrchardCore.Timeline.Abstractions`). It says who may see the record, and so its follow-ups. Without one nobody sees them, not even an administrator.
 5. Schedule it where the record starts to wait, and cancel it where it stops waiting, in the same unit of work as that change: `ScheduleAsync(new FollowUpRequest { Kind, Subject, AnchorUtc, Recipient, Data })` and `CancelAsync(kind, subject, reason)`. The caller's session saves both. `ScheduleAsync` returns `null` when the site turned the kind off; that is not an error. `CreatedBy` and `actor` take a user **id**, never a name.
+6. Where your module deletes the record, call `CancelAllAsync(subject, reason)` in the same save. Content items do this by themselves. As a safety net the queue asks your record's `IRecordSource` before each step and cancels the follow-up when the id isn't found, so a source must return every record that exists, whoever asks and without an HTTP request; hide the title of one the reader may not see, don't leave it out.
 
 Pausing, resuming and canceling are safe inside any save: they add a request to the caller's session, which is applied after the commit and before the next step is sent, so the queue can't fail the caller's save with a concurrency error. The follow-up you hold is not changed. Never load a `FollowUp` and save it yourself.
 
@@ -59,11 +60,11 @@ After the handler returns, its session is committed and the step is recorded on 
 - A site that stops, or loses its database, between the send and the record sends the step again. So can a handler that runs over the five-minute lease. Where that would do harm, pass `{FollowUp.ItemId}:{Step.Number}` to the receiving system as an idempotency key. Never claim "exactly once" in docs or UI.
 - Never change the `FollowUp` you are handed; use `IFollowUpService`, or return `Stop`.
 
-- When several steps are overdue, only the latest is sent and the earlier ones are recorded as skipped. Don't write a handler that counts on seeing every step.
+- When several steps are overdue, only the latest is sent and the earlier ones are recorded as skipped. Don't write a handler that counts on seeing every step. One with failed tries is recorded as failed, with its error.
 
 ## Observers and workflows
 
-`IFollowUpObserver` (`services.AddFollowUpObserver<T>()`) hears `Scheduled`, `StepDue`, `StepSkipped`, `StepFailed`, `Paused`, `Resumed`, `Canceled` and `Completed`. `Scheduled` is told in the caller's unit of work before it is saved; every other change is told after it is saved, each observer in a scope of its own, and a failing one is only logged. For a kind without a handler the observers send the step, so there a failure is retried. That includes a workflow that ends faulted: the retry starts it from the beginning.
+`IFollowUpObserver` (`services.AddFollowUpObserver<T>()`) hears `Scheduled`, `StepDue`, `StepSkipped`, `StepFailed`, `Paused`, `Resumed`, `Canceled` and `Completed`. `Scheduled` is told in the caller's unit of work before it is saved; every other change is told after it is saved, each observer in a scope of its own, and a failing one is only logged. For a kind without a handler the observers send the step, so there a failure is retried. A step sent by workflows fails only when every workflow that took it up ended faulted; the retry starts them from the beginning. When one of them worked, the step counts as sent, since a retry would repeat its message, and the faulted ones stay among the workflow instances.
 
 Workflow activities: **Follow-up Due Event** (filter `FollowUpKind`), **Schedule Follow-up Task** (Done, Skipped, Failed) and **Cancel Follow-up Task** (Done, NotFound).
 
@@ -82,6 +83,7 @@ It checks the follow-ups permissions and the record's timeline access itself, an
 - A unit test of the handler: `Stop` when the record no longer waits, `Sent`, and what it does when the recipient can't be reached.
 - A test that the record's own change schedules and cancels the follow-up, in one save.
 - A person who may not see the record doesn't see its follow-ups.
+- Deleting the record cancels its follow-ups.
 - To run the queue, model on `tests/CrestApps.OrchardCore.Tests/FollowUps/FollowUpProcessorTests.cs` (a SQLite store with a clock you move) or `tests/CrestApps.OrchardCore.FollowUps.IntegrationTests` (a real site; `FollowUpProcessor.RunDueAsync` in a tenant scope, background tasks off). Give a test kind an always-open window (`new FollowUpSendWindow()`), or the test depends on the time of day.
 
 Update the docs page of your module, and `docs/engineering/building-blocks.md` when you extend this block.

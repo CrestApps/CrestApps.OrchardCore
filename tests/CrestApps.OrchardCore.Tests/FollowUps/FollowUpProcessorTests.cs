@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.Calendars;
@@ -14,6 +15,7 @@ using CrestApps.OrchardCore.WorkQueues;
 using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 using YesSql;
@@ -40,6 +42,7 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
     private readonly TestKindCatalog _kinds = new();
     private readonly CountingHandler _handler = new();
     private readonly RecordingObserver _observer = new();
+    private readonly InvoiceSource _invoices = new();
     private Func<DateTime, DateTime, IReadOnlyList<TimeWindow>> _openWindows;
     private IStore _store;
     private ServiceProvider _provider;
@@ -92,6 +95,7 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
         services.AddSingleton<IFollowUpObserver>(_observer);
         services.AddSingleton(openHours.Object);
         services.AddLocalization();
+        services.AddSingleton<IRecordSource>(_invoices);
         services.AddFollowUpsCore();
 
         _provider = services.BuildServiceProvider();
@@ -758,6 +762,172 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
             .ScheduleAsync(Kind, subject, _clock.UtcNow, cancellationToken: TestContext.Current.CancellationToken));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Schedule_AtTheSameTimeTwice_SendsOnce_WhenTheNewerOneHasEndedFirst(bool cancelNewer)
+    {
+        // Arrange: two requests with the same single step; the newer one is saved, and has ended, before the older one.
+        _kinds.Settings.Offsets = [TimeSpan.FromDays(2)];
+        var anchorUtc = _clock.UtcNow;
+        await using var first = _provider.CreateAsyncScope();
+        await using var second = _provider.CreateAsyncScope();
+        var older = await first.ServiceProvider.GetRequiredService<IFollowUpService>()
+            .ScheduleAsync(Kind, _subject, anchorUtc, cancellationToken: TestContext.Current.CancellationToken);
+        _clock.UtcNow = _clock.UtcNow.AddMilliseconds(5);
+        var newer = await second.ServiceProvider.GetRequiredService<IFollowUpService>()
+            .ScheduleAsync(Kind, _subject, anchorUtc, cancellationToken: TestContext.Current.CancellationToken);
+        await second.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        if (cancelNewer)
+        {
+            _clock.UtcNow = _clock.UtcNow.AddMinutes(1);
+            await WithServiceAsync(service => service.CancelAsync(Kind, _subject, "Signed.", TestContext.Current.CancellationToken));
+            await first.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+            _clock.UtcNow = anchorUtc.AddDays(2).AddHours(1);
+        }
+        else
+        {
+            await first.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+            _clock.UtcNow = anchorUtc.AddDays(2).AddHours(1);
+        }
+
+        // Act: both are due at the same time, and the newer one is claimed first.
+        await RunDueAsync();
+        await RunDueAsync();
+
+        // Assert
+        Assert.Equal(cancelNewer ? 0 : 1, _handler.Sent);
+        Assert.Equal(cancelNewer ? FollowUpState.Canceled : FollowUpState.Completed, (await LoadAsync(newer.ItemId)).State);
+
+        var stored = await LoadAsync(older.ItemId);
+        Assert.Equal(FollowUpState.Canceled, stored.State);
+        Assert.Equal("Replaced by a newer follow-up.", stored.StateReason);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Schedule_AfterAnEarlierOneEnded_SendsAgain(bool canceled)
+    {
+        // Arrange: the clock stands still from the end of the first to the start of the second, as on a database that keeps
+        // whole seconds. Several records, since the ids that settle a tie are random.
+        _kinds.Settings.Offsets = [TimeSpan.FromDays(2)];
+        var subjects = Enumerable.Range(1, 8).Select(number => new RecordRef("Estimate", $"again-{number}")).ToList();
+        var anchorUtc = _clock.UtcNow.AddDays(-3);
+
+        foreach (var subject in subjects)
+        {
+            await WithServiceAsync(service => service.ScheduleAsync(Kind, subject, canceled ? _clock.UtcNow : anchorUtc, cancellationToken: TestContext.Current.CancellationToken));
+
+            if (canceled)
+            {
+                await WithServiceAsync(service => service.CancelAsync(Kind, subject, "Not yet.", TestContext.Current.CancellationToken));
+            }
+        }
+
+        await RunDueAsync();
+        var sentBefore = _handler.Sent;
+
+        // Act
+        foreach (var subject in subjects)
+        {
+            await WithServiceAsync(service => service.ScheduleAsync(Kind, subject, anchorUtc, cancellationToken: TestContext.Current.CancellationToken));
+        }
+
+        await RunDueAsync();
+
+        // Assert
+        Assert.Equal(canceled ? 0 : subjects.Count, sentBefore);
+        Assert.Equal(sentBefore + subjects.Count, _handler.Sent);
+    }
+
+    [Fact]
+    public async Task RunDue_ClosesAnOverdueStepWithFailedTriesAsFailed_AndKeepsItsError()
+    {
+        // Arrange: steps after 2, 5 and 20 days; the first one fails, and the site is down until after the second is due.
+        _kinds.Settings.Offsets = [TimeSpan.FromDays(2), TimeSpan.FromDays(5), TimeSpan.FromDays(20)];
+        var followUp = await ScheduleAsync();
+        _clock.UtcNow = _clock.UtcNow.AddDays(2);
+        _handler.Failures = 1;
+        await RunDueAsync();
+        var error = (await LoadAsync(followUp.ItemId)).LastError;
+        _clock.UtcNow = _clock.UtcNow.AddDays(4);
+
+        // Act
+        await RunDueAsync();
+
+        // Assert
+        var stored = await LoadAsync(followUp.ItemId);
+        Assert.Equal([FollowUpStepStatus.Failed, FollowUpStepStatus.Sent, FollowUpStepStatus.Scheduled], stored.Steps.Select(step => step.Status));
+        Assert.False(string.IsNullOrEmpty(error));
+        Assert.Equal(error, stored.Steps[0].Note);
+        Assert.Equal(0, stored.AttemptCount);
+        Assert.Null(stored.LastError);
+        Assert.Equal([FollowUpChangeKind.Scheduled, FollowUpChangeKind.StepFailed, FollowUpChangeKind.StepDue], _observer.Changes);
+    }
+
+    [Fact]
+    public async Task AChange_IsAnnouncedOnce_WhenItsRequestCannotBeRemoved()
+    {
+        // Arrange: a cancellation is asked for, and the database is locked when its request is removed.
+        var followUp = await ScheduleAsync();
+
+        await using (var scope = _provider.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IFollowUpService>().CancelAsync(Kind, _subject, "Signed.", TestContext.Current.CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var store = new Mock<IStore>();
+        store.SetupSequence(value => value.CreateSession(It.IsAny<bool>()))
+            .Returns(() => _store.CreateSession())
+            .Throws(new InvalidOperationException("The database is locked."));
+
+        await using (var scope = _provider.CreateAsyncScope())
+        {
+            var changes = ActivatorUtilities.CreateInstance<FollowUpRequestedChanges>(scope.ServiceProvider, store.Object);
+
+            // Act
+            await changes.ApplyAsync(cancellationToken: TestContext.Current.CancellationToken);
+        }
+
+        // Assert: canceled, and told.
+        Assert.Equal(FollowUpState.Canceled, (await LoadAsync(followUp.ItemId)).State);
+        Assert.Equal([FollowUpChangeKind.Scheduled, FollowUpChangeKind.Canceled], _observer.Changes);
+
+        // Act: the next run finds the request again.
+        await RunDueAsync();
+
+        // Assert: not told again, and the request is gone.
+        Assert.Equal([FollowUpChangeKind.Scheduled, FollowUpChangeKind.Canceled], _observer.Changes);
+
+        await using var session = _store.CreateSession();
+        Assert.Equal(0, await session.Query<FollowUpRequestedChange, FollowUpRequestedChangeIndex>(collection: FollowUpsConstants.CollectionName).CountAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task RunDue_CancelsTheFollowUp_WhenItsRecordIsDeleted()
+    {
+        // Arrange: two invoices, one of them deleted before the first step.
+        var kept = await WithServiceAsync(service => service.ScheduleAsync(Kind, new RecordRef(InvoiceSource.RecordKind, "kept"), _clock.UtcNow, cancellationToken: TestContext.Current.CancellationToken));
+        var deleted = await WithServiceAsync(service => service.ScheduleAsync(Kind, new RecordRef(InvoiceSource.RecordKind, "deleted"), _clock.UtcNow, cancellationToken: TestContext.Current.CancellationToken));
+        _invoices.Deleted.Add("deleted");
+        _clock.UtcNow = _clock.UtcNow.AddDays(2);
+
+        // Act
+        await RunDueAsync();
+
+        // Assert
+        var stored = await LoadAsync(deleted.ItemId);
+        Assert.Equal(1, _handler.Calls);
+        Assert.Equal(FollowUpStepStatus.Sent, (await LoadAsync(kept.ItemId)).Steps[0].Status);
+        Assert.Equal(FollowUpState.Canceled, stored.State);
+        Assert.Equal("The record was deleted.", stored.StateReason);
+        Assert.Equal(LeasedWorkItemStatus.Completed, stored.Status);
+        Assert.Contains(FollowUpChangeKind.Canceled, _observer.Changes);
+    }
+
     private static List<TimeWindow> MorningsOnly(DateTime fromUtc, DateTime toUtc)
     {
         // 8:00 to 12:00 in Los Angeles (UTC-8) every day.
@@ -907,6 +1077,29 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
 
             return Task.CompletedTask;
         }
+    }
+
+    // The invoices of the site: every id but the deleted ones.
+    private sealed class InvoiceSource : IRecordSource
+    {
+        public const string RecordKind = "Invoice";
+
+        public HashSet<string> Deleted { get; } = new(StringComparer.Ordinal);
+
+        public string Kind => RecordKind;
+
+        public LocalizationSource DisplayName { get; } = LocalizationSource.Create<InvoiceSource>("Invoice");
+
+        public Task<bool> CanSearchAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
+
+        public Task<IReadOnlyList<RecordSummary>> SearchAsync(RecordSearch search, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<RecordSummary>>([]);
+
+        public Task<IReadOnlyDictionary<string, RecordSummary>> GetSummariesAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyDictionary<string, RecordSummary>>(ids
+                .Where(id => !Deleted.Contains(id))
+                .ToDictionary(id => id, id => new RecordSummary { Id = id, Title = $"Invoice {id}" }, StringComparer.Ordinal));
     }
 
     // Fails on every change of the queue about a kind with a handler.

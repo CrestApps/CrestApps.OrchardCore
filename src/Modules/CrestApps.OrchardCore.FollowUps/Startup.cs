@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.FollowUps.Core.Indexes;
 using CrestApps.OrchardCore.FollowUps.Drivers;
+using CrestApps.OrchardCore.FollowUps.Handlers;
 using CrestApps.OrchardCore.FollowUps.Migrations;
 using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Navigation;
@@ -13,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OrchardCore.BackgroundTasks;
+using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -62,6 +64,17 @@ public sealed class BusinessHoursStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
         => services.Configure<FollowUpsUiOptions>(options => options.BusinessHoursEnabled = true);
+}
+
+/// <summary>
+/// Removing a content item cancels its follow-ups.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Contents)]
+public sealed class ContentsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddScoped<IContentHandler, FollowUpContentHandler>();
 }
 
 /// <summary>

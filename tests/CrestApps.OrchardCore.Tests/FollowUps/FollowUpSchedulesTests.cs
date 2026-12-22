@@ -145,6 +145,35 @@ public sealed class FollowUpSchedulesTests
         Assert.Equal(now, FollowUpSchedules.NextOpenUtc(now, new FollowUpSendWindow(), LosAngeles));
     }
 
+    [Fact]
+    public void NextOpenUtc_WaitsForTheSecondPass_WhenTheWindowStartsInTheRepeatedHour()
+    {
+        // Arrange: the clock goes back at 2:00 on 1 November 2026. It is 1:10 for the second time (PST, UTC-8), and the
+        // window starts at 1:30, which was open before the clock went back.
+        var window = new FollowUpSendWindow { From = new TimeSpan(1, 30, 0), To = TimeSpan.FromHours(17) };
+        var now = new DateTime(2026, 11, 1, 9, 10, 0, DateTimeKind.Utc);
+
+        // Act
+        var opens = FollowUpSchedules.NextOpenUtc(now, window, LosAngeles);
+
+        // Assert
+        Assert.Equal(new DateTime(2026, 11, 1, 9, 30, 0, DateTimeKind.Utc), opens);
+    }
+
+    [Fact]
+    public void NextOpenUtc_OpensInTheFirstPass_WhenItStillComes()
+    {
+        // Arrange: 1:10 for the first time (PDT, UTC-7).
+        var window = new FollowUpSendWindow { From = new TimeSpan(1, 30, 0), To = TimeSpan.FromHours(17) };
+        var now = new DateTime(2026, 11, 1, 8, 10, 0, DateTimeKind.Utc);
+
+        // Act
+        var opens = FollowUpSchedules.NextOpenUtc(now, window, LosAngeles);
+
+        // Assert
+        Assert.Equal(new DateTime(2026, 11, 1, 8, 30, 0, DateTimeKind.Utc), opens);
+    }
+
     private static FollowUpSendWindow Window(int fromHour, int toHour)
         => new()
         {

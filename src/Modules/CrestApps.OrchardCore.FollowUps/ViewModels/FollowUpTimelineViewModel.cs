@@ -18,9 +18,19 @@ public class FollowUpTimelineViewModel
     public IList<FollowUpTimelineEntry> Entries { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets whether the reader may pause, resume and cancel follow-ups.
+    /// Gets or sets whether the reader may pause and resume follow-ups.
     /// </summary>
     public bool CanManage { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the reader may cancel follow-ups.
+    /// </summary>
+    public bool CanCancel { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the record was deleted, so that only the follow-ups' steps are shown.
+    /// </summary>
+    public bool RecordDeleted { get; set; }
 
     /// <summary>
     /// Gets or sets the page to come back to after an action.
