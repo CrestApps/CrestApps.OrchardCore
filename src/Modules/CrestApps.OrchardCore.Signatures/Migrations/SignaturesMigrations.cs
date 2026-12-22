@@ -19,6 +19,13 @@ internal sealed class SignaturesMigrations : DataMigration
         await SignaturesIndexSchema.CreateAsync(SchemaBuilder);
         await LeasedWorkItemIndexSchema.CreateAsync(SchemaBuilder, SignatureWork.CollectionName);
 
-        return 1;
+        return 2;
+    }
+
+    public async Task<int> UpdateFrom1Async()
+    {
+        await SignaturesIndexSchema.AddSignerPartyAsync(SchemaBuilder);
+
+        return 2;
     }
 }

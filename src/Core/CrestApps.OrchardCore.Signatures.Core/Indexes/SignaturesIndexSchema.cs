@@ -44,6 +44,27 @@ public static class SignaturesIndexSchema
             table.CreateIndex("IDX_SignatureRequestIndex_SignerEmail", "SignerEmail");
             table.CreateIndex("IDX_SignatureRequestIndex_SignerUserId", "SignerUserId");
         }, collection: collection);
+
+        await AddSignerPartyAsync(schemaBuilder);
+    }
+
+    /// <summary>
+    /// Adds the party the person signs as or for to the index, on a site that created it without. A request kept before
+    /// is found by its party once it is saved again.
+    /// </summary>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    public static async Task AddSignerPartyAsync(ISchemaBuilder schemaBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(schemaBuilder);
+
+        await schemaBuilder.AlterIndexTableAsync<SignatureRequestIndex>(table =>
+        {
+            table.AddColumn<string>("SignerPartyKind", column => column.Nullable().WithLength(KindLength));
+            table.AddColumn<string>("SignerPartyId", column => column.Nullable().WithLength(IdLength));
+        }, collection: SignaturesConstants.CollectionName);
+
+        await schemaBuilder.AlterIndexTableAsync<SignatureRequestIndex>(table =>
+            table.CreateIndex("IDX_SignatureRequestIndex_SignerParty", "SignerPartyKind", "SignerPartyId"), collection: SignaturesConstants.CollectionName);
     }
 
     /// <summary>

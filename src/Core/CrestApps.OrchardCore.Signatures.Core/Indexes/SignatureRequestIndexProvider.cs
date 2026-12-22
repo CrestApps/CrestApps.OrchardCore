@@ -31,6 +31,8 @@ public sealed class SignatureRequestIndexProvider : IndexProvider<SignatureReque
                 SignerName = SignaturesIndexSchema.Fit(request.Signer?.Name, SignaturesIndexSchema.TextLength),
                 SignerEmail = SignaturesIndexSchema.Fit(request.Signer?.Email?.ToLowerInvariant(), SignaturesIndexSchema.TextLength),
                 SignerUserId = SignaturesIndexSchema.Fit(request.Evidence?.SignerUserId ?? request.Signer?.GetUserId(), SignaturesIndexSchema.IdLength),
+                SignerPartyKind = SignaturesIndexSchema.Fit(request.Signer?.Party.Kind, SignaturesIndexSchema.KindLength),
+                SignerPartyId = SignaturesIndexSchema.Fit(request.Signer?.Party.Id, SignaturesIndexSchema.IdLength),
                 CreatedUtc = request.CreatedUtc,
                 ExpiresUtc = request.ExpiresUtc,
             });

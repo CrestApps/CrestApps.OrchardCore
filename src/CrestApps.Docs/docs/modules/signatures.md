@@ -77,12 +77,31 @@ An observer runs after the answer is saved, in a scope of its own whose session 
 
 `RequestedAsync` gets the link's address, or `null` when it is told so late that the link was replaced or closed.
 
+## Who may manage the requests of your records
+
+Staff with **Manage signature requests** revoke any request they may read, and make new links for it. When that should need a permission of your module too, say so:
+
+```csharp
+internal sealed class ContractSignatureOwner : ISignatureOwnerProvider
+{
+    public string OwnerKind => "ServiceContract";
+
+    public Task<bool> CanManageAsync(ClaimsPrincipal user, RecordRef owner, CancellationToken cancellationToken = default)
+        => authorizationService.AuthorizeAsync(user, ContractPermissions.ManageContracts);
+}
+
+services.AddSignatureOwnerProvider<ContractSignatureOwner>();
+```
+
+It is asked on top of the permission of Signatures, never instead of it. `LinkShownAsync` tells you that a new link is about to be shown to a member of staff because it wasn't e-mailed; when it throws, the link isn't shown and staff are asked to make a new one in a moment. [Payment Authorizations](payment-authorizations.md) uses both.
+
 ## What makes the evidence hold up
 
 - **A link signs once.** Signing, declining, revoking and making a new link run one at a time per request, under Orchard Core's distributed lock and on a fresh copy of the request, and are saved before the lock is released. The store also checks the request's version when it saves, so two servers that share no distributed lock can't both change it: enable **Redis Lock** when the site runs on several servers, or the slower one gets an error instead of waiting.
 - **What is hashed is what the signer saw.** The signing page, the certificate and the hash all use the text kept on the request. A text that no longer matches its hash can't be signed.
 - **A later change shows.** `ISignatureCertificateService.VerifyAsync` compares the text with the SHA-256 of the evidence, and the signed copy with its own SHA-256 kept on the request (`CertificateSha256`). The request's admin page warns when either doesn't match, and no certificate is ever made of a text that isn't the one signed.
 - **The signature comes first.** It is saved before the signed copy is made and before anyone is told. When the copy can't be made, the signature stands, and the copy is made later.
+- **No account or card number in a reason.** What looks like one in a reason to decline or revoke is masked down to its last four digits before it is kept or copied to the timeline.
 - **A closed link stays closed.** An expired, revoked, declined, replaced or signed link says what happened and never signs, even when its form was opened before. Expiry is worked out from `ExpiresUtc`; opening a link never writes anything.
 - **A bystander is never the signer.** Someone may be signed in on the browser the link is opened in, such as staff at a counter. They count as the signer (`SignerUserId`) only when the request was made for their account (`Signer.UserId`, or a `Signer.Party` that is a user), or was sent to their account's e-mail address. Otherwise the evidence keeps them apart as `OtherSignedInUserId`: they aren't found as the signer, become nobody's guardian, and an erasure of their data doesn't touch the signature.
 - **A name is a name.** The signer's name takes letters of every script, accents, digits, spaces and punctuation, but no emoji or other symbols, both when the request is made and when it is signed. Invisible characters that were pasted with it are removed.
@@ -173,9 +192,9 @@ With **Timeline** on, the record signed gets one entry when a signature is reque
 
 ## Personal data and what an erasure keeps
 
-`SignaturePersonalDataContributor` finds a person's requests by the e-mail address they were sent to and by the user they were made for or signed by.
+`SignaturePersonalDataContributor` finds a person's requests by the e-mail address they were sent to, by the user they were made for or signed by, and by the records that are the person (`PersonalDataSubject.Parties`, such as their contact) when `Signer.Party` is one of them.
 
-- **Export** lists every request with its evidence, and the address when it can be read back.
+- **Export** lists every request with its evidence, and the address when it can be read back. When someone else signed for the person, it says who and when, without that person's e-mail address, network address, browser or drawn signature.
 - **Erasure keeps signed requests whole**: the text, its SHA-256, the evidence of who signed it and the signed copy. They prove an agreement, and a proof that no longer says who signed proves little. The erasure's result has a warning with how many were kept.
 - **Erasure clears requests that were never signed**: the name, e-mail address, user and note are removed, and so are the document's title, text and SHA-256, because a text made for one person can name them in every line. One that still waits is revoked, so its link can't be signed.
 - **What your module keeps on the request** (`request.Put(...)`) is yours to clear. Implement `ISignatureRequestEraser` and register it with `AddSignatureRequestEraser<T>()`, in a feature that is on whenever your data is; Waivers clears who the waiver was for this way. It is called only for requests that were never signed.
