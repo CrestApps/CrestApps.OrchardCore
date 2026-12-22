@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Ach.Models;
 using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking;
 using CrestApps.OrchardCore.Banking.AchOrigination;
+using CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.Disbursements;
@@ -49,7 +50,7 @@ public sealed class AchOriginationJourneyTests
         await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
 
         // The bank account points to its originator, which it does not have yet.
-        await OpenAsync(page, $"Admin/banking/bank-accounts/edit/{seeded.OriginId}");
+        await OpenAsync(page, $"Admin/banking/accounts/edit/{seeded.OriginId}");
         await Assertions.Expect(page.Page.GetByText("No ACH originator sends files from this account")).ToBeVisibleAsync();
         await page.Page.GetByRole(AriaRole.Link, new() { Name = "Add ACH originator" }).ClickAsync();
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
@@ -88,19 +89,36 @@ public sealed class AchOriginationJourneyTests
         Assert.DoesNotContain(seeded.FirstNumber, await page.Page.ContentAsync(), StringComparison.Ordinal);
         await CheckAsync(page, "ach-file");
 
-        // A send that stopped half way says so and waits for a person, who lets the file be sent again.
+        // While something sends the file, nobody can let it be sent again. A send that stopped half way says so and waits for
+        // a person, who can.
         await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, services => services.GetRequiredService<IAchFileService>().ClaimAsync(file.File.ItemId, "Nightly bank upload"));
+        await OpenAsync(page, $"Admin/banking/ach-files/details/{file.File.ItemId}");
+        await Assertions.Expect(page.Page.GetByText("Being sent").First).ToBeVisibleAsync();
+        await Assertions.Expect(page.Page.Locator($"a[href*='ach-files/reopen/{file.File.ItemId}']")).ToHaveCountAsync(0);
+        await CheckAsync(page, "ach-file-being-sent");
+        await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+        {
+            var store = services.GetRequiredService<IAchOriginatedFileStore>();
+            var claimed = await store.FindByIdAsync(file.File.ItemId);
+
+            claimed.TransmissionStartedUtc = claimed.TransmissionStartedUtc.Value.AddHours(-1);
+            await store.UpdateAsync(claimed);
+        });
         await OpenAsync(page, $"Admin/banking/ach-files/details/{file.File.ItemId}");
         await Assertions.Expect(page.Page.GetByText("Nightly bank upload started to send it")).ToBeVisibleAsync();
         await CheckAsync(page, "ach-file-interrupted");
         await ActAsync(page, $"a[href*='ach-files/reopen/{file.File.ItemId}']", confirm: true);
         await Assertions.Expect(page.Page.Locator($"a[href*='ach-files/reopen/{file.File.ItemId}']")).ToHaveCountAsync(0);
 
-        // Downloaded, it is a file the bank can read; marked sent, it says so.
+        // Downloaded, it is a file the bank can read, and the site waits for a person to say whether it was uploaded; marked
+        // sent, it says so.
         var text = await DownloadAsync(page, file.File.ItemId);
         var read = new AchFileReader().Read(text);
         Assert.Empty(read.Problems);
         Assert.Equal(file.Entries.Select(entry => entry.TraceNumber), read.File.Batches.Single().Entries.Select(entry => entry.TraceNumber));
+        await OpenAsync(page, $"Admin/banking/ach-files/details/{file.File.ItemId}");
+        await Assertions.Expect(page.Page.Locator($"a[href*='ach-files/not-uploaded/{file.File.ItemId}']")).ToHaveCountAsync(1);
+        await CheckAsync(page, "ach-file-downloaded");
         await ActAsync(page, $"a[href*='ach-files/mark-sent/{file.File.ItemId}']", confirm: true);
         await Assertions.Expect(page.Page.Locator(".badge", new() { HasText = "Sent" }).First).ToBeVisibleAsync();
         await Assertions.Expect(page.Page.Locator($"a[href*='ach-files/mark-sent/{file.File.ItemId}']")).ToHaveCountAsync(0);
@@ -146,7 +164,7 @@ public sealed class AchOriginationJourneyTests
         await Assertions.Expect(page.Page.Locator(".badge", new() { HasText = "Reviewed" }).First).ToBeVisibleAsync();
 
         // The rates of the originator, and the settings.
-        await OpenAsync(page, "Admin/reports/ach-return-rates");
+        await OpenAsync(page, "Admin/Reports/view/ach-return-rates");
         await Assertions.Expect(page.Page.GetByText("Contoso payroll " + viewportName).First).ToBeVisibleAsync();
         await CheckAsync(page, "ach-return-rates");
         await OpenAsync(page, "Admin/Settings/banking");

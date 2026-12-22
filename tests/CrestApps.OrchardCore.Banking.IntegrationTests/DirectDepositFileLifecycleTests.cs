@@ -109,7 +109,7 @@ public sealed class DirectDepositFileLifecycleTests
         await AssertAuditTrailAsync();
 
         // The report counts the return.
-        var report = await client.GetStringAsync("Admin/reports/ach-return-rates", TestContext.Current.CancellationToken);
+        var report = await client.GetStringAsync("Admin/Reports/view/ach-return-rates", TestContext.Current.CancellationToken);
         Assert.Contains("Funding lifecycle", report, StringComparison.Ordinal);
     }
 

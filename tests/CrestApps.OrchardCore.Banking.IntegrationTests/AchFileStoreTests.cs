@@ -2,10 +2,12 @@ using System.Net;
 using CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
+using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
+using CrestApps.OrchardCore.SourceAccess;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.AchOrigination;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,20 +59,136 @@ public sealed class AchFileStoreTests
     }
 
     [Fact]
-    public async Task ABatchMadeBeforeFilesWereRecorded_IsTakenByOneOfManyAtOnce()
+    public async Task ABatchMadeBeforeFilesWereRecorded_GetsOneFile_WhoeverAsksAtOnce_AndIsNotPaidWhileItIsBeingSent()
     {
-        // Arrange
-        var seeded = await BankingSeed.BatchAsync(_site, "claim-batch", 10m);
+        // Arrange: the batch is as the version before left it, without a recorded file.
+        var seeded = await BankingSeed.BatchAsync(_site, "before-files", 10m, 20m);
+        var original = await FileOfAsync(seeded.BatchId);
+        await _site.InTenantAsync(async services =>
+        {
+            var files = services.GetRequiredService<IAchOriginatedFileStore>();
+            var entries = services.GetRequiredService<IAchOriginatedEntryStore>();
+
+            foreach (var entry in await entries.ListByFileAsync(original.ItemId))
+            {
+                await entries.DeleteAsync(entry);
+            }
+
+            await files.DeleteAsync(await files.FindByIdAsync(original.ItemId));
+        });
+        Assert.Null(await FileOfAsync(seeded.BatchId));
 
         // Act
-        var claims = await Task.WhenAll(Enumerable.Range(1, 4).Select(number => Task.Run(() => _site.InTenantAsync(services =>
-            services.GetRequiredService<IDisbursementService>().ClaimFileAsync(seeded.BatchId, "Pipeline " + number)))));
+        var ids = await Task.WhenAll(Enumerable.Range(1, 4).Select(_ => Task.Run(() => _site.InTenantAsync(async services =>
+        {
+            var batch = await services.GetRequiredService<IDisbursementBatchManager>().FindByIdAsync(seeded.BatchId);
+
+            return (await services.GetRequiredService<DisbursementBatchFileRegistrar>().FindOrRegisterAsync(batch)).ItemId;
+        }))));
+        var file = await FileOfAsync(seeded.BatchId);
+        var claimed = await _site.InTenantAsync(services => services.GetRequiredService<IAchFileService>().ClaimAsync(file.ItemId, "Nightly"));
+        var (settled, reason) = await _site.InTenantAsync(async services =>
+        {
+            var disbursements = services.GetRequiredService<IDisbursementService>();
+            var batch = await services.GetRequiredService<IDisbursementBatchManager>().FindByIdAsync(seeded.BatchId);
+
+            return (await disbursements.SettleBatchAsync(batch), await disbursements.CheckSettleAsync(batch));
+        });
 
         // Assert
-        Assert.Single(claims, claimed => claimed);
-        var batch = await BatchAsync(seeded.BatchId);
-        Assert.NotNull(batch.DeliveryStartedUtc);
-        Assert.Null(batch.DeliveredUtc);
+        Assert.All(ids, id => Assert.Equal(file.ItemId, id));
+        Assert.Equal((original.ContentHash, original.EntryCount, original.TotalCredits, original.OriginKey), (file.ContentHash, file.EntryCount, file.TotalCredits, file.OriginKey));
+        Assert.Equal(2, await _site.InTenantAsync(async services => (await services.GetRequiredService<IAchOriginatedEntryStore>().ListByFileAsync(file.ItemId)).Count));
+        Assert.True(claimed.Succeeded, claimed.Message);
+        Assert.Equal(0, settled);
+        Assert.NotNull(reason);
+        Assert.Equal(DisbursementBatchStatus.Released, (await BatchAsync(seeded.BatchId)).Status);
+    }
+
+    [Fact]
+    public async Task ADownloadedFile_IsNotSent_UntilAPersonSaysOnItsPageThatItWasNotUploaded()
+    {
+        // Arrange
+        var seeded = await BankingSeed.BatchAsync(_site, "downloaded", 10m);
+        var file = await FileOfAsync(seeded.BatchId);
+        using var client = await _site.Host.CreateClientAsync(userName: TestSiteLogin.UserName, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
+        await client.GetByteArrayAsync($"Admin/banking/ach-files/download/{file.ItemId}", TestContext.Current.CancellationToken);
+        var refused = await ClaimAsync(file.ItemId);
+        var downloaded = await FileOfAsync(seeded.BatchId);
+        var page = await client.GetStringAsync($"Admin/banking/ach-files/details/{file.ItemId}", TestContext.Current.CancellationToken);
+        var fromBatch = await LocationAsync(client, $"Admin/banking/disbursement-batches/download/{seeded.BatchId}");
+        await PostAsync(client, $"Admin/banking/ach-files/not-uploaded/{file.ItemId}", page);
+        var claimed = await ClaimAsync(file.ItemId);
+
+        // Assert: the second download asks first, on the file's page.
+        Assert.False(refused.Succeeded);
+        Assert.NotNull(downloaded.DownloadedUtc);
+        Assert.Equal(TestSiteLogin.UserName, downloaded.DownloadedBy);
+        Assert.Contains($"/ach-files/not-uploaded/{file.ItemId}", page, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains($"/ach-files/details/{file.ItemId}", fromBatch, StringComparison.OrdinalIgnoreCase);
+        Assert.True(claimed.Succeeded, claimed.Message);
+    }
+
+    [Fact]
+    public async Task AFileBeingSent_IsNotReopened_AndWaitsToBeSentOnceItIs()
+    {
+        // Arrange
+        var seeded = await BankingSeed.BatchAsync(_site, "being-sent", 10m);
+        var file = await FileOfAsync(seeded.BatchId);
+        var claimToken = (await ClaimAsync(file.ItemId)).File.ClaimToken;
+
+        // Act
+        var early = await ReopenAsync(file.ItemId);
+        await _site.InTenantAsync(async services =>
+        {
+            var store = services.GetRequiredService<IAchOriginatedFileStore>();
+            var stored = await store.FindByIdAsync(file.ItemId);
+
+            stored.TransmissionStartedUtc = stored.TransmissionStartedUtc.Value.AddHours(-1);
+            await store.UpdateAsync(stored);
+        });
+        var waitingBefore = await WaitingAsync();
+        var reopened = await ReopenAsync(file.ItemId);
+        var waiting = await WaitingAsync();
+        var completed = await _site.InTenantAsync(services => services.GetRequiredService<IAchFileService>().CompleteClaimAsync(file.ItemId, claimToken));
+
+        // Assert: the sender that lost the file is told so, and changes nothing.
+        Assert.False(early.Succeeded);
+        Assert.DoesNotContain(file.ItemId, waitingBefore);
+        Assert.True(reopened.Succeeded, reopened.Message);
+        Assert.Contains(file.ItemId, waiting);
+        Assert.False(completed.Succeeded);
+        Assert.Equal(AchFileStatus.Created, (await FileOfAsync(seeded.BatchId)).Status);
+    }
+
+    [Fact]
+    public async Task AFileTheBankAnswered_CountsAsSent_ThoughNobodyMarkedItSent()
+    {
+        // Arrange
+        var seeded = await BankingSeed.BatchAsync(_site, "answered-early", 10m, 20m);
+        var file = await FileOfAsync(seeded.BatchId);
+
+        // Act: a return the banks argue about changes no payment. A person reviews it.
+        var itemId = await _site.InTenantAsync(async services =>
+        {
+            var entries = await services.GetRequiredService<IAchOriginatedEntryStore>().ListByFileAsync(file.ItemId);
+            var imported = await services.GetRequiredService<IAchReturnService>().ImportAsync(new AchReturnImportRequest { Content = AchReturnFiles.Build(AchReturnFiles.Return(entries[0], "R61")) });
+
+            return Assert.Single(imported.Items).ItemId;
+        });
+        await _site.InTenantAsync(services => services.GetRequiredService<IAchReturnService>().ReviewAsync(itemId, "Asked the bank", SourceAccessFilter.Unrestricted));
+        var claimed = await ClaimAsync(file.ItemId);
+        var hasItem = await _site.InTenantAsync(services => services.GetRequiredService<IAchReturnItemStore>().HasForFileAsync(file.ItemId));
+
+        // Assert
+        var answered = await FileOfAsync(seeded.BatchId);
+        Assert.Equal(AchFileStatus.Transmitted, answered.Status);
+        Assert.NotNull(answered.ProcessedUtc);
+        Assert.Equal(answered.TransmittedUtc, (await BatchAsync(seeded.BatchId)).DeliveredUtc);
+        Assert.True(hasItem);
+        Assert.False(claimed.Succeeded);
     }
 
     [Fact]
@@ -110,7 +228,7 @@ public sealed class AchFileStoreTests
             Assert.Equal("text/plain", download.Content.Headers.ContentType.MediaType);
         }
 
-        var rejected = await _site.InTenantAsync(services => services.GetRequiredService<IAchFileService>().RejectAsync(file.ItemId, "Never sent"));
+        var rejected = await _site.InTenantAsync(services => services.GetRequiredService<IAchFileService>().RejectAsync(file.ItemId, "Never sent", notProcessed: true));
 
         // Assert
         Assert.True(rejected.Succeeded, rejected.Message);
@@ -157,6 +275,15 @@ public sealed class AchFileStoreTests
 
             return (unsent.Count, sent);
         });
+
+    private Task<AchFileActionResult> ClaimAsync(string fileId)
+        => _site.InTenantAsync(services => services.GetRequiredService<IAchFileService>().ClaimAsync(fileId, "Nightly"));
+
+    private Task<AchFileActionResult> ReopenAsync(string fileId)
+        => _site.InTenantAsync(services => services.GetRequiredService<IAchFileService>().ReopenAsync(fileId));
+
+    private Task<List<string>> WaitingAsync()
+        => _site.InTenantAsync(async services => (await services.GetRequiredService<IAchFileService>().ListWaitingAsync(DisbursementsConstants.AchOwnerKind)).Select(file => file.ItemId).ToList());
 
     private Task<AchOriginatedFile> FileOfAsync(string batchId)
         => _site.InTenantAsync(services => services.GetRequiredService<IAchFileService>().FindByGroupAsync(DisbursementsConstants.AchOwnerKind, batchId));
