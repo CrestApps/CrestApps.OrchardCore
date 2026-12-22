@@ -91,6 +91,7 @@ public sealed class AccountNumberMaskTests
     [InlineData("NL91 ABNA 0417 1643 01", "NL** ABNA **** **43 01")]
     [InlineData("Pay to NL19 ABNA 0417 1643 00 paid", "Pay to NL** ABNA **** **43 00 paid")]
     [InlineData("BE10 2026 2027 NL91 ABNA 0417 1643 00", "BE** **** **27 NL** ABNA **** **43 00")]
+    [InlineData("BE10 2026 2027 NL19 ABNA 0417 1643 00", "BE** **** **27 NL** ABNA **** **43 00")]
     [InlineData("NL91 ABNA 0417 1643 00 or GB29 NWBK 6016 1331 9268 19", "NL** ABNA **** **43 00 or GB** NWBK **** **** **68 19")]
 
     // What only looks like a date is a part of the number.
