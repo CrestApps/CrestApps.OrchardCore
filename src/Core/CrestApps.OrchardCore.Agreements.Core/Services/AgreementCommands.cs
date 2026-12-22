@@ -377,11 +377,6 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
     {
         ArgumentNullException.ThrowIfNull(change);
 
-        if (string.IsNullOrWhiteSpace(reason))
-        {
-            return new AgreementCommandResult().Fail("Say why the agreement is amended.");
-        }
-
         return await RunAsync(agreementId, async (agreement, result) =>
         {
             if (agreement.Status is not (AgreementStatus.Active or AgreementStatus.Paused or AgreementStatus.Expired))
@@ -394,7 +389,7 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
             change(agreement);
 
             // The save writes the amendment, as it does for a change made in any other way.
-            _changes.State(reason.Trim(), effectiveDate);
+            _changes.State(reason?.Trim(), effectiveDate);
 
             if (!await ValidateAsync(agreement, result, cancellationToken))
             {

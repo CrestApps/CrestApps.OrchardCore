@@ -300,8 +300,8 @@ public sealed class AgreementBillingTests
         // Act: the page, then a save of it that says why and from when.
         var page = await GetAsync(client, $"Admin/agreements/edit/{id}");
         var (action, fields) = TestForm.Read(page, "/agreements/edit/");
-        const string reason = "AgreementLifecycle.AmendmentReason";
-        const string date = "AgreementLifecycle.AmendmentDate";
+        const string reason = "Agreement.Reason";
+        const string date = "Agreement.EffectiveDate";
         Assert.Single(fields, field => field.Key == reason);
         Assert.Single(fields, field => field.Key == date);
         await PostAsync(client, action, [.. fields.Where(field => field.Key is not (reason or date)), new(reason, "Moved to the parent company"), new(date, changed.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))]);

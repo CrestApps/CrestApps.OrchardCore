@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -8,7 +9,8 @@ using Microsoft.Extensions.Localization;
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 
 /// <summary>
-/// Says in words what an amendment changed of how an agreement is billed. None of it is an amount of money.
+/// Says in words what an amendment changed of how an agreement is billed, none of it an amount of money, and keeps
+/// collecting automatically to the account it was chosen for.
 /// </summary>
 internal sealed class AgreementBillingPartDescriber : IAgreementPartDescriber
 {
@@ -58,6 +60,55 @@ internal sealed class AgreementBillingPartDescriber : IAgreementPartDescriber
         }
 
         return Task.FromResult<IReadOnlyList<AgreementPartChange>>(changes);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// That an agreement is collected automatically is written down with the account it was chosen for, and an agreement
+    /// that is saved with another account is collected by hand.
+    /// </remarks>
+    public Task SettleAsync(Agreement agreement, Agreement stored, JsonObject imported, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        if (!agreement.TryGet<AgreementBillingTerms>(out var terms))
+        {
+            return Task.CompletedTask;
+        }
+
+        var account = agreement.AccountId;
+
+        // An import that says so itself chooses it for the account it brings.
+        if (imported?[nameof(AgreementBillingTerms.CollectionMode)] is not null && imported[nameof(AgreementBillingTerms.CollectionAccountId)] is null)
+        {
+            terms.CollectionAccountId = null;
+            agreement.Put(terms);
+        }
+        else if (stored is { AccountId.Length: > 0 } && TermsOf(stored) is { CollectionMode: AgreementCollectionMode.AutoPay, CollectionAccountId: null or "" })
+        {
+            // It was automatic already, and nobody wrote down for whom: for the account it had until now.
+            account = stored.AccountId;
+        }
+
+        if (terms.CollectionMode != AgreementCollectionMode.AutoPay)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (string.IsNullOrEmpty(terms.CollectionAccountId) && !string.IsNullOrEmpty(account))
+        {
+            terms.CollectionAccountId = account;
+            agreement.Put(terms);
+        }
+
+        if (AgreementBillingReader.IsForItsAccount(agreement, terms) == false)
+        {
+            // Which account it was chosen for stays, to say why the agreement is collected by hand.
+            terms.CollectionMode = AgreementCollectionMode.Manual;
+            agreement.Put(terms);
+        }
+
+        return Task.CompletedTask;
     }
 
     private static AgreementBillingTerms TermsOf(Agreement agreement)

@@ -93,7 +93,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     }
 
     /// <inheritdoc/>
-    public override Task UpdatingAsync(UpdatingContext<Agreement> context, CancellationToken cancellationToken = default)
+    public override async Task UpdatingAsync(UpdatingContext<Agreement> context, CancellationToken cancellationToken = default)
     {
         var stored = _store.StoredOf(context.Model.ItemId);
 
@@ -126,7 +126,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             context.Model.ExpiringNotifiedUtc = null;
         }
 
-        return Task.CompletedTask;
+        await SettlePartsAsync(context.Model, stored, isImport ? context.Data[nameof(Agreement.Properties)] as JsonObject : null, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -149,6 +149,8 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
                 },
             }, cancellationToken);
         }
+
+        await SettlePartsAsync(context.Model, null, null, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -253,6 +255,15 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             context.Result.Fail(new ValidationResult(S["The usage of the agreement can't be read now, so its terms can't change. Try again later."], [nameof(Agreement.Entitlements)]));
         }
 
+        // Why it changes and from when, whoever said so: the editor, a tool or another module.
+        if (stored is { Status: not AgreementStatus.Draft and not AgreementStatus.PendingSignature })
+        {
+            foreach (var error in _services.GetService<AgreementChanges>()?.ValidateStated(agreement) ?? [])
+            {
+                context.Result.Fail(error);
+            }
+        }
+
         // What it comes to is asked only once the rest is right.
         if (context.Result.Succeeded && ChangeOf(stored, agreement) is { } change)
         {
@@ -263,6 +274,15 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
                     context.Result.Fail(error);
                 }
             }
+        }
+    }
+
+    // Other modules' parts follow the rest of the agreement. Resolved when needed: they may use its services.
+    private async Task SettlePartsAsync(Agreement agreement, Agreement stored, JsonObject imported, CancellationToken cancellationToken)
+    {
+        foreach (var part in _services.GetServices<IAgreementPartDescriber>())
+        {
+            await part.SettleAsync(agreement, stored, imported?[part.PartName] as JsonObject, cancellationToken);
         }
     }
 

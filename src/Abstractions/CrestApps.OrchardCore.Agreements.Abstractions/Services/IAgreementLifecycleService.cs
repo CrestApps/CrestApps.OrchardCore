@@ -133,7 +133,7 @@ public interface IAgreementAmendmentService
     /// <param name="agreementId">The agreement.</param>
     /// <param name="change">The change.</param>
     /// <param name="reason">Why.</param>
-    /// <param name="effectiveDate">The day it takes effect; <see langword="null"/> for today.</param>
+    /// <param name="effectiveDate">The day it takes effect, today or earlier; <see langword="null"/> for today.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The result.</returns>
     Task<AgreementCommandResult> AmendAsync(string agreementId, Action<Agreement> change, string reason, DateOnly? effectiveDate = null, CancellationToken cancellationToken = default);

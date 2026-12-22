@@ -133,7 +133,7 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
             return await EditAsync(agreement, context);
         }
 
-        // Chosen for the account the agreement is saved with (AgreementCollectionHandler). Left as it was, it isn't chosen
+        // Chosen for the account the agreement is saved with (AgreementBillingPartDescriber). Left as it was, it isn't chosen
         // for another account that comes with the same save.
         if (terms.CollectionMode != model.CollectionMode)
         {

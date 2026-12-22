@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Invoicing.Services;
@@ -789,6 +790,43 @@ public sealed class AgreementCollectionTests
         Assert.Equal(["card-2"], kit.Harness.ChargedCards);
     }
 
+    // Terms written before the account was kept with them: it was the one the agreement had until this save.
+    [Fact]
+    public async Task AnotherAccount_OfTermsThatDontSayForWhom_IsCollectedByHand()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        kit.SetCard(true, account: "account-2");
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.Additions = [Line()];
+            item.Put(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.AutoPay });
+        });
+        await kit.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<AgreementStore>();
+            var stored = await store.FindByIdAsync(agreement.ItemId, TestContext.Current.CancellationToken);
+            Assert.True(stored.TryGet<AgreementBillingTerms>(out var old));
+            old.CollectionAccountId = null;
+            stored.Put(old);
+            await store.UpdateShapeAsync(stored, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        // Act
+        await kit.ChangeAsync(agreement.ItemId, item => item.AccountId = "account-2");
+        kit.Now = new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        Assert.True((await kit.FindAgreementAsync(agreement.ItemId)).TryGet<AgreementBillingTerms>(out var terms));
+        Assert.Equal((AgreementCollectionMode.Manual, AccountId), (terms.CollectionMode, terms.CollectionAccountId));
+        Assert.Equal(AgreementCollectionMode.Manual, (await kit.FindAsync(agreement.ItemId)).CollectionMode);
+        Assert.Equal(2, (await kit.InvoicesAsync()).Count);
+        Assert.Empty(kit.Harness.ChargedCards);
+    }
+
     // The customer disputes it, or arranged to pay later: someone paused its reminders.
     [Theory]
     [InlineData(false)]
@@ -946,7 +984,7 @@ public sealed class AgreementCollectionTests
     }
 
     // As an installment plan splits it: 100 on 1 December and 200 on 20 December, the second charged automatically.
-    private static Task<List<string>> SplitAsync(AgreementBillingKit kit, string invoiceId)
+    internal static Task<List<string>> SplitAsync(AgreementBillingKit kit, string invoiceId)
         => kit.RunAsync(async services =>
         {
             var transactions = services.GetRequiredService<ITransactionManager>();

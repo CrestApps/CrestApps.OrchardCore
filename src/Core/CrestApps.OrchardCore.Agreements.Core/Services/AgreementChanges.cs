@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -172,6 +173,30 @@ internal sealed class AgreementChanges
         agreement.Status = AgreementStatus.Active;
 
         return true;
+    }
+
+    /// <summary>
+    /// Checks what <see cref="State"/> said, by the names of <see cref="AgreementAmendment"/>.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <returns>What is wrong, or nothing.</returns>
+    public IEnumerable<ValidationResult> ValidateStated(Agreement agreement)
+    {
+        if (_stated is not { } stated)
+        {
+            yield break;
+        }
+
+        // The terms are the agreement's from the save on, so none can wait for a later day.
+        if (stated.EffectiveDate > AgreementPeriods.DayOf(agreement, _clock.UtcNow))
+        {
+            yield return new ValidationResult(S["A change takes effect today or earlier. Make one that takes effect later on that day."], [nameof(AgreementAmendment.EffectiveDate)]);
+        }
+
+        if (string.IsNullOrWhiteSpace(stated.Reason))
+        {
+            yield return new ValidationResult(S["Say why the agreement changes."], [nameof(AgreementAmendment.Reason)]);
+        }
     }
 
     /// <summary>
