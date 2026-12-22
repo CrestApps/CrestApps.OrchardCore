@@ -437,6 +437,45 @@ public sealed class ProposalBillingTests
         Assert.Contains("No e-mail is sent here.", answer, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Maintenance, call +17025550142 first")]
+    [InlineData("Maintenance, write to pat.home@example.com first")]
+    public async Task WhatTheRecordOfTheSignerKnows_IsPersonalToo_AndStaysErased(string scheduleName)
+    {
+        // Arrange: a contact with another address and a second phone number than the proposal is sent to.
+        var contact = new ContentItem { ContentItemId = "contact-1", DisplayText = "Pat Doe" };
+        await using var kit = await CreateAsync(configure: services =>
+        {
+            var contents = new Mock<IContentManager>();
+            contents.Setup(value => value.GetAsync("contact-1", It.IsAny<VersionOptions>())).ReturnsAsync(contact);
+            var methods = new Mock<IContactMethodsAccessor>();
+            methods.Setup(value => value.Get(contact)).Returns(new ContactMethodSet(
+                [new ContactPhoneNumber { PhoneNumber = "+17025550141" }, new ContactPhoneNumber { PhoneNumber = "+17025550142" }],
+                [new ContactEmailAddress { Email = "pat@example.com" }, new ContactEmailAddress { Email = "pat.home@example.com" }]));
+            services.AddSingleton(contents.Object).AddSingleton(methods.Object);
+            services.AddAgreementPartDescriber<WorkOrderAgreementPartDescriber>().AddAgreementPartPersonalData<WorkOrderAgreementPersonalData>();
+        });
+        var old = await CreateVisitsAsync(kit, scheduleName);
+
+        // Act: sent, signed, and then the person asks to be erased.
+        var renewal = await kit.SendRenewalAsync(old.ItemId, item => SetSigner(item, "Pat Doe", "pat@example.com", new PartyRef(PartyKinds.Contact, "contact-1")));
+        var offer = renewal.GetProposalOffer();
+        var kept = await kit.Billing.RunAsync(services =>
+        {
+            var agreement = ProposalAgreements.ReadFrozen(offer);
+            var subject = new PersonalDataSubject(email: "pat.home@example.com", phoneNumber: "+17025550142");
+            services.GetRequiredService<AgreementPersonalDataEraser>().Erase(agreement, new PersonalDataAnonymizeContext(subject, "erased", new PersonalDataAnonymizeResult()));
+
+            return Task.FromResult(ProposalFingerprint.KeepTerms(offer, ProposalAgreements.Write(agreement)));
+        });
+
+        // Assert
+        Assert.Contains("/WorkOrderAgreementTerms/Schedules/0/Name", offer.AgreementPersonalPaths);
+        Assert.DoesNotContain("5550142", kept, StringComparison.Ordinal);
+        Assert.DoesNotContain("pat.home", kept, StringComparison.Ordinal);
+        Assert.Contains("FREQ=MONTHLY", kept, StringComparison.Ordinal);
+    }
+
     private static void SetSigner(Estimate estimate, string name, string email, PartyRef party = default)
     {
         var terms = estimate.GetProposalTerms();
