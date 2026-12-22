@@ -436,6 +436,26 @@ public sealed class LateOutcomeTests
         Assert.Single(harness.Provider.Requests);
     }
 
+    [Fact]
+    public async Task APaymentOfAProviderThatNeedsLonger_IsReportedOnlyAfterItsOwnTime()
+    {
+        // Arrange
+        var harness = await SettleAsync();
+
+        harness.ResolutionOptions.SettlingAfterByProvider[SlowPaymentProvider.ProviderKey] = TimeSpan.FromDays(45);
+
+        // Act
+        await harness.PassAsync(TimeSpan.FromDays(44));
+        await harness.Resolution.CheckAsync(harness.Attempt.SessionId, TestContext.Current.CancellationToken);
+        var early = harness.Issues.Count;
+        await harness.PassAsync(TimeSpan.FromDays(2));
+        await harness.Resolution.CheckAsync(harness.Attempt.SessionId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(0, early);
+        Assert.Equal(PaymentIssueKinds.PaymentUnresolved, Assert.Single(harness.Issues).Kind);
+    }
+
     // Charged, and settling.
     private static async Task<LatePaymentHarness> SettleAsync()
     {
