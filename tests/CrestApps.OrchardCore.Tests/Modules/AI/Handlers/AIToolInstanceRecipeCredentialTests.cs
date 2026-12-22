@@ -374,6 +374,67 @@ public sealed class AIToolInstanceRecipeCredentialTests
         Assert.Equal("new-key", Read(instance.GetOrCreate<HttpApiRequestToolSettings>().ApiKey));
     }
 
+    [Theory]
+    [InlineData(Server)]
+    [InlineData(OtherServer)]
+    public async Task ACredentialEnteredInTheEditor_IsSaved(string baseUrl)
+    {
+        // Arrange: the editor protects what was typed, and saves the instance without JSON.
+        var stored = CreateHttp();
+        stored.Put(SecretParameter(Protect("stored-parameter")));
+        var (manager, logger) = CreateManager(stored);
+        var instance = await manager.FindByIdAsync(InstanceId, TestContext.Current.CancellationToken);
+
+        instance.Alter<HttpApiRequestToolSettings>(settings =>
+        {
+            settings.BaseUrl = baseUrl;
+            settings.ApiKey = Protect("new-key");
+            settings.BearerToken = Protect("new-token");
+            settings.Password = Protect("new-password");
+            settings.ClientSecret = Protect("new-secret");
+        });
+        instance.Put(SecretParameter(Protect("new-parameter")));
+
+        // Act
+        await manager.UpdateAsync(instance, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        var saved = instance.GetOrCreate<HttpApiRequestToolSettings>();
+        Assert.Equal(baseUrl, saved.BaseUrl);
+        Assert.Equal("new-key", Read(saved.ApiKey));
+        Assert.Equal("new-token", Read(saved.BearerToken));
+        Assert.Equal("new-password", Read(saved.Password));
+        Assert.Equal("new-secret", Read(saved.ClientSecret));
+        Assert.Equal("new-parameter", Read(Assert.Single(instance.GetOrCreate<AIToolInstanceParametersMetadata>().Parameters).DefaultValue?.ToString()));
+        Assert.Empty(logger.At(LogLevel.Warning));
+    }
+
+    [Theory]
+    [InlineData("app-1")]
+    [InlineData("app-2")]
+    public async Task AnAlgoliaKeyEnteredInTheEditor_IsSaved(string applicationId)
+    {
+        // Arrange
+        var protector = _protection.CreateProtector(DocumentationToolConstants.AlgoliaDataProtectionPurpose);
+        var stored = new AIToolInstance { ItemId = InstanceId, Name = "docs", Source = DocumentationToolConstants.AlgoliaSourceName };
+        stored.Put(new AlgoliaDocumentationToolSettings { ApplicationId = "app-1", ApiKey = protector.Protect("stored-key") });
+        var (manager, logger) = CreateManager(stored);
+        var instance = await manager.FindByIdAsync(InstanceId, TestContext.Current.CancellationToken);
+
+        instance.Alter<AlgoliaDocumentationToolSettings>(settings =>
+        {
+            settings.ApplicationId = applicationId;
+            settings.ApiKey = protector.Protect("new-key");
+        });
+
+        // Act
+        await manager.UpdateAsync(instance, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("new-key", protector.Unprotect(instance.GetOrCreate<AlgoliaDocumentationToolSettings>().ApiKey));
+        Assert.Empty(logger.At(LogLevel.Warning));
+    }
+
     [Fact]
     public void TheCredentialHandler_RunsAfterTheRecipeIsMerged()
     {

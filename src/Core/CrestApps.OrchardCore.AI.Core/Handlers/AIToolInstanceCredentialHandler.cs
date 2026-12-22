@@ -19,7 +19,8 @@ namespace CrestApps.OrchardCore.AI.Core.Handlers;
 /// </summary>
 /// <remarks>
 /// It runs after the handler of CrestApps.Core merged the JSON into the instance, so it remembers what was stored when the
-/// instance was loaded. The admin editors, which update an instance without JSON, apply the same rule themselves.
+/// instance was loaded. The admin editors, which update an instance without JSON, apply the same rule themselves; their
+/// update arrives here as an empty object, and the credential they just protected must be left as it is.
 /// </remarks>
 public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AIToolInstance>
 {
@@ -108,7 +109,7 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
         IReadOnlyDictionary<string, string> storedParameters,
         AlgoliaDocumentationToolSettings storedAlgolia)
     {
-        if (data is not JsonObject json)
+        if (data is not JsonObject { Count: > 0 } json)
         {
             return;
         }

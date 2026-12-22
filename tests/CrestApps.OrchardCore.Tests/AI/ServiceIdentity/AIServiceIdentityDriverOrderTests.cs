@@ -37,6 +37,9 @@ public sealed class AIServiceIdentityDriverOrderTests
         new McpModule.McpServerStartup(Mock.Of<IStringLocalizer<McpModule.McpServerStartup>>()).ConfigureServices(services);
 
         Assert.True(IndexOf<McpServerSettingsDisplayDriver>(services) < IndexOf<McpServerKeyIdentityDisplayDriver>(services));
+
+        // The host settings driver asks which authentication is being saved, so the settings driver has to set it first.
+        Assert.True(IndexOf<McpServerSettingsDisplayDriver>(services) < IndexOf<McpServerHostSettingsDisplayDriver>(services));
     }
 
     [Fact]
