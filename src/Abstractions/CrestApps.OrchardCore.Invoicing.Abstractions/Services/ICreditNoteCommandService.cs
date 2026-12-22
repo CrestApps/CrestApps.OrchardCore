@@ -15,6 +15,18 @@ public interface ICreditNoteCommandService
     Task<CreditNoteCommandResult> CreateDraftAsync(string invoiceId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Drafts a credit note for part of an issued invoice: an amount of each line named, before tax (or with tax when the
+    /// invoice's prices include it), at that line's own taxes, never more than what is left to credit on it. The draft is
+    /// written together with what the caller saved in the same session. When the invoice has a draft credit note already,
+    /// nothing is written and that one is returned with <see cref="CreditNoteCommandResult.AlreadyDone"/>.
+    /// </summary>
+    /// <param name="invoiceId">The invoice.</param>
+    /// <param name="amounts">The amount to credit of each invoice line, by the line's id.</param>
+    /// <param name="reason">Why it is credited, printed on the credit note.</param>
+    /// <param name="cancellationToken">A token to cancel the command.</param>
+    Task<CreditNoteCommandResult> CreateDraftAsync(string invoiceId, IReadOnlyDictionary<string, decimal> amounts, string reason, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Issues a draft credit note. Repeating it once issued returns it with <see cref="CreditNoteCommandResult.AlreadyDone"/>.
     /// </summary>
     /// <param name="creditNoteId">The credit note.</param>

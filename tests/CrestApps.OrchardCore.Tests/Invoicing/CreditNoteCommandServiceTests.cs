@@ -130,6 +130,26 @@ public sealed class CreditNoteCommandServiceTests
         Assert.False(again.Succeeded);
     }
 
+    [Fact]
+    public async Task ADraftOfAmounts_CreditsThoseLines_ButNeverMoreThanIsLeft()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var invoice = await IssueAsync(harness, draft => draft.Lines.Add(new DocumentLine { Id = "line-2", Name = "Hosting", Quantity = 1m, UnitPrice = 30m }));
+
+        // Act
+        var drafted = await harness.InScopeAsync(services => services.GetRequiredService<ICreditNoteCommandService>().CreateDraftAsync(
+            invoice.ItemId,
+            new Dictionary<string, decimal> { ["line-1"] = 12.34m, ["line-2"] = 500m },
+            "Canceled early",
+            TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True(drafted.Succeeded, string.Join(" ", drafted.Errors));
+        Assert.Equal([("line-1", 12.34m), ("line-2", 30m)], drafted.CreditNote.Lines.Select(line => (line.CreditedLineId, line.Net)));
+        Assert.Equal((42.34m, "Canceled early"), (drafted.CreditNote.Totals.Total, drafted.CreditNote.Reason));
+    }
+
     private static async Task<Invoice> IssueAsync(InvoicingTestHarness harness, Action<Invoice> configure = null)
     {
         var draft = await harness.CreateDraftAsync(configure);

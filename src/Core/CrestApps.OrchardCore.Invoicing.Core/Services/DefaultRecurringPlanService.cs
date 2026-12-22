@@ -180,6 +180,14 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
                 return;
             }
 
+            // Left as it is, its run still due, so nothing is lost while the feature is off.
+            if (!HasSource(plan))
+            {
+                result.Fail(S["The feature that decides what this plan bills is off, so its runs wait until it is on again."]);
+
+                return;
+            }
+
             var settings = await _siteService.GetSettingsAsync<InvoicingSettings>();
 
             for (var run = 0; run < MaxRunsPerPlanPerSweep && plan.NextRunDate is { } occurrence && occurrence <= today; run++)
@@ -200,7 +208,7 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
     {
         var made = 0;
 
-        foreach (var plan in await _store.ListDueAsync(today, PlansPerSweep, cancellationToken))
+        foreach (var plan in await ListRunnableAsync(today, cancellationToken))
         {
             try
             {
@@ -214,6 +222,29 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
 
         return made;
     }
+
+    // The due plans a sweep can run. Plans whose source is off stay due, so the sweep looks past them.
+    private async Task<IReadOnlyList<RecurringPlan>> ListRunnableAsync(DateOnly today, CancellationToken cancellationToken)
+    {
+        for (var take = PlansPerSweep; ; take *= 2)
+        {
+            var due = await _store.ListDueAsync(today, take, cancellationToken);
+            var runnable = due.Where(HasSource).Take(PlansPerSweep).ToList();
+
+            if (runnable.Count == PlansPerSweep || due.Count < take)
+            {
+                return runnable;
+            }
+        }
+    }
+
+    private bool HasSource(RecurringPlan plan)
+        => string.IsNullOrEmpty(plan.Source) || FindSource(plan) is not null;
+
+    private IRecurringPlanSource FindSource(RecurringPlan plan)
+        => string.IsNullOrEmpty(plan.Source)
+            ? null
+            : _serviceProvider.GetServices<IRecurringPlanSource>().FirstOrDefault(source => string.Equals(source.Name, plan.Source, StringComparison.Ordinal));
 
     /// <inheritdoc/>
     public IReadOnlyList<DateOnly> GetUpcoming(RecurringPlan plan, int count)
@@ -284,8 +315,32 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
         invoice.Charges = [.. plan.Charges];
 
         var factor = PriceFactor(plan, occurrenceIndex);
+        var source = FindSource(plan);
+        var run = new RecurringPlanRunContext(plan, occurrence, periodEnd, invoice);
 
-        foreach (var line in plan.Lines)
+        if (source is not null)
+        {
+            await source.PrepareAsync(run, cancellationToken);
+
+            if (!string.IsNullOrEmpty(run.Failure))
+            {
+                await FailAsync(plan, record, run.Failure, result);
+
+                return;
+            }
+
+            // Nothing to bill this time, such as a period that was billed already or was suspended: no empty invoice.
+            if (!invoice.Lines.Any(line => line.HasAmount))
+            {
+                record.Outcome = RecurringRunOutcome.Skipped;
+                record.Message = S["There was nothing to bill."].Value;
+                plan.Runs.Add(record);
+
+                return;
+            }
+        }
+
+        foreach (var line in source is null ? plan.Lines : [])
         {
             invoice.Lines.Add(new DocumentLine
             {
@@ -358,6 +413,13 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
             await FailAsync(plan, record, string.Join(" ", validation.Errors.Select(error => error.ErrorMessage)), result);
 
             return;
+        }
+
+        // What the source keeps of the run is saved with the invoice, so a run is never billed and forgotten, or the
+        // other way around.
+        if (source is not null)
+        {
+            await source.InvoicingAsync(run, cancellationToken);
         }
 
         await _invoices.CreateAsync(invoice, cancellationToken);
@@ -529,7 +591,26 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
         result.Plan = plan;
         _pending.Clear();
 
-        await command(plan, result);
+        try
+        {
+            await command(plan, result);
+        }
+        catch (ConcurrencyException)
+        {
+            // Someone else billed or changed what the run bills meanwhile: nothing was saved, and the run is still due.
+            await _session.CancelAsync();
+            _pending.Clear();
+
+            return result.Fail(S["What this plan bills was changed by someone else meanwhile. Try again."]);
+        }
+        catch
+        {
+            // What the command left unsaved is dropped: the caller, such as the sweep, goes on with the same session.
+            await _session.CancelAsync();
+            _pending.Clear();
+
+            throw;
+        }
 
         if (!result.Succeeded && result.Invoices.Count == 0 && _pending.Count == 0)
         {

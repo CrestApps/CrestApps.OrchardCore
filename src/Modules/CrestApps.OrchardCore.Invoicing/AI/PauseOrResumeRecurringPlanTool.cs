@@ -57,9 +57,14 @@ internal sealed class PauseOrResumeRecurringPlanTool : InvoiceAIToolBase
     {
         var planId = Read(arguments, "planId");
 
-        if (planId is null || await services.GetRequiredService<IRecurringPlanManager>().FindByIdAsync(planId, cancellationToken) is null)
+        if (planId is null || await services.GetRequiredService<IRecurringPlanManager>().FindByIdAsync(planId, cancellationToken) is not { } found)
         {
             return "Nothing was changed: no recurring plan has that id. Find it with listRecords, kind recurringInvoicePlan.";
+        }
+
+        if (services.GetServices<IRecurringPlanSource>().Any(source => string.Equals(source.Name, found.Source, StringComparison.Ordinal)))
+        {
+            return "Nothing was changed: this plan follows the record it bills, such as an agreement. Suspend or resume that record instead.";
         }
 
         var action = Read(arguments, "action")?.ToLowerInvariant();
