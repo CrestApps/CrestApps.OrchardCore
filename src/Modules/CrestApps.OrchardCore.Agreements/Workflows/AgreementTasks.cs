@@ -94,6 +94,12 @@ public abstract class AgreementTaskActivity<TActivity> : TaskActivity<TActivity>
             workflowContext.Output["AgreementId"] = result.Created.ItemId;
         }
 
+        if (result.NoLongerRenews is { } renewed)
+        {
+            workflowContext.Output["NoLongerRenewsId"] = renewed.ItemId;
+            workflowContext.Output["Message"] = S["The agreement {0} no longer renews on its own, because its renewal {1} was canceled before it started.", renewed.Number, result.Agreement.Number].Value;
+        }
+
         return Outcome("Done");
     }
 }

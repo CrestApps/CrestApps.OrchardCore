@@ -118,12 +118,14 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
     }
 
     /// <summary>
-    /// Gives the other versions of an agreement: the ones it renewed, the nearest first, and the ones that renewed it.
+    /// Gives the other versions of an agreement: the ones it renewed, the nearest first, and the ones that renewed it. Only
+    /// the ones near enough to share late work with it are read, unless all are asked for.
     /// </summary>
     /// <param name="agreement">The agreement.</param>
+    /// <param name="all">Whether to give every version.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The versions.</returns>
-    internal async Task<AgreementVersions> ListVersionsAsync(Agreement agreement, CancellationToken cancellationToken = default)
+    internal async Task<AgreementVersions> ListVersionsAsync(Agreement agreement, bool all = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(agreement);
 
@@ -134,11 +136,21 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
 
         for (var id = agreement.ParentAgreementId; !string.IsNullOrEmpty(id) && seen.Add(id) && await FindByIdAsync(id, cancellationToken) is { } version; id = version.ParentAgreementId)
         {
+            if (!all && AgreementPeriods.LastDayOf(version)?.AddDays(AgreementBalanceService.LateUsageDays) < agreement.StartDate)
+            {
+                break;
+            }
+
             earlier.Add(version);
         }
 
         for (var id = agreement.RenewedById; !string.IsNullOrEmpty(id) && seen.Add(id) && await FindByIdAsync(id, cancellationToken) is { } version; id = version.RenewedById)
         {
+            if (!all && AgreementPeriods.LastDayOf(agreement)?.AddDays(AgreementBalanceService.LateUsageDays) < version.StartDate)
+            {
+                break;
+            }
+
             later.Add(version);
         }
 
@@ -261,14 +273,13 @@ internal sealed record AgreementVersions(IReadOnlyList<Agreement> Earlier, IRead
 
     /// <summary>
     /// Tells whether a renewal goes on with an entitlement, and so counts the usage logged late for it. One canceled before
-    /// it started goes on with nothing.
+    /// it started goes on with nothing, and one that removed the entitlement counts no more of it.
     /// </summary>
     /// <param name="entitlement">The entitlement.</param>
     /// <returns>Whether one does.</returns>
     public bool GoesOn(AgreementEntitlement entitlement)
         => Later.Any(version => !(AgreementPeriods.LastDayOf(version) < version.StartDate)
-            && (AgreementBalanceService.EntitlementsOf(version).Any(candidate => candidate.Kind == entitlement.Kind && string.Equals(candidate.Id, entitlement.Id, StringComparison.Ordinal))
-                || (version.ClosedPeriods ?? []).Exists(period => AgreementBalanceService.IsOf(period, entitlement))));
+            && AgreementBalanceService.EntitlementsOf(version).Any(candidate => candidate.Kind == entitlement.Kind && string.Equals(candidate.Id, entitlement.Id, StringComparison.Ordinal)));
 }
 
 /// <summary>

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Agreements.ViewModels;
@@ -96,11 +97,16 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
             model.RowKeys = postedKeys;
             model.Billing = _billing;
             model.HasDates = true;
+            model.Currency = agreement.Currency;
             model.ShowMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
 
             if (!context.IsNew && agreement.Entitlements is { Count: > 0 })
             {
                 model.Balances = await _balances.GetEntitlementBalancesAsync(agreement);
+
+                // Before its last period is settled, it is known when late work will be over.
+                var until = agreement.PeriodsSettled ? agreement.LateWorkUntil : AgreementPeriods.LastDayOf(agreement)?.AddDays(AgreementsConstants.LateWorkDays);
+                model.LateWorkUntil = until >= AgreementPeriods.DayOf(agreement, _clock.UtcNow) ? until : null;
             }
         }).Location(l => l.Zone("Content", "2").Card(_entitlementsSource, "20"));
     }

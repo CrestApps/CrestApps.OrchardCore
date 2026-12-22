@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -10,6 +11,7 @@ using CrestApps.OrchardCore.WorkOrders.Agreements.ViewModels;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Integrations;
 using CrestApps.OrchardCore.WorkOrders.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -30,7 +32,7 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
     private static readonly string[] _fields =
     [
         "name", "status", "customerId", "accountId", "contactName", "contactPhone", "contactEmail", "serviceAddress", "accessNotes", "assetIds",
-        "startDate", "endDate", "timeZoneId", "pricing", "pricePerVisit", "expiringNoticeDays", "notes", "schedules",
+        "startDate", "endDate", "timeZoneId", "pricing", "pricePerVisit", "currency", "expiringNoticeDays", "notes", "schedules",
         "hoursKind", "hours", "roundingMinutes",
     ];
 
@@ -65,6 +67,7 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
         "timeZoneId": { "type": "string", "description": "The time zone its visit days are in, such as America/New_York. A new agreement takes the user's." },
         "pricing": { "type": "string", "enum": ["Included", "PerVisit"], "description": "Whether the visits are included (the work orders bill nothing) or billed per visit." },
         "pricePerVisit": { "type": "number", "exclusiveMinimum": 0, "description": "The price of a visit, needed when pricing is PerVisit." },
+        "currency": { "type": "string", "description": "The three-letter code of the agreement's currency, such as USD, needed when it has a price. Once it has prices, only a user who may view agreement prices can change it." },
         "expiringNoticeDays": { "type": "integer", "minimum": 0, "maximum": 365, "description": "How many days before the end the Service Agreement Expiring event is raised." },
         "notes": { "type": "string", "description": "Notes. Empty text clears them." },
         "hoursKind": { "type": "string", "enum": ["None", "Block", "MonthlyAllowance"], "description": "How the agreement covers hours of work: None, a Block of hours used over its whole period, or a MonthlyAllowance each calendar month that doesn't roll over." },
@@ -95,7 +98,7 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Creates or updates a service agreement: customer, contact, address, assets, start and end, the hours it covers, schedules (work order type, repeat rule, lead days), pricing and status. Only the fields given change. The status moves only as the agreement's Lifecycle buttons allow: setting it to Active starts making work orders; Paused or Canceled stops them.";
+    public override string Description => "Creates or updates a service agreement: customer, contact, address, assets, start and end, the hours it covers, schedules (work order type, repeat rule, lead days), pricing and status. Only the fields given change. The status moves only as the agreement's Lifecycle buttons allow: setting it to Active starts making work orders; Paused or Canceled stops them. Canceling a renewal that hasn't started also turns off the automatic renewal of the agreement it renews; the result's note says so.";
 
     public override JsonElement JsonSchema => _schema;
 
@@ -164,7 +167,24 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
             return refused;
         }
 
+        var currency = agreement.Currency;
+
+        if (WorkOrderToolSupport.Has(arguments, "currency"))
+        {
+            currency = WorkOrderToolSupport.Read(arguments, "currency")?.Trim().ToUpperInvariant();
+
+            // The currency says what prices the user may not see are worth.
+            if (!string.Equals(currency, agreement.Currency, StringComparison.Ordinal) && !AgreementEditorRules.CanChangeCurrency(
+                agreement,
+                await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, AgreementsPermissions.ViewAgreementFinancials),
+                services.GetServices<IAgreementTermsValidator>()))
+            {
+                return "Nothing was saved: the agreement has prices, so only someone who may view agreement prices can change its currency.";
+            }
+        }
+
         await ServiceAgreementEditorRules.ApplyAsync(agreement, form, customers, cancellationToken);
+        agreement.Currency = currency;
 
         // Validated as it will be after the move, so a move the agreement isn't ready for saves nothing.
         if (move is { } target)
@@ -200,6 +220,8 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
             return conflict;
         }
 
+        string note = null;
+
         if (move is { } action)
         {
             var moved = await services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreement.ItemId, action, cancellationToken);
@@ -210,12 +232,18 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
             }
 
             agreement = moved.Agreement ?? agreement;
+
+            if (moved.NoLongerRenews is { } renewed)
+            {
+                note = $"The agreement {renewed.Number} no longer renews on its own, because this renewal of it was canceled before it started. Its Lifecycle card turns that back on.";
+            }
         }
 
         return WorkOrderToolSupport.Json(new
         {
             saved = true,
             created = isNew,
+            note,
             agreement = await ServiceAgreementToolResults.DetailAsync(services, agreement, cancellationToken),
         });
     }

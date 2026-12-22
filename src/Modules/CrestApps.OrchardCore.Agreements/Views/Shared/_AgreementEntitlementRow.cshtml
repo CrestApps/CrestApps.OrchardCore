@@ -15,10 +15,13 @@
     var showPrice = editor.ShowMoney && (editor.Billing.PricedTopUps || row.TopUpPrice > 0);
     var open = AgreementEditorSections.IsOpen(ViewData.ModelState, prefix);
 
-    Microsoft.AspNetCore.Html.IHtmlContent Amount(EntitlementKind kind, decimal value)
-        => kind == EntitlementKind.Hours
-            ? T["{0} hours", (value / 60).ToString("0.##", CultureInfo.CurrentCulture)]
-            : new Microsoft.AspNetCore.Html.HtmlString(value.ToString(kind == EntitlementKind.Money ? "N2" : "0.##", CultureInfo.CurrentCulture));
+    object Amount(EntitlementKind kind, decimal value)
+        => kind switch
+        {
+            EntitlementKind.Hours => T["{0} hours", (value / 60).ToString("0.##", CultureInfo.CurrentCulture)],
+            EntitlementKind.Money => AgreementMoneyText.Of(value, editor.Currency, T),
+            _ => value.ToString("0.##", CultureInfo.CurrentCulture),
+        };
 
     string KindName(EntitlementKind? kind) => kind switch
     {
@@ -250,7 +253,16 @@
                             }
                             @if (balance.LateUsage > 0)
                             {
-                                <span class="text-danger ms-2">@T["{0} logged after the last period closed, recorded as a late adjustment by the next hourly run", Amount(kind, balance.LateUsage)]</span>
+                                <span class="text-danger ms-2">
+                                    @if (editor.LateWorkUntil is { } until)
+                                    {
+                                        @T["{0} logged after the last period closed. The next hourly run records it as a late adjustment; late work is recorded until {1}.", Amount(kind, balance.LateUsage), until.ToString("d", CultureInfo.CurrentCulture)]
+                                    }
+                                    else
+                                    {
+                                        @T["{0} logged after the last period closed. It isn't recorded: the {1} days for late work are over.", Amount(kind, balance.LateUsage), AgreementsConstants.LateWorkDays]
+                                    }
+                                </span>
                             }
                         </p>
                     }

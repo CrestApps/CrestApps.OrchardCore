@@ -161,15 +161,4 @@ public static class AgreementPeriods
 
         return day;
     }
-
-    /// <summary>
-    /// Rounds an entry of time up to the agreement's rounding.
-    /// </summary>
-    /// <param name="minutes">The minutes.</param>
-    /// <param name="roundingMinutes">What to round up to; 0 keeps the minutes as they are.</param>
-    /// <returns>The minutes counted.</returns>
-    public static double Round(double minutes, int roundingMinutes)
-        => minutes <= 0
-            ? 0
-            : roundingMinutes <= 0 ? minutes : Math.Ceiling(Math.Round(minutes, 6) / roundingMinutes) * roundingMinutes;
 }

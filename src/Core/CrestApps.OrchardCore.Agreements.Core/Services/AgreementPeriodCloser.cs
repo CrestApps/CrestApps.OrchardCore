@@ -17,11 +17,6 @@ internal sealed class AgreementPeriodCloser
     /// </summary>
     public const int DaysForLateWork = 3;
 
-    /// <summary>
-    /// How many days after the end of an agreement that isn't renewed work logged for it is still counted.
-    /// </summary>
-    public const int DaysForLateAdjustments = 90;
-
     private readonly IEnumerable<IAgreementUsageProvider> _providers;
     private readonly IEnumerable<IAgreementShapeState> _shapeStates;
     private readonly AgreementStore _store;
@@ -56,7 +51,10 @@ internal sealed class AgreementPeriodCloser
 
         var through = AgreementPeriods.DayOf(agreement, _clock.UtcNow).AddDays(-1 - DaysForLateWork);
         var lastDay = AgreementPeriods.LastDayOf(agreement);
-        var ended = agreement.Status is AgreementStatus.Expired or AgreementStatus.Canceled or AgreementStatus.Renewed;
+
+        // One suspended past its end is over too, though it stays suspended.
+        var ended = agreement.Status is AgreementStatus.Expired or AgreementStatus.Canceled or AgreementStatus.Renewed
+            || agreement.Status == AgreementStatus.Paused && lastDay < AgreementPeriods.DayOf(agreement, _clock.UtcNow);
 
         // One that ended before the site kept closed periods has nothing anyone waits for.
         if (ended && (lastDay is null || lastDay < await HistoryEndsAsync(agreement)))
@@ -72,7 +70,7 @@ internal sealed class AgreementPeriodCloser
 
         if (agreement.PeriodsSettled)
         {
-            agreement.LateWorkUntil = lastDay.Value.AddDays(DaysForLateAdjustments);
+            agreement.LateWorkUntil = lastDay.Value.AddDays(AgreementsConstants.LateWorkDays);
         }
 
         return closed;
@@ -103,7 +101,7 @@ internal sealed class AgreementPeriodCloser
             return [];
         }
 
-        var versions = await _store.ListVersionsAsync(agreement, cancellationToken);
+        var versions = await _store.ListVersionsAsync(agreement, cancellationToken: cancellationToken);
         var entitlements = AgreementBalanceService.EntitlementsOf(agreement);
 
         if (entitlements.All(versions.GoesOn))
@@ -262,7 +260,7 @@ internal sealed class AgreementPeriodCloser
     {
         var closed = new List<AgreementClosedPeriod>();
         var history = await HistoryEndsAsync(agreement);
-        var results = await AgreementBalanceService.CalculateAsync(terms, await _store.ListVersionsAsync(agreement, cancellationToken), entitlements, through, _clock.UtcNow, _providers, _logger, closing: true, cancellationToken);
+        var results = await AgreementBalanceService.CalculateAsync(terms, await _store.ListVersionsAsync(agreement, cancellationToken: cancellationToken), entitlements, through, _clock.UtcNow, _providers, _logger, closing: true, cancellationToken);
 
         for (var i = 0; i < results.Count; i++)
         {
@@ -287,8 +285,37 @@ internal sealed class AgreementPeriodCloser
         }
 
         agreement.ClosedPeriods.AddRange(closed);
+        DropEntries(agreement, closed, results.Select(item => item.Result.Ledger).FirstOrDefault(ledger => ledger is not null));
 
         return [.. closed.OrderBy(period => period.Start).ThenBy(period => period.Order)];
+    }
+
+    // A period that ended so long ago that no late work is looked for in it keeps its totals, and of its entries only the
+    // ones that are now in a later period, which must know what was counted of them. Its renewal looks no further back.
+    private static void DropEntries(Agreement agreement, List<AgreementClosedPeriod> closed, CountedUsageLedger ledger)
+    {
+        if (ledger is null)
+        {
+            return;
+        }
+
+        var zone = AgreementPeriods.ZoneOf(agreement.TimeZoneId);
+
+        foreach (var last in closed.GroupBy(period => (period.Kind, period.EntitlementId)).Select(group => group.MaxBy(period => period.End)))
+        {
+            var old = agreement.ClosedPeriods
+                .Where(period => period.Kind == last.Kind && string.Equals(period.EntitlementId, last.EntitlementId, StringComparison.Ordinal) && period.End < last.End.AddDays(-AgreementBalanceService.LateUsageDays))
+                .ToList();
+
+            foreach (var period in old.Where(period => period.Counted is { Count: > 0 }))
+            {
+                var kept = period.Counted
+                    .Where(entry => ledger.StartsOf(period.Kind, entry).Any(start => !old.Exists(other => AgreementPeriods.Holds(other, zone, start))))
+                    .ToList();
+
+                period.Counted = kept.Count > 0 ? kept : null;
+            }
+        }
     }
 
     // Whether the first open period of an entitlement ended by a day, so the usage is read only when one closes.
@@ -316,7 +343,7 @@ internal sealed class AgreementPeriodCloser
     // renewal was here since the first version was, however late it was made.
     private async Task<DateOnly> HistoryEndsAsync(Agreement agreement)
     {
-        var kept = (await _store.ListVersionsAsync(agreement)).Earlier.Select(version => version.CreatedUtc).Append(agreement.CreatedUtc).Min();
+        var kept = (await _store.ListVersionsAsync(agreement, all: true)).Earlier.Select(version => version.CreatedUtc).Append(agreement.CreatedUtc).Min();
 
         foreach (var state in _shapeStates)
         {

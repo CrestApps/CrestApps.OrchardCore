@@ -112,7 +112,9 @@ internal sealed class TicketAgreementUsageProvider : ITimedAgreementUsageProvide
             usage.Add(new AgreementUsage
             {
                 Source = Name,
-                EntryId = entry.ItemId,
+
+                // The pieces of an entry cut around a break are one entry.
+                EntryId = entry.OriginId ?? entry.ItemId,
                 SourceRef = entry.SourceRef,
                 Description = string.IsNullOrEmpty(part.Number) ? ticket.DisplayText : part.Number + " " + ticket.DisplayText,
                 UserId = entry.UserId,

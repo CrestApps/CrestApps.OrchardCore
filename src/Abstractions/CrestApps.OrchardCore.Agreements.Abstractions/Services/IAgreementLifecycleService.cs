@@ -10,7 +10,9 @@ public interface IAgreementLifecycleService
 {
     /// <summary>
     /// Moves an agreement to a state. Canceling one also cancels its renewal when that hasn't started yet, and each is told
-    /// to the observers; a renewal that already started stays.
+    /// to the observers; a renewal that already started stays. Canceling a renewal that hasn't started turns off the
+    /// automatic renewal of the agreement it renews, as an amendment of it, so it isn't made again
+    /// (<see cref="AgreementCommandResult.NoLongerRenews"/>).
     /// </summary>
     /// <param name="agreementId">The agreement.</param>
     /// <param name="action">What to do.</param>
@@ -57,6 +59,12 @@ public sealed class AgreementCommandResult
     /// Gets or sets the agreement the command made, such as the renewal.
     /// </summary>
     public Agreement Created { get; set; }
+
+    /// <summary>
+    /// Gets or sets the agreement that no longer renews on its own because the command canceled its renewal before that
+    /// started; <see langword="null"/> when the command turned off no automatic renewal.
+    /// </summary>
+    public Agreement NoLongerRenews { get; set; }
 
     /// <summary>
     /// Gets the errors.

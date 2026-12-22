@@ -94,6 +94,38 @@ public sealed class TicketAgreementUsageTests
     }
 
     [Fact]
+    public async Task TicketTimeThatABreakSplits_IsReportedAsOneEntry()
+    {
+        // Arrange: two hours on a ticket, with a manager's half an hour and, later, a quarter put inside them.
+        await using var harness = await CreateAsync();
+        var stageId = await harness.RunAsync(async services =>
+        {
+            var stage = await AddTicketStageAsync(services);
+            await services.GetRequiredService<ISession>().SaveAsync(Ticket("a1", "gold", null));
+
+            return stage;
+        });
+        await LogAsync(harness, "a1", stageId, 1.0, 3.0);
+        await InsertAsync(1.5, 2.0);
+        await InsertAsync(2.5, 2.75);
+
+        // Act
+        var (usage, entries) = await harness.RunAsync(async services => (
+            await ActivatorUtilities.CreateInstance<TicketAgreementUsageProvider>(services).ListAsync(new Agreement { ItemId = "gold" }, _day, _day.AddDays(1)),
+            await services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery { SourceRef = TicketTime.SourceRefOf("a1") })), commit: false);
+
+        // Assert
+        Assert.Equal([30.0, 30.0, 15.0], usage.OrderBy(entry => entry.StartUtc).Select(entry => entry.Minutes));
+        Assert.Equal(entries.MinBy(entry => entry.StartUtc).ItemId, Assert.Single(usage.Select(entry => entry.EntryId).Distinct()));
+
+        async Task InsertAsync(double from, double to)
+        {
+            var result = await harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().InsertAsync(new TimeEntry { UserId = "ana", UserName = "Ana", StageId = stageId, StartUtc = _day.AddHours(from), EndUtc = _day.AddHours(to), Source = TimeTrackerConstants.Sources.Manager }, "ana", "Break"));
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+        }
+    }
+
+    [Fact]
     public async Task ChangingATicketsAgreement_LeavesItsPastTimeOnTheOldAgreement()
     {
         // Arrange: an hour on a1 under Gold, then a1 moves to Silver and half an hour more is logged.

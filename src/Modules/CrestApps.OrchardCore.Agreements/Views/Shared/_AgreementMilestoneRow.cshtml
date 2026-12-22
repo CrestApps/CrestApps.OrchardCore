@@ -22,7 +22,7 @@
             {
                 @if (editor.ShowMoney)
                 {
-                    @row.Amount.ToString("N2", CultureInfo.CurrentCulture)
+                    @AgreementMoneyText.Of(row.Amount, editor.Currency, T)
                 }
                 @if (row.DueDate is { } due)
                 {

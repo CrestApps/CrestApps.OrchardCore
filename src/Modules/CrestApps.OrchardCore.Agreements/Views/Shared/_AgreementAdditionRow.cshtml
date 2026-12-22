@@ -28,7 +28,7 @@
         <span class="flex-grow-1">
             @if (!row.IsNew)
             {
-                @T["{0} × {1}, {2}", row.Quantity.ToString("0.##", CultureInfo.CurrentCulture), row.UnitPrice.ToString("N2", CultureInfo.CurrentCulture), Frequency(row.Frequency)]
+                @T["{0} × {1}, {2}", row.Quantity.ToString("0.##", CultureInfo.CurrentCulture), AgreementMoneyText.Of(row.UnitPrice, editor.Currency, T), Frequency(row.Frequency)]
             }
         </span>
         @if (!row.IsNew)

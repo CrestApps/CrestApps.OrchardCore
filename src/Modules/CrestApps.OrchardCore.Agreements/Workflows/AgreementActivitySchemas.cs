@@ -156,7 +156,7 @@ internal sealed class ChangeAgreementStatusTaskSchema : AgreementTaskSchemaBase
 
     protected override string DisplayText => "Change Agreement Status";
 
-    protected override string Description => "Activates, sends for signature, signs, suspends, resumes or cancels an agreement, by the moves its state allows.";
+    protected override string Description => "Activates, sends for signature, signs, suspends, resumes or cancels an agreement, by the moves its state allows. Canceling a renewal that hasn't started also turns off the automatic renewal of the agreement it renews: the outputs NoLongerRenewsId and Message say so.";
 
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
     {

@@ -32,6 +32,19 @@ public class AgreementEntitlementsViewModel
     public IReadOnlyList<EntitlementBalance> Balances { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the currency of the amounts of money; empty when the agreement has none.
+    /// </summary>
+    [BindNever]
+    public string Currency { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last day work logged late for an agreement that ended is recorded; <see langword="null"/> when
+    /// that day is over.
+    /// </summary>
+    [BindNever]
+    public DateOnly? LateWorkUntil { get; set; }
+
+    /// <summary>
     /// Gets or sets which terms a feature bills; the others are offered only where the agreement has them.
     /// </summary>
     [BindNever]

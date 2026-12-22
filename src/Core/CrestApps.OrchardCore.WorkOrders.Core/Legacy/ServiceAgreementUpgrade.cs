@@ -109,6 +109,7 @@ public sealed class ServiceAgreementUpgrade
         agreement.ExpiringNoticeDays = legacy.ExpiringNoticeDays;
         agreement.ExpiringNotifiedUtc = legacy.ExpiringNotifiedUtc;
         agreement.Notes = legacy.Notes;
+        agreement.Currency = string.IsNullOrWhiteSpace(legacy.Currency) ? agreement.Currency : legacy.Currency.Trim().ToUpperInvariant();
 
         if (legacy.CreatedUtc != default)
         {

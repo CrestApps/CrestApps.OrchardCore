@@ -168,6 +168,7 @@ internal sealed class WorkOrdersRecipeStepSchema : IRecipeStep
             ("Schedules", Array(schedule, "The recurring visits.")),
             ("Pricing", Enum<AgreementPricing>("How the visits are paid for.")),
             ("PricePerVisit", Number("The price of a visit, when each is invoiced.")),
+            ("Currency", Text("The ISO currency code of the price of a visit, such as USD. Required when a new agreement has one.")),
             ("ExpiringNoticeDays", Integer("How many days before the end date the expiring event starts. Defaults to 30.")),
             ("ExpiringNotifiedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.DateTime).Description("When the expiring event started, so it starts once.")),
             ("Notes", Text("Notes.")));
