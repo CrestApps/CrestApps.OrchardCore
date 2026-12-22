@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.TenantHierarchy;
@@ -15,6 +16,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore;
+using OrchardCore.AuditTrail.Services;
+using OrchardCore.AuditTrail.Services.Models;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Builders;
 using OrchardCore.Environment.Shell.Scope;
@@ -67,6 +70,21 @@ internal sealed class ParentToolHarness : IAsyncDisposable
 
     public List<ChildFeatureInfo> Features { get; } = [];
 
+    /// <summary>
+    /// Gets the kinds of record child tenants can belong to.
+    /// </summary>
+    public List<IRecordSource> RecordSources { get; } = [];
+
+    /// <summary>
+    /// Gets the events written to the audit trail, oldest first.
+    /// </summary>
+    public List<AuditTrailContext<HierarchyAuditEvent>> AuditEvents { get; } = [];
+
+    /// <summary>
+    /// Gets or sets why the next setups fail, or <see langword="null"/> when they succeed.
+    /// </summary>
+    public string SetupError { get; set; }
+
     public static async Task<ParentToolHarness> CreateAsync(Action<ParentTenantPolicy> configurePolicy = null)
     {
         var settings = TestShellSettings.Parent("firm");
@@ -109,6 +127,7 @@ internal sealed class ParentToolHarness : IAsyncDisposable
             };
 
             await migration.CreateAsync();
+            await migration.UpdateFrom1Async();
             await setupSession.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
@@ -153,7 +172,11 @@ internal sealed class ParentToolHarness : IAsyncDisposable
         services.AddSingleton<DelegatedAccessIssuer>();
         services.AddSingleton<HierarchyAuditLog>();
         services.AddSingleton<HierarchyLabelsProvider>();
+        services.AddSingleton<IRecordDirectory>(new RecordDirectory(RecordSources));
+        services.AddSingleton<ChildTenantOwnerService>();
         services.AddSingleton<ChildTenantManager>();
+        services.AddSingleton<ChildTenantAutomationService>();
+        services.AddSingleton(CreateAuditTrailManager());
         services.AddSingleton<AccessGrantManager>();
         services.AddSingleton<ChildDatabaseProvisioning>();
         services.AddSingleton<IChildTenantDatabaseProvisioner, FakeProvisioner>();
@@ -238,6 +261,16 @@ internal sealed class ParentToolHarness : IAsyncDisposable
             {
                 BrokerCalls.Add($"setup:{id}");
                 var entry = await EntryStore.FindByEntryIdAsync(id);
+
+                if (SetupError is not null)
+                {
+                    entry.Status = ChildTenantStatus.Failed;
+                    entry.Error = SetupError;
+                    await EntryStore.SaveAsync(entry);
+
+                    return TenantHierarchyResult.Failure(SetupError);
+                }
+
                 entry.Status = ChildTenantStatus.Ready;
                 await EntryStore.SaveAsync(entry);
                 States[id] = ChildTenantRuntimeState.Running;
@@ -284,6 +317,21 @@ internal sealed class ParentToolHarness : IAsyncDisposable
         States[id] = to;
 
         return Record($"{call}:{id}");
+    }
+
+    private IAuditTrailManager CreateAuditTrailManager()
+    {
+        var manager = new Mock<IAuditTrailManager>();
+
+        manager.Setup(value => value.RecordEventAsync(It.IsAny<AuditTrailContext<HierarchyAuditEvent>>()))
+            .Returns((AuditTrailContext<HierarchyAuditEvent> context) =>
+            {
+                AuditEvents.Add(context);
+
+                return Task.CompletedTask;
+            });
+
+        return manager.Object;
     }
 
     private static IDistributedLock CreateLock()
