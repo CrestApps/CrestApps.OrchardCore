@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Taxation.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -155,6 +156,29 @@ public sealed class DefaultInvoicePrepaymentService : IInvoicePrepaymentService
     }
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<Invoice>> ListAvailableAsync(PartyRef billTo, string currency, CancellationToken cancellationToken = default)
+    {
+        if (billTo.IsEmpty || string.IsNullOrWhiteSpace(currency))
+        {
+            return [];
+        }
+
+        var billed = await _invoices.PageAsync(1, 200, new InvoiceQuery { BillTo = [billTo], OnlyBillTo = true, IssuedOnly = true }, cancellationToken);
+        var available = new List<Invoice>();
+
+        foreach (var prepayment in billed.Entries.Where(IsPaidPrepayment))
+        {
+            if (string.Equals(prepayment.Currency, currency.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                !await IsDeductedElsewhereAsync(prepayment, exceptInvoiceId: null, cancellationToken))
+            {
+                available.Add(prepayment);
+            }
+        }
+
+        return [.. available.OrderBy(prepayment => prepayment.IssuedUtc)];
+    }
+
+    /// <inheritdoc/>
     public async Task<InvoiceCommandResult> DeductAsync(string invoiceId, string prepaymentInvoiceId, CancellationToken cancellationToken = default)
     {
         var result = new InvoiceCommandResult();
@@ -254,14 +278,15 @@ public static class InvoicePrepayments
     /// <param name="invoice">The final invoice, a draft.</param>
     /// <param name="prepayment">The paid prepayment invoice.</param>
     /// <param name="S">The localizer of the line's text.</param>
-    public static bool AddDeduction(Invoice invoice, Invoice prepayment, IStringLocalizer S)
+    /// <param name="maximum">The most to deduct, such as the amount an offer promised, or <see langword="null"/>.</param>
+    public static bool AddDeduction(Invoice invoice, Invoice prepayment, IStringLocalizer S, decimal? maximum = null)
     {
         ArgumentNullException.ThrowIfNull(invoice);
         ArgumentNullException.ThrowIfNull(prepayment);
         ArgumentNullException.ThrowIfNull(S);
 
         var before = invoice.Totals?.Total ?? 0m;
-        var amount = Math.Min(prepayment.AmountPaid, before);
+        var amount = Math.Min(Math.Min(prepayment.AmountPaid, maximum ?? prepayment.AmountPaid), before);
 
         if (amount <= 0m)
         {

@@ -49,4 +49,19 @@ public class InvoiceLineEditViewModel
     /// Gets or sets the row's amount from the last calculation, shown only.
     /// </summary>
     public decimal? Total { get; set; }
+
+    /// <summary>
+    /// Gets or sets, on an estimate's recurring line, how often it is billed.
+    /// </summary>
+    public EstimateRecurringFrequency? Frequency { get; set; }
+
+    /// <summary>
+    /// Gets or sets, on an estimate's recurring line, how many months it runs; empty until stopped.
+    /// </summary>
+    public int? TermMonths { get; set; }
+
+    /// <summary>
+    /// Gets or sets, on an estimate's section heading, what accepting turns the section into.
+    /// </summary>
+    public string ConversionTarget { get; set; }
 }

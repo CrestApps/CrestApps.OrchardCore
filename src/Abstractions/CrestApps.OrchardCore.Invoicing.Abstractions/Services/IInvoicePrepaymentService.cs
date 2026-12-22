@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Parties.Models;
 
 namespace CrestApps.OrchardCore.Invoicing.Services;
 
@@ -26,6 +27,16 @@ public interface IInvoicePrepaymentService
     /// <param name="invoiceId">The draft invoice.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<IReadOnlyList<Invoice>> ListDeductibleAsync(string invoiceId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the prepayment invoices a new invoice of a customer could deduct: issued, paid at least in part, in the
+    /// currency, and not deducted by any invoice that is not void. For an offer that promises the deduction before there is
+    /// an invoice.
+    /// </summary>
+    /// <param name="billTo">The customer.</param>
+    /// <param name="currency">The currency.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<IReadOnlyList<Invoice>> ListAvailableAsync(PartyRef billTo, string currency, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deducts what was paid on a prepayment invoice from a draft invoice, as a <see cref="DocumentLineKind.Deposit"/>

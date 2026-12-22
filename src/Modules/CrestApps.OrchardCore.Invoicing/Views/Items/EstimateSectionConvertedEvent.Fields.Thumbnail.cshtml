@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Invoicing.Estimates
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<EstimateSectionConvertedEvent>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-diagram-successor" aria-hidden="true"></i>
+    @T["Estimate Section Converted"]
+</h4>
+<p>@T["Starts when a section of an accepted estimate is turned into another record, such as an agreement."]</p>

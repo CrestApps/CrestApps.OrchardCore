@@ -113,6 +113,11 @@
     return kind !== 'Text' && kind !== 'Section';
   }
 
+  // Whether a line counts toward the one-time total of an estimate: a recurring line has a total of its own.
+  function isOneTime(kind) {
+    return hasAmount(kind) && kind !== 'Recurring';
+  }
+
   globalThis.CrestAppsDocumentLines = {
     parseAmount: parseAmount,
     lineAmount: lineAmount,
@@ -121,6 +126,7 @@
     renumber: renumber,
     move: move,
     hasAmount: hasAmount,
+    isOneTime: isOneTime,
   };
 
   if (typeof document === 'undefined' || !document.querySelectorAll) {
@@ -189,6 +195,11 @@
       var kind = field(row, 'kind');
 
       row.classList.toggle('document-line-no-amount', !!kind && !hasAmount(kind.value));
+
+      // What an estimate says of a line shows only for the kinds it applies to.
+      row.querySelectorAll('[data-line-for-kinds]').forEach(function (element) {
+        element.hidden = !kind || (element.getAttribute('data-line-for-kinds') || '').split(' ').indexOf(kind.value) < 0;
+      });
     }
 
     function update() {
@@ -217,10 +228,14 @@
             : money(tax) + (rate ? ' (' + rate.toLocaleString(culture, { maximumFractionDigits: 3 }) + '%)' : '');
         }
 
-        return { amount: amount, rate: rate };
+        var oneTime = !kind || isOneTime(kind.value);
+
+        row.classList.toggle('document-line-recurring', !!kind && kind.value === 'Recurring');
+
+        return { amount: amount, rate: rate, oneTime: oneTime };
       });
 
-      var result = totals(lines, { pricesIncludeTax: pricesIncludeTax, decimals: decimals });
+      var result = totals(lines.filter(function (line) { return line.oneTime; }), { pricesIncludeTax: pricesIncludeTax, decimals: decimals });
       var subtotal = editor.querySelector('[data-lines-subtotal]');
       var tax = editor.querySelector('[data-lines-tax]');
       var total = editor.querySelector('[data-lines-total]');

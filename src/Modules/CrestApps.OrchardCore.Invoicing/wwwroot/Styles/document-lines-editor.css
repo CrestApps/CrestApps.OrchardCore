@@ -12,7 +12,7 @@
 }
 
 .document-lines col.document-lines-move { width: 3rem; }
-.document-lines col.document-lines-kind { width: 7rem; }
+.document-lines col.document-lines-kind { width: 8.5rem; }
 .document-lines col.document-lines-quantity { width: 5rem; }
 .document-lines col.document-lines-unit { width: 4.5rem; }
 .document-lines col.document-lines-price { width: 6.5rem; }
@@ -168,5 +168,10 @@
   .document-lines tfoot td:empty {
     display: none;
   }
+}
+
+/* A recurring line of an estimate has a total of its own, so its amount is set apart from the one-time ones. */
+.document-line-recurring .document-line-amount {
+    opacity: 0.6;
 }
 /*$vite$:1*/

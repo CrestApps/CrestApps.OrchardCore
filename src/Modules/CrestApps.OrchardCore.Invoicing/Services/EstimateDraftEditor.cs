@@ -35,10 +35,28 @@ internal static class EstimateDraftEditor
         model.Terms = estimate.Terms;
         model.Footer = estimate.Footer;
         model.InternalNote = estimate.InternalNote;
+        model.OpportunityId = estimate.OpportunityId;
         model.Totals = estimate.Totals;
         model.Taxes = estimate.Taxes ?? [];
 
+        model.RecurringTotals = estimate.RecurringTotals ?? [];
+
         model.Lines = InvoiceDraftEditor.BuildLines(estimate.Lines);
+
+        for (var i = 0; i < model.Lines.Count && i < estimate.Lines.Count; i++)
+        {
+            if (estimate.Lines[i]?.EstimateOptions is not { } options)
+            {
+                continue;
+            }
+
+            var row = model.Lines[i];
+
+            row.Frequency = options.Recurrence?.Frequency;
+            row.TermMonths = options.Recurrence?.TermMonths;
+            row.ConversionTarget = options.ConversionTarget;
+        }
+
         InvoiceDraftEditor.AddBlankRowWhenEmpty(model.Lines);
     }
 
@@ -71,9 +89,26 @@ internal static class EstimateDraftEditor
         estimate.Terms = Clean(model.Terms);
         estimate.Footer = Clean(model.Footer);
         estimate.InternalNote = Clean(model.InternalNote);
+        estimate.OpportunityId = Clean(model.OpportunityId);
 
-        InvoiceDraftEditor.ApplyLines(model.Lines, estimate, keepText: false);
+        InvoiceDraftEditor.ApplyLines(model.Lines, estimate, keepText: false, ApplyOptions);
     }
+
+    // The estimate's own options of a line, kept only where they mean something for the line's kind.
+    private static void ApplyOptions(InvoiceLineEditViewModel row, DocumentLine line)
+        => line.EstimateOptions = line.Kind switch
+        {
+            DocumentLineKind.Recurring => new EstimateLineOptions
+            {
+                Recurrence = new EstimateRecurrence
+                {
+                    Frequency = row.Frequency ?? EstimateRecurringFrequency.Month,
+                    TermMonths = row.TermMonths is > 0 ? row.TermMonths : null,
+                },
+            },
+            DocumentLineKind.Section when Clean(row.ConversionTarget) is { } target => new EstimateLineOptions { ConversionTarget = target },
+            _ => null,
+        };
 
     private static string Clean(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
