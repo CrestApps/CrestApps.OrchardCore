@@ -285,7 +285,7 @@
                 <div class="ocat-wrapper">
                     <label asp-for="Reason" class="ocat-label">@T["Why it is revoked"]</label>
                     <div class="ocat-end">
-                        <input asp-for="Reason" name="reason" class="form-control" />
+                        <input asp-for="Reason" name="reason" class="form-control" maxlength="2000" />
                         <span class="hint">@T["Revoke a request that was sent by mistake or is no longer needed. Its link stops working, and the record stays."]</span>
                     </div>
                 </div>

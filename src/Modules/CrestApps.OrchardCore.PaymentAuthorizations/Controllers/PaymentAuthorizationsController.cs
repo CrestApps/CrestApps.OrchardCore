@@ -44,6 +44,9 @@ namespace CrestApps.OrchardCore.PaymentAuthorizations.Controllers;
 [Admin]
 public sealed class PaymentAuthorizationsController : Controller
 {
+    // More than the longest reason that is kept needs, also when the form writes every character as nine.
+    private const int MaxFormValueLength = 32 * 1024;
+
     private const int UsesShown = 20;
     private const int MaxMembersRead = 50;
     private const string DefaultCurrency = "USD";
@@ -389,6 +392,7 @@ public sealed class PaymentAuthorizationsController : Controller
     /// </summary>
     [HttpPost]
     [Admin("payment-authorizations/{id}/revoke", "PaymentAuthorizationsRevoke")]
+    [RequestFormLimits(ValueLengthLimit = MaxFormValueLength)]
     public async Task<IActionResult> Revoke(string id, string reason)
     {
         if (!await _authorizationService.AuthorizeAsync(User, PaymentAuthorizationsPermissions.ManagePaymentAuthorizations))
