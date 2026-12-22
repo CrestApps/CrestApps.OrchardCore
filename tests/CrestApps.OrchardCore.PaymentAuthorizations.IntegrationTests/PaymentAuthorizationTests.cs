@@ -7,11 +7,11 @@ using CrestApps.OrchardCore.PaymentAuthorizations.Deployments;
 using CrestApps.OrchardCore.PaymentAuthorizations.Models;
 using CrestApps.OrchardCore.PaymentAuthorizations.Services;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Retention;
 using CrestApps.OrchardCore.Signatures.Core.Services;
 using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Testing;
-using CrestApps.OrchardCore.YesSql.Core.Retention;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Deployment;
 using OrchardCore.Modules;
@@ -26,7 +26,7 @@ namespace CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests;
 /// allows are counted, revoking ends it for good, a payer sees only their own, the copy is queued, an old one is deleted
 /// with an audit row left, and recipes and deployment plans move the texts.
 /// </summary>
-public sealed class PaymentAuthorizationTests : IClassFixture<PaymentAuthorizationsSiteFixture>
+public sealed partial class PaymentAuthorizationTests : IClassFixture<PaymentAuthorizationsSiteFixture>
 {
     private const string Method = "pm_contoso_checking";
 
@@ -238,6 +238,7 @@ public sealed class PaymentAuthorizationTests : IClassFixture<PaymentAuthorizati
         var recent = await CreateEndedAsync();
         var active = await RequestAsync(await CreatePayerAsync());
         await SignAsync(active);
+        Assert.NotEmpty(await ListTimelineAsync(old));
 
         await SetRetainUntilAsync(old.Authorization.ItemId, days: -1);
         await SetRetainUntilAsync(active.Authorization.ItemId, days: -1);
@@ -266,6 +267,10 @@ public sealed class PaymentAuthorizationTests : IClassFixture<PaymentAuthorizati
         Assert.Equal(PaymentAuthorizationStatus.Revoked, audit.Status);
         Assert.Null(signature);
         Assert.Empty(uses);
+
+        // Its timeline named the signer; the timelines of the others stay.
+        Assert.Empty(await ListTimelineAsync(old));
+        Assert.NotEmpty(await ListTimelineAsync(recent));
     }
 
     [Fact]
@@ -330,11 +335,15 @@ public sealed class PaymentAuthorizationTests : IClassFixture<PaymentAuthorizati
     }
 
     private Task SetRetainUntilAsync(string authorizationId, int days)
+        => ChangeAsync(authorizationId, authorization => authorization.RetainUntilUtc = DateTime.UtcNow.AddDays(days));
+
+    // Puts an authorization in a state no page can, such as one an interrupted request left behind.
+    private Task ChangeAsync(string authorizationId, Action<PaymentAuthorization> change)
         => _site.InTenantAsync(async services =>
         {
             var store = services.GetRequiredService<PaymentAuthorizationStore>();
             var authorization = await store.FindByIdAsync(authorizationId, TestContext.Current.CancellationToken);
-            authorization.RetainUntilUtc = DateTime.SpecifyKind(services.GetRequiredService<IClock>().UtcNow.AddDays(days), DateTimeKind.Utc);
+            change(authorization);
             await store.UpdateAsync(authorization, TestContext.Current.CancellationToken);
         });
 
@@ -365,10 +374,10 @@ public sealed class PaymentAuthorizationTests : IClassFixture<PaymentAuthorizati
     private string NameOf(PartyRef payer)
         => _names[payer.Id];
 
-    private Task<PaymentAuthorizationResult> RequestAsync(PartyRef payer, string rail = PaymentAuthorizationsConstants.Rails.BankDebit)
+    private Task<PaymentAuthorizationResult> RequestAsync(PartyRef payer, string rail = PaymentAuthorizationsConstants.Rails.BankDebit, Action<PaymentAuthorizationCreate> change = null)
         => _site.InTenantAsync(async services =>
         {
-            var result = await services.GetRequiredService<IPaymentAuthorizationService>().RequestAsync(new PaymentAuthorizationCreate
+            var create = new PaymentAuthorizationCreate
             {
                 Payer = payer,
                 PayerName = NameOf(payer),
@@ -387,20 +396,23 @@ public sealed class PaymentAuthorizationTests : IClassFixture<PaymentAuthorizati
                 SignerName = "Pat Payer",
                 SignerEmail = NameOf(payer) + "@example.com",
                 SignerUserId = payer.Id,
-            }, TestContext.Current.CancellationToken);
+            };
+            change?.Invoke(create);
+
+            var result = await services.GetRequiredService<IPaymentAuthorizationService>().RequestAsync(create, TestContext.Current.CancellationToken);
 
             Assert.True(result.Succeeded, string.Join(" ", result.Errors));
 
             return result;
         });
 
-    private async Task SignAsync(PaymentAuthorizationResult requested)
+    private async Task SignAsync(PaymentAuthorizationResult requested, string signerName = "Pat Payer")
     {
         var token = await CreateTokenAsync(requested);
 
         await _site.InTenantAsync(async services =>
         {
-            var signed = await services.GetRequiredService<ISignatureRequestService>().SignAsync(token, Typed(), TestContext.Current.CancellationToken);
+            var signed = await services.GetRequiredService<ISignatureRequestService>().SignAsync(token, Typed(signerName), TestContext.Current.CancellationToken);
 
             Assert.True(signed.Succeeded, string.Join(" ", signed.Errors));
         });
@@ -446,12 +458,12 @@ public sealed class PaymentAuthorizationTests : IClassFixture<PaymentAuthorizati
             return emails.ToArray();
         });
 
-    private static SignatureSubmission Typed()
+    private static SignatureSubmission Typed(string signerName = "Pat Payer")
         => new()
         {
-            SignerName = "Pat Payer",
+            SignerName = signerName,
             Method = AssentMethod.Typed,
-            TypedName = "Pat Payer",
+            TypedName = signerName,
             Agreed = true,
             UserAgent = "PaymentAuthorizationsTests/1.0",
         };

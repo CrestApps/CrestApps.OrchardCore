@@ -13,6 +13,14 @@ public sealed class PaymentMethodDetailsTests
     [InlineData("4242424242424242", false)]
     [InlineData("card-4242424242424242", false)]
     [InlineData("000123456789", false)]
+    [InlineData("acct123456789012", false)]
+    [InlineData("acct_1234-5678-9012", false)]
+    [InlineData("BankAccount:123456789", false)]
+    [InlineData("tok12ab34567890123456", false)]
+    [InlineData("acct123456789012-0f8fad5b-d9cb-469f-a165-70867728950e", false)]
+    [InlineData("BankAccount:0f8fad5b-d9cb-469f-a165-708677289501", true)]
+    [InlineData("BankAccount:12345678901244709165708677289a01", true)]
+    [InlineData("4tz9kqm2w7x1v5n8r3c6b0hjde", true)]
     [InlineData("pm 1", false)]
     [InlineData("", false)]
     [InlineData(null, false)]
@@ -33,6 +41,17 @@ public sealed class PaymentMethodDetailsTests
     [InlineData("Checking 000123456", true)]
     public void AName_HoldsNoLongNumber(string value, bool found)
         => Assert.Equal(found, PaymentMethodDetails.HasLongNumber(value));
+
+    [Theory]
+    [InlineData("invoices for your support plan", false)]
+    [InlineData("the agreement of 2026-12-31, number 10024", false)]
+    [InlineData("Contoso plan, 12/31/2026 to 12/31/2027", false)]
+    [InlineData("from checking 000123456", true)]
+    [InlineData("card 4242 4242 4242 4242", true)]
+    [InlineData("card 4242.4242.4242.4242", true)]
+    [InlineData(null, false)]
+    public void ADescription_MayHoldADate_ButNoAccountOrCardNumber(string value, bool found)
+        => Assert.Equal(found, PaymentMethodDetails.HasAccountNumber(value));
 
     [Theory]
     [InlineData("Use card 4242 4242 4242 4242 please", "Use card **** **** **** 4242 please")]

@@ -70,9 +70,17 @@ public sealed class PaymentAuthorizationJourneyTests
         await CheckAsync(page, null, $"Payer-authorization-waiting-{viewportName}");
         Assert.Equal(nameof(PaymentAuthorizationStatus.Pending), await status.GetAttributeAsync("data-payment-authorization-status"));
 
+        // What it really covers, with the description beside it, the site's money format and values that start with a capital.
+        var terms = await page.Page.Locator("[data-payment-authorization-terms]").InnerTextAsync();
+        Assert.StartsWith("Only this record: ", await page.Page.Locator("[data-payment-authorization-coverage]").InnerTextAsync(), StringComparison.Ordinal);
+        Assert.Contains(LongCoverage, terms, StringComparison.Ordinal);
+        Assert.Contains("1,250.00", terms, StringComparison.Ordinal);
+        Assert.Contains("At most once in each calendar month", terms, StringComparison.Ordinal);
+
         // The signing page of Signatures.
         await page.Page.Locator("form[action$='/review'] button[type=submit]").ClickAsync();
         await page.Page.Locator("[data-signature-form]").WaitForAsync();
+        Assert.Contains("1,250.00", await page.Page.Locator(".signature-document").InnerTextAsync(), StringComparison.Ordinal);
         await CheckAsync(page, null, $"Payer-authorization-sign-{viewportName}");
         await page.Page.Locator("#method-typed").CheckAsync();
         await page.Page.Locator("#TypedName").FillAsync("Pat Payer");
@@ -105,7 +113,7 @@ public sealed class PaymentAuthorizationJourneyTests
         // Arrange
         await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
         var payer = await GetAdminAsync();
-        var coverage = $"Support plan {Guid.NewGuid():n}";
+        var coverage = $"Support plan {Random.Shared.Next(1000, 9999)}-{Random.Shared.Next(100, 999)}";
 
         // Act and assert: the form, with the choices that open more fields.
         await CheckAsync(page, "Admin/payment-authorizations/request", $"Admin-authorization-request-{viewportName}");
@@ -137,6 +145,10 @@ public sealed class PaymentAuthorizationJourneyTests
         await page.Page.Locator("[data-payment-authorization-terms]").WaitForAsync();
         await CheckAsync(page, null, $"Admin-authorization-waiting-{viewportName}");
         Assert.Contains(coverage, await page.Page.ContentAsync(), StringComparison.Ordinal);
+        Assert.Equal("Any amount owed", await page.Page.Locator("[data-payment-authorization-coverage]").InnerTextAsync());
+        Assert.Equal("One time only", await page.Page.Locator("[data-payment-authorization-frequency-words]").InnerTextAsync());
+        Assert.Equal(1, await page.Page.Locator("[data-payment-authorization-link-shown]").CountAsync());
+        Assert.Equal(1, await page.Page.GetByText("See the signature request").CountAsync());
 
         await CheckAsync(page, $"Admin/payment-authorizations?Options.Payer={Uri.EscapeDataString(payer.ToString())}", $"Admin-authorizations-{viewportName}");
         Assert.Contains(coverage, await page.Page.ContentAsync(), StringComparison.Ordinal);

@@ -1,14 +1,17 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.PaymentAuthorizations.Services;
+using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Timeline;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Environment.Shell;
 
 namespace CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests;
 
 /// <summary>
 /// One real Orchard Core host for the Payment Authorizations suite: the Default tenant set up blank with Payment
-/// Authorizations, Workflows, recipes and deployment, and a front-end theme the payer's pages render in.
+/// Authorizations, the Timeline, Workflows, recipes and deployment, and a front-end theme the payer's pages render in.
 /// </summary>
 public sealed class PaymentAuthorizationsSiteFixture : IAsyncLifetime
 {
@@ -16,6 +19,7 @@ public sealed class PaymentAuthorizationsSiteFixture : IAsyncLifetime
     [
         "OrchardCore.Workflows",
         "OrchardCore.Deployment",
+        TimelineConstants.Features.Timeline,
         PaymentAuthorizationsConstants.Features.PaymentAuthorizations,
     ];
 
@@ -25,6 +29,11 @@ public sealed class PaymentAuthorizationsSiteFixture : IAsyncLifetime
     /// Gets what the observer of the suite was told.
     /// </summary>
     public ObservedAuthorizations Observed { get; } = new();
+
+    /// <summary>
+    /// Gets what goes wrong with signature requests on purpose.
+    /// </summary>
+    public SignatureRequestFaults Faults { get; } = new();
 
     /// <inheritdoc />
     public async ValueTask InitializeAsync()
@@ -38,6 +47,8 @@ public sealed class PaymentAuthorizationsSiteFixture : IAsyncLifetime
             ConfigureOrchard = orchardCore => orchardCore.ConfigureServices(services =>
             {
                 services.AddSingleton(Observed);
+                services.AddSingleton(Faults);
+                services.Replace(ServiceDescriptor.Scoped<ISignatureRequestService, FaultySignatureRequests>());
                 services.AddScoped<IPaymentAuthorizationObserver, RecordingObserver>();
             }),
         });
