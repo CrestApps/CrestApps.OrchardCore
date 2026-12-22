@@ -11,7 +11,7 @@ technical_manual:
 | | |
 | --- | --- |
 | **Menu** | **Content** → **Agreements**, the **Billing** card; **Settings** → **Agreements** → **Billing** |
-| **Permission** | Manage agreements; View invoices to see how the billing stands; Issue invoices to bill now; Manage the agreement billing settings |
+| **Permission** | Manage agreements; View invoices to see how the billing stands; Issue invoices to bill now, bill again, and change how or from when an agreement is billed; Manage the agreement billing settings |
 | **Feature** | Agreement Billing |
 
 <AskYourAdmin />
@@ -21,7 +21,9 @@ technical_manual:
 - **By hand**: invoices are issued, and the account pays them itself. Nothing is ever charged.
 - **Automatically**: invoices are issued and charged to the account's default payment method on the day they are due.
 
-Set what new agreements do under **Settings** → **Agreements** → **Billing**. To do otherwise for one agreement, open it, choose **Collected** on its **Billing** card, and save. Changing the settings later doesn't change agreements that are already billed.
+Set what new agreements do under **Settings** → **Agreements** → **Billing**. To do otherwise for one agreement, open it, choose **Collected** on its **Billing** card, and save. Changing the settings later doesn't change agreements that are already billed. You need **Issue invoices** to change it; without it the fields are read only.
+
+When you change an agreement to **By hand**, the charges that were planned are taken off, also for invoices that aren't issued yet. When you change it back to **Automatically**, they are put back, and unpaid invoices that are due are charged. A charge you took off an invoice yourself stays off.
 
 The same settings page has the **Payment term** of these invoices, **Send invoices collected by hand** and **Credit unused days**.
 
@@ -37,11 +39,16 @@ An active agreement is billed on its own, within the hour:
 
 An agreement that starts, changes or ends inside a period is billed by the day for the lines set to be, and whole for the others.
 
-**Billed from** is the first day billed. Leave it empty to bill a new agreement from its start. An agreement that was active for more than a month before its billing started is billed from the day it started, not for the past. Fill it in to say otherwise; it can't change once something is billed.
+**Billed from** is the first day billed. Leave it empty to bill a new agreement for everything, also a deposit due before it starts. An agreement that was active for more than a month before its billing started is billed from the day it started, not for the past. Fill it in to say otherwise; it can't change once something is billed. What was due before that day is listed on the card under **Not billed**, so you can invoice it yourself if you need to.
 
 ## See how the billing stands
 
 The **Billing** card shows the next invoice, the plans, and the last invoices with whether they are paid. **Bill now** invoices what is due without waiting for the next hour. Pressing it twice makes no second invoice.
+
+## Delete or void an invoice
+
+- **Deleted** while it was a draft: what it asked for is billed again within the hour.
+- **Voided**: it isn't billed again by itself. Under **Void invoices** on the card, choose **Bill again** to bill what it asked for, as it comes to now.
 
 ## No payment method to charge
 
@@ -49,8 +56,10 @@ When an agreement is collected automatically and its account has no default paym
 
 ## Suspend, cancel or change an agreement
 
-- **Suspended**: nothing is billed until it resumes.
+- **Suspended**: nothing is billed until it resumes. An unpaid invoice for days it is suspended isn't charged automatically either.
 - **Canceled**: billing stops. Hours past what it gave are still billed once the last period closes.
-- **Changed**: the new terms are billed from the day they take effect.
+- **Changed**: the new terms are billed from the day they take effect. A line that is billed by the quarter instead of the month, say, starts after the last day already billed.
 
-If days were paid for that no longer run, a **draft credit note** is made for them. Open the invoice, review the credit note, choose how it is given back, and issue it. Lines that aren't billed by the day are never credited. To credit nothing, turn **Credit unused days** off.
+If days were billed that no longer run, a **draft credit note** is made for them: when you cancel or reduce the agreement, or, after a suspension, when it resumes or is canceled. Until you issue or delete it, the unpaid invoice isn't charged automatically. Open the invoice, review the credit note, choose how it is given back, and issue it. Lines that aren't billed by the day are never credited. If you delete the draft, it is made again within the hour. To credit nothing, turn **Credit unused days** off.
+
+Hours removed after their period closed give nothing back on their own. Issue a credit note by hand on the invoice that billed them.

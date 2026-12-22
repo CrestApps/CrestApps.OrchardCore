@@ -23,13 +23,15 @@ Charging automatically also needs [Checkout](checkout.md) with a payment provide
 | A milestone | When it is billable: on its due day, or when it is marked so | `milestone:{milestone}` |
 | A top-up with a price | When it is bought, in the same transaction. Refused when the agreement is charged automatically and its account has no payment method; a card declined afterwards leaves its invoice unpaid, and the top-up stays | `topup:{purchase}` |
 
-This module is the only one that bills the overage of an agreement. A feature that bills time must leave out the time an agreement covers, its overage included, or the customer pays twice.
+This module is the only one that bills the overage of an agreement. Time charged to an agreement that has hours, or covers without a limit, isn't offered to other invoices: the module registers an `IBillableCoverage` ([Invoicing](invoicing.md)) that leaves it out. A feature that bills time without a billable source must leave it out itself, or the customer pays twice.
 
 Money entitlements and retainers stay hidden: nothing counts what is billed against them yet.
 
 ### Once
 
 Each agreement has an `AgreementBillingRecord` with one `AgreementBillingCharge` per billed thing, under its key. A charge and its draft invoice are saved in one transaction, and the record refuses to be saved from a copy someone else changed since. So whatever repeats (an observer told twice, two servers, the hourly run beside **Bill now**), only one transaction holding a charge can commit, and an invoice without its charge is never stored. A process that stops before the invoice is issued leaves a draft the next run issues.
+
+A charge is let go when the draft invoice or draft credit note it is on is deleted, or the credit note is voided, and is billed or credited again on the next run. What a **void** invoice billed isn't billed again by itself: the card lists it with **Bill again** (`BillAgainAsync`), which bills what it asked for as it comes to now, once. A revision stands for the invoice it replaced.
 
 The recurring plans are only the schedule: one per frequency and timing, under **Commerce** → **Recurring invoices**. The lines of a run come from the agreement, not from the plan, so losing or repeating a plan changes no charge.
 
@@ -40,12 +42,17 @@ Amounts are `decimal`, rounded to the currency's own precision, halves away from
 - **Prorated lines** (`ProRata` `Daily`) are billed by the day: the amount through a day is the period's amount times the days so far over the days of the period, rounded, and a part is the difference between two such amounts. The parts of a period always add up to the whole.
 - **Other lines** are billed whole, once per period, however few days it covers, and are never credited. A period that runs past the end of a renewed agreement belongs to the renewal.
 - **Quantities** from a quantity source are read when the period is first billed and kept. While one can't be read, the line waits and the agreement's page says so.
+- **Taxes** follow the product a line sells: its tax category, or not taxable (`TaxationPart`). A top-up is a service.
 - **Lines below zero** come off an invoice whose sum is above zero. An invoice of zero or less is never made: the discount waits for the next one.
 - **Currency** is the agreement's, and is fixed by its first charge. Changing it afterwards stops the billing with a message.
 
 ### From when
 
-Nothing due before the record's `BillFrom` is billed. It is the day set on the agreement; else its start, when it started at most 31 days before its billing starts; else today. A renewal keeps the day of the agreement it renews. An agreement that was there before this feature is found by the hourly run and billed from that day, by hand, whatever the settings say: nobody is charged without someone choosing it.
+`BillFrom` is the day set on the agreement; else its start, when it started at most 31 days before its billing starts; else today. A renewal keeps the day of the agreement it renews.
+
+It limits only an agreement that ran before it, whose start is earlier: what was due before the day isn't billed, and the card lists it (`AgreementBillingRecord.Skipped`). A new agreement is billed for everything, such as a deposit due before its start.
+
+What is due is decided by the site's day, in its time zone, whoever is signed in. An agreement that was there before this feature is found by the hourly run and billed from that day, by hand, whatever the settings say: nobody is charged without someone choosing it.
 
 Turning the feature off loses nothing. Its plans wait, since a plan whose `Source` isn't registered never runs, and the first run after it is back on bills what came due, once.
 
@@ -53,17 +60,22 @@ Turning the feature off loses nothing. Its plans wait, since a plan whose `Sourc
 
 | What happens | What billing does |
 | --- | --- |
-| Suspended | The plans pause and nothing is billed. The day it is suspended isn't billed, the day it resumes is. Once it resumes or ends, the days off are credited if they were billed |
+| Suspended | The plans pause and nothing is billed. The day it is suspended isn't billed, the day it resumes is. The days off that were billed are credited once it resumes or is canceled, not before: until then nobody knows how many they are. Meanwhile an unpaid invoice with such days isn't charged automatically |
 | Canceled or ended | The plans stop. What was due is still billed, and so is the overage of its last period when it closes |
 | Amended | Each day is billed on the terms in effect that day, from the amendment's effective day. More of something inside a billed period is a charge for its days, less is a credit |
-| Renewed | The renewal has plans of its own from its first day |
+| Another frequency or timing | Days that are billed stay with the one that billed them. The new one starts the day after, by the day until its next whole period |
+| Renewed | The renewal has plans of its own from its first day. It is collected as the agreement it renews was, or by hand when that one was never billed here |
 | Canceled with a renewal that hasn't started | Neither is billed any more |
 | Expired, then given a later end | It goes on where it stopped: its plans run again, and only the days that weren't billed are |
 | Hours removed | Their period closes at the change and its overage is billed at the rate it had |
 | Work that turns up after a period closed | It is billed as Agreements counts it: with the next period, or as a record of its own, which is a line of its own. A closed record keeps its days, hours and rate, whatever the agreement's terms or time zone become |
-| Collected by hand from now on | Scheduled charges are canceled, and no invoice is charged any more |
+| Work removed after a period closed | Nothing is given back by itself. Issue a credit note by hand on the invoice that billed the overage |
+| Collected by hand from now on | Nothing is charged any more: scheduled charges are taken off, those of a payment schedule too, and drafts, invoices waiting for approval and revisions are issued without one. What can't be taken off is reported and tried on every run |
+| Collected automatically again | The charges that switching took off are put back: made when the invoice is due already, scheduled otherwise |
 
-**Credits.** Days that were billed and no longer run go on a **draft** credit note of the invoice that billed them. Someone reviews and issues it, and decides whether it lowers what is owed, is refunded or is kept as credit. With `CreditUnusedDays` off, there is no credit note and the days are waived.
+**Credits.** Days that were billed and no longer run go on a **draft** credit note of the invoice that billed them. Someone reviews and issues it, and decides whether it lowers what is owed, is refunded or is kept as credit. Until then the invoice, if it is unpaid, isn't charged automatically; afterwards what is left of it is. An invoice that isn't issued yet, or that has another draft credit note, is credited once that is settled, and holds up no other.
+
+Only an issued credit note gives something back. A draft that is deleted is made again on the next run while the days still don't run. With `CreditUnusedDays` off, there is no credit note and the days are waived. When days that were waived run after all, they aren't billed a second time.
 
 ## How it is collected
 
@@ -76,11 +88,13 @@ Turning the feature off loses nothing. Its plans wait, since a plan whose `Sourc
 
 Invoices are billed to the account (`PartyRef` of kind `Account`), so only the account's own [payment methods](checkout.md) are charged, and the default is looked up at the charge.
 
-When an agreement is charged automatically and its account has no default payment method, the record keeps since when (`PaymentSetupMissingSinceUtc`), observers are told once, and the agreement's page shows it with a link to the account's payment methods page. The page clears as soon as there is one. The record, the event and the charge of open invoices follow on the next hourly run or with **Bill now**.
+When an agreement is charged automatically and its account has no default payment method, the record keeps since when (`PaymentSetupMissingSinceUtc`), observers are told once, and the agreement's page shows it with a link to the account's payment methods page. The page clears as soon as there is one. The record, the event and the charge of open invoices follow on the next hourly run or with **Bill now**. A payment method that has expired, or belongs to the provider's other mode, live or test, is none.
+
+A charge that waited for a payment method, or was given up for want of one, is made once there is one. A charge someone took off by hand stays off. `OnPaymentSetupCompletedAsync` is only for a payment method that was added: when none is needed any more, because the agreement is collected by hand or is over, the message goes away and nobody is told.
 
 ## Pages
 
-- **The agreement's Billing card** (`AgreementBillingDisplayDriver`): how it is collected and from when, and, with **View invoices**, the next invoice, the plans, the last five invoices, what is missing or overdue, and **Bill now** (needs **Manage agreements** and **Issue invoices**).
+- **The agreement's Billing card** (`AgreementBillingDisplayDriver`): how it is collected and from when, and, with **View invoices**, the next invoice, the plans, the last five invoices, the void ones with **Bill again**, what isn't billed because it was due too early, what is missing or overdue, and **Bill now**. **Bill now** and **Bill again** need **Manage agreements** and **Issue invoices**. So does changing how the agreement is collected or from when: without **Issue invoices** both are read only, and a posted change is refused.
 - **Settings → Agreements → Billing** (`AgreementBillingSettings`; **Manage the agreement billing settings**): the default collection, the payment term, whether invoices collected by hand are e-mailed, and whether unused days are credited.
 
 Customers find their invoices where all their invoices are, and see only those of accounts whose billing they have access to.
@@ -98,7 +112,7 @@ await lifecycle.ApplyAsync(agreement.ItemId, AgreementAction.Activate);
 var result = await billing.StartAsync(agreement.ItemId);
 ```
 
-`AgreementBillingStart` gives `StartAsync` a mode and a first day for an agreement without terms of its own. Its activation may have issued an invoice by then, so they count for what follows.
+`AgreementBillingStart` gives `StartAsync` a mode and a first day. The mode wins over what the agreement says, and is written on the agreement when that says otherwise; the agreement's own first day wins over the one given. The activation may have issued an invoice by then: charges it scheduled are taken off or put back to match.
 
 `IAgreementBillingService`:
 
@@ -106,6 +120,7 @@ var result = await billing.StartAsync(agreement.ItemId);
 | --- | --- |
 | `StartAsync(agreementId, start)` | Starts the billing of an agreement in force and brings it up to date. Repeating it bills nothing more |
 | `SyncAsync(agreementId)` | Brings it up to date: plans, what is due, credits, payment |
+| `BillAgainAsync(agreementId, invoiceId)` | Bills again what a void invoice asked for, once |
 | `SyncDueAsync()` | Every agreement that needs it; the **Agreement billing** background task runs it hourly |
 | `FindAsync(agreementId)` | The billing record, or `null` |
 
