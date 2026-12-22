@@ -33,7 +33,7 @@ An active agreement is billed on its own, within the hour:
 
 - Lines billed in advance, on the first day of each month, quarter or year.
 - Lines billed in arrears, on its last day.
-- Hours past what the agreement gives, three days after the period ends, at its **Overage rate**.
+- Hours past what the agreement gives, three days after the period ends, at its **Overage rate**. Hours logged later than that are billed with the next period, or, when the agreement ended and wasn't renewed, on a line of their own for up to 90 days.
 - Milestones, on their due date.
 - A top-up, when it is bought.
 
@@ -43,7 +43,7 @@ An agreement that starts, changes or ends inside a period is billed by the day f
 
 ## See how the billing stands
 
-The **Billing** card shows the next invoice, the plans, and the last invoices with whether they are paid. **Bill now** invoices what is due without waiting for the next hour. Pressing it twice makes no second invoice.
+The **Billing** card shows the next invoice, the plans, and the last invoices with whether they are paid. What a plan comes to shows only if you may see the agreement's prices. **Bill now** invoices what is due without waiting for the next hour. Pressing it twice makes no second invoice.
 
 ## Delete or void an invoice
 

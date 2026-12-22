@@ -20,6 +20,7 @@ Charging automatically also needs [Checkout](checkout.md) with a payment provide
 | --- | --- | --- |
 | A period of a recurring line | In advance: the first day it covers. In arrears: the last | `line:{line}\|{frequency}\|{timing}\|{first day of the period}` |
 | The overage of a closed period of an hours entitlement | When the period closes, at the rate it closed with | `overage:{closed period id}` |
+| Overage logged after the last period of an agreement that ended | When Agreements records it, at the rate of its period, on a line of its own | `overage:{late adjustment id}` |
 | A milestone | When it is billable: on its due day, or when it is marked so | `milestone:{milestone}` |
 | A top-up with a price | When it is bought, in the same transaction. Refused when the agreement is charged automatically and its account has no payment method; a card declined afterwards leaves its invoice unpaid, and the top-up stays | `topup:{purchase}` |
 
@@ -32,6 +33,8 @@ Money entitlements and retainers stay hidden: nothing counts what is billed agai
 Each agreement has an `AgreementBillingRecord` with one `AgreementBillingCharge` per billed thing, under its key. A charge and its draft invoice are saved in one transaction, and the record refuses to be saved from a copy someone else changed since. So whatever repeats (an observer told twice, two servers, the hourly run beside **Bill now**), only one transaction holding a charge can commit, and an invoice without its charge is never stored. A process that stops before the invoice is issued leaves a draft the next run issues.
 
 A charge is let go when the draft invoice or draft credit note it is on is deleted, or the credit note is voided, and is billed or credited again on the next run. What a **void** invoice billed isn't billed again by itself: the card lists it with **Bill again** (`BillAgainAsync`), which bills what it asked for as it comes to now, once. A revision stands for the invoice it replaced.
+
+The ids in the overage keys name the agreement and the entitlement, so agreements made from the same type, whose entitlements share their ids, are each billed their own.
 
 The recurring plans are only the schedule: one per frequency and timing, under **Commerce** → **Recurring invoices**. The lines of a run come from the agreement, not from the plan, so losing or repeating a plan changes no charge.
 
@@ -68,7 +71,7 @@ Turning the feature off loses nothing. Its plans wait, since a plan whose `Sourc
 | Canceled with a renewal that hasn't started | Neither is billed any more |
 | Expired, then given a later end | It goes on where it stopped: its plans run again, and only the days that weren't billed are |
 | Hours removed | Their period closes at the change and its overage is billed at the rate it had |
-| Work that turns up after a period closed | It is billed as Agreements counts it: with the next period, or as a record of its own, which is a line of its own. A closed record keeps its days, hours and rate, whatever the agreement's terms or time zone become |
+| Work logged after a period closed | It is billed once, where Agreements counts it: with the next period, also when that is the first one of a renewal. After an agreement that wasn't renewed, each `AgreementLateAdjustment` is a line of its own; the agreement is looked at for as long as they are recorded, 90 days. A closed period and an adjustment keep their days, hours and rate, whatever the agreement's terms or time zone become |
 | Work removed after a period closed | Nothing is given back by itself. Issue a credit note by hand on the invoice that billed the overage |
 | Collected by hand from now on | Nothing is charged any more: scheduled charges are taken off, those of a payment schedule too, and drafts, invoices waiting for approval and revisions are issued without one. What can't be taken off is reported and tried on every run |
 | Collected automatically again | The charges that switching took off are put back: made when the invoice is due already, scheduled otherwise |
@@ -95,6 +98,8 @@ A charge that waited for a payment method, or was given up for want of one, is m
 ## Pages
 
 - **The agreement's Billing card** (`AgreementBillingDisplayDriver`): how it is collected and from when, and, with **View invoices**, the next invoice, the plans, the last five invoices, the void ones with **Bill again**, what isn't billed because it was due too early, what is missing or overdue, and **Bill now**. **Bill now** and **Bill again** need **Manage agreements** and **Issue invoices**. So does changing how the agreement is collected or from when: without **Issue invoices** both are read only, and a posted change is refused.
+  What a plan comes to is a price of the agreement, so it shows only with **View agreement prices, costs and profitability**; without it the card gives the day alone. Invoice totals show to whoever may view invoices.
+- **Amendments** say what changed of the billing in words, such as "Collected: by hand → automatically" (`AgreementBillingPartDescriber`). None of it is an amount.
 - **Settings → Agreements → Billing** (`AgreementBillingSettings`; **Manage the agreement billing settings**): the default collection, the payment term, whether invoices collected by hand are e-mailed, and whether unused days are credited.
 
 Customers find their invoices where all their invoices are, and see only those of accounts whose billing they have access to.
