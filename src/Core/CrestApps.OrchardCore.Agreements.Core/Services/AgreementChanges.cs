@@ -45,6 +45,8 @@ internal sealed class AgreementChanges
         nameof(Agreement.ExpiringNotifiedUtc),
         nameof(Agreement.ClosedPeriods),
         nameof(Agreement.PeriodsSettled),
+        nameof(Agreement.LateWorkUntil),
+        nameof(Agreement.LateAdjustments),
         nameof(Agreement.VersionNumber),
         nameof(Agreement.ParentAgreementId),
         nameof(Agreement.RenewedById),
@@ -180,6 +182,7 @@ internal sealed class AgreementChanges
         {
             // Its last period may be another one now.
             agreement.PeriodsSettled = false;
+            agreement.LateWorkUntil = null;
 
             // One that expired and runs longer is in force again.
             if (agreement.Status == AgreementStatus.Expired && string.IsNullOrEmpty(agreement.RenewedById) && !(agreement.EndDate < AgreementPeriods.DayOf(agreement, _clock.UtcNow)))
@@ -208,6 +211,59 @@ internal sealed class AgreementChanges
 
         await _amendments.CreateAsync(amendment, cancellationToken);
         await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.Amended, AgreementId = agreement.ItemId, RelatedId = amendment.ItemId }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Says what an amendment changed for someone who may not see the money of agreements: without prices, costs, the
+    /// recurring lines and what other modules keep on the agreement.
+    /// </summary>
+    /// <param name="amendment">The amendment.</param>
+    /// <returns>The changes; none when the amendment doesn't have the terms before and after it.</returns>
+    public static IReadOnlyList<string> WithoutMoney(AgreementAmendment amendment)
+    {
+        ArgumentNullException.ThrowIfNull(amendment);
+
+        if (string.IsNullOrEmpty(amendment.Before) || string.IsNullOrEmpty(amendment.After))
+        {
+            return [];
+        }
+
+        Agreement before, after;
+
+        try
+        {
+            before = JsonSerializer.Deserialize<Agreement>(amendment.Before, _json);
+            after = JsonSerializer.Deserialize<Agreement>(amendment.After, _json);
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+
+        var (was, now, changed) = Compare(before, after);
+        was = LeaveOutMoney(was);
+        now = LeaveOutMoney(now);
+
+        return [.. changed.SelectMany(name => Describe(name, was[name], now[name]))];
+    }
+
+    private static JsonObject LeaveOutMoney(JsonObject terms)
+    {
+        terms.Remove(nameof(Agreement.Additions));
+        terms.Remove(nameof(ExtensibleEntity.Properties));
+
+        foreach (var milestone in (terms[nameof(Agreement.Milestones)] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            milestone.Remove(nameof(AgreementMilestone.Amount));
+        }
+
+        foreach (var entitlement in (terms[nameof(Agreement.Entitlements)] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            entitlement.Remove(nameof(AgreementEntitlement.OverageRate));
+            (entitlement[nameof(AgreementEntitlement.TopUp)] as JsonObject)?.Remove(nameof(EntitlementTopUp.Price));
+        }
+
+        return Filled(terms) as JsonObject ?? new JsonObject();
     }
 
     // The periods that are over keep the terms they had, though the days that wait for late work aren't over; so does the

@@ -21,7 +21,8 @@ public sealed class EntitlementBalance
     public IReadOnlyList<EntitlementPeriodBalance> Periods { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the usage logged for closed periods after the agreement's last period closed: nothing counts it.
+    /// Gets or sets the usage logged for closed periods after the agreement's last period closed that nothing counts yet: no
+    /// renewal has the entitlement, and no late adjustment (<see cref="Agreement.LateAdjustments"/>) was recorded for it.
     /// </summary>
     public decimal LateUsage { get; set; }
 

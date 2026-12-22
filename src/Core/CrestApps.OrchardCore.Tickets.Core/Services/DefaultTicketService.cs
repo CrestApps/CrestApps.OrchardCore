@@ -1130,6 +1130,7 @@ public sealed partial class DefaultTicketService : ITicketService
         switch (to.Category)
         {
             case TicketStatusCategory.Solved:
+                part.FirstSolvedUtc ??= part.SolvedUtc ?? now;
                 part.SolvedUtc = now;
                 await _serviceLevels.CompleteAsync(subject, ServiceLevelMetrics.Resolution, now, cancellationToken);
 

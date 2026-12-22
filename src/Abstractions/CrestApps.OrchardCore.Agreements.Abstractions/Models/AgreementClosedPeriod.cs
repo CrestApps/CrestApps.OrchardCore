@@ -3,7 +3,8 @@ namespace CrestApps.OrchardCore.Agreements.Models;
 /// <summary>
 /// A period of an entitlement that is over, with the terms it had and how it stood when it closed. It never changes:
 /// a later change of the agreement counts from the first period still open, and usage logged late for a closed period is
-/// counted there too (<see cref="LateUsage"/>). A billing feature bills a period once, by its <see cref="Id"/>.
+/// counted there too (<see cref="LateUsage"/>): after a renewal in its first open period, and without one in a late
+/// adjustment (<see cref="AgreementLateAdjustment"/>). A billing feature bills a period once, by its <see cref="Id"/>.
 /// </summary>
 public sealed class AgreementClosedPeriod
 {
@@ -138,6 +139,15 @@ public sealed class AgreementClosedPeriod
     public decimal CountedLater { get; set; }
 
     /// <summary>
+    /// Gets or sets each entry of usage the period counted, with the amount it counted: together they are
+    /// <see cref="Used"/>, but for late usage of a period that kept no entries. An entry that started before the period is
+    /// late usage of an earlier one. A later period counts only what an entry gained since, however it was moved. It is
+    /// <see langword="null"/> for a period closed before its entries were kept: such a period compares only its total with
+    /// the usage of its days.
+    /// </summary>
+    public List<AgreementCountedUsage> Counted { get; set; }
+
+    /// <summary>
     /// Gets or sets the amounts the next period starts with, oldest first.
     /// </summary>
     public List<AgreementCarriedAmount> Carried { get; set; } = [];
@@ -178,6 +188,120 @@ public sealed class AgreementLateUsage
     /// Gets or sets the amount, rounded as that period rounded it, in the entitlement's unit.
     /// </summary>
     public decimal Amount { get; set; }
+}
+
+/// <summary>
+/// An entry of usage a closed period, or a late adjustment, counted.
+/// </summary>
+public sealed class AgreementCountedUsage
+{
+    /// <summary>
+    /// Gets or sets the provider that reported it (<see cref="AgreementUsage.Source"/>).
+    /// </summary>
+    public string Source { get; set; }
+
+    /// <summary>
+    /// Gets or sets the entry's own id at its provider (<see cref="AgreementUsage.EntryId"/>), if it gave one.
+    /// </summary>
+    public string EntryId { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the usage was spent on (<see cref="AgreementUsage.SourceRef"/>).
+    /// </summary>
+    public string SourceRef { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the usage started, in UTC, as it was when it was counted.
+    /// </summary>
+    public DateTime StartUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the amount counted, after rounding, in the entitlement's unit.
+    /// </summary>
+    public decimal Amount { get; set; }
+}
+
+/// <summary>
+/// Usage of a closed period that was logged after the agreement's last period closed, when no renewal goes on to count
+/// it. It never changes: usage logged later still gets an adjustment of its own. A billing feature bills its
+/// <see cref="Overage"/> once, by its <see cref="Id"/>.
+/// </summary>
+public sealed class AgreementLateAdjustment
+{
+    /// <summary>
+    /// Gets or sets the id: the period's, <c>late</c> and a number, such as <c>4x…:h1:2026-11-01:late:1</c>.
+    /// </summary>
+    public string Id { get; set; }
+
+    /// <summary>
+    /// Gets or sets the closed period the usage is of. It can be one of an earlier version of the agreement.
+    /// </summary>
+    public string PeriodId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the first day of that period.
+    /// </summary>
+    public DateOnly PeriodStart { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last day of that period.
+    /// </summary>
+    public DateOnly PeriodEnd { get; set; }
+
+    /// <summary>
+    /// Gets or sets the entitlement.
+    /// </summary>
+    public string EntitlementId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the entitlement's name when the period closed.
+    /// </summary>
+    public string EntitlementName { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the entitlement gave, which says the unit of the amounts.
+    /// </summary>
+    public EntitlementKind Kind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the amount, rounded as that period rounded it: <see cref="Covered"/> and <see cref="Overage"/>.
+    /// </summary>
+    public decimal Amount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the part covered by what the entitlement's last closed period had left; all of it for unlimited work.
+    /// </summary>
+    public decimal Covered { get; set; }
+
+    /// <summary>
+    /// Gets or sets the closed period that covered <see cref="Covered"/>.
+    /// </summary>
+    public string CoveredByPeriodId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the part past everything the agreement gave.
+    /// </summary>
+    public decimal Overage { get; set; }
+
+    /// <summary>
+    /// Gets or sets the price of an hour past what the entitlement gave, when the period had one.
+    /// </summary>
+    public decimal? OverageRate { get; set; }
+
+    /// <summary>
+    /// Gets or sets the currency of <see cref="OverageRate"/> and money amounts.
+    /// </summary>
+    public string Currency { get; set; }
+
+    /// <summary>
+    /// Gets or sets the entries counted; <see langword="null"/> when the period didn't keep its own.
+    /// </summary>
+    public List<AgreementCountedUsage> Counted { get; set; }
+
+    /// <summary>
+    /// Gets or sets when it was recorded, in UTC.
+    /// </summary>
+    public DateTime RecordedUtc { get; set; }
 }
 
 /// <summary>

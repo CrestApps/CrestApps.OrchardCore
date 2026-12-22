@@ -70,6 +70,12 @@ public sealed class AgreementCommandResult
         => Errors.Count == 0;
 
     /// <summary>
+    /// Gets or sets whether the command failed only for now, as when someone else changed the agreement at the same time:
+    /// the same command can succeed when it is tried again.
+    /// </summary>
+    public bool CanRetry { get; set; }
+
+    /// <summary>
     /// Fails the result.
     /// </summary>
     /// <param name="error">Why.</param>

@@ -102,6 +102,17 @@ public interface IAgreementObserver
         => Task.CompletedTask;
 
     /// <summary>
+    /// Called once when usage was logged for a closed period of an agreement that ended, which no renewal goes on to
+    /// count. Its overage can be billed; a later entry gets an adjustment and a call of its own.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="adjustment">The late usage, with what was covered and what wasn't.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    Task OnLateUsageAsync(Agreement agreement, AgreementLateAdjustment adjustment, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
     /// Called after an entitlement is topped up.
     /// </summary>
     /// <param name="agreement">The agreement.</param>

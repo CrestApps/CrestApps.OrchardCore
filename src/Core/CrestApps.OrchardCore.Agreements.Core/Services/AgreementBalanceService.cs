@@ -55,7 +55,7 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
 
         if (await UsesEntitlementsAsync(agreement))
         {
-            return ToHoursBalance(await ComputeEntitlementsAsync(agreement, day, now, _providers, _logger, cancellationToken));
+            return ToHoursBalance(await ComputeEntitlementsAsync(agreement, await _store.ListVersionsAsync(agreement, cancellationToken), null, day, now, _providers, _logger, cancellationToken));
         }
 
         return await ComputeHoursAsync(agreement, day, now, _providers, _logger, cancellationToken);
@@ -73,7 +73,7 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
             ? EntitlementsOf(agreement)
             : AgreementEntitlementMapping.FromHours(agreement.Hours) is { } fromHours ? [fromHours] : [];
 
-        return await ComputeEntitlementsAsync(agreement, entitlements, day, now, _providers, _logger, cancellationToken);
+        return await ComputeEntitlementsAsync(agreement, await _store.ListVersionsAsync(agreement, cancellationToken), entitlements, day, now, _providers, _logger, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -168,7 +168,8 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
     }
 
     /// <summary>
-    /// Computes an agreement's entitlements as they stand on a day.
+    /// Computes an agreement's entitlements as they stand on a day, by themselves: usage logged late for an earlier version
+    /// of the agreement is left out.
     /// </summary>
     /// <param name="agreement">The agreement.</param>
     /// <param name="date">The day.</param>
@@ -178,7 +179,7 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The balance of each entitlement.</returns>
     public static Task<IReadOnlyList<EntitlementBalance>> ComputeEntitlementsAsync(Agreement agreement, DateOnly date, DateTime now, IEnumerable<IAgreementUsageProvider> providers, ILogger logger, CancellationToken cancellationToken = default)
-        => ComputeEntitlementsAsync(agreement, null, date, now, providers, logger, cancellationToken);
+        => ComputeEntitlementsAsync(agreement, AgreementVersions.None, null, date, now, providers, logger, cancellationToken);
 
     /// <summary>
     /// Reads the balance of an agreement's first Hours entitlement as the earlier hours balance, so the pages, warnings
@@ -221,13 +222,13 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
             || await _shapeState.EntitlementsVerifiedAsync();
     }
 
-    private static async Task<IReadOnlyList<EntitlementBalance>> ComputeEntitlementsAsync(Agreement agreement, IReadOnlyList<AgreementEntitlement> entitlements, DateOnly date, DateTime now, IEnumerable<IAgreementUsageProvider> providers, ILogger logger, CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<EntitlementBalance>> ComputeEntitlementsAsync(Agreement agreement, AgreementVersions versions, IReadOnlyList<AgreementEntitlement> entitlements, DateOnly date, DateTime now, IEnumerable<IAgreementUsageProvider> providers, ILogger logger, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(agreement);
 
         var balances = new List<EntitlementBalance>();
 
-        foreach (var (entitlement, result) in await CalculateAsync(agreement, entitlements ?? EntitlementsOf(agreement), date, now, providers, logger, closing: false, cancellationToken))
+        foreach (var (entitlement, result) in await CalculateAsync(agreement, versions, entitlements ?? EntitlementsOf(agreement), date, now, providers, logger, closing: false, cancellationToken))
         {
             if (result.Error is not null)
             {
@@ -240,7 +241,7 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
                 Periods = result.Periods,
                 Current = result.Periods.LastOrDefault(period => period.Start <= date),
                 Purchases = result.Purchases,
-                LateUsage = result.LateUsage,
+                LateUsage = versions.GoesOn(entitlement) ? 0 : result.LateUsage,
             });
         }
 
@@ -251,6 +252,7 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
     /// Computes each entitlement of an agreement through the period that holds a day.
     /// </summary>
     /// <param name="agreement">The agreement.</param>
+    /// <param name="versions">Its other versions.</param>
     /// <param name="entitlements">The entitlements.</param>
     /// <param name="date">The day.</param>
     /// <param name="now">The time it is, in UTC.</param>
@@ -261,7 +263,7 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
     /// must not close without part of its usage.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>Each entitlement with its result, which has no periods when the entitlement hasn't started.</returns>
-    internal static async Task<IReadOnlyList<(AgreementEntitlement Entitlement, EntitlementResult Result)>> CalculateAsync(Agreement agreement, IReadOnlyList<AgreementEntitlement> entitlements, DateOnly date, DateTime now, IEnumerable<IAgreementUsageProvider> providers, ILogger logger, bool closing, CancellationToken cancellationToken)
+    internal static async Task<IReadOnlyList<(AgreementEntitlement Entitlement, EntitlementResult Result)>> CalculateAsync(Agreement agreement, AgreementVersions versions, IReadOnlyList<AgreementEntitlement> entitlements, DateOnly date, DateTime now, IEnumerable<IAgreementUsageProvider> providers, ILogger logger, bool closing, CancellationToken cancellationToken)
     {
         var zone = AgreementPeriods.ZoneOf(agreement.TimeZoneId);
         var lastDay = AgreementPeriods.LastDayOf(agreement);
@@ -271,6 +273,9 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
         var fromStart = closing || entitlements.Any(entitlement => entitlement.Period != EntitlementPeriod.Term
             && ((entitlement.Rollover?.Mode ?? RolloverMode.None) != RolloverMode.None || entitlement.Purchases is { Count: > 0 }));
         var plans = new List<Plan>();
+
+        // A version before this one counts its own late usage until its last period closed.
+        var settled = versions.Earlier.TakeWhile(version => version.PeriodsSettled).ToList();
 
         foreach (var entitlement in entitlements)
         {
@@ -289,6 +294,11 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
                 continue;
             }
 
+            // Late work of the versions before it counts in the first open period.
+            var earlier = settled
+                .SelectMany(version => version.ClosedPeriods ?? [])
+                .Where(period => IsOf(period, entitlement) && period.End >= openStart.AddDays(-LateUsageDays))
+                .ToList();
             var usageFrom = closed.Count > 0 ? Max(closed[0].Start, openStart.AddDays(-LateUsageDays)) : openStart;
 
             // A day in a period that closed long ago reads that period's entries too.
@@ -307,7 +317,7 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
             // After the agreement's end, its last period is the one to read.
             var (periodStart, periodEnd) = EntitlementCalculator.CalendarPeriodOf(entitlement.Period, lastDay < date ? lastDay.Value : date);
 
-            if (!fromStart && closed.Count == 0 && periodStart > openStart)
+            if (!fromStart && closed.Count == 0 && earlier.Count == 0 && periodStart > openStart)
             {
                 openStart = periodStart;
                 usageFrom = periodStart;
@@ -326,6 +336,7 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
                 return new Plan(
                     entitlement,
                     closed,
+                    earlier,
                     openStart,
                     usageFrom,
                     read.Select(period => AgreementPeriods.StartOf(period, zone)).Append(AgreementPeriods.StartOfDayUtc(agreement, usageFrom)).Min(),
@@ -333,10 +344,12 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
             }
         }
 
+        // Once its last period closed, work charged to a renewal for a day of this version is late work of this one.
+        var over = plans.Count > 0 && plans.TrueForAll(plan => plan.Closed.Count > 0 && lastDay <= plan.Closed[^1].End);
         var usage = plans.Count == 0
             ? []
             : await ListUsageAsync(
-                agreement,
+                [agreement, .. over ? versions.Later : []],
                 plans.Min(plan => plan.FromUtc),
                 plans.Max(plan => plan.ToUtc),
                 now,
@@ -344,7 +357,39 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
                 logger,
                 strict: closing,
                 cancellationToken);
-        var drawn = usage.Select(entry => (Usage: entry, By: DrawnBy(agreement, entitlements, entry))).ToList();
+        var drawn = usage
+            .Where(entry => !settled.Exists(version => (version.ClosedPeriods ?? []).Exists(period => AgreementPeriods.Holds(period, AgreementPeriods.ZoneOf(version.TimeZoneId), entry.StartUtc))))
+            .Select(entry => (Usage: entry, By: DrawnBy(agreement, entitlements, entry)))
+            .ToList();
+        var earlierDrawn = new List<(AgreementUsage Usage, AgreementEntitlement By)>();
+
+        foreach (var version in settled)
+        {
+            var read = (version.ClosedPeriods ?? []).Where(period => plans.Exists(plan => plan.Earlier.Contains(period))).ToList();
+
+            if (read.Count == 0)
+            {
+                continue;
+            }
+
+            var versionZone = AgreementPeriods.ZoneOf(version.TimeZoneId);
+            var its = EntitlementsOf(version);
+
+            // Work for a day of the version is charged to it, or to the renewal when its ticket moved on.
+            earlierDrawn.AddRange((await ListUsageAsync(
+                [version, agreement],
+                read.Min(period => AgreementPeriods.StartOf(period, versionZone)),
+                read.Max(period => AgreementPeriods.EndOf(period, versionZone)),
+                now,
+                providers,
+                logger,
+                strict: closing,
+                cancellationToken)).Select(entry => (entry, DrawnBy(version, its, entry))));
+        }
+
+        List<Agreement> all = [agreement, .. versions.Earlier, .. versions.Later];
+        var countedIn = all.SelectMany(version => version.ClosedPeriods ?? []).ToList();
+        var adjustments = all.SelectMany(version => version.LateAdjustments ?? []).ToList();
         var results = new List<(AgreementEntitlement, EntitlementResult)>();
 
         foreach (var entitlement in entitlements)
@@ -367,6 +412,10 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
                 Through = entitlement.Period == EntitlementPeriod.Term ? null : date,
                 TimeZoneId = agreement.TimeZoneId,
                 Closed = plan.Closed,
+                Earlier = plan.Earlier,
+                EarlierUsage = [.. earlierDrawn.Where(entry => entry.By is { } by && by.Kind == entitlement.Kind && string.Equals(by.Id, entitlement.Id, StringComparison.Ordinal)).Select(entry => entry.Usage)],
+                CountedIn = countedIn,
+                LateAdjustments = adjustments,
                 UsageFrom = plan.UsageFrom,
                 Usage = [.. drawn
                     .Where(entry => ReferenceEquals(entry.By, entitlement) && entry.Usage.StartUtc >= plan.FromUtc && entry.Usage.StartUtc < plan.ToUtc)
@@ -434,6 +483,26 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
     private static DateOnly Max(DateOnly first, DateOnly second)
         => first > second ? first : second;
 
+    // The usage charged to any of the versions of an agreement. The provider of one may give that of another too.
+    private static async Task<List<AgreementUsage>> ListUsageAsync(IReadOnlyList<Agreement> versions, DateTime fromUtc, DateTime toUtc, DateTime nowUtc, IEnumerable<IAgreementUsageProvider> providers, ILogger logger, bool strict, CancellationToken cancellationToken)
+    {
+        var entries = new List<AgreementUsage>();
+        var known = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var version in versions)
+        {
+            var added = (await ListUsageAsync(version, fromUtc, toUtc, nowUtc, providers, logger, strict, cancellationToken))
+                .Select(entry => (Key: EntitlementCalculator.KeyOf(entry.Unit, entry.Source, entry.EntryId, entry.SourceRef, entry.StartUtc), Usage: entry))
+                .Where(entry => !known.Contains(entry.Key))
+                .ToList();
+
+            entries.AddRange(added.Select(entry => entry.Usage));
+            known.UnionWith(added.Select(entry => entry.Key));
+        }
+
+        return entries;
+    }
+
     private static async Task<List<AgreementUsage>> ListUsageAsync(Agreement agreement, DateTime fromUtc, DateTime toUtc, DateTime nowUtc, IEnumerable<IAgreementUsageProvider> providers, ILogger logger, bool strict, CancellationToken cancellationToken)
     {
         var entries = new List<AgreementUsage>();
@@ -468,5 +537,5 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
         return entries;
     }
 
-    private sealed record Plan(AgreementEntitlement Entitlement, IReadOnlyList<AgreementClosedPeriod> Closed, DateOnly Start, DateOnly UsageFrom, DateTime FromUtc, DateTime ToUtc);
+    private sealed record Plan(AgreementEntitlement Entitlement, IReadOnlyList<AgreementClosedPeriod> Closed, IReadOnlyList<AgreementClosedPeriod> Earlier, DateOnly Start, DateOnly UsageFrom, DateTime FromUtc, DateTime ToUtc);
 }

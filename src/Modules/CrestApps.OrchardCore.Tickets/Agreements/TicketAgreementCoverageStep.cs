@@ -7,8 +7,10 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Tickets.Agreements;
 
@@ -25,8 +27,8 @@ public sealed record TicketCoverageProbe(string Id, string AccountId, string Des
 /// <summary>
 /// Writes each agreement's ticket terms as coverage rules beside them (plan M09 K; decision D-19): one include rule
 /// limited to tickets with the terms' desks and types. Agreements that already have rules and agreements without terms
-/// are skipped, so a second run writes nothing. It then checks every rule written reads back as the rules the terms
-/// make, compares the agreement new tickets take before (ticket terms, earliest start first) and after (the coverage
+/// are skipped, so a second run writes nothing. It saves what it wrote, checks in a scope of its own that every rule
+/// written reads back from the database as the rules the terms make, compares the agreement new tickets take before (ticket terms, earliest start first) and after (the coverage
 /// service, most specific first) and reports the changes, keeps the report and logs it. Existing tickets keep their
 /// agreement, so no logged time moves. Its observers hear about a run that wrote agreements or found differences the
 /// kept report didn't have, not again about the same differences on a run after.
@@ -48,6 +50,8 @@ public sealed class TicketAgreementCoverageStep : IResumableStep
     private readonly IAgreementCoverageService _coverage;
     private readonly IAgreementShapeState _state;
     private readonly IEnumerable<IAgreementShapeReportObserver> _observers;
+    private readonly ISession _session;
+    private readonly IServiceProvider _services;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -60,6 +64,8 @@ public sealed class TicketAgreementCoverageStep : IResumableStep
         IAgreementCoverageService coverage,
         IAgreementShapeState state,
         IEnumerable<IAgreementShapeReportObserver> observers,
+        ISession session,
+        IServiceProvider services,
         IClock clock,
         ILogger<TicketAgreementCoverageStep> logger)
     {
@@ -68,6 +74,8 @@ public sealed class TicketAgreementCoverageStep : IResumableStep
         _coverage = coverage;
         _state = state;
         _observers = observers;
+        _session = session;
+        _services = services;
         _clock = clock;
         _logger = logger;
     }
@@ -119,15 +127,38 @@ public sealed class TicketAgreementCoverageStep : IResumableStep
             }
         }
 
-        // The verification: each rule written reads back as the rules its terms make.
-        foreach (var id in report.WrittenIds)
+        if (report.WrittenIds.Count > 0)
         {
-            if (await _agreements.FindByIdAsync(id, cancellationToken) is not { } agreement
-                || !agreement.TryGet<TicketAgreementTerms>(out var terms)
-                || !Same(agreement.CoverageRules, TicketCoverageFilters.RulesOf(terms)))
+            try
             {
-                report.DifferentIds.Add(id);
+                await _session.SaveChangesAsync(cancellationToken);
             }
+            catch (ConcurrencyException exception)
+            {
+                // Someone changed an agreement meanwhile, so nothing was written. The step runs again.
+                _logger.LogWarning(exception, "The agreements' coverage rules couldn't be saved and are written again later.");
+                await _session.CancelAsync();
+                report.DifferentIds.AddRange(report.WrittenIds);
+
+                return report;
+            }
+
+            // The verification: each rule written reads back as the rules its terms make. This session still has the
+            // agreements it changed, so another one reads what is stored.
+            await AgreementScopes.RunAsync(_services, async services =>
+            {
+                var store = services.GetRequiredService<AgreementStore>();
+
+                foreach (var id in report.WrittenIds)
+                {
+                    if (await store.FindByIdAsync(id, cancellationToken) is not { } agreement
+                        || !agreement.TryGet<TicketAgreementTerms>(out var terms)
+                        || !Same(agreement.CoverageRules, TicketCoverageFilters.RulesOf(terms)))
+                    {
+                        report.DifferentIds.Add(id);
+                    }
+                }
+            });
         }
 
         foreach (var probe in probes ?? DefaultProbes(agreements))

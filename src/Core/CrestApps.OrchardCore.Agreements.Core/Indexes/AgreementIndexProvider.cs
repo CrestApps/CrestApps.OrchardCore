@@ -31,7 +31,9 @@ public sealed class AgreementIndexProvider : IndexProvider<Agreement>
                 Kind = item.Kind?.Length > 64 ? item.Kind[..64] : item.Kind,
                 TypeId = item.TypeId,
                 VersionNumber = item.VersionNumber,
-                PeriodsSettled = item.PeriodsSettled,
+
+                // Late work of an ended agreement is still looked for.
+                PeriodsSettled = item.PeriodsSettled && item.LateWorkUntil is null,
                 ParentAgreementId = item.ParentAgreementId,
             });
 }

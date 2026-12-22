@@ -56,6 +56,28 @@ public sealed class EntitlementCalculation
     public DateOnly? UsageFrom { get; set; }
 
     /// <summary>
+    /// Gets or sets the entitlement's closed periods in the earlier versions of the agreement, whose late usage counts in
+    /// the first open period too. They are not given back.
+    /// </summary>
+    public IReadOnlyList<AgreementClosedPeriod> Earlier { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the usage of the days of <see cref="Earlier"/>.
+    /// </summary>
+    public IReadOnlyList<AgreementUsage> EarlierUsage { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets every closed period that may have counted an entry of the usage: of each entitlement, in each version
+    /// of the agreement. <see langword="null"/> is <see cref="Closed"/> and <see cref="Earlier"/>.
+    /// </summary>
+    public IReadOnlyList<AgreementClosedPeriod> CountedIn { get; set; }
+
+    /// <summary>
+    /// Gets or sets the late adjustments that may have.
+    /// </summary>
+    public IReadOnlyList<AgreementLateAdjustment> LateAdjustments { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the agreement, for the ids of the periods to close.
     /// </summary>
     public string AgreementId { get; set; }
@@ -104,14 +126,28 @@ public sealed class EntitlementResult
     /// Gets or sets the usage logged for closed periods after they closed that no open period is left to count.
     /// </summary>
     public decimal LateUsage { get; set; }
+
+    /// <summary>
+    /// Gets or sets <see cref="LateUsage"/> by the period it is of.
+    /// </summary>
+    internal IReadOnlyList<EntitlementLateUsage> Late { get; set; } = [];
 }
+
+/// <summary>
+/// Usage logged for a closed period after it closed.
+/// </summary>
+/// <param name="Period">The period.</param>
+/// <param name="Amount">The amount, rounded as the period rounded it.</param>
+/// <param name="Counted">The entries, or <see langword="null"/> when the period didn't keep its own.</param>
+internal sealed record EntitlementLateUsage(AgreementClosedPeriod Period, decimal Amount, List<AgreementCountedUsage> Counted);
 
 /// <summary>
 /// Computes an entitlement's balance from usage (plan M09 C; decision D-06): calendar periods in the agreement's time
 /// zone, each entry rounded and drawn in start order from carried amounts (oldest first), then the period's allowance,
 /// then purchases valid on its day (earliest end first), then overage; unused allowance carried, capped and expired as
 /// the rollover says. A closed period is given back as it closed; what was logged for it since is drawn first in the first
-/// open period. Pure: the same usage always gives the same balance.
+/// open period. An entry a closed period counted counts again only by what it gained since, wherever it was moved. Pure:
+/// the same usage always gives the same balance.
 /// </summary>
 public static class EntitlementCalculator
 {
@@ -205,29 +241,49 @@ public static class EntitlementCalculator
         }
 
         var closed = (calculation.Closed ?? []).OrderBy(period => period.Start).ToList();
+        var earlier = (calculation.Earlier ?? []).OrderBy(period => period.Start).ToList();
+        var adjustments = calculation.LateAdjustments ?? [];
+        var before = new CountedBefore(calculation.CountedIn ?? [.. earlier, .. closed], adjustments, entitlement.Kind);
         var rows = new List<EntitlementPeriodBalance>(closed.Count);
-        var late = new List<AgreementLateUsage>();
+        var late = new List<EntitlementLateUsage>();
+
+        decimal CountedOf(decimal raw, int roundingMinutes) => timed ? Round(raw, roundingMinutes) : raw;
+
+        // What the period counted, and what a later one already counts for it, isn't late. Usage removed since changes
+        // nothing: the period is closed.
+        void AddLate(AgreementClosedPeriod period, IEnumerable<AgreementUsage> own)
+        {
+            var since = own
+                .Select(usage => Counted(usage, before.Take(usage, CountedOf(usage.Amount, period.RoundingMinutes))))
+                .Where(item => item.Amount > 0)
+                .ToList();
+            var amount = since.Sum(item => item.Amount);
+
+            if (period.Counted is null)
+            {
+                amount -= period.Used - (period.LateUsage ?? []).Sum(usage => usage.Amount) + before.LateOf(period.Id);
+            }
+
+            if (amount > 0)
+            {
+                late.Add(new EntitlementLateUsage(period, amount, period.Counted is null ? null : since));
+            }
+        }
+
+        foreach (var period in earlier)
+        {
+            AddLate(period, (calculation.EarlierUsage ?? []).Where(usage => usage.Amount > 0 && AgreementPeriods.Holds(period, zone, usage.StartUtc)).OrderBy(usage => usage.StartUtc));
+        }
 
         foreach (var period in closed)
         {
             var own = entries.Where(entry => entry.Raw > 0 && AgreementPeriods.Holds(period, zone, entry.Start)).OrderBy(entry => entry.Start).ThenBy(entry => entry.Index).ToList();
 
-            decimal CountedOf(decimal raw) => timed ? Round(raw, period.RoundingMinutes) : raw;
+            rows.Add(BalanceOf(period, [.. own.Select(entry => new EntitlementEntryBalance { Usage = entry.Usage, Counted = CountedOf(entry.Raw, period.RoundingMinutes) })]));
 
-            rows.Add(BalanceOf(period, [.. own.Select(entry => new EntitlementEntryBalance { Usage = entry.Usage, Counted = CountedOf(entry.Raw) })]));
-
-            if (calculation.UsageFrom is { } usageFrom && period.Start < usageFrom)
+            if (calculation.UsageFrom is not { } usageFrom || period.Start >= usageFrom)
             {
-                continue;
-            }
-
-            // What the period counted of its own days, and what a later one already counts for it. Usage removed since
-            // changes nothing: the period is closed.
-            var since = own.Sum(entry => CountedOf(entry.Raw)) - (period.Used - period.LateUsage.Sum(usage => usage.Amount)) - period.CountedLater;
-
-            if (since > 0)
-            {
-                late.Add(new AgreementLateUsage { PeriodId = period.Id, PeriodStart = period.Start, Amount = since });
+                AddLate(period, own.Select(entry => entry.Usage));
             }
         }
 
@@ -251,11 +307,16 @@ public static class EntitlementCalculator
             .Where(entry => entry.Raw > 0)
             .OrderBy(entry => entry.Start)
             .ThenBy(entry => entry.Index)
+            .Select(entry => (entry.Usage, entry.Date, Amount: before.Take(entry.Usage, CountedOf(entry.Raw, calculation.RoundingMinutes))))
+            .Where(entry => entry.Amount > 0)
             .ToList();
         var closable = new List<AgreementClosedPeriod>();
 
         // An agreement extended after its last period closed goes on with what is left: its amount is given once.
-        var leftOfTerm = Math.Max(0, entitlement.Amount - closed.AsEnumerable().Reverse().TakeWhile(period => period.Period == EntitlementPeriod.Term).Sum(period => period.FromAllowance));
+        decimal GivenBy(AgreementClosedPeriod period)
+            => period.FromAllowance + adjustments.Where(adjustment => string.Equals(adjustment.CoveredByPeriodId, period.Id, StringComparison.Ordinal)).Sum(adjustment => adjustment.Covered);
+
+        var leftOfTerm = Math.Max(0, entitlement.Amount - closed.AsEnumerable().Reverse().TakeWhile(period => period.Period == EntitlementPeriod.Term).Sum(GivenBy));
 
         for (var p = 0; p < periods.Count; p++)
         {
@@ -266,7 +327,7 @@ public static class EntitlementCalculator
             if (p == 0 && entitlement.Period != EntitlementPeriod.Term)
             {
                 var calendarStart = CalendarPeriodOf(entitlement.Period, start).Start;
-                allowanceLeft = Math.Max(0, allowanceLeft - closed.Where(period => period.Period == entitlement.Period && period.End >= calendarStart).Sum(period => period.FromAllowance));
+                allowanceLeft = Math.Max(0, allowanceLeft - closed.Where(period => period.Period == entitlement.Period && period.End >= calendarStart).Sum(GivenBy));
             }
 
             var allowance = unlimited ? (decimal?)null : allowanceLeft;
@@ -281,10 +342,10 @@ public static class EntitlementCalculator
 
             // Usage logged for a closed period since it closed is drawn first, already rounded as that period did.
             var draws = (p == 0 ? late : [])
-                .Select(usage => (Usage: LateEntry(entitlement.Kind, StartOfDayUtc(zone, start), usage.Amount), Date: start, usage.Amount, Late: (DateOnly?)usage.PeriodStart))
+                .Select(usage => (Usage: LateEntry(entitlement.Kind, StartOfDayUtc(zone, start), usage.Amount), Date: start, usage.Amount, Late: (DateOnly?)usage.Period.Start))
                 .Concat(counted
                     .Where(entry => entry.Date >= start && (end is null || entry.Date <= end))
-                    .Select(entry => (entry.Usage, entry.Date, Amount: timed ? Round(entry.Raw, calculation.RoundingMinutes) : entry.Raw, Late: (DateOnly?)null)));
+                    .Select(entry => (entry.Usage, entry.Date, entry.Amount, Late: (DateOnly?)null)));
 
             foreach (var entry in draws)
             {
@@ -404,7 +465,12 @@ public static class EntitlementCalculator
                     CarriedOut = row.CarriedOut,
                     Expired = row.Expired,
                     Left = row.Left,
-                    LateUsage = p == 0 ? late : [],
+                    LateUsage = p == 0 ? [.. late.Select(usage => new AgreementLateUsage { PeriodId = usage.Period.Id, PeriodStart = usage.Period.Start, Amount = usage.Amount })] : [],
+                    Counted =
+                    [
+                        .. p == 0 ? late.SelectMany(usage => usage.Counted ?? []) : [],
+                        .. drawn.Where(entry => entry.LateForPeriod is null).Select(entry => Counted(entry.Usage, entry.Counted)),
+                    ],
                     Carried = [.. carried.OrderBy(carry => carry.Origin).Select(carry => new AgreementCarriedAmount { Amount = carry.Remaining, PeriodsLeft = carry.ExpiresAt - p })],
                     PurchasesUsed = purchases
                         .Where(purchase => !string.IsNullOrEmpty(purchase.Purchase.Id) && purchase.Remaining < purchase.Purchase.Amount)
@@ -417,12 +483,15 @@ public static class EntitlementCalculator
             ? calculation.Through ?? DateOnly.MinValue
             : rows[^1].End ?? calculation.Through ?? counted.Select(entry => (DateOnly?)entry.Date).LastOrDefault() ?? rows[^1].Start;
 
+        IReadOnlyList<EntitlementLateUsage> notCounted = periods.Count == 0 && calculation.End <= last?.End ? late : [];
+
         return new EntitlementResult
         {
             Periods = rows,
             Purchases = SummarizePurchases(entitlement, purchases, asOf),
             Closable = closable,
-            LateUsage = periods.Count == 0 && calculation.End <= last?.End ? late.Sum(usage => usage.Amount) : 0,
+            LateUsage = notCounted.Sum(usage => usage.Amount),
+            Late = notCounted,
         };
     }
 
@@ -534,6 +603,39 @@ public static class EntitlementCalculator
             Entries = entries,
         };
 
+    // Hours and unlimited work both take time.
+    internal static AgreementUsageUnit UnitOf(EntitlementKind kind)
+        => kind switch
+        {
+            EntitlementKind.Money => AgreementUsageUnit.Money,
+            EntitlementKind.Incidents => AgreementUsageUnit.Incidents,
+            _ => AgreementUsageUnit.Minutes,
+        };
+
+    /// <summary>
+    /// Gives what an entry of usage is known by, wherever its provider reports it.
+    /// </summary>
+    /// <param name="unit">The entry's unit.</param>
+    /// <param name="source">Its provider.</param>
+    /// <param name="entryId">Its own id there, if it has one.</param>
+    /// <param name="sourceRef">What it was spent on.</param>
+    /// <param name="startUtc">When it started, in UTC.</param>
+    /// <returns>The key.</returns>
+    internal static string KeyOf(AgreementUsageUnit unit, string source, string entryId, string sourceRef, DateTime startUtc)
+        => string.IsNullOrEmpty(entryId)
+            ? FormattableString.Invariant($"{unit}|{source}|{sourceRef}@{startUtc:yyyyMMddHHmmss}")
+            : FormattableString.Invariant($"{unit}|{source}#{entryId}");
+
+    private static AgreementCountedUsage Counted(AgreementUsage usage, decimal amount)
+        => new()
+        {
+            Source = usage.Source,
+            EntryId = usage.EntryId,
+            SourceRef = usage.SourceRef,
+            StartUtc = usage.StartUtc,
+            Amount = amount,
+        };
+
     private static AgreementUsage LateEntry(EntitlementKind kind, DateTime startUtc, decimal amount)
         => kind switch
         {
@@ -586,6 +688,63 @@ public static class EntitlementCalculator
 
     private static DateTime StartOfDayUtc(DateTimeZone zone, DateOnly date)
         => zone.AtStartOfDay(LocalDate.FromDateOnly(date)).ToDateTimeUtc();
+
+    // What closed periods and late adjustments counted already, by entry.
+    private sealed class CountedBefore
+    {
+        private readonly Dictionary<string, decimal> _entries = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, decimal> _late = new(StringComparer.Ordinal);
+
+        public CountedBefore(IEnumerable<AgreementClosedPeriod> periods, IEnumerable<AgreementLateAdjustment> adjustments, EntitlementKind kind)
+        {
+            var unit = UnitOf(kind);
+
+            foreach (var period in periods.Where(period => UnitOf(period.Kind) == unit))
+            {
+                Add(unit, period.Counted);
+
+                foreach (var usage in period.LateUsage ?? [])
+                {
+                    AddLate(usage.PeriodId, usage.Amount);
+                }
+            }
+
+            foreach (var adjustment in adjustments.Where(adjustment => UnitOf(adjustment.Kind) == unit))
+            {
+                Add(unit, adjustment.Counted);
+                AddLate(adjustment.PeriodId, adjustment.Amount);
+            }
+        }
+
+        // What an entry counts that nothing counted yet. Entries that can't be told apart share what was counted.
+        public decimal Take(AgreementUsage usage, decimal amount)
+        {
+            var key = KeyOf(usage.Unit, usage.Source, usage.EntryId, usage.SourceRef, usage.StartUtc);
+            var taken = Math.Min(amount, _entries.GetValueOrDefault(key));
+
+            if (taken > 0)
+            {
+                _entries[key] -= taken;
+            }
+
+            return amount - taken;
+        }
+
+        public decimal LateOf(string periodId)
+            => _late.GetValueOrDefault(periodId ?? string.Empty);
+
+        private void Add(AgreementUsageUnit unit, List<AgreementCountedUsage> counted)
+        {
+            foreach (var item in counted ?? [])
+            {
+                var key = KeyOf(unit, item.Source, item.EntryId, item.SourceRef, item.StartUtc);
+                _entries[key] = _entries.GetValueOrDefault(key) + item.Amount;
+            }
+        }
+
+        private void AddLate(string periodId, decimal amount)
+            => _late[periodId ?? string.Empty] = LateOf(periodId) + amount;
+    }
 
     private sealed class Carried
     {

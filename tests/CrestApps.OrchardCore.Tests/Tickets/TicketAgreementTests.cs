@@ -79,6 +79,29 @@ public sealed class TicketAgreementTests
         Assert.Equal(["Gold support → Silver support", "Silver support → "], changes.Select(change => change.From + " → " + change.To).Order(StringComparer.Ordinal));
     }
 
+    [Fact]
+    public async Task ATicketSolvedAgain_KeepsWhenItWasFirstSolved()
+    {
+        // Arrange
+        await using var kit = await TicketKit.CreateAsync();
+        var ticketId = (await CreateAsync(kit, "contoso")).ContentItemId;
+
+        // Act
+        await UpdateAsync(kit, ticketId, new TicketUpdate { StatusId = TicketKit.Solved.ItemId });
+        var first = (await kit.GetAsync(ticketId)).GetOrCreate<TicketPart>();
+        var reopened = await UpdateAsync(kit, ticketId, new TicketUpdate { StatusId = TicketKit.Pending.ItemId });
+        var open = (await kit.GetAsync(ticketId)).GetOrCreate<TicketPart>();
+        await UpdateAsync(kit, ticketId, new TicketUpdate { StatusId = TicketKit.Solved.ItemId });
+        var again = (await kit.GetAsync(ticketId)).GetOrCreate<TicketPart>();
+
+        // Assert
+        Assert.True(reopened.Succeeded, string.Join(" ", reopened.Errors));
+        Assert.NotNull(first.FirstSolvedUtc);
+        Assert.Null(open.SolvedUtc);
+        Assert.Equal(first.FirstSolvedUtc, open.FirstSolvedUtc);
+        Assert.Equal(first.FirstSolvedUtc, again.FirstSolvedUtc);
+    }
+
     private static async Task<ContentItem> CreateAsync(TicketKit kit, string accountId)
     {
         var result = await kit.RunAsync(services => services.GetRequiredService<ITicketService>().CreateAsync(new TicketCreateRequest

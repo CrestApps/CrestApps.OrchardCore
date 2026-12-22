@@ -1,8 +1,13 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Tickets.Agreements;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Agreements;
@@ -14,6 +19,8 @@ namespace CrestApps.OrchardCore.Tests.Agreements;
 /// </summary>
 public sealed class AgreementTermsTests
 {
+    private static readonly JsonSerializerOptions _json = new() { Converters = { new JsonStringEnumConverter() } };
+
     [Theory]
     [InlineData("2026-01-01", "2026-12-31", "2027-12-31")]
     [InlineData("2023-03-01", "2024-02-29", "2025-02-28")]
@@ -179,6 +186,166 @@ public sealed class AgreementTermsTests
 
         // Assert
         Assert.Equal(["Entitlements: Hours: Amount: 10 hours → 20 hours"], Assert.Single(amendments).Changes);
+    }
+
+    [Fact]
+    public async Task ADayAnEntitlementCountsFrom_IsClearedInTheEditor_AndKeptByAnImport()
+    {
+        // Arrange
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Managed services";
+            item.StartDate = new DateOnly(2026, 1, 1);
+            item.Entitlements = [new AgreementEntitlement { Id = "h", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, From = new DateOnly(2026, 3, 1) }];
+        });
+
+        // Act
+        await kit.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            await manager.UpdateAsync(await manager.FindByIdAsync(agreement.ItemId), JsonNode.Parse("""{ "Entitlements": [ { "Id": "h", "Kind": "Hours", "Amount": 720, "Period": "Month" } ] }""").AsObject());
+        });
+        var imported = (await FindAsync(kit, agreement.ItemId)).Entitlements[0];
+        await kit.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var edited = await manager.FindByIdAsync(agreement.ItemId);
+            edited.Entitlements[0].From = null;
+            await manager.UpdateAsync(edited);
+        });
+
+        // Assert
+        Assert.Equal((720m, new DateOnly(2026, 3, 1)), (imported.Amount, imported.From));
+        Assert.Null((await FindAsync(kit, agreement.ItemId)).Entitlements[0].From);
+    }
+
+    [Fact]
+    public async Task ImportingAnOlderExport_ChangesTheTerms_NotWhatHappenedSince()
+    {
+        // Arrange: exported when it was new; then November closed, it was renewed, and it ended.
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Managed services";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2026, 11, 1);
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.Entitlements = [new AgreementEntitlement { Id = "h", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }];
+        });
+        var export = JsonSerializer.SerializeToNode(await FindAsync(kit, agreement.ItemId), _json).AsObject();
+        export[nameof(Agreement.Notes)] = "From the export";
+        await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId));
+        kit.Now = new DateTime(2026, 12, 4, 12, 0, 0, DateTimeKind.Utc);
+        await kit.RunLifecycleAsync();
+        var before = await FindAsync(kit, agreement.ItemId);
+
+        // Act
+        await kit.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            await manager.UpdateAsync(await manager.FindByIdAsync(agreement.ItemId), export);
+        });
+        var after = await FindAsync(kit, agreement.ItemId);
+
+        // Assert
+        Assert.Equal("From the export", after.Notes);
+        Assert.Equal(AgreementStatus.Renewed, before.Status);
+        Assert.Equal((before.Status, before.RenewedById, before.PeriodsSettled), (after.Status, after.RenewedById, after.PeriodsSettled));
+        Assert.Equal(before.ClosedPeriods.Select(period => period.Id), after.ClosedPeriods.Select(period => period.Id));
+        Assert.Single(after.ClosedPeriods);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFormOpenedBeforeSomeoneElsesChange_IsRefusedByTheAgreementsRules(bool outdated)
+    {
+        // Arrange
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var agreement = await kit.CreateAsync(item => item.Name = "Managed services");
+        var opened = AgreementChanges.VersionOf(await FindAsync(kit, agreement.ItemId));
+
+        if (outdated)
+        {
+            await kit.Harness.RunAsync(async services =>
+            {
+                var manager = services.GetRequiredService<IAgreementManager>();
+                var edited = await manager.FindByIdAsync(agreement.ItemId);
+                edited.Notes = "Changed by someone else";
+                await manager.UpdateAsync(edited);
+            });
+        }
+
+        // Act
+        var validation = await kit.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var edited = await manager.FindByIdAsync(agreement.ItemId);
+            services.GetRequiredService<AgreementStore>().ExpectVersion(agreement.ItemId, opened);
+            edited.Name = "Renamed";
+
+            return await manager.ValidateAsync(edited);
+        }, commit: false);
+
+        // Assert
+        Assert.Equal(!outdated, validation.Succeeded);
+        Assert.Equal(outdated ? 1 : 0, validation.Errors.Count(error => error.ErrorMessage.StartsWith("Someone else changed the agreement", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OnceTheRulesAreVerified_AnAgreementCoversWhatTheySay_AndNothingWithoutThem(bool verified)
+    {
+        // Arrange: ticket terms that only name a service level, which read as every desk and type; no rules.
+        var state = new AgreementEntitlementsStepTests.InMemoryShapeState();
+        await state.SaveCoverageReportAsync(new AgreementCoverageReport { CompletedUtc = verified ? AgreementsTests.Noon : null });
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services
+            .AddSingleton<IAgreementShapeState>(state)
+            .AddScoped<IAgreementCoverageFallback, TicketCoverageFallback>());
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Managed services";
+            item.AccountId = "contoso";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2026, 1, 1);
+            item.Put(new TicketAgreementTerms { ServiceLevelPolicyId = "gold" });
+        });
+
+        // Act
+        var decision = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementCoverageService>().ResolveAsync(new CoverageRequest
+        {
+            AccountId = "contoso",
+            WorkDate = new DateOnly(2026, 11, 16),
+            Subject = new RecordRef("Ticket", "t1"),
+            SubjectValues = { ["Desk"] = "support", ["TicketType"] = "Ticket" },
+        }), commit: false);
+
+        // Assert
+        Assert.Equal(verified, await state.CoverageVerifiedAsync());
+        Assert.Equal(verified ? null : agreement.ItemId, decision.AgreementId);
+    }
+
+    [Theory]
+    [InlineData("", 1)]
+    [InlineData(", \"CoverageRules\": []", 0)]
+    public async Task AnImportOfAnExportMadeBeforeRules_CoversWhatItsTermsSaid(string rules, int expected)
+    {
+        // Arrange: the rules are verified here, so the terms alone would cover nothing.
+        var state = new AgreementEntitlementsStepTests.InMemoryShapeState();
+        await state.SaveCoverageReportAsync(new AgreementCoverageReport { CompletedUtc = AgreementsTests.Noon });
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services
+            .AddSingleton<IAgreementShapeState>(state)
+            .AddScoped<IAgreementCoverageFallback, TicketCoverageFallback>());
+
+        // Act
+        var imported = await kit.Harness.RunAsync(async services => await services.GetRequiredService<IAgreementManager>().NewAsync(JsonNode.Parse($$"""
+            { "Name": "Managed services", "Properties": { "TicketAgreementTerms": { "DeskIds": [ "support" ] } }{{rules}} }
+            """).AsObject()), commit: false);
+
+        // Assert
+        Assert.Equal(expected, imported.CoverageRules.Count);
     }
 
     [Fact]
