@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.PaymentAuthorizations.Core.FollowUps;
 using CrestApps.OrchardCore.PaymentAuthorizations.Core.Indexes;
 using CrestApps.OrchardCore.PaymentAuthorizations.Core.Services;
 using CrestApps.OrchardCore.PaymentAuthorizations.Models;
@@ -14,6 +16,7 @@ using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Entities;
 using OrchardCore.Notifications;
@@ -407,9 +410,12 @@ public sealed partial class PaymentAuthorizationTests
         Assert.Contains("Robin Outsider signed a payment authorization", told.Text, StringComparison.Ordinal);
         Assert.Contains("tell ", told.Text, StringComparison.Ordinal);
 
-        // The payer has an account, so they are notified too, with all of it.
-        var notification = Assert.Single(await ListNotificationsAsync(payer));
-        Assert.Equal(told.Text.ReplaceLineEndings("\n"), notification.GetOrCreate<NotificationBodyInfo>().TextBody.ReplaceLineEndings("\n"));
+        // The payer has an account, so they are notified too: what to do and where, without the text that was signed.
+        var notice = Assert.Single(await ListNotificationsAsync(payer)).GetOrCreate<NotificationBodyInfo>().TextBody;
+        Assert.StartsWith("Robin Outsider signed a payment authorization", notice, StringComparison.Ordinal);
+        Assert.Contains("right away", notice, StringComparison.Ordinal);
+        Assert.EndsWith($"payment-authorizations/{id}", notice, StringComparison.Ordinal);
+        Assert.DoesNotContain("authorizes", notice, StringComparison.Ordinal);
         Assert.Contains($"https://contoso.example/payment-authorizations/{id}", told.Text, StringComparison.Ordinal);
     }
 
@@ -690,6 +696,99 @@ public sealed partial class PaymentAuthorizationTests
         Assert.Equal(("(erased)", "(erased)", null), (erased.PayerName, erased.SignerName, erased.SignerEmail));
         Assert.DoesNotContain(Name, erased.Scope.SourceDescription, StringComparison.Ordinal);
         Assert.Null(await FindSignatureAsync(requested));
+    }
+
+    [Fact]
+    public async Task ANotificationThatFails_NeitherHoldsBackTheEMails_NorSendsThemTwice()
+    {
+        // Arrange: the payer, who is told after the signer, can't be notified.
+        var payer = await CreatePayerAsync();
+        var requested = await RequestAsync(payer, change: create =>
+        {
+            create.SignerName = "Robin Outsider";
+            create.SignerEmail = "outsider@example.com";
+            create.SignerUserId = null;
+        });
+        _site.NotificationFaults.FailsFor = payer.Id;
+
+        // Act: signing tells the observers, and running the queue again would tell those that failed.
+        try
+        {
+            await SignAsync(requested, "Robin Outsider");
+            await _site.InTenantAsync(services => MakeWorkDueAsync(services.GetRequiredService<ISession>(), requested.Authorization.ItemId));
+            await _site.InTenantAsync(services => services.GetRequiredService<LeasedWorkRunner<PaymentAuthorizationWork>>().RunDueAsync(TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            _site.NotificationFaults.FailsFor = null;
+        }
+
+        // Assert
+        Assert.Equal(
+            [PaymentAuthorizationsConstants.EmailKinds.Copy, PaymentAuthorizationsConstants.EmailKinds.PayerCopy],
+            (await ListEmailsAsync(requested.Authorization.ItemId)).Select(email => email.Kind).Order(StringComparer.Ordinal));
+        Assert.Empty(await ListNotificationsAsync(payer));
+    }
+
+    [Theory]
+    [InlineData(TemplatedEmailOutboxStatus.Sent, true)]
+    [InlineData(TemplatedEmailOutboxStatus.Queued, false)]
+    [InlineData(TemplatedEmailOutboxStatus.Skipped, false)]
+    public async Task TheNotificationOfTheSigner_PromisesACopy_OnlyWhenItWasSent(TemplatedEmailOutboxStatus status, bool isPromised)
+    {
+        // Arrange
+        var payer = await CreatePayerAsync();
+        var requested = await RequestAsync(payer);
+        _site.EmailAnswers.Statuses[requested.Authorization.ItemId] = status;
+
+        // Act
+        await SignAsync(requested);
+        var notice = Assert.Single(await ListNotificationsAsync(payer)).GetOrCreate<NotificationBodyInfo>().TextBody;
+
+        // Assert
+        Assert.StartsWith($"You signed a payment authorization for {NameOf(payer)}.", notice, StringComparison.Ordinal);
+        Assert.Equal(isPromised, notice.Contains("Your copy comes by e-mail.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AReasonToRevoke_IsCutToItsLength_AndAPageAcceptsNoneOfAnyLength()
+    {
+        // Arrange
+        var payer = await CreatePayerAsync();
+        var requested = await RequestAsync(payer);
+        await SignAsync(requested);
+        var id = requested.Authorization.ItemId;
+        var tooLong = new string('a', 40_000);
+        using var client = await _site.CreateClientAsync(NameOf(payer));
+        using var admin = await _site.CreateClientAsync(TestSiteLogin.UserName);
+        var token = OrchardTestHost.AntiforgeryToken(await client.GetStringAsync($"payment-authorizations/{id}", TestContext.Current.CancellationToken));
+        var adminToken = OrchardTestHost.AntiforgeryToken(await admin.GetStringAsync($"Admin/payment-authorizations/{id}", TestContext.Current.CancellationToken));
+
+        // Act
+        using var refused = await PostAsync(client, $"payment-authorizations/{id}/revoke", token, ("Confirm", "true"), ("Reason", tooLong));
+        using var adminRefused = await PostAsync(admin, $"Admin/payment-authorizations/{id}/revoke", adminToken, ("reason", tooLong));
+        var untouched = await FindAsync(requested);
+
+        using var revoked = await PostAsync(client, $"payment-authorizations/{id}/revoke", token, ("Confirm", "true"), ("Reason", new string('a', 489) + " 4242 4242 4242 4242 " + new string('b', 20_000)));
+        var ended = await FindAsync(requested);
+
+        // Assert: a number at the cut is masked as a whole, and no space is left at the end.
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (refused.StatusCode, adminRefused.StatusCode));
+        Assert.Equal(PaymentAuthorizationStatus.Active, untouched.Status);
+        Assert.Equal(HttpStatusCode.Redirect, revoked.StatusCode);
+        Assert.Equal((PaymentAuthorizationStatus.Revoked, new string('a', 489) + " **** ****"), (ended.Status, ended.EndReason));
+    }
+
+    private static async Task MakeWorkDueAsync(ISession session, string authorizationId)
+    {
+        foreach (var work in await session.Query<PaymentAuthorizationWork>(collection: PaymentAuthorizationWork.CollectionName).ListAsync(TestContext.Current.CancellationToken))
+        {
+            if (work.AuthorizationId == authorizationId)
+            {
+                work.NextAttemptUtc = DateTime.UtcNow.AddMinutes(-1);
+                await session.SaveAsync(work, collection: PaymentAuthorizationWork.CollectionName, cancellationToken: TestContext.Current.CancellationToken);
+            }
+        }
     }
 
     private Task<Notification[]> ListNotificationsAsync(PartyRef user)

@@ -34,8 +34,10 @@ internal sealed class PaymentAuthorizationUserNotifier : IPaymentAuthorizationUs
             Type = PaymentAuthorizationsConstants.NotificationTypes.Changed,
             ReferenceId = authorization.ItemId,
             Subject = message.Subject,
-            Summary = message.Lines[0],
-            TextBody = message.ToText(),
+            Summary = message.Notice,
+
+            // Short, because it goes out as a text message to someone who chose that. The e-mail has the whole text.
+            TextBody = message.ToNotice(),
 
             // On the site itself, so it works without the site's address.
             Url = !recipient.CanOpen ? null : $"{PaymentAuthorizationsConstants.MyAuthorizationsPath}/{authorization.ItemId}",
