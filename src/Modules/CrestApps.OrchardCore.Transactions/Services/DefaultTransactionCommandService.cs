@@ -968,7 +968,8 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         await using var _ = locker;
 
-        var transaction = await _transactionManager.FindByIdAsync(transactionId, cancellationToken);
+        // The balance may have been paid or waived while the lock was waited for.
+        var transaction = await ReadFreshAsync(transactionId, cancellationToken);
 
         if (transaction is null)
         {
@@ -1986,7 +1987,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
         }
 
         // An entry left waiting for its credit change by a process that stopped is completed before anything else.
-        await _credit.SettleAsync(transactionId, cancellationToken);
+        var settlement = await _credit.SettleAsync(transactionId, cancellationToken);
 
         var (locker, locked) = await _distributedLock.TryAcquireLockAsync(LockPrefix + transactionId, _lockTimeout, _lockExpiration);
 
@@ -1997,7 +1998,10 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         await using var _ = locker;
 
-        var transaction = await _transactionManager.FindByIdAsync(transactionId, cancellationToken);
+        // The settlement lets go of the copy this scope read before, unless another command held the lock then.
+        var transaction = settlement.Transaction is null
+            ? await ReadFreshAsync(transactionId, cancellationToken)
+            : await _transactionManager.FindByIdAsync(transactionId, cancellationToken);
 
         if (transaction is null)
         {
@@ -2042,6 +2046,18 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
         }
 
         return result;
+    }
+
+    // Reads the transaction from the database. The session hands out the copy it already read, however old it is, so that one
+    // is let go first.
+    private async Task<Transaction> ReadFreshAsync(string transactionId, CancellationToken cancellationToken)
+    {
+        if (await _transactionManager.FindByIdAsync(transactionId, cancellationToken) is { } known)
+        {
+            _session.Detach(known, TransactionsConstants.CollectionName);
+        }
+
+        return await _transactionManager.FindByIdAsync(transactionId, cancellationToken);
     }
 
     // Resolved here rather than injected: a payment handler may itself start a payment through the checkout, and the
