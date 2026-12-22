@@ -13,6 +13,6 @@
     <div class="ocat-end">
         <textarea asp-for="DocumentText" class="form-control code" rows="8"></textarea>
         <span asp-validation-for="DocumentText"></span>
-        <span class="hint">@T["The text the person signs, as HTML. Liquid is allowed. Its SHA-256 is kept with the signature."]</span>
+        <span class="hint">@T["The text the person signs, as HTML. Liquid is allowed; the values it writes are shown as text, never read as HTML. Its SHA-256 is kept with the signature."]</span>
     </div>
 </div>

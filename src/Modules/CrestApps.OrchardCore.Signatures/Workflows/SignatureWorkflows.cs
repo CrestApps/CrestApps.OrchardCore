@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Signatures.Models;
@@ -208,7 +209,10 @@ public sealed class RequestSignatureTask : TaskActivity<RequestSignatureTask>
         {
             Owner = new RecordRef(await EvaluateAsync(OwnerKind, workflowContext), await EvaluateAsync(OwnerId, workflowContext)),
             DocumentTitle = await EvaluateAsync(DocumentTitle, workflowContext),
-            DocumentText = await EvaluateAsync(DocumentText, workflowContext),
+
+            // The text is HTML, so a value in it is encoded: what a visitor typed in a form can't hide a clause or add one.
+            // The other values are plain text, encoded where they are shown.
+            DocumentText = await EvaluateAsync(DocumentText, workflowContext, HtmlEncoder.Default),
             DocumentIsHtml = true,
             Signer = new SignatureSigner
             {
@@ -224,8 +228,8 @@ public sealed class RequestSignatureTask : TaskActivity<RequestSignatureTask>
         return Outcome(!result.Succeeded ? "Failed" : result.EmailSent ? "Done" : "Not sent");
     }
 
-    private async Task<string> EvaluateAsync(string expression, WorkflowExecutionContext workflowContext)
-        => string.IsNullOrWhiteSpace(expression) ? null : (await _expressionEvaluator.EvaluateAsync(new WorkflowExpression<string>(expression), workflowContext, null))?.Trim();
+    private async Task<string> EvaluateAsync(string expression, WorkflowExecutionContext workflowContext, TextEncoder encoder = null)
+        => string.IsNullOrWhiteSpace(expression) ? null : (await _expressionEvaluator.EvaluateAsync(new WorkflowExpression<string>(expression), workflowContext, encoder))?.Trim();
 }
 
 /// <summary>

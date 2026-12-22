@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using CrestApps.Core;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Attachments.Models;
 using CrestApps.OrchardCore.Attachments.Services;
@@ -57,6 +58,14 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return await RenderExactAsync(request, cancellationToken) is { Content: { } content }
+            ? new SignatureCertificate(GetFileName(request), content)
+            : null;
+    }
+
+    // A certificate is a proof: it is written with every character of what was signed, or not at all.
+    private async Task<BusinessDocumentPdfResult> RenderExactAsync(SignatureRequest request, CancellationToken cancellationToken)
+    {
         if (request.Evidence is null || _services.GetService<IBusinessDocumentPdfRenderer>() is not { } renderer)
         {
             return null;
@@ -72,7 +81,7 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
 
         var document = await BuildAsync(request, cancellationToken);
 
-        return new SignatureCertificate(GetFileName(request), await renderer.RenderAsync(document, cancellationToken));
+        return await renderer.RenderExactAsync(document, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -85,10 +94,21 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
             return null;
         }
 
-        var certificate = await RenderAsync(request, cancellationToken);
+        var rendered = await RenderExactAsync(request, cancellationToken);
 
-        if (certificate is null)
+        if (rendered is null)
         {
+            return null;
+        }
+
+        if (rendered.Content is null)
+        {
+            var missing = string.Join(' ', rendered.MissingCharacters);
+
+            _logger.LogWarning("The certificate of the signature request '{RequestId}' was not made, because its text can't be written whole ({Problem}: {Characters}).", request.ItemId.SanitizeLogValue(), rendered.Problem, missing.SanitizeLogValue());
+            request.CertificateProblem = rendered.Problem;
+            request.CertificateMissingCharacters = missing.Length == 0 ? null : missing;
+
             return null;
         }
 
@@ -97,9 +117,9 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
             new AttachmentUpload
             {
                 Owner = new RecordRef(SignaturesConstants.RecordKind, request.ItemId),
-                FileName = certificate.FileName,
+                FileName = GetFileName(request),
                 DeclaredContentType = "application/pdf",
-                Content = certificate.Content,
+                Content = rendered.Content,
                 UploadedBy = string.IsNullOrEmpty(request.Evidence.SignerUserId)
                     ? default
                     : new PartyRef(PartyKinds.User, request.Evidence.SignerUserId),
@@ -114,7 +134,9 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
         }
 
         request.CertificateAttachmentId = result.Attachments[0].ItemId;
-        request.CertificateSha256 = Convert.ToHexStringLower(SHA256.HashData(certificate.Content));
+        request.CertificateSha256 = Convert.ToHexStringLower(SHA256.HashData(rendered.Content));
+        request.CertificateProblem = BusinessDocumentPdfProblem.None;
+        request.CertificateMissingCharacters = null;
 
         return request.CertificateAttachmentId;
     }
@@ -129,11 +151,20 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
             return null;
         }
 
-        // The file made when the person signed comes first: it stays what it was even when the request was changed since.
-        // Without it, or when it is no longer that file, the certificate is rendered again from the evidence.
-        return await ReadKeptAsync(request, cancellationToken) is { } kept && IsKeptFile(request, kept)
-            ? new SignatureCertificate(GetFileName(request), kept)
-            : await RenderAsync(request, cancellationToken);
+        try
+        {
+            // The file made when the person signed comes first: it stays what it was even when the request was changed
+            // since. Without it, or when it is no longer that file, the certificate is rendered again from the evidence.
+            return await ReadKeptAsync(request, cancellationToken) is { } kept && IsKeptFile(request, kept)
+                ? new SignatureCertificate(GetFileName(request), kept)
+                : await RenderAsync(request, cancellationToken);
+        }
+        catch (Exception ex) when (!ex.IsFatal() && ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "The certificate of the signature request '{RequestId}' could not be read or made.", request.ItemId.SanitizeLogValue());
+
+            return null;
+        }
     }
 
     /// <inheritdoc/>
@@ -156,7 +187,7 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
     /// <param name="request">The request.</param>
     /// <returns><see langword="true"/> when it is.</returns>
     internal static bool IsDocumentIntact(SignatureRequest request)
-        => AssentHashing.Matches(request.DocumentText, request.DocumentSha256)
+        => request.IsErased() || AssentHashing.Matches(request.DocumentText, request.DocumentSha256)
             && (request.Evidence is null || AssentHashing.Matches(request.DocumentText, request.Evidence.DocumentSha256));
 
     private static bool IsKeptFile(SignatureRequest request, byte[] content)
@@ -200,7 +231,7 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
         var addressText = address
             ?? (evidence.Address is null ? S["Not kept"].Value : S["Kept as a hash"].Value);
         var method = GetMethodText(evidence.Method);
-        var documentText = request.DocumentIsHtml ? CertificateText.FromHtml(request.DocumentText, S) : request.DocumentText?.Trim();
+        var documentText = request.DocumentIsHtml ? CertificateText.FromHtml(request.DocumentText, S, _services.GetService<IBusinessDocumentPdfRenderer>() is { } renderer ? renderer.CanWrite : null) : request.DocumentText?.Trim();
 
         var document = new BusinessDocument
         {
@@ -241,11 +272,17 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
                     S["Document SHA-256: {0}", evidence.DocumentSha256].Value,
                     S["Network address: {0}", addressText].Value,
                     evidence.UserAgent is null ? null : S["Browser: {0}", evidence.UserAgent].Value,
+                    evidence.OtherSignedInUserId is null ? null : S["Another account was signed in on that browser"].Value,
                     S["Signature request: {0}", request.ItemId].Value,
                 }.Where(line => line is not null))),
             ],
             Footer = S["The SHA-256 above proves the exact text that was signed. Certificate made by {0}.", site.SiteName ?? string.Empty],
         };
+
+        if (!string.IsNullOrEmpty(request.Message))
+        {
+            document.Sections.Insert(document.Sections.Count - 1, new BusinessDocumentSection(S["Note from the sender (not part of the document signed)"], request.Message));
+        }
 
         if (evidence.Method == AssentMethod.Drawn && DrawnSignatureImage.TryRead(evidence.DrawnImage, out var drawing))
         {

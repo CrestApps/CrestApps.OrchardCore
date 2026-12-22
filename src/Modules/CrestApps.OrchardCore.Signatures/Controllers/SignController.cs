@@ -215,7 +215,7 @@ public sealed class SignController : Controller
         model.Request = request;
         model.State = state;
         model.NotMe = notMe;
-        model.HasSignedCopy = state == SignatureLinkState.Signed && request?.Evidence is not null;
+        model.HasSignedCopy = state == SignatureLinkState.Signed && request?.HasSignedCopy() == true;
 
         SetPrivateHeaders();
 

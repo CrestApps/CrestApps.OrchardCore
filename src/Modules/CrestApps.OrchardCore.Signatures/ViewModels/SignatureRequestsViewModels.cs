@@ -121,6 +121,12 @@ public class SignatureRequestDetailsViewModel
     public string RevokedByName { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the user who was signed in on the browser of the signature without being the signer.
+    /// </summary>
+    [BindNever]
+    public string OtherSignedInName { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the user may revoke the request and send its link again.
     /// </summary>
     [BindNever]

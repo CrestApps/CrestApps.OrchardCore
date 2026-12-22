@@ -379,6 +379,7 @@ public sealed class SignatureRequestsController : Controller
             Owner = await HttpContext.RequestServices.GetRequiredService<IRecordDirectory>().GetSummaryAsync(request.Owner, HttpContext.RequestAborted),
             AddressText = addressText,
             RevokedByName = await GetUserNameAsync(request.RevokedByUserId),
+            OtherSignedInName = await GetUserNameAsync(request.Evidence?.OtherSignedInUserId),
             CanManage = canManage && status is (SignatureRequestStatus.Pending or SignatureRequestStatus.Expired),
         };
     }

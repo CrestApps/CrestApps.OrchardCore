@@ -10,7 +10,8 @@ namespace CrestApps.OrchardCore.Signatures.Core.Services;
 /// Turns the HTML of a signed document into the plain text its certificate prints, without losing what the page showed:
 /// table cells stay apart, numbered clauses keep their numbers (start, value, letters and roman numerals, nested lists),
 /// a link says where it goes, struck out text says so, and a picture or other embedded content leaves a mark. What an
-/// inline style strikes out or numbers another way reads as it does on the page.
+/// inline style strikes out or numbers another way reads as it does on the page. Only the marks it adds itself, such as
+/// a bullet, have a plain form for a font without them; a character of the document is never replaced.
 /// </summary>
 internal static class CertificateText
 {
@@ -24,8 +25,9 @@ internal static class CertificateText
     /// </summary>
     /// <param name="html">The HTML.</param>
     /// <param name="S">The localizer of the marks for what text can't show.</param>
+    /// <param name="canWrite">Whether the font writes a mark, or <see langword="null"/> when it writes them all.</param>
     /// <returns>The text, with a blank line between paragraphs.</returns>
-    public static string FromHtml(string html, IStringLocalizer S)
+    public static string FromHtml(string html, IStringLocalizer S, Func<string, bool> canWrite = null)
     {
         ArgumentNullException.ThrowIfNull(S);
 
@@ -34,11 +36,42 @@ internal static class CertificateText
             return string.Empty;
         }
 
-        var writer = new Writer(S);
+        var writer = new Writer(S, new Marks(canWrite));
 
         writer.WriteChildren(new HtmlParser().ParseDocument(html).Body, indent: 0);
 
         return writer.ToString();
+    }
+
+    // The marks the page draws without being characters of the document, each looked up once it is needed.
+    private sealed class Marks
+    {
+        private readonly Func<string, bool> _canWrite;
+        private readonly Dictionary<string, string> _chosen = new(StringComparer.Ordinal);
+
+        public Marks(Func<string, bool> canWrite)
+        {
+            _canWrite = canWrite;
+        }
+
+        public string Bullet => Choose("•", "-");
+
+        public string OpeningQuote => Choose("“", "\"");
+
+        public string ClosingQuote => Choose("”", "\"");
+
+        public string Rule => Choose("———", "---");
+
+        private string Choose(string mark, string plain)
+        {
+            if (!_chosen.TryGetValue(mark, out var chosen))
+            {
+                chosen = _canWrite is null || _canWrite(mark) ? mark : plain;
+                _chosen[mark] = chosen;
+            }
+
+            return chosen;
+        }
     }
 
     private sealed class Writer
@@ -48,6 +81,7 @@ internal static class CertificateText
 
         private readonly StringBuilder _text = new();
         private readonly StringBuilder _line = new();
+        private readonly Marks _marks;
         private readonly IStringLocalizer S;
 
         // What the next line starts with: the number of a list item once, and the indent on every other line.
@@ -58,8 +92,9 @@ internal static class CertificateText
         // Set inside text that is marked as struck out already, which is marked once.
         private bool _struckOut;
 
-        public Writer(IStringLocalizer stringLocalizer)
+        public Writer(IStringLocalizer stringLocalizer, Marks marks)
         {
+            _marks = marks;
             S = stringLocalizer;
         }
 
@@ -103,7 +138,14 @@ internal static class CertificateText
         }
 
         private bool IsStruckOut(IElement element)
-            => !_struckOut && (InlineStyle.IsStruckOut(element) ?? element.LocalName is "s" or "strike" or "del");
+            => !_struckOut && (IsStruckOutByClass(element) ?? InlineStyle.IsStruckOut(element) ?? element.LocalName is "s" or "strike" or "del");
+
+        // Bootstrap's utilities are important, so they win over the element's own style. When an element has two of them,
+        // the one that strikes out wins, because it comes last in Bootstrap's style sheet.
+        private static bool? IsStruckOutByClass(IElement element)
+            => element.ClassList.Contains("text-decoration-line-through")
+                ? true
+                : element.ClassList.Contains("text-decoration-underline") || element.ClassList.Contains("text-decoration-none") ? false : null;
 
         // A block keeps its place between the paragraphs around it.
         private void WriteStruckOut(IElement element, int indent)
@@ -138,7 +180,7 @@ internal static class CertificateText
 
                 case "hr":
                     StartParagraph();
-                    Append("———");
+                    Append(_marks.Rule);
                     StartParagraph();
                     return;
 
@@ -179,9 +221,9 @@ internal static class CertificateText
                     return;
 
                 case "q":
-                    Append("“");
+                    Append(_marks.OpeningQuote);
                     WriteChildren(element, indent);
-                    Append("”");
+                    Append(_marks.ClosingQuote);
                     return;
 
                 case var name when IsBlock(name):
@@ -393,7 +435,7 @@ internal static class CertificateText
 
         private string Flatten(Action<Writer> write, bool struckOut)
         {
-            var writer = new Writer(S)
+            var writer = new Writer(S, _marks)
             {
                 _struckOut = struckOut,
             };
@@ -522,11 +564,11 @@ internal static class CertificateText
                 };
 
         // The mark in front of an item, or nothing for an item the page shows without one.
-        private static string Marker(int number, string style)
+        private string Marker(int number, string style)
             => style switch
             {
                 "none" => string.Empty,
-                "disc" or "circle" or "square" => "•",
+                "disc" or "circle" or "square" => _marks.Bullet,
                 "lower-alpha" or "lower-latin" when number > 0 => Letters(number, LatinLetters) + ".",
                 "upper-alpha" or "upper-latin" when number > 0 => Letters(number, LatinLetters).ToUpperInvariant() + ".",
                 "lower-greek" when number > 0 => Letters(number, GreekLetters) + ".",

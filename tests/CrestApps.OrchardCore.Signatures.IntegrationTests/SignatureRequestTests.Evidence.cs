@@ -139,6 +139,42 @@ public sealed partial class SignatureRequestTests
     }
 
     [Fact]
+    public async Task ATextNoFontCanWrite_IsSignedWithoutACopy_AndThePagesSayWhy()
+    {
+        // Arrange: a text that runs from right to left, sent with a note.
+        var created = await CreateAsync(new RecordRef("TestRecord", "no-signed-copy"), "Nora Nocopy");
+        await ChangeAsync(created.Request.ItemId, request =>
+        {
+            request.DocumentText = "<p>\u05E9\u05DC\u05D5\u05DD</p>";
+            request.DocumentSha256 = AssentHashing.Sha256(request.DocumentText);
+            request.Message = "Please sign by Friday.";
+        });
+        using var client = await _site.CreateClientAsync();
+        using var admin = await _site.CreateClientAsync(TestSiteLogin.UserName);
+
+        // Act: someone signs it with another name than it was sent to.
+        var (address, page) = await OpenAsync(client, created.Token);
+        await _site.InTenantAsync(services => SignInScopeAsync(services, created.Token, "Nick Signer"));
+        var signedPage = await client.GetStringAsync(address, TestContext.Current.CancellationToken);
+        using var copy = await client.GetAsync($"{address}/signed-copy", TestContext.Current.CancellationToken);
+        var details = await admin.GetStringAsync($"Admin/signatures/requests/{created.Request.ItemId}", TestContext.Current.CancellationToken);
+        var signed = await FindAsync(created.Request.ItemId);
+
+        // Assert: the note is set apart, the signature stands, and nothing offers a copy that was never made.
+        Assert.Contains("data-signature-note", page, StringComparison.Ordinal);
+        Assert.Equal((SignatureRequestStatus.Signed, null), (signed.Status, signed.CertificateAttachmentId));
+        Assert.False(signed.HasSignedCopy());
+        Assert.Contains("data-no-signed-copy", signedPage, StringComparison.Ordinal);
+        Assert.NotEqual("application/pdf", copy.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("data-signed-copy-problem=\"UnsupportedText\"", details, StringComparison.Ordinal);
+        Assert.DoesNotContain("/signed-copy", details, StringComparison.Ordinal);
+
+        // The page names who signed, and marks that the link was sent to someone else.
+        Assert.Contains("Nick Signer", details, StringComparison.Ordinal);
+        Assert.Contains("data-other-name", details, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ATextChangedAfterItWasSigned_IsReported_AndNeverPrintedAsSigned()
     {
         // Arrange: signed, then the text kept was changed behind the service's back.

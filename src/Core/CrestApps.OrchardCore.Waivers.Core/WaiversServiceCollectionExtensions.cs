@@ -48,6 +48,7 @@ public static class WaiversServiceCollectionExtensions
             WaiversPermissions.ViewWaiverSignatures);
         services.AddPartyMemberSource<DependentPartyMemberSource>();
         services.AddPersonalDataContributor<WaiverPersonalDataContributor>();
+        services.AddSignatureRequestEraser<WaiverSignatureRequestEraser>();
 
         return services;
     }

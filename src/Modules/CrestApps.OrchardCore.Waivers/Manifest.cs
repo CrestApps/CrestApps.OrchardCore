@@ -25,7 +25,7 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = WaiversConstants.Features.SigningLinks,
     Name = "Waiver Signing Links",
-    Description = "Sends a waiver to a person as a single-use link they sign without an account, on a phone or a computer, through Signatures. The signature counts like one made on the site, with its evidence and a signed copy kept on the waiver.",
+    Description = "Sends a waiver to a person as a single-use link they sign without an account, on a phone or a computer, through Signatures. The signature counts like one made on the site, with its evidence kept on the waiver and a signed copy on the signature request.",
     Category = "Organization",
     Dependencies =
     [

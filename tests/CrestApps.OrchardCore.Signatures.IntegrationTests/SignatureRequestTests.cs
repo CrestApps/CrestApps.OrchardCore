@@ -350,6 +350,13 @@ public sealed partial class SignatureRequestTests : IClassFixture<SignaturesSite
 
         var cleared = await FindAsync(waiting.Request.ItemId);
         Assert.Equal((SignatureRequestStatus.Revoked, "[erased]", null), (cleared.Status, cleared.Signer.Name, cleared.Signer.Email));
+        Assert.True(cleared.IsErased());
+
+        // Its page says that the text was erased, not that someone changed it.
+        using var admin = await _site.CreateClientAsync(TestSiteLogin.UserName);
+        var page = await admin.GetStringAsync($"Admin/signatures/requests/{waiting.Request.ItemId}", TestContext.Current.CancellationToken);
+        Assert.Contains("data-erased-document", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-signature-tampered", page, StringComparison.Ordinal);
 
         // The waiting link no longer signs, and another person's request is untouched.
         var late = await _site.InTenantAsync(services => services.GetRequiredService<ISignatureRequestService>().SignAsync(waiting.Token, Typed("Erin Erase"), TestContext.Current.CancellationToken));
