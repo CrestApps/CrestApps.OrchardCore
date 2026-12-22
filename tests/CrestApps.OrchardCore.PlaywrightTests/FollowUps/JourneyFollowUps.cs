@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Localization;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.PlaywrightTests.FollowUps;
 
@@ -31,7 +32,7 @@ internal static class JourneyFollowUps
     public const string RenewalKind = "JourneyRenewalNotice";
 
     /// <summary>
-    /// The id of a business hours schedule that is open from 22:00 to 23:00.
+    /// The id of a business hours schedule that is open from 22:00 to 23:00 in the site's time zone.
     /// </summary>
     public const string NightDesk = "journey-night-desk";
 
@@ -86,13 +87,22 @@ internal static class JourneyFollowUps
             => Task.FromResult(false);
     }
 
+    // The hours are in the site's time zone, as the send window's times are: a schedule without one is read in UTC.
     private sealed class NightDeskSource : IHoursScheduleSource
     {
-        public Task<HoursSchedule> FindAsync(string scheduleId, CancellationToken cancellationToken = default)
-            => Task.FromResult(scheduleId != NightDesk ? null : new HoursSchedule
+        private readonly ISiteService _siteService;
+
+        public NightDeskSource(ISiteService siteService)
+        {
+            _siteService = siteService;
+        }
+
+        public async Task<HoursSchedule> FindAsync(string scheduleId, CancellationToken cancellationToken = default)
+            => scheduleId != NightDesk ? null : new HoursSchedule
             {
+                TimeZoneId = (await _siteService.GetSiteSettingsAsync()).TimeZoneId,
                 Windows = [.. Enum.GetValues<DayOfWeek>().Select(day => new HoursWindow { Day = day, OpenMinute = 22 * 60, CloseMinute = 23 * 60 })],
-            });
+            };
 
         public Task<IReadOnlyList<HoursScheduleOption>> ListAsync(CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<HoursScheduleOption>>([new HoursScheduleOption(NightDesk, "Night desk")]);

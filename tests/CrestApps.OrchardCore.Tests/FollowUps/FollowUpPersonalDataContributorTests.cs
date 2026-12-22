@@ -1,12 +1,28 @@
+using CrestApps.OrchardCore.Customers.Core.Models;
+using CrestApps.OrchardCore.Customers.Core.Services;
+using CrestApps.OrchardCore.Customers.Handlers;
+using CrestApps.OrchardCore.FollowUps;
 using CrestApps.OrchardCore.FollowUps.Core.Models;
 using CrestApps.OrchardCore.FollowUps.Core.Services;
 using CrestApps.OrchardCore.FollowUps.Models;
+using CrestApps.OrchardCore.FollowUps.Services;
+using CrestApps.OrchardCore.Omnichannel.Managements.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.PersonalData;
+using CrestApps.OrchardCore.PersonalData.Core.Services;
+using CrestApps.OrchardCore.PhoneNumbers.Core.Services;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Tests.Customers;
+using CrestApps.OrchardCore.Tests.Modules.Omnichannel;
+using CrestApps.OrchardCore.Tests.Modules.Omnichannel.Managements;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using OrchardCore.ContentManagement;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.FollowUps;
 
@@ -60,6 +76,102 @@ public sealed class FollowUpPersonalDataContributorTests
 
         // Assert
         Assert.Equal("to-customer", Assert.Single(records).Id);
+    }
+
+    [Theory]
+    [InlineData("customer", "customer-1", "Customer:customer-1")]
+    [InlineData("user", UserId, "User:user-1")]
+    [InlineData("Vendor", "vendor-1", "Vendor:vendor-1")]
+    public async Task Schedule_StoresTheRecipientsKind_AsItsSourceSpellsIt(string kind, string id, string stored)
+    {
+        // Arrange: a caller, such as a workflow, types the kind in another case. No source knows vendors.
+        await using var store = await CreateStoreAsync();
+
+        // Act
+        var followUp = await store.InScopeAsync(services => services.GetRequiredService<IFollowUpService>().ScheduleAsync(
+            new FollowUpRequest
+            {
+                Kind = "ProposalFollowUp",
+                Subject = new RecordRef("Proposal", "1"),
+                AnchorUtc = store.UtcNow,
+                Recipient = new PartyRef(kind, id),
+            },
+            TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal(stored, (await store.LoadAllAsync())[followUp.ItemId].Recipient.ToString());
+
+        if (kind != "Vendor")
+        {
+            Assert.Equal(followUp.ItemId, Assert.Single(await ExportAsync(store, new PersonalDataSubject(UserId, Email))).Id);
+        }
+    }
+
+    [Fact]
+    public async Task ACustomerKnownOnlyByPhone_IsExportedAndErased_FromTheirRecord()
+    {
+        // Arrange
+        await using var store = await CreateStoreAsync();
+        await store.SaveAsync(
+            Create("to-customer", new PartyRef(PartyKinds.Customer, "customer-9"), FollowUpState.Active),
+            Create("to-other", new PartyRef(PartyKinds.Customer, "customer-8"), FollowUpState.Active));
+        var customer = new Customer { ItemId = "customer-9", DisplayName = "Ana", Phone = "+17025550100" };
+
+        // Act
+        var export = await store.InScopeAsync(services => CreatePrivacyService(services).ExportAsync(customer, "admin", TestContext.Current.CancellationToken));
+        await store.InScopeAsync(async services =>
+        {
+            await CreatePrivacyService(services).EraseAsync(customer, "admin", TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        // Assert
+        Assert.Equal("to-customer", Assert.Single(export["personalData"]["records"].AsArray())["id"].GetValue<string>());
+
+        var stored = await store.LoadAllAsync();
+        Assert.Equal(FollowUpState.Canceled, stored["to-customer"].State);
+        Assert.True(stored["to-customer"].Recipient.IsEmpty);
+        Assert.Equal(FollowUpState.Active, stored["to-other"].State);
+    }
+
+    [Fact]
+    public async Task AContactKnownOnlyByPhone_IsFound_ThroughTheCrm()
+    {
+        // Arrange
+        var (connectionString, databasePath) = ContactPhoneTestStore.CreateDatabase("follow-ups-crm");
+        var contacts = await ContactPhoneTestStore.CreateAsync(connectionString);
+
+        try
+        {
+            var contact = ContactPhoneTestStore.CreateRecord(ContactPhoneTestStore.ContactContentType, ("Cell", "+17025550100"));
+            var other = ContactPhoneTestStore.CreateRecord(ContactPhoneTestStore.ContactContentType, ("Cell", "+17025550199"));
+            await ContactPhoneTestStore.SaveAsync(contacts, contact, other);
+
+            await using var store = await CreateStoreAsync();
+            await store.SaveAsync(
+                Create("to-contact", new PartyRef(PartyKinds.Contact, contact.ContentItemId), FollowUpState.Active),
+                Create("to-other", new PartyRef(PartyKinds.Contact, other.ContentItemId), FollowUpState.Active));
+
+            await using var session = contacts.CreateSession();
+            var crm = new CrmContactPersonalDataContributor(
+                new CrmPersonalDataContacts(session, new DefaultPhoneNumberService()),
+                TestContactMethods.Accessor,
+                Mock.Of<IContentManager>(),
+                new PassThroughStringLocalizer<CrmContactPersonalDataContributor>(),
+                []);
+
+            // Act
+            var export = await store.InScopeAsync(services => new DefaultPersonalDataService([CreateContributor(services), crm], services.GetRequiredService<IClock>())
+                .ExportAsync(new PersonalDataSubject(phoneNumber: "+1 (702) 555-0100"), TestContext.Current.CancellationToken));
+
+            // Assert
+            Assert.Equal("to-contact", Assert.Single(export.Records, record => record.Kind == "FollowUp").Id);
+        }
+        finally
+        {
+            TemporarySqliteDatabase.DisposeAndDelete(contacts, databasePath);
+        }
     }
 
     [Fact]
@@ -139,9 +251,20 @@ public sealed class FollowUpPersonalDataContributorTests
     private static Task<FollowUpStoreFixture> CreateStoreAsync()
         => FollowUpStoreFixture.CreateAsync(services =>
         {
+            services.AddFollowUpKind("ProposalFollowUp", kind => kind.DefaultOffsets = [TimeSpan.FromDays(2)]);
             services.AddScoped<IPartySource>(_ => new EmailSource(PartyKinds.Customer, "customer-1"));
             services.AddScoped<IPartySource>(_ => new EmailSource(PartyKinds.Account, "account-1"));
         });
+
+    private static DefaultCustomerPrivacyService CreatePrivacyService(IServiceProvider services)
+    {
+        var clock = services.GetRequiredService<IClock>();
+
+        return new DefaultCustomerPrivacyService(
+            new InMemoryCustomerStore(),
+            [new PersonalDataCustomerPrivacyHandler(new DefaultPersonalDataService([CreateContributor(services)], clock))],
+            clock);
+    }
 
     private static Task<IList<PersonalDataRecord>> ExportAsync(FollowUpStoreFixture store, PersonalDataSubject subject)
         => store.InScopeAsync(async services =>

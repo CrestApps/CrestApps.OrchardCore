@@ -107,6 +107,7 @@ await _followUps.CancelAsync("ProposalFollowUp", subject, "Signed.", cancellatio
 ```
 
 - `ScheduleAsync` returns `null` when the kind is off or has no steps, and throws `ArgumentException` for a kind nobody registers and for a record or recipient that is too long: `Kind:Id` holds 255 characters, for a record 100 of them for the kind. Scheduling the same kind about the same record again cancels the open follow-up and starts over. When two requests schedule it at the same moment, the newer follow-up stays and the other is canceled before it sends anything more, even when the newer one has ended by then. `Offsets` replaces the site's schedule for one follow-up.
+- The kind of the `Recipient` is stored as its party source spells it, whatever case the caller used.
 - `CancelAllAsync(subject, reason)` cancels every open follow-up of a record, whatever its kind. See [Deleted records](#deleted-records).
 - `PauseAsync` holds the steps. `ResumeAsync` moves the steps still to come later by the time the follow-up was paused, so they keep their spacing.
 - A pause, resume or cancellation is saved as a request next to your change and applied to the follow-up right after that save. The queue changes follow-ups at any moment, and this way it can never make your save fail. The request is applied before the next step is sent, even when the site stopped in between. Until your save, the follow-up reads as it was, so ask for one change of a follow-up in a unit of work.
@@ -203,7 +204,7 @@ The list asks about every record its filters match, 500 follow-ups at a time, so
 
 ## Personal data
 
-A [personal data request](personal-data.md) finds the follow-ups **for** a person by their recipient: their account, their customer or staff record, and a customer or contact with one of their e-mail addresses. It doesn't find those for an account they belong to, or a follow-up without a recipient, so set `Recipient` when a follow-up is about writing to a person, even when your handler finds the address itself.
+A [personal data request](personal-data.md) finds the follow-ups **for** a person by their recipient: their account, their customer or staff record, a customer or contact with one of their e-mail addresses, and the customer record a request starts from or a contact the CRM finds by phone. A phone number alone doesn't find a customer, so start the request from their record. It doesn't find a contact whose number other contacts share either. It doesn't find those for an account they belong to, or a follow-up without a recipient, so set `Recipient` when a follow-up is about writing to a person, even when your handler finds the address itself.
 
 The export lists each follow-up with its values, reasons and step notes. An erasure cancels one that is still open, so nothing more is sent, and removes the recipient, the values (`Data`), the reasons, the last error and the step notes. The record, the steps and their times stay until the follow-up is removed. The erasure is applied right after the request is saved, like a cancellation. It doesn't reach what a step already handed on: a workflow instance that a step started keeps the input it was given, and your module erases what its handler stored.
 

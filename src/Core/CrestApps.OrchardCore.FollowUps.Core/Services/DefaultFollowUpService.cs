@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.FollowUps.Core.Indexes;
 using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.WorkQueues;
 using Microsoft.Extensions.Localization;
@@ -26,6 +27,7 @@ public sealed class DefaultFollowUpService : IFollowUpService
     private readonly FollowUpSendWindowService _sendWindows;
     private readonly FollowUpRequestedChanges _changes;
     private readonly IEnumerable<IFollowUpObserver> _observers;
+    private readonly IPartyDirectory _parties;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
@@ -39,6 +41,7 @@ public sealed class DefaultFollowUpService : IFollowUpService
     /// <param name="sendWindows">The time zone and send window rules.</param>
     /// <param name="changes">The changes asked for, which are applied after the caller's save.</param>
     /// <param name="observers">The observers of follow-up changes.</param>
+    /// <param name="parties">The kinds of party a recipient can be.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public DefaultFollowUpService(
@@ -48,6 +51,7 @@ public sealed class DefaultFollowUpService : IFollowUpService
         FollowUpSendWindowService sendWindows,
         FollowUpRequestedChanges changes,
         IEnumerable<IFollowUpObserver> observers,
+        IPartyDirectory parties,
         IClock clock,
         IStringLocalizer<DefaultFollowUpService> stringLocalizer)
     {
@@ -57,6 +61,7 @@ public sealed class DefaultFollowUpService : IFollowUpService
         _sendWindows = sendWindows;
         _changes = changes;
         _observers = observers;
+        _parties = parties;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -123,7 +128,7 @@ public sealed class DefaultFollowUpService : IFollowUpService
             ItemId = IdGenerator.GenerateId(),
             Kind = kind.Name,
             Subject = request.Subject,
-            Recipient = request.Recipient,
+            Recipient = FollowUpRecipients.Normalize(_parties, request.Recipient),
             AnchorUtc = anchorUtc,
             State = FollowUpState.Active,
             Steps = [.. steps],

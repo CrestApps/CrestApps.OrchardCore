@@ -12,8 +12,8 @@ namespace CrestApps.OrchardCore.FollowUps.Core.Services;
 
 /// <summary>
 /// The follow-ups a person receives, in a personal data request: found by their recipient, which is the person's account, a
-/// party the account is (their customer or staff record), or a party of any kind but an account that has one of their e-mail
-/// addresses. An export lists each with its values, reasons and step notes. An erasure cancels an open one, so nothing more is
+/// party the account is (their customer or staff record), a record the request names (<see cref="PersonalDataSubject.Parties"/>),
+/// or a party of any kind but an account that has one of their e-mail addresses. An export lists each with its values, reasons and step notes. An erasure cancels an open one, so nothing more is
 /// sent, and removes the recipient, the values, the reasons and the notes; the record, the steps and their times stay.
 /// </summary>
 internal sealed class FollowUpPersonalDataContributor : IPersonalDataContributor
@@ -123,7 +123,7 @@ internal sealed class FollowUpPersonalDataContributor : IPersonalDataContributor
     // Not the accounts the person is a member of, or whose address they share: what is sent to those is the organization's.
     private async Task<HashSet<string>> ListRecipientsAsync(PersonalDataSubject subject, CancellationToken cancellationToken)
     {
-        var parties = new HashSet<PartyRef>();
+        var parties = new HashSet<PartyRef>(subject.Parties);
 
         foreach (var userId in subject.UserIds)
         {
@@ -139,7 +139,7 @@ internal sealed class FollowUpPersonalDataContributor : IPersonalDataContributor
             }
         }
 
-        return [.. parties.Where(party => !party.IsEmpty).Select(party => party.ToString())];
+        return [.. parties.Where(party => !party.IsEmpty).Select(party => FollowUpRecipients.Normalize(_parties, party).ToString())];
     }
 
     private static string Text(DateTime utc)
