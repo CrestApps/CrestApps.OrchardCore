@@ -12,7 +12,7 @@
     var userPromptHtmlId = $"{baseId}_UserPrompt";
     var chatContainerHtmlId = $"{baseId}_ChatContainer";
     var placeholderHtmlId = $"{baseId}_Placeholder";
-    var chatConfigJson = ChatUIConfiguration.SerializeChatConfig(new
+    var chatConfigJson = await ChatUIConfiguration.SerializeChatConfigAsync(new
     {
         signalRHubUrl = Html.SignalRHubUrl<AIChatHub>(),
         appElementSelector = $"#{chatAppHtmlId}",

@@ -3,9 +3,10 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent.Personas;
-using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.ProfileTemplates;
+using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.ToolInstances;
+using CrestApps.OrchardCore.AI.Core;
 
 namespace CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
 
@@ -19,7 +20,6 @@ public sealed class AIConfigurationToolsTests
     {
         // Arrange
         var harness = new AIConfigurationToolHarness();
-        harness.DeniedTools.Add(AIConfigurationToolHarness.PowerfulToolName);
 
         using var services = harness.Build();
 
@@ -34,6 +34,63 @@ public sealed class AIConfigurationToolsTests
         Assert.Equal(2, items.Count);
         Assert.True(safe.GetProperty("safeForVisitors").GetBoolean());
         Assert.False(powerful.GetProperty("safeForVisitors").GetBoolean());
+    }
+
+    /// <summary>
+    /// Verifies that the caller's own access decides what is listed, so the model never learns about a tool, a tool instance
+    /// or an agent the caller may not attach, not even by searching for its name.
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Hidden")]
+    [InlineData("powerful")]
+    public async Task ListAITools_LeavesOutWhatTheCallerMayNotAttach(string search)
+    {
+        // Arrange
+        var open = new AIToolInstance { ItemId = "1", Name = "openInstance", Description = "Open", Source = "http-api-request" };
+        var hidden = new AIToolInstance { ItemId = "2", Name = "hiddenInstance", Description = "Hidden", Source = "http-api-request" };
+        var harness = new AIConfigurationToolHarness
+        {
+            Authorize = (permission, _) => permission.Name != AIPermissions.AccessAnyAIAgent.Name,
+        };
+        harness.Instances.AddRange([open, hidden]);
+        harness.DeniedTools.Add(AIConfigurationToolHarness.PowerfulToolName);
+        harness.DeniedTools.Add(hidden.GetFunctionName());
+        harness.AddProfile("3", "hiddenAgent", AIProfileType.Agent);
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ListAIToolsTool(), services, search is null ? [] : new() { ["search"] = search });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+        var names = json.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("name").GetString()).ToArray();
+
+        Assert.Equal(search is null ? [AIConfigurationToolHarness.SafeToolName, "openInstance"] : [], names);
+        Assert.Equal(names.Length, json.GetProperty("total").GetInt32());
+    }
+
+    /// <summary>
+    /// Verifies that a caller who may attach everything still gets the tools, the tool instances and the agents.
+    /// </summary>
+    [Fact]
+    public async Task ListAITools_ListsTheInstancesAndAgentsTheCallerMayAttach()
+    {
+        // Arrange
+        var harness = new AIConfigurationToolHarness();
+        harness.Instances.Add(new AIToolInstance { ItemId = "1", Name = "openInstance", Description = "Open", Source = "http-api-request" });
+        harness.AddProfile("2", "helper", AIProfileType.Agent);
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ListAIToolsTool(), services, []);
+
+        // Assert
+        Assert.Equal(
+            [AIConfigurationToolHarness.PowerfulToolName, AIConfigurationToolHarness.SafeToolName, "openInstance", "helper"],
+            AgentToolTestContext.ReadJson(result).GetProperty("items").EnumerateArray().Select(item => item.GetProperty("name").GetString()));
     }
 
     [Fact]

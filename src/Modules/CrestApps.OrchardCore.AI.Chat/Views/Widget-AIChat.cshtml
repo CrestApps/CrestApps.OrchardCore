@@ -343,7 +343,7 @@
 
 @{
     var widgetStateName = storagePrefix + "-ai-admin-widget";
-    var widgetConfigJson = ChatUIConfiguration.SerializeWidgetConfig(new
+    var widgetConfigJson = await ChatUIConfiguration.SerializeWidgetConfigAsync(new
     {
         shellSelector = $"#{baseId}_Shell",
         widgetContainerSelector = $"#{widgetContainerId}",

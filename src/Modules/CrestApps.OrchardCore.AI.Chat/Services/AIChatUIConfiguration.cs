@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Access;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
@@ -11,9 +13,15 @@ namespace CrestApps.OrchardCore.AI.Chat.Services;
 /// approval buttons, what a call changes, the tool states, the page context labels, and a friendly name for every tool,
 /// so the tool cards show "Delete content item" rather than <c>deleteContent</c>.
 /// </summary>
+/// <remarks>
+/// The configuration is part of the page, so it holds only the titles of tools the visitor or user of the page may be
+/// offered: nobody learns the name of a tool they can't use. The chat script shows the name of any other tool as text.
+/// </remarks>
 public sealed class AIChatUIConfiguration
 {
     private readonly AIToolDefinitionOptions _toolDefinitions;
+    private readonly IAIToolAccessGate _toolAccessGate;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
     internal readonly IStringLocalizer S;
 
@@ -21,12 +29,18 @@ public sealed class AIChatUIConfiguration
     /// Initializes a new instance of the <see cref="AIChatUIConfiguration"/> class.
     /// </summary>
     /// <param name="toolDefinitions">The registered AI tools.</param>
+    /// <param name="toolAccessGate">The access gate, which decides whether a tool may be offered to the user of the page.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor, for the user of the page.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIChatUIConfiguration(
         IOptions<AIToolDefinitionOptions> toolDefinitions,
+        IAIToolAccessGate toolAccessGate,
+        IHttpContextAccessor httpContextAccessor,
         IStringLocalizer<AIChatUIConfiguration> stringLocalizer)
     {
         _toolDefinitions = toolDefinitions.Value;
+        _toolAccessGate = toolAccessGate;
+        _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
     }
 
@@ -35,11 +49,11 @@ public sealed class AIChatUIConfiguration
     /// </summary>
     /// <param name="chatConfig">The chat configuration.</param>
     /// <returns>The JSON.</returns>
-    public string SerializeChatConfig(object chatConfig)
+    public async Task<string> SerializeChatConfigAsync(object chatConfig)
     {
         var config = ToJsonObject(chatConfig);
 
-        AddTexts(config);
+        await AddTextsAsync(config);
 
         return config.ToJsonString(JOptions.CamelCase);
     }
@@ -50,13 +64,13 @@ public sealed class AIChatUIConfiguration
     /// </summary>
     /// <param name="widgetConfig">The widget configuration.</param>
     /// <returns>The JSON.</returns>
-    public string SerializeWidgetConfig(object widgetConfig)
+    public async Task<string> SerializeWidgetConfigAsync(object widgetConfig)
     {
         var config = ToJsonObject(widgetConfig);
 
         if (config["chatConfig"] is JsonObject chatConfig)
         {
-            AddTexts(chatConfig);
+            await AddTextsAsync(chatConfig);
         }
 
         return config.ToJsonString(JOptions.CamelCase);
@@ -66,7 +80,8 @@ public sealed class AIChatUIConfiguration
     /// Adds the AG-UI texts to a chat configuration, keeping the values it already has.
     /// </summary>
     /// <param name="chatConfig">The chat configuration.</param>
-    public void AddTexts(JsonObject chatConfig)
+    /// <returns>A task that completes when the texts are added.</returns>
+    public async Task AddTextsAsync(JsonObject chatConfig)
     {
         ArgumentNullException.ThrowIfNull(chatConfig);
 
@@ -114,11 +129,11 @@ public sealed class AIChatUIConfiguration
 
         if (chatConfig["aguiToolLabels"] is null)
         {
-            chatConfig["aguiToolLabels"] = GetToolLabels();
+            chatConfig["aguiToolLabels"] = await GetToolLabelsAsync();
         }
     }
 
-    private JsonObject GetToolLabels()
+    private async Task<JsonObject> GetToolLabelsAsync()
     {
         var labels = new JsonObject
         {
@@ -136,9 +151,13 @@ public sealed class AIChatUIConfiguration
             ["update_shared_state"] = S["Updating what you share"].Value,
         };
 
+        var caller = AIToolCallerPrincipal.GetCaller(_httpContextAccessor.HttpContext?.User);
+
         foreach (var (name, tool) in _toolDefinitions.Tools)
         {
-            if (!string.IsNullOrWhiteSpace(tool.Title) && !labels.ContainsKey(name))
+            if (!string.IsNullOrWhiteSpace(tool.Title) &&
+                !labels.ContainsKey(name) &&
+                await _toolAccessGate.CanOfferAsync(AIToolAccessSubject.ForDefinition(tool), caller))
             {
                 labels[name] = tool.Title;
             }
