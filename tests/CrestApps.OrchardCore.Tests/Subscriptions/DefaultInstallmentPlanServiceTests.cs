@@ -629,6 +629,59 @@ public sealed class DefaultInstallmentPlanServiceTests
     }
 
     [Fact]
+    public async Task ChargeAsync_ForAPaymentHandedToTheCustomer_LeavesNoChargeBehind_WhenNothingWasCharged()
+    {
+        // Arrange: the customer has the pay link open, so the charge steps aside and would be made an hour later.
+        const string Waiting = "The payer opened a payment of this balance a moment ago, so nothing was charged.";
+        var context = new TestContextBuilder();
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service);
+        var payment = plan.Payments[1];
+        var transaction = await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken);
+
+        transaction.AutoCharge = null;
+        transaction.AutoCollection = null;
+        transaction.Status = TransactionStatus.Outstanding;
+        context.Clock.UtcNow = payment.DueUtc.AddHours(1);
+        context.Charges.OnCharge = charged =>
+        {
+            charged.AutoCharge.LastFailure = Waiting;
+            charged.AutoCharge.NextAttemptUtc = context.Clock.UtcNow.AddHours(1);
+
+            return Task.FromResult(new SavedPaymentMethodChargeResult { Transaction = charged, ChargeStatus = SavedPaymentMethodChargeStatus.Failed, NextAttemptUtc = charged.AutoCharge.NextAttemptUtc });
+        };
+
+        // Act
+        var result = await service.ChargeAsync(plan.ItemId, payment.Number, TestContext.Current.CancellationToken);
+
+        // Assert: staff read that nothing was charged, and nothing is charged later either.
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Errors, error => error.Value == Waiting);
+        Assert.Null(transaction.AutoCharge);
+        Assert.Null(transaction.AutoCollection);
+    }
+
+    [Fact]
+    public async Task AnEarlyChargeThatFailsDaysLater_IsToldToTheCustomer()
+    {
+        // Arrange: charged early by staff, and processed by the bank for days.
+        var context = new TestContextBuilder();
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service);
+        var payment = plan.Payments[1];
+        var transaction = await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken);
+
+        // Act
+        await new InstallmentPlanAutoChargeHandler(service).AutoChargeDeclinedAsync(transaction, "Insufficient funds.", payment.DueUtc, TestContext.Current.CancellationToken);
+
+        // Assert: still scheduled for its due date, and the customer knows it didn't go through.
+        Assert.Equal((InstallmentPaymentStatus.Scheduled, 0), (payment.Status, payment.ChargeAttempts));
+        context.Notifications.Verify(
+            notifications => notifications.SendAsync(It.IsAny<object>(), It.Is<INotificationMessage>(message => message.Subject == "We could not take your payment" && message.TextBody.Contains("Insufficient funds.", StringComparison.Ordinal)), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task ChargeAsync_ForAPaymentHandedToTheCustomer_ChargesItOnceWithoutRetries()
     {
         // Arrange: the payment's charges ran out and it was handed to the customer.
@@ -1913,7 +1966,14 @@ public sealed class DefaultInstallmentPlanServiceTests
         public Task<int> ChargeDueAsync(DateTime utcNow, CancellationToken cancellationToken = default)
             => Task.FromResult(0);
 
-        public Task<SavedPaymentMethodChargeResult> CancelAsync(string transactionId, CancellationToken cancellationToken = default)
-            => Task.FromResult(new SavedPaymentMethodChargeResult());
+        public async Task<SavedPaymentMethodChargeResult> CancelAsync(string transactionId, CancellationToken cancellationToken = default)
+        {
+            var transaction = await _context.Transactions.FindByIdAsync(transactionId, cancellationToken);
+
+            transaction.AutoCharge = null;
+            transaction.AutoCollection = null;
+
+            return new SavedPaymentMethodChargeResult { Transaction = transaction };
+        }
     }
 }

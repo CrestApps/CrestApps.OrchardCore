@@ -1156,7 +1156,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         var attempts = (await attemptStore.GetByReferenceAsync(TransactionsConstants.ReferenceTypes.Transaction, transaction.ItemId, cancellationToken) ?? []).ToArray();
 
-        if (await RecoverForgottenChargesAsync(attempts, attemptStore, sessionStore, cancellationToken) is { } notLookedUp)
+        if (await RecoverForgottenChargesAsync(attempts, attemptStore, cancellationToken) is { } notLookedUp)
         {
             result.BlockingAttempt = notLookedUp;
             result.ChargeStatus = SavedPaymentMethodChargeStatus.Failed;
@@ -1306,66 +1306,81 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
     private async Task<PaymentAttempt> RecoverForgottenChargesAsync(
         PaymentAttempt[] attempts,
         IPaymentAttemptStore attemptStore,
-        ICheckoutSessionStore sessionStore,
         CancellationToken cancellationToken)
     {
         foreach (var attempt in attempts.Where(IsForgotten))
         {
-            if (_serviceProvider.GetService<ICheckoutPaymentProviderResolver>()?.GetProvider(attempt.ProviderKey) is not { } provider)
+            // One the provider is still processing may take the money yet. It is looked up again until that has an outcome, which
+            // a reference found on the way must not stop.
+            if (await AskProviderAsync(attempt, cancellationToken) is not { } answer || answer.Status == PaymentStatus.Processing)
             {
-                return attempt;
-            }
-
-            PaymentVerificationResult verification;
-
-            try
-            {
-                verification = await provider.VerifyAsync(
-                    new VerifyPaymentContext
-                    {
-                        Session = await sessionStore.GetAsync(attempt.SessionId, cancellationToken),
-                        Attempt = attempt,
-                    },
-                    cancellationToken);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                _logger.LogError(ex, "Payment attempt '{AttemptId}' of transaction '{TransactionId}' couldn't be looked up, so the balance isn't charged again yet.", attempt.ItemId, attempt.ReferenceId);
+                attempt.ProviderReference = null;
 
                 return attempt;
             }
 
-            if (verification is null || (verification.Status == PaymentStatus.Unknown && verification.CouldNotCheck))
-            {
-                return attempt;
-            }
-
-            if (verification?.Status == PaymentStatus.Succeeded &&
-                !string.IsNullOrEmpty(verification.TransactionId) &&
-                string.Equals(verification.Currency, attempt.Currency, StringComparison.OrdinalIgnoreCase))
-            {
-                // Applied to the transaction with every other payment taken for it.
-                attempt.State = PaymentAttemptState.Succeeded;
-                attempt.TransactionId = verification.TransactionId;
-                attempt.GatewayMode = verification.GatewayMode;
-                attempt.ConfirmedAmount = verification.Amount;
-                attempt.ConfirmedTaxAmount = verification.TaxAmount;
-                attempt.FailureReason = null;
-
-                await attemptStore.UpdateAsync(attempt, cancellationToken);
-                await _session.SaveChangesAsync(cancellationToken);
-
-                _logger.LogWarning("Payment attempt '{AttemptId}' had been recorded as canceled, but the provider took the money. It is applied to transaction '{TransactionId}'.", attempt.ItemId, attempt.ReferenceId);
-            }
-            else if (!string.IsNullOrEmpty(attempt.ProviderReference))
-            {
-                // Found, but not paid: it isn't looked up again.
-                await attemptStore.UpdateAsync(attempt, cancellationToken);
-                await _session.SaveChangesAsync(cancellationToken);
-            }
+            await RecoverAsync(attempt, answer, attemptStore, cancellationToken);
         }
 
         return null;
+    }
+
+    // Asks the provider what became of a payment. Returns null when it couldn't be asked, or can't know yet.
+    private async Task<PaymentVerificationResult> AskProviderAsync(PaymentAttempt attempt, CancellationToken cancellationToken)
+    {
+        if (_serviceProvider.GetService<ICheckoutPaymentProviderResolver>()?.GetProvider(attempt.ProviderKey) is not { } provider)
+        {
+            return null;
+        }
+
+        try
+        {
+            var answer = await provider.VerifyAsync(
+                new VerifyPaymentContext
+                {
+                    Session = _serviceProvider.GetService<ICheckoutSessionStore>() is { } sessionStore
+                        ? await sessionStore.GetAsync(attempt.SessionId, cancellationToken)
+                        : null,
+                    Attempt = attempt,
+                },
+                cancellationToken);
+
+            return answer is { Status: PaymentStatus.Unknown, CouldNotCheck: true } ? null : answer;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Payment attempt '{AttemptId}' of transaction '{TransactionId}' couldn't be looked up at the payment provider.", attempt.ItemId, attempt.ReferenceId);
+
+            return null;
+        }
+    }
+
+    // Keeps what the provider said about a payment an earlier version forgot.
+    private async Task RecoverAsync(PaymentAttempt attempt, PaymentVerificationResult answer, IPaymentAttemptStore attemptStore, CancellationToken cancellationToken)
+    {
+        if (answer.Status == PaymentStatus.Succeeded &&
+            !string.IsNullOrEmpty(answer.TransactionId) &&
+            string.Equals(answer.Currency, attempt.Currency, StringComparison.OrdinalIgnoreCase))
+        {
+            // Applied to the transaction with every other payment taken for it.
+            attempt.State = PaymentAttemptState.Succeeded;
+            attempt.TransactionId = answer.TransactionId;
+            attempt.GatewayMode = answer.GatewayMode;
+            attempt.ConfirmedAmount = answer.Amount;
+            attempt.ConfirmedTaxAmount = answer.TaxAmount;
+            attempt.FailureReason = null;
+
+            await attemptStore.UpdateAsync(attempt, cancellationToken);
+            await _session.SaveChangesAsync(cancellationToken);
+
+            _logger.LogWarning("Payment attempt '{AttemptId}' had been recorded as canceled, but the provider took the money. It is applied to transaction '{TransactionId}'.", attempt.ItemId, attempt.ReferenceId);
+        }
+        else if (!string.IsNullOrEmpty(attempt.ProviderReference))
+        {
+            // Found, but not paid: it isn't looked up again.
+            await attemptStore.UpdateAsync(attempt, cancellationToken);
+            await _session.SaveChangesAsync(cancellationToken);
+        }
     }
 
     private bool IsForgotten(PaymentAttempt attempt)
@@ -1529,7 +1544,40 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 return result.Fail(S["The payment provider says this payment was taken, so it was recorded instead."]);
             }
 
-            if (attempt.IsOpen() || IsForgotten(attempt))
+            var isForgotten = IsForgotten(attempt);
+
+            // The provider's word comes before a person's. Only a payment it can't be asked about is closed on theirs.
+            if (isBlocking && (attempt.IsOpen() || isForgotten) && await AskProviderAsync(attempt, cancellationToken) is { } answer)
+            {
+                if (isForgotten && answer.Status == PaymentStatus.Succeeded)
+                {
+                    try
+                    {
+                        await RecoverAsync(attempt, answer, attemptStore, cancellationToken);
+                    }
+                    catch (ConcurrencyException)
+                    {
+                        return result.Fail(S["This payment was changed meanwhile. Reload the page and try again."]);
+                    }
+
+                    if (attempt.State == PaymentAttemptState.Succeeded)
+                    {
+                        result.Transaction = (await RecordOutcomeAsync(transactionId, attempt, cancellationToken)).Transaction ?? transaction;
+
+                        return result.Fail(S["The payment provider says this payment was taken, so it was recorded instead."]);
+                    }
+                }
+
+                // One the payer opened was just asked to be closed, and the provider wouldn't.
+                if (answer.Status is PaymentStatus.Succeeded or PaymentStatus.Processing || (attempt.IsOpen() && answer.Status != PaymentStatus.Failed))
+                {
+                    attempt.ProviderReference = isForgotten ? null : attempt.ProviderReference;
+
+                    return result.Fail(S["The payment provider has this payment and says it was paid, or still can be, so it can't be closed as not taken. It is recorded when it clears. If nobody is paying it any more, cancel it in the provider's dashboard first."]);
+                }
+            }
+
+            if (attempt.IsOpen() || isForgotten)
             {
                 if (!isBlocking && !attempt.IsUnanswered)
                 {

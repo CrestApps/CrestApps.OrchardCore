@@ -163,6 +163,7 @@ public sealed class BookingsAdminController : Controller
             Cancellation = booking.Status is BookingStatus.Confirmed or BookingStatus.Requested or BookingStatus.Held
                 ? await _service.QuoteCancellationAsync(booking, HttpContext.RequestAborted)
                 : null,
+            IsBalanceBeingPaid = await _service.IsBalanceBeingPaidAsync(booking, HttpContext.RequestAborted),
             TimeZone = await _capacity.GetTimeZoneAsync(),
             OrderUrl = Url.RouteUrl("OrdersDetail", new { orderId = booking.OrderId }),
         };

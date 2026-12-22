@@ -285,7 +285,7 @@ Sometimes the provider never says whether it took the money. The site keeps aski
 
 Only do this after you checked: if the money was taken after all, the customer could pay twice. The site asks the provider once more first, and records the payment if it is there.
 
-A customer can also open the pay link and leave without paying. The scheduled charge waits for them for two hours at most, then closes their payment and charges the saved payment method. If the provider can't close their payment for a day, a payment issue is recorded and the page shows **The charge is waiting for another payment**. Cancel that payment in the provider's dashboard, then click **Not taken**.
+A customer can also open the pay link and leave without paying. The scheduled charge waits for them for two hours at most, then closes their payment and charges the saved payment method. If the provider can't close their payment for a day, a payment issue is recorded and the page shows **The charge is waiting for another payment**. Cancel that payment in the provider's dashboard, and the charge goes on by itself within an hour. **Not taken** is only for a payment the provider can't be asked about; it is refused while the provider says that the payment was made or can still be.
 
 ### A payment the bank returned
 

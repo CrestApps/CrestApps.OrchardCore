@@ -76,7 +76,7 @@
             <div class="card-header">@T["The charge is waiting for another payment"]</div>
             <div class="card-body">
                 <p class="mb-1">@transaction.AutoCharge.LastFailure</p>
-                <p class="text-muted mb-1">@T["Cancel that payment in the provider's dashboard. If no money was taken, close it here so the saved payment method can be charged."]</p>
+                <p class="text-muted mb-1">@T["Cancel that payment in the provider's dashboard, and the charge goes on by itself. If the provider can't be asked about it and no money was taken, close it here."]</p>
                 <form asp-action="PaymentNotTaken" method="post" class="mt-2">
                     <input type="hidden" name="itemId" value="@transaction.ItemId" />
                     <button type="submit" class="btn btn-outline-danger"

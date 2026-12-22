@@ -144,6 +144,10 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
 
             var description = card.Describe();
 
+            // A charge moved to another day starts waiting again then: a payment the payer opens that day has nothing to do
+            // with the one that was in the way before.
+            var waiting = request.ChargeOnUtc.Date > _clock.UtcNow.Date ? null : transaction.AutoCharge;
+
             // Only a payment method someone named is kept with the charge. The default is looked up again when it is charged,
             // so making another one the default, or removing one, changes what charges already scheduled do.
             // A charge already in flight stays the one waited for: nothing is charged until it has an outcome.
@@ -155,8 +159,8 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 NextAttemptUtc = request.ChargeOnUtc,
                 ProcessingSinceUtc = transaction.AutoCharge?.ProcessingSinceUtc,
                 ProcessingAttemptId = transaction.AutoCharge?.ProcessingAttemptId,
-                WaitingSinceUtc = transaction.AutoCharge?.WaitingSinceUtc,
-                WaitingReportedUtc = transaction.AutoCharge?.WaitingReportedUtc,
+                WaitingSinceUtc = waiting?.WaitingSinceUtc,
+                WaitingReportedUtc = waiting?.WaitingReportedUtc,
                 PlannedUtc = request.PlannedUtc,
             };
             transaction.AutoCollection = new TransactionAutoCollection
@@ -422,7 +426,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         if (await recorder.RecordAsync(new PaymentIssue
         {
             Kind = PaymentIssueKinds.PaymentUnresolved,
-            Message = S["An earlier payment of {0} can't be checked or closed at the payment provider, so the saved payment method hasn't been charged. Look the payment up in the provider's dashboard and cancel it there. If no money was taken, choose 'Not taken' on the transaction, and the charge goes on.", transaction.Title].Value,
+            Message = S["An earlier payment of {0} can't be checked or closed at the payment provider, so the saved payment method hasn't been charged. Look the payment up in the provider's dashboard and cancel it there, and the charge goes on by itself. If the provider can't be asked about it and no money was taken, choose 'Not taken' on the transaction.", transaction.Title].Value,
             Error = blocking.FailureReason,
             ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
             ReferenceId = transaction.ItemId,
