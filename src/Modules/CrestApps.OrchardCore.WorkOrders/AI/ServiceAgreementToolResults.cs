@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Assets.Models;
 using CrestApps.OrchardCore.WorkOrders.Agreements;
@@ -87,6 +88,13 @@ internal static class ServiceAgreementToolResults
             hoursKind = (agreement.Hours?.Kind ?? AgreementHoursKind.None).ToString(),
             hours = agreement.Hours?.Kind is null or AgreementHoursKind.None ? (decimal?)null : agreement.Hours.Hours,
             roundingMinutes = agreement.Hours?.RoundingMinutes ?? 0,
+            entitlements = AgreementBalanceService.EntitlementsOf(agreement).Select(entitlement => new
+            {
+                name = entitlement.Name,
+                gives = entitlement.Kind.ToString(),
+                amount = entitlement.Kind == EntitlementKind.Hours ? entitlement.Amount / 60 : entitlement.Amount,
+                each = entitlement.Period.ToString(),
+            }),
             pricing = terms.Pricing.ToString(),
             pricePerVisit = terms.Pricing == AgreementPricing.PerVisit ? terms.PricePerVisit : (decimal?)null,
             expiringNoticeDays = agreement.ExpiringNoticeDays,

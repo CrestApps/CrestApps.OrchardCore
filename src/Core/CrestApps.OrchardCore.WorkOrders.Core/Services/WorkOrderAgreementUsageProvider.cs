@@ -13,10 +13,12 @@ namespace CrestApps.OrchardCore.WorkOrders.Core.Services;
 internal sealed class WorkOrderAgreementUsageProvider : IAgreementUsageProvider
 {
     private readonly ISession _session;
+    private readonly IAgreementVersionService _versions;
 
-    public WorkOrderAgreementUsageProvider(ISession session)
+    public WorkOrderAgreementUsageProvider(ISession session, IAgreementVersionService versions)
     {
         _session = session;
+        _versions = versions;
     }
 
     /// <inheritdoc/>
@@ -32,11 +34,13 @@ internal sealed class WorkOrderAgreementUsageProvider : IAgreementUsageProvider
             return [];
         }
 
+        // A work order made under an earlier version and completed under this one counts here.
+        var ids = await _versions.ListIdsAsync(agreement, cancellationToken);
         var accountId = agreement.AccountId;
         var workOrders = await _session.Query<WorkOrder, WorkOrderIndex>(index => index.AccountId == accountId, collection: WorkOrdersConstants.CollectionName).ListAsync(cancellationToken);
 
         return [.. workOrders
-            .Where(workOrder => workOrder.AgreementId == agreement.ItemId && workOrder.CompletedUtc is { } completed && completed >= fromUtc && completed < toUtc)
+            .Where(workOrder => ids.Contains(workOrder.AgreementId, StringComparer.Ordinal) && workOrder.CompletedUtc is { } completed && completed >= fromUtc && completed < toUtc)
             .Select(workOrder => new AgreementUsage
             {
                 Source = Name,

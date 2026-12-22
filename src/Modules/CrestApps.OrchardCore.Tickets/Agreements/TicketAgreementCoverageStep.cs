@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Records;
@@ -42,7 +43,7 @@ public sealed class TicketAgreementCoverageStep : IResumableStep
     /// </summary>
     public const string ReportStepName = "AgreementCoverageFromTicketTerms";
 
-    private readonly ICatalog<Agreement> _agreements;
+    private readonly AgreementStore _agreements;
     private readonly IAgreementBalanceService _balances;
     private readonly IAgreementCoverageService _coverage;
     private readonly IAgreementShapeState _state;
@@ -54,7 +55,7 @@ public sealed class TicketAgreementCoverageStep : IResumableStep
     /// Initializes a new instance of the <see cref="TicketAgreementCoverageStep"/> class.
     /// </summary>
     public TicketAgreementCoverageStep(
-        ICatalog<Agreement> agreements,
+        AgreementStore agreements,
         IAgreementBalanceService balances,
         IAgreementCoverageService coverage,
         IAgreementShapeState state,
@@ -113,7 +114,7 @@ public sealed class TicketAgreementCoverageStep : IResumableStep
             else
             {
                 agreement.CoverageRules = [.. TicketCoverageFilters.RulesOf(terms)];
-                await _agreements.UpdateAsync(agreement, cancellationToken);
+                await _agreements.UpdateShapeAsync(agreement, cancellationToken);
                 report.WrittenIds.Add(agreement.ItemId);
             }
         }

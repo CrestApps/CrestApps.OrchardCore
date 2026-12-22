@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using YesSql;
+using YesSql.Services;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tickets.Agreements;
@@ -13,10 +14,12 @@ namespace CrestApps.OrchardCore.Tickets.Agreements;
 internal sealed class TicketIncidentUsageProvider : IAgreementUsageProvider
 {
     private readonly ISession _session;
+    private readonly IAgreementVersionService _versions;
 
-    public TicketIncidentUsageProvider(ISession session)
+    public TicketIncidentUsageProvider(ISession session, IAgreementVersionService versions)
     {
         _session = session;
+        _versions = versions;
     }
 
     public string Name => "TicketIncidents";
@@ -30,8 +33,9 @@ internal sealed class TicketIncidentUsageProvider : IAgreementUsageProvider
             return [];
         }
 
-        var agreementId = agreement.ItemId;
-        var tickets = await _session.QueryIndex<TicketIndex>(index => index.AgreementId == agreementId && index.SolvedUtc >= fromUtc && index.SolvedUtc < toUtc)
+        // A ticket opened under an earlier version and solved under this one counts here.
+        var ids = await _versions.ListIdsAsync(agreement, cancellationToken);
+        var tickets = await _session.QueryIndex<TicketIndex>(index => index.AgreementId.IsIn(ids) && index.SolvedUtc >= fromUtc && index.SolvedUtc < toUtc)
             .ListAsync(cancellationToken);
 
         return [.. tickets
