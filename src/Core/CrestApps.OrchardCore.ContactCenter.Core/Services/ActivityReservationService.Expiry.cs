@@ -474,17 +474,25 @@ public sealed partial class ActivityReservationService
         }
         catch (ConcurrencyException)
         {
-            ContactCenterDiagnostics.RecordCasConflict(site);
-
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                _logger.LogDebug(
-                    "A concurrent Contact Center operation won the compare-and-set transition for activity '{ActivityId}' and agent '{AgentId}'.",
-                    activityItemId.SanitizeLogValue(),
-                    agentId.SanitizeLogValue());
-            }
+            RecordLostTransition(activityItemId, agentId, site);
 
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Records that a transition lost a compare-and-set race to a concurrent one.
+    /// </summary>
+    private void RecordLostTransition(string activityItemId, string agentId, string site)
+    {
+        ContactCenterDiagnostics.RecordCasConflict(site);
+
+        if (_logger.IsEnabled(LogLevel.Debug))
+        {
+            _logger.LogDebug(
+                "A concurrent Contact Center operation won the compare-and-set transition for activity '{ActivityId}' and agent '{AgentId}'.",
+                activityItemId.SanitizeLogValue(),
+                agentId.SanitizeLogValue());
         }
     }
 
