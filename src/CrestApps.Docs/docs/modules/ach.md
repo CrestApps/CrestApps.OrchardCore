@@ -77,24 +77,24 @@ var result = achFileWriter.Write(new AchFileRequest
 | WEB | Put the payment type in `DiscretionaryData`: `AchWebPaymentTypes.Recurring` (`R`) or `Single` (`S`). |
 | Addenda | `PaymentRelatedInformation` adds one payment related addenda (type 05) after the entry; the controls count it. |
 | Trace numbers | The eight digits of the originating bank and a seven-digit sequence (`AchTraceNumbers.Create`). Give `TraceSequences` from a series kept per originating bank, one per entry and offset entry in file order, so no two files reuse a number: fewer than the file needs are refused, and a sequence past 9999999 starts over at 1. Every feature that sends files through one bank takes its numbers from one series, `AchTraceNumbers.SeriesOf(originatingDfi)`, or two entries share a trace number and a return matches both. The writer refuses a file that uses a trace number twice. Leave `TraceSequences` empty only for a file that is never sent, such as in a test. |
-| Text | Every field is cleaned to upper-case letters, digits, spaces and `- . , & / '` (`AchFormat.Clean`): accents are dropped and other characters become spaces. An account number, the offset's included, that is blank or longer than 17 characters is refused, never cut. |
+| Text | Every field is cleaned to upper-case letters, digits, spaces and `- . , & / '` (`AchFormat.Clean`): accents are dropped and other characters become spaces. An account number, that of a written offset entry included, that is blank or longer than 17 characters is refused, never cut. |
 | Controls | Entry and addenda counts, the entry hash (the first eight digits of each receiving routing number, its last ten digits), the totals and the block count. |
 
-The writer throws `ArgumentException` for a routing number that is not nine digits, an account number of an entry or offset that is blank or too long, a missing company entry description, an unsupported class, a service class that does not fit, a same-day batch that breaks the same-day rules, a batch without entries, a `Key` or a trace number two entries share, or fewer trace sequences than entries. It does not check a routing number's check digit, a zero amount on an entry that is not a prenote, or that the effective date is a banking day: check those before you build the request. `IAchFileWriter.Format(file)` writes the records of an `AchFile` as they are, without computing anything.
+The writer throws `ArgumentException` for a routing number that is not nine digits, an account number of an entry or a written offset entry that is blank or too long, a missing company entry description, an unsupported class, a service class that does not fit, a same-day batch that breaks the same-day rules, a batch without entries, a `Key` or a trace number two entries share, or fewer trace sequences than entries. It does not check a routing number's check digit, a zero amount on an entry that is not a prenote, or that the effective date is a banking day: check those before you build the request. `IAchFileWriter.Format(file)` writes the records of an `AchFile` as they are, without computing anything.
 
 ## Reading files
 
 `IAchFileReader.Read(text)` reads a whole file into an `AchFile` and checks it: records of the wrong length or type, records out of place, and batch and file controls whose counts, hashes, totals or block count do not match the entries are listed in `Problems`. It reads files with or without line breaks between records. A file this library wrote gives the same text when it is read back and formatted again; a file from another writer may not, such as when its fields hold other fill characters.
 
-`IAchFileReader.ReadReturns(text)` reads a bank's return file. Each return addenda (type 99) gives an `AchReturn` and each notification of change addenda (type 98) an `AchNotificationOfChange`, both with the entry detail record they followed. `Problems` lists an addenda shorter than 79 characters, a missing batch or file control, and a batch or file control that counts other batches or records than the file holds. A problem means the file may be cut: the returns that were read are still given, so apply them and ask the bank for the whole file. Several files sent as one are each checked.
+`IAchFileReader.ReadReturns(text)` reads a bank's return file. Each return addenda (type 99) gives an `AchReturn` and each notification of change addenda (type 98) an `AchNotificationOfChange`, both with the entry detail record they followed. `Problems` lists an addenda shorter than 79 characters, a missing batch or file control, and a batch or file control that counts other batches or records than the file holds. Each is an `AchReturnFileProblem`, whose `Describe(S)` gives its localized text. A problem means the file may be cut: the returns that were read are still given, so apply them and ask the bank for the whole file. Several files sent as one are each checked.
 
-Only a `Return` says that the payment came back. A dishonored or contested return answers an earlier return, so never mark a payment returned, or pay it again, because of one: check `AchReturn.Kind` first.
+Only a `Return` says that the payment came back. A dishonored or contested return answers an earlier return, so never mark a payment returned, or pay it again, because of one: check `AchReturn.Kind` first. `AchReturnCodes.KindOf(code)` gives the kind of a code. It takes the whole ranges R61 to R70 and R71 to R79, with the codes `Describe` has no text for (R63 to R66, R78 and R79), so none of them is taken for a payment that came back.
 
 | Return layout | Codes (`AchReturnKind`) | Fields read |
 | --- | --- | --- |
-| Return | R01 to R53, R80 to R85 (`Return`) | Original trace number, return code, date of death, original receiving bank, addenda information, addenda trace number. |
-| Dishonored return | R61, R62, R67, R68, R69, R70 (`Dishonored`) | Also the trace number and code of the return it dishonors. |
-| Contested dishonored return | R71 to R77 (`Contested`) | Also the trace number and code of the return and of the dishonored return it answers. |
+| Return | Any other code: R01 to R53, R80 to R85 (`Return`) | Original trace number, return code, date of death, original receiving bank, addenda information, addenda trace number. |
+| Dishonored return | R61 to R70 (`Dishonored`) | Also the trace number and code of the return it dishonors. |
+| Contested dishonored return | R71 to R79 (`Contested`) | Also the trace number and code of the return and of the dishonored return it answers. |
 
 `AchReturnCodes.Describe(code, S)` gives the localized text of each code from R01 to R85, and `AchChangeCodes.Describe(code, S)` of each change code from C01 to C13. Records keep the code; describe it where it is shown.
 
@@ -141,7 +141,7 @@ The credit file format is the one Direct Deposit already sent. These rules are n
 | Payment related addenda | Writes at most one type 05 addenda per entry. |
 | Trace numbers in one batch | Follow the order of the entries, so a series that starts over at 1 inside a batch is no longer ascending there. |
 | Totals of a return file | Counts the transaction codes 21 and 31 (returned credits) as credits, and 26 and 36 (returned debits) as debits. |
-| Dishonored and contested returns | Reads the return trace number, the return codes and the dishonored return's trace number at the positions of the type 99 layouts above. |
+| Dishonored and contested returns | Reads the return trace number, the return codes and the dishonored return's trace number at the positions of the type 99 layouts above. Takes R63 to R66, R78 and R79 for dishonored or contested returns too. |
 | Changes C04 and C08 to C12 | Reads the name, foreign bank, individual id and company fields at fixed positions of the corrected data. |
 | Return code descriptions | Gives each code from R01 to R85 a short text in its own words. |
 | Return rates | Counts R05, R07, R10, R11, R29 and R51 as unauthorized, and R02, R03 and R04 as administrative. |

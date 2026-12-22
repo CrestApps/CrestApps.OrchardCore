@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
@@ -9,6 +10,7 @@ using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 
@@ -38,6 +40,7 @@ public sealed class DisbursementService : IDisbursementService
     private readonly IDisbursementCommitter _committer;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -56,6 +59,7 @@ public sealed class DisbursementService : IDisbursementService
     /// <param name="httpContextAccessor">The HTTP context accessor, for who made a change.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="batchObservers">The observers of batch changes.</param>
     public DisbursementService(
         IDisbursementManager manager,
@@ -73,6 +77,7 @@ public sealed class DisbursementService : IDisbursementService
         ILocalClock localClock,
         IClock clock,
         IStringLocalizer<DisbursementService> stringLocalizer,
+        ILogger<DisbursementService> logger,
         IEnumerable<IDisbursementBatchObserver> batchObservers = null)
     {
         _manager = manager;
@@ -90,6 +95,7 @@ public sealed class DisbursementService : IDisbursementService
         _committer = committer;
         _localClock = localClock;
         _clock = clock;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -707,13 +713,18 @@ public sealed class DisbursementService : IDisbursementService
         => ApplyReturnsAsync(returns, SourceAccessFilter.Unrestricted, cancellationToken);
 
     /// <inheritdoc />
-    public async Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, SourceAccessFilter access, CancellationToken cancellationToken = default)
+    public Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, SourceAccessFilter access, CancellationToken cancellationToken = default)
+        => ApplyReturnsAsync(returns, access, [], cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, SourceAccessFilter access, IEnumerable<string> fileProblems, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(returns);
+        ArgumentNullException.ThrowIfNull(fileProblems);
 
         access ??= SourceAccessFilter.Unrestricted;
 
-        var result = new DisbursementImportResult();
+        var result = new DisbursementImportResult { Problems = [.. fileProblems] };
 
         foreach (var entry in returns)
         {
@@ -737,6 +748,12 @@ public sealed class DisbursementService : IDisbursementService
         if (result.Returned > 0 || result.Problems.Count > 0)
         {
             var actor = Actor().Name;
+
+            // The page shows the problems once; the log keeps them. They name trace numbers and codes, never an account.
+            foreach (var problem in result.Problems)
+            {
+                _logger.LogWarning("Importing a bank return file reported: {Problem}", problem.SanitizeLogValue());
+            }
 
             foreach (var observer in _batchObservers)
             {

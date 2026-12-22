@@ -76,6 +76,7 @@ internal sealed class DisbursementsTestContext
             Checks.LocalClock,
             clock.Object,
             RecipeRoundTrip.Localizer<DisbursementService>(),
+            Logger,
             [BatchObserver]);
 
         Banking.Usages.Add(new DisbursementBankAccountUsage(Store, RecipeRoundTrip.Localizer<DisbursementBankAccountUsage>()));
@@ -88,6 +89,11 @@ internal sealed class DisbursementsTestContext
     /// Gets the number sequences the bank file provider takes its trace numbers from.
     /// </summary>
     public InMemoryNumberSequence Numbers { get; } = new();
+
+    /// <summary>
+    /// Gets the log of the disbursement service.
+    /// </summary>
+    public RecordingLogger<DisbursementService> Logger { get; } = new();
 
     /// <summary>
     /// Gets the locks of keys and batches, held in memory.

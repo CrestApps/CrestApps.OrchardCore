@@ -33,11 +33,7 @@ public sealed class AchReturnClassifier : IAchReturnClassifier
             Action = action,
             RequiresReview = action is AchReturnAction.AuthorizationRevoked or AchReturnAction.Other,
             MaxRepresentments = action == AchReturnAction.Retry ? MaxRepresentments : 0,
-            Kind = AchReturnCodes.Contested.Contains(code, StringComparer.Ordinal)
-                ? AchReturnKind.Contested
-                : AchReturnCodes.Dishonored.Contains(code, StringComparer.Ordinal)
-                    ? AchReturnKind.Dishonored
-                    : AchReturnKind.Return,
+            Kind = AchReturnCodes.KindOf(code),
             IsUnauthorized = AchReturnCodes.Unauthorized.Contains(code, StringComparer.Ordinal),
             IsAdministrative = AchReturnCodes.Administrative.Contains(code, StringComparer.Ordinal),
         };

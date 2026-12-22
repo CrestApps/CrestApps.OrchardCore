@@ -58,8 +58,11 @@ public sealed class AchReturnClassifierTests
 
     [Theory]
     [InlineData("R67", AchReturnKind.Dishonored)]
+    [InlineData("R64", AchReturnKind.Dishonored)]
     [InlineData("R74", AchReturnKind.Contested)]
+    [InlineData("R79", AchReturnKind.Contested)]
     [InlineData("R17", AchReturnKind.Return)]
+    [InlineData(null, AchReturnKind.Return)]
     public void Classify_TellsTheKindOfReturn(string code, AchReturnKind kind)
         => Assert.Equal(kind, _classifier.Classify(code).Kind);
 

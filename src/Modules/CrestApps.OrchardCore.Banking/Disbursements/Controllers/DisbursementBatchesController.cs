@@ -261,11 +261,10 @@ public sealed class DisbursementBatchesController : Controller
         // Only the disbursements the person may act on; a correction of bank numbers also needs Manage bank accounts.
         var access = await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted);
         var canChangeBankAccounts = await _authorizationService.AuthorizeAsync(User, Banking.BankingPermissions.ManageBankAccounts);
-        var result = await _disbursementService.ApplyReturnsAsync(returns, access, HttpContext.RequestAborted);
+        var result = await _disbursementService.ApplyReturnsAsync(returns, access, problems, HttpContext.RequestAborted);
         var corrections = await _disbursementService.ApplyChangeNoticesAsync(notices, access, canChangeBankAccounts, HttpContext.RequestAborted);
 
         result.Corrected = corrections.Corrected;
-        result.Problems.AddRange(problems);
         result.Problems.AddRange(corrections.Problems);
 
         return View(await ReturnsEditorAsync(new DisbursementReturnsViewModel { Result = result }));

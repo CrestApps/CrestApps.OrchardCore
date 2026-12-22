@@ -199,6 +199,24 @@ public sealed class AchCreditFileTests
     }
 
     [Fact]
+    public void Write_ABatchThatNeedsNoOffsetEntry_DoesNotCheckTheOffsetAccount()
+    {
+        // Arrange: test entries carry no money, so nothing is written for the offset.
+        var request = Request(Person("a", "021000021", 0, prenote: true));
+        request.Batches[0].Offset = new AchOffsetRequest
+        {
+            RoutingNumber = "900000001",
+            Name = "Contoso",
+        };
+
+        // Act
+        var file = _writer.Write(request);
+
+        // Assert
+        Assert.Single(file.File.Batches[0].Entries);
+    }
+
+    [Fact]
     public void Write_AnOffsetAccountNumberOf17CharactersWithSpaces_IsWrittenWhole()
     {
         // Arrange

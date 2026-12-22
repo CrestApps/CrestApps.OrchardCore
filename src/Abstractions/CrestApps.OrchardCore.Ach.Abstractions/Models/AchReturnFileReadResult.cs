@@ -18,7 +18,7 @@ public sealed class AchReturnFileReadResult
     /// <summary>
     /// Gets or sets what is wrong with the file: lines that could not be read, a missing batch or file control, and
     /// controls that count other batches or records than the file holds. Any problem means returns may be missing; the
-    /// returns that were read are still given.
+    /// returns that were read are still given. <see cref="AchReturnFileProblem.Describe"/> gives the text of each.
     /// </summary>
-    public IList<string> Problems { get; set; } = [];
+    public IList<AchReturnFileProblem> Problems { get; set; } = [];
 }

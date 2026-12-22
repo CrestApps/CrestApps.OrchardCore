@@ -168,7 +168,7 @@ public sealed class AchFileReader : IAchFileReader
 
             if (line.Length < MinAddendaLength)
             {
-                result.Problems.Add($"Line {lineNumber} is shorter than an addenda record.");
+                result.Problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.ShortAddenda, Number = lineNumber });
 
                 continue;
             }
@@ -229,11 +229,7 @@ public sealed class AchFileReader : IAchFileReader
 
     private static AchReturn ReadReturn(string line, string code, string trace, AchEntryDetail entry)
     {
-        var kind = AchReturnCodes.Contested.Contains(code, StringComparer.Ordinal)
-            ? AchReturnKind.Contested
-            : AchReturnCodes.Dishonored.Contains(code, StringComparer.Ordinal)
-                ? AchReturnKind.Dishonored
-                : AchReturnKind.Return;
+        var kind = AchReturnCodes.KindOf(code);
 
         var returned = new AchReturn
         {
@@ -481,7 +477,7 @@ public sealed class AchFileReader : IAchFileReader
     /// </summary>
     private sealed class ReturnFileCounts
     {
-        private readonly IList<string> _problems;
+        private readonly IList<AchReturnFileProblem> _problems;
 
         private bool _isFileOpen;
         private bool _hasFileControl;
@@ -490,7 +486,7 @@ public sealed class AchFileReader : IAchFileReader
         private int _batches;
         private int _fileRecords;
 
-        public ReturnFileCounts(IList<string> problems)
+        public ReturnFileCounts(IList<AchReturnFileProblem> problems)
         {
             _problems = problems;
         }
@@ -548,7 +544,7 @@ public sealed class AchFileReader : IAchFileReader
 
             if (_batchNumber is not { } number)
             {
-                _problems.Add($"The control of batch {Number(Field(line, 87, 7))} closes a batch that was not opened.");
+                _problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.UnopenedBatch, Number = Number(Field(line, 87, 7)) });
 
                 return;
             }
@@ -557,7 +553,7 @@ public sealed class AchFileReader : IAchFileReader
 
             if (counted != _batchRecords)
             {
-                _problems.Add($"Batch {number} counts {counted} entry and addenda records but holds {_batchRecords}.");
+                _problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.BatchRecordCount, Number = number, Counted = counted, Found = _batchRecords });
             }
 
             _batchNumber = null;
@@ -572,12 +568,12 @@ public sealed class AchFileReader : IAchFileReader
 
             if (batches != _batches)
             {
-                _problems.Add($"The file control counts {batches} batches but the file holds {_batches}.");
+                _problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.FileBatchCount, Counted = batches, Found = _batches });
             }
 
             if (records != _fileRecords)
             {
-                _problems.Add($"The file control counts {records} entry and addenda records but the file holds {_fileRecords}.");
+                _problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.FileRecordCount, Counted = records, Found = _fileRecords });
             }
 
             _hasFileControl = true;
@@ -587,7 +583,7 @@ public sealed class AchFileReader : IAchFileReader
         private void ReportMissingFileControl()
         {
             CheckBatchIsClosed();
-            _problems.Add("The file has no file control record.");
+            _problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.MissingFileControl });
             StartFile();
         }
 
@@ -595,7 +591,7 @@ public sealed class AchFileReader : IAchFileReader
         {
             if (_batchNumber is { } number)
             {
-                _problems.Add($"Batch {number} has no batch control record.");
+                _problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.MissingBatchControl, Number = number });
                 _batchNumber = null;
             }
         }

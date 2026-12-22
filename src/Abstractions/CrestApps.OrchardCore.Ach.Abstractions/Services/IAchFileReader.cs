@@ -17,10 +17,12 @@ public interface IAchFileReader
 
     /// <summary>
     /// Reads a bank's return file: each return addenda (type 99) gives a return, each notification of change addenda
-    /// (type 98) a notification. Other records are skipped.
+    /// (type 98) a notification. The batch and file controls are checked against the records they count.
     /// </summary>
     /// <param name="text">The file.</param>
-    /// <returns>The returns, the notifications and the lines that could not be read.</returns>
+    /// <returns>The returns and notifications that were read, and what is wrong with the file: an addenda too short to
+    /// read, a missing batch or file control, and controls that count other batches or records than the file holds. With
+    /// any of these, returns may be missing.</returns>
     AchReturnFileReadResult ReadReturns(string text);
 
     /// <summary>

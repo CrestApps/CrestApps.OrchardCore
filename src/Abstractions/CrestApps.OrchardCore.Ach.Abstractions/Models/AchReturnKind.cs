@@ -6,17 +6,17 @@ namespace CrestApps.OrchardCore.Ach.Models;
 public enum AchReturnKind
 {
     /// <summary>
-    /// A return from the receiving bank (R01 to R53, R80 to R85).
+    /// A return from the receiving bank: any code outside R61 to R79.
     /// </summary>
     Return,
 
     /// <summary>
-    /// A return the originating bank dishonors (R61, R62, R67 to R70).
+    /// A return the originating bank dishonors (R61 to R70).
     /// </summary>
     Dishonored,
 
     /// <summary>
-    /// A dishonored return the receiving bank contests (R71 to R77).
+    /// A dishonored return the receiving bank contests (R71 to R79).
     /// </summary>
     Contested,
 }

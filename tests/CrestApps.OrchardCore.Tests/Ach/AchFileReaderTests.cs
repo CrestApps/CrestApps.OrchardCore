@@ -124,12 +124,12 @@ public sealed class AchFileReaderTests
 
         // Assert
         Assert.Equal("R02", Assert.Single(file.Returns).ReturnCode);
-        Assert.Equal(["Batch 1 has no batch control record.", "The file has no file control record."], file.Problems);
+        Assert.Equal(["Batch 1 has no batch control record.", "The file has no file control record."], Texts(file));
     }
 
     [Fact]
     public void ReadReturns_AnEmptyFile_ReportsTheMissingControl()
-        => Assert.Equal(["The file has no file control record."], _reader.ReadReturns(string.Empty).Problems);
+        => Assert.Equal(["The file has no file control record."], Texts(_reader.ReadReturns(string.Empty)));
 
     [Fact]
     public void ReadReturns_ABatchMissingAReturn_ReportsBothCounts_AndGivesTheOthers()
@@ -149,7 +149,7 @@ public sealed class AchFileReaderTests
         Assert.Equal("900000000000001", Assert.Single(file.Returns).OriginalTraceNumber);
         Assert.Equal(
             ["Batch 1 counts 4 entry and addenda records but holds 2.", "The file control counts 4 entry and addenda records but the file holds 2."],
-            file.Problems);
+            Texts(file));
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public sealed class AchFileReaderTests
 
         // Assert
         Assert.Single(file.Returns);
-        Assert.Equal(["The file control counts 2 batches but the file holds 1."], file.Problems);
+        Assert.Equal(["The file control counts 2 batches but the file holds 1."], Texts(file));
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public sealed class AchFileReaderTests
         // Assert
         Assert.Empty(whole.Problems);
         Assert.Equal(2, whole.Returns.Count);
-        Assert.Equal(["The file has no file control record."], cut.Problems);
+        Assert.Equal(["The file has no file control record."], Texts(cut));
         Assert.Equal(2, cut.Returns.Count);
     }
 
@@ -257,11 +257,18 @@ public sealed class AchFileReaderTests
     [Theory]
     [InlineData("R61", AchReturnKind.Dishonored)]
     [InlineData("R62", AchReturnKind.Dishonored)]
+    [InlineData("R63", AchReturnKind.Dishonored)]
+    [InlineData("R64", AchReturnKind.Dishonored)]
+    [InlineData("R65", AchReturnKind.Dishonored)]
+    [InlineData("R66", AchReturnKind.Dishonored)]
     [InlineData("R67", AchReturnKind.Dishonored)]
     [InlineData("R68", AchReturnKind.Dishonored)]
     [InlineData("R70", AchReturnKind.Dishonored)]
     [InlineData("R71", AchReturnKind.Contested)]
     [InlineData("R77", AchReturnKind.Contested)]
+    [InlineData("R78", AchReturnKind.Contested)]
+    [InlineData("R79", AchReturnKind.Contested)]
+    [InlineData("R53", AchReturnKind.Return)]
     [InlineData("R80", AchReturnKind.Return)]
     [InlineData("R85", AchReturnKind.Return)]
     public void ReadReturns_ReadsTheKindOfEveryLaterCode(string code, AchReturnKind kind)
@@ -284,7 +291,7 @@ public sealed class AchFileReaderTests
         var file = _reader.ReadReturns("799R01900000000000001");
 
         // Assert
-        Assert.Contains("Line 1 is shorter than an addenda record.", file.Problems);
+        Assert.Contains("Line 1 is shorter than an addenda record.", Texts(file));
         Assert.Empty(file.Returns);
     }
 
@@ -353,4 +360,20 @@ public sealed class AchFileReaderTests
         Assert.Null(AchReturnCodes.Describe("R48", localizer));
         Assert.Equal(13, AchChangeCodes.All.Count);
     }
+
+    [Fact]
+    public void ReturnFileProblems_AreEachDescribedInTheirOwnWords()
+    {
+        // Arrange
+        var localizer = RecipeRoundTrip.Localizer<AchFileReaderTests>();
+
+        // Act
+        var texts = Enum.GetValues<AchReturnFileProblemKind>().Select(kind => new AchReturnFileProblem { Kind = kind }.Describe(localizer).Name).ToList();
+
+        // Assert
+        Assert.Equal(texts.Count, texts.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    private static List<string> Texts(AchReturnFileReadResult file)
+        => file.Problems.Select(problem => problem.Describe(RecipeRoundTrip.Localizer<AchFileReaderTests>()).Value).ToList();
 }

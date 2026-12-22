@@ -188,7 +188,8 @@ public sealed class DisbursementStoreTests : IAsyncLifetime
                 new SessionCommitter(session),
                 context.Checks.LocalClock,
                 clock.Object,
-                RecipeRoundTrip.Localizer<DisbursementService>());
+                RecipeRoundTrip.Localizer<DisbursementService>(),
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<DisbursementService>.Instance);
 
             // Act
             var errors = await service.ReleaseBatchAsync(await batches.FindByIdAsync("releaseBatch", cancellationToken), cancellationToken);

@@ -14,7 +14,7 @@ public static class AchReturnFileReaderExtensions
     /// <summary>
     /// Reads a bank's return file: each return addenda (type 99) gives the trace number and the return code of a
     /// returned disbursement, each notification of change addenda (type 98) the trace number, the change code and the
-    /// corrected data. A dishonored or contested return (R61 to R77) answers an earlier return and does not say that the
+    /// corrected data. A dishonored or contested return (R61 to R79) answers an earlier return and does not say that the
     /// payment came back, so it is a problem for a person to look at and never a returned disbursement.
     /// </summary>
     /// <param name="reader">The ACH file reader.</param>
@@ -26,11 +26,11 @@ public static class AchReturnFileReaderExtensions
         ArgumentNullException.ThrowIfNull(reader);
 
         var file = reader.ReadReturns(text);
-        var problems = file.Problems.ToList();
+        var problems = file.Problems.Select(problem => problem.Describe(S).Value).ToList();
 
         foreach (var entry in file.Returns.Where(entry => entry.Kind != AchReturnKind.Return))
         {
-            var meaning = AchReturnCodes.Describe(entry.ReturnCode, S)?.Value;
+            var meaning = (AchReturnCodes.Describe(entry.ReturnCode, S) ?? S["a code without a known meaning"]).Value;
 
             problems.Add(entry.Kind == AchReturnKind.Contested
                 ? S["No disbursement was changed for trace number {0}: {1} is a contested dishonored return ({2}). Ask your bank where the payment stands.", entry.OriginalTraceNumber, entry.ReturnCode, meaning]

@@ -219,11 +219,6 @@ public sealed class AchFileWriter : IAchFileWriter
             throw new ArgumentException("The company entry description is required.", nameof(request));
         }
 
-        if (batchRequest.Offset is not null)
-        {
-            CheckAccountNumber(batchRequest.Offset.AccountNumber, "the offset");
-        }
-
         if (batchRequest.IsSameDay)
         {
             if (batchRequest.EffectiveDate != DateOnly.FromDateTime(request.CreatedLocal))
@@ -298,6 +293,8 @@ public sealed class AchFileWriter : IAchFileWriter
 
         if (batchRequest.Offset is { } offset && credits != debits)
         {
+            CheckAccountNumber(offset.AccountNumber, "the offset");
+
             // The offset takes from the originator's account what the credits send out, or puts back what the debits take.
             var offsetIsDebit = credits > debits;
             var amount = Math.Abs(credits - debits);

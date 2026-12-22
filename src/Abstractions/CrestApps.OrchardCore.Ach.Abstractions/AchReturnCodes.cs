@@ -1,3 +1,5 @@
+using System.Globalization;
+using CrestApps.OrchardCore.Ach.Models;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.Ach;
@@ -22,16 +24,6 @@ public static class AchReturnCodes
     ];
 
     /// <summary>
-    /// The codes an originating bank uses to dishonor a return it should not have received.
-    /// </summary>
-    public static readonly IReadOnlyList<string> Dishonored = ["R61", "R62", "R67", "R68", "R69", "R70"];
-
-    /// <summary>
-    /// The codes a receiving bank uses to contest a dishonored return.
-    /// </summary>
-    public static readonly IReadOnlyList<string> Contested = ["R71", "R72", "R73", "R74", "R75", "R76", "R77"];
-
-    /// <summary>
     /// The codes that count as unauthorized returns toward the originator's unauthorized return rate.
     /// </summary>
     public static readonly IReadOnlyList<string> Unauthorized = ["R05", "R07", "R10", "R11", "R29", "R51"];
@@ -48,6 +40,23 @@ public static class AchReturnCodes
     /// <returns>Whether the code is known.</returns>
     public static bool IsKnown(string code)
         => code is not null && All.Contains(code, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Returns the kind of return a code is: R61 to R70 dishonor a return, R71 to R79 contest a dishonored return, and
+    /// any other code is a plain return. The two ranges include codes this table doesn't describe, such as R63 to R66:
+    /// taking one for a plain return would say that a payment came back when it may not have.
+    /// </summary>
+    /// <param name="code">The code, such as R01.</param>
+    /// <returns>The kind.</returns>
+    public static AchReturnKind KindOf(string code)
+        => code is ['R' or 'r', _, _] && int.TryParse(code.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            ? number switch
+            {
+                >= 61 and <= 70 => AchReturnKind.Dishonored,
+                >= 71 and <= 79 => AchReturnKind.Contested,
+                _ => AchReturnKind.Return,
+            }
+            : AchReturnKind.Return;
 
     /// <summary>
     /// Describes a return code, or returns <see langword="null"/> for a code that is not a Nacha return reason code.

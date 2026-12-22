@@ -171,6 +171,9 @@ public sealed class DisbursementReviewFixesTests
     [Theory]
     [InlineData("R61", false, "dishonored return", "Misrouted return")]
     [InlineData("R61", true, "dishonored return", "Misrouted return")]
+    [InlineData("R63", false, "dishonored return", "R63")]
+    [InlineData("R66", true, "dishonored return", "R66")]
+    [InlineData("R79", false, "contested dishonored return", "R79")]
     [InlineData("R73", false, "contested dishonored return", "Timely original return")]
     [InlineData("R73", true, "contested dishonored return", "Timely original return")]
     public async Task ApplyReturns_ADishonoredOrContestedReturn_ChangesNothing_AndIsReported(string code, bool alreadyReturned, string kind, string meaning)

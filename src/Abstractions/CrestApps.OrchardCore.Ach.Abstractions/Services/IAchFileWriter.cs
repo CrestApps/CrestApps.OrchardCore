@@ -13,10 +13,11 @@ public interface IAchFileWriter
     /// </summary>
     /// <param name="request">What the file holds.</param>
     /// <returns>The file, its records and the trace number of each entry.</returns>
-    /// <exception cref="ArgumentException">A routing number that is not nine digits, an account number that is too
-    /// long, a missing company entry description, a Standard Entry Class this library doesn't write, a service class
-    /// code that does not allow the batch's entries, a same-day batch that breaks the same-day rules, a batch without
-    /// entries, a key two entries share, or fewer trace sequences than entries.</exception>
+    /// <exception cref="ArgumentException">A routing number that is not nine digits, an account number of an entry or a
+    /// written offset entry that is blank or too long, a missing company entry description, a Standard Entry Class this
+    /// library doesn't write, a service class code that does not allow the batch's entries, a same-day batch that breaks
+    /// the same-day rules, a batch without entries, a key or a trace number two entries share, or fewer trace sequences
+    /// than entries.</exception>
     AchFileResult Write(AchFileRequest request);
 
     /// <summary>
