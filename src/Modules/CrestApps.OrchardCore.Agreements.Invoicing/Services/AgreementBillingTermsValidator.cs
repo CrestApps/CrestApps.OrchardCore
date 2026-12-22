@@ -6,9 +6,9 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Core;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
@@ -52,21 +52,55 @@ internal sealed class AgreementBillingTermsValidator : IAgreementTermsValidator
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<ValidationResult>> ValidateAmendmentAsync(Agreement agreement, DateOnly effectiveDate, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ValidationResult>> ValidateChangeAsync(AgreementChange change, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(agreement);
+        ArgumentNullException.ThrowIfNull(change);
 
-        // What changes from an earlier day on is billed for the days since, and charged to the customer when the agreement is
-        // collected automatically. Without a user it is the site itself that changes it.
-        if (effectiveDate >= AgreementPeriods.DayOf(agreement, _services.GetRequiredService<IClock>().UtcNow)
-            || await _services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreement.ItemId, cancellationToken) is not { } record
-            || AgreementBillingReader.CollectionModeOf(agreement, record) != AgreementCollectionMode.AutoPay
-            || _services.GetService<IHttpContextAccessor>()?.HttpContext?.User is not { } user
-            || await _services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, InvoicingPermissions.IssueInvoices))
+        // What days before today come to is billed at once, and charged to the customer when the agreement is collected
+        // automatically, as a renewal is when the one before was. Without a user it is the site itself that changes it.
+        if (change.User is not { } user
+            || await _services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(change.Before is null ? change.After.ParentAgreementId : change.After.ItemId, cancellationToken) is not { } record
+            || AgreementBillingReader.CollectionModeOf(change.After, record) != AgreementCollectionMode.AutoPay
+            || await _services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, InvoicingPermissions.IssueInvoices)
+            || !await BillsThePastAsync(change, record, cancellationToken))
         {
             return [];
         }
 
-        return [new ValidationResult(S["This agreement is charged automatically, so a change that takes effect before today charges the customer. You need permission to issue invoices to make it."])];
+        return [new ValidationResult(S["This agreement is charged automatically, and with this change days before today are billed too, which charges the customer. You need permission to issue invoices to make it."])];
+    }
+
+    private async Task<bool> BillsThePastAsync(AgreementChange change, AgreementBillingRecord record, CancellationToken cancellationToken)
+    {
+        var today = AgreementPeriods.DayOf(change.After, _services.GetRequiredService<IClock>().UtcNow);
+
+        if (change.Before is null)
+        {
+            return change.After.StartDate < today && AgreementBillingReader.HasMoney(change.After);
+        }
+
+        // Whoever says it goes from an earlier day has the running periods worked out again, though nothing is due of them yet.
+        if (change.EffectiveDate < today)
+        {
+            return true;
+        }
+
+        try
+        {
+            var reader = _services.GetRequiredService<AgreementBillingReader>();
+            var outcome = await change.GetOutcomeAsync(cancellationToken);
+            var day = await AgreementBillingWork.TodayAsync(_services);
+            var before = await reader.ReadPastAsync(outcome.Before, record, day, null, cancellationToken);
+            var after = await reader.ReadPastAsync(outcome.After, record, day, outcome.Amendment, cancellationToken);
+
+            return after.Keys.Union(before.Keys, StringComparer.Ordinal).Any(key => after.GetValueOrDefault(key).Least > before.GetValueOrDefault(key).Most);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Nobody knows what it would charge, so it needs the permission.
+            _services.GetRequiredService<ILogger<AgreementBillingTermsValidator>>().LogError(exception, "What a change of the agreement {AgreementId} bills couldn't be worked out.", change.After.ItemId);
+
+            return true;
+        }
     }
 }

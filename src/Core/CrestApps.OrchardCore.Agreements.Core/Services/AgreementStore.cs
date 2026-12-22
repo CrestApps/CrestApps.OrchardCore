@@ -118,6 +118,17 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
     }
 
     /// <summary>
+    /// Gives the amendments of an agreement that are saved.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The amendments, in no order.</returns>
+    internal async Task<IReadOnlyList<AgreementAmendment>> ListAmendmentsAsync(string agreementId, CancellationToken cancellationToken = default)
+        => string.IsNullOrEmpty(agreementId)
+            ? []
+            : [.. await Session.Query<AgreementAmendment, AgreementAmendmentIndex>(index => index.AgreementId == agreementId, collection: CollectionName).ListAsync(cancellationToken)];
+
+    /// <summary>
     /// Gives the other versions of an agreement: the ones it renewed, the nearest first, and the ones that renewed it. Only
     /// the ones near enough to share late work with it are read, unless all are asked for.
     /// </summary>

@@ -170,7 +170,108 @@ internal sealed class AgreementBillingReader
     public static bool IsLimited(Agreement agreement, AgreementBillingRecord record)
         => record.BillFrom > agreement.StartDate;
 
-    private static bool HasMoney(Agreement agreement)
+    /// <summary>
+    /// Works out what an agreement comes to for the days before today, billed or not, by the key it is billed under: what a
+    /// change makes of it tells whether days that are over cost the customer more.
+    /// </summary>
+    /// <param name="agreement">The agreement, with its periods closed until today.</param>
+    /// <param name="record">What was billed of it.</param>
+    /// <param name="today">The day, in the site's time zone.</param>
+    /// <param name="unsaved">An amendment that isn't saved yet, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The least and the most of each: they differ for what is billed whole and isn't over, which is no matter of
+    /// the days before today alone.</returns>
+    public async Task<IReadOnlyDictionary<string, (decimal Least, decimal Most)>> ReadPastAsync(Agreement agreement, AgreementBillingRecord record, DateOnly today, AgreementAmendment unsaved, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+        ArgumentNullException.ThrowIfNull(record);
+
+        var past = new Dictionary<string, (decimal Least, decimal Most)>(StringComparer.Ordinal);
+        var (currency, billFrom) = (record.Currency, record.BillFrom);
+
+        // Until something is billed, both are what the agreement says.
+        if (record.Charges.Count == 0)
+        {
+            currency = AgreementBillingWork.CurrencyOf(agreement);
+            billFrom = agreement.TryGet<AgreementBillingTerms>(out var terms) && terms.BillFrom is { } from ? from : billFrom;
+        }
+
+        if (string.IsNullOrEmpty(currency) || !string.IsNullOrEmpty(agreement.Currency) && !string.Equals(agreement.Currency, currency, StringComparison.OrdinalIgnoreCase))
+        {
+            return past;
+        }
+
+        var asked = new AgreementBillingRecord { ItemId = record.ItemId, AccountId = record.AccountId, Currency = currency, BillFrom = billFrom, Charges = record.Charges };
+        List<AgreementAmendment> amendments = [.. await _amendments.ListAsync(agreement.ItemId, cancellationToken)];
+
+        if (unsaved is not null)
+        {
+            amendments.Add(unsaved);
+        }
+
+        var billed = asked.Charges.Where(charge => charge.Kind == AgreementBillingChargeKind.RecurringLine).ToLookup(charge => charge.Key, StringComparer.Ordinal);
+
+        foreach (var period in await PeriodsOfAsync(agreement, asked, AgreementTermsTimeline.Of(agreement, amendments, today), billed, today, today, cancellationToken))
+        {
+            var before = billed[period.Key].ToList();
+
+            if (period.IsForgotten || (IsBilled(before)
+                ? period.IsWhole || before.Exists(charge => charge.IsWhole)
+                : IsLimited(agreement, asked) && period.DueDate < billFrom))
+            {
+                continue;
+            }
+
+            var quantity = string.IsNullOrEmpty(period.Terms.QuantitySource)
+                ? null
+                : before.Count > 0 ? before[0].Quantity : await AgreementAdditionCalculator.ReadQuantityAsync(agreement, period.Terms, today, _sources, cancellationToken);
+
+            if (period.IsWhole && !period.IsCut)
+            {
+                var whole = AgreementBillingCalculator.AmountOf(period, quantity, currency);
+                var isOver = period.Days[^1].Last < today;
+
+                past[period.Key] = (isOver || whole < 0 ? whole : 0, isOver || whole > 0 ? whole : 0);
+
+                continue;
+            }
+
+            var days = period.Days.Where(days => days.First < today).Select(days => days.Last < today ? days : days with { Last = today.AddDays(-1) }).ToList();
+
+            if (days.Count > 0)
+            {
+                var amount = AgreementBillingCalculator.AmountOf(period with { Days = days }, quantity, currency);
+
+                past[period.Key] = (amount, amount);
+            }
+        }
+
+        var due = new AgreementBillingDue();
+
+        AddOverage(due, agreement, amendments, asked, today);
+
+        foreach (var item in due.Items)
+        {
+            past[item.Charge.Key] = (item.Charge.Amount, item.Charge.Amount);
+        }
+
+        due.Items.Clear();
+        AddMilestones(due, agreement, asked, today);
+
+        foreach (var item in due.Items)
+        {
+            past[item.Charge.Key] = (item.Charge.DueDate < today ? item.Charge.Amount : 0, item.Charge.Amount);
+        }
+
+        return past;
+    }
+
+    /// <summary>
+    /// Tells whether an agreement has anything to bill.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <returns>Whether it has.</returns>
+    public static bool HasMoney(Agreement agreement)
         => agreement.Additions is { Count: > 0 }
             || agreement.Milestones is { Count: > 0 }
             || (agreement.Entitlements ?? []).Exists(entitlement => entitlement.OverageRate > 0 || entitlement.TopUp is { Price: > 0 });
@@ -453,7 +554,7 @@ internal sealed class AgreementBillingReader
                 return;
             }
 
-            if ((closedRate ?? AgreementOverageRates.RateOn(amendments, entitlementId, start)) is not { } rate)
+            if ((closedRate ?? AgreementOverageRates.RateOn(amendments, entitlementId, start, null)) is not { } rate)
             {
                 due.Skip(name, end, AgreementBillingSkipReason.NoOverageRate, hours);
 

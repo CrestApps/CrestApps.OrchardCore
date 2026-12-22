@@ -248,21 +248,21 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             }
         }
 
-        // Resolved when needed: what keeps the changes of an agreement is built from its manager.
-        if (stored is { Status: not AgreementStatus.Draft and not AgreementStatus.PendingSignature } && _services.GetService<AgreementChanges>()?.StatedDate is { } effectiveDate)
+        if (stored is not null && context.Result.Succeeded && !await CanKeepAsync(stored, agreement, cancellationToken))
+        {
+            context.Result.Fail(new ValidationResult(S["The usage of the agreement can't be read now, so its terms can't change. Try again later."], [nameof(Agreement.Entitlements)]));
+        }
+
+        // What it comes to is asked only once the rest is right.
+        if (context.Result.Succeeded && ChangeOf(stored, agreement) is { } change)
         {
             foreach (var validator in _termsValidators)
             {
-                foreach (var error in await validator.ValidateAmendmentAsync(agreement, effectiveDate, cancellationToken) ?? [])
+                foreach (var error in await validator.ValidateChangeAsync(change, cancellationToken) ?? [])
                 {
                     context.Result.Fail(error);
                 }
             }
-        }
-
-        if (stored is not null && context.Result.Succeeded && !await CanKeepAsync(stored, agreement, cancellationToken))
-        {
-            context.Result.Fail(new ValidationResult(S["The usage of the agreement can't be read now, so its terms can't change. Try again later."], [nameof(Agreement.Entitlements)]));
         }
     }
 
@@ -292,10 +292,24 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             return true;
         }
 
+        return await changes.CanKeepAsync(stored, AsSaved(agreement, stored), cancellationToken);
+    }
+
+    // The change of an agreement in force, or a renewal that is in force at once; null for any other. Resolved when needed:
+    // what keeps the changes of an agreement is built from its manager.
+    private AgreementChange ChangeOf(Agreement stored, Agreement agreement)
+        => (stored is null
+                ? agreement.Status == AgreementStatus.Active && !string.IsNullOrEmpty(agreement.ParentAgreementId)
+                : stored.Status is not (AgreementStatus.Draft or AgreementStatus.PendingSignature))
+            ? _services.GetService<AgreementChanges>()?.Of(stored, AsSaved(agreement, stored))
+            : null;
+
+    private Agreement AsSaved(Agreement agreement, Agreement stored)
+    {
         var saved = JsonSerializer.Deserialize<Agreement>(JsonSerializer.Serialize(agreement));
         StartAdded(saved, stored);
 
-        return await changes.CanKeepAsync(stored, saved, cancellationToken);
+        return saved;
     }
 
     // An import brings an agreement's terms. What happened to the agreement here since it was exported stays: its status

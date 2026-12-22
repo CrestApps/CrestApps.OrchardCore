@@ -19,14 +19,13 @@ public interface IAgreementTermsValidator
     Task<IReadOnlyList<ValidationResult>> ValidateAsync(Agreement agreement, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Checks a change of an agreement in force that takes effect on a day someone gave, which may be over: what the terms
-    /// come to since then changes too. Called with the changed agreement, before it is saved.
+    /// Checks a change of an agreement in force, or a renewal that is in force at once, by what it comes to: a change can
+    /// make days that are over cost more. Called once everything else about the agreement is right, before it is saved.
     /// </summary>
-    /// <param name="agreement">The agreement, changed.</param>
-    /// <param name="effectiveDate">The day the change takes effect, in the agreement's time zone.</param>
+    /// <param name="change">The change.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>What is wrong, or nothing, as by default.</returns>
-    Task<IReadOnlyList<ValidationResult>> ValidateAmendmentAsync(Agreement agreement, DateOnly effectiveDate, CancellationToken cancellationToken = default)
+    Task<IReadOnlyList<ValidationResult>> ValidateChangeAsync(AgreementChange change, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<ValidationResult>>([]);
 
     /// <summary>
