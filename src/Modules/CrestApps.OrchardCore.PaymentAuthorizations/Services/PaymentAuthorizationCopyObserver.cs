@@ -7,18 +7,23 @@ using CrestApps.OrchardCore.PaymentAuthorizations.Models;
 using CrestApps.OrchardCore.Records;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Entities;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.PaymentAuthorizations.Services;
 
 /// <summary>
-/// Sends the person who signed their copy of the authorization, and confirms when it is revoked: as a notification when
-/// they have an account and Notifications is on, by e-mail otherwise.
+/// Sends the person who signed their copy of the authorization, tells the payer's billing contact and the people who
+/// manage its billing that it was signed, and confirms when it is revoked: as a notification to someone who has an account
+/// while Notifications is on, by e-mail otherwise.
 /// </summary>
 internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationObserver
 {
     private readonly ITemplatedEmailOutbox _outbox;
     private readonly IPaymentAuthorizationUserNotifier _notifier;
+    private readonly PaymentAuthorizationRecipients _recipients;
     private readonly PaymentAuthorizationDescriptions _descriptions;
+    private readonly ISiteService _siteService;
     private readonly SiteUrlGenerator _urls;
     private readonly ILogger _logger;
 
@@ -27,14 +32,18 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
     public PaymentAuthorizationCopyObserver(
         ITemplatedEmailOutbox outbox,
         IEnumerable<IPaymentAuthorizationUserNotifier> notifiers,
+        PaymentAuthorizationRecipients recipients,
         PaymentAuthorizationDescriptions descriptions,
+        ISiteService siteService,
         SiteUrlGenerator urls,
         ILogger<PaymentAuthorizationCopyObserver> logger,
         IStringLocalizer<PaymentAuthorizationCopyObserver> stringLocalizer)
     {
         _outbox = outbox;
         _notifier = notifiers.LastOrDefault();
+        _recipients = recipients;
         _descriptions = descriptions;
+        _siteService = siteService;
         _urls = urls;
         _logger = logger;
         S = stringLocalizer;
@@ -45,12 +54,43 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
     {
         ArgumentNullException.ThrowIfNull(authorization);
 
-        await SendAsync(authorization, PaymentAuthorizationsConstants.EmailKinds.Copy, new PaymentAuthorizationMessage(
-            S["Your copy: {0}", authorization.TextTitle],
-            [S["Thank you, {0}. This is your copy of the payment authorization you signed for {1}. Please keep it.", authorization.SignerName, authorization.PayerName]],
-            authorization.Text,
-            await GetUrlAsync(authorization),
-            S["See or revoke this authorization"]), cancellationToken);
+        var signer = await _recipients.GetSignerAsync(authorization, cancellationToken);
+
+        if (string.IsNullOrEmpty(signer.UserId) && string.IsNullOrEmpty(signer.Email))
+        {
+            _logger.LogWarning("The signer of the payment authorization '{AuthorizationId}' has no e-mail address and can't be notified, so they got no copy.", authorization.ItemId.SanitizeLogValue());
+        }
+        else
+        {
+            var url = await GetUrlAsync(authorization, signer);
+
+            await SendAsync(authorization, signer, PaymentAuthorizationsConstants.EmailKinds.Copy, new PaymentAuthorizationMessage(
+                S["Your copy: {0}", authorization.TextTitle],
+                [
+                    S["Thank you, {0}. This is your copy of the payment authorization you signed for {1}. Please keep it.", authorization.SignerName, authorization.PayerName],
+                    .. await GetInstructionsAsync(url),
+                ],
+                authorization.Text,
+                url,
+                S["See or revoke this authorization"]), cancellationToken);
+        }
+
+        // Someone else may have signed in the payer's name, so the payer hears of it too.
+        foreach (var contact in await _recipients.GetPayerContactsAsync(authorization, cancellationToken))
+        {
+            var url = await GetUrlAsync(authorization, contact);
+
+            await SendAsync(authorization, contact, PaymentAuthorizationsConstants.EmailKinds.PayerCopy, new PaymentAuthorizationMessage(
+                S["Signed for {0}: {1}", authorization.PayerName, authorization.TextTitle],
+                [
+                    S["{0} signed a payment authorization for {1}. You get a copy because you look after the billing of {1}.", authorization.SignerName, authorization.PayerName],
+                    S["If nobody at {0} agreed to it, tell {1} right away.", authorization.PayerName, await GetCompanyAsync()],
+                    .. await GetInstructionsAsync(url),
+                ],
+                authorization.Text,
+                url,
+                S["See or revoke this authorization"]), cancellationToken);
+        }
     }
 
     /// <inheritdoc/>
@@ -58,29 +98,44 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
     {
         ArgumentNullException.ThrowIfNull(authorization);
 
-        await SendAsync(authorization, PaymentAuthorizationsConstants.EmailKinds.Revoked, new PaymentAuthorizationMessage(
-            S["Revoked: {0}", authorization.TextTitle],
-            [
-                S["The payment authorization of {0} for {1} was revoked. No new payment is taken with it.", authorization.PayerName, GetMethod(authorization)],
-                S["A payment that was already sent may still complete."],
-            ],
-            AuthorizationText: null,
-            await GetUrlAsync(authorization),
-            S["See this authorization"]), cancellationToken);
-    }
+        var signer = await _recipients.GetSignerAsync(authorization, cancellationToken);
 
-    private async Task SendAsync(PaymentAuthorization authorization, string kind, PaymentAuthorizationMessage message, CancellationToken cancellationToken)
-    {
-        if (_notifier is not null
-            && !string.IsNullOrEmpty(authorization.SignerUserId)
-            && await _notifier.NotifyAsync(authorization.SignerUserId, authorization, message, cancellationToken))
+        if (string.IsNullOrEmpty(signer.UserId) && string.IsNullOrEmpty(signer.Email))
         {
             return;
         }
 
-        if (string.IsNullOrEmpty(authorization.SignerEmail))
+        List<string> lines =
+        [
+            S["The payment authorization of {0} for {1} was revoked. No new payment is taken with it.", authorization.PayerName, GetMethod(authorization)],
+            S["A payment that was already sent may still complete."],
+        ];
+
+        if (!signer.CanOpen)
         {
-            _logger.LogWarning("The signer of the payment authorization '{AuthorizationId}' has no e-mail address and can't be notified, so they got no copy.", authorization.ItemId.SanitizeLogValue());
+            lines.Add(S["If you have questions, contact {0}.", await GetCompanyAsync()]);
+        }
+
+        await SendAsync(authorization, signer, PaymentAuthorizationsConstants.EmailKinds.Revoked, new PaymentAuthorizationMessage(
+            S["Revoked: {0}", authorization.TextTitle],
+            lines,
+            AuthorizationText: null,
+            await GetUrlAsync(authorization, signer),
+            S["See this authorization"]), cancellationToken);
+    }
+
+    private async Task SendAsync(PaymentAuthorization authorization, PaymentAuthorizationRecipient recipient, string kind, PaymentAuthorizationMessage message, CancellationToken cancellationToken)
+    {
+        if (_notifier is not null
+            && !string.IsNullOrEmpty(recipient.UserId)
+            && await _notifier.NotifyAsync(recipient, authorization, message, cancellationToken))
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(recipient.Email))
+        {
+            _logger.LogWarning("Someone to tell of the payment authorization '{AuthorizationId}' has no e-mail address and can't be notified, so they got no message.", authorization.ItemId.SanitizeLogValue());
 
             return;
         }
@@ -88,7 +143,7 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
         await _outbox.SendAsync(new TemplatedEmail
         {
             Kind = kind,
-            To = authorization.SignerEmail,
+            To = recipient.Email,
             Reference = authorization.ItemId,
             Source = new RecordRef(PaymentAuthorizationsConstants.RecordKind, authorization.ItemId),
         }, _ => Task.FromResult(new TemplatedEmailContent
@@ -109,18 +164,43 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
         }), cancellationToken);
     }
 
+    // A message without a link, because the person can't open the page or the site's address isn't known, still says how to
+    // revoke.
+    private async Task<IReadOnlyList<string>> GetInstructionsAsync(string url)
+    {
+        if (url is not null)
+        {
+            return [];
+        }
+
+        var settings = await _siteService.GetSettingsAsync<PaymentAuthorizationSettings>();
+
+        return [string.IsNullOrWhiteSpace(settings.RevocationInstructions)
+            ? S["To revoke it, contact {0} before the next payment.", await GetCompanyAsync()]
+            : settings.RevocationInstructions];
+    }
+
+    private async Task<string> GetCompanyAsync()
+    {
+        var site = await _siteService.GetSiteSettingsAsync();
+        var company = site.GetOrCreate<PaymentAuthorizationSettings>().CompanyName;
+
+        return string.IsNullOrWhiteSpace(company) ? site.SiteName : company;
+    }
+
     private string GetMethod(PaymentAuthorization authorization)
         => string.IsNullOrEmpty(authorization.Last4)
             ? authorization.MethodLabel ?? _descriptions.GetRail(authorization.Rail)
             : S["{0}, ending in {1}", authorization.MethodLabel, authorization.Last4].Value;
 
-    // The page needs an account: someone without one has the whole text in the message.
-    private Task<string> GetUrlAsync(PaymentAuthorization authorization)
-        => _urls.GetUrlAsync(PaymentAuthorizationsConstants.RouteNames.MyAuthorization, new
-        {
-            area = PaymentAuthorizationsConstants.Features.PaymentAuthorizations,
-            controller = "MyPaymentAuthorizations",
-            action = "Details",
-            id = authorization.ItemId,
-        });
+    private async Task<string> GetUrlAsync(PaymentAuthorization authorization, PaymentAuthorizationRecipient recipient)
+        => recipient.CanOpen
+            ? await _urls.GetUrlAsync(PaymentAuthorizationsConstants.RouteNames.MyAuthorization, new
+            {
+                area = PaymentAuthorizationsConstants.Features.PaymentAuthorizations,
+                controller = "MyPaymentAuthorizations",
+                action = "Details",
+                id = authorization.ItemId,
+            })
+            : null;
 }

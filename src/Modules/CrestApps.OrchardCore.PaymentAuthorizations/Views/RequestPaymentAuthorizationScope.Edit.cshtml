@@ -29,7 +29,7 @@
     {
         var selected = Model.Records is not null && Model.Records.TryGetValue(kind.Value, out var record) && !string.IsNullOrEmpty(record) ? new[] { record } : Array.Empty<string>();
         <div class="ocat-wrapper" data-payment-authorization-record="@kind.Value">
-            <span class="ocat-label">@kind.Text</span>
+            <label for="@Html.IdFor(m => m.Records)_@(kind.Value)_" class="ocat-label">@kind.Text</label>
             <div class="ocat-end">
                 @await Component.InvokeAsync("RecordPicker", new { name = $"{Html.NameFor(m => m.Records)}[{kind.Value}]", kind = kind.Value, valueType = "reference", selectedValues = selected })
             </div>
@@ -38,11 +38,11 @@
 }
 
 <div class="ocat-wrapper" asp-validation-class-for="SourceDescription">
-    <label asp-for="SourceDescription" class="ocat-label">@T["In the payer's words"]</label>
+    <label asp-for="SourceDescription" class="ocat-label">@T["Description of the payments"]</label>
     <div class="ocat-end">
         <input asp-for="SourceDescription" class="form-control" maxlength="255" autocomplete="off" />
         <span asp-validation-for="SourceDescription" class="text-danger"></span>
-        <span class="hint">@T["What the text says the payments cover, such as invoices for your support plan. Leave it empty to use the choice above."]</span>
+        <span class="hint">@T["Optional. Extra wording for the payer, such as invoices for your support plan. The text always says what the choice above really allows; this doesn't change it."]</span>
     </div>
 </div>
 

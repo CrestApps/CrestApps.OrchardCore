@@ -21,14 +21,7 @@ public static class PaymentAuthorizationDefaultTexts
     /// </summary>
     public const string BankDebit = """
         {% comment %} DRAFT: review this text with your attorney before you ask anyone to sign it. {% endcomment %}
-        {{ Payer.Name }} authorizes {{ Company.Name }} to debit the {% if IsBusiness %}business{% else %}consumer{% endif %} bank account described below by electronic funds transfer, and, if necessary, to correct a debit made in error.
-
-        Account: {{ Method.Label }}{% if Method.Last4 != "" %}, ending in {{ Method.Last4 }}{% endif %}
-        Covers: {{ Covers }}
-        Amount: up to {{ MaxAmount }} for each debit
-        How often: {{ Frequency }}
-        First day: {{ StartDate }}
-        Last day: {% if EndDate != "" %}{{ EndDate }}{% else %}until this authorization is revoked{% endif %}
+        {{ Payer.Name }} authorizes {{ Company.Name }} to debit the {% if IsBusiness %}business{% else %}consumer{% endif %} bank account described below by electronic funds transfer, within the terms at the end of this text, and, if necessary, to correct a debit made in error.
 
         {% if IsBusiness %}The person who signs confirms that the account belongs to {{ Payer.Name }}, that it was opened for business purposes, and that they may authorize debits to it.{% else %}The person who signs confirms that they own this account, or may authorize debits to it.{% endif %}
 
@@ -42,14 +35,7 @@ public static class PaymentAuthorizationDefaultTexts
     /// </summary>
     public const string Card = """
         {% comment %} DRAFT: review this text with your attorney before you ask anyone to sign it. {% endcomment %}
-        {{ Payer.Name }} authorizes {{ Company.Name }} to charge the saved card described below.
-
-        Card: {{ Method.Label }}{% if Method.Last4 != "" %}, ending in {{ Method.Last4 }}{% endif %}
-        Covers: {{ Covers }}
-        Amount: up to {{ MaxAmount }} for each charge
-        How often: {{ Frequency }}
-        First day: {{ StartDate }}
-        Last day: {% if EndDate != "" %}{{ EndDate }}{% else %}until this authorization is revoked{% endif %}
+        {{ Payer.Name }} authorizes {{ Company.Name }} to charge the saved card described below, within the terms at the end of this text.
 
         The person who signs confirms that they own this card, or may authorize charges to it.
 

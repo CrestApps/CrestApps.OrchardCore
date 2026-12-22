@@ -1,4 +1,5 @@
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Signatures.Core.FollowUps;
 using CrestApps.OrchardCore.WorkQueues;
 
 namespace CrestApps.OrchardCore.PaymentAuthorizations.Core.FollowUps;
@@ -12,6 +13,12 @@ public sealed class PaymentAuthorizationWork : CatalogItem, ILeasedWorkItem
     /// The collection of the queue.
     /// </summary>
     public const string CollectionName = "PaymentAuthorizationWork";
+
+    /// <summary>
+    /// How often an observer that fails is told again, as often as Signatures tells its own: with the growing waits between
+    /// attempts that is about a week.
+    /// </summary>
+    public const int MaxAttempts = SignatureFollowUps.MaxAttempts;
 
     /// <summary>
     /// Gets or sets the authorization.

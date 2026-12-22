@@ -1,7 +1,6 @@
 using System.Globalization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Core.Liquid;
-using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.PaymentAuthorizations.Models;
 using CrestApps.OrchardCore.PaymentAuthorizations.Services;
 using CrestApps.OrchardCore.Signatures;
@@ -69,7 +68,15 @@ public sealed class DefaultPaymentAuthorizationTextService : IPaymentAuthorizati
 
         text = Normalize(text);
 
-        if (string.IsNullOrEmpty(text) || text.Length > SignaturesConstants.MaxDocumentLength)
+        if (string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        // Written here and not by the template, so no text can leave out or misstate what the payer allows.
+        text = string.Concat(text, "\n\n", WriteTerms(authorization, rail.Key));
+
+        if (text.Length > SignaturesConstants.MaxDocumentLength)
         {
             return null;
         }
@@ -117,20 +124,60 @@ public sealed class DefaultPaymentAuthorizationTextService : IPaymentAuthorizati
             ["Signer"] = LiquidModelValues.Create(new { Name = authorization.SignerName ?? string.Empty }),
             ["Company"] = LiquidModelValues.Create(new { Name = string.IsNullOrWhiteSpace(settings.CompanyName) ? siteName ?? string.Empty : settings.CompanyName }),
             ["Method"] = LiquidModelValues.Create(new { Label = authorization.MethodLabel ?? string.Empty, Last4 = authorization.Last4 ?? string.Empty }),
-            ["MaxAmount"] = StringValue.Create(CurrencyFormat.WithCode(scope.MaxAmount, scope.Currency)),
+            ["MaxAmount"] = StringValue.Create(_descriptions.GetMaxAmount(scope)),
             ["Currency"] = StringValue.Create(scope.Currency ?? string.Empty),
             ["Frequency"] = StringValue.Create(_descriptions.GetFrequency(scope)),
             ["Covers"] = StringValue.Create(_descriptions.GetCoverage(scope)),
+            ["Description"] = StringValue.Create(scope.SourceDescription ?? string.Empty),
 
             // Dates without a time, written here: the date filters would move them to another time zone.
-            ["StartDate"] = StringValue.Create(scope.StartDate.ToString("D", CultureInfo.CurrentUICulture)),
-            ["EndDate"] = StringValue.Create(scope.EndDate?.ToString("D", CultureInfo.CurrentUICulture) ?? string.Empty),
+            ["StartDate"] = StringValue.Create(PaymentAuthorizationDescriptions.GetDay(scope.StartDate)),
+            ["EndDate"] = StringValue.Create(scope.EndDate is { } end ? PaymentAuthorizationDescriptions.GetDay(end) : string.Empty),
             ["IsBusiness"] = BooleanValue.Create(details?.HolderType == BankAccountHolderType.Business),
             ["StandardEntryClass"] = StringValue.Create(details?.StandardEntryClass ?? string.Empty),
             ["RevocationInstructions"] = StringValue.Create(string.IsNullOrWhiteSpace(settings.RevocationInstructions)
                 ? S["To revoke it, sign in and open your payment authorizations, or contact us before the next payment."]
                 : settings.RevocationInstructions),
         };
+    }
+
+    // One line each, so nothing typed can look like another term.
+    private string WriteTerms(PaymentAuthorization authorization, string rail)
+    {
+        var scope = authorization.Scope;
+        var method = PlainText.OneLine(authorization.MethodLabel);
+        var lines = new List<string>
+        {
+            S["What this authorization allows"],
+            string.Empty,
+            S["Payer: {0}", PlainText.OneLine(authorization.PayerName)],
+            string.IsNullOrEmpty(authorization.Last4)
+                ? S["Payment method: {0}, {1}", _descriptions.GetRail(rail), method]
+                : S["Payment method: {0}, {1}, ending in {2}", _descriptions.GetRail(rail), method, authorization.Last4],
+            S["Covers: {0}", PaymentAuthorizationDescriptions.Capitalize(PlainText.OneLine(_descriptions.GetCoverage(scope)))],
+        };
+
+        if (scope.SourceScope == PaymentAuthorizationSourceScope.Record)
+        {
+            lines.Add(S["Reference of the record: {0}", PlainText.OneLine(scope.Source.ToString())]);
+        }
+
+        lines.Add(S["Most one payment may take: {0}", _descriptions.GetMaxAmount(scope)]);
+        lines.Add(S["How often: {0}", PaymentAuthorizationDescriptions.Capitalize(_descriptions.GetFrequency(scope))]);
+        lines.Add(S["First day: {0}", PaymentAuthorizationDescriptions.GetDay(scope.StartDate)]);
+        lines.Add(scope.EndDate is { } end
+            ? S["Last day: {0}", PaymentAuthorizationDescriptions.GetDay(end)]
+            : S["Last day: none, it lasts until it is revoked"]);
+
+        if (PlainText.OneLine(scope.SourceDescription) is { } description)
+        {
+            lines.Add(S["Description of the payments: {0}", description]);
+        }
+
+        lines.Add(string.Empty);
+        lines.Add(S["These terms decide which payments are allowed, whatever the rest of this text or the description of the payments says."]);
+
+        return string.Join('\n', lines);
     }
 
     private static string Normalize(string text)

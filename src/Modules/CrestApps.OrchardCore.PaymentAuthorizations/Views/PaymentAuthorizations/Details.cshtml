@@ -1,5 +1,5 @@
 @using CrestApps.Core
-@using CrestApps.OrchardCore.Currencies
+@inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
 @model PaymentAuthorizationDetailsViewModel
 
 @{
@@ -90,9 +90,19 @@
         {
             <div>@T["Signed"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(evidence.SignedUtc, DateTimeKind.Utc), Format: "F"))</div>
         }
+        @foreach (var (name, shownUtc) in Model.LinkViews)
+        {
+            <div data-payment-authorization-link-shown>
+                @T["The signing link was shown to {0} on", name] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(shownUtc, DateTimeKind.Utc), Format: "g"))
+            </div>
+        }
+        @if (Model.LinkViews.Count > 0)
+        {
+            <div class="hint">@T["Whoever has the link can sign. If you doubt who signed, ask the payer, and look at the evidence of the signature."]</div>
+        }
         @if (Model.CanViewSignature)
         {
-            <a asp-area="@CrestApps.OrchardCore.Signatures.SignaturesConstants.Features.Signatures" asp-controller="SignatureRequests" asp-action="Details" asp-route-id="@authorization.SignatureRequestId">@T["See the evidence of the signature"]</a>
+            <a asp-area="@CrestApps.OrchardCore.Signatures.SignaturesConstants.Features.Signatures" asp-controller="SignatureRequests" asp-action="Details" asp-route-id="@authorization.SignatureRequestId">@(evidence is null ? T["See the signature request"] : T["See the evidence of the signature"])</a>
         }
     </div>
 </div>
@@ -113,10 +123,10 @@
             <ul class="list-unstyled mb-0">
                 @foreach (var use in Model.Uses)
                 {
-                    <li class="text-break">@use.Day.ToString("d"): @CurrencyFormat.WithCode(use.Amount, use.Currency) <span class="text-body-secondary">@use.ChargeKey</span></li>
+                    <li class="text-break">@use.Day.ToString("d"): @MoneyFormatter.Format(use.Amount, use.Currency) <span class="text-body-secondary">@use.ChargeKey</span></li>
                 }
             </ul>
-            <div class="hint">@T["Each one was counted right before the payment was sent. A payment that failed may have been taken off again."]</div>
+            <div class="hint">@T["Each one was counted right before the payment was sent. One that was never sent may have been taken off again; one that was refused, returned or refunded still counts."]</div>
         </div>
     </div>
 }

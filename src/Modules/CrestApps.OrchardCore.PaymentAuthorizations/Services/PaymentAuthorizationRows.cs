@@ -32,7 +32,9 @@ internal sealed class PaymentAuthorizationRows
             Authorization = authorization,
             Status = authorization.GetStatus(await _calendar.GetTodayAsync()),
             RailName = _descriptions.GetRail(authorization.Rail),
+            MaxAmount = _descriptions.GetMaxAmount(authorization.Scope),
             Coverage = _descriptions.GetCoverage(authorization.Scope),
+            Description = authorization.Scope.SourceDescription,
             Frequency = _descriptions.GetFrequency(authorization.Scope),
         };
 }

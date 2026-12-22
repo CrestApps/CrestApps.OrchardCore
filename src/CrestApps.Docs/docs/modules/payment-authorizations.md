@@ -51,7 +51,9 @@ var result = await authorizations.RequestAsync(new PaymentAuthorizationCreate
 
 The text is written once, from the template of the rail, and kept with its version and SHA-256. Signatures sends it, gets it signed and keeps the evidence. The authorization is **Waiting to be signed** until then and allows nothing.
 
-- **`MethodReference`** is an opaque reference to the saved method, such as the provider's ID. Something that looks like an account or card number is refused, and the message doesn't repeat it.
+- **`MethodReference`** is an opaque reference to the saved method, such as the provider's ID. Something that looks like an account or card number is refused, also with a prefix in front of it, and the message doesn't repeat it. The same goes for the name of the method, the name of the signer and the description.
+- **`SourceDescription`** is extra wording for the payer. It never changes what is allowed: the text and every page say what the scope really covers and show the description beside it.
+- **Before you show `SignUrl`** to anyone but the signer, call `RecordLinkShownAsync`. Whoever has the link can sign, so the authorization keeps who saw it and its page shows it.
 - **`RequestAsync` saves your session**, like Signatures does, before the e-mail goes out.
 - **Check the user's permission before you call**: the service trusts its caller.
 
@@ -78,11 +80,11 @@ if (!reservation.Succeeded)
 
 - **Everything must fit.** The payer, the rail, the method and the currency are the same, the amount is at most the largest allowed, one of the sources is covered, today is within the first and last day, the authorization is active, and the period has a charge left. What is missing or unknown says no.
 - **Two charges at once can't both use the last one.** Reservations of one payer run one at a time under Orchard Core's distributed lock and are saved before the lock is released. The store also checks the authorization's version, so two servers without a shared lock can't both win: one gets an error. Turn on **Redis Lock** when the site runs on several servers.
-- **The same key counts once.** A retry gets the same reservation back, as long as the authorization still allows it.
-- **`ReleaseAsync`** gives a charge back that was never sent, or that failed for good. Don't release a charge whose result you don't know.
+- **The same key counts once.** A retry gets the same reservation back, as long as the authorization still allows it. A retry in a later period takes one of that period's charges instead, and is refused when none is left.
+- **`ReleaseAsync`** gives back a charge that was certainly never sent. One that was refused, returned or refunded, or whose result you don't know, still counts.
 - **`GetActiveForAsync`** only looks: use it to show whether a charge would be allowed, never to decide to charge.
 
-Periods follow the calendar in the site's time zone: a week runs from Monday to Sunday, two weeks count from the week of the first day, and months, quarters and years are calendar ones. `Once` allows one charge ever. `AsNeeded` has no limit on the number, only on the amount of each.
+Periods follow the calendar in the site's time zone: a week runs from Monday to Sunday, two weeks are fixed blocks that count from the week of the first day, and months, quarters and years are calendar ones. `Once` allows one charge ever. `AsNeeded` has no limit on the number, only on the amount of each.
 
 ## When it changes
 
@@ -90,7 +92,7 @@ Periods follow the calendar in the site's time zone: a week runs from Monday to 
 services.AddPaymentAuthorizationObserver<PlanAuthorizationObserver>();
 ```
 
-`GrantedAsync`, `RevokedAsync` and `ExpiredAsync` run after the change is saved, each observer in a scope of its own. Throw when it fails: it is told again later, less and less often. Make it safe to run twice. An observer whose feature is off when the change is made isn't told, so never rely on being told to stop charging: `ReserveAsync` is what refuses.
+`GrantedAsync`, `RevokedAsync` and `ExpiredAsync` run after the change is saved, each observer in a scope of its own. Throw when it fails: it is told again later, less and less often, up to 35 times in about a week, as often as the observers of Signatures. After that it isn't told again, and the log has the error. Make it safe to run twice. An observer whose feature is off when the change is made isn't told, so never rely on being told to stop charging: `ReserveAsync` is what refuses.
 
 | Status | Meaning |
 | --- | --- |
@@ -118,13 +120,19 @@ The rail then has its own text in the settings and shows on the request form. Ra
 
 ## Texts and merge fields
 
-A text is Liquid, written as plain text. It can use `Payer.Name`, `Signer.Name`, `Company.Name`, `Method.Label`, `Method.Last4`, `MaxAmount`, `Currency`, `Frequency`, `Covers`, `StartDate`, `EndDate`, `IsBusiness`, `StandardEntryClass` and `RevocationInstructions`.
+The site adds **What this authorization allows** at the end of every text, a text of your own included: the payer, the payment method, what is covered with the reference of the record, the most one payment may take, how often, the first and last day, and the description. It is written from the rules charges are checked with, and says that those terms decide. A text can't leave it out or change it, so it doesn't have to repeat it.
+
+A text is Liquid, written as plain text. It can use `Payer.Name`, `Signer.Name`, `Company.Name`, `Method.Label`, `Method.Last4`, `MaxAmount`, `Currency`, `Frequency`, `Covers`, `Description`, `StartDate`, `EndDate`, `IsBusiness`, `StandardEntryClass` and `RevocationInstructions`.
 
 A changed text gets the next version, and a version is never used again. The version of a built-in text starts with `default-`. Authorizations already sent or signed keep the text they were made with.
 
+## Withdraw one that waits
+
+`RevokeAsync` on a waiting authorization closes its signature request first, so a withdrawn authorization never has a link that works. When that fails, the result has an error and the authorization still waits: try again. When it was signed at that very moment, it is revoked instead. A background task closes those left unsigned and tells the authorization of an answer it missed; one that fails is logged and tried again an hour later, and the others go on.
+
 ## Copies
 
-The person who signed gets the full text when it is granted and a confirmation when it is revoked: as an Orchard Core notification of the type **Payment authorizations** when they have an account and **Notifications** is on, by e-mail otherwise. The e-mails are the kinds `PaymentAuthorizationCopy` and `PaymentAuthorizationRevoked` of the `Payment authorizations` group. A copy may arrive twice when the server stops while it is sent.
+The person who signed gets the full text when it is granted and a confirmation when it is revoked. When it is granted, the payer's billing contact and the people who manage its billing (up to 50) get a copy too, with the name of who signed: a link can reach the wrong person, and the payer should hear of it. Each address gets one message. They go as an Orchard Core notification of the type **Payment authorizations** when they have an account and **Notifications** is on, by e-mail otherwise. The e-mails are the kinds `PaymentAuthorizationCopy`, `PaymentAuthorizationPayerCopy` and `PaymentAuthorizationRevoked` of the `Payment authorizations` group. Only someone who can open the payer's page gets a link to it. The others read how to revoke: your **How to revoke** text, or to contact the business. A copy may arrive twice when the server stops while it is sent.
 
 ## Pages
 
@@ -139,13 +147,15 @@ The person who signed gets the full text when it is granted and a confirmation w
 
 The payer's pages ask `IPartyMembershipService` for `PartyAccess.Billing`: a person sees their own and those of the accounts they manage the billing of. Any other answers 404. Only the person who was asked can sign. `?payer=Kind:Id` on the request page fills in the payer, and `?Options.Payer=Kind:Id` limits the list to one.
 
+The signature request of an authorization is also listed under **Signature requests**. Revoking it or making a new link there needs **Manage payment authorizations** too.
+
 There is no HTTP API and no workflow task: other modules use the service.
 
 ## How long they are kept
 
-When an authorization ends, it gets the date it is kept until: two years later, unless **Years to keep an authorization** says otherwise. A later change of the setting doesn't move that date. After it, the retention task deletes the authorization, its signature request with the signed copy, and its counted charges. An audit row stays with the payer's reference, the rail, the version and SHA-256 of the text, the dates and the number of charges. An authorization that waits or is in force is never deleted.
+When an authorization ends, it gets the date it is kept until: two years later, unless **Years to keep an authorization** says otherwise. A later change of the setting doesn't move that date. After it, the retention task deletes the authorization, its signature request with the signed copy, its timeline, and its counted charges. An audit row stays with the payer's reference, the rail, the version and SHA-256 of the text, the dates and the number of charges. An authorization that waits or is in force is never deleted.
 
-An erasure of personal data keeps authorizations that were signed, for the same reason signed documents are kept, and says how many in its result. It closes those that were never signed.
+An erasure of personal data keeps authorizations that were signed, for the same reason signed documents are kept, and says how many in its result. One that waits is withdrawn and its link stops working. One that was never granted loses the names, addresses and text of the person, and its signature request and timeline are deleted; the name of a payer who is someone else stays.
 
 ## Recipes and deployment
 

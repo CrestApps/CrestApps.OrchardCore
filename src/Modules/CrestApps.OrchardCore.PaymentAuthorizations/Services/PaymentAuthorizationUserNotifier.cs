@@ -6,7 +6,7 @@ using OrchardCore.Users.Services;
 namespace CrestApps.OrchardCore.PaymentAuthorizations.Services;
 
 /// <summary>
-/// Notifies a signer through Orchard Core notifications.
+/// Notifies someone through Orchard Core notifications.
 /// </summary>
 internal sealed class PaymentAuthorizationUserNotifier : IPaymentAuthorizationUserNotifier
 {
@@ -22,9 +22,9 @@ internal sealed class PaymentAuthorizationUserNotifier : IPaymentAuthorizationUs
     }
 
     /// <inheritdoc/>
-    public async Task<bool> NotifyAsync(string userId, PaymentAuthorization authorization, PaymentAuthorizationMessage message, CancellationToken cancellationToken = default)
+    public async Task<bool> NotifyAsync(PaymentAuthorizationRecipient recipient, PaymentAuthorization authorization, PaymentAuthorizationMessage message, CancellationToken cancellationToken = default)
     {
-        if (await _users.GetUserByUniqueIdAsync(userId) is not { } user)
+        if (await _users.GetUserByUniqueIdAsync(recipient.UserId) is not { } user)
         {
             return false;
         }
@@ -36,7 +36,9 @@ internal sealed class PaymentAuthorizationUserNotifier : IPaymentAuthorizationUs
             Subject = message.Subject,
             Summary = message.Lines[0],
             TextBody = message.ToText(),
-            Url = $"{PaymentAuthorizationsConstants.MyAuthorizationsPath}/{authorization.ItemId}",
+
+            // On the site itself, so it works without the site's address.
+            Url = !recipient.CanOpen ? null : $"{PaymentAuthorizationsConstants.MyAuthorizationsPath}/{authorization.ItemId}",
         }, cancellationToken);
 
         return true;

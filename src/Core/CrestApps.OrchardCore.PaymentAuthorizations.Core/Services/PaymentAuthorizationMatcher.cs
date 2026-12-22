@@ -142,6 +142,11 @@ internal static class PaymentAuthorizationMatcher
             _ => false,
         };
 
-    private static DateOnly MondayOf(DateOnly day)
+    /// <summary>
+    /// Gets the first day of the week of a day. The periods of two weeks count from the one of the first day.
+    /// </summary>
+    /// <param name="day">The day.</param>
+    /// <returns>The Monday.</returns>
+    public static DateOnly MondayOf(DateOnly day)
         => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 }

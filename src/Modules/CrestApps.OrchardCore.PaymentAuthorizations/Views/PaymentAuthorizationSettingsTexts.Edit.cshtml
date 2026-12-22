@@ -27,11 +27,18 @@
 }
 
 <div class="ocat-wrapper">
+    <span class="ocat-label">@T["Terms added to every text"]</span>
+    <div class="ocat-end" data-payment-authorization-added-terms>
+        <p class="mb-0">@T["The site adds the terms at the end of every text, yours too: the payer, the payment method, what is covered, the most one payment may take, how often, the first and last day, and the description. Your text doesn't have to repeat them and can't change them."]</p>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
     <span class="ocat-label">@T["Fields you can use"]</span>
     <div class="ocat-end">
         <p class="mb-1">@T["Write the texts in Liquid. These fields are filled in for each authorization:"]</p>
         <p class="text-break mb-0">
-            @foreach (var field in new[] { "Payer.Name", "Signer.Name", "Company.Name", "Method.Label", "Method.Last4", "MaxAmount", "Currency", "Frequency", "Covers", "StartDate", "EndDate", "IsBusiness", "StandardEntryClass", "RevocationInstructions" })
+            @foreach (var field in new[] { "Payer.Name", "Signer.Name", "Company.Name", "Method.Label", "Method.Last4", "MaxAmount", "Currency", "Frequency", "Covers", "Description", "StartDate", "EndDate", "IsBusiness", "StandardEntryClass", "RevocationInstructions" })
             {
                 <code class="me-2">@("{{ " + field + " }}")</code>
             }

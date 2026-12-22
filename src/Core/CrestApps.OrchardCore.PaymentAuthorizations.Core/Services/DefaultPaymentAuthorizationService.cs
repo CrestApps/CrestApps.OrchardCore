@@ -50,6 +50,8 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
     private readonly IPaymentAuthorizationTextService _texts;
     private readonly ISignatureRequestService _signatures;
     private readonly IPartyDirectory _parties;
+    private readonly IRecordDirectory _records;
+    private readonly PaymentAuthorizationDescriptions _descriptions;
     private readonly ILeasedWorkQueue<PaymentAuthorizationWork> _queue;
     private readonly LeasedWorkRunner<PaymentAuthorizationWork> _runner;
     private readonly IServiceProvider _services;
@@ -72,6 +74,8 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
         IPaymentAuthorizationTextService texts,
         ISignatureRequestService signatures,
         IPartyDirectory parties,
+        IRecordDirectory records,
+        PaymentAuthorizationDescriptions descriptions,
         ILeasedWorkQueue<PaymentAuthorizationWork> queue,
         LeasedWorkRunner<PaymentAuthorizationWork> runner,
         IServiceProvider services,
@@ -89,6 +93,8 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
         _texts = texts;
         _signatures = signatures;
         _parties = parties;
+        _records = records;
+        _descriptions = descriptions;
         _queue = queue;
         _runner = runner;
         _services = services;
@@ -114,7 +120,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
             return result;
         }
 
-        authorization.PayerName = Clean(request.PayerName) ?? Clean(await _parties.GetNameAsync(request.Payer, cancellationToken));
+        authorization.PayerName = PlainText.OneLine(request.PayerName) ?? PlainText.OneLine(await _parties.GetNameAsync(request.Payer, cancellationToken));
 
         if (authorization.PayerName is null)
         {
@@ -123,6 +129,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
 
         authorization.PayerName = Fit(authorization.PayerName, MaxNameLength);
         request.Initialize?.Invoke(authorization);
+        authorization.Scope.SourceName = Fit(PlainText.OneLine(await GetSourceNameAsync(authorization.Scope, cancellationToken)), MaxNameLength);
 
         if (await _texts.RenderAsync(authorization) is not { } text)
         {
@@ -190,6 +197,41 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
     }
 
     /// <inheritdoc/>
+    public async Task<bool> RecordLinkShownAsync(string authorizationId, string userId, CancellationToken cancellationToken = default)
+    {
+        if (await FindAsync(authorizationId, cancellationToken) is not { } found)
+        {
+            return false;
+        }
+
+        var (locker, locked) = await LockAsync(found.Payer);
+
+        if (!locked)
+        {
+            throw Busy(found.ItemId);
+        }
+
+        await using (locker)
+        {
+            if (await _store.FindFreshAsync(found.ItemId, cancellationToken) is not { } authorization)
+            {
+                return false;
+            }
+
+            authorization.LinkViews ??= [];
+            authorization.LinkViews.Add(new PaymentAuthorizationLinkView
+            {
+                UserId = Clean(userId),
+                ShownUtc = Now(),
+            });
+
+            await SaveAsync(authorization);
+
+            return true;
+        }
+    }
+
+    /// <inheritdoc/>
     public Task<PaymentAuthorizationResult> RecordAsync(SignatureRequest signed, CancellationToken cancellationToken = default)
         => RecordAnswerAsync(signed, (authorization, request, result) =>
         {
@@ -213,7 +255,12 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
 
             authorization.Status = PaymentAuthorizationStatus.Active;
             authorization.GrantedUtc = evidence.SignedUtc;
-            authorization.SignerName = Fit(Clean(evidence.SignerName) ?? authorization.SignerName, MaxNameLength);
+
+            // Typed by the signer. One that holds a number is left to the evidence: the name they were asked as stays here.
+            if (PlainText.OneLine(evidence.SignerName) is { } signerName && !PaymentMethodDetails.HasLongNumber(signerName))
+            {
+                authorization.SignerName = Fit(signerName, MaxNameLength);
+            }
 
             return Task.FromResult<PaymentAuthorizationEvent?>(PaymentAuthorizationEvent.Granted);
         }, cancellationToken);
@@ -251,8 +298,24 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
             return result.Fail(S["The payment authorization was not found."]);
         }
 
+        var reason = Fit(PaymentMethodDetails.Mask(Clean(revoke.Reason)), MaxReasonLength);
+        var requestClosed = false;
+
+        if (found.Status == PaymentAuthorizationStatus.Pending)
+        {
+            // The signature request decides: once it is closed nobody can sign, and one that was signed a moment ago is an
+            // authorization to revoke, not to withdraw.
+            (requestClosed, var error) = await CloseSignatureRequestAsync(found, Clean(revoke.UserId), reason, cancellationToken);
+
+            if (error is not null)
+            {
+                result.Authorization = found;
+
+                return result.Fail(error);
+            }
+        }
+
         IReadOnlyList<string> work = [];
-        var withdrawn = false;
         var (locker, locked) = await LockAsync(found.Payer);
 
         if (!locked)
@@ -272,16 +335,20 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
                 return result.Fail(S["The payment authorization was not found."]);
             }
 
-            if (authorization.Status is not (PaymentAuthorizationStatus.Pending or PaymentAuthorizationStatus.Active))
+            // The observer of the signature request this call closed may have written it down already, without knowing who
+            // asked.
+            var withdrawn = authorization.Status == PaymentAuthorizationStatus.Pending
+                || (requestClosed && authorization.Status == PaymentAuthorizationStatus.Cancelled);
+
+            if (!withdrawn && authorization.Status != PaymentAuthorizationStatus.Active)
             {
                 return result;
             }
 
-            withdrawn = authorization.Status == PaymentAuthorizationStatus.Pending;
             authorization.RevokedByUserId = Clean(revoke.UserId);
             authorization.RevokedByPayer = revoke.ByPayer;
 
-            await EndAsync(authorization, withdrawn ? PaymentAuthorizationStatus.Cancelled : PaymentAuthorizationStatus.Revoked, revoke.Reason);
+            await EndAsync(authorization, withdrawn ? PaymentAuthorizationStatus.Cancelled : PaymentAuthorizationStatus.Revoked, reason);
 
             if (!withdrawn)
             {
@@ -290,12 +357,6 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
 
             await SaveAsync(authorization);
             result.Changed = true;
-        }
-
-        if (withdrawn)
-        {
-            // After the authorization is closed: a signature given at this very moment then finds nothing to grant.
-            await CloseSignatureRequestAsync(authorization, revoke.UserId, authorization.EndReason);
         }
 
         await _runner.RunAsync(work);
@@ -362,11 +423,29 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
                 // The same charge again: it counted already, but the authorization must still allow it.
                 var counted = await _store.FindFreshAsync(earlier.AuthorizationId, cancellationToken);
 
-                return earlier.Amount == charge.Amount
-                    && string.Equals(earlier.Currency, charge.Currency, StringComparison.OrdinalIgnoreCase)
-                    && PaymentAuthorizationMatcher.Covers(counted, charge, today)
-                        ? new PaymentAuthorizationReservation { Authorization = counted, Use = earlier }
-                        : new PaymentAuthorizationReservation();
+                if (earlier.Amount != charge.Amount
+                    || !string.Equals(earlier.Currency, charge.Currency, StringComparison.OrdinalIgnoreCase)
+                    || !PaymentAuthorizationMatcher.Covers(counted, charge, today))
+                {
+                    return new PaymentAuthorizationReservation();
+                }
+
+                if (PaymentAuthorizationMatcher.GetPeriod(counted.Scope, today) is { } current
+                    && (earlier.Day < current.From || earlier.Day > current.To))
+                {
+                    // It is sent in this period, so it takes one of this period's charges and gives the old one back.
+                    if (await _uses.CountAsync(counted.ItemId, current.From, current.To, cancellationToken) >= PaymentAuthorizationMatcher.GetMaxCharges(counted.Scope))
+                    {
+                        return new PaymentAuthorizationReservation();
+                    }
+
+                    earlier.Day = today;
+                    await _uses.UpdateAsync(earlier, cancellationToken);
+                    counted.UsesVersion++;
+                    await SaveAsync(counted);
+                }
+
+                return new PaymentAuthorizationReservation { Authorization = counted, Use = earlier };
             }
 
             var authorization = await FindMatchAsync(charge, today, fresh: true, cancellationToken);
@@ -513,9 +592,9 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
     {
         var scope = request.Scope ?? new PaymentAuthorizationScope();
         var reference = request.MethodReference?.Trim();
-        var label = Clean(request.MethodLabel);
+        var label = PlainText.OneLine(request.MethodLabel);
         var last4 = Clean(request.Last4);
-        var signerName = Clean(request.SignerName);
+        var signerName = PlainText.OneLine(request.SignerName);
         var signerEmail = Clean(request.SignerEmail);
         var signerUserId = Clean(request.SignerUserId);
 
@@ -552,6 +631,15 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
         if (signerName is null || signerName.Length > MaxNameLength)
         {
             result.Fail(S["Enter the full name of the person who signs."]);
+        }
+        else if (PaymentMethodDetails.HasLongNumber(signerName))
+        {
+            result.Fail(S["The name of the person who signs must not hold an account or card number."]);
+        }
+
+        if (PaymentMethodDetails.HasAccountNumber(scope.SourceDescription))
+        {
+            result.Fail(S["The description of the payments must not hold an account or card number."]);
         }
 
         if (signerEmail is null && signerUserId is null)
@@ -683,7 +771,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
             SourceScope = scope.SourceScope,
             Source = scope.SourceScope == PaymentAuthorizationSourceScope.Record ? scope.Source : default,
             SourceKind = scope.SourceScope == PaymentAuthorizationSourceScope.Kind ? scope.SourceKind.Trim() : null,
-            SourceDescription = Fit(Clean(scope.SourceDescription), MaxNameLength),
+            SourceDescription = Fit(PlainText.OneLine(scope.SourceDescription), MaxNameLength),
             MaxAmount = scope.MaxAmount,
             Currency = scope.Currency.Trim().ToUpperInvariant(),
             Frequency = scope.Frequency,
@@ -803,17 +891,64 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
         authorization.RetainUntilUtc = await _retention.GetRetainUntilUtcAsync(now);
     }
 
-    private async Task CloseSignatureRequestAsync(PaymentAuthorization authorization, string userId, string reason)
+    // What the payer reads must name what the charges are really matched against, so the name comes from the record, never
+    // from the caller.
+    private async Task<string> GetSourceNameAsync(PaymentAuthorizationScope scope, CancellationToken cancellationToken)
+    {
+        switch (scope.SourceScope)
+        {
+            case PaymentAuthorizationSourceScope.Kind:
+                return _descriptions.GetKind(_records.GetSource(scope.SourceKind), scope.SourceKind);
+
+            case PaymentAuthorizationSourceScope.Record:
+                var kind = _descriptions.GetKind(_records.GetSource(scope.Source.Kind), scope.Source.Kind);
+                var title = (await _records.GetSummaryAsync(scope.Source, cancellationToken))?.Title;
+
+                return string.IsNullOrWhiteSpace(title) ? scope.Source.ToString() : S["{0}: {1}", kind, title].Value;
+
+            default:
+                return null;
+        }
+    }
+
+    // Closes the signature request of an authorization that waits. Says whether this call closed it, and what is wrong when
+    // it can still be signed.
+    private async Task<(bool Closed, LocalizedString Error)> CloseSignatureRequestAsync(PaymentAuthorization authorization, string userId, string reason, CancellationToken cancellationToken)
     {
         try
         {
-            // A request that was answered or revoked already can't be revoked again, which is fine: nothing waits on it.
-            await _signatures.RevokeAsync(authorization.SignatureRequestId, userId, reason, CancellationToken.None);
+            var request = await _signatures.FindAsync(authorization.SignatureRequestId, cancellationToken);
+
+            if (request?.Status == SignatureRequestStatus.Pending)
+            {
+                if ((await _signatures.RevokeAsync(request.ItemId, userId, reason, CancellationToken.None)).Succeeded)
+                {
+                    return (true, null);
+                }
+
+                request = await _signatures.FindAsync(authorization.SignatureRequestId, cancellationToken);
+            }
+
+            switch (request?.Status)
+            {
+                case SignatureRequestStatus.Pending:
+                    return (false, S["The request could not be withdrawn, so it can still be signed. Try again in a moment."]);
+
+                case SignatureRequestStatus.Signed:
+                    // Signed before it could be withdrawn: the signer was told it worked, so it is granted first.
+                    await RecordAsync(request, cancellationToken);
+
+                    return (false, null);
+
+                default:
+                    return (false, null);
+            }
         }
-        catch (Exception exception) when (!exception.IsFatal())
+        catch (Exception exception) when (!exception.IsFatal() && !cancellationToken.IsCancellationRequested)
         {
-            // The authorization is closed, so a signature given now grants nothing.
-            _logger.LogError(exception, "The signature request of the withdrawn payment authorization '{AuthorizationId}' could not be revoked.", authorization.ItemId.SanitizeLogValue());
+            _logger.LogError(exception, "The signature request of the payment authorization '{AuthorizationId}' could not be revoked, so the authorization was not withdrawn.", authorization.ItemId.SanitizeLogValue());
+
+            return (false, S["The request could not be withdrawn, so it can still be signed. Try again in a moment."]);
         }
     }
 

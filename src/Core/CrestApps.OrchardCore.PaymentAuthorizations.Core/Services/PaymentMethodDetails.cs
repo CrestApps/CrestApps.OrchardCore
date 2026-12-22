@@ -6,9 +6,13 @@ namespace CrestApps.OrchardCore.PaymentAuthorizations.Core.Services;
 /// </summary>
 internal static class PaymentMethodDetails
 {
+    private const int AccountNumberDigits = 8;
+    private const int GroupedNumberDigits = 12;
+
     /// <summary>
-    /// Gets whether a text can be the reference of a saved payment method: one word with at least one letter that isn't a
-    /// card number with something around it.
+    /// Gets whether a text can be the reference of a saved payment method: one word with at least one letter that doesn't
+    /// hold an account or card number, such as one with a prefix. The ids sites and providers make mix letters and digits,
+    /// so a few digits in a row are fine in them.
     /// </summary>
     /// <param name="value">The text.</param>
     /// <returns><see langword="true"/> when it can.</returns>
@@ -17,7 +21,7 @@ internal static class PaymentMethodDetails
             && value.Length <= PaymentAuthorizationsConstants.MaxMethodReferenceLength
             && !value.Any(character => char.IsWhiteSpace(character) || char.IsControl(character))
             && value.Any(char.IsLetter)
-            && !HasCardNumber(value);
+            && !HasNumberOfItsOwn(WithoutGuid(value));
 
     /// <summary>
     /// Gets whether a text is empty or at most four digits.
@@ -34,6 +38,15 @@ internal static class PaymentMethodDetails
     /// <returns><see langword="true"/> when it may hold an account or card number.</returns>
     public static bool HasLongNumber(string value)
         => LongestRun(value, separators: false) > 4 || LongestRun(value, separators: true) >= 8;
+
+    /// <summary>
+    /// Gets whether a free text holds what looks like an account or card number: eight digits in a row, or twelve in
+    /// groups. A year, a date written with dashes or a short record number is none.
+    /// </summary>
+    /// <param name="value">The text.</param>
+    /// <returns><see langword="true"/> when it may hold one.</returns>
+    public static bool HasAccountNumber(string value)
+        => LongestRun(value, separators: false) >= AccountNumberDigits || LongestRun(value, separators: true) >= GroupedNumberDigits;
 
     /// <summary>
     /// Replaces the digits of long numbers in a free text, all but the last four, so an account or card number someone
@@ -89,25 +102,43 @@ internal static class PaymentMethodDetails
         return new string(characters);
     }
 
-    private static bool HasCardNumber(string value)
+    // A GUID at the end can hold many digits in a row by chance, so only what is before it is looked at.
+    private static string WithoutGuid(string value)
+        => EndsWithGuid(value, 36, "D") ? value[..^36]
+            : EndsWithGuid(value, 32, "N") ? value[..^32]
+            : value;
+
+    private static bool EndsWithGuid(string value, int length, string format)
+        => value.Length >= length
+            && Guid.TryParseExact(value.AsSpan(value.Length - length), format, out _)
+            && value.AsSpan(value.Length - length).ContainsAnyInRange('A', 'f');
+
+    private static bool HasNumberOfItsOwn(string value)
     {
-        var start = -1;
+        if (LongestRun(value, separators: true) >= GroupedNumberDigits)
+        {
+            return true;
+        }
+
+        // A part such as "acct12345678": all its digits are one number.
+        var start = 0;
 
         for (var i = 0; i <= value.Length; i++)
         {
-            if (i < value.Length && char.IsAsciiDigit(value[i]))
+            if (i < value.Length && char.IsLetterOrDigit(value[i]))
             {
-                start = start < 0 ? i : start;
-
                 continue;
             }
 
-            if (start >= 0 && i - start is >= 13 and <= 19 && PassesLuhn(value.AsSpan(start, i - start)))
+            var part = value[start..i];
+            var run = LongestRun(part, separators: false);
+
+            if (run >= AccountNumberDigits && run == part.Count(char.IsDigit))
             {
                 return true;
             }
 
-            start = -1;
+            start = i + 1;
         }
 
         return false;
@@ -120,35 +151,16 @@ internal static class PaymentMethodDetails
 
         foreach (var character in value ?? string.Empty)
         {
-            if (char.IsAsciiDigit(character))
+            if (char.IsDigit(character))
             {
                 longest = Math.Max(longest, ++run);
             }
-            else if (!separators || character is not (' ' or '-' or '.'))
+            else if (!separators || !(char.IsWhiteSpace(character) || character is '-' or '.' or '/' or '_'))
             {
                 run = 0;
             }
         }
 
         return longest;
-    }
-
-    private static bool PassesLuhn(ReadOnlySpan<char> digits)
-    {
-        var sum = 0;
-
-        for (var i = 0; i < digits.Length; i++)
-        {
-            var digit = digits[digits.Length - 1 - i] - '0';
-
-            if (i % 2 == 1)
-            {
-                digit = digit > 4 ? (digit * 2) - 9 : digit * 2;
-            }
-
-            sum += digit;
-        }
-
-        return sum % 10 == 0;
     }
 }

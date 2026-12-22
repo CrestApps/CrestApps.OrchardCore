@@ -36,6 +36,18 @@ public interface IPaymentAuthorizationService
     Task<PaymentAuthorizationResult> RequestAsync(PaymentAuthorizationCreate request, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Writes down that a signing link is about to be shown to someone other than the signer, such as the member of staff
+    /// who sends it by hand. Call it before you show <see cref="PaymentAuthorizationResult.SignUrl"/>, and don't show the
+    /// link when it fails: whoever has the link can sign, so the authorization has to say who had it.
+    /// </summary>
+    /// <param name="authorizationId">The authorization.</param>
+    /// <param name="userId">The user the link is shown to.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns><see langword="false"/> when there is no such authorization.</returns>
+    /// <exception cref="InvalidOperationException">The authorization is being changed; try again.</exception>
+    Task<bool> RecordLinkShownAsync(string authorizationId, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Makes the authorization of a signed request active. Safe to call again: an authorization that is active, revoked,
     /// ended or gone stays as it is.
     /// </summary>
@@ -56,7 +68,8 @@ public interface IPaymentAuthorizationService
 
     /// <summary>
     /// Revokes an authorization at once: from then on no charge matches it, and it never becomes active again. One that
-    /// still waits is withdrawn and its signing link stops working.
+    /// still waits is withdrawn: its signature request is closed first, so its signing link no longer works, and when that
+    /// fails nothing changes and the result says so. One that was signed at that very moment is revoked instead.
     /// </summary>
     /// <param name="revoke">Which one, who revokes it and why.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -97,8 +110,8 @@ public interface IPaymentAuthorizationService
     /// <param name="chargeKey">
     /// The caller's key of the charge, unique across modules, such as <c>Invoicing:{paymentId}</c>, and at most
     /// <see cref="PaymentAuthorizationsConstants.MaxChargeKeyLength"/> characters. A second attempt at the same charge
-    /// uses the same key and counts once; it still fails when the authorization was revoked or ended meanwhile, or when
-    /// the amount differs.
+    /// uses the same key and counts once. An attempt in a later period counts in that period instead, and fails when none
+    /// is left there. It also fails when the authorization was revoked or ended meanwhile, or when the amount differs.
     /// </param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The reservation. <see cref="PaymentAuthorizationReservation.Succeeded"/> says whether to charge.</returns>

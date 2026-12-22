@@ -23,9 +23,19 @@ public class PaymentAuthorizationRow
     public string RailName { get; set; }
 
     /// <summary>
-    /// Gets or sets what it covers, in words.
+    /// Gets or sets the most one payment may take, in the site's money format with the code of the currency.
+    /// </summary>
+    public string MaxAmount { get; set; }
+
+    /// <summary>
+    /// Gets or sets what it really covers, in words.
     /// </summary>
     public string Coverage { get; set; }
+
+    /// <summary>
+    /// Gets or sets the extra wording about the payments, which changes nothing about what it covers.
+    /// </summary>
+    public string Description { get; set; }
 
     /// <summary>
     /// Gets or sets how often a payment is allowed, in words.

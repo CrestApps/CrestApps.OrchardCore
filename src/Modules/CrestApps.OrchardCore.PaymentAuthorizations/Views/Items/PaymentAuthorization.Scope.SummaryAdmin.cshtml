@@ -1,11 +1,10 @@
-@using CrestApps.OrchardCore.Currencies
 @model ShapeViewModel<PaymentAuthorizationRow>
 
-@{
-    var scope = Model.Value.Authorization.Scope;
-}
-
 <div class="small text-break">
-    <div>@T["Up to {0}, {1}", CurrencyFormat.WithCode(scope.MaxAmount, scope.Currency), Model.Value.Frequency]</div>
-    <div class="text-body-secondary">@Model.Value.Coverage</div>
+    <div>@T["Up to {0}, {1}", Model.Value.MaxAmount, Model.Value.Frequency]</div>
+    <div class="text-body-secondary">@T["Covers: {0}", Model.Value.Coverage]</div>
+    @if (!string.IsNullOrEmpty(Model.Value.Description))
+    {
+        <div class="text-body-secondary">@T["Description: {0}", Model.Value.Description]</div>
+    }
 </div>

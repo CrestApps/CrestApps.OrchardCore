@@ -54,6 +54,7 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<PaymentAuthorizationsMigrations>();
         services.AddRecordSource<PaymentAuthorizationRecordSource>();
         services.AddAttachmentAccessProvider<PaymentAuthorizationAttachmentAccessProvider>();
+        services.AddSignatureOwnerProvider<PaymentAuthorizationSignatureOwnerProvider>();
         services.AddSingleton<IBackgroundTask, PaymentAuthorizationFollowUpBackgroundTask>();
         services.AddSingleton<IBackgroundTask, PaymentAuthorizationMaintenanceBackgroundTask>();
 
@@ -67,18 +68,24 @@ public sealed class Startup : StartupBase
         services.AddSiteDisplayDriver<PaymentAuthorizationSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(PaymentAuthorizationsConstants.SettingsGroupId, PaymentAuthorizationsPermissions.ManagePaymentAuthorizations);
 
+        services.AddScoped<PaymentAuthorizationRecipients>();
         services.AddPaymentAuthorizationObserver<PaymentAuthorizationCopyObserver>();
         services.AddTemplatedEmails();
         services.AddTemplatedEmailKind(
             PaymentAuthorizationsConstants.EmailGroup,
             PaymentAuthorizationsConstants.EmailKinds.Copy,
             LocalizationSource.Create<Startup>("Copy of an authorization, sent to the person who signed it"),
-            LocalizationSource.Create<Startup>("{{ Values.Text }} (the text that was signed), {{ Values.PayerName }}, {{ Values.SignerName }}, {{ Values.Method }} and {{ Values.Url }} (the payer's page)"));
+            LocalizationSource.Create<Startup>("{{ Values.Text }} (the text that was signed), {{ Values.PayerName }}, {{ Values.SignerName }}, {{ Values.Method }} and {{ Values.Url }} (the payer's page, empty for someone who can't open it)"));
+        services.AddTemplatedEmailKind(
+            PaymentAuthorizationsConstants.EmailGroup,
+            PaymentAuthorizationsConstants.EmailKinds.PayerCopy,
+            LocalizationSource.Create<Startup>("Copy of an authorization, sent to the payer's billing contact and the people who manage its billing when someone else signed it"),
+            LocalizationSource.Create<Startup>("{{ Values.Text }} (the text that was signed), {{ Values.PayerName }}, {{ Values.SignerName }}, {{ Values.Method }} and {{ Values.Url }} (the payer's page, empty for someone who can't open it)"));
         services.AddTemplatedEmailKind(
             PaymentAuthorizationsConstants.EmailGroup,
             PaymentAuthorizationsConstants.EmailKinds.Revoked,
             LocalizationSource.Create<Startup>("Confirmation that an authorization was revoked"),
-            LocalizationSource.Create<Startup>("{{ Values.PayerName }}, {{ Values.SignerName }}, {{ Values.Method }} and {{ Values.Url }} (the payer's page)"));
+            LocalizationSource.Create<Startup>("{{ Values.PayerName }}, {{ Values.SignerName }}, {{ Values.Method }} and {{ Values.Url }} (the payer's page, empty for someone who can't open it)"));
     }
 
     /// <inheritdoc/>
@@ -113,7 +120,7 @@ public sealed class NotificationsStartup : StartupBase
         services.AddNotificationType(
             PaymentAuthorizationsConstants.NotificationTypes.Changed,
             LocalizationSource.Create<NotificationsStartup>("Payment authorizations"),
-            type => type.Description = LocalizationSource.Create<NotificationsStartup>("Your copy of a payment authorization you signed, and when one is revoked."));
+            type => type.Description = LocalizationSource.Create<NotificationsStartup>("Your copy of a payment authorization you signed or that someone signed for an account you manage the billing of, and when one you signed is revoked."));
     }
 }
 

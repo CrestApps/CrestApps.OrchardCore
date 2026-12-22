@@ -106,6 +106,11 @@ public sealed class PaymentAuthorization : CatalogItem
     public string RequestedByUserId { get; set; }
 
     /// <summary>
+    /// Gets or sets who was shown the signing link besides the signer, the first one first.
+    /// </summary>
+    public IList<PaymentAuthorizationLinkView> LinkViews { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets when the payer signed, in UTC.
     /// </summary>
     public DateTime? GrantedUtc { get; set; }

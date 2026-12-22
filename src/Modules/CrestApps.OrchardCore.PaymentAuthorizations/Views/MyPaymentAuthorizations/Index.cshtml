@@ -1,4 +1,3 @@
-@using CrestApps.OrchardCore.Currencies
 @model MyPaymentAuthorizationsViewModel
 
 @{
@@ -44,8 +43,13 @@
                                     <span class="text-nowrap">@T["ending in {0}", authorization.Last4]</span>
                                 }
                             </div>
-                            <div class="small">@T["Up to {0}, {1}", CurrencyFormat.WithCode(authorization.Scope.MaxAmount, authorization.Scope.Currency), row.Frequency]</div>
-                            <div class="small text-body-secondary">@T["{0}, for {1}", row.Coverage, authorization.PayerName]</div>
+                            <div class="small">@T["Up to {0}, {1}", row.MaxAmount, row.Frequency]</div>
+                            <div class="small text-body-secondary">@T["Payer: {0}", authorization.PayerName]</div>
+                            <div class="small text-body-secondary">@T["Covers: {0}", row.Coverage]</div>
+                            @if (!string.IsNullOrEmpty(row.Description))
+                            {
+                                <div class="small text-body-secondary">@T["Description: {0}", row.Description]</div>
+                            }
                         </div>
                         @await DisplayAsync(await New.PaymentAuthorizationStatusBadge(Status: row.Status))
                         <a class="btn btn-sm @(row.CanSign ? "btn-primary" : "btn-outline-primary")" href="@url" aria-label="@(row.CanSign ? T["Review and sign: {0}", authorization.MethodLabel] : T["View: {0}", authorization.MethodLabel])">@(row.CanSign ? T["Review and sign"] : T["View"])</a>

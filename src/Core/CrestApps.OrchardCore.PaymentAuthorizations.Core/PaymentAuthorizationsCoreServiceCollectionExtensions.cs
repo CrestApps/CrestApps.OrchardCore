@@ -29,6 +29,7 @@ public static class PaymentAuthorizationsCoreServiceCollectionExtensions
         services.AddPartyDirectory();
         services.AddPartyMembership();
         services.AddPartyBillingProfiles();
+        services.AddMoneyFormatter();
         services.TryAddScoped<SiteCalendar>();
         services.TryAddScoped<PaymentAuthorizationDescriptions>();
         services.TryAddScoped<PaymentAuthorizationStore>();
@@ -54,7 +55,7 @@ public static class PaymentAuthorizationsCoreServiceCollectionExtensions
         services.AddLeasedWorkQueue<PaymentAuthorizationWork>(options =>
         {
             options.CollectionName = PaymentAuthorizationWork.CollectionName;
-            options.MaxAttempts = 10;
+            options.MaxAttempts = PaymentAuthorizationWork.MaxAttempts;
             options.RemoveCompletedItems = true;
         });
         services.AddLeasedWorkRunner<PaymentAuthorizationWork, PaymentAuthorizationWorkHandler>();

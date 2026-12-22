@@ -83,6 +83,11 @@ public static class PaymentAuthorizationsConstants
         public const string Copy = "PaymentAuthorizationCopy";
 
         /// <summary>
+        /// The copy for the payer's billing contact and the people who manage its billing, when someone else signed.
+        /// </summary>
+        public const string PayerCopy = "PaymentAuthorizationPayerCopy";
+
+        /// <summary>
         /// The confirmation that an authorization was revoked.
         /// </summary>
         public const string Revoked = "PaymentAuthorizationRevoked";

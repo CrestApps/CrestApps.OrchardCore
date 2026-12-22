@@ -20,7 +20,7 @@ A payment authorization is a payer's signed permission to charge their saved ban
 
 The built-in texts are drafts. Go to **Settings** → **Payment authorizations**, review each text with your attorney, and save your own.
 
-- **Texts payers sign**: one text for each payment method. **Fields you can use** lists what is filled in for you, such as the payer's name and the largest amount. A changed text makes a new version, and authorizations already sent or signed keep theirs.
+- **Texts payers sign**: one text for each payment method. **Fields you can use** lists what is filled in for you, such as the payer's name and the largest amount. A changed text makes a new version, and authorizations already sent or signed keep theirs. The site adds what the authorization allows at the end of every text, so your own text doesn't have to repeat it.
 - **Business name** and **How to revoke**: what the texts say about you.
 - **Years to keep an authorization**: counted from the day it is revoked or ends. Ask your attorney how long you have to keep them.
 
@@ -28,11 +28,13 @@ The built-in texts are drafts. Go to **Settings** → **Payment authorizations**
 
 1. Go to **Content** → **Payment authorizations** and select **Request authorization**.
 2. Choose the **Payer** and the **Payment method**. Enter the **Name of the account or card**, its **Last four digits**, and the **Reference of the saved method** from your payment provider. Never enter a full account or card number.
-3. Under **What it allows**, say what the payments are for, the **Most one payment may take**, **How often**, and the first and last day.
+3. Under **What it allows**, choose what is covered, and enter the **Most one payment may take**, **How often**, and the first and last day. **Description of the payments** is extra wording for the payer; it doesn't change what is allowed.
 4. Under **Who signs**, enter the name and e-mail, or leave both empty to ask the payer's billing contact.
 5. Select **Request signature**.
 
-The person gets a link and signs on a phone or a computer. When you clear **E-mail the signing link**, the page shows the link once: copy it and send it only to that person.
+The person gets a link and signs on a phone or a computer. When you clear **E-mail the signing link**, the page shows the link once: copy it and send it only to that person. Whoever has the link can sign, so the authorization says who was shown it.
+
+**Every two weeks** uses fixed two-week periods. The first one starts on the Monday of the week of the first day, and the text gives that date.
 
 ## Follow and revoke
 
@@ -46,10 +48,10 @@ The list shows each authorization with its payment method, what it allows and it
 | **Expired** | Past its last day |
 | **Not granted** | Declined, withdrawn or never signed |
 
-Open one to see the exact text, who signed it and when, the payments counted, and **Download signed copy**.
+Open one to see the exact text, who signed it and when, who was shown the signing link, the payments counted, and **Download signed copy**.
 
 - **Revoke** ends it at once. No new payment is allowed, and it can't be put back: request a new one instead. The person who signed is told.
-- **Withdraw** closes a request nobody signed yet.
+- **Withdraw** closes a request nobody signed yet, and its link stops working. When the page says it could not be withdrawn, try again in a moment.
 - **Send a new link** replaces a link that was lost or has expired.
 
 ## What the payer sees
@@ -60,4 +62,4 @@ A payer who has an account finds **Payment authorizations** in their user menu. 
 - **Revoke** ends one in force. They check **I want to revoke this authorization** first and may give a reason.
 - **Download signed copy** gives the text with its certificate of signature.
 
-They also get a copy when they sign and a confirmation when it is revoked, as a notification or by e-mail.
+They also get a copy when they sign and a confirmation when it is revoked, as a notification or by e-mail. When someone else signs for them, the payer's billing contact and the people who manage its billing get a copy too, with the name of who signed. Someone without an account gets no link: their copy says how to revoke.

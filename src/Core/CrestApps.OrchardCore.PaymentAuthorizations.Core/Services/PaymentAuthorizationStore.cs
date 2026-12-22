@@ -96,15 +96,18 @@ public sealed class PaymentAuthorizationStore : DocumentCatalog<PaymentAuthoriza
     /// Lists the ids of the active authorizations whose last day is over.
     /// </summary>
     /// <param name="today">Today, in the site's time zone.</param>
+    /// <param name="skip">How many to skip.</param>
     /// <param name="take">The most to return.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The ids.</returns>
-    public async Task<IReadOnlyList<string>> ListEndedIdsAsync(DateOnly today, int take, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<string>> ListEndedIdsAsync(DateOnly today, int skip, int take, CancellationToken cancellationToken = default)
     {
         var active = (int)PaymentAuthorizationStatus.Active;
         var day = today.DayNumber;
         var rows = await Session.QueryIndex<PaymentAuthorizationIndex>(index => index.Status == active && index.EndDay < day, collection: CollectionName)
             .OrderBy(index => index.EndDay)
+            .ThenBy(index => index.ItemId)
+            .Skip(skip)
             .Take(take)
             .ListAsync(cancellationToken);
 

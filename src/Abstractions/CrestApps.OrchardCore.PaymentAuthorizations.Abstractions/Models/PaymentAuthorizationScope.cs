@@ -23,7 +23,14 @@ public sealed class PaymentAuthorizationScope
     public string SourceKind { get; set; }
 
     /// <summary>
-    /// Gets or sets how the text names what is covered, such as "agreement AG-1002".
+    /// Gets or sets the name of the record or the kind of record covered, as it was when the authorization was requested.
+    /// The service writes it, for the text and the pages; a value a caller sets is replaced.
+    /// </summary>
+    public string SourceName { get; set; }
+
+    /// <summary>
+    /// Gets or sets extra wording that explains the payments to the payer, such as "invoices for your support plan". It is
+    /// shown after what the authorization really covers and never changes which charges match.
     /// </summary>
     public string SourceDescription { get; set; }
 

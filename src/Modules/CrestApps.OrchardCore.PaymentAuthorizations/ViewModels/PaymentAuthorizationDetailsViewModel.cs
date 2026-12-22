@@ -47,6 +47,12 @@ public class PaymentAuthorizationDetailsViewModel
     public string RevokedByName { get; set; }
 
     /// <summary>
+    /// Gets or sets who was shown the signing link besides the signer, by name, and when, in UTC.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<(string Name, DateTime ShownUtc)> LinkViews { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets whether the user may revoke it and send its link again.
     /// </summary>
     [BindNever]

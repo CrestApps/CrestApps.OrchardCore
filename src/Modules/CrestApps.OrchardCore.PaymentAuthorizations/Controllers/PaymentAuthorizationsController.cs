@@ -241,7 +241,7 @@ public sealed class PaymentAuthorizationsController : Controller
             ModelState.AddModelError(nameof(model.MaxAmount), S["Enter the largest amount one payment may take."]);
         }
 
-        var (source, description) = await ReadSourceAsync(model);
+        var source = await ReadSourceAsync(model);
 
         if (!ModelState.IsValid)
         {
@@ -268,7 +268,7 @@ public sealed class PaymentAuthorizationsController : Controller
                 SourceScope = model.SourceScope,
                 Source = source,
                 SourceKind = model.SourceScope == PaymentAuthorizationSourceScope.Kind ? model.SourceKind : null,
-                SourceDescription = description,
+                SourceDescription = model.SourceDescription,
                 MaxAmount = model.MaxAmount.Value,
                 Currency = model.Currency,
                 Frequency = model.Frequency,
@@ -331,6 +331,7 @@ public sealed class PaymentAuthorizationsController : Controller
             Source = authorization.Scope.Source.IsEmpty ? null : await _records.GetSummaryAsync(authorization.Scope.Source, HttpContext.RequestAborted),
             Uses = await uses.ListAsync(authorization.ItemId, UsesShown, HttpContext.RequestAborted),
             RevokedByName = await GetUserNameAsync(authorization.RevokedByUserId),
+            LinkViews = await GetLinkViewsAsync(authorization),
             CanManage = row.Status is PaymentAuthorizationStatus.Pending or PaymentAuthorizationStatus.Active
                 && await _authorizationService.AuthorizeAsync(User, PaymentAuthorizationsPermissions.ManagePaymentAuthorizations),
             CanViewSignature = signature is not null && await _authorizationService.AuthorizeAsync(User, SignaturesPermissions.ViewSignatureRequests),
@@ -461,6 +462,18 @@ public sealed class PaymentAuthorizationsController : Controller
             return RedirectToAction(nameof(Details), new { id = authorization.ItemId });
         }
 
+        try
+        {
+            // Whoever sees the link can sign, so the authorization says who saw it, before they do.
+            await _authorizations.RecordLinkShownAsync(authorization.ItemId, UserId, HttpContext.RequestAborted);
+        }
+        catch (InvalidOperationException)
+        {
+            await _notifier.WarningAsync(H["The signing link can't be shown right now. Make a new link in a moment."]);
+
+            return RedirectToAction(nameof(Details), new { id = authorization.ItemId });
+        }
+
         Response.Headers.CacheControl = "no-store";
 
         return View("Sent", new PaymentAuthorizationSentViewModel
@@ -471,11 +484,23 @@ public sealed class PaymentAuthorizationsController : Controller
         });
     }
 
-    private async Task<(RecordRef Source, string Description)> ReadSourceAsync(RequestPaymentAuthorizationViewModel model)
+    private async Task<IReadOnlyList<(string Name, DateTime ShownUtc)>> GetLinkViewsAsync(PaymentAuthorization authorization)
+    {
+        var views = new List<(string Name, DateTime ShownUtc)>();
+
+        foreach (var view in authorization.LinkViews ?? [])
+        {
+            views.Add((await GetUserNameAsync(view.UserId) ?? S["a user who was removed"].Value, view.ShownUtc));
+        }
+
+        return views;
+    }
+
+    private async Task<RecordRef> ReadSourceAsync(RequestPaymentAuthorizationViewModel model)
     {
         if (model.SourceScope == PaymentAuthorizationSourceScope.Any)
         {
-            return (default, model.SourceDescription);
+            return default;
         }
 
         // Only the kinds this user may search, so the form can't be used to read the name of a record they may not see.
@@ -490,25 +515,23 @@ public sealed class PaymentAuthorizationsController : Controller
             return default;
         }
 
-        var kindName = HttpContext.RequestServices.GetRequiredService<IStringLocalizerFactory>().Localize(kind.DisplayName).Value;
-
         if (model.SourceScope == PaymentAuthorizationSourceScope.Kind)
         {
-            return (default, string.IsNullOrWhiteSpace(model.SourceDescription) ? S["any record of this kind: {0}", kindName] : model.SourceDescription);
+            return default;
         }
 
         if (model.Records is null
             || !model.Records.TryGetValue(kind.Kind, out var value)
             || !RecordRef.TryParse(value, out var record)
             || !string.Equals(record.Kind, kind.Kind, StringComparison.Ordinal)
-            || await _records.GetSummaryAsync(record, HttpContext.RequestAborted) is not { } summary)
+            || await _records.GetSummaryAsync(record, HttpContext.RequestAborted) is null)
         {
             ModelState.AddModelError(nameof(model.SourceKind), S["Choose the record the payments are for."]);
 
             return default;
         }
 
-        return (record, string.IsNullOrWhiteSpace(model.SourceDescription) ? S["{0}: {1}", kindName, summary.Title] : model.SourceDescription);
+        return record;
     }
 
     // A signer who may pay for the payer and has an account signs as that account, and finds the request on their page.
