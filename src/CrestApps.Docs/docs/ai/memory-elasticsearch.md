@@ -12,7 +12,7 @@ user_manual:
 | **Module** | `CrestApps.OrchardCore.AI.Memory.Elasticsearch` |
 | **Feature Name** | AI Memory indexing using Elasticsearch |
 
-Provides Elasticsearch indexing and vector search support for [AI Memory](./memory).
+Provides Elasticsearch indexing and vector search support for [AI Memory](memory.md).
 
 ## When to enable this module
 
@@ -20,7 +20,7 @@ Enable this module when you want authenticated user memories to be stored in the
 
 This module depends on:
 
-- [AI Memory](./memory)
+- [AI Memory](memory.md)
 - `OrchardCore.Indexing`
 - `OrchardCore.Elasticsearch`
 
@@ -49,6 +49,6 @@ This module depends on:
 
 ## Related docs
 
-- [AI Memory](./memory)
-- [Elasticsearch data sources](./data-sources/elasticsearch)
-- [Documents with Elasticsearch](./documents/elasticsearch)
+- [AI Memory](memory.md)
+- [Elasticsearch data sources](data-sources/elasticsearch.md)
+- [Documents with Elasticsearch](documents/elasticsearch.md)

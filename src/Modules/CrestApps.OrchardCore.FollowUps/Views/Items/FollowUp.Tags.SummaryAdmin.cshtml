@@ -1,0 +1,21 @@
+@using OrchardCore.Modules
+@inject IClock Clock
+@model ShapeViewModel<FollowUp>
+
+@{
+    var followUp = Model.Value;
+    var next = followUp.State == FollowUpState.Active ? followUp.GetNextStep() : null;
+    var (css, icon, label) = followUp.State switch
+    {
+        FollowUpState.Paused => ("text-warning", "fa-circle-pause", T["Paused"]),
+        FollowUpState.Completed => ("text-success", "fa-circle-check", T["Completed"]),
+        FollowUpState.Canceled => ("text-secondary", "fa-ban", T["Canceled"]),
+        _ => ("text-primary", "fa-clock", T["Active"]),
+    };
+}
+
+<span class="badge ta-badge fw-normal"><i class="fa-solid @icon @css me-1" aria-hidden="true"></i>@label</span>
+@if (next is not null && next.DueUtc <= Clock.UtcNow)
+{
+    <span class="badge text-bg-warning fw-normal">@T["Due"]</span>
+}

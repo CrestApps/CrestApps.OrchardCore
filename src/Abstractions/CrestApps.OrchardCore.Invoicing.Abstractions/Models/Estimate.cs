@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Signatures.Models;
+
 namespace CrestApps.OrchardCore.Invoicing.Models;
 
 /// <summary>
@@ -32,9 +34,18 @@ public sealed class Estimate : InvoicingDocument
     public EstimateConversion OnAcceptance { get; set; }
 
     /// <summary>
-    /// Gets or sets who accepted the offer, when, from where, and the terms they were shown.
+    /// Gets or sets who accepted the offer, when, from where, and the terms they were shown, as an estimate accepted
+    /// before acceptances were kept as <see cref="AcceptanceEvidence"/> keeps it. New acceptances leave it empty; read
+    /// both through <see cref="EstimateAcceptanceExtensions.GetAcceptanceEvidence"/>.
     /// </summary>
     public EstimateAcceptance Acceptance { get; set; }
+
+    /// <summary>
+    /// Gets or sets the evidence of the acceptance, kept the way every signature and assent is (Signatures): who, when,
+    /// how, what the estimate said with its SHA-256, the statement they were shown, if any, the browser and the network
+    /// address.
+    /// </summary>
+    public AssentEvidence AcceptanceEvidence { get; set; }
 
     /// <summary>
     /// Gets or sets why the customer declined, when they said.

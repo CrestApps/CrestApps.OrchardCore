@@ -26,12 +26,24 @@
 {
     @if (transaction.AutoCharge is { } autoCharge)
     {
+        var chargedOn = (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(autoCharge.NextAttemptUtc, DateTimeKind.Utc))).DateTime.ToString("g");
+        var nothingToCharge = autoCharge.ChargesDefaultPaymentMethod && string.IsNullOrEmpty(Model.ScheduledChargePaymentMethod);
+
         <div class="card mb-3">
             <div class="card-header">@T["Charged to a saved card"]</div>
             <div class="card-body">
-                <p class="mb-1">
-                    @T["{0} is charged on {1}.", transaction.AutoCollection?.PaymentMethodDescription ?? T["The saved card"].Value, (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(autoCharge.NextAttemptUtc, DateTimeKind.Utc))).DateTime.ToString("g")]
-                </p>
+                @if (nothingToCharge)
+                {
+                    <p class="mb-1">@T["The payer has no payment method on file that can be charged on {0}. Unless they add one by then, they pay the balance themselves.", chargedOn]</p>
+                }
+                else
+                {
+                    <p class="mb-1">@T["{0} is charged on {1}.", Model.ScheduledChargePaymentMethod ?? T["The saved card"].Value, chargedOn]</p>
+                }
+                @if (autoCharge.ChargesDefaultPaymentMethod && !nothingToCharge)
+                {
+                    <p class="text-muted mb-1">@T["This is the payer's default payment method. If another one is the default on that day, that one is charged."]</p>
+                }
                 @if (autoCharge.Attempts > 0)
                 {
                     <p class="text-muted mb-1">@T["Charges declined so far: {0}. The last reason: {1}", autoCharge.Attempts, autoCharge.LastFailure]</p>

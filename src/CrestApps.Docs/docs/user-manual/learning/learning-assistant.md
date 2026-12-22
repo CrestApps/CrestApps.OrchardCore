@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning assistant
 title: Learning assistant
-description: "Give learners an AI tutor that answers from the lessons of their own courses, draft outlines, questions, rubrics and translations for review, and get a suggested score while grading."
+description: "Give learners an AI tutor for their own lessons, draft outlines, questions and translations, and get suggested grading scores."
 technical_manual:
   - modules/learning-ai
 ---

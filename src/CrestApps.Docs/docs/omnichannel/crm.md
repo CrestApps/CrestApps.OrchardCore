@@ -2,7 +2,7 @@
 sidebar_label: "CRM: leads, accounts, opportunities"
 sidebar_position: 5
 title: Omnichannel CRM — leads, accounts and opportunities
-description: How the Omnichannel CRM feature models leads, accounts and opportunities with parts on ordinary content types, how conversion works, and the extension points for modules.
+description: "How the CRM models leads, accounts and opportunities with parts on content types, how conversion works and how modules extend it."
 user_manual:
   - user-manual/leads-accounts-opportunities
   - user-manual/contacts

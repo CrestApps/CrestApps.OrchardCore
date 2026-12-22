@@ -16,10 +16,11 @@
 
 <script asp-name="signature-pad" at="Foot"></script>
 
-<div class="signature-pad" data-signature-pad-control>
+@* Dark ink on white in every theme: the drawing is kept as a picture, and is later shown and printed on white. *@
+<div class="signature-pad text-dark" data-signature-pad-control>
     <input type="hidden" id="@inputId" name="@inputName" value="@value" />
     <div data-signature-pad hidden>
-        <canvas class="border rounded w-100 d-block bg-body" style="height: @(height)px; touch-action: none" role="img" aria-label="@label" aria-describedby="@describedBy" aria-invalid="@(invalid ? "true" : null)"></canvas>
+        <canvas class="border rounded w-100 d-block bg-white" style="height: @(height)px; touch-action: none" role="img" aria-label="@label" aria-describedby="@describedBy" aria-invalid="@(invalid ? "true" : null)"></canvas>
         <button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-signature-clear>@T["Clear"]</button>
     </div>
     <noscript><div class="text-body-secondary">@T["Signing needs JavaScript."]</div></noscript>

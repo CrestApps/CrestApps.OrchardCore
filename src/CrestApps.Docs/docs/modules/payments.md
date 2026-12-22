@@ -11,7 +11,7 @@ description: A provider-agnostic payment framework for Orchard Core, with a hard
 | **Provider Feature** | Stripe — `CrestApps.OrchardCore.Stripe` |
 | **Category** | Payment Providers |
 
-The **Payments** framework defines the provider-agnostic contracts that let any module accept money without binding to a specific gateway, and ships a production-hardened **Stripe** provider. Modules such as [Subscriptions](subscriptions) consume these contracts so a site owner can pick a payment method at checkout and a developer can add a new gateway (for example PayPal) that shows up as an additional checkout option.
+The **Payments** framework defines the provider-agnostic contracts that let any module accept money without binding to a specific gateway, and ships a production-hardened **Stripe** provider. Modules such as [Subscriptions](subscriptions.md) consume these contracts so a site owner can pick a payment method at checkout and a developer can add a new gateway (for example PayPal) that shows up as an additional checkout option.
 
 ## Concepts
 
@@ -228,7 +228,7 @@ To exercise the webhook pipeline on your machine, forward Stripe events to your 
 
 ## Payment resiliency
 
-The Stripe integration and the [Subscriptions](subscriptions) endpoints that drive it were hardened for multi-instance, production use:
+The Stripe integration and the [Subscriptions](subscriptions.md) endpoints that drive it were hardened for multi-instance, production use:
 
 - **Deterministic idempotency keys** are attached to every mutating Stripe API call, so a retried request resolves to the original result instead of creating a duplicate charge or subscription.
 - **Distributed locking** (via `IDistributedLock`, backed by Redis in multi-instance deployments) serializes checkout finalization and webhook handling across all instances.
@@ -241,7 +241,7 @@ For load-balanced or multi-instance hosting, enable the **Redis** features (`Orc
 
 ## Stripe as a generic checkout provider
 
-Beyond the subscription-specific endpoints, Stripe also registers a **generic `ICheckoutPaymentProvider`** when the [Checkout](checkout) feature is enabled (through a `[RequireFeatures]` startup, so there is no separate integration feature to switch on). This lets *any* checkout — recurring subscriptions today, a one-time storefront tomorrow — collect a card payment through a Stripe PaymentIntent without taking a dependency on subscriptions.
+Beyond the subscription-specific endpoints, Stripe also registers a **generic `ICheckoutPaymentProvider`** when the [Checkout](checkout.md) feature is enabled (through a `[RequireFeatures]` startup, so there is no separate integration feature to switch on). This lets *any* checkout — recurring subscriptions today, a one-time storefront tomorrow — collect a card payment through a Stripe PaymentIntent without taking a dependency on subscriptions.
 
 - **`BeginAsync`** creates an *unconfirmed* PaymentIntent for the attempt's gross amount (base plus the tax the checkout determined) and returns its client secret, so the browser confirms it through Strong Customer Authentication with embedded Stripe Elements.
 - **`VerifyAsync`** retrieves the PaymentIntent from Stripe's authoritative API and reports the net/tax split the durable ledger validates, so an obligation is never marked paid on a cached webhook.
@@ -250,7 +250,7 @@ Beyond the subscription-specific endpoints, Stripe also registers a **generic `I
 ### Saved cards and charges without the customer
 
 The provider also keeps a card for later and charges it without the customer present, which is what
-[installment plans](installment-plans) are built on (`SupportsSavedPaymentMethods`). Both are asked
+[installment plans](installment-plans.md) are built on (`SupportsSavedPaymentMethods`). Both are asked
 for through the provider-neutral `CheckoutPaymentDataKeys` on an ordinary checkout begin:
 
 - **`savePaymentMethod`** — the browser tokenizes the card first; the PaymentIntent is created for a Stripe
@@ -277,9 +277,22 @@ A signed-in buyer paying for a one-time purchase can keep the card and pay with 
 
 Either way the buyer confirms with Stripe.js as usual. `account/payment-methods` (`AccountPaymentMethods`) lists the cards in the storefront account and detaches one, again only after checking it is the buyer's. When the **Checkout** feature is on, the same page lists the buyer's [kept payment methods](checkout.md#kept-payment-methods) from any provider first, under **Cards for automatic payments**, where **Make default** (`account/payment-methods/kept/{id}/default`) and **Remove** (`account/payment-methods/kept/{id}/remove`) change only the buyer's own records; a card listed there is not listed again with the saved cards. `AccountPaymentMethodsViewModel.KeptPaymentMethods` carries them to the `AccountPaymentMethods` shape. The personal data contributor redacts wallet customers like the ones the checkout creates.
 
+### A card for an account
+
+Paying an account's invoice by card doesn't keep the card for the account. An admin of the account adds one on its [payment methods page](checkout.md#an-accounts-payment-methods), without paying anything, and invoices billed to the account are then charged to it without anyone present.
+
+**`StripePaymentMethodSetupProvider`** implements `ICheckoutPaymentMethodSetupProvider` with Stripe Checkout in setup mode, through **`IStripePaymentMethodSetupService`**:
+
+1. **Add a payment method** creates a Checkout Session with `mode=setup` for the account's Stripe customer and sends the admin to Stripe's page. Only cards are asked for. The card number and any 3-D Secure step stay on Stripe's page and never reach the site.
+2. Stripe sends the admin back with the session's id. The site reads the session from Stripe and keeps the card only when the setup succeeded for later charges and its metadata (`owner_kind`, `owner_id`, `user_id`) names the same account and the same user. An id from another account's setup keeps nothing.
+
+An account has one Stripe customer in each of Stripe's modes, test and live: the first card creates it, with the account's name and billing e-mail, and later cards reuse it, also after every card was removed (`IStripePartyCustomerStore`). A user's saved cards have one per mode too. An account's or a user's customer that was deleted at Stripe is replaced the next time a card is added or saved. Going back from Stripe's page keeps nothing. A card finished at Stripe by someone who closes the tab before returning isn't kept here either; they add it again.
+
+When a site moves from test keys to live keys, cards added in test mode stay on the page, marked **Test mode**, and are never charged; add the account's real card to charge its invoices. **Remove** forgets the card on this site and doesn't delete it at Stripe.
+
 ### Disputes and fraud rating
 
-The webhook translates `charge.dispute.created`, `charge.dispute.updated` and `charge.dispute.closed` into `PaymentDisputeCreatedAsync` and `PaymentDisputeUpdatedAsync`; the Orders feature records them on the order (see [Carts and Orders](carts-and-orders#disputes-and-fraud-rating)). Verifying a PaymentIntent expands its latest charge and reports Radar's `outcome.risk_level` and `risk_score` as `PaymentVerificationResult.RiskLevel` and `RiskScore`, which the reconciliation keeps on the attempt.
+The webhook translates `charge.dispute.created`, `charge.dispute.updated` and `charge.dispute.closed` into `PaymentDisputeCreatedAsync` and `PaymentDisputeUpdatedAsync`; the Orders feature records them on the order (see [Carts and Orders](carts-and-orders.md#disputes-and-fraud-rating)). Verifying a PaymentIntent expands its latest charge and reports Radar's `outcome.risk_level` and `risk_score` as `PaymentVerificationResult.RiskLevel` and `RiskScore`, which the reconciliation keeps on the attempt.
 
 ### Apple Pay and Google Pay
 
@@ -321,13 +334,13 @@ The provider also sets `AcceptsExternalAuthentication`: a 3-D Secure result the 
 
 ### Stripe Terminal readers
 
-With the [Point of Sale](point-of-sale) feature on, the Stripe module adds `StripeTerminalPaymentProvider` (key `stripe-terminal`, *Card on a Stripe reader*), which takes a register's card on a Stripe Terminal reader through Stripe's server-driven integration, and the `pos/terminal/readers` endpoints a till app lists and pairs readers with. A simulated reader (registration code `simulated-wpe`) and a test card presented on it work in test mode. See [Point of Sale](point-of-sale#stripe-terminal).
+With the [Point of Sale](point-of-sale.md) feature on, the Stripe module adds `StripeTerminalPaymentProvider` (key `stripe-terminal`, *Card on a Stripe reader*), which takes a register's card on a Stripe Terminal reader through Stripe's server-driven integration, and the `pos/terminal/readers` endpoints a till app lists and pairs readers with. A simulated reader (registration code `simulated-wpe`) and a test card presented on it work in test mode. See [Point of Sale](point-of-sale.md#stripe-terminal).
 
 ### Refunds
 
 <YouTube video="commerce" title="Narrated video of the Payments list, a partial refund, and the Refunds list" start={500} end={534} />
 
-The same provider implements **`ICheckoutPaymentRefundProvider`**, so a settled Stripe payment can be refunded through the checkout's durable refund ledger (`ICheckoutRefundService`) rather than by calling Stripe directly. Refunds are recorded before Stripe is contacted, carry the refund's idempotency key so a retry never double-refunds, and allocate tax from the original payment's immutable snapshot. See [**Checkout** → **Refunds**](checkout#refunds--the-durable-refund-ledger) for the full model. The refund itself runs through the `IStripeRefundService`, which converts the major-unit amount to the currency's minor units with `StripeCurrency`.
+The same provider implements **`ICheckoutPaymentRefundProvider`**, so a settled Stripe payment can be refunded through the checkout's durable refund ledger (`ICheckoutRefundService`) rather than by calling Stripe directly. Refunds are recorded before Stripe is contacted, carry the refund's idempotency key so a retry never double-refunds, and allocate tax from the original payment's immutable snapshot. See [**Checkout** → **Refunds**](checkout.md#refunds--the-durable-refund-ledger) for the full model. The refund itself runs through the `IStripeRefundService`, which converts the major-unit amount to the currency's minor units with `StripeCurrency`.
 
 ## Adding another payment provider
 
@@ -347,7 +360,7 @@ Because consumers depend only on `ICheckoutPaymentProvider` and `IPaymentEvent`,
 
 ## Taxes
 
-Payment providers are **tax-agnostic**. They receive the final amount already determined by checkout — including any applicable tax — and never calculate, source, or interpret tax themselves. Tax determination is owned by the [Taxation](taxation) framework and captured on the transaction before payment; the provider simply charges the amount it is given. This keeps every provider (Stripe, PayPal, or a custom gateway) free of tax rules, jurisdictions, and exemptions, and keeps the Orchard transaction the single source of truth for tax.
+Payment providers are **tax-agnostic**. They receive the final amount already determined by checkout — including any applicable tax — and never calculate, source, or interpret tax themselves. Tax determination is owned by the [Taxation](taxation.md) framework and captured on the transaction before payment; the provider simply charges the amount it is given. This keeps every provider (Stripe, PayPal, or a custom gateway) free of tax rules, jurisdictions, and exemptions, and keeps the Orchard transaction the single source of truth for tax.
 
 ## Installation
 
@@ -359,6 +372,6 @@ Then enable **Stripe** in the **Orchard Core Admin Dashboard** under **Tools** �
 
 ## Related modules
 
-- [Subscriptions](subscriptions) — the primary consumer of the Payments framework.
-- [Products](products) — supplies the priced content items being charged for.
-- [Taxation](taxation) — determines the tax included in the amount the provider charges.
+- [Subscriptions](subscriptions.md) — the primary consumer of the Payments framework.
+- [Products](products.md) — supplies the priced content items being charged for.
+- [Taxation](taxation.md) — determines the tax included in the amount the provider charges.

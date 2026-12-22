@@ -1,19 +1,18 @@
 @model ShapeViewModel<Agreement>
 
 @{
-    var status = Model.Value.Status switch
-    {
-        AgreementStatus.Active => T["Active"],
-        AgreementStatus.Paused => T["Paused"],
-        AgreementStatus.Expired => T["Expired"],
-        AgreementStatus.Canceled => T["Canceled"],
-        _ => T["Draft"],
-    };
     var css = Model.Value.Status == AgreementStatus.Active ? "text-bg-success" : "text-bg-light border";
 }
 
-<span class="badge @css fw-normal">@status</span>
-@if (Model.Value.Hours is { Kind: not AgreementHoursKind.None } hours)
+<span class="badge @css fw-normal"><partial name="_AgreementStatusName" model="Model.Value.Status" /></span>
+@foreach (var entitlement in CrestApps.OrchardCore.Agreements.Core.Services.AgreementBalanceService.EntitlementsOf(Model.Value).Where(entitlement => entitlement.Kind == EntitlementKind.Hours))
 {
-    <span class="badge ta-badge fw-normal">@(hours.Kind == AgreementHoursKind.Block ? T["{0} hours", hours.Hours] : T["{0} hours a month", hours.Hours])</span>
+    var hours = (entitlement.Amount / 60).ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
+    <span class="badge ta-badge fw-normal">@(entitlement.Period switch
+    {
+        EntitlementPeriod.Month => T["{0} hours a month", hours],
+        EntitlementPeriod.Quarter => T["{0} hours a quarter", hours],
+        EntitlementPeriod.Year => T["{0} hours a year", hours],
+        _ => T["{0} hours", hours],
+    })</span>
 }

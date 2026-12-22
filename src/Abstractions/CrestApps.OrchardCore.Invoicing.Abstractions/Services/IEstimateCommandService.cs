@@ -119,9 +119,34 @@ public sealed class EstimateAcceptanceRequest
     public string IpAddress { get; set; }
 
     /// <summary>
-    /// Gets or sets the signed-in user, if any.
+    /// Gets or sets the signed-in user, if any. The evidence names them as the signer only when the estimate is billed to
+    /// them; otherwise it says that another account was signed in.
     /// </summary>
     public string UserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the user agent of the browser they accepted with.
+    /// </summary>
+    public string UserAgent { get; set; }
+
+    /// <summary>
+    /// Gets or sets the staff member who records an acceptance the customer gave somewhere else, such as on the phone.
+    /// The evidence then keeps neither the staff member's address nor their browser.
+    /// </summary>
+    public string RecordedByUserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the statement the page showed next to the accept button, exactly as shown, such as that accepting means
+    /// agreeing to the terms. The evidence keeps it with the estimate's terms. Leave it empty when the customer was shown
+    /// none: the evidence then says so. It is ignored for an acceptance staff record, which no page showed the customer.
+    /// </summary>
+    public string StatementShown { get; set; }
+
+    /// <summary>
+    /// Gets or sets the SHA-256 of the text the page showed, when the page sends it back. The acceptance is refused when the
+    /// estimate would show another text now, so the evidence never holds something the customer did not read.
+    /// </summary>
+    public string DocumentShownSha256 { get; set; }
 
     /// <summary>
     /// Gets or sets the day it is in the site's time zone, which decides whether the estimate has expired.

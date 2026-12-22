@@ -2,7 +2,7 @@
 sidebar_label: Transactions
 sidebar_position: 14
 title: Transactions
-description: A provider-agnostic ledger that tracks, reports, and settles outstanding financial obligations from any payment provider, with customer statements, an administrator report and management console, and payment reminders delivered through the notification system.
+description: "A ledger of outstanding payments from any provider, with customer statements, an administrator report and payment reminders."
 user_manual:
   - user-manual/commerce/transactions
   - user-manual/commerce/invoices-and-receipts
@@ -17,9 +17,9 @@ user_manual:
 | **Abstractions** | `CrestApps.OrchardCore.Transactions.Abstractions` |
 | **Core** | `CrestApps.OrchardCore.Transactions.Core` |
 | **Category** | Commerce |
-| **Depends on** | [Commerce Foundation](commerce#the-commerce-foundation-and-commerce-features) |
+| **Depends on** | [Commerce Foundation](commerce.md#the-commerce-foundation-and-commerce-features) |
 
-The **Transactions** module is a provider-agnostic ledger of *money owed*. It answers a single question for the whole tenant — **"what has not been paid yet?"** — no matter which payment provider or purchase flow created the obligation. A transaction is created whenever a purchase is committed without being settled immediately (for example an offline [Pay Later](pay-later) commitment), and it is updated as reminders are sent and payments are recorded until it reaches a terminal state.
+The **Transactions** module is a provider-agnostic ledger of *money owed*. It answers a single question for the whole tenant — **"what has not been paid yet?"** — no matter which payment provider or purchase flow created the obligation. A transaction is created whenever a purchase is committed without being settled immediately (for example an offline [Pay Later](pay-later.md) commitment), and it is updated as reminders are sent and payments are recorded until it reaches a terminal state.
 
 Because the ledger is generic, one report, one customer statement, and one reminder pipeline serve every provider. A provider only needs to create a `Transaction` for a balance it leaves outstanding; the Transactions module supplies all of the reporting, settlement, and reminder machinery.
 
@@ -45,7 +45,7 @@ This video shows the transaction screens in the admin:
 
 A **`Transaction`** is the customer- and administrator-facing record of a single financial obligation. It carries the amounts (`Amount`, `TaxAmount`, `TotalAmount`, `AmountAdjusted`, `AmountPaid`, and the computed `OutstandingAmount = TotalAmount - AmountAdjusted - AmountPaid`, never negative), the owner, an optional due date, the provider-neutral origin (`Source`), and a neutral `ReferenceType` / `ReferenceId` / `ReferenceVersionId` triple that points back to whatever the obligation is for (an order, a subscription, and so on). It also keeps an audit timeline of **`TransactionEvent`** entries.
 
-When the transaction's own reference names an intermediate record, `ParentReferenceType` and `ParentReferenceId` name the record it ultimately belongs to. For example, every payment of an [installment plan](installment-plans) references the plan, and its parent reference names the record the plan pays for, such as a registration. The parent reference is indexed in its own table (`TransactionParentReferenceIndex`, created by `TransactionParentReferenceMigrations`; only transactions that carry one have a row), and `ITransactionStore.GetByParentReferenceAsync(parentReferenceType, parentReferenceId)` returns every transaction of a record, oldest first. The inherited `Properties` dictionary carries values the module that created the transaction attached; only that module interprets them.
+When the transaction's own reference names an intermediate record, `ParentReferenceType` and `ParentReferenceId` name the record it ultimately belongs to. For example, every payment of an [installment plan](installment-plans.md) references the plan, and its parent reference names the record the plan pays for, such as a registration. The parent reference is indexed in its own table (`TransactionParentReferenceIndex`, created by `TransactionParentReferenceMigrations`; only transactions that carry one have a row), and `ITransactionStore.GetByParentReferenceAsync(parentReferenceType, parentReferenceId)` returns every transaction of a record, oldest first. The inherited `Properties` dictionary carries values the module that created the transaction attached; only that module interprets them.
 
 The owner is described by an `OwnerId` and an `OwnerKind` (`Authenticated` or `Guest`). A purchase made by a signed-in user is owned by that user's id; a purchase made without an account is owned by a stable, tenant-scoped **guest customer id** — so a guest obligation is attributable and queryable instead of being orphaned under a null owner. A guest transaction also carries the contact (name and email) captured at purchase time, used to reach the guest for reminders.
 
@@ -66,12 +66,12 @@ A transaction moves through a `TransactionStatus` lifecycle:
 
 An outstanding transaction can be settled two ways:
 
-- **Online** — the customer chooses *Pay* on an outstanding transaction. The module starts a [Checkout](checkout) session that references the transaction (`ReferenceType` = `Transaction`), contributes the outstanding balance as a one-time billing item, and settles the transaction when the checkout completes at a real gateway. Settlement is applied against the amount the payment provider **actually confirmed** (read from the durable payment-attempt ledger), never the amount the checkout requested, and the attempt currency must match the transaction currency — a mismatch is rejected rather than converted. A confirmed amount that covers the full balance marks the transaction **Paid**; a smaller confirmed amount marks it **Partially paid** and leaves the remainder outstanding. Settlement is **idempotent** (re-completing the same checkout never double-applies a payment) and records the settling `PaymentAttemptId` so a payment can always be reconciled against the gateway. Concurrent writes are guarded by optimistic concurrency, so two nodes settling the same transaction can never silently overwrite each other. This reuses the exact durable ledger and reconciliation the Checkout framework already provides, so a settlement is never recorded as paid unless the gateway confirms it.
+- **Online** — the customer chooses *Pay* on an outstanding transaction. The module starts a [Checkout](checkout.md) session that references the transaction (`ReferenceType` = `Transaction`), contributes the outstanding balance as a one-time billing item, and settles the transaction when the checkout completes at a real gateway. Settlement is applied against the amount the payment provider **actually confirmed** (read from the durable payment-attempt ledger), never the amount the checkout requested, and the attempt currency must match the transaction currency — a mismatch is rejected rather than converted. A confirmed amount that covers the full balance marks the transaction **Paid**; a smaller confirmed amount marks it **Partially paid** and leaves the remainder outstanding. Settlement is **idempotent** (re-completing the same checkout never double-applies a payment) and records the settling `PaymentAttemptId` so a payment can always be reconciled against the gateway. Concurrent writes are guarded by optimistic concurrency, so two nodes settling the same transaction can never silently overwrite each other. This reuses the exact durable ledger and reconciliation the Checkout framework already provides, so a settlement is never recorded as paid unless the gateway confirms it.
 - **Offline** — a manager records a payment or marks the transaction paid from the admin console (for example after receiving a bank transfer or cash). The settlement is recorded with an *offline* method and an audit event.
 
 A promotion code can be used on a settlement checkout. What the invoice took off is recorded on the transaction as a `Discount` adjustment of exactly that amount, so a 100% code settles it with no payment and a partial code plus the payment settles it in full; the code is redeemed only once the transaction is settled. A coupon can also be limited to transaction sources, reference types or one customer. See [Coupons on a checkout that settles an existing balance](checkout.md#coupons-on-a-checkout-that-settles-an-existing-balance).
 
-Choosing *Pay* starts a checkout through `ICheckoutEngine` and takes the customer straight into it, with the outstanding balance already contributed as the checkout's billing item. The balance is carried by a concealed step whose key is `TransactionsConstants.SettlementStepKey` (`TransactionSettlement`), so another feature can find it: when installment plans are enabled and installments are offered for the transaction, a **Choose how to pay** step comes first, and choosing installments moves the checkout onto the plan's first payment (see [Installments at checkout](installment-plans#installments-at-checkout)). Online settlement is only available when the **[Checkout](checkout)** feature is enabled; the *Pay* action degrades gracefully (with a message) when it is not.
+Choosing *Pay* starts a checkout through `ICheckoutEngine` and takes the customer straight into it, with the outstanding balance already contributed as the checkout's billing item. The balance is carried by a concealed step whose key is `TransactionsConstants.SettlementStepKey` (`TransactionSettlement`), so another feature can find it: when installment plans are enabled and installments are offered for the transaction, a **Choose how to pay** step comes first, and choosing installments moves the checkout onto the plan's first payment (see [Installments at checkout](installment-plans.md#installments-at-checkout)). Online settlement is only available when the **[Checkout](checkout.md)** feature is enabled; the *Pay* action degrades gracefully (with a message) when it is not.
 
 ### Paying several transactions at once
 
@@ -117,6 +117,14 @@ its due date (`SendUpcomingReminderAsync`). A transaction that will be collected
 installment charged to a saved card — carries a `TransactionAutoCollection` describing the card, and its notice
 says which card will be charged and when instead of asking the owner to pay.
 
+**When someone else owes it.** A buyer who ordered for an account owns the transaction, but the account owes it. A
+reminder or invoice that asks for a payment then goes to the payer's billing contacts (`TransactionBillingContacts`): the
+users who manage its billing (`PartyAccess.Billing`), or else the e-mail address of its [billing profile](parties.md). The
+buyer gets it only when the payer has none. A guest owner reached at the payer's own contact (`Transaction.PayerContact`),
+such as the bill-to contact of an invoice, still gets it. The buyer is still told that a payment will be charged, but not
+with which payment method, unless it is their own or they manage the payer's billing
+(`TransactionPaymentMethodOwners.MayBeNamedToAsync`). The same rule decides whether the export of a person's data names it.
+
 **Staged reminders.** `TransactionReminderSettings.Steps` lists the days, relative to the due date, a reminder is sent
 on, such as `[-3, 0, 7, 14, 30]`. When it is set it replaces the first delay, interval, maximum and upcoming reminder:
 `TransactionReminderSchedule.GetDueStep` gives the latest step whose day has come and that was not sent
@@ -138,15 +146,16 @@ A step before the due date is sent as the upcoming notice, the others as reminde
 `ISavedPaymentMethodChargeService` (`DefaultSavedPaymentMethodChargeService`, in the module) is the one
 charge-and-retry path for every debt collected with a card: invoices charged automatically, installment plan payments
 and booking balances. It charges a transaction on a day and retries a declined card. The charge is
-`Transaction.AutoCharge` (`TransactionAutoCharge`): the card (`SavedPaymentMethodId`, one of the owner's saved cards, or
-`SourceSessionId`, the checkout that kept it, which also reaches a guest's card), the next attempt, the declined
+`Transaction.AutoCharge` (`TransactionAutoCharge`): the card (`SavedPaymentMethodId`, a saved payment method
+someone chose, or `SourceSessionId`, the checkout that kept it, which also reaches a guest's card; with neither, the
+payer's default on the day it is charged, `ChargesDefaultPaymentMethod`), the next attempt, the declined
 attempts so far, and the debt's own retry days (`RetryDays`, `null` for the reminder settings' ones, empty for none). A
 module that owns a schedule sets it as the charge's inputs: installment plans their payments' due dates and
 `InstallmentPlanSettings.RetryDays`, Bookings the balance's due date and `[1, 1]`.
 
 | Member | What it does |
 | --- | --- |
-| `ScheduleAsync(id, savedPaymentMethodId, chargeOnUtc)` | Sets `Transaction.AutoCharge` (the card, the next attempt) and `AutoCollection` (the card's description, so the upcoming notice names it). `savedPaymentMethodId` `null` takes the owner's default card (`ISavedPaymentMethodStore.GetDefaultAsync`); refused when the owner kept none that can be charged, or without the Checkout feature. |
+| `ScheduleAsync(id, savedPaymentMethodId, chargeOnUtc)` | Sets `Transaction.AutoCharge` (the card, the next attempt) and `AutoCollection` (the card's description, so the upcoming notice names it). `savedPaymentMethodId` `null` charges the default payment method of the first party that pays the transaction and keeps one: its payer, then the parties that pay for the payer (see [Who pays](checkout.md#who-pays-payer-resolution)). That default is looked up again when it is charged, so **Make default** and **Remove** act on charges already scheduled, and the upcoming notice, the transaction's admin page and the `getTransaction` AI tool name the default of the moment, or say that no payment method is left to charge. When the default is removed just as it is charged, the one that takes its place is charged. Refused when none of them keeps one that can be charged now, or without the Checkout feature. |
 | `ScheduleAsync(SavedPaymentMethodChargeRequest)` | The same with every input: `SavedPaymentMethodId` or `SourceSessionId` (the checkout's owner must be the transaction's, a guest's for a guest's transaction), `ChargeOnUtc` and `RetryDays`. It replaces any charge before, so its declined attempts count from zero. A module that creates the transaction can instead set `Transaction.AutoCharge` before saving it, as installment plans and booking balances do. |
 | `ChargeAsync(id)` | Charges now through `ChargeSavedPaymentMethodAsync`, or `ChargeKeptPaymentMethodAsync` for a card a checkout kept. `Succeeded` or `Pending` removes the charge. `Declined` counts an attempt and moves the next one by the charge's `RetryDays`, or else `ChargeRetryDays` (`[1, 3, 5]` by default, **Retry a declined card after (days)** in the settings), and raises `ITransactionEventHandler.AutoChargeDeclinedAsync` with the next attempt; the reason kept is the provider's own, from the failed charge on the timeline. `Failed` (the provider couldn't be reached) tries again in an hour without counting. `RequiresAuthentication`, a refusal before the provider was asked, or a decline with no retry left hands the transaction to its owner: the charge and `AutoCollection` are removed, a note is added, a `PaymentIssueKinds.AutoChargeFailed` payment issue is recorded, and `ITransactionEventHandler.AutoChargeAbandonedAsync` is raised so the module that owns the debt sends its own notice. |
 | `ChargeDueAsync(utcNow)` | Charges up to 100 transactions whose next attempt is due (`TransactionIndex.AutoChargeNextAttemptUtc`), each in a unit of work of its own. The **Saved card charges** background task calls it every hour, at half past. |
@@ -160,7 +169,7 @@ interrupted is never charged a second time, and they finish a charge still settl
 
 ### Payment receipts
 
-Printable receipts and invoices come with the [Receipts](receipts) module: whenever it is enabled with Transactions,
+Printable receipts and invoices come with the [Receipts](receipts.md) module: whenever it is enabled with Transactions,
 each payment on a transaction's timeline links to its printable receipt, and a transaction links its invoice. They only
 show what the ledger already holds, so they need no feature of their own.
 
@@ -287,7 +296,7 @@ public sealed class RegistrationPayments
 
 `ChargeSavedPaymentMethodAsync` lets a module collect a transaction from the card its owner agreed to keep, for example to renew a subscription charged to the card on file, and fall back to the invoice when that doesn't work:
 
-1. It refuses, without contacting the provider, a transaction that owes nothing or can't take a payment, a kept card that belongs to anyone but the transaction's owner (`Transaction.OwnerId` must match `CustomerPaymentMethod.OwnerId`), and an expired card. `ChargeStatus` is then `NotCharged`.
+1. It refuses, without contacting the provider, a transaction that owes nothing or can't take a payment, a kept payment method that belongs to none of the parties that pay the transaction (its payer and the parties that pay for the payer; see [Who pays](checkout.md#who-pays-payer-resolution)), one kept in the provider's other mode (test or live), and an expired card. `ChargeStatus` is then `NotCharged`.
 2. A charge of the same transaction still settling at the provider is finished (`ICheckoutEngine.TryCompleteAsync`) instead of being repeated, so calling the command twice never charges the owner twice. Charges of one transaction take their own lock, `Transactions:Charge:{id}`.
 3. It starts a checkout for the transaction on the owner's behalf (`StartCheckoutRequest.OwnerId`) and begins the payment with `CheckoutPaymentDataKeys.ForOffSessionCharge(card)`. The money moves through the checkout, so a charge that goes through is verified against the provider, recorded on the transaction as a `PaymentRecorded` event by the settlement handler, receipted, and raised to `ITransactionPaymentHandler` and `ITransactionEventHandler` like any checkout payment.
 4. A charge that is not taken is recorded on the timeline as a `TransactionEventType.PaymentFailed` event (**Payment failed**) with the amount, the card's description, the provider's reason and the failed attempt (`PaymentAttemptId`). The transaction stays as it was.
@@ -654,7 +663,7 @@ The background task runs the sweep on a schedule and sends a reminder only when 
 
 ## Payments and refunds
 
-With [Checkout](checkout) enabled, **Commerce** → **Payments** lists every payment the suite has attempted, filtered by state and payment method, showing what was expected, what actually settled, and the gateway's own transaction reference. It answers "did this customer actually pay?" without reading the database.
+With [Checkout](checkout.md) enabled, **Commerce** → **Payments** lists every payment the suite has attempted, filtered by state and payment method, showing what was expected, what actually settled, and the gateway's own transaction reference. It answers "did this customer actually pay?" without reading the database.
 
 It is also the only place a refund starts. **Refund** isn't offered on a payment from a provider that defers payment (`PaymentProviderCapabilities.DefersPayment`, such as Pay Later), since nothing was collected to give back. A refund the service refuses, because another refund for the same payment holds the lock, an earlier one still needs manual settlement, or the checkout is gone, comes back as a message rather than an error page. The form shows what was collected and what has already been given back, refuses an amount above what is still refundable, and issues the refund through the refund service so the durable ledger, the original payment's tax allocation, and the over-refund protection all apply. Counting an in-flight refund against the remaining amount is deliberate: ignoring one would let an operator start a second refund for money already on its way back.
 
@@ -670,7 +679,7 @@ Both screens require the **Manage payments and refunds** permission.
 
 ## Report Builder data source
 
-When **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) is enabled, as it is with the [Report Builder](report-builder/index.md), the **Transactions** feature registers the **Transactions** data source (`Transactions`), so reports and data pipelines can read the ledger, the outstanding balances, and the payments and refunds. The payments and refunds data sets are registered only while [Checkout](checkout), which keeps those ledgers, is enabled too. Each data set reads its newest records first, a page at a time, through its index. Money is in each record's own currency, which the **Currency** field next to it names. Identifier fields reference the data sets they point to, so checkout sessions, orders, users and payments join automatically.
+When **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) is enabled, as it is with the [Report Builder](report-builder/index.md), the **Transactions** feature registers the **Transactions** data source (`Transactions`), so reports and data pipelines can read the ledger, the outstanding balances, and the payments and refunds. The payments and refunds data sets are registered only while [Checkout](checkout.md), which keeps those ledgers, is enabled too. Each data set reads its newest records first, a page at a time, through its index. Money is in each record's own currency, which the **Currency** field next to it names. Identifier fields reference the data sets they point to, so checkout sessions, orders, users and payments join automatically.
 
 | Data set | One row per | Feature | Permission |
 | --- | --- | --- | --- |
@@ -754,14 +763,14 @@ Add the package to your Orchard Core project:
 dotnet add package CrestApps.OrchardCore.Transactions
 ```
 
-Then, in the **Orchard Core Admin Dashboard** under **Tools** → **Features**, enable **Transactions**. Enabling it also enables the **[Commerce Foundation](commerce#the-commerce-foundation-and-commerce-features)** feature it depends on, which owns the shared Commerce admin menu and icon; it does not turn on the store's setup guide.
+Then, in the **Orchard Core Admin Dashboard** under **Tools** → **Features**, enable **Transactions**. Enabling it also enables the **[Commerce Foundation](commerce.md#the-commerce-foundation-and-commerce-features)** feature it depends on, which owns the shared Commerce admin menu and icon; it does not turn on the store's setup guide.
 
-Enable **[Checkout](checkout)** as well if you want customers to settle outstanding balances online. To send manual and scheduled payment reminders, enable the **Transaction Reminders** feature (`CrestApps.OrchardCore.Transactions.Notification`); it depends on the OrchardCore **[Notifications](https://docs.orchardcore.net/en/latest/reference/modules/Notifications/)** feature, which is enabled automatically as a dependency.
+Enable **[Checkout](checkout.md)** as well if you want customers to settle outstanding balances online. To send manual and scheduled payment reminders, enable the **Transaction Reminders** feature (`CrestApps.OrchardCore.Transactions.Notification`); it depends on the OrchardCore **[Notifications](https://docs.orchardcore.net/en/latest/reference/modules/Notifications/)** feature, which is enabled automatically as a dependency.
 
 ## Related modules
 
-- [Commerce](commerce) — owns the shared Commerce admin menu and icon this module contributes to.
-- [Pay Later](pay-later) — records offline commitments as outstanding transactions in this ledger.
-- [Checkout](checkout) — the provider-agnostic checkout framework used to settle outstanding transactions online.
-- [Subscriptions](subscriptions) — a consumer of checkout that can leave balances a transaction tracks.
-- [Payments](payments) — the lower-level payment contracts and the Stripe provider.
+- [Commerce](commerce.md) — owns the shared Commerce admin menu and icon this module contributes to.
+- [Pay Later](pay-later.md) — records offline commitments as outstanding transactions in this ledger.
+- [Checkout](checkout.md) — the provider-agnostic checkout framework used to settle outstanding transactions online.
+- [Subscriptions](subscriptions.md) — a consumer of checkout that can leave balances a transaction tracks.
+- [Payments](payments.md) — the lower-level payment contracts and the Stripe provider.

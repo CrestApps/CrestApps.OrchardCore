@@ -2,7 +2,7 @@
 sidebar_label: Subjects
 sidebar_position: 11
 title: Inbound and Outbound Subjects
-description: Create a subject for each kind of conversation, choose whether it is inbound or outbound, manual or automated, and configure its AI and live-agent handoff settings.
+description: "Create a subject for each kind of conversation: inbound or outbound, manual or automated, with AI and handoff settings."
 technical_manual:
   - omnichannel/management
   - omnichannel/sms

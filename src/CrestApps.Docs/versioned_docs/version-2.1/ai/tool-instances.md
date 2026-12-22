@@ -65,7 +65,7 @@ All three sources carry the **Knowledgebase** category. Each source captures its
 
 The first search materializes the corpus (the crawled pages or the downloaded index) and caches it. Later searches reuse the cache until the instance settings change.
 
-These instances are usable anywhere tool instances are — on a profile, a chat interaction, or exposed to external clients through the [MCP server](mcp/server#tool-exposure).
+These instances are usable anywhere tool instances are — on a profile, a chat interaction, or exposed to external clients through the [MCP server](mcp/server.md#tool-exposure).
 
 ## Assigning instances to a profile
 
@@ -230,6 +230,6 @@ Register the driver from a startup class gated with `[RequireFeatures(AIConstant
 
 ## Related
 
-- [AI Tools](tools)
-- [AI Profiles](overview)
-- [AI Profile Templates](profile-templates)
+- [AI Tools](tools.md)
+- [AI Profiles](overview.md)
+- [AI Profile Templates](profile-templates.md)

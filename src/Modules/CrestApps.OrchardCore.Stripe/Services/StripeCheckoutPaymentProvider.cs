@@ -487,24 +487,7 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
             return null;
         }
 
-        var savedPaymentMethod = new SavedPaymentMethod
-        {
-            ProviderKey = Key,
-            CustomerReference = intent.CustomerId,
-            PaymentMethodReference = intent.PaymentMethodId,
-        };
-
-        var information = await _paymentMethodService.GetInformationAsync(intent.PaymentMethodId);
-
-        if (information?.Card is { } card)
-        {
-            savedPaymentMethod.Brand = card.Brand;
-            savedPaymentMethod.Last4 = card.LastFour;
-            savedPaymentMethod.ExpirationMonth = card.ExpirationMonth > 0 ? (int)card.ExpirationMonth : null;
-            savedPaymentMethod.ExpirationYear = card.ExpirationYear > 0 ? (int)card.ExpirationYear : null;
-        }
-
-        return savedPaymentMethod;
+        return await StripeSavedPaymentMethods.DescribeAsync(_paymentMethodService, intent.CustomerId, intent.PaymentMethodId, intent.LiveMode);
     }
 
     // Charges a card kept on a customer, server-side. There is no browser to confirm anything, so the result is

@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Agreements.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RenewAgreementTask>
+
+<header><h4><i class="fa-solid fa-file-signature" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Renew Agreement"])</h4></header>
+<p class="hint">@T["Renews an agreement as a new version with its recurring lines raised by the uplift."]</p>

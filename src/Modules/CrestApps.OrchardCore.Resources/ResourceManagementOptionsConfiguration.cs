@@ -348,6 +348,15 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 "~/CrestApps.OrchardCore.Resources/scripts/tool-instance-parameters.js")
             .SetVersion("1.0.0");
 
+        // Add and Remove buttons for the rows of a list edited in a form ([data-repeater] markup, rows bound
+        // through the ".Index" hidden field); see the README.
+        _manifest
+            .DefineScript("crestapps-repeater")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/repeater.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/repeater.js")
+            .SetVersion("1.0.0");
+
         _manifest
             .DefineScript("dompurify")
             .SetUrl(

@@ -2,7 +2,7 @@
 sidebar_label: Configuration
 sidebar_position: 3
 title: Configuration Reference
-description: Every configuration section the CrestApps modules read, how values reach a tenant through appsettings.json, environment variables and secret stores, and which source wins.
+description: "Every configuration section the CrestApps modules read, how appsettings.json, environment variables and secret stores reach a tenant, and which wins."
 user_manual:
   - user-manual/getting-started/features-and-settings
 ---
@@ -663,7 +663,7 @@ The daily Learning upkeep raises the access-ending, due-soon and inactive notice
 | `InactiveDays` | 14 | After how many days without activity a learner counts as inactive, for the workflow event and the Inactive learners report. |
 | `DueSoonDays` | 3 | How many days before the due date the due-soon notice is sent. |
 
-See [Learning](./modules/learning#configuration).
+See [Learning](modules/learning.md#configuration).
 
 ## Mailing lists
 
@@ -702,7 +702,7 @@ OrchardCore__Default__CrestApps__MailingLists__ConfirmationCap=5
 | `ConfirmationCap` | 3 | How many confirmation and claim e-mails one address may be sent for one list within `ConfirmationCapMinutes`. 0 turns the cap off. |
 | `ConfirmationCapMinutes` | 15 | The window of `ConfirmationCap`, in minutes. |
 
-The Mailchimp connection is not configuration: it is a site setting (**Settings** → **Mailing lists**) that names an Orchard Core secret. See [Mailing Lists](./modules/mailing-lists#configuration) and [Mailchimp](./modules/mailing-lists-mailchimp#set-it-up).
+The Mailchimp connection is not configuration: it is a site setting (**Settings** → **Mailing lists**) that names an Orchard Core secret. See [Mailing Lists](modules/mailing-lists.md#configuration) and [Mailchimp](modules/mailing-lists-mailchimp.md#set-it-up).
 
 ## MCP and A2A
 

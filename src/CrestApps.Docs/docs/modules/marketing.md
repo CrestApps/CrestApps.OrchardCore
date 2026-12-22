@@ -1,7 +1,7 @@
 ---
 sidebar_label: Marketing
 title: Marketing
-description: "Marketing: customers' purchases kept per customer, segments of customers by orders, spend, recency and country, email campaigns in Liquid to a segment's customers who accept marketing or to a mailing list's members, sent in batches, with a protected unsubscribe link."
+description: "Customer segments by orders, spend, recency and country, and email campaigns to segments or mailing lists with unsubscribe links."
 user_manual: user-manual/commerce/marketing
 ---
 

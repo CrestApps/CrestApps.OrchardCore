@@ -1,4 +1,6 @@
+using System.Text;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Core.SourceAccess;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Controllers;
@@ -7,11 +9,13 @@ using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Recipes;
 using CrestApps.OrchardCore.Banking.Disbursements.ViewModels;
 using CrestApps.OrchardCore.SourceAccess;
+using CrestApps.OrchardCore.Tests.Ach;
 using CrestApps.OrchardCore.Tests.Checks;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Moq;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement;
@@ -58,6 +62,31 @@ public sealed class DisbursementsAuthorizationTests
         // Assert
         Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(DisbursementStatus.Canceled, groupA.Status);
+    }
+
+    [Fact]
+    public async Task ReturnsPost_AFileOfOnlyADishonoredReturn_TellsTheObserversItsProblem()
+    {
+        // Arrange
+        var context = new DisbursementsTestContext();
+        var batches = BatchesController(context, "pat", enabledFeatures: DisbursementsConstants.Features.DirectDeposit);
+        var content = Encoding.ASCII.GetBytes(AchCreditFileTests.ReturnFile("021000020000001", "R61"));
+
+        // Act
+        var view = Assert.IsType<ViewResult>(await batches.ReturnsPost(new FormFile(new MemoryStream(content), 0, content.Length, "file", "returns.ach")));
+
+        // Assert: the event that workflows start from holds the same one problem as the page.
+        var told = Assert.Single(context.BatchObserver.Returns);
+        var problem = Assert.Single(told.Problems);
+        Assert.Contains("021000020000001: R61 is a dishonored return", problem, StringComparison.Ordinal);
+        Assert.Equal(0, told.Returned);
+        Assert.Equal([problem], Assert.IsType<DisbursementReturnsViewModel>(view.Model).Result.Problems);
+
+        // The log keeps the problem, without the account number of the file's entry.
+        var (level, message) = Assert.Single(context.Logger.Entries);
+        Assert.Equal(LogLevel.Warning, level);
+        Assert.Contains(problem, message, StringComparison.Ordinal);
+        Assert.DoesNotContain("123456789", message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -229,11 +258,11 @@ public sealed class DisbursementsAuthorizationTests
         return controller;
     }
 
-    private static DisbursementBatchesController BatchesController(DisbursementsTestContext context, string userName, Permission grant = null)
+    private static DisbursementBatchesController BatchesController(DisbursementsTestContext context, string userName, Permission grant = null, params string[] enabledFeatures)
     {
         var features = new Mock<IShellFeaturesManager>();
 
-        features.Setup(manager => manager.GetEnabledFeaturesAsync()).ReturnsAsync(Array.Empty<IFeatureInfo>());
+        features.Setup(manager => manager.GetEnabledFeaturesAsync()).ReturnsAsync(enabledFeatures.Select(id => Mock.Of<IFeatureInfo>(feature => feature.Id == id)).ToArray());
 
         var controller = new DisbursementBatchesController(
             context.Batches,
@@ -247,7 +276,9 @@ public sealed class DisbursementsAuthorizationTests
             new global::CrestApps.OrchardCore.Banking.Disbursements.Services.DisbursementFileRecorder(new ServiceCollection().BuildServiceProvider(), Microsoft.Extensions.Logging.Abstractions.NullLogger<global::CrestApps.OrchardCore.Banking.Disbursements.Services.DisbursementFileRecorder>.Instance),
             Mock.Of<IDisplayManager<DisbursementReturnsViewModel>>(),
             Mock.Of<IUpdateModelAccessor>(),
-            new EchoHtmlLocalizer<DisbursementBatchesController>());
+            new AchFileReader(),
+            new EchoHtmlLocalizer<DisbursementBatchesController>(),
+            RecipeRoundTrip.Localizer<DisbursementBatchesController>());
 
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = TestSecurity.User(userName) } };
 

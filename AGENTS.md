@@ -380,9 +380,15 @@ src/
 
 tests/
 ├── CrestApps.OrchardCore.Tests/                          # Unit tests (most modules)
+├── CrestApps.OrchardCore.Testing/                        # Shared site host for integration and browser tests
+├── CrestApps.OrchardCore.Testing.Playwright/             # Shared browser pool, page checks and screenshots
+├── CrestApps.OrchardCore.PlaywrightTests/                # Site browser journeys, one folder per feature
 ├── CrestApps.OrchardCore.Commerce.IntegrationTests/
+├── CrestApps.OrchardCore.FollowUps.IntegrationTests/
 ├── CrestApps.OrchardCore.ContactCenter.DistributedTests/ # Need Redis/PostgreSQL environment variables
 ├── CrestApps.OrchardCore.ContactCenter.FeatureActivationTests/
+├── CrestApps.OrchardCore.Learning.IntegrationTests/
+├── CrestApps.OrchardCore.Surveys.IntegrationTests/
 ├── CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/
 ├── CrestApps.OrchardCore.Telephony.PlaywrightTests/
 ├── CrestApps.OrchardCore.Benchmarks/
@@ -403,6 +409,7 @@ Modules by product area (each `X` is `src/Modules/CrestApps.OrchardCore.X`; most
 - **Learning**: **Learning** (courses, lessons, enrollments, progress, learner pages); **Learning Assessments** (question banks, quizzes, attempts, grading).
 - **CRM and communication**: **Omnichannel**, Omnichannel.Managements (CRM), Omnichannel.EventGrid, **Omnichannel.Messaging** (+ Azure, Sms), Omnichannel.Sms, Omnichannel.Voice, **DncRegistry** (+ Azure), ContactCenter, **Telephony** (+ Azure), Telnyx, Asterisk.
 - **AI**: **AI**, AI.A2A, AI.Agent, AI.Chat, AI.Chat.Claude, AI.Chat.Copilot, AI.Chat.Interactions, AI.DataSources (+ AzureAI, Elasticsearch, PostgreSQL), AI.Documents (+ Azure, AzureAI, Elasticsearch, OpenXml, Pdf), AI.FileSources (+ Ftp, Sftp), AI.Mcp (+ Resources.Ftp, Resources.Sftp), AI.Memory (+ AzureAI, Elasticsearch), AI.Prompting, AI.WebCrawlers, AI.WebMcp; providers OpenAI, OpenAI.Azure, AzureAIInference, Ollama, Cartesia, ElevenLabs.
+- **Records and evidence**: **Timeline**, **Attachments**, **Signatures** (signing links and the evidence of an assent), Waivers.
 - **Commerce**: Commerce, Commerce.Webhooks, **Products** (+ AzureAI, Elasticsearch, Lucene), **Carts**, **Checkout**, **Orders**, **Transactions**, **Receipts**, Stripe, PayLater, **Subscriptions**, Memberships, Inventory, Shipping, **Taxation**, Markets, Marketing, Marketplace, Classifieds, PointOfSale, Fundraising, Downloads, Reviews, Bookings.
 
 ### Important Files
@@ -481,6 +488,12 @@ runtime MCP skills shipped by the `CrestApps.OrchardCore.AI.Mcp` module (which c
 - **Example**: `.agents/skills/crestapps-invoicing` — how to bill a module's work as an invoice and build on Invoicing:
   drafts, the issue/void/credit commands, `IInvoiceObserver`, document contributors, tax providers, visibility, the
   ledger rules, recipes and personal data.
+- **Example**: `.agents/skills/crestapps-signatures` — how to get a document signed through a link, or keep proof that
+  someone agreed to something on a page of your own: `ISignatureRequestService`, `IAssentEvidenceFactory`, observers and
+  the rules that keep the evidence worth something.
+- **Example**: `.agents/skills/crestapps-follow-ups` — how a module follows up on its records on a schedule with the
+  Follow-ups module: `AddFollowUpKind` and its handler, scheduling, pausing and canceling with `IFollowUpService`,
+  notices, observers, the record's timeline, the send-once rule and its limit, and the tests to add.
 - **Example**: `.agents/skills/crestapps-report-data-source` — how to add a data source (connector) to the Report
   Designer (a database, a search index, an API, or a module's own records) by implementing `IReportDataSource`, and
   how to extend the content items source for custom content fields and parts: the security boundary, value types, safe filter
@@ -712,6 +725,19 @@ public sealed class FeatureStartup : StartupBase
 - Mock interfaces with test implementations (e.g., `TestCatalogEntryHandler<T>`)
 - Use Func<> delegates for flexible test behavior
 
+### Site and Browser Tests
+- A test that needs a running site hosts it with `OrchardTestHost` from `tests/CrestApps.OrchardCore.Testing`: tenants set up from a setup recipe (on SQLite, or SQL Server when `CRESTAPPS_TEST_SQLSERVER_CONNECTION` is set), code run inside a tenant, recipes run from JSON, users, and a cookie HTTP client that signs in. Never write another `WebApplication` host, setup call or antiforgery-token reader in a test project; add what is missing to `OrchardTestHost`.
+- A browser test uses `tests/CrestApps.OrchardCore.Testing.Playwright`: `BrowserPool` (Chromium installed once; tests skip without a browser unless `CRESTAPPS_PLAYWRIGHT_REQUIRED=true`, which CI sets), `SitePage` (a page at a `Viewport` that records console errors, script errors, and failed requests and 4xx/5xx responses from the site itself; other hosts are ignored), `AccessibilityChecker`, `UxChecker` and `ScreenshotArtifacts`.
+- Journeys through the site's own pages go in `tests/CrestApps.OrchardCore.PlaywrightTests`, in a folder named after the feature. Its `SiteFixture` hosts the site; add the features a journey needs to `SiteFixture.Features`.
+
+### UX Review and Browser Testing (required for every UI change)
+A pull request that adds or changes a screen (an admin page, a front-end page, an e-mail or a document) is not done until the screen has been reviewed and driven in a browser:
+- **A browser journey** in `tests/CrestApps.OrchardCore.PlaywrightTests` walks the screen's main task end to end, at `Viewport.Desktop` and `Viewport.Phone`, and ends each page with `PageAssert.NoFindings`: no console or script errors, no failed requests, no accessibility or UX finding in this repository's markup. A finding in Orchard Core's or a third party's markup is listed as upstream, never silenced in ours.
+- **A UX checklist** in the pull request body for each new or changed screen: layout and hierarchy, copy in sentence case, `<breadcrumb>`, admin lists through `<admin-list>` in both layouts, form buttons in the bottom action bar, dates in the user's time zone (never UTC), and the empty, loading, error, expired-link and no-permission states.
+- **Accessibility by hand** for what the script can't decide: a keyboard-only pass with visible focus, and a screen-reader pass on public and payment pages.
+- **Screenshots** of each screen at both viewports (the journey saves them with `SitePage.ScreenshotAsync`; CI uploads them as the `site-browser-screenshots` artifact) in the pull request.
+- **A manual pass on a fresh site** (`admin` / `Password1!`) before handing the change off, with the browser console open.
+
 ### Test Coverage
 - Add tests for new features and bug fixes
 - Focus on business logic and service implementations
@@ -762,9 +788,9 @@ suite has passed:
 
 | Workflow | When | What |
 | --- | --- | --- |
-| PR - CI | Every push to a pull request (not documentation-only changes) | Linux: build with warnings as errors, unit, feature activation, integration and JavaScript suites |
-| Full - CI | Every merge queue group (documentation-only groups and groups labelled `skip-full-ci` skip the suites); a pull request labelled `full-ci` (and every push while the label is on); an approved review; a manual run | Windows and Linux: the same jobs. Plus the Telephony browser tests and the Contact Center distributed tests (Redis and PostgreSQL) |
-| Main - CI | Every push to `main` or `release/**` | Everything above, on both operating systems |
+| PR - CI | Every push to a pull request (not text-only changes, as below) | Linux: build with warnings as errors, unit, feature activation, integration and JavaScript suites |
+| Full - CI | Every merge queue group (text-only groups and groups labelled `skip-full-ci` skip the suites); a pull request labelled `full-ci` (and every push while the label is on); an approved review of more than text; a manual run | Windows and Linux: the same jobs. Plus the Telephony browser tests and the Contact Center distributed tests (Redis and PostgreSQL) |
+| Main - CI | Every push to `main` or `release/**` (not text-only changes) | Everything above, on both operating systems |
 
 Pull requests into `main` merge through the merge queue ("Merge when ready", or `gh pr merge --squash --auto`), set up
 by the "Merge queue for main" ruleset. GitHub does not allow a merge queue on wildcard branches, so `release/**` keeps
@@ -775,10 +801,14 @@ failures before queueing instead of in the queue.
 
 Two cases skip the suites in the queue, decided by `.github/workflows/classify_changes.yml`:
 
-- **Documentation only.** When every file in the group is under `src/CrestApps.Docs/`, under `docs/`, `mkdocs.yml`, or
-  a Markdown file at the root of the repository or of `.github/`, nothing is built or tested. If the documentation site
-  changed, Validate Documentation runs once more on the group, and the group merges in a couple of minutes. Markdown
-  under `src/` (AI templates), `tests/` and `.agents/` is not documentation: it still runs everything.
+- **Text only.** When every file in the group is Markdown, YAML or plain text (`.md`, `.mdx`, `.markdown`, `.yml`,
+  `.yaml`, `.txt`), or is under `docs/` or `src/CrestApps.Docs/`, nothing is built or tested, in the queue, on a pull
+  request, on an approval or on `main`. The public API baselines (`*.approved.txt`) are the exception. If the
+  documentation site or its workflows changed, Validate Documentation runs once more on the group. The queue merges in
+  order, so such a pull request still waits for any pull request ahead of it. This includes the AI templates under
+  `src/` and the workflows themselves, which the tests then do not cover until the next change to the code: add the
+  `full-ci` label to run every suite on such a pull request. PR - CI, Main - CI, CodeQL and the asset build list the
+  same paths as `classify_changes.yml`; keep them together.
 - **The `skip-full-ci` label.** When every pull request in the group carries it, the suites are skipped and the pull
   request merges as soon as the queue reaches it. Use it for an urgent fix or a change the suites cannot affect. The
   pull request still ran PR - CI on Linux, and Main - CI runs every suite after the merge, so a failure shows up

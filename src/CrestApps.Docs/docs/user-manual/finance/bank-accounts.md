@@ -1,7 +1,7 @@
 ---
 sidebar_label: Bank accounts
 title: Bank accounts
-description: "Keep the business's bank accounts and the accounts of the people it pays in one place, with account numbers hidden, checked before payments go to them, and shown in full only to people allowed to see them."
+description: "Keep business and payee bank accounts in one place, with numbers hidden, checked before payments and shown only to permitted people."
 technical_manual:
   - modules/banking
   - modules/plaid

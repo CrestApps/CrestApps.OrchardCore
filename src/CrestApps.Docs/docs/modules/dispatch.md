@@ -1,7 +1,7 @@
 ---
 sidebar_label: Dispatch
 title: Dispatch
-description: "Visits for work orders, technicians found by skills, certifications, territory, shifts, time off and travel, assignment under a lock per technician with a job on their calendar, and a live dispatch board."
+description: "Schedule work order visits, match technicians by skill, territory, shifts and travel, and follow them on a live dispatch board."
 user_manual:
   - user-manual/field-service/dispatch
 ---
@@ -282,7 +282,7 @@ When Assets is on:
 ## Extending
 
 - `IVisitObserver`: hear about visit events after they happen.
-- `IDispatchOptimizer`: a better solver; the last one registered is used (the [OR-Tools](or-tools) add-on is one).
+- `IDispatchOptimizer`: a better solver; the last one registered is used (the [OR-Tools](or-tools.md) add-on is one).
 - `IDispatchEquipmentService`: equipment from somewhere other than Fleet.
 - `IVisitNoticeSender`: another channel for customer notices.
 - `IDispatchSettingsProvider`: give the settings from somewhere else.

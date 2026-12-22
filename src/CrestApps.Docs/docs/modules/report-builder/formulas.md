@@ -1,7 +1,7 @@
 ---
 sidebar_label: Formula Reference
 title: Report Builder Formula Reference
-description: The formula language of the Report Builder, which is Orchard Core's - syntax, operators and precedence, types, missing values, aggregate formulas, every built-in function, and adding functions.
+description: "The Report Builder formula language, from Orchard Core: syntax, operators, types, missing values, aggregates, every function and adding your own."
 user_manual:
   - user-manual/report-builder/columns-and-formulas
 ---

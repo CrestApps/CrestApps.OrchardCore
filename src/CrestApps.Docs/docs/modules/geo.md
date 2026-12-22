@@ -1,7 +1,7 @@
 ---
 sidebar_label: Geo
 title: Geo, Maps and Territories
-description: "Geography for every module that works with places: points, geocoding in the background with retries, travel times with a built-in estimate, service territories by shape or postal code, and a Leaflet map component."
+description: "Points, background geocoding with retries, travel times, service territories by shape or postal code, and a Leaflet map component."
 user_manual:
   - user-manual/geo/territories
 ---

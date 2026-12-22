@@ -175,6 +175,13 @@ public sealed class TimeEntry : CatalogItem
     public RecordRef ChargedTo { get; set; }
 
     /// <summary>
+    /// Gets or sets the entry this one is a piece of, when it was cut from it around other time, such as a break;
+    /// <see langword="null"/> for an entry of its own. A piece that is cut again keeps the first entry, so what counts time
+    /// by entry knows every piece as one.
+    /// </summary>
+    public string OriginId { get; set; }
+
+    /// <summary>
     /// Gets or sets a note.
     /// </summary>
     public string Note { get; set; }

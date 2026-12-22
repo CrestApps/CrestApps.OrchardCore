@@ -2,7 +2,7 @@
 sidebar_label: Agent Desktop & Dashboard
 sidebar_position: 2
 title: Agent Desktop and Supervisor Dashboard
-description: How contact center agents work inbound and outbound interactions in the Agent Workspace, and how managers set up and monitor operations with queues, campaigns, and the live supervisor dashboard.
+description: "How agents handle calls in the Agent Workspace, and how managers set up queues and campaigns and watch the live supervisor dashboard."
 user_manual:
   - user-manual/agent-workspace
   - user-manual/calls

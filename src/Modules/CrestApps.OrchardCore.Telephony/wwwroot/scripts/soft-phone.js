@@ -1189,6 +1189,10 @@
 			label: "US East"
 		},
 		{
+			value: "sv",
+			label: "Silicon Valley"
+		},
+		{
 			value: "ca-central",
 			label: "Canada Central"
 		},

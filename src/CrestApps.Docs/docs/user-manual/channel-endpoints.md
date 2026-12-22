@@ -2,7 +2,7 @@
 sidebar_label: Omnichannel Addresses
 sidebar_position: 15
 title: Omnichannel Addresses
-description: List the phone numbers you own, tick what each is used for (calls, texts or both), choose the SMS provider, and pick the agents who call and text from each number.
+description: "List your phone numbers, choose whether each handles calls, texts or both, pick the SMS provider and the agents who use it."
 technical_manual:
   - omnichannel/management
   - omnichannel/messaging-workspace

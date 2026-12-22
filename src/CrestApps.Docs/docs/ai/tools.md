@@ -18,12 +18,12 @@ This page is the Orchard-specific catalog for the AI functions registered or doc
 
 Within Orchard Core, tools become useful through the modules that register or expose them:
 
-- [AI Services](overview)
-- [AI Agents](agent)
-- [AI Documents](./documents/)
-- [AI Data Sources](./data-sources/)
-- [MCP](./mcp/)
-- [A2A](./a2a/)
+- [AI Services](overview.md)
+- [AI Agents](agent.md)
+- [AI Documents](documents/index.md)
+- [AI Data Sources](data-sources/index.md)
+- [MCP](mcp/index.md)
+- [A2A](a2a/index.md)
 
 ## Who can run a tool
 
@@ -54,7 +54,7 @@ A function marked **Asks for approval** waits for the user to click **Allow** or
 
 Tools marked as hidden in the shared Core registry are not shown in Orchard Core capability pickers such as AI Profile, AI Profile Template, Chat Interaction, workflow-task, or post-session tool selectors. Hidden tools are reserved for internal orchestration paths such as system agents that reference them explicitly by name.
 
-This catalog only lists functions registered in code. Functions created by administrators from a tool instance source are not listed here because they are tenant data rather than code registrations. See [AI Tool Instances](tool-instances) for that surface.
+This catalog only lists functions registered in code. Functions created by administrators from a tool instance source are not listed here because they are tenant data rather than code registrations. See [AI Tool Instances](tool-instances.md) for that surface.
 
 ### System tools
 
@@ -1384,7 +1384,7 @@ The record's title comes from its own module (a ticket's number and subject, wri
 
 **Available when:** `CrestApps.OrchardCore.KnowledgeBase` with `CrestApps.OrchardCore.AI.Agent` on
 
-Both tools need **View content**, where the permission to view the knowledge article content type is enough. When the **Anonymous** role has it, a profile offered to visitors can answer from the articles for everyone. They read only published articles, with the help center's own search, change nothing and ask for no approval. They are in the **Knowledge base** category and selectable on AI profiles. See [Knowledge Base](../modules/knowledge-base).
+Both tools need **View content**, where the permission to view the knowledge article content type is enough. When the **Anonymous** role has it, a profile offered to visitors can answer from the articles for everyone. They read only published articles, with the help center's own search, change nothing and ask for no approval. They are in the **Knowledge base** category and selectable on AI profiles. See [Knowledge Base](../modules/knowledge-base.md).
 
 | Function | Description |
 | --- | --- |
@@ -1523,7 +1523,7 @@ Its caller needs **View content** on the item. Nodes that other shapes on the pa
 
 **Available when:** `CrestApps.OrchardCore.Seo` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools scan pages, fix their findings in drafts and change the Advanced SEO settings, so everything the module does can be done from a chat. The **SEO page agent** (`seo-page-agent`) and the **SEO Expert** profile template carry the page tools; the **SEO agent** (`seo-agent`) carries the site settings tools. See [Advanced SEO](../modules/advanced-seo#the-seo-expert).
+These tools scan pages, fix their findings in drafts and change the Advanced SEO settings, so everything the module does can be done from a chat. The **SEO page agent** (`seo-page-agent`) and the **SEO Expert** profile template carry the page tools; the **SEO agent** (`seo-agent`) carries the site settings tools. See [Advanced SEO](../modules/advanced-seo.md#the-seo-expert).
 
 A tool that works on one page takes `contentItemId`, or `url`: the page's public address or path, its Markdown address (`/path.md`), or the admin address of its editor or SEO report. The chat window on an admin page sends the ID of the content item being edited or viewed with each message, so "scan this page" finds the page.
 
@@ -1967,7 +1967,7 @@ There is no connect tool: connecting needs the secret key, which is entered only
 | Function | Description |
 | --- | --- |
 | `listTransactions` | Lists transactions with title, source, status, total, paid, adjusted, outstanding, refunded, due date and invoice number. Filters by text, status and source, with paging. |
-| `getTransaction` | Returns one transaction with its amounts, tax lines and exchange rate; the owner or guest contact; the payer (the party that owes it: kind, id, name and e-mail) and, when the payer can hold it, their customer credit; what it paid for and whether part payments are accepted online, with any minimum; the due date, the reminders sent, and whether reminders are paused; a scheduled charge of a saved card (the card, when it is next charged, and the declines so far); its timeline, up to 50 events (see below); and which actions it allows now. A `dataNote` names the fields people or payment providers wrote. |
+| `getTransaction` | Returns one transaction with its amounts, tax lines and exchange rate; the owner or guest contact; the payer (the party that owes it: kind, id, name and e-mail) and, when the payer can hold it, their customer credit; what it paid for and whether part payments are accepted online, with any minimum; the due date, the reminders sent, and whether reminders are paused; a scheduled charge of a saved card (the card it would charge now, when it is next charged, and the declines so far); its timeline, up to 50 events (see below); and which actions it allows now. A `dataNote` names the fields people or payment providers wrote. |
 | `recordTransactionPayment` | Records money received outside the site: an amount in the transaction's currency, how it was paid (`paymentMethod`), when it was received (`receivedAt`, in the site's time zone, not in the future), a reference and a note. Everything still owed needs `entireBalance`. More than is owed is refused, unless `creditExcess` (with `entireBalance`) keeps the rest as the customer's credit. Needs `idempotencyKey`. Asks for approval. |
 | `previewTransactionAction` | Shows what `reverseTransactionEntry`, `applyTransactionCredit` or `adjustTransaction` would do, without changing anything: the entry or the credit involved, what is owed before and after, the status after and the customer credit that moves. Returns the `previewToken` the action requires. It works once, only for the same user and the same transaction, action and arguments, and expires after 10 minutes. |
 | `reverseTransactionEntry` | Takes back a payment recorded by hand, or an adjustment (a returned check, a payment on the wrong transaction): what it paid or took off is owed again, and customer credit the payment moved moves back. Both entries stay on the timeline and the reversal can't be undone. A payment taken online is refunded instead. Needs the entry's amount, a reason and the `previewToken`. Asks for approval. |
@@ -2651,7 +2651,7 @@ A service agreement is a shared agreement (the Agreements feature) with field-se
 | Function | Description |
 | --- | --- |
 | `getServiceAgreement` | Gets one agreement's field-service terms: customer, contact, place, assets, period, the hours it covers, pricing, each schedule with its repeat rule and next three visit days, and the latest 50 work orders it made. |
-| `saveServiceAgreement` | Creates or updates an agreement with the editor's rules; only the fields given change. Active starts making work orders ahead of each visit; Paused and Canceled stop them. A new agreement starts in the user's time zone. It also sets the hours the agreement covers (`hoursKind`, `hours`, `roundingMinutes`), with the agreement editor's rules. Asks for approval, as running does: an active agreement makes the same work orders, visits and customer notices through the hourly task. |
+| `saveServiceAgreement` | Creates or updates an agreement with the editor's rules; only the fields given change. Active starts making work orders ahead of each visit; Paused and Canceled stop them. A new agreement starts in the user's time zone. It also sets the hours the agreement covers (`hoursKind`, `hours`, `roundingMinutes`), and its `currency`, which a price per visit needs, with the agreement editor's rules: once the agreement has prices, only a user who may view agreement prices changes the currency. Asks for approval, as running does: an active agreement makes the same work orders, visits and customer notices through the hourly task. |
 | `runServiceAgreement` | Makes the work orders of an active agreement that are due now, once each, as the hourly task does; it can also expire the agreement or raise its expiring event. With Dispatch creating visits for new work orders, each gets a visit. Asks for approval. |
 | `deleteServiceAgreement` | Deletes a draft agreement; any other is canceled instead. The work orders it made are kept. Asks for approval. |
 

@@ -1,0 +1,144 @@
+@model AdditionRowViewModel
+@using System.Globalization
+@using System.Text.Json
+@* One recurring line of the agreement editor, saved or added from the repeater's template (its fields named
+   Rows[key].Field through the view data's prefix). A saved line shows a summary and opens to edit. *@
+@{
+    var row = Model;
+    var editor = (AgreementAdditionsViewModel)ViewData[AgreementRepeaterRows.EditorKey];
+    var listName = (string)ViewData[AgreementRepeaterRows.ListNameKey];
+    var key = (string)ViewData[AgreementRepeaterRows.RowKeyKey];
+    var prefix = ViewData.TemplateInfo.HtmlFieldPrefix;
+    var collapseId = Html.GenerateIdFromName(prefix) + "_fields";
+    var open = AgreementEditorSections.IsOpen(ViewData.ModelState, prefix);
+
+    string Frequency(AdditionFrequency frequency) => frequency switch
+    {
+        AdditionFrequency.Quarter => T["each quarter"].Value,
+        AdditionFrequency.Year => T["each year"].Value,
+        _ => T["each month"].Value,
+    };
+}
+<fieldset class="border rounded p-3 mb-3" data-repeater-row>
+    <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(row.IsNew ? T["New recurring line"] : T["Recurring line {0}", row.Description])</legend>
+    <input type="hidden" name="@(listName).Index" value="@key" />
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="IsNew" />
+    <div class="d-flex align-items-center gap-2">
+        <span class="flex-grow-1">
+            @if (!row.IsNew)
+            {
+                @T["{0} × {1}, {2}", row.Quantity.ToString("0.##", CultureInfo.CurrentCulture), AgreementMoneyText.Of(row.UnitPrice, editor.Currency, T), Frequency(row.Frequency)]
+            }
+        </span>
+        @if (!row.IsNew)
+        {
+            <button type="button" class="btn btn-sm btn-outline-secondary@(open ? null : " collapsed")" data-bs-toggle="collapse" data-bs-target="#@collapseId" aria-expanded="@(open ? "true" : "false")" aria-controls="@collapseId">@T["Edit"]</button>
+        }
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </div>
+    <div class="@(row.IsNew ? "mt-3" : "collapse mt-3")@(!row.IsNew && open ? " show" : null)" id="@(row.IsNew ? null : collapseId)">
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Description" class="form-control" />
+            </div>
+        </div>
+        @if (!string.IsNullOrEmpty(editor.ProductSearchUrl))
+        {
+            var productInitial = string.IsNullOrEmpty(row.ProductId)
+                ? "[]"
+                : JsonSerializer.Serialize(new[] { new { value = row.ProductId, text = editor.ProductNames.TryGetValue(row.ProductId, out var productName) ? productName : row.ProductId } });
+            <div class="ocat-limited-wrapper">
+                <label class="ocat-label" for="@(Html.IdFor(model => model.ProductId))">@T["Product"]</label>
+                <div class="ocat-limited">
+                    @await Component.InvokeAsync("ItemSelector", new
+                    {
+                        id = Html.IdFor(model => model.ProductId).ToString(),
+                        inputName = Html.NameFor(model => model.ProductId).ToString(),
+                        endpoint = editor.ProductSearchUrl,
+                        initialItemsJson = productInitial,
+                        multiple = false,
+                        enableSearch = true,
+                        buttonText = T["Choose a product"].Value,
+                        searchPlaceholder = T["Search products"].Value,
+                        emptyResultsText = T["No products found."].Value,
+                        noSelectionText = T["No product."].Value,
+                    })
+                    <span class="hint">@T["Optional: the product the invoice line names."]</span>
+                </div>
+            </div>
+        }
+        else
+        {
+            <input type="hidden" asp-for="ProductId" />
+        }
+        <div class="ocat-limited-wrapper">
+            <label asp-for="QuantitySource" class="ocat-label">@T["Quantity from"]</label>
+            <div class="ocat-limited">
+                <select asp-for="QuantitySource" asp-items="editor.Sources" class="form-select">
+                    <option value="">@T["The fixed quantity below"]</option>
+                </select>
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Quantity" class="ocat-label">@T["Quantity"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Quantity" type="number" step="0.01" min="0" class="form-control" />
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="UnitPrice" class="ocat-label">@T["Unit price"]</label>
+            <div class="ocat-limited">
+                <input asp-for="UnitPrice" type="number" step="0.01" min="0" class="form-control" />
+                <span class="hint">@T["Per unit and period, in {0}.", editor.Currency ?? T["the agreement's currency"].Value]</span>
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="UnitCost" class="ocat-label">@T["Unit cost"]</label>
+            <div class="ocat-limited">
+                <input asp-for="UnitCost" type="number" step="0.01" min="0" class="form-control" />
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Frequency" class="ocat-label">@T["Billed"]</label>
+            <div class="ocat-limited">
+                <select asp-for="Frequency" class="form-select">
+                    <option value="@AdditionFrequency.Month">@T["Each month"]</option>
+                    <option value="@AdditionFrequency.Quarter">@T["Each quarter"]</option>
+                    <option value="@AdditionFrequency.Year">@T["Each year"]</option>
+                </select>
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Timing" class="ocat-label">@T["Billed at"]</label>
+            <div class="ocat-limited">
+                <select asp-for="Timing" class="form-select">
+                    <option value="@AdditionTiming.Advance">@T["The start of the period (advance)"]</option>
+                    <option value="@AdditionTiming.Arrears">@T["The end of the period (arrears)"]</option>
+                </select>
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="ProRata" class="ocat-label">@T["A part period"]</label>
+            <div class="ocat-limited">
+                <select asp-for="ProRata" class="form-select">
+                    <option value="@AdditionProRata.None">@T["Is billed whole"]</option>
+                    <option value="@AdditionProRata.Daily">@T["Is billed by its share of days"]</option>
+                </select>
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Start" class="ocat-label">@T["First day"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Start" type="date" class="form-control" />
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="End" class="ocat-label">@T["Last day"]</label>
+            <div class="ocat-limited">
+                <input asp-for="End" type="date" class="form-control" />
+            </div>
+        </div>
+    </div>
+</fieldset>

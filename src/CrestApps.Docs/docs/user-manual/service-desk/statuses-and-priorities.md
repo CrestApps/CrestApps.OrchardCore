@@ -1,7 +1,7 @@
 ---
 sidebar_label: Statuses and Priorities
 title: Statuses and Priorities
-description: "Name the statuses tickets move through, each in a category, with the label requesters see, a color and whether it pauses service-level targets; set the priorities and the priority matrix."
+description: "Name ticket statuses and their labels, colors and whether they pause service levels, and set priorities and the matrix."
 technical_manual:
   - modules/tickets/desks-and-settings
 ---

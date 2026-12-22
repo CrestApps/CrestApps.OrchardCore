@@ -16,6 +16,6 @@ The **Tickets API** feature maps `api/tickets/v1` with Orchard Core's `Api` auth
 | `POST tickets/{id}/replies` | A public reply with `body`, `setStatusId` and `attachments` | Reply |
 | `POST tickets/{id}/notes` | An internal note with `body` and `attachments` | Note |
 
-Files travel as `{ "fileName", "contentType", "content" }` with the content in base64, under the site's [attachment](../attachments) policy. Tickets opened through the API have the `Api` channel.
+Files travel as `{ "fileName", "contentType", "content" }` with the content in base64, under the site's [attachment](../attachments.md) policy. Tickets opened through the API have the `Api` channel.
 
 This is the agents' API: `entries` returns internal notes to anyone who may view the ticket, and every call is scoped by desk permissions. It is never the requesters' API. A customer portal gets its own endpoints with the requester rule (their own tickets, public entries only) rather than reusing these.

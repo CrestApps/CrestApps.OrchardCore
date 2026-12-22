@@ -1,7 +1,7 @@
 ---
 sidebar_label: Agentic Commerce
 title: Agentic Commerce
-description: Sell through AI agents with the Universal Commerce Protocol (UCP), the Agentic Commerce Protocol (ACP) and the AP2 mandates extension, on the store's own checkout, and publish the products in the feeds agent platforms read.
+description: "Sell through AI agents with UCP, ACP and AP2 on the store's own checkout, and publish product feeds that agent platforms read."
 user_manual:
   - user-manual/commerce/ai-agents
   - user-manual/commerce/product-listings

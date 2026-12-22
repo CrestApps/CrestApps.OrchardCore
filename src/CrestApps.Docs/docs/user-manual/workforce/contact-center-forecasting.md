@@ -1,7 +1,7 @@
 ---
 sidebar_label: Contact Center Forecasting
 title: Contact Center Forecasting
-description: "Forecast how much work your queues will get, work out how many agents each 15 minutes needs to meet your service goal, and turn the forecast into the team's coverage for scheduling."
+description: "Forecast queue volume, work out the agents each 15 minutes needs to meet your service goal, and turn it into coverage."
 technical_manual:
   - modules/workforce-contact-center
 ---

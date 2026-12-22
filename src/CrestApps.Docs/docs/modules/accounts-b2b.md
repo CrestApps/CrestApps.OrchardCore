@@ -1,7 +1,7 @@
 ---
 sidebar_label: Accounts B2B
 title: Accounts B2B
-description: "Accounts B2B: an account that buys as a business, with buyers, roles, locations and payment terms (a deposit at checkout, the rest invoiced in net days, under a credit limit), purchase order numbers, quotes, price lists through the IBuyerPriceProvider seam, approvals and monthly budgets, and OCI punchout from a procurement system."
+description: "Accounts that buy as a business: buyers, roles, locations, payment terms, quotes, price lists, approvals, budgets and OCI punchout."
 user_manual: user-manual/commerce/b2b-accounts
 ---
 
