@@ -42,13 +42,21 @@ internal sealed class AgreementBillingReader
     }
 
     /// <summary>
-    /// Tells how an agreement is collected: as its terms say, or as the site did when its billing started.
+    /// Tells how an agreement is collected: as its terms say, or as the site did when its billing started. One that got
+    /// another account to bill is collected by hand until someone has that one charged.
     /// </summary>
     /// <param name="agreement">The agreement.</param>
     /// <param name="record">What was billed of it.</param>
     /// <returns>How it is collected.</returns>
     public static AgreementCollectionMode CollectionModeOf(Agreement agreement, AgreementBillingRecord record)
-        => agreement.TryGet<AgreementBillingTerms>(out var terms) && terms.CollectionMode is { } mode ? mode : record.DefaultCollectionMode;
+    {
+        if (!string.IsNullOrEmpty(record.AccountId) && !string.Equals(record.AccountId, agreement.AccountId, StringComparison.Ordinal))
+        {
+            return AgreementCollectionMode.Manual;
+        }
+
+        return agreement.TryGet<AgreementBillingTerms>(out var terms) && terms.CollectionMode is { } mode ? mode : record.DefaultCollectionMode;
+    }
 
     /// <summary>
     /// Tells whether an agreement ended.

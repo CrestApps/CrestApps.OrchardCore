@@ -218,6 +218,7 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
         model.AgreementId = agreement.ItemId;
         model.AccountId = agreement.AccountId;
         model.CollectionMode = mode;
+        model.IsAccountChanged = mode == AgreementCollectionMode.Manual && record.AccountChangedUtc is not null;
         model.BillFrom = record.BillFrom;
         model.Plans = plans;
         model.NextInvoiceDate = plans.Min(plan => plan.NextRunDate);

@@ -493,6 +493,154 @@ public sealed class AgreementCollectionTests
         Assert.Equal((300m - credit, 0m), (paid.AmountPaid, paid.AmountDue));
     }
 
+    // Whoever may manage agreements may give one another account, not have that account's card charged.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnotherAccount_IsNotCharged_UntilSomeoneSaysSo(bool isOwnChoice)
+    {
+        // Arrange (both accounts have a card; what the first one owes is charged on the 23rd)
+        await using var kit = await CreateAsync(_automaticInTenDays, DueInTenDays);
+        kit.SetCard(true);
+        kit.SetCard(true, account: "account-2");
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.Additions = [Line()];
+
+            if (isOwnChoice)
+            {
+                item.Put(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.AutoPay });
+            }
+        });
+        var first = Assert.Single(await kit.InvoicesAsync());
+
+        // Act
+        await kit.ChangeAsync(agreement.ItemId, item => item.AccountId = "account-2");
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.SyncAsync(agreement.ItemId);
+        var record = await kit.FindAsync(agreement.ItemId);
+        var changed = await kit.FindAgreementAsync(agreement.ItemId);
+        kit.Now = new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc);
+        await kit.ChargeDueAsync();
+        kit.Now = new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc);
+        await kit.SyncAsync(agreement.ItemId);
+        kit.Now = new DateTime(2026, 12, 12, 9, 0, 0, DateTimeKind.Utc);
+        await kit.ChargeDueAsync();
+        var untilThen = kit.Harness.ChargedCards.ToList();
+        await kit.CollectAsync(agreement.ItemId, AgreementCollectionMode.AutoPay);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert (the first account's own invoice is charged as it agreed to)
+        Assert.Equal((AgreementCollectionMode.Manual, AgreementCollectionMode.Manual), (record.CollectionMode, record.DefaultCollectionMode));
+        Assert.NotNull(record.AccountChangedUtc);
+        Assert.Equal(isOwnChoice ? AgreementCollectionMode.Manual : null, changed.TryGet<AgreementBillingTerms>(out var terms) ? terms.CollectionMode : null);
+        Assert.Equal(["card-1"], untilThen);
+        Assert.Equal(["card-1", "card-2"], kit.Harness.ChargedCards);
+        Assert.Equal(InvoiceSettlement.Paid, (await kit.InvoicesAsync()).Single(invoice => invoice.ItemId == first.ItemId).Settlement);
+        Assert.Null((await kit.FindAsync(agreement.ItemId)).AccountChangedUtc);
+    }
+
+    // Its plan may run before billing has looked at the change.
+    [Fact]
+    public async Task AnotherAccount_IsNotChargedByAPlanThatRunsFirst()
+    {
+        // Arrange
+        await using var kit = await CreateAsync(_automatic);
+        kit.SetCard(true);
+        kit.SetCard(true, account: "account-2");
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var plan = await kit.PlanOfAsync(agreement.ItemId);
+
+        // Act
+        kit.Now = new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc);
+        await kit.ChangeAsync(agreement.ItemId, item => item.AccountId = "account-2");
+        await kit.RunAsync(services => services.GetRequiredService<IRecurringPlanService>().RunAsync(plan.ItemId, kit.Today));
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        Assert.Equal(2, (await kit.InvoicesAsync()).Count);
+        Assert.Equal(["card-1"], kit.Harness.ChargedCards);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARenewalForAnotherAccount_IsCollectedByHand(bool isOwnChoice)
+    {
+        // Arrange (renewed, and given to another account before its billing starts)
+        await using var kit = await CreateAsync(_automatic);
+        kit.SetCard(true);
+        kit.SetCard(true, account: "account-2");
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.Additions = [Line()];
+
+            if (isOwnChoice)
+            {
+                item.Put(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.AutoPay });
+            }
+        });
+        var renewed = await kit.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId, cancellationToken: TestContext.Current.CancellationToken));
+        await kit.ChangeAsync(renewed.Created.ItemId, item => item.AccountId = "account-2");
+
+        // Act
+        await kit.TellAsync();
+        kit.Now = new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc);
+        await kit.SyncAsync(renewed.Created.ItemId);
+
+        // Assert
+        var record = await kit.FindAsync(renewed.Created.ItemId);
+        Assert.Equal((AgreementCollectionMode.Manual, AgreementCollectionMode.Manual), (record.CollectionMode, record.DefaultCollectionMode));
+        Assert.NotNull(record.AccountChangedUtc);
+        Assert.Equal(isOwnChoice ? AgreementCollectionMode.Manual : null, (await kit.FindAgreementAsync(renewed.Created.ItemId)).TryGet<AgreementBillingTerms>(out var terms) ? terms.CollectionMode : null);
+        Assert.Equal(2, (await kit.InvoicesAsync()).Count);
+        Assert.Equal(["card-1"], kit.Harness.ChargedCards);
+    }
+
+    [Fact]
+    public async Task ByHandAfterAnotherAccount_AlsoStopsWhatTheAccountBeforeWasToBeCharged()
+    {
+        // Arrange (the first account's invoice is charged on the 23rd)
+        await using var kit = await CreateAsync(_automaticInTenDays, DueInTenDays);
+        kit.SetCard(true);
+        kit.SetCard(true, account: "account-2");
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        await kit.ChangeAsync(agreement.ItemId, item => item.AccountId = "account-2");
+        await kit.SyncAsync(agreement.ItemId);
+        var kept = await kit.ChargedOnAsync(invoice.TransactionId);
+
+        // Act
+        await kit.CollectAsync(agreement.ItemId, AgreementCollectionMode.AutoPay);
+        await kit.CollectAsync(agreement.ItemId, AgreementCollectionMode.Manual);
+
+        // Assert
+        Assert.NotNull(kept);
+        Assert.Null(await kit.ChargedOnAsync(invoice.TransactionId));
+    }
+
+    // An invoice the account before owes by hand isn't charged because its successor agreed to it.
+    [Fact]
+    public async Task AnotherAccountCollectedAutomatically_LeavesWhatTheOneBeforeOwesByHand()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        kit.SetCard(true);
+        kit.SetCard(true, account: "account-2");
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+
+        // Act
+        await kit.ChangeAsync(agreement.ItemId, item => item.AccountId = "account-2");
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.CollectAsync(agreement.ItemId, AgreementCollectionMode.AutoPay);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        Assert.Empty(kit.Harness.ChargedCards);
+        Assert.Equal(InvoiceSettlement.Unpaid, Assert.Single(await kit.InvoicesAsync()).Settlement);
+    }
+
     private static async Task<Invoice> OnInvoiceAsync(AgreementBillingKit kit, Func<IInvoiceCommandService, Task<InvoiceCommandResult>> command)
     {
         var result = await kit.Harness.RunAsync(command);

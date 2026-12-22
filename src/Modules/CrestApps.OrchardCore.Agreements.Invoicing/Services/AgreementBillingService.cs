@@ -273,8 +273,12 @@ internal sealed class AgreementBillingService : IAgreementBillingService
 
                 if (isChosen)
                 {
-                    await ChooseAsync();
+                    await ChooseAsync(start.CollectionMode.Value);
                     record.CollectionMode = start.CollectionMode.Value;
+                }
+                else if (record.AccountChangedUtc is not null && terms.CollectionMode == AgreementCollectionMode.AutoPay)
+                {
+                    await ChooseAsync(AgreementCollectionMode.Manual);
                 }
 
                 await records.CreateAsync(record, cancellationToken);
@@ -287,10 +291,38 @@ internal sealed class AgreementBillingService : IAgreementBillingService
             bills = true;
 
             var changed = isChosen;
+            var wasAutomatic = record.CollectionMode == AgreementCollectionMode.AutoPay;
+            var isOtherAccount = !string.IsNullOrEmpty(agreement.AccountId) && record.AccountId != agreement.AccountId;
 
             if (isChosen)
             {
-                await ChooseAsync();
+                await ChooseAsync(start.CollectionMode.Value);
+            }
+
+            if (isOtherAccount)
+            {
+                record.AccountId = agreement.AccountId;
+                changed = true;
+
+                // Whoever may change the account may not have the new one charged: it is collected by hand until someone who
+                // may says otherwise.
+                if (start?.CollectionMode != AgreementCollectionMode.AutoPay && AgreementBillingReader.CollectionModeOf(agreement, record) == AgreementCollectionMode.AutoPay)
+                {
+                    record.AccountChangedUtc = services.GetRequiredService<IClock>().UtcNow;
+
+                    if (terms.CollectionMode == AgreementCollectionMode.AutoPay)
+                    {
+                        await ChooseAsync(AgreementCollectionMode.Manual);
+                    }
+                }
+
+                record.DefaultCollectionMode = AgreementCollectionMode.Manual;
+
+                // What the account before was already asked for is charged to it, as it agreed to.
+                foreach (var invoice in record.Invoices.Where(invoice => wasAutomatic && !invoice.IsClosed && !string.IsNullOrEmpty(invoice.Number)))
+                {
+                    invoice.KeepsCharge = true;
+                }
             }
 
             // The activation itself may have started the billing already: what this caller agreed counts from now on.
@@ -308,10 +340,20 @@ internal sealed class AgreementBillingService : IAgreementBillingService
                 changed = true;
             }
 
-            if (!string.IsNullOrEmpty(agreement.AccountId) && record.AccountId != agreement.AccountId)
+            if (record.AccountChangedUtc is not null && mode == AgreementCollectionMode.AutoPay)
             {
-                record.AccountId = agreement.AccountId;
+                record.AccountChangedUtc = null;
                 changed = true;
+            }
+
+            // Someone chose by hand, which goes for every invoice.
+            if (!isOtherAccount && mode == AgreementCollectionMode.Manual && (wasAutomatic || start?.CollectionMode == AgreementCollectionMode.Manual))
+            {
+                foreach (var invoice in record.Invoices.Where(invoice => invoice.KeepsCharge))
+                {
+                    invoice.KeepsCharge = false;
+                    changed = true;
+                }
             }
 
             if (record.Charges.Count == 0)
@@ -342,11 +384,11 @@ internal sealed class AgreementBillingService : IAgreementBillingService
                 await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
             }
 
-            // What was agreed when the billing was started is what the agreement says from now on, for people to see and
-            // change; it is saved with the record.
-            async Task ChooseAsync()
+            // What was agreed when the billing was started, or follows from another account, is what the agreement says from
+            // now on, for people to see and change; it is saved with the record.
+            async Task ChooseAsync(AgreementCollectionMode chosenMode)
             {
-                terms.CollectionMode = start.CollectionMode;
+                terms.CollectionMode = chosenMode;
                 agreement.Put(terms);
                 await agreements.UpdateAsync(agreement, null, cancellationToken);
             }
@@ -380,8 +422,10 @@ internal sealed class AgreementBillingService : IAgreementBillingService
 
         // The settings are for new agreements: one that renews another goes on as that one was collected, and by hand when it
         // was never billed here, as one that is only found does.
+        // Another account than that one's isn't charged because of it.
+        var isOtherAccount = parent is not null && start?.CollectionMode is null && parent.AccountId != agreement.AccountId;
         var mode = start?.CollectionMode
-            ?? parent?.DefaultCollectionMode
+            ?? (isOtherAccount ? AgreementCollectionMode.Manual : parent?.DefaultCollectionMode)
             ?? (start is null || !string.IsNullOrEmpty(agreement.ParentAgreementId) ? AgreementCollectionMode.Manual : settings.DefaultCollectionMode);
         var from = parent is not null
             ? parent.BillFrom > agreement.StartDate ? parent.BillFrom : agreement.StartDate
@@ -393,7 +437,8 @@ internal sealed class AgreementBillingService : IAgreementBillingService
             AccountId = agreement.AccountId,
             Currency = AgreementBillingWork.CurrencyOf(agreement),
             DefaultCollectionMode = mode,
-            CollectionMode = terms.CollectionMode ?? mode,
+            CollectionMode = isOtherAccount ? AgreementCollectionMode.Manual : terms.CollectionMode ?? mode,
+            AccountChangedUtc = isOtherAccount && (terms.CollectionMode ?? parent.DefaultCollectionMode) == AgreementCollectionMode.AutoPay ? clock.UtcNow : null,
             BillFrom = terms.BillFrom ?? start?.BillFrom ?? from,
             CreatedUtc = clock.UtcNow,
         };

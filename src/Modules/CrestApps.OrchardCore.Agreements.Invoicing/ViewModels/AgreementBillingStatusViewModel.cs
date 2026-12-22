@@ -14,6 +14,11 @@ public class AgreementBillingStatusViewModel
     public string AgreementId { get; set; }
 
     /// <summary>
+    /// Gets or sets whether it is collected by hand because it got another account to bill.
+    /// </summary>
+    public bool IsAccountChanged { get; set; }
+
+    /// <summary>
     /// Gets or sets how it is collected.
     /// </summary>
     public AgreementCollectionMode CollectionMode { get; set; }

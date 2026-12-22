@@ -56,6 +56,10 @@
                 }
             </div>
         }
+        @if (Model.IsAccountChanged)
+        {
+            <div class="alert alert-info" role="status" data-agreement-account-changed>@T["This agreement got another account, so it is collected by hand. Someone who may issue invoices can have the new account charged automatically."]</div>
+        }
         @if (Model.IsOverdue)
         {
             <div class="alert alert-danger" role="status">@T["An invoice of this agreement is overdue."]</div>
