@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Tests.Checkout;
@@ -8,11 +7,8 @@ using CrestApps.OrchardCore.Transactions.Core.Indexes;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using OrchardCore.Users.Models;
-using OrchardCore.Users.Services;
 using YesSql;
 using YesSql.Provider.Sqlite;
 using YesSql.Sql;
@@ -50,15 +46,20 @@ public sealed class PaymentAttemptStoreSqliteTests
                     return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Pending };
                 });
 
-            var users = new Mock<IUserService>();
-            users
-                .Setup(value => value.GetUserByUniqueIdAsync("admin-1"))
-                .Returns(async () =>
+            var pageAttempts = new Mock<IPaymentAttemptStore>();
+            pageAttempts
+                .Setup(value => value.ReloadAsync("attempt-1", It.IsAny<CancellationToken>()))
+                .Returns(async (string id, CancellationToken token) =>
                 {
+                    var attempt = await attempts.ReloadAsync(id, token);
+
                     await SweepAsync("just before it is saved");
 
-                    return new User { UserId = "admin-1", UserName = "admin" };
+                    return attempt;
                 });
+            pageAttempts
+                .Setup(value => value.UpdateAsync(It.IsAny<PaymentAttempt>(), It.IsAny<CancellationToken>()))
+                .Returns((PaymentAttempt attempt, CancellationToken token) => attempts.UpdateAsync(attempt, token));
 
             var inFlight = new Mock<IPaymentsInFlight>();
             inFlight
@@ -79,19 +80,11 @@ public sealed class PaymentAttemptStoreSqliteTests
                 TransactionManagerFactory.Create(transactions),
                 clock,
                 new ServiceCollection()
-                    .AddSingleton<IPaymentAttemptStore>(attempts)
+                    .AddSingleton(pageAttempts.Object)
                     .AddSingleton(engine.Object)
                     .AddSingleton(inFlight.Object)
                     .BuildServiceProvider(),
-                session: page,
-                httpContextAccessor: new HttpContextAccessor
-                {
-                    HttpContext = new DefaultHttpContext
-                    {
-                        User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "admin-1")], "test")),
-                    },
-                },
-                userService: users.Object);
+                session: page);
 
             // Act
             var result = await commands.ConfirmPaymentNotTakenAsync("transaction-1", TestContext.Current.CancellationToken);

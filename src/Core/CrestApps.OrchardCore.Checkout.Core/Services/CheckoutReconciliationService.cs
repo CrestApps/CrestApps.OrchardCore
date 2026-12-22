@@ -195,7 +195,9 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
 
             case PaymentStatus.Failed:
                 attempt.State = PaymentAttemptState.Failed;
-                attempt.FailureReason = verification.FailureReason ?? attempt.FailureReason;
+
+                // The payer is told why. What an unanswered charge has is the error of the connection, which isn't why it failed.
+                attempt.FailureReason = verification.FailureReason ?? (attempt.IsUnanswered ? null : attempt.FailureReason);
                 attempt.FailureKind = verification.FailureKind;
                 attempt.IsUnanswered = false;
                 attempt.SettlingUtc = null;

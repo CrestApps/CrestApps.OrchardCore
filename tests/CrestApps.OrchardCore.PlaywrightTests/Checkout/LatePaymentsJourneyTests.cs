@@ -127,6 +127,11 @@ public sealed class LatePaymentsJourneyTests
 
         await OpenAsync(store, "Admin/payment-issues");
         await Expect(store.Page.Locator("body")).ToContainTextAsync("A payment was returned by the bank");
+
+        // The row's note field and button leave the text room to be read, on a phone too.
+        var issue = store.Page.Locator(".admin-list li").Filter(new LocatorFilterOptions { HasText = "A payment was returned by the bank" }).First;
+        var description = await issue.Locator(".admin-list-secondary").First.BoundingBoxAsync();
+        Assert.True(description.Width >= 200, $"What to do about a payment issue is {description.Width} px wide.");
         await CheckAsync(store, "late-payment-admin-payment-issue");
     }
 

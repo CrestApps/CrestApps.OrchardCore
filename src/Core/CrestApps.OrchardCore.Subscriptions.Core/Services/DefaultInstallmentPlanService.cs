@@ -907,8 +907,9 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
                 if (!manual)
                 {
-                    // It failed days later, and the payer saw it being processed meanwhile.
-                    await NotifyDeclinedAsync(plan, transaction, payment, reason, await ToLocalAsync(payment.DueUtc), cancellationToken);
+                    // It failed days later, and the payer saw it being processed meanwhile. A due date is a day, not a moment, so
+                    // it is named as the plan's page shows it.
+                    await NotifyDeclinedAsync(plan, transaction, payment, reason, payment.DueUtc, cancellationToken);
                 }
 
                 return result;
