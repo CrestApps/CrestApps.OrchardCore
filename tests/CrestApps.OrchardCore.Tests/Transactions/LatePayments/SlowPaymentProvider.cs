@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Payments;
+using CrestApps.OrchardCore.Transactions.Models;
 
 namespace CrestApps.OrchardCore.Tests.Transactions.LatePayments;
 
@@ -55,6 +56,27 @@ internal sealed class SlowPaymentProvider : ICheckoutPaymentProvider
     public bool SearchFinds { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the provider can't be asked about a charge, as when its search is down.
+    /// </summary>
+    public bool CannotLookUp { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a payment the payer opened in their browser can't be canceled.
+    /// </summary>
+    public bool CannotClose { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether requests are refused before the provider looks at their idempotency key, as for a wrong
+    /// parameter.
+    /// </summary>
+    public bool RefusesRequests { get; set; }
+
+    /// <summary>
+    /// Gets the attempts whose payments were closed without giving anything back.
+    /// </summary>
+    public List<string> Closed { get; } = [];
+
+    /// <summary>
     /// Gets or sets what runs while the provider is being asked for a charge, before it answers.
     /// </summary>
     public Func<BeginPaymentContext, Task> WhileCharging { get; set; }
@@ -77,6 +99,14 @@ internal sealed class SlowPaymentProvider : ICheckoutPaymentProvider
         if (Connection == Connection.LostBeforeTheProvider)
         {
             throw new HttpRequestException("The request never arrived.");
+        }
+
+        if (RefusesRequests)
+        {
+            var refused = PaymentBeginResult.Decline("The request isn't valid.");
+            refused.RefusedBeforeCharging = true;
+
+            return refused;
         }
 
         if (!Charges.TryGetValue(key, out var charge))
@@ -110,11 +140,11 @@ internal sealed class SlowPaymentProvider : ICheckoutPaymentProvider
 
     public Task<PaymentVerificationResult> VerifyAsync(VerifyPaymentContext context, CancellationToken cancellationToken = default)
     {
-        var charge = Find(context.Attempt.ProviderReference, context.Attempt.IdempotencyKey);
+        var charge = CannotLookUp ? null : Find(context.Attempt.ProviderReference, context.Attempt.IdempotencyKey);
 
         if (charge is null)
         {
-            return Task.FromResult(new PaymentVerificationResult { Status = PaymentStatus.Unknown });
+            return Task.FromResult(new PaymentVerificationResult { Status = PaymentStatus.Unknown, CouldNotCheck = CannotLookUp });
         }
 
         return Task.FromResult(charge.ToVerification());
@@ -122,6 +152,13 @@ internal sealed class SlowPaymentProvider : ICheckoutPaymentProvider
 
     public Task<PaymentCancelResult> CancelAsync(CancelPaymentContext context, CancellationToken cancellationToken = default)
     {
+        if (context.VoidOnly && (CannotClose || Find(context.Attempt.ProviderReference, context.Attempt.IdempotencyKey) is not null))
+        {
+            return Task.FromResult(PaymentCancelResult.Pending());
+        }
+
+        Closed.Add(context.Attempt.ItemId);
+
         // As Stripe's did: a charge the search doesn't find is taken for one that was never made.
         if (Find(context.Attempt.ProviderReference, context.Attempt.IdempotencyKey) is { } charge)
         {
@@ -130,6 +167,19 @@ internal sealed class SlowPaymentProvider : ICheckoutPaymentProvider
 
         return Task.FromResult(PaymentCancelResult.Success());
     }
+
+    /// <summary>
+    /// The payer finishes, in their browser, the payment an attempt opened.
+    /// </summary>
+    public void PayInBrowser(PaymentAttempt attempt)
+        => Charges[attempt.IdempotencyKey] = new Charge
+        {
+            Reference = attempt.ProviderReference,
+            State = ChargeState.Cleared,
+            Amount = attempt.ExpectedAmount,
+            TaxAmount = attempt.ExpectedTaxAmount,
+            Currency = attempt.Currency,
+        };
 
     private Charge Find(string reference, string idempotencyKey)
         => !string.IsNullOrEmpty(reference)

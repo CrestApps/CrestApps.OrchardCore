@@ -103,7 +103,11 @@ public sealed class WorkOrderIntegrationTests
         Assert.Equal(CustomerOwnerKind.Guest, created.OwnerKind);
         Assert.Equal("wo-2", created.OwnerId);
         Assert.Equal("lee@contoso.example", created.PayerContact.Email);
-        Assert.Equal(("Lee", "lee@contoso.example"), (created.GetGuestContact().DisplayName, created.GetGuestContact().Email));
+
+        // The contact at the job isn't who the account pays through, so nobody asks them to.
+        Assert.Null(created.GuestContactName);
+        Assert.Null(created.GuestContactEmail);
+        Assert.False(created.IsOwnerThePayersContact());
     }
 
     /// <summary>

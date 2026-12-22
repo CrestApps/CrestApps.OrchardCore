@@ -127,7 +127,7 @@ public sealed class UpcomingPaymentReminderTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SendUpcomingReminderAsync_WhenAnAccountPays_TellsTheBuyer_AndNamesItsCardOnlyWhenTheyManageItsBilling(bool managesBilling)
+    public async Task SendUpcomingReminderAsync_WhenAnAccountPays_TellsTheBuyerAndItsBillingContacts_AndNamesItsCardOnlyToThem(bool managesBilling)
     {
         // Arrange
         var cards = new Mock<ISavedPaymentMethodStore>();
@@ -146,11 +146,14 @@ public sealed class UpcomingPaymentReminderTests
 
         // Assert
         Assert.True(result);
-        var (userId, message) = Assert.Single(sent);
-        Assert.Equal("customer-1", userId);
-        Assert.Equal(managesBilling, message.TextBody.Contains("1881", StringComparison.Ordinal));
-        Assert.Equal(managesBilling, message.Summary.Contains("1881", StringComparison.Ordinal));
-        Assert.Contains("USD 150.00", message.TextBody, StringComparison.Ordinal);
+        Assert.Equal(["admin-1", "customer-1"], sent.Select(item => item.UserId).Order());
+        Assert.All(sent, item =>
+        {
+            var mayKnow = managesBilling || item.UserId == "admin-1";
+            Assert.Equal(mayKnow, item.Message.TextBody.Contains("1881", StringComparison.Ordinal));
+            Assert.Equal(mayKnow, item.Message.Summary.Contains("1881", StringComparison.Ordinal));
+            Assert.Contains("USD 150.00", item.Message.TextBody, StringComparison.Ordinal);
+        });
     }
 
     [Theory]

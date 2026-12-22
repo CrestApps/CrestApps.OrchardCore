@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.Indexing;
@@ -336,6 +337,32 @@ public sealed class TransactionToolTests
         Assert.Empty(_refunds.Invocations);
     }
 
+    [Theory]
+    [InlineData(true, "The invoice was sent to the payer's billing contacts.")]
+    [InlineData(false, "The invoice was sent to the transaction's owner.")]
+    public async Task SendTransactionNotice_SaysWhoItWentTo(bool accountPays, string expected)
+    {
+        // Arrange
+        var account = new PartyRef(PartyKinds.Account, "acme");
+        _transaction.OwnerId = "user-1";
+
+        if (accountPays)
+        {
+            _transaction.SetPayer(account);
+        }
+
+        _commands.Setup(commands => commands.SendInvoiceAsync("tx-1", It.IsAny<CancellationToken>())).ReturnsAsync(new TransactionCommandResult { Transaction = _transaction });
+
+        var membership = new Mock<IPartyMembershipService>();
+        membership.Setup(service => service.GetMemberUserIdsAsync(account, PartyAccess.Billing, It.IsAny<CancellationToken>())).ReturnsAsync(["admin-1"]);
+
+        // Act
+        var result = AgentToolTestContext.ReadJson(await InvokeAsync(SendTransactionNoticeTool.TheName, Build(configure: services => services.AddSingleton(membership.Object)), new() { ["transactionId"] = "tx-1", ["notice"] = "invoice" }));
+
+        // Assert
+        Assert.Equal(expected, result.GetProperty("message").GetString());
+    }
+
     private static Dictionary<string, object> Payment(decimal amount, bool? entireBalance, string key)
     {
         var arguments = new Dictionary<string, object>
@@ -355,7 +382,7 @@ public sealed class TransactionToolTests
         return arguments;
     }
 
-    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, Action<IServiceCollection> configure = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
@@ -371,6 +398,7 @@ public sealed class TransactionToolTests
         services.AddSingleton<IDistributedCache>(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
         services.AddSingleton<IDistributedLock>(new FakeDistributedLock());
         services.AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == _now));
+        configure?.Invoke(services);
 
         return services.BuildServiceProvider();
     }

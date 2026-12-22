@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Checkout.Tasks;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Payments;
@@ -94,6 +95,8 @@ internal sealed class LatePaymentHarness
         var distributedLock = new LocalLock(NullLogger<LocalLock>.Instance);
         var resolver = new CheckoutPaymentProviderResolver([Provider]);
 
+        services.AddLogging();
+        services.AddSingleton(Mock.Of<ISiteService>(service => service.GetSiteSettingsAsync() == Task.FromResult<ISite>(site)));
         services.AddSingleton<IPaymentAttemptStore>(Attempts);
         services.AddSingleton<ICheckoutPaymentProviderResolver>(resolver);
         services.AddSingleton<ICheckoutPaymentProvider>(Provider);
@@ -163,12 +166,14 @@ internal sealed class LatePaymentHarness
 
         // What the Transactions and Checkout features register to resolve payments late.
         services.AddSingleton<TransactionsBeingCharged>();
-        services.AddSingleton<IPaymentsInFlight>(sp => new PaymentsInFlight(sp, Clock));
+        services.AddSingleton<IPaymentsInFlight>(sp => new PaymentsInFlight(sp));
         services.AddSingleton<ICheckoutPaymentGate>(sp => new PaymentInFlightGate(
             sp.GetRequiredService<IPaymentsInFlight>(),
+            sp.GetRequiredService<ITransactionManager>(),
             sp.GetRequiredService<TransactionsBeingCharged>(),
             distributedLock,
             new PassThroughStringLocalizer<PaymentInFlightGate>()));
+        services.AddSingleton<ICheckoutPaymentGate>(Gate);
         services.AddSingleton<IPaymentEvent>(sp => new TransactionPaymentReturnedHandler(sp));
         services.AddSingleton<IPaymentEvent>(PaymentEvents);
         services.Configure<PaymentFailureRetryOptions>(options =>
@@ -196,6 +201,11 @@ internal sealed class LatePaymentHarness
     public TestClock Clock { get; }
 
     public SlowPaymentProvider Provider { get; } = new();
+
+    /// <summary>
+    /// Gets a check of another module that can refuse a payment before the provider is asked.
+    /// </summary>
+    public RefusingGate Gate { get; } = new();
 
     public InMemoryPaymentAttemptStore Attempts { get; }
 
@@ -289,6 +299,12 @@ internal sealed class LatePaymentHarness
         => Engine.BeginPaymentAsync(sessionId, new BeginPaymentOptions { ProviderKey = SlowPaymentProvider.ProviderKey }, TestContext.Current.CancellationToken);
 
     /// <summary>
+    /// What the task that runs every five minutes does for payments and checkouts nobody finished.
+    /// </summary>
+    public Task SweepAsync()
+        => new CheckoutReconciliationBackgroundTask(Clock).DoWorkAsync(_services, TestContext.Current.CancellationToken);
+
+    /// <summary>
     /// Counts the entries of a type on the transaction's timeline.
     /// </summary>
     public int Count(TransactionEventType type)
@@ -325,6 +341,24 @@ internal sealed class ReturnRecorder : PaymentEventBase
         }
 
         Returned.Add(context);
+
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Refuses payments while it is told to.
+/// </summary>
+internal sealed class RefusingGate : ICheckoutPaymentGate
+{
+    public string Reason { get; set; }
+
+    public Task BeginningAsync(CheckoutPaymentBeginningContext context, CancellationToken cancellationToken = default)
+    {
+        if (Reason is not null)
+        {
+            context.Refuse(Reason);
+        }
 
         return Task.CompletedTask;
     }

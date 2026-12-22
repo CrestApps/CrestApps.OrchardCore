@@ -85,6 +85,42 @@ public sealed class LateOutcomeTests
         Assert.Equal(PaymentIssueKinds.AutoChargeFailed, Assert.Single(harness.Issues).Kind);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APaymentChargedEarly_ThatIsNotTaken_GoesBackToTheDayItWasPlannedFor(bool daysLater)
+    {
+        // Arrange: staff charge a payment planned for twenty days from now.
+        var planned = LatePaymentHarness.Start.AddDays(20);
+        var harness = new LatePaymentHarness();
+        harness.Provider.Accepts = daysLater ? ChargeState.Settling : ChargeState.Declined;
+        await harness.Get<ISavedPaymentMethodChargeService>().ScheduleAsync(
+            new SavedPaymentMethodChargeRequest
+            {
+                TransactionId = LatePaymentHarness.TransactionId,
+                SavedPaymentMethodId = LatePaymentHarness.CardId,
+                ChargeOnUtc = LatePaymentHarness.Start,
+                PlannedUtc = planned,
+            },
+            TestContext.Current.CancellationToken);
+        await harness.RunDueChargeAsync();
+
+        // Act
+        if (daysLater)
+        {
+            harness.Clock.UtcNow += TimeSpan.FromDays(3);
+            await FailLatestAsync(harness, PaymentFailureKinds.Retryable);
+        }
+
+        // Assert: no retry is used up, and nothing is charged before that day.
+        Assert.Equal((planned, 0), (harness.Transaction.AutoCharge.NextAttemptUtc, harness.Transaction.AutoCharge.Attempts));
+        harness.Provider.Accepts = ChargeState.Cleared;
+        await harness.PassAsync(planned.AddHours(-1) - harness.Clock.UtcNow);
+        Assert.Single(harness.Provider.Requests);
+        await harness.PassAsync(TimeSpan.FromHours(1));
+        Assert.Equal(TransactionStatus.Paid, harness.Transaction.Status);
+    }
+
     [Fact]
     public async Task Failed_ReportedTwice_UsesUpOneRetry()
     {

@@ -42,8 +42,13 @@ public sealed class LatePaymentsJourneyTests
         StorefrontTheme,
     ];
 
-    // The close button of a notification: TheTheme's Bootstrap toast, which the storefront theme shows as it is.
-    private static readonly string[] _upstreamFindings = ["target-size: button.btn-close.btn-close-white"];
+    // The close button of a notification: TheTheme's Bootstrap toast, which the storefront theme shows as it is. And the
+    // status filter of an admin list, whose select Orchard Core's bootstrap-select replaces with a button that shows no focus.
+    private static readonly string[] _upstreamFindings =
+    [
+        "target-size: button.btn-close.btn-close-white",
+        "focus-visible: button \"Open\"",
+    ];
 
     private static readonly SemaphoreSlim _setUp = new(1, 1);
     private static bool _isSetUp;

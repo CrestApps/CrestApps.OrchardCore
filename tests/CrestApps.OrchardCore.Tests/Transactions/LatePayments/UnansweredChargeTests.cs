@@ -242,8 +242,10 @@ public sealed class UnansweredChargeTests
         var charged = await harness.RunDueChargeAsync();
 
         // Assert: nothing is charged behind their back, and the schedule isn't lost when they give up.
-        Assert.Equal(SavedPaymentMethodChargeStatus.Pending, charged.ChargeStatus);
+        Assert.Equal(SavedPaymentMethodChargeStatus.Failed, charged.ChargeStatus);
         Assert.Empty(harness.Provider.Requests);
+        Assert.Empty(harness.Provider.Closed);
+        Assert.Equal(0, harness.Transaction.AutoCharge?.Attempts);
         Assert.Equal(LatePaymentHarness.Start.AddHours(1), harness.Transaction.AutoCharge?.NextAttemptUtc);
     }
 
@@ -265,8 +267,10 @@ public sealed class UnansweredChargeTests
         Assert.Equal(100m, harness.Transaction.AmountPaid);
     }
 
-    [Fact]
-    public async Task ATransactionWithAnUnansweredCharge_CannotBeCanceled()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ATransactionWithAnUnansweredCharge_CannotBeCanceled(bool onlyWhenUnpaid)
     {
         // Arrange
         var harness = new LatePaymentHarness();
@@ -274,7 +278,9 @@ public sealed class UnansweredChargeTests
         await harness.RunDueChargeAsync();
 
         // Act
-        var canceled = await harness.Commands.CancelUnpaidAsync(LatePaymentHarness.TransactionId, "No longer needed", TestContext.Current.CancellationToken);
+        var canceled = onlyWhenUnpaid
+            ? await harness.Commands.CancelUnpaidAsync(LatePaymentHarness.TransactionId, "No longer needed", TestContext.Current.CancellationToken)
+            : await harness.Commands.CancelAsync(LatePaymentHarness.TransactionId, "No longer needed", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(canceled.Succeeded);
