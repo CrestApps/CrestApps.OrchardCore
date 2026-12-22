@@ -53,6 +53,69 @@ public sealed class UnansweredChargeTests
     }
 
     [Fact]
+    public async Task AnUnansweredCharge_IsRepeatedWhileChargesAreHeld()
+    {
+        // Arrange: it was asked for before anyone held it, and its key is only good for a day.
+        var harness = new LatePaymentHarness();
+        harness.Provider.Connection = Connection.LostAfterTheCharge;
+        await harness.RunDueChargeAsync();
+        harness.Hold.Reason = "The customer disputes it.";
+        harness.Provider.Connection = Connection.Works;
+
+        // Act
+        await harness.PassAsync(TimeSpan.FromHours(1));
+
+        // Assert: what became of it is known, and it was the same request.
+        Assert.Single(harness.Provider.Requests.Distinct());
+        Assert.Single(harness.Provider.Charges);
+        Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
+        Assert.Null(harness.Transaction.AutoCharge);
+    }
+
+    [Fact]
+    public async Task WhileChargesAreHeld_AnUnansweredOneThatEnds_IsNotReplaced()
+    {
+        // Arrange
+        var harness = new LatePaymentHarness();
+        harness.Provider.Connection = Connection.LostBeforeTheProvider;
+        await harness.RunDueChargeAsync();
+        harness.Hold.Reason = "The customer disputes it.";
+        await harness.PassAsync(TimeSpan.FromHours(30));
+        var asked = harness.Provider.Requests.Count;
+
+        // Act
+        var confirmed = await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
+        harness.Provider.Connection = Connection.Works;
+        await harness.PassAsync(TimeSpan.FromHours(50));
+        var whileHeld = (harness.Provider.Requests.Count, harness.Provider.Charges.Count);
+        harness.Hold.Reason = null;
+        await harness.PassAsync(TimeSpan.FromHours(2));
+
+        // Assert
+        Assert.True(confirmed.Succeeded, string.Join(" ", confirmed.Errors));
+        Assert.InRange(asked, 2, 24);
+        Assert.Equal((asked, 0), whileHeld);
+        Assert.Equal(TransactionStatus.Paid, harness.Transaction.Status);
+        Assert.Single(harness.Provider.Charges);
+    }
+
+    [Fact]
+    public async Task WhileChargesAreHeld_APaymentThePayerOpened_IsLeftToThem()
+    {
+        // Arrange
+        var harness = new LatePaymentHarness();
+        harness.Hold.Reason = "The customer disputes it.";
+        await harness.PayByLinkAsync();
+
+        // Act
+        await harness.PassAsync(TimeSpan.FromHours(80));
+
+        // Assert
+        Assert.Empty(harness.Provider.Closed);
+        Assert.Empty(harness.Issues);
+    }
+
+    [Fact]
     public async Task ALostAnswerTheSearchFinds_IsRecordedWithoutAskingForTheChargeAgain()
     {
         // Arrange
@@ -115,6 +178,28 @@ public sealed class UnansweredChargeTests
         Assert.Equal(2, harness.Provider.Requests.Distinct().Count());
         Assert.Single(harness.Provider.Charges);
         Assert.Equal(TransactionStatus.Paid, harness.Transaction.Status);
+    }
+
+    [Fact]
+    public async Task NotTaken_TellsThePayerANeutralReason_AndKeepsWhoConfirmedItOnTheTransaction()
+    {
+        // Arrange
+        var harness = new LatePaymentHarness(staffName: "Ada Staff");
+        harness.Provider.Connection = Connection.LostBeforeTheProvider;
+        await harness.RunDueChargeAsync();
+        await harness.PassAsync(TimeSpan.FromHours(30));
+
+        // Act
+        await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
+
+        // Assert: what notices, plans, bookings and workflows are given names nobody.
+        Assert.Equal("The payment provider never answered, and no money was found to be taken.", Assert.Single(harness.Events.DeclineReasons));
+        Assert.DoesNotContain("Ada", harness.Attempt.FailureReason, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ada", harness.Transaction.AutoCharge.LastFailure, StringComparison.Ordinal);
+        Assert.All(harness.Transaction.Events, entry => Assert.DoesNotContain("Ada", entry.Message + entry.Reason, StringComparison.Ordinal));
+
+        var note = Assert.Single(harness.Transaction.Events, entry => entry.Type == TransactionEventType.Note && entry.Message.Contains("not taken", StringComparison.Ordinal));
+        Assert.Equal(("staff-1", "Ada Staff"), (note.ActorId, note.ActorName));
     }
 
     [Fact]
@@ -316,5 +401,33 @@ public sealed class UnansweredChargeTests
         // Assert
         Assert.Single(harness.Provider.Requests);
         Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
+    }
+
+    [Fact]
+    public async Task NotTaken_LogsWhoConfirmedIt_WhenTheNoteOnTheTransactionCannotBeSaved()
+    {
+        // Arrange: another command holds the transaction for too long, right after the payment was closed.
+        var harness = new LatePaymentHarness(staffName: "Ada Staff");
+        harness.Provider.Connection = Connection.LostBeforeTheProvider;
+        await harness.RunDueChargeAsync();
+        await harness.PassAsync(TimeSpan.FromHours(30));
+
+        var refused = 0;
+
+        harness.Lock.Acquiring = key => Task.FromResult(
+            key != DefaultTransactionCommandService.LockPrefix + LatePaymentHarness.TransactionId ||
+            harness.Attempt.State != PaymentAttemptState.Failed ||
+            refused++ >= 2);
+
+        // Act
+        var confirmed = await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(confirmed.Succeeded, string.Join(" ", confirmed.Errors));
+        Assert.DoesNotContain(harness.Transaction.Events, entry => entry.Type == TransactionEventType.Note && entry.ActorId == "staff-1");
+        Assert.Collection(
+            harness.Log.Warnings.Where(warning => warning.Contains(harness.Attempt.ItemId, StringComparison.Ordinal)),
+            closing => Assert.StartsWith("User 'staff-1' is closing", closing, StringComparison.Ordinal),
+            notNoted => Assert.StartsWith("User 'staff-1' closed", notNoted, StringComparison.Ordinal));
     }
 }

@@ -1014,6 +1014,13 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
                 {
                     attempt.ProviderReference = result.ProviderReference;
                 }
+                else if (offSession && !outcomeUnknown)
+                {
+                    // Nothing was taken, and no buyer comes back to it. It is closed in the save that says so: left open, it would
+                    // look like money on its way, and nobody could close it if the process stopped here.
+                    attempt.State = PaymentAttemptState.Failed;
+                    attempt.FailureKind = result.FailureKind;
+                }
 
                 await _attemptStore.UpdateAsync(attempt, cancellationToken);
             }

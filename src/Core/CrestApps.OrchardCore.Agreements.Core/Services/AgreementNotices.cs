@@ -271,6 +271,9 @@ internal sealed class AgreementNotices
             case AgreementNoticeKind.MilestoneBillable when agreement.Milestones?.Find(milestone => milestone.Id == notice.RelatedId) is { } milestone:
                 await observer.OnMilestoneBillableAsync(agreement, milestone, cancellationToken);
                 break;
+            case AgreementNoticeKind.RenewalFailed:
+                await observer.OnRenewalFailedAsync(agreement, notice.Reason, cancellationToken);
+                break;
         }
     }
 }

@@ -42,13 +42,8 @@ public sealed class LatePaymentsJourneyTests
         StorefrontTheme,
     ];
 
-    // The close button of a notification: TheTheme's Bootstrap toast, which the storefront theme shows as it is. And the
-    // status filter of an admin list, whose select Orchard Core's bootstrap-select replaces with a button that shows no focus.
-    private static readonly string[] _upstreamFindings =
-    [
-        "target-size: button.btn-close.btn-close-white",
-        "focus-visible: button \"Open\"",
-    ];
+    // The status filter of an admin list, whose select Orchard Core's bootstrap-select replaces with a button that shows no focus.
+    private static readonly string[] _upstreamFindings = ["focus-visible: button \"Open\""];
 
     private static readonly SemaphoreSlim _setUp = new(1, 1);
     private static bool _isSetUp;
@@ -127,6 +122,11 @@ public sealed class LatePaymentsJourneyTests
 
         await OpenAsync(store, "Admin/payment-issues");
         await Expect(store.Page.Locator("body")).ToContainTextAsync("A payment was returned by the bank");
+
+        // The row's note field and button leave the text room to be read, on a phone too.
+        var issue = store.Page.Locator(".admin-list li").Filter(new LocatorFilterOptions { HasText = "A payment was returned by the bank" }).First;
+        var description = await issue.Locator(".admin-list-secondary").First.BoundingBoxAsync();
+        Assert.True(description.Width >= 200, $"What to do about a payment issue is {description.Width} px wide.");
         await CheckAsync(store, "late-payment-admin-payment-issue");
     }
 

@@ -45,11 +45,10 @@ public static class AgreementScopes
     {
         ArgumentNullException.ThrowIfNull(work);
 
-        return RunAsync(services, scoped =>
+        return RunAsync(services, async scoped =>
         {
-            scoped.GetRequiredService<AgreementChanges>().ActForSite();
-
-            return work(scoped);
+            using var asSite = scoped.GetRequiredService<AgreementChanges>().ActAsSite();
+            await work(scoped);
         });
     }
 }

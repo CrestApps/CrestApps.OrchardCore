@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Handlers;
 using CrestApps.OrchardCore.Checkout.Core.Models;
@@ -11,6 +12,7 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Checkout.Fakes;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Transactions.Core;
@@ -18,13 +20,13 @@ using CrestApps.OrchardCore.Transactions.Core.Models;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Entities;
-using OrchardCore.Locking;
-using OrchardCore.Locking.Distributed;
 using OrchardCore.Settings;
 using ISession = YesSql.ISession;
 
@@ -43,7 +45,7 @@ internal sealed class LatePaymentHarness
 
     private readonly ServiceProvider _services;
 
-    public LatePaymentHarness(decimal owed = 100m, int[] chargeRetryDays = null)
+    public LatePaymentHarness(decimal owed = 100m, int[] chargeRetryDays = null, string staffName = null)
     {
         Clock = new TestClock(Start);
         Attempts = new InMemoryPaymentAttemptStore { Clock = Clock };
@@ -90,9 +92,11 @@ internal sealed class LatePaymentHarness
                 return true;
             });
 
+        // Set here, in the test's own flow: set where the services are first used, it would be gone when that call returns.
+        var accessor = new HttpContextAccessor { HttpContext = staffName is null ? null : SignedIn(staffName) };
         var services = new ServiceCollection();
         var session = new Mock<ISession>().Object;
-        var distributedLock = new LocalLock(NullLogger<LocalLock>.Instance);
+        var distributedLock = Lock;
         var resolver = new CheckoutPaymentProviderResolver([Provider]);
 
         services.AddLogging();
@@ -152,7 +156,13 @@ internal sealed class LatePaymentHarness
             NullLogger<DefaultCheckoutEngine>.Instance,
             sp.GetServices<ICheckoutPaymentGate>(),
             issues.Object));
-        services.AddSingleton<ITransactionCommandService>(sp => TransactionCommandServiceFactory.Create(sp.GetRequiredService<ITransactionManager>(), Clock, sp, distributedLock));
+        services.AddSingleton<ITransactionCommandService>(sp => TransactionCommandServiceFactory.Create(
+            sp.GetRequiredService<ITransactionManager>(),
+            Clock,
+            sp,
+            distributedLock,
+            httpContextAccessor: accessor,
+            logger: Log));
         services.AddSingleton<ISavedPaymentMethodChargeService>(sp => new DefaultSavedPaymentMethodChargeService(
             sp.GetRequiredService<ITransactionManager>(),
             sp.GetRequiredService<ITransactionCommandService>(),
@@ -174,6 +184,7 @@ internal sealed class LatePaymentHarness
             distributedLock,
             new PassThroughStringLocalizer<PaymentInFlightGate>()));
         services.AddSingleton<ICheckoutPaymentGate>(Gate);
+        services.AddSingleton<ITransactionChargeHold>(Hold);
         services.AddSingleton<IPaymentEvent>(sp => new TransactionPaymentReturnedHandler(sp));
         services.AddSingleton<IPaymentEvent>(PaymentEvents);
         services.Configure<PaymentFailureRetryOptions>(options =>
@@ -203,9 +214,24 @@ internal sealed class LatePaymentHarness
     public SlowPaymentProvider Provider { get; } = new();
 
     /// <summary>
+    /// Gets the lock every service of the harness takes.
+    /// </summary>
+    public HookedDistributedLock Lock { get; } = new();
+
+    /// <summary>
+    /// Gets what the transaction commands logged.
+    /// </summary>
+    public CommandLog Log { get; } = new();
+
+    /// <summary>
     /// Gets a check of another module that can refuse a payment before the provider is asked.
     /// </summary>
     public RefusingGate Gate { get; } = new();
+
+    /// <summary>
+    /// Gets what another module has charges wait for.
+    /// </summary>
+    public ChargeHold Hold { get; } = new();
 
     public InMemoryPaymentAttemptStore Attempts { get; }
 
@@ -230,6 +256,12 @@ internal sealed class LatePaymentHarness
     public CustomerPaymentMethod DefaultCard { get; set; }
 
     public Transaction Transaction => Transactions.Transactions.Single();
+
+    private static DefaultHttpContext SignedIn(string name)
+        => new()
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "staff-1"), new Claim(ClaimTypes.Name, name)], "test")),
+        };
 
     public PaymentAttempt Attempt => Assert.Single(AllAttempts);
 
@@ -347,6 +379,17 @@ internal sealed class ReturnRecorder : PaymentEventBase
 }
 
 /// <summary>
+/// Has charges wait while it has a reason.
+/// </summary>
+internal sealed class ChargeHold : ITransactionChargeHold
+{
+    public string Reason { get; set; }
+
+    public Task<string> GetReasonAsync(Transaction transaction, CancellationToken cancellationToken = default)
+        => Task.FromResult(Reason);
+}
+
+/// <summary>
 /// Refuses payments while it is told to.
 /// </summary>
 internal sealed class RefusingGate : ICheckoutPaymentGate
@@ -361,5 +404,28 @@ internal sealed class RefusingGate : ICheckoutPaymentGate
         }
 
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Keeps the warnings the transaction commands log.
+/// </summary>
+internal sealed class CommandLog : ILogger<DefaultTransactionCommandService>
+{
+    public List<string> Warnings { get; } = [];
+
+    public IDisposable BeginScope<TState>(TState state)
+        where TState : notnull
+        => null;
+
+    public bool IsEnabled(LogLevel logLevel)
+        => true;
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+    {
+        if (logLevel == LogLevel.Warning)
+        {
+            Warnings.Add(formatter(state, exception));
+        }
     }
 }

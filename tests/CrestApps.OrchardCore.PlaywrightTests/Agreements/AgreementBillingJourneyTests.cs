@@ -13,7 +13,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
-using OrchardCore.Themes.Services;
 
 namespace CrestApps.OrchardCore.PlaywrightTests.Agreements;
 
@@ -24,7 +23,8 @@ namespace CrestApps.OrchardCore.PlaywrightTests.Agreements;
 /// </summary>
 public sealed class AgreementBillingJourneyTests
 {
-    private const string FrontTheme = "TheTheme";
+    // The time zone of the hosted site.
+    private const string TimeZoneId = "America/Los_Angeles";
 
     private static readonly string[] _features =
     [
@@ -32,7 +32,6 @@ public sealed class AgreementBillingJourneyTests
         AccountsConstants.MembersFeature,
         CheckoutConstants.Features.TestProvider,
         AgreementInvoicingConstants.Features.Area,
-        FrontTheme,
     ];
 
     private readonly SiteFixture _site;
@@ -58,7 +57,6 @@ public sealed class AgreementBillingJourneyTests
         }
 
         await _site.Host.EnableFeaturesAsync(ShellSettings.DefaultShellName, _features);
-        await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, services => services.GetRequiredService<ISiteThemeService>().SetSiteThemeAsync(FrontTheme));
 
         var (accountId, billingAdmin) = await CreateAccountAsync();
         var agreementId = await CreateAgreementAsync(accountId);
@@ -177,12 +175,14 @@ public sealed class AgreementBillingJourneyTests
         {
             var manager = services.GetRequiredService<IAgreementManager>();
             var agreement = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
-            var today = DateTime.UtcNow;
+            // The agreement's own day: on the evening before a new month UTC is already in the next one, and the agreement
+            // would not have started.
+            var today = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId));
 
             agreement.Name = "Managed services";
             agreement.AccountId = accountId;
             agreement.Currency = "USD";
-            agreement.TimeZoneId = "America/Los_Angeles";
+            agreement.TimeZoneId = TimeZoneId;
             agreement.Status = AgreementStatus.Active;
             agreement.StartDate = new DateOnly(today.Year, today.Month, 1);
             agreement.Additions = [new AgreementAddition { Id = "support", Description = "Support", Quantity = 1, UnitPrice = 300m, ProRata = AdditionProRata.Daily }];

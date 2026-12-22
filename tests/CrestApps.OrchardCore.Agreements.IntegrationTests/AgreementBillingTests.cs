@@ -18,6 +18,7 @@ using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Users;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
@@ -216,6 +217,55 @@ public sealed class AgreementBillingTests
         Assert.NotEqual(HttpStatusCode.OK, settings.StatusCode);
         Assert.Contains("data-agreement-billing", await GetAsync(admin, $"Admin/agreements/edit/{id}"), StringComparison.Ordinal);
         Assert.Contains("DefaultCollectionMode", await GetAsync(admin, $"Admin/Settings/{AgreementInvoicingConstants.SettingsGroupId}"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnAgreementThatEndedDaysAgo_IsRenewedByTheHourlyTask_AndTheRenewalIsCharged()
+    {
+        // Arrange: billed and paid, then the site is down over its end.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var accountId = await CreateAccountAsync(tenant);
+        await KeepCardAsync(tenant, accountId);
+        var id = await CreateAgreementAsync(tenant, accountId, AgreementCollectionMode.AutoPay, AgreementStatus.Active);
+        await BillAsync(tenant, id);
+        var end = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-3);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var agreement = await manager.FindByIdAsync(id, TestContext.Current.CancellationToken);
+            agreement.StartDate = end.AddDays(-40);
+            agreement.EndDate = end;
+            agreement.RenewalPolicy = new AgreementRenewalPolicy { AutoRenew = true, TermMonths = 12 };
+            await manager.UpdateAsync(agreement, cancellationToken: TestContext.Current.CancellationToken);
+        });
+
+        // Act: a background task has a request too, of nobody, and the roles of the site are asked about them.
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var accessor = services.GetRequiredService<IHttpContextAccessor>();
+            var before = accessor.HttpContext;
+            accessor.HttpContext = new DefaultHttpContext { RequestServices = services };
+
+            try
+            {
+                await new AgreementsBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken);
+            }
+            finally
+            {
+                accessor.HttpContext = before;
+            }
+        });
+
+        // Assert
+        var ended = await ReadAsync(tenant, id);
+        Assert.Equal(AgreementStatus.Renewed, ended.Status);
+        await BillAsync(tenant, ended.RenewedById);
+        await BillAsync(tenant, ended.RenewedById);
+        var renewal = await ReadAsync(tenant, ended.RenewedById);
+        Assert.Equal((AgreementStatus.Active, end.AddDays(1)), (renewal.Status, renewal.StartDate));
+        var billed = (await FindAsync(tenant, renewal.ItemId)).Invoices.Select(invoice => invoice.InvoiceId).ToList();
+        Assert.NotEmpty(billed);
+        Assert.All((await ListInvoicesAsync(tenant)).Where(invoice => billed.Contains(invoice.ItemId)), invoice => Assert.Equal(InvoiceSettlement.Paid, invoice.Settlement));
     }
 
     [Fact]

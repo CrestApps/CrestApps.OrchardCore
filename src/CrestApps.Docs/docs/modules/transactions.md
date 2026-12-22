@@ -173,9 +173,12 @@ module that owns a schedule sets it as the charge's inputs: installment plans th
 
 A module can have a charge of its debts wait with an `ITransactionChargeHold`, registered with `TryAddEnumerable`:
 `GetReasonAsync(transaction)` says why it must not be charged now, or `null`. It is asked right before the payment method is
-charged. A charge that is held stays scheduled and is looked at again an hour later; nothing failed, no retry is used up and no
-handler is told. The caller finds the reason in `SavedPaymentMethodChargeResult.HeldReason`. It only reads: the transaction
-is locked. [Agreement Billing](agreements-invoicing.md) holds the charges of agreements this way.
+charged. A charge that is held stays scheduled and is looked at again an hour later; nothing failed and no retry is
+used up. `AutoChargeHeldAsync(transaction, reason)` is raised once, when it starts to wait (`TransactionAutoCharge.HeldSinceUtc`),
+so the module that has it wait can ask the customer to pay another way. The caller finds the reason in
+`SavedPaymentMethodChargeResult.HeldReason`. A charge that is in flight (`ProcessingAttemptId`) is still followed while it is
+held: `ITransactionCommandService.FinishChargeAsync` asks the provider about it, and repeats one it never answered with its own
+idempotency key, but starts no other. The hold only reads: the transaction is locked. [Agreement Billing](agreements-invoicing.md) holds the charges of agreements this way.
 
 Each command takes the lock `Transactions:AutoCharge:{id}`. The ledger's charge commands
 (`ChargeSavedPaymentMethodAsync`, `ChargeKeptPaymentMethodAsync`) first apply any succeeded payment attempt for the
@@ -367,7 +370,7 @@ A debt has one open payment at a time. `IPaymentsInFlight` (`Transactions.Abstra
 - the transaction is not reminded, not reported overdue, and gets no late fee;
 - it can't be canceled, since the money may arrive. `CancelAsync` and `CancelUnpaidAsync` refuse it, and so do canceling its order and its installment plan, before they change anything.
 
-The transaction's page shows **Payment being processed**. When the provider never answered, it has **Not taken**: once the provider's dashboard shows that no money was taken, it closes the payment (`ITransactionCommandService.ConfirmPaymentNotTakenAsync`) so the balance can be paid again. It is refused until two hours after the provider was last asked for the charge, because a provider's search can take that long to show a payment. A scheduled charge is asked for again every hour while its idempotency key is good, about a day. It asks the provider once more first, and records the payment instead when the provider has it. It needs **Manage transactions**.
+The transaction's page shows **Payment being processed**. When the provider never answered, it has **Not taken**: once the provider's dashboard shows that no money was taken, it closes the payment (`ITransactionCommandService.ConfirmPaymentNotTakenAsync`) so the balance can be paid again. It is refused until two hours after the provider was last asked for the charge, because a provider's search can take that long to show a payment. A scheduled charge is asked for again every hour while its idempotency key is good, about a day. It asks the provider once more first, and records the payment instead when the provider has it. The payer, and everything that is given the reason of a failed charge, such as notices and workflows, reads that the provider never answered and no money was found to be taken; who closed the payment is a note on the transaction, which only staff see, and a warning in the log with their user id. It needs **Manage transactions**.
 
 A payment the payer opened in their browser and left doesn't count as being processed. It is closed at the provider before the scheduled charge is made; see [Payments that take days](checkout.md#payments-that-take-days-and-answers-that-never-come). When it can't be closed for a day, the page says that the charge is waiting for another payment, and **Not taken** lets the charge go on when the provider can't be asked about that payment. While the provider says it was paid, or can still be, **Not taken** is refused: cancel the payment in the provider's dashboard, and the charge goes on by itself.
 
@@ -405,7 +408,7 @@ Handlers run after the save, and they are resolved when the event is raised (not
 
 `AutoChargeDeclinedAsync(transaction, reason, nextAttemptUtc)` is raised when a scheduled charge was declined and a retry
 is set, so the module that owns the debt records it and tells the customer (installment plans, booking balances); a
-charge that could not be made at all is retried within the hour without it. `AutoChargeAbandonedAsync(transaction, reason)` is raised once when `ISavedPaymentMethodChargeService` stops charging a saved card and hands the transaction to its owner. It does nothing by default.
+charge that could not be made at all is retried within the hour without it. `AutoChargeAbandonedAsync(transaction, reason)` is raised once when `ISavedPaymentMethodChargeService` stops charging a saved card and hands the transaction to its owner. `AutoChargeHeldAsync(transaction, reason)` is raised once when a charge that is due is made to wait. All three do nothing by default.
 
 ```csharp
 public sealed class RegistrationPaymentStatusHandler : TransactionEventHandlerBase

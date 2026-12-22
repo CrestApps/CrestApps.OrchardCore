@@ -57,11 +57,11 @@ internal sealed class AgreementBillingTermsValidator : IAgreementTermsValidator
         ArgumentNullException.ThrowIfNull(change);
 
         // What days before today come to is billed at once, and charged to the customer when the agreement is collected
-        // automatically, as a renewal is when the one before was. Without a user it is the site itself that changes it.
-        if (change.User is not { } user
+        // automatically, as a renewal is when the one before was. The site itself only does what was agreed before.
+        if (change.IsBySite
             || await _services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(change.Before is null ? change.After.ParentAgreementId : change.After.ItemId, cancellationToken) is not { } record
             || AgreementBillingReader.CollectionModeOf(change.After, record) != AgreementCollectionMode.AutoPay
-            || await _services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, InvoicingPermissions.IssueInvoices)
+            || await _services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(change.User, InvoicingPermissions.IssueInvoices)
             || !await BillsThePastAsync(change, record, cancellationToken))
         {
             return [];
@@ -89,6 +89,13 @@ internal sealed class AgreementBillingTermsValidator : IAgreementTermsValidator
         {
             var reader = _services.GetRequiredService<AgreementBillingReader>();
             var outcome = await change.GetOutcomeAsync(cancellationToken);
+
+            // The hourly task renews one whose end is moved into the past, from the day after that, at the prices of its renewal.
+            if (outcome.Amendment is not null && RenewsLate(change.After, today))
+            {
+                return true;
+            }
+
             var day = await AgreementBillingWork.TodayAsync(_services);
             var before = await reader.ReadPastAsync(outcome.Before, record, day, null, cancellationToken);
             var after = await reader.ReadPastAsync(outcome.After, record, day, outcome.Amendment, cancellationToken);
@@ -103,4 +110,9 @@ internal sealed class AgreementBillingTermsValidator : IAgreementTermsValidator
             return true;
         }
     }
+
+    private static bool RenewsLate(Agreement agreement, DateOnly today)
+        => agreement is { Status: AgreementStatus.Active or AgreementStatus.Paused or AgreementStatus.Expired, RenewedById: null or "", RenewalPolicy.AutoRenew: true, EndDate: { } end }
+            && end.AddDays(1) < today
+            && AgreementBillingReader.HasMoney(agreement);
 }

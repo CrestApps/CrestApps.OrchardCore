@@ -232,4 +232,18 @@ public interface ITransactionCommandService
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<TransactionCommandResult> RecordChargeOutcomeAsync(string transactionId, string paymentAttemptId, CancellationToken cancellationToken = default)
         => throw new NotSupportedException("This transaction command service does not follow charges in flight.");
+
+    /// <summary>
+    /// Finds out what became of a charge of a saved payment method that is in flight, without ever starting another: the
+    /// provider is asked about it, and one it never answered is repeated with its own idempotency key while the provider
+    /// remembers that. For a balance that must not be charged anew, whose earlier charge may have taken the money.
+    /// </summary>
+    /// <param name="transactionId">The transaction identifier.</param>
+    /// <param name="paymentAttemptId">The payment attempt in flight.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>How it ended, in <see cref="TransactionCommandResult.ChargeStatus"/>;
+    /// <see cref="SavedPaymentMethodChargeStatus.Pending"/> while nobody knows.</returns>
+    /// <remarks>By default it only reads what is recorded of it, as <see cref="RecordChargeOutcomeAsync"/> does.</remarks>
+    Task<TransactionCommandResult> FinishChargeAsync(string transactionId, string paymentAttemptId, CancellationToken cancellationToken = default)
+        => RecordChargeOutcomeAsync(transactionId, paymentAttemptId, cancellationToken);
 }

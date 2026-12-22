@@ -10,7 +10,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
-using OrchardCore.Themes.Services;
 
 namespace CrestApps.OrchardCore.PlaywrightTests.Agreements;
 
@@ -60,8 +59,8 @@ public sealed class AgreementJourneyTests
 
         await _site.Host.EnableFeaturesAsync(ShellSettings.DefaultShellName, AgreementsConstants.Features.Agreements, AccountsConstants.MembersFeature, FrontTheme);
 
-        // The Blank recipe has no front theme; the portal pages are reviewed as a site's theme shows them.
-        await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, services => services.GetRequiredService<ISiteThemeService>().SetSiteThemeAsync(FrontTheme));
+        // The portal pages are reviewed in Orchard Core's own front theme.
+        await using var theme = await _site.UseThemeAsync(FrontTheme);
 
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var memberName = "member" + suffix;
