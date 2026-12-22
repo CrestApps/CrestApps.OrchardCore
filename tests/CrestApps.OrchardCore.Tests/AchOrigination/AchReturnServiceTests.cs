@@ -190,6 +190,88 @@ public sealed class AchReturnServiceTests
         Assert.False(string.IsNullOrEmpty(result.Items[0].Action));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ImportAsync_AnEntryThatGoesTheOtherWayThanThePayment_ChangesNothing_AndSaysSo(bool debit)
+    {
+        // Arrange: the same trace number, bank and amount, but the bank sends back a debit of a credit, or the reverse.
+        var test = await CreateAsync(debit);
+        var line = AchReturnFiles.Return(test.First, "R01") with { IsDebit = !debit };
+        var notice = AchReturnFiles.Notice(test.First, "C01", "999888777") with { IsDebit = !debit };
+
+        // Act
+        var result = await test.ImportAsync(AchReturnFiles.Build(line, notice), applyNotices: true);
+        var own = await test.ImportAsync(AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R01")));
+
+        // Assert
+        Assert.Equal((0, 0, 2), (result.Returned, result.Corrected, result.Unmatched));
+        Assert.All(result.Problems, problem => Assert.Contains("goes the other way", problem, StringComparison.Ordinal));
+        Assert.Equal(2, result.Problems.Count);
+        Assert.Equal("123456789", await test.NumberOfAsync(test.FirstAccount));
+
+        // The payment's own return, with the same code, still closes it.
+        Assert.Equal(1, own.Returned);
+        Assert.Equal([("p1", "R01")], test.Handler.Returned);
+    }
+
+    [Fact]
+    public async Task ImportAsync_ABrokenFile_KeepsTheFirstHundredProblems_AndCountsTheRestEverywhere()
+    {
+        // Arrange: 250 lines too short to read, then a return this site did not send and one of a payment it did.
+        var test = await CreateAsync();
+        var broken = string.Join("\r\n", Enumerable.Repeat("799R01900000000000001", 250)) + "\r\n";
+        var file = broken + AchReturnFiles.Build(
+            new AchReturnFiles.Line("021000029999999", "R01", 1000),
+            AchReturnFiles.Return(test.Second, "R61"));
+
+        // Act
+        var result = await test.ImportAsync(file);
+
+        // Assert
+        var total = result.Problems.Count + result.MoreProblems;
+        var own = Assert.Single(test.Handler.Imports);
+        Assert.Equal(AchReturnImportResult.MaxProblems, result.Problems.Count);
+        Assert.True(total >= 252, $"{total} problems were counted.");
+        Assert.Equal((result.Problems.Count, result.MoreProblems), (own.Problems.Count, own.MoreProblems));
+        var logged = Assert.Single(test.Context.ReturnLog.At(Microsoft.Extensions.Logging.LogLevel.Warning));
+        Assert.Contains($"has {total} problems", logged, StringComparison.Ordinal);
+        Assert.Equal(AchReturnImportResult.MaxProblems, logged.Split("is shorter than an addenda record").Length - 1);
+    }
+
+    [Fact]
+    public async Task ImportAsync_ManyProblemsOfOneFeature_DoNotHideThoseOfAnother()
+    {
+        // Arrange: 120 disputes of a payment of another feature come before one of this feature.
+        var test = await CreateAsync();
+        var other = new RecordingAchEntryHandler { OwnerKind = "OtherPayment" };
+        test.Context.Handlers.Add(other);
+        test.Second.OwnerKind = other.OwnerKind;
+        var lines = Enumerable.Range(0, 120)
+            .Select(number => new AchOriginatedEntry
+            {
+                ItemId = "extra-" + number,
+                FileId = test.Second.FileId,
+                OwnerKind = other.OwnerKind,
+                OwnerId = "extra-" + number,
+                TraceNumber = (21000028000000 + number).ToString("D15", System.Globalization.CultureInfo.InvariantCulture),
+                RoutingNumber = test.Second.RoutingNumber,
+                Amount = 5m,
+            })
+            .ToList();
+        test.Context.Entries.Entries.AddRange(lines);
+
+        // Act
+        var result = await test.ImportAsync(AchReturnFiles.Build([.. lines.Select(entry => AchReturnFiles.Return(entry, "R61")), AchReturnFiles.Return(test.First, "R61")]));
+
+        // Assert
+        var own = Assert.Single(test.Handler.Imports);
+        var others = Assert.Single(other.Imports);
+        Assert.Equal((100, 21), (result.Problems.Count, result.MoreProblems));
+        Assert.Equal((1, 0), (own.Problems.Count, own.MoreProblems));
+        Assert.Equal((100, 20), (others.Problems.Count, others.MoreProblems));
+    }
+
     [Fact]
     public async Task ImportAsync_ATextWithoutReturns_SaysSo()
     {

@@ -149,6 +149,8 @@ public sealed class AchReturnService : IAchReturnService
             import.Add(problem.Describe(S));
         }
 
+        import.AddUnlisted(file.MoreProblems);
+
         if (file.Returns.Count == 0 && file.Notices.Count == 0)
         {
             import.Add(S["The file has no return and no notice of change."]);
@@ -233,7 +235,13 @@ public sealed class AchReturnService : IAchReturnService
                 total.NeedsReview += result.NeedsReview;
                 total.Unmatched += result.Unmatched;
                 total.AlreadyImported += result.AlreadyImported;
-                total.Problems.AddRange(result.Problems);
+
+                foreach (var problem in result.Problems)
+                {
+                    total.AddProblem(problem);
+                }
+
+                total.MoreProblems += result.MoreProblems;
                 total.Items.AddRange(result.Items);
 
                 // Only a file whose returns are saved is taken from the bank; the others are read again next time.
@@ -262,7 +270,7 @@ public sealed class AchReturnService : IAchReturnService
         {
             _logger.LogError(exception, "The files the bank sent back to the ACH originator {OriginatorId} could not be read.", originator.Id);
             total.Completed = false;
-            total.Problems.Add(S["The files the bank sent back to {0} could not be read. They are read again next time.", originator.Name]);
+            total.AddProblem(S["The files the bank sent back to {0} could not be read. They are read again next time.", originator.Name]);
 
             return [];
         }
@@ -453,9 +461,9 @@ public sealed class AchReturnService : IAchReturnService
         if (result.Problems.Count > 0 && _logger.IsEnabled(LogLevel.Warning))
         {
             _logger.LogWarning(
-                "The ACH file of returns '{FileName}' has {Count} problems: {Problems}",
+                "The ACH file of returns '{FileName}' has {Count} problems. The first ones are: {Problems}",
                 import.FileName.SanitizeLogValue(),
-                result.Problems.Count,
+                result.Problems.Count + result.MoreProblems,
                 string.Join(" ", result.Problems).SanitizeLogValue());
         }
 
@@ -505,7 +513,7 @@ public sealed class AchReturnService : IAchReturnService
         item.Action = classification.Action.ToString();
         item.Information = string.IsNullOrWhiteSpace(entry.AddendaInformation) ? null : entry.AddendaInformation.Trim();
 
-        var (match, several) = await MatchAsync(entry.OriginalTraceNumber, import.Access, cancellationToken);
+        var (match, several, otherDirection) = await MatchAsync(entry.OriginalTraceNumber, IsDebit(entry.Entry), import.Access, cancellationToken);
 
         // Returned before returns were recorded one by one.
         if (known is null && !several && kind == AchReturnItemKind.Return && match is not null && match.ReturnCode == entry.ReturnCode)
@@ -517,7 +525,7 @@ public sealed class AchReturnService : IAchReturnService
 
         if (match is null)
         {
-            MarkUnmatched(item, import);
+            MarkUnmatched(item, otherDirection, import);
         }
         else
         {
@@ -656,11 +664,11 @@ public sealed class AchReturnService : IAchReturnService
             item.CorrectedData = _protector.Protect(AchOriginationConstants.CorrectedDataPurpose, data);
         }
 
-        var (match, several) = await MatchAsync(notice.OriginalTraceNumber, import.Access, cancellationToken);
+        var (match, several, otherDirection) = await MatchAsync(notice.OriginalTraceNumber, IsDebit(notice.Entry), import.Access, cancellationToken);
 
         if (match is null)
         {
-            MarkUnmatched(item, import);
+            MarkUnmatched(item, otherDirection, import);
         }
         else
         {
@@ -760,9 +768,19 @@ public sealed class AchReturnService : IAchReturnService
         => (string.IsNullOrEmpty(entry.RoutingNumber) || string.Equals(entry.RoutingNumber, account.RoutingNumber, StringComparison.Ordinal))
             && (string.IsNullOrEmpty(entry.AccountNumberLastFour) || string.Equals(entry.AccountNumberLastFour, Banking.Models.BankAccountNumbers.LastDigits(account), StringComparison.Ordinal));
 
+    // Whether the entry the bank sends back took money, or null when its record can't be read.
+    private static bool? IsDebit(AchEntryDetail entry)
+        => entry?.TransactionCode switch
+        {
+            { } code when AchTransactionCodes.IsDebit(code) => true,
+            { } code when AchTransactionCodes.IsCredit(code) => false,
+            _ => null,
+        };
+
     // An entry of a source the person may not act on reads as one the site doesn't have. Someone who may imports the file
-    // again and it matches.
-    private async Task<(AchOriginatedEntry Entry, bool Several)> MatchAsync(string traceNumber, SourceAccessFilter access, CancellationToken cancellationToken)
+    // again and it matches. An older file can carry an offset with the trace number of a payment, so an entry that goes the
+    // other way than the one the bank sends back is never the one it means.
+    private async Task<(AchOriginatedEntry Entry, bool Several, bool OtherDirection)> MatchAsync(string traceNumber, bool? isDebit, SourceAccessFilter access, CancellationToken cancellationToken)
     {
         var found = (await _entries.ListByTraceNumberAsync(traceNumber, cancellationToken)).ToList();
 
@@ -778,9 +796,10 @@ public sealed class AchReturnService : IAchReturnService
         }
 
         var allowed = found.Where(entry => access.Allows(entry.SourceKind, entry.AccessScope)).ToList();
-        var live = allowed.Where(entry => !entry.IsRejected).ToList();
+        var matching = allowed.Where(entry => isDebit is null || entry.IsDebit == isDebit).ToList();
+        var live = matching.Where(entry => !entry.IsRejected).ToList();
 
-        return (live.FirstOrDefault() ?? allowed.FirstOrDefault(), live.Count > 1);
+        return (live.FirstOrDefault() ?? matching.FirstOrDefault(), live.Count > 1, matching.Count == 0 && allowed.Count > 0);
     }
 
     private async Task<AchOriginatedEntry> FindEntryAsync(AchReturnItem item, CancellationToken cancellationToken)
@@ -790,7 +809,8 @@ public sealed class AchReturnService : IAchReturnService
             return await _entries.FindByIdAsync(item.EntryId, cancellationToken);
         }
 
-        var (entry, several) = await MatchAsync(item.TraceNumber, SourceAccessFilter.Unrestricted, cancellationToken);
+        // Only a line that matched an entry comes here, so the item knows which way that entry went.
+        var (entry, several, _) = await MatchAsync(item.TraceNumber, item.IsDebit, SourceAccessFilter.Unrestricted, cancellationToken);
 
         return several ? null : entry;
     }
@@ -822,10 +842,13 @@ public sealed class AchReturnService : IAchReturnService
         item.Note = null;
     }
 
-    private void MarkUnmatched(AchReturnItem item, Import import)
+    private void MarkUnmatched(AchReturnItem item, bool otherDirection, Import import)
     {
         item.Status = AchReturnItemStatus.Unmatched;
-        import.Add(S["No payment you may act on has the trace number {0}.", item.TraceNumber]);
+        item.Note = otherDirection
+            ? S["The payment with the trace number {0} goes the other way than the entry the bank sent back, so it was not changed.", item.TraceNumber]
+            : null;
+        import.Add(item.Note ?? S["No payment you may act on has the trace number {0}.", item.TraceNumber]);
     }
 
     private static void Review(AchReturnItem item, string note)
@@ -932,7 +955,9 @@ public sealed class AchReturnService : IAchReturnService
 
     private sealed class Import
     {
+        // The first problems of each owner, and how many each has: a file can have one on every line.
         private readonly List<(string OwnerKind, string Message)> _problems = [];
+        private readonly Dictionary<string, int> _problemCounts = new(StringComparer.Ordinal);
 
         public AchReturnImportResult Result { get; } = new();
 
@@ -951,14 +976,32 @@ public sealed class AchReturnService : IAchReturnService
         // A problem without an owner is one of the file, or of a line no payment was found for.
         public void Add(string message, string ownerKind = null)
         {
-            _problems.Add((ownerKind, message));
-            Result.Problems.Add(message);
+            var count = _problemCounts.GetValueOrDefault(ownerKind ?? string.Empty);
+
+            if (count < AchReturnImportResult.MaxProblems)
+            {
+                _problems.Add((ownerKind, message));
+            }
+
+            _problemCounts[ownerKind ?? string.Empty] = count + 1;
+            Result.AddProblem(message);
+        }
+
+        // Problems of the file that were counted but not kept.
+        public void AddUnlisted(int count)
+        {
+            _problemCounts[string.Empty] = _problemCounts.GetValueOrDefault(string.Empty) + count;
+            Result.MoreProblems += count;
         }
 
         // What the import did to one kind of record, so a feature never reports the payments of another.
         public AchReturnImportResult For(string ownerKind)
         {
             var items = Result.Items.Where(item => item.OwnerKind == ownerKind).ToList();
+            var problems = _problems.Where(problem => problem.OwnerKind is null || problem.OwnerKind == ownerKind)
+                .Take(AchReturnImportResult.MaxProblems)
+                .Select(problem => problem.Message)
+                .ToList();
 
             return new AchReturnImportResult
             {
@@ -968,7 +1011,8 @@ public sealed class AchReturnService : IAchReturnService
                 NeedsReview = items.Count(item => item.Status == AchReturnItemStatus.NeedsReview),
                 Unmatched = Result.Unmatched,
                 AlreadyImported = Result.AlreadyImported,
-                Problems = _problems.Where(problem => problem.OwnerKind is null || problem.OwnerKind == ownerKind).Select(problem => problem.Message).ToList(),
+                Problems = problems,
+                MoreProblems = _problemCounts.GetValueOrDefault(string.Empty) + _problemCounts.GetValueOrDefault(ownerKind) - problems.Count,
                 Items = items,
             };
         }

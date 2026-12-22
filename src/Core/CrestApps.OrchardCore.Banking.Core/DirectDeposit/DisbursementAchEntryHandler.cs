@@ -106,6 +106,7 @@ public sealed class DisbursementAchEntryHandler : IAchEntryHandler
         };
 
         imported.Problems.AddRange(result.Problems);
+        imported.MoreProblems = result.MoreProblems;
 
         if (imported.Returned == 0 && imported.Problems.Count == 0)
         {

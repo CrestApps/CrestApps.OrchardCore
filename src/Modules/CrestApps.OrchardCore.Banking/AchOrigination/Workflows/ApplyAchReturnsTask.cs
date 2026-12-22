@@ -114,6 +114,7 @@ public sealed class ApplyAchReturnsTask : TaskActivity<ApplyAchReturnsTask>
             ["Unmatched"] = result.Unmatched,
             ["AlreadyImported"] = result.AlreadyImported,
             ["Problems"] = result.Problems.ToArray(),
+            ["MoreProblems"] = result.MoreProblems,
         };
 
         workflowContext.Output[OutputName] = output;

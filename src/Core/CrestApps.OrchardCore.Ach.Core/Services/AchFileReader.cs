@@ -10,6 +10,8 @@ namespace CrestApps.OrchardCore.Ach.Services;
 public sealed class AchFileReader : IAchFileReader
 {
     // The shortest addenda a return file may hold: up to the end of the addenda information.
+    // The mark some systems end a text file with (Ctrl+Z).
+    private const char EndOfFileMark = '\u001A';
     private const int MinAddendaLength = 79;
 
     /// <inheritdoc />
@@ -142,7 +144,7 @@ public sealed class AchFileReader : IAchFileReader
     public AchReturnFileReadResult ReadReturns(string text)
     {
         var result = new AchReturnFileReadResult();
-        var counts = new ReturnFileCounts(result.Problems);
+        var counts = new ReturnFileCounts(result);
         AchEntryDetail entry = null;
 
         foreach (var (lineNumber, line) in Lines(text))
@@ -168,7 +170,7 @@ public sealed class AchFileReader : IAchFileReader
 
             if (line.Length < MinAddendaLength)
             {
-                result.Problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.ShortAddenda, Number = lineNumber });
+                result.AddProblem(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.ShortAddenda, Number = lineNumber });
 
                 continue;
             }
@@ -421,10 +423,11 @@ public sealed class AchFileReader : IAchFileReader
         }
     }
 
-    // Each record with its line number. A file without line breaks is cut into records of 94 characters.
+    // Each record with its line number. A file without line breaks is cut into records of 94 characters, also when a line
+    // break or an end-of-file mark follows the last one.
     private static IEnumerable<(int LineNumber, string Line)> Lines(string text)
     {
-        text ??= string.Empty;
+        text = (text ?? string.Empty).TrimEnd('\r', '\n', EndOfFileMark);
 
         if (!text.Contains('\n', StringComparison.Ordinal) && text.Length > AchFormat.RecordLength && text.Length % AchFormat.RecordLength == 0)
         {
@@ -477,7 +480,7 @@ public sealed class AchFileReader : IAchFileReader
     /// </summary>
     private sealed class ReturnFileCounts
     {
-        private readonly IList<AchReturnFileProblem> _problems;
+        private readonly AchReturnFileReadResult _result;
 
         private bool _isFileOpen;
         private bool _hasFileControl;
@@ -486,9 +489,9 @@ public sealed class AchFileReader : IAchFileReader
         private int _batches;
         private int _fileRecords;
 
-        public ReturnFileCounts(IList<AchReturnFileProblem> problems)
+        public ReturnFileCounts(AchReturnFileReadResult result)
         {
-            _problems = problems;
+            _result = result;
         }
 
         public void Add(string line)
@@ -524,7 +527,7 @@ public sealed class AchFileReader : IAchFileReader
                     break;
 
                 // The lines of nines that fill the last block are not a control.
-                case '9' when line.Any(character => character != '9'):
+                case '9' when !IsFiller(line):
                     CloseFile(line);
                     break;
             }
@@ -538,13 +541,26 @@ public sealed class AchFileReader : IAchFileReader
             }
         }
 
+        // Some banks end a line of nines with spaces or a control character.
+        private static bool IsFiller(string line)
+        {
+            var length = line.Length;
+
+            while (length > 0 && (line[length - 1] == ' ' || char.IsControl(line[length - 1])))
+            {
+                length--;
+            }
+
+            return line.AsSpan(0, length).IndexOfAnyExcept('9') < 0;
+        }
+
         private void CloseBatch(string line)
         {
             _isFileOpen = true;
 
             if (_batchNumber is not { } number)
             {
-                _problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.UnopenedBatch, Number = Number(Field(line, 87, 7)) });
+                _result.AddProblem(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.UnopenedBatch, Number = Number(Field(line, 87, 7)) });
 
                 return;
             }
@@ -553,7 +569,7 @@ public sealed class AchFileReader : IAchFileReader
 
             if (counted != _batchRecords)
             {
-                _problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.BatchRecordCount, Number = number, Counted = counted, Found = _batchRecords });
+                _result.AddProblem(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.BatchRecordCount, Number = number, Counted = counted, Found = _batchRecords });
             }
 
             _batchNumber = null;
@@ -568,12 +584,12 @@ public sealed class AchFileReader : IAchFileReader
 
             if (batches != _batches)
             {
-                _problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.FileBatchCount, Counted = batches, Found = _batches });
+                _result.AddProblem(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.FileBatchCount, Counted = batches, Found = _batches });
             }
 
             if (records != _fileRecords)
             {
-                _problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.FileRecordCount, Counted = records, Found = _fileRecords });
+                _result.AddProblem(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.FileRecordCount, Counted = records, Found = _fileRecords });
             }
 
             _hasFileControl = true;
@@ -583,7 +599,7 @@ public sealed class AchFileReader : IAchFileReader
         private void ReportMissingFileControl()
         {
             CheckBatchIsClosed();
-            _problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.MissingFileControl });
+            _result.AddProblem(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.MissingFileControl });
             StartFile();
         }
 
@@ -591,7 +607,7 @@ public sealed class AchFileReader : IAchFileReader
         {
             if (_batchNumber is { } number)
             {
-                _problems.Add(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.MissingBatchControl, Number = number });
+                _result.AddProblem(new AchReturnFileProblem { Kind = AchReturnFileProblemKind.MissingBatchControl, Number = number });
                 _batchNumber = null;
             }
         }

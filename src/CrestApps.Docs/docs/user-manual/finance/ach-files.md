@@ -75,7 +75,7 @@ The page says how many payments were marked returned, how many corrections wait,
 | **Applied** | The payment was marked returned, or the bank account was corrected. | For a return, ask the payee for another account. For a correction, verify the account again. |
 | **Waiting to be applied** | A notice of change: the payment went through, but the account's details must change before the next one. | Choose **Apply the change** by the day shown. |
 | **Needs a person** | The site changed nothing. The reason is shown with it. | When the menu shows **Try again**, turn the payment's feature on and choose it. Otherwise settle it with your bank, then choose **Record as reviewed**. |
-| **No payment found** | No payment has this trace number. | Check that the file is for this business. |
+| **No payment found** | No payment has this trace number, or the one that has it goes the other way: the bank sent back a debit and the payment is a deposit, or the reverse. | Check that the file is for this business. |
 | **Reviewed** | A person settled it. | Nothing. |
 
 Applying a change also needs the **Manage bank accounts** permission.

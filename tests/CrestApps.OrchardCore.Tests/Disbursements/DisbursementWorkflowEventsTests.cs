@@ -98,5 +98,10 @@ public sealed class DisbursementWorkflowEventsTests
 
         Assert.Equal((2, 1, "pat"), (returns["Returned"], returns["Problems"], returns["Actor"]));
         Assert.Equal(["No match"], (string[])returns["ProblemMessages"]);
+
+        var broken = DisbursementsWorkflowObserver.ReturnsInput(new DisbursementImportResult { Problems = ["No match"], MoreProblems = 41 }, "pat");
+
+        Assert.Equal(42, broken["Problems"]);
+        Assert.Single((string[])broken["ProblemMessages"]);
     }
 }

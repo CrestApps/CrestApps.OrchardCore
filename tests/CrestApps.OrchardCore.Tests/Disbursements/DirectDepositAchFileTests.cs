@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Models;
+using CrestApps.OrchardCore.Tests.AchOrigination;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Tests.Disbursements;
@@ -107,6 +108,51 @@ public sealed class DirectDepositAchFileTests
         Assert.Equal(result.Problems, heard.Problems);
         Assert.True(heard.Problems.Count > 1);
         Assert.Contains(heard.Problems[0], Assert.Single(context.Ach.ReturnLog.Entries).Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AReturnedOffsetWithTheTraceNumberOfADeposit_ReturnsNoDeposit_AndIsHeardByTheObservers(bool beforeFilesWereRecorded)
+    {
+        // Arrange: an older file of two batches could give its offset the trace number of its first deposit. The bank and
+        // the amount are the same too when the batch has one deposit.
+        var context = new DisbursementsTestContext();
+        var (_, ach) = await ReleaseAsync(context);
+
+        if (beforeFilesWereRecorded)
+        {
+            context.Ach.Files.Entries.Clear();
+            context.Ach.Entries.Entries.Clear();
+        }
+
+        // Act
+        var result = await context.Ach.ReturnService.ImportAsync(new AchReturnImportRequest
+        {
+            Content = AchReturnFiles.Build(new AchReturnFiles.Line(ach.TraceNumber, "R01", (long)(ach.Amount * 100), IsDebit: true)),
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        var problem = Assert.Single(Assert.Single(context.BatchObserver.Returns).Problems);
+        Assert.Equal((0, 1), (result.Returned, result.Unmatched));
+        Assert.Contains(ach.TraceNumber, problem, StringComparison.Ordinal);
+        Assert.Equal((DisbursementStatus.Submitted, null), (ach.Status, ach.FailureCode));
+    }
+
+    [Fact]
+    public async Task ABrokenFile_TellsTheObserversTheFirstProblems_AndHowManyMoreThereAre()
+    {
+        // Arrange
+        var context = new DisbursementsTestContext();
+
+        // Act
+        var result = await context.Ach.ReturnService.ImportAsync(new AchReturnImportRequest { Content = string.Join("\n", Enumerable.Repeat("799R0302100002", 300)) }, TestContext.Current.CancellationToken);
+
+        // Assert
+        var heard = Assert.Single(context.BatchObserver.Returns);
+        Assert.Equal(AchReturnImportResult.MaxProblems, heard.Problems.Count);
+        Assert.True(heard.MoreProblems >= 200);
+        Assert.Equal(result.MoreProblems, heard.MoreProblems);
     }
 
     [Fact]

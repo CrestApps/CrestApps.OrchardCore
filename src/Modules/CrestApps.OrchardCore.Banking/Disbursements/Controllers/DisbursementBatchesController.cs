@@ -323,6 +323,7 @@ public sealed class DisbursementBatchesController : Controller
         }
 
         result.Problems.AddRange(imported.Problems);
+        result.MoreProblems = imported.MoreProblems;
 
         return View(await ReturnsEditorAsync(new DisbursementReturnsViewModel { Result = result }));
     }

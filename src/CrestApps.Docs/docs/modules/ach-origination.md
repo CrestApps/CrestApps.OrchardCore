@@ -110,7 +110,7 @@ The library ships the manual transport. To deliver files another way, implement 
 
 ## Returns and notices of change
 
-`IAchReturnService.ImportAsync` reads a bank's file and matches each line to an entry by its trace number.
+`IAchReturnService.ImportAsync` reads a bank's file and matches each line to an entry by its trace number. An entry that goes the other way than the one the bank sends back never matches: a returned debit leaves a credit with the same trace number as it is.
 
 | Line | What happens |
 | --- | --- |
@@ -119,11 +119,11 @@ The library ships the manual transport. To deliver files another way, implement 
 | Notice of change (`C01`, `C02`, `C03`, `C05`, `C06`, `C07`) | Waits to be applied (`Pending`), or is applied at once when the import asks for it. |
 | Another change code, or a return of a payment that can't be returned | Waits for a person, with the reason. |
 | A return while the feature of its payment is off | Waits for a person (`CanRetry`). Turn the feature on and choose **Try again** (`RetryAsync`). |
-| A trace number no entry has | Recorded as `Unmatched`. Importing the file again looks once more. |
+| A trace number no entry has, or only an entry that goes the other way | Recorded as `Unmatched`; `Note` says when the entry goes the other way. Importing the file again looks once more. |
 
 Each line has a key made of its trace number, code and details, so the same line is recorded and applied once, however often its file is imported, also when two people import it at the same time. A line that fits one payment also records on its file that the bank processed it (`ProcessedUtc`), also when it changes no payment. The import holds the lock of each file its lines are about, so nobody sends or rejects one meanwhile. The trace number finds the entry; the receiving bank, and for a return the amount, must fit it too. A line that names another bank or amount, a payment that was already returned, and a trace number several entries have (the series starts over after 9,999,999) go to a person.
 
-What a person must look at (a cut file, control counts that do not match, a line that needs review) is in `AchReturnImportResult.Problems`, on the import page, in the log, and in `IAchEntryHandler.ImportedAsync`, also when the file returned no payment. Direct Deposit passes it on to its batch observers, which start **Disbursement returns applied**.
+What a person must look at (a cut file, control counts that do not match, a line that needs review) is in `AchReturnImportResult.Problems`, on the import page, in the log, and in `IAchEntryHandler.ImportedAsync`, also when the file returned no payment. Each of them gets the first 100, and `MoreProblems` counts the rest. Direct Deposit passes it on to its batch observers, which start **Disbursement returns applied**.
 
 Applying a notice changes the bank account the entry was sent to, only while it still has the numbers the entry was sent with. When the numbers changed since, the notice waits for a person. A corrected account becomes **Unverified**, also when only its type (checking or savings) was corrected, and a closed account is not changed. `AchReturnItem.DueDate` is the banking day to apply it by, counted from the day it was imported.
 
@@ -169,7 +169,7 @@ Category Banking:
 | **ACH File Transmitted** (`AchFileTransmittedEvent`) | Once for each file sent. |
 | **ACH Return Received** (`AchReturnReceivedEvent`) | Once for each return, dishonored and contested ones included (`Kind`). `Action` is what the code asks for: `Retry`, `AccountUnusable`, `AuthorizationRevoked` or `Other`. |
 | **ACH Notice of Change Received** (`AchNocReceivedEvent`) | Once for each notice, with `DueDate`. |
-| **Apply ACH Returns** (`ApplyAchReturnsTask`) | Imports the text its Liquid template gives, or, when it is empty, the files waiting at the originators' transports. `ApplyNotices` also applies the notices that wait. The outcomes are `Done`, `NeedsReview` and `Failed`; the output holds `Returned`, `Corrected`, `Pending`, `NeedsReview`, `Unmatched`, `AlreadyImported` and `Problems`. |
+| **Apply ACH Returns** (`ApplyAchReturnsTask`) | Imports the text its Liquid template gives, or, when it is empty, the files waiting at the originators' transports. `ApplyNotices` also applies the notices that wait. The outcomes are `Done`, `NeedsReview` and `Failed`; the output holds `Returned`, `Corrected`, `Pending`, `NeedsReview`, `Unmatched`, `AlreadyImported`, `Problems` (the first 100) and `MoreProblems` (how many more there are). |
 
 Files, downloads, returns and settled lines are recorded in the Audit Trail in the category **ACH origination** when Audit Trail is on.
 
