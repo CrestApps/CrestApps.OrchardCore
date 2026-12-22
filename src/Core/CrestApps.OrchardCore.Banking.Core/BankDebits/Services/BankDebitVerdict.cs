@@ -7,7 +7,8 @@ namespace CrestApps.OrchardCore.Banking.BankDebits.Core.Services;
 /// </summary>
 /// <param name="Reason">Why not, or <see langword="null"/> when it may.</param>
 /// <param name="Failure">What the reason is about.</param>
-public readonly record struct BankDebitVerdict(string Reason, BankDebitFailure Failure)
+/// <param name="AuthorizationId">The authorization staff have to correct, or <see langword="null"/>.</param>
+public readonly record struct BankDebitVerdict(string Reason, BankDebitFailure Failure, string AuthorizationId = null)
 {
     /// <summary>
     /// The verdict that allows the debit.

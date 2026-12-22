@@ -149,6 +149,16 @@ public sealed class BankDebitRules
             return new BankDebitVerdict(S["The bank account's numbers changed after the authorization was signed. A new authorization is needed."], BankDebitFailure.AuthorizationRevoked);
         }
 
+        // Staff can type the reference and the digits of a payment method by hand. The account holder signed for the digits,
+        // so a reference to another of their accounts takes nothing from it.
+        if (!string.Equals(authorization.Last4 ?? string.Empty, BankAccountNumbers.LastDigits(account) ?? string.Empty, StringComparison.Ordinal))
+        {
+            return new BankDebitVerdict(
+                S["Authorization {0} names another bank account than the one it is linked to. It has to be corrected before anything is collected.", authorization.ItemId],
+                BankDebitFailure.AuthorizationMismatch,
+                authorization.ItemId);
+        }
+
         // Read from the returns themselves, in this unit of work, so a debit stops the moment a return is saved, however
         // long it takes until the authorization is revoked and the account failed.
         foreach (var returned in await _store.ListStoppingAsync(account.ItemId, authorization.ItemId, cancellationToken))

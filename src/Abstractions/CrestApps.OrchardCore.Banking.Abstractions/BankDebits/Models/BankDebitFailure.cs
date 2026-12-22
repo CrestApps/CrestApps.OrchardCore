@@ -29,4 +29,10 @@ public enum BankDebitFailure
     /// Another reason, which a person looks at.
     /// </summary>
     Other,
+
+    /// <summary>
+    /// The authorization names another account than the one its payment method stands for, so nobody knows which one the
+    /// account holder meant. Staff correct it.
+    /// </summary>
+    AuthorizationMismatch,
 }

@@ -26,6 +26,12 @@ public sealed class BankDebitResult
     public BankDebitFailure Failure { get; set; }
 
     /// <summary>
+    /// Gets or sets the ID of the authorization to correct when the failure is
+    /// <see cref="BankDebitFailure.AuthorizationMismatch"/>, or <see langword="null"/>.
+    /// </summary>
+    public string AuthorizationId { get; set; }
+
+    /// <summary>
     /// Gets or sets whether something else is changing the same records, so asking again in a moment can succeed. No debit
     /// was made.
     /// </summary>

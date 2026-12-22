@@ -718,6 +718,13 @@ public sealed class BankDebitService : IBankDebitService
         debit.EndedUtc = _clock.UtcNow;
         debit.Failure = wasPresented && verdict.Failure == BankDebitFailure.None ? BankDebitFailure.InsufficientFunds : verdict.Failure;
         debit.FailureReason = verdict.Reason;
+
+        if (verdict.Failure == BankDebitFailure.AuthorizationMismatch)
+        {
+            debit.NeedsReview = true;
+            debit.ReviewNote = verdict.Reason;
+        }
+
         await _changes.SaveAsync(debit, wasPresented ? BankDebitChangeKind.Returned : BankDebitChangeKind.Canceled, cancellationToken: cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
     }
@@ -775,10 +782,10 @@ public sealed class BankDebitService : IBankDebitService
         => new() { IsBusy = true, Errors = [S["Another request is changing the same payment. Try again in a moment."]] };
 
     private static BankDebitResult Refused(BankDebitVerdict verdict)
-        => verdict.IsAllowed ? new BankDebitResult() : Refused(verdict.Reason, verdict.Failure);
+        => verdict.IsAllowed ? new BankDebitResult() : Refused(verdict.Reason, verdict.Failure, verdict.AuthorizationId);
 
-    private static BankDebitResult Refused(string reason, BankDebitFailure failure)
-        => new() { Errors = [reason], Failure = failure };
+    private static BankDebitResult Refused(string reason, BankDebitFailure failure, string authorizationId = null)
+        => new() { Errors = [reason], Failure = failure, AuthorizationId = authorizationId };
 
     private async Task<ILocker> LockAsync(string key)
     {
