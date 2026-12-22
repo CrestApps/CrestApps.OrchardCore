@@ -133,6 +133,9 @@ jobs:
     - name: Signatures integration tests
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Signatures.IntegrationTests/CrestApps.OrchardCore.Signatures.IntegrationTests.csproj
+    - name: Payment Authorizations integration tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests.csproj
     - name: Telephony browser tests
       if: matrix.os == 'ubuntu-latest'
       run: |

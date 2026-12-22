@@ -45,6 +45,7 @@ public sealed class SiteFixture : IAsyncLifetime
     /// </summary>
     public static readonly string[] Features =
     [
+        "CrestApps.OrchardCore.PaymentAuthorizations",
         "CrestApps.OrchardCore.Signatures",
         "CrestApps.OrchardCore.Waivers.SigningLinks",
         SiteTheme,

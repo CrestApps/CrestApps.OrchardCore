@@ -116,6 +116,7 @@ jobs:
                 'tests/CrestApps.OrchardCore.Commerce.IntegrationTests/CrestApps.OrchardCore.Commerce.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.Learning.IntegrationTests/CrestApps.OrchardCore.Learning.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.Surveys.IntegrationTests/CrestApps.OrchardCore.Surveys.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
+                'tests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.Signatures.IntegrationTests/CrestApps.OrchardCore.Signatures.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
             }
         }
@@ -238,6 +239,13 @@ jobs:
       if: matrix.suite == 'integration'
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Signatures.IntegrationTests/CrestApps.OrchardCore.Signatures.IntegrationTests.csproj
+    # The Payment Authorizations suite runs one real tenant and checks that a signed request becomes an active
+    # authorization once, that only the charges it allows are counted, two at once included, that a payer sees and
+    # revokes only their own, and that recipes and deployment plans move the texts.
+    - name: Payment Authorizations integration tests
+      if: matrix.suite == 'integration'
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests.csproj
 
   # The soft phone's arithmetic and state mapping - number formatting, the call-quality score, the Telnyx
   # call-state mapping, the reconnect schedule - now live in their own files with unit tests. A mistake in any
