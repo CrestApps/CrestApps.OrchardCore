@@ -184,6 +184,7 @@ internal sealed class LatePaymentHarness
             distributedLock,
             new PassThroughStringLocalizer<PaymentInFlightGate>()));
         services.AddSingleton<ICheckoutPaymentGate>(Gate);
+        services.AddSingleton<ITransactionChargeHold>(Hold);
         services.AddSingleton<IPaymentEvent>(sp => new TransactionPaymentReturnedHandler(sp));
         services.AddSingleton<IPaymentEvent>(PaymentEvents);
         services.Configure<PaymentFailureRetryOptions>(options =>
@@ -226,6 +227,11 @@ internal sealed class LatePaymentHarness
     /// Gets a check of another module that can refuse a payment before the provider is asked.
     /// </summary>
     public RefusingGate Gate { get; } = new();
+
+    /// <summary>
+    /// Gets what another module has charges wait for.
+    /// </summary>
+    public ChargeHold Hold { get; } = new();
 
     public InMemoryPaymentAttemptStore Attempts { get; }
 
@@ -370,6 +376,17 @@ internal sealed class ReturnRecorder : PaymentEventBase
 
         return Task.CompletedTask;
     }
+}
+
+/// <summary>
+/// Has charges wait while it has a reason.
+/// </summary>
+internal sealed class ChargeHold : ITransactionChargeHold
+{
+    public string Reason { get; set; }
+
+    public Task<string> GetReasonAsync(Transaction transaction, CancellationToken cancellationToken = default)
+        => Task.FromResult(Reason);
 }
 
 /// <summary>

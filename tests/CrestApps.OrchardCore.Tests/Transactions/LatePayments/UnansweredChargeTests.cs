@@ -53,6 +53,69 @@ public sealed class UnansweredChargeTests
     }
 
     [Fact]
+    public async Task AnUnansweredCharge_IsRepeatedWhileChargesAreHeld()
+    {
+        // Arrange: it was asked for before anyone held it, and its key is only good for a day.
+        var harness = new LatePaymentHarness();
+        harness.Provider.Connection = Connection.LostAfterTheCharge;
+        await harness.RunDueChargeAsync();
+        harness.Hold.Reason = "The customer disputes it.";
+        harness.Provider.Connection = Connection.Works;
+
+        // Act
+        await harness.PassAsync(TimeSpan.FromHours(1));
+
+        // Assert: what became of it is known, and it was the same request.
+        Assert.Single(harness.Provider.Requests.Distinct());
+        Assert.Single(harness.Provider.Charges);
+        Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
+        Assert.Null(harness.Transaction.AutoCharge);
+    }
+
+    [Fact]
+    public async Task WhileChargesAreHeld_AnUnansweredOneThatEnds_IsNotReplaced()
+    {
+        // Arrange
+        var harness = new LatePaymentHarness();
+        harness.Provider.Connection = Connection.LostBeforeTheProvider;
+        await harness.RunDueChargeAsync();
+        harness.Hold.Reason = "The customer disputes it.";
+        await harness.PassAsync(TimeSpan.FromHours(30));
+        var asked = harness.Provider.Requests.Count;
+
+        // Act
+        var confirmed = await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
+        harness.Provider.Connection = Connection.Works;
+        await harness.PassAsync(TimeSpan.FromHours(50));
+        var whileHeld = (harness.Provider.Requests.Count, harness.Provider.Charges.Count);
+        harness.Hold.Reason = null;
+        await harness.PassAsync(TimeSpan.FromHours(2));
+
+        // Assert
+        Assert.True(confirmed.Succeeded, string.Join(" ", confirmed.Errors));
+        Assert.InRange(asked, 2, 24);
+        Assert.Equal((asked, 0), whileHeld);
+        Assert.Equal(TransactionStatus.Paid, harness.Transaction.Status);
+        Assert.Single(harness.Provider.Charges);
+    }
+
+    [Fact]
+    public async Task WhileChargesAreHeld_APaymentThePayerOpened_IsLeftToThem()
+    {
+        // Arrange
+        var harness = new LatePaymentHarness();
+        harness.Hold.Reason = "The customer disputes it.";
+        await harness.PayByLinkAsync();
+
+        // Act
+        await harness.PassAsync(TimeSpan.FromHours(80));
+
+        // Assert
+        Assert.Empty(harness.Provider.Closed);
+        Assert.Empty(harness.Issues);
+    }
+
+    [Fact]
     public async Task ALostAnswerTheSearchFinds_IsRecordedWithoutAskingForTheChargeAgain()
     {
         // Arrange

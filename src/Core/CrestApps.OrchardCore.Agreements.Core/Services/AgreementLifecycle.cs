@@ -110,6 +110,9 @@ internal sealed class AgreementLifecycle
             return false;
         }
 
+        // Nobody is signed in, and the terms it goes by were agreed by whoever was allowed to.
+        using var asSite = _services.GetRequiredService<AgreementChanges>().ActAsSite();
+
         // An agreement that renews on its own becomes Renewed, with its new version active. The renewal takes the lock
         // itself, and does nothing when someone renewed it first. One that can't be renewed expires, and shows as such;
         // one that couldn't be just now stays active, and the next run tries again.
@@ -121,6 +124,7 @@ internal sealed class AgreementLifecycle
                 : null;
         var changed = renewed is { Succeeded: true };
         var canRenew = renewals is not null && renewed is null or { Succeeded: false, CanRetry: true };
+        var refused = renewed is { Succeeded: false } ? string.Join(" ", renewed.Errors) : null;
 
         await using (await AgreementLock.AcquireAsync(_locks, agreementId))
         {
@@ -135,7 +139,7 @@ internal sealed class AgreementLifecycle
 
                 agreement = current;
 
-                if (await BringUpToDateAsync(agreement, canRenew, cancellationToken))
+                if (await BringUpToDateAsync(agreement, canRenew, refused, cancellationToken))
                 {
                     await _agreements.UpdateAsync(agreement, null, cancellationToken);
                     changed = true;
@@ -164,7 +168,7 @@ internal sealed class AgreementLifecycle
         return changed;
     }
 
-    private async Task<bool> BringUpToDateAsync(Agreement agreement, bool canRenew, CancellationToken cancellationToken)
+    private async Task<bool> BringUpToDateAsync(Agreement agreement, bool canRenew, string refused, CancellationToken cancellationToken)
     {
         var changed = false;
         var today = AgreementPeriods.DayOf(agreement, _clock.UtcNow);
@@ -175,6 +179,13 @@ internal sealed class AgreementLifecycle
             agreement.Status = string.IsNullOrEmpty(agreement.RenewedById) ? AgreementStatus.Expired : AgreementStatus.Renewed;
             await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.StatusChanged, AgreementId = agreement.ItemId, From = AgreementStatus.Active, To = agreement.Status }, cancellationToken);
             changed = true;
+
+            if (agreement.Status == AgreementStatus.Expired && !string.IsNullOrEmpty(refused))
+            {
+                // It was to go on, and nobody would notice that it doesn't until they miss it.
+                _logger.LogWarning("The agreement {AgreementId} couldn't be renewed on its own, so it expired: {Reasons}", agreement.ItemId, refused);
+                await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.RenewalFailed, AgreementId = agreement.ItemId, Reason = refused }, cancellationToken);
+            }
         }
 
         changed |= await ClosePeriodsAsync(agreement, cancellationToken);

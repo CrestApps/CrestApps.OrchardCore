@@ -92,7 +92,7 @@ public sealed class AgreementTopUpState
 /// lock, such as one saved in the editor, makes it fail instead of being overwritten. The observers are told once the
 /// change is saved and the lock is free.
 /// </summary>
-internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgreementRenewalService, IAgreementAmendmentService, IAgreementTopUpService
+internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgreementRenewalService, IAgreementAmendmentService, IAgreementTopUpService, IAgreementMilestoneService
 {
     private const string ChangedMeanwhile = "Someone else changed the agreement at the same time, so nothing was saved. Try again.";
 
@@ -363,6 +363,10 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
                 continue;
             }
 
+            // What was agreed before is carried out, by whoever may run this. One that expired wasn't to be renewed then: that
+            // takes someone who may.
+            using var asSite = agreement.Status == AgreementStatus.Active ? _changes.ActAsSite() : null;
+
             if ((await RenewAsync(id, cancellationToken: cancellationToken)).Succeeded)
             {
                 renewed++;
@@ -377,11 +381,6 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
     {
         ArgumentNullException.ThrowIfNull(change);
 
-        if (string.IsNullOrWhiteSpace(reason))
-        {
-            return new AgreementCommandResult().Fail("Say why the agreement is amended.");
-        }
-
         return await RunAsync(agreementId, async (agreement, result) =>
         {
             if (agreement.Status is not (AgreementStatus.Active or AgreementStatus.Paused or AgreementStatus.Expired))
@@ -394,7 +393,7 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
             change(agreement);
 
             // The save writes the amendment, as it does for a change made in any other way.
-            _changes.State(reason.Trim(), effectiveDate);
+            _changes.State(reason?.Trim(), effectiveDate);
 
             if (!await ValidateAsync(agreement, result, cancellationToken))
             {
@@ -622,6 +621,9 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
         renewal.Properties?.Remove(nameof(AgreementTopUpState));
         renewal.StartDate = end.AddDays(1);
 
+        // Suspended over its end, it is renewed late: the days it was off after its end were days off all the same.
+        renewal.Suspensions = [.. (copy.Suspensions ?? []).Where(suspension => suspension.ToUtc is { } to && AgreementPeriods.DayOf(agreement, to) > renewal.StartDate)];
+
         // Whole months renew to as many months, whatever their days: a year to a year, through a leap one too.
         renewal.EndDate = (agreement.RenewalPolicy?.TermMonths ?? AgreementPeriods.WholeMonths(agreement.StartDate, end)) is { } months
             ? renewal.StartDate.AddMonths(months).AddDays(-1)
@@ -632,6 +634,53 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
 
         return renewal;
     }
+
+    /// <inheritdoc/>
+    public Task<AgreementCommandResult> MarkAsync(string agreementId, string milestoneId, MilestoneStatus status, string billableItemId = null, CancellationToken cancellationToken = default)
+        => RunAsync(agreementId, async (agreement, result) =>
+        {
+            if (agreement.Milestones?.Find(milestone => string.Equals(milestone.Id, milestoneId, StringComparison.Ordinal)) is not { } milestone)
+            {
+                result.Fail("The agreement has no such milestone.");
+
+                return;
+            }
+
+            if (milestone.Status >= status)
+            {
+                return;
+            }
+
+            milestone.Status = status;
+            milestone.BillableItemId = billableItemId ?? milestone.BillableItemId;
+            await _agreements.UpdateAsync(agreement, null, cancellationToken);
+
+            if (status == MilestoneStatus.Billable)
+            {
+                await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.MilestoneBillable, AgreementId = agreement.ItemId, RelatedId = milestone.Id }, cancellationToken);
+            }
+        }, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<AgreementCommandResult> ReleaseAsync(string agreementId, string milestoneId, string billableItemId, CancellationToken cancellationToken = default)
+        => RunAsync(agreementId, async (agreement, result) =>
+        {
+            if (agreement.Milestones?.Find(milestone => string.Equals(milestone.Id, milestoneId, StringComparison.Ordinal)) is not { } milestone)
+            {
+                result.Fail("The agreement has no such milestone.");
+
+                return;
+            }
+
+            if (milestone.Status != MilestoneStatus.Billed || !string.Equals(milestone.BillableItemId, billableItemId, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            milestone.Status = MilestoneStatus.Billable;
+            milestone.BillableItemId = null;
+            await _agreements.UpdateAsync(agreement, null, cancellationToken);
+        }, cancellationToken);
 
     private async Task<bool> ValidateAsync(Agreement agreement, AgreementCommandResult result, CancellationToken cancellationToken)
     {

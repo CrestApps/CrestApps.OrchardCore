@@ -68,6 +68,12 @@ public static class AgreementsConstants
     public const int LateWorkDays = 90;
 
     /// <summary>
+    /// How many days before its first open period an agreement that goes on, or was renewed, still counts work logged late.
+    /// Work of a period that ended before that counts nowhere.
+    /// </summary>
+    public const int LateUsageDays = 366;
+
+    /// <summary>
     /// The feature identifiers.
     /// </summary>
     public static class Features

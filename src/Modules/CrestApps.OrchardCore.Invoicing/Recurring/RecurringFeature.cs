@@ -137,9 +137,11 @@ public sealed class RecurringPlanDisplayDriver : DisplayDriver<RecurringPlan>
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
+    private readonly IEnumerable<IRecurringPlanSource> _sources;
 
-    public RecurringPlanDisplayDriver(IHttpContextAccessor httpContextAccessor, IAuthorizationService authorizationService)
+    public RecurringPlanDisplayDriver(IHttpContextAccessor httpContextAccessor, IAuthorizationService authorizationService, IEnumerable<IRecurringPlanSource> sources)
     {
+        _sources = sources;
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
     }
@@ -161,6 +163,7 @@ public sealed class RecurringPlanDisplayDriver : DisplayDriver<RecurringPlan>
         {
             Plan = plan,
             CanEdit = plan.Status is not (RecurringPlanStatus.Completed or RecurringPlanStatus.Canceled) &&
+                !_sources.Any(source => string.Equals(source.Name, plan.Source, StringComparison.Ordinal)) &&
                 await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InvoicingPermissions.ManageRecurringInvoices),
         };
 
@@ -484,6 +487,7 @@ internal sealed class RecurringPlansRecipeStepSchema : IRecipeStep
                             ("MaxRuns", new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Description("How many runs the plan makes in all.")),
                             ("Mode", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Draft, Issue, IssueAndSend or IssueAndCharge.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Draft, Active, Paused, Completed or Canceled.")),
+                            ("Source", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The feature that decides what each run bills, such as Agreement; empty for a plan that bills its own lines.")),
                             ("Lines", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The lines of each invoice, as on an invoice; {{ period.start }}, {{ period.end }}, {{ period.month }} and {{ period.year }} are written in.")))
                         .Required("Name", "Rule")
                         .AdditionalProperties(true))

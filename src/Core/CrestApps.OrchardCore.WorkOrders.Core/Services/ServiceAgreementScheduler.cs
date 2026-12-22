@@ -150,6 +150,7 @@ public sealed class ServiceAgreementScheduler
                 workOrder.SourceId = key;
                 workOrder.AgreementId = agreement.ItemId;
                 workOrder.AgreedPrice = terms.Pricing == AgreementPricing.Included ? 0m : terms.PricePerVisit;
+                workOrder.AgreedCurrency = agreement.Currency;
 
                 var result = await _workOrders.CreateAsync(workOrder, Actor, cancellationToken);
 

@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Transactions.Models;
@@ -6,6 +5,7 @@ using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 
@@ -19,7 +19,7 @@ public sealed class InvoiceAutoCharge : IInvoiceObserver, ITransactionEventHandl
     private readonly ITransactionManager _transactions;
     private readonly IInvoiceStore _invoices;
     private readonly IClock _clock;
-    private readonly ILocalClock _localClock;
+    private readonly ISiteService _siteService;
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
@@ -27,14 +27,14 @@ public sealed class InvoiceAutoCharge : IInvoiceObserver, ITransactionEventHandl
         ITransactionManager transactions,
         IInvoiceStore invoices,
         IClock clock,
-        ILocalClock localClock,
+        ISiteService siteService,
         IServiceProvider serviceProvider,
         ILogger<InvoiceAutoCharge> logger)
     {
         _transactions = transactions;
         _invoices = invoices;
         _clock = clock;
-        _localClock = localClock;
+        _siteService = siteService;
         _serviceProvider = serviceProvider;
         _logger = logger;
     }
@@ -85,7 +85,7 @@ public sealed class InvoiceAutoCharge : IInvoiceObserver, ITransactionEventHandl
 
         if (invoice.DueDate is { } dueDate && invoice.IssueDate is { } issueDate && dueDate > issueDate)
         {
-            var dueStart = await _localClock.ToUtcLenientAsync(dueDate.ToDateTime(TimeOnly.MinValue));
+            var dueStart = await SiteDates.ToUtcAsync(_siteService, _clock, dueDate);
 
             chargeOn = dueStart > now ? dueStart : now;
         }

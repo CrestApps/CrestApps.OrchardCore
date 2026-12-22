@@ -828,7 +828,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
         var failure = charged.ChargeStatus is SavedPaymentMethodChargeStatus.Succeeded or SavedPaymentMethodChargeStatus.Pending
             ? null
-            : _manualChargeFailure ?? charged.Transaction?.AutoCharge?.LastFailure ?? string.Join(" ", charged.Errors);
+            : _manualChargeFailure ?? charged.HeldReason ?? charged.Transaction?.AutoCharge?.LastFailure ?? string.Join(" ", charged.Errors);
 
         if (failure is not null && early && charged.Transaction?.AutoCharge is not null)
         {
