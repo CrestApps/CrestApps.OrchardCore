@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Currencies;
@@ -1601,6 +1602,10 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 attempt.FailureKind = PaymentFailureKinds.Retryable;
                 attempt.FailureReason = S["The payment provider never answered, and no money was found to be taken."].Value;
 
+                // The note on the transaction is a second save. Who it was is logged first, so it is known whatever becomes of
+                // that one; on the attempt it would be exported with the ledger.
+                _logger.LogWarning("User '{UserId}' is closing payment attempt '{AttemptId}' of transaction '{TransactionId}' as not taken.", CurrentUserId().SanitizeLogValue(), attempt.ItemId, transaction.ItemId);
+
                 try
                 {
                     await attemptStore.UpdateAsync(attempt, cancellationToken);
@@ -1620,7 +1625,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         if (closed)
         {
-            await RecordNotTakenAsync(transactionId, attempt, cancellationToken);
+            await RecordNotTakenAsync(transaction, attempt, cancellationToken);
         }
 
         // Outside the charge lock, which a scheduled charge takes while it holds its own. A charge an earlier version forgot was
@@ -1636,9 +1641,9 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
     }
 
     // Says on the transaction, which only staff read, who closed a payment as not taken.
-    private async Task RecordNotTakenAsync(string transactionId, PaymentAttempt attempt, CancellationToken cancellationToken)
+    private async Task RecordNotTakenAsync(Transaction closedOn, PaymentAttempt attempt, CancellationToken cancellationToken)
     {
-        var recorded = await ExecuteAsync(transactionId, async (transaction, result) =>
+        var recorded = await ExecuteAsync(closedOn.ItemId, async (transaction, result) =>
         {
             var amount = attempt.ExpectedAmount + attempt.ExpectedTaxAmount;
             var note = new TransactionEvent
@@ -1661,7 +1666,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         if (!recorded.Succeeded)
         {
-            _logger.LogWarning("Payment attempt '{AttemptId}' was closed as not taken, but that couldn't be noted on transaction '{TransactionId}': {Errors}", attempt.ItemId, transactionId, string.Join(" ", recorded.Errors));
+            _logger.LogWarning("User '{UserId}' closed payment attempt '{AttemptId}' as not taken, but that couldn't be noted on transaction '{TransactionId}': {Errors}", CurrentUserId().SanitizeLogValue(), attempt.ItemId, closedOn.ItemId, string.Join(" ", recorded.Errors));
         }
     }
 
@@ -2155,10 +2160,13 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
         return refundable;
     }
 
+    private string CurrentUserId()
+        => _httpContextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+
     private async Task SetActorAsync(TransactionEvent transactionEvent)
     {
         var user = _httpContextAccessor.HttpContext?.User;
-        var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = CurrentUserId();
 
         if (string.IsNullOrEmpty(userId))
         {

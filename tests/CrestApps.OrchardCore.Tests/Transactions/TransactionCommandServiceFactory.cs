@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -29,7 +30,8 @@ internal static class TransactionCommandServiceFactory
         IDistributedLock distributedLock = null,
         ISession session = null,
         IHttpContextAccessor httpContextAccessor = null,
-        IUserService userService = null)
+        IUserService userService = null,
+        ILogger<DefaultTransactionCommandService> logger = null)
         => new(
             manager,
             distributedLock ?? new LocalLock(NullLogger<LocalLock>.Instance),
@@ -40,6 +42,6 @@ internal static class TransactionCommandServiceFactory
             new TransactionDisplayText([], Options.Create(new TransactionSourceOptions()), new PassThroughStringLocalizer<TransactionDisplayText>(), new SourceTextLocalizerFactory()),
             services ?? new ServiceCollection().BuildServiceProvider(),
             clock,
-            NullLogger<DefaultTransactionCommandService>.Instance,
+            logger ?? NullLogger<DefaultTransactionCommandService>.Instance,
             new PassThroughStringLocalizer<DefaultTransactionCommandService>());
 }

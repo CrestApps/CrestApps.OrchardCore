@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Checkout.Fakes;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Transactions.Core;
@@ -21,12 +22,11 @@ using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Entities;
-using OrchardCore.Locking;
-using OrchardCore.Locking.Distributed;
 using OrchardCore.Settings;
 using ISession = YesSql.ISession;
 
@@ -96,7 +96,7 @@ internal sealed class LatePaymentHarness
         var accessor = new HttpContextAccessor { HttpContext = staffName is null ? null : SignedIn(staffName) };
         var services = new ServiceCollection();
         var session = new Mock<ISession>().Object;
-        var distributedLock = new LocalLock(NullLogger<LocalLock>.Instance);
+        var distributedLock = Lock;
         var resolver = new CheckoutPaymentProviderResolver([Provider]);
 
         services.AddLogging();
@@ -161,7 +161,8 @@ internal sealed class LatePaymentHarness
             Clock,
             sp,
             distributedLock,
-            httpContextAccessor: accessor));
+            httpContextAccessor: accessor,
+            logger: Log));
         services.AddSingleton<ISavedPaymentMethodChargeService>(sp => new DefaultSavedPaymentMethodChargeService(
             sp.GetRequiredService<ITransactionManager>(),
             sp.GetRequiredService<ITransactionCommandService>(),
@@ -210,6 +211,16 @@ internal sealed class LatePaymentHarness
     public TestClock Clock { get; }
 
     public SlowPaymentProvider Provider { get; } = new();
+
+    /// <summary>
+    /// Gets the lock every service of the harness takes.
+    /// </summary>
+    public HookedDistributedLock Lock { get; } = new();
+
+    /// <summary>
+    /// Gets what the transaction commands logged.
+    /// </summary>
+    public CommandLog Log { get; } = new();
 
     /// <summary>
     /// Gets a check of another module that can refuse a payment before the provider is asked.
@@ -376,5 +387,28 @@ internal sealed class RefusingGate : ICheckoutPaymentGate
         }
 
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Keeps the warnings the transaction commands log.
+/// </summary>
+internal sealed class CommandLog : ILogger<DefaultTransactionCommandService>
+{
+    public List<string> Warnings { get; } = [];
+
+    public IDisposable BeginScope<TState>(TState state)
+        where TState : notnull
+        => null;
+
+    public bool IsEnabled(LogLevel logLevel)
+        => true;
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+    {
+        if (logLevel == LogLevel.Warning)
+        {
+            Warnings.Add(formatter(state, exception));
+        }
     }
 }
