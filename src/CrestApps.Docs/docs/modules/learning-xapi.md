@@ -1,12 +1,12 @@
 ---
 sidebar_label: Learning Record Store
 title: Learning Record Store
-description: "The xAPI 1.0.3 Learning Record Store of Learning: statements, documents, activities, agents and about, for OpenID applications and launch tokens, never the sign-in cookie."
+description: "The xAPI 1.0.3 Learning Record Store in Learning, for OpenID applications and launch tokens, never the sign-in cookie."
 user_manual:
   - user-manual/learning/learning-statements
 ---
 
-**Learning Record Store** (`CrestApps.OrchardCore.Learning.Xapi`, with `Learning.Xapi.Abstractions` and `Learning.Xapi.Core`) adds an xAPI Learning Record Store (LRS) to [Learning](./learning). It implements xAPI 1.0.3. It accepts requests with the version header `1.0` or `1.0.0` to `1.0.3`, answers with `X-Experience-API-Version: 1.0.3`, and refuses `2.0.0` (IEEE 9274.1.1-2023) with 400: the rules that differ in xAPI 2.0 are not implemented.
+**Learning Record Store** (`CrestApps.OrchardCore.Learning.Xapi`, with `Learning.Xapi.Abstractions` and `Learning.Xapi.Core`) adds an xAPI Learning Record Store (LRS) to [Learning](learning.md). It implements xAPI 1.0.3. It accepts requests with the version header `1.0` or `1.0.0` to `1.0.3`, answers with `X-Experience-API-Version: 1.0.3`, and refuses `2.0.0` (IEEE 9274.1.1-2023) with 400: the rules that differ in xAPI 2.0 are not implemented.
 
 <YouTube video="learning-record-store" title="Video overview of finding and reading learning statements and letting a tool send them" />
 
@@ -14,7 +14,7 @@ user_manual:
 | --- | --- | --- |
 | Learning Record Store | `CrestApps.OrchardCore.Learning.Xapi` | Learning, OpenID Core Components (`OrchardCore.OpenId`), OpenID Management Interface (`OrchardCore.OpenId.Management`) |
 
-[Learning cmi5 Packages](./learning-packages#cmi5) launches cmi5 courses against this LRS and enforces the cmi5 statement rules in it.
+[Learning cmi5 Packages](learning-packages.md#cmi5) launches cmi5 courses against this LRS and enforces the cmi5 statement rules in it.
 
 ## The endpoint
 

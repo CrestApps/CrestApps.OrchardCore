@@ -1,7 +1,7 @@
 ---
 sidebar_label: Advanced SEO
-title: Advanced SEO (structured data, llms.txt and page scores)
-description: Publish schema.org structured data, llms.txt and Markdown versions of pages, set rules for AI crawlers, score every page for SEO, AEO, GEO, AIO and LLMO, improve pages with the SEO Expert and notify search engines through IndexNow.
+title: Advanced SEO
+description: "Publish schema.org data, llms.txt and Markdown pages, set AI crawler rules, score pages for SEO and AI answers, and notify search engines."
 user_manual:
   - user-manual/administration/advanced-seo
 ---
@@ -352,7 +352,7 @@ To add a check, implement `ISeoCheck` and register it with `services.AddSeoCheck
 
 ## The SEO Expert
 
-When the AI Agent feature is on, the module adds the SEO Expert's tools, in the **Search engine optimization** category, the **SEO Expert** profile template (**Artificial intelligence** › **Profiles** › **Add profile** › **SEO Expert**) and the **SEO page agent** (`seo-page-agent`). Everything the module does can be asked for in a chat: scan a page, fix its findings, queue audits and change each settings tab. The [AI tools](../ai/tools#seo-expert-tools) page lists each tool with its access rule.
+When the AI Agent feature is on, the module adds the SEO Expert's tools, in the **Search engine optimization** category, the **SEO Expert** profile template (**Artificial intelligence** › **Profiles** › **Add profile** › **SEO Expert**) and the **SEO page agent** (`seo-page-agent`). Everything the module does can be asked for in a chat: scan a page, fix its findings, queue audits and change each settings tab. The [AI tools](../ai/tools.md#seo-expert-tools) page lists each tool with its access rule.
 
 The SEO Expert scans and fixes in two steps:
 

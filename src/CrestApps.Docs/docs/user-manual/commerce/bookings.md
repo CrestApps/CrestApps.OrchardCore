@@ -1,7 +1,7 @@
 ---
 sidebar_label: Bookings
 title: Bookings
-description: "Sell tours, events and classes by date, rooms and rentals by the night, and appointments by the hour: seats or rooms per date, prices per person, deposits with the rest charged later, cancellation policies, requests you confirm first, travelers' names, a date search and a calendar."
+description: "Sell tours, classes, rooms and appointments by date or time, with capacity, deposits, cancellation policies and a calendar."
 technical_manual:
   - modules/bookings
   - modules/calendars

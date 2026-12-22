@@ -105,10 +105,10 @@ If the site is not configured with an API key, the Claude model selectors remain
 
 Detailed Claude runtime guidance lives in **CrestApps.Core**:
 
-- [Claude](https://core.crestapps.com/docs/core/claude)
+- [Claude](https://core.crestapps.com/docs/orchestration/claude)
 
 ## Related Orchard docs
 
-- [AI Services](overview)
-- [AI Chat](chat)
-- [AI Chat Interactions](chat-interactions)
+- [AI Services](overview.md)
+- [AI Chat](chat.md)
+- [AI Chat Interactions](chat-interactions.md)

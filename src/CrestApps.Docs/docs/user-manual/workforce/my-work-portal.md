@@ -1,7 +1,7 @@
 ---
 sidebar_label: My Work Portal
 title: My Work Portal
-description: "The My Work portal for workers: their next shift, schedule, time off, open shifts and trades, availability, notifications by push and email, and a calendar feed; and approvals and who's working for managers. It can be installed on a phone or computer."
+description: "Workers see shifts, time off, open shifts, trades and notifications, and managers handle approvals, on a phone or computer."
 technical_manual:
   - modules/workforce
 ---

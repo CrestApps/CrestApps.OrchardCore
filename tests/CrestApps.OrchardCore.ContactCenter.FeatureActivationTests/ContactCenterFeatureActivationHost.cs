@@ -6,22 +6,15 @@ using CrestApps.OrchardCore.ContactCenter.Indexes;
 using CrestApps.OrchardCore.ContactCenter.Workflows.Models;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Core.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Webhooks;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using OrchardCore.Abstractions.Setup;
 using OrchardCore.BackgroundTasks;
-using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Environment.Extensions.Features;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Models;
-using OrchardCore.Setup.Services;
 using OrchardCore.Workflows.Services;
 using YesSql.Indexes;
 
@@ -29,31 +22,20 @@ namespace CrestApps.OrchardCore.ContactCenter.FeatureActivationTests;
 
 public sealed class ContactCenterFeatureActivationHost : IAsyncDisposable
 {
-    private readonly WebApplication _application;
-    private readonly string _applicationDataPath;
+    private readonly OrchardTestHost _host;
     private readonly IShellHost _shellHost;
-    private readonly IShellSettingsManager _shellSettingsManager;
 
-    private ContactCenterFeatureActivationHost(
-        WebApplication application,
-        string applicationDataPath)
+    private ContactCenterFeatureActivationHost(OrchardTestHost host)
     {
-        _application = application;
-        _applicationDataPath = applicationDataPath;
-        _shellHost = application.Services.GetRequiredService<IShellHost>();
-        _shellSettingsManager = application.Services.GetRequiredService<IShellSettingsManager>();
+        _host = host;
+        _shellHost = host.ShellHost;
     }
 
     /// <summary>
     /// Gets the base address the test host is listening on, so a test can exercise a mapped route over real
     /// HTTP including the tenant request URL prefix.
     /// </summary>
-    public Uri BaseAddress => new(_application.Services
-        .GetRequiredService<IServer>()
-        .Features
-        .Get<IServerAddressesFeature>()
-        .Addresses
-        .First());
+    public Uri BaseAddress => _host.BaseAddress;
 
     /// <summary>
     /// Starts a real Orchard Core host that the tests create tenants inside.
@@ -71,41 +53,24 @@ public sealed class ContactCenterFeatureActivationHost : IAsyncDisposable
         string environmentName = null,
         IReadOnlyDictionary<string, string> shellConfiguration = null)
     {
-        var applicationDataPath = Path.Combine(Path.GetTempPath(), $"crestapps-contact-center-{Guid.NewGuid():N}");
-        var webRootPath = Path.Combine(applicationDataPath, "wwwroot");
-        Directory.CreateDirectory(webRootPath);
-
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        var options = new OrchardTestHostOptions
         {
-            ApplicationName = typeof(ContactCenterFeatureActivationHost).Assembly.FullName,
-            ContentRootPath = applicationDataPath,
+            ApplicationAssembly = typeof(ContactCenterFeatureActivationHost).Assembly,
+            Name = "contact-center",
             EnvironmentName = environmentName ?? Environments.Development,
-            WebRootPath = webRootPath,
-        });
+            ConfigureServices = services => services.AddContactCenterProcessLiveness(),
 
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Services
-            .AddOrchardCms();
-        builder.Services.AddContactCenterProcessLiveness();
-        builder.Services.Configure<ShellOptions>(options => options.ShellsApplicationDataPath = applicationDataPath);
-        builder.Configuration["OrchardCore:OrchardCore_Documents:CheckConcurrency"] = bool.FalseString;
+            // Mirrors src/Startup/CrestApps.OrchardCore.Cms.Web/Program.cs: process liveness is installed ahead of
+            // the Orchard Core pipeline so it answers regardless of tenant state or request URL prefix.
+            ConfigurePipeline = application => application.UseContactCenterProcessLiveness(),
+        };
 
         foreach (var entry in shellConfiguration ?? new Dictionary<string, string>())
         {
-            builder.Configuration[$"OrchardCore:{entry.Key}"] = entry.Value;
+            options.Configuration[$"OrchardCore:{entry.Key}"] = entry.Value;
         }
 
-        var application = builder.Build();
-
-        // Mirrors src/Startup/CrestApps.OrchardCore.Cms.Web/Program.cs: process liveness is installed ahead of
-        // the Orchard Core pipeline so it answers regardless of tenant state or request URL prefix.
-        application.UseContactCenterProcessLiveness();
-
-        application.UseOrchardCore();
-        await application.StartAsync();
-        await application.Services.GetRequiredService<IShellHost>().InitializeAsync();
-
-        return new ContactCenterFeatureActivationHost(application, applicationDataPath);
+        return new ContactCenterFeatureActivationHost(await OrchardTestHost.StartAsync(options));
     }
 
     public async Task<ContactCenterTenant> CreateTenantAsync(ContactCenterTenantProfile profile)
@@ -113,14 +78,11 @@ public sealed class ContactCenterFeatureActivationHost : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(profile);
 
         var tenantName = $"cc{Guid.NewGuid():N}";
-        var settings = _shellSettingsManager.CreateDefaultSettings();
-        settings.Name = tenantName;
-        settings.RequestUrlPrefix = tenantName;
-        settings.State = TenantState.Uninitialized;
 
-        await _shellHost.UpdateShellSettingsAsync(settings);
-        await SetupTenantAsync(settings);
-        await EnableProfileAsync(settings, profile);
+        await _host.AddTenantAsync(tenantName, tenantName);
+        await _host.SetupTenantAsync(tenantName, OrchardTestHost.BlankRecipe, [.. profile.Features]);
+
+        var settings = _host.GetSettings(tenantName);
 
         return new ContactCenterTenant(settings, profile);
     }
@@ -336,115 +298,8 @@ public sealed class ContactCenterFeatureActivationHost : IAsyncDisposable
         await AssertTenantAsync(tenant);
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        await _application.StopAsync();
-        await _application.DisposeAsync();
-
-        // Microsoft.Data.Sqlite pools its connections for reuse, and a pooled connection keeps the underlying
-        // database file handle open even after the host and its YesSql store are disposed. On Windows an open
-        // handle blocks deleting the file, so the per-test data directory cannot be removed and DisposeAsync
-        // throws; on Linux the open handle does not block the delete, which is why this only bites on Windows.
-        // Clearing the pools releases the handles so teardown is deterministic on every platform.
-        ClearSqliteConnectionPools();
-
-        await TryDeleteApplicationDataAsync();
-    }
-
-    private async Task TryDeleteApplicationDataAsync()
-    {
-        // Even after the pools are cleared the operating system can take a moment to release the file handle, so
-        // the delete is retried briefly rather than failing the test on a transient lock.
-        for (var attempt = 0; ; attempt++)
-        {
-            if (!Directory.Exists(_applicationDataPath))
-            {
-                return;
-            }
-
-            try
-            {
-                Directory.Delete(_applicationDataPath, recursive: true);
-
-                return;
-            }
-            catch (Exception exception) when ((exception is IOException or UnauthorizedAccessException) && attempt < 10)
-            {
-                await Task.Delay(100);
-            }
-        }
-    }
-
-    private static void ClearSqliteConnectionPools()
-    {
-        // Microsoft.Data.Sqlite is only a transitive dependency of the CMS targets, so its connection type is
-        // reached by name rather than through a compile-time reference. The assembly is always loaded here
-        // because every test tenant is set up on SQLite.
-        var connectionType = Type.GetType("Microsoft.Data.Sqlite.SqliteConnection, Microsoft.Data.Sqlite");
-        connectionType
-            ?.GetMethod("ClearAllPools", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-            ?.Invoke(null, null);
-    }
-
-    private async Task SetupTenantAsync(ShellSettings settings)
-    {
-        await using var scope = await _shellHost.GetScopeAsync(settings);
-        await scope.UsingAsync(async shellScope =>
-        {
-            var services = shellScope.ServiceProvider;
-            var httpContextAccessor = services.GetRequiredService<IHttpContextAccessor>();
-            httpContextAccessor.HttpContext = new DefaultHttpContext
-            {
-                RequestServices = services,
-            };
-
-            var setupService = services.GetRequiredService<ISetupService>();
-            var recipes = await setupService.GetSetupRecipesAsync();
-            var recipe = recipes.Single(recipe => recipe.Name == "Blank");
-            var errors = new Dictionary<string, string>();
-            var setupContext = new SetupContext
-            {
-                ShellSettings = settings,
-                EnabledFeatures = [],
-                Errors = errors,
-                Recipe = recipe,
-                Properties =
-                {
-                    [SetupConstants.SiteName] = settings.Name,
-                    [SetupConstants.AdminUsername] = "admin",
-                    [SetupConstants.AdminEmail] = $"{settings.Name}@example.invalid",
-                    [SetupConstants.AdminPassword] = $"Test-{Guid.NewGuid():N}!aA1",
-                    [SetupConstants.DatabaseProvider] = DatabaseProviderValue.Sqlite,
-                    [SetupConstants.DatabaseName] = $"{settings.Name}.db",
-                    [SetupConstants.DatabaseTablePrefix] = settings.Name,
-                },
-            };
-
-            await setupService.SetupAsync(setupContext);
-
-            Assert.Empty(errors);
-            httpContextAccessor.HttpContext = null;
-        });
-    }
-
-    private async Task EnableProfileAsync(
-        ShellSettings settings,
-        ContactCenterTenantProfile profile)
-    {
-        await using var scope = await _shellHost.GetScopeAsync(settings);
-        await scope.UsingAsync(async shellScope =>
-        {
-            var featureManager = shellScope.ServiceProvider.GetRequiredService<IShellFeaturesManager>();
-            var availableFeatures = await featureManager.GetAvailableFeaturesAsync();
-            var featuresById = availableFeatures.ToDictionary(feature => feature.Id, StringComparer.Ordinal);
-            var missingFeatures = profile.Features.Where(featureId => !featuresById.ContainsKey(featureId)).ToArray();
-
-            Assert.Empty(missingFeatures);
-            await featureManager.EnableFeaturesAsync(
-                profile.Features.Select(featureId => featuresById[featureId]),
-                force: true);
-        });
-    }
+    public ValueTask DisposeAsync()
+        => _host.DisposeAsync();
 
     private async Task UpdateFeatureAsync(
         ContactCenterTenant tenant,

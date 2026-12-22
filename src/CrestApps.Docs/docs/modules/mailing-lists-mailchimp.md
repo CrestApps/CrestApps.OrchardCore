@@ -1,7 +1,7 @@
 ---
 sidebar_label: Mailchimp
 title: Mailing Lists Mailchimp
-description: "The Mailchimp provider of mailing lists: members pushed to a Mailchimp audience through the provider outbox, Mailchimp's own double opt-in, webhooks through the provider webhook inbox, a daily reconciliation, and the API key kept in Orchard Core Secrets."
+description: "Send mailing list members to a Mailchimp audience, with double opt-in, webhooks, daily reconciliation and the API key kept in Secrets."
 user_manual:
   - user-manual/mailing-lists/mailchimp
 ---

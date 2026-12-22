@@ -34,14 +34,14 @@ Enable **Orchard Core AI Agent** (listed under **Artificial Intelligence** in **
 
 The exact tool set available to agents depends on which Orchard modules are enabled. For example, tenant-management tools only light up when Orchard tenants support is enabled, and recipe tools depend on Orchard recipes support.
 
-For the complete Orchard-specific AI function catalog, including the feature that enables each function and its description, see [AI Tools](tools).
+For the complete Orchard-specific AI function catalog, including the feature that enables each function and its description, see [AI Tools](tools.md).
 
 ## Orchard-specific role of agent profiles
 
 In Orchard Core, agent profiles are useful when you want:
 
 - specialized AI capabilities that can be attached to other AI experiences
-- locally hosted agents that can be exposed through [A2A Host](a2a/host)
+- locally hosted agents that can be exposed through [A2A Host](a2a/host.md)
 - Orchard-aware AI automation over content, tenants, recipes, roles, users, and workflows
 
 ## Agent tools and permissions
@@ -110,6 +110,6 @@ The reusable agent model, agent invocation patterns, and delegation concepts are
 
 ## Related Orchard features
 
-- [AI Services](overview)
-- [AI Chat](chat)
-- [A2A Host](a2a/host)
+- [AI Services](overview.md)
+- [AI Chat](chat.md)
+- [A2A Host](a2a/host.md)

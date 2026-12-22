@@ -1,7 +1,7 @@
 ---
 sidebar_label: AI agents
 title: Sell through AI agents
-description: Let AI agents such as Google AI Mode, Gemini and ChatGPT buy from your store for their users, with your own prices, tax, shipping, discounts and stock, and see the orders they place.
+description: "Let AI agents such as Gemini and ChatGPT buy from your store with your prices, tax, shipping and stock, and see their orders."
 technical_manual:
   - modules/agentic-commerce
 ---

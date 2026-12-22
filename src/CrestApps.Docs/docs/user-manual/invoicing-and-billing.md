@@ -1,7 +1,7 @@
 ---
 sidebar_label: Overview
 title: Invoicing & Billing at a Glance
-description: What the invoicing and billing features do for your business (invoices, estimates and credit notes, what customers owe and pay, payment terms, reminders and late fees, recurring billing, subscriptions and installment plans), how they fit together, and which page explains each one.
+description: "What invoicing and billing do: invoices, estimates, credit notes, payments, reminders, late fees, recurring billing and installments."
 technical_manual:
   - invoicing-and-billing
 ---

@@ -24,7 +24,7 @@ on:
         type: string
         default: '["ubuntu-latest", "windows-latest"]'
       long-suites:
-        description: Also run the long suites that need a browser or service containers (Telephony browser tests, Contact Center distributed tests).
+        description: Also run the long suites that need a browser or service containers (the Telephony and site browser tests, Contact Center distributed tests).
         type: boolean
         default: false
 
@@ -256,11 +256,14 @@ jobs:
         npm ci --ignore-scripts
         npm test
 
-  # The browser suite drives the real soft phone widget in Chromium against an in-memory telephony provider. It is the
-  # slowest suite and only needs Linux, so it runs when the caller asks for the long suites rather than on every push.
-  # It builds only its own project: the dotnet jobs already build the whole solution with warnings as errors.
+  # The browser suites run in Chromium. The Telephony suite drives the real soft phone widget against an in-memory
+  # telephony provider; the site suite drives real pages of a hosted Orchard Core site at desktop and phone width and
+  # checks them for script errors, failed requests, accessibility and UX rules, saving a screenshot of every page it
+  # checks for the pull request's UX review. They are the slowest suites and only need Linux, so they run when the caller
+  # asks for the long suites rather than on every push. They build only their own projects: the dotnet jobs already build
+  # the whole solution with warnings as errors.
   browser:
-    name: Telephony browser tests
+    name: Browser tests
     if: inputs.long-suites
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -278,6 +281,19 @@ jobs:
     - name: Telephony browser tests
       run: |
         dotnet test -c Release ./tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/CrestApps.OrchardCore.Telephony.PlaywrightTests.csproj
+    - name: Site browser tests
+      env:
+        CRESTAPPS_PLAYWRIGHT_REQUIRED: 'true'
+        CRESTAPPS_PLAYWRIGHT_ARTIFACTS: ${{ github.workspace }}/playwright-artifacts
+      run: |
+        dotnet test -c Release ./tests/CrestApps.OrchardCore.PlaywrightTests/CrestApps.OrchardCore.PlaywrightTests.csproj
+    - name: Upload the site browser screenshots
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: site-browser-screenshots
+        path: playwright-artifacts
+        if-no-files-found: ignore
 
   # The distributed suite runs several Contact Center nodes against one Redis, and the migration and query plan gates
   # against PostgreSQL. GitHub Actions only offers service containers on Linux runners, so it runs on Ubuntu only, when

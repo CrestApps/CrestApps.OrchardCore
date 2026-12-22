@@ -1,7 +1,7 @@
 ---
 sidebar_label: Fulfillment Partners
 title: Fulfillment Partners
-description: The engine that connects a store to the outside companies that make and ship its products, such as print-on-demand services. A partner plugs in through IFulfillmentProvider; the engine assigns each line to one partner, reserves it in a Shipping shipment, sends paid orders once, and leaves unclear outcomes to a person.
+description: "Connect a store to print-on-demand and other fulfillment partners: order lines are assigned, paid orders sent once, unclear results reviewed."
 user_manual:
   - user-manual/commerce/fulfillment-partners
 ---
@@ -82,4 +82,4 @@ A provider is a module that depends on the `CrestApps.OrchardCore.Fulfillment` f
 3. Add a `SiteDisplayDriver<TSettings>` on `FulfillmentConstants.SettingsGroupId` that checks `FulfillmentPermissions.ManageFulfillmentPartners`, and call `services.AddSiteSettingsPermission(FulfillmentConstants.SettingsGroupId, FulfillmentPermissions.ManageFulfillmentPartners)` in the same startup.
 4. Keep secrets with `ProtectedSettingExtensions` (`ApplySecret`, `HasSecret`, `UnprotectSettingOrDefault`), and describe the settings to CrestApps Recipes with a `SiteSettingsSchemaBase`.
 
-Credentials are protected site settings, as the map, carrier and payment providers keep theirs, so the owner connects a partner on one page. A [data connection](data-connectors) is shaped for reading data sets and has no step for choosing an account, so it is not used here.
+Credentials are protected site settings, as the map, carrier and payment providers keep theirs, so the owner connects a partner on one page. A [data connection](data-connectors.md) is shaped for reading data sets and has no step for choosing an account, so it is not used here.

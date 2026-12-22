@@ -1,7 +1,7 @@
 ---
 sidebar_label: Assignment and life cycle
 title: Assignment and life cycle
-description: "How tickets change: the ticket service and its lock, assignment by a desk's strategy and availability, the background tasks that close tickets and record the backlog, planning values, presence on an open ticket, and problems with their incidents."
+description: "How tickets change: locking, assignment by strategy and availability, auto-close and backlog tasks, presence, problems and incidents."
 user_manual:
   - user-manual/service-desk/answer-a-ticket
   - user-manual/service-desk/merge-and-link
@@ -16,9 +16,9 @@ user_manual:
 
 ## The ticket service
 
-`TicketPart` keeps the number, desk, status and its category, priority, requester (a [party](../parties) with a contact snapshot for a guest), account, team, assignee, channel, participants, links (`RecordRef` and a relation), the ticket it was merged into or follows up, and the times and counters reports need: first response, assigned, solved, closed, last customer and agent activity, replies, reopens, reassignments and escalation level. `TicketIndex` serves the list, the views, the reports and the API.
+`TicketPart` keeps the number, desk, status and its category, priority, requester (a [party](../parties.md) with a contact snapshot for a guest), account, team, assignee, channel, participants, links (`RecordRef` and a relation), the ticket it was merged into or follows up, and the times and counters reports need: first response, assigned, solved, closed, last customer and agent activity, replies, reopens, reassignments and escalation level. `TicketIndex` serves the list, the views, the reports and the API.
 
-Every change goes through `ITicketService` under a lock per ticket: create, update, reply or note, assign by the desk's strategy, merge, link, edit fields, delete and a list within a scope. Each change made to a ticket is written to its timeline as an event with the field changes, so the ticket's history is never worked out again from its current state. The meaning of each status category, including the reopen window of a solved ticket and the follow-up a reply to a closed one opens, is in [Desks and settings records](./desks-and-settings#statuses).
+Every change goes through `ITicketService` under a lock per ticket: create, update, reply or note, assign by the desk's strategy, merge, link, edit fields, delete and a list within a scope. Each change made to a ticket is written to its timeline as an event with the field changes, so the ticket's history is never worked out again from its current state. The meaning of each status category, including the reopen window of a solved ticket and the follow-up a reply to a closed one opens, is in [Desks and settings records](desks-and-settings.md#statuses).
 
 ## Assignment
 
@@ -32,7 +32,7 @@ The **Close solved tickets** background task (every 15 minutes) closes solved ti
 
 ## Planning values
 
-A ticket also carries planning values, on the **Planning** panel beside it (`TicketPart.Impact`, `Urgency`, `EstimatedStartUtc`, `EstimatedMinutes`, `BillingType`, changed through `TicketUpdate` with `SetPlanning` or `SetEstimate`, each change on the timeline with change keys `Impact`, `Urgency`, `Estimate` and `BillingType`). A desk's priority matrix turns impact and urgency into a priority (see [Desks and settings records](./desks-and-settings#priorities-and-the-priority-matrix)). The person who last solved a ticket is kept in `TicketPart.SolvedById` and the ticket index, for reports. The API returns all of them.
+A ticket also carries planning values, on the **Planning** panel beside it (`TicketPart.Impact`, `Urgency`, `EstimatedStartUtc`, `EstimatedMinutes`, `BillingType`, changed through `TicketUpdate` with `SetPlanning` or `SetEstimate`, each change on the timeline with change keys `Impact`, `Urgency`, `Estimate` and `BillingType`). A desk's priority matrix turns impact and urgency into a priority (see [Desks and settings records](desks-and-settings.md#priorities-and-the-priority-matrix)). The person who last solved a ticket is kept in `TicketPart.SolvedById` and the ticket index, for reports. The API returns all of them.
 
 ## Presence on an open ticket
 

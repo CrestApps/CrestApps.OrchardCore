@@ -1,7 +1,7 @@
 ---
 sidebar_label: Extending commerce
 title: Extending commerce
-description: "A guide for developers who extend the commerce modules: which seam to implement for prices, cart lines, checkout, payments, tenders, orders, shipping, tax, markets, payouts and setup, how to register it, a worked example, and the traps to avoid."
+description: "For developers extending commerce: which interface to implement for prices, carts, checkout, payments, shipping or tax, with an example."
 ---
 
 The commerce modules are built so another module can add to them without changing them. Each extension point is an interface (a seam) that the modules call through every registered implementation. This page says which seam fits which job. The module pages have the details.

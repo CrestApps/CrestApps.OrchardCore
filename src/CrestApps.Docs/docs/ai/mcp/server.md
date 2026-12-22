@@ -504,6 +504,6 @@ The prompt and resource editors have a **Who may use it** card. Its rule (`McpCa
 ## Related documentation
 
 - [MCP overview](/docs/ai/mcp)
-- [MCP client](client)
-- [FTP resource type](ftp)
-- [SFTP resource type](sftp)
+- [MCP client](client.md)
+- [FTP resource type](ftp.md)
+- [SFTP resource type](sftp.md)

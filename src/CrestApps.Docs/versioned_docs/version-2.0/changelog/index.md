@@ -11,4 +11,4 @@ This section contains release notes and version highlights for **CrestApps.Orcha
 
 | Version | Highlights |
 | --- | --- |
-| [2.0.0](2.0.0) | Complete rewrite for .NET 10 and Orchard Core 3.0.x, official documentation launch, new AI platform, Omnichannel, phone verification, telephony, Content Transfer, reports, and recipes |
+| [2.0.0](2.0.0.md) | Complete rewrite for .NET 10 and Orchard Core 3.0.x, official documentation launch, new AI platform, Omnichannel, phone verification, telephony, Content Transfer, reports, and recipes |

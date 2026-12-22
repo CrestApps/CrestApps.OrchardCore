@@ -12,7 +12,7 @@ Programmatic service usage is documented primarily in **CrestApps.Core** because
 - [AI core services](https://core.crestapps.com/docs/core/ai-core)
 - [AI profiles](https://core.crestapps.com/docs/core/ai-profiles)
 - [Chat concepts](https://core.crestapps.com/docs/core/chat)
-- [Orchestration](https://core.crestapps.com/docs/core/orchestration)
+- [Orchestration](https://core.crestapps.com/docs/orchestration/)
 - [Tools](https://core.crestapps.com/docs/core/tools)
 
 ## Orchard-specific guidance

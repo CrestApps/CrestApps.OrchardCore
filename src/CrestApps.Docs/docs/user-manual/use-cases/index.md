@@ -1,7 +1,7 @@
 ---
 sidebar_label: Use Cases
 title: Use Cases
-description: End-to-end guides for common goals, such as running an inbound call center, a calling campaign or an AI assistant, with who each one is for and the pages to follow in order.
+description: "Step-by-step guides for common goals, such as an inbound call center, a calling campaign or an AI assistant."
 technical_manual:
   - intro
 ---

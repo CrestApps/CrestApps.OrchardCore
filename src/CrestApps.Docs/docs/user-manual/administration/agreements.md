@@ -1,7 +1,7 @@
 ---
 sidebar_label: Agreements
 title: Agreements with accounts
-description: "Keep the support and maintenance agreements you have with accounts: their period, the hours they cover, the tickets and visits they cover, and how many hours are used and left."
+description: "Keep support agreements with accounts: their period, covered hours, tickets and visits, and the hours used and left."
 technical_manual:
   - modules/agreements
 ---

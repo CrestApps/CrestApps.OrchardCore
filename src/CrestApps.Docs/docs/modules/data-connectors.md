@@ -1,7 +1,7 @@
 ---
 sidebar_label: Data Connectors
 title: Data Connectors
-description: Connect to SQL Server, Elasticsearch, any HTTP API and media library files, and expose their data sets to reports and data pipelines, read live or imported on a schedule.
+description: "Connect SQL Server, Elasticsearch, HTTP APIs and media files, and use their data in reports and pipelines, live or imported on a schedule."
 user_manual:
   - user-manual/data-connectors
 ---

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Transactions
 title: Transactions
-description: See every payment your customers still owe, record payments taken outside the site, send reminders, and let customers pay their own balances from My Transactions.
+description: "See what customers owe, record outside payments, send reminders and let customers pay balances from My Transactions."
 technical_manual:
   - modules/transactions
   - modules/checkout

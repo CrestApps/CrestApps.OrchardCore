@@ -1,7 +1,7 @@
 ---
 sidebar_label: Classifieds
 title: Classifieds
-description: "Classifieds: listings visitors post from the site, moderated before they show, running for a term then expiring and renewed, found by words and distance on a map, and featured or bumped by paid upgrades bought through the cart."
+description: "Listings visitors post, moderated before they show, expiring and renewable, searchable on a map and promoted with paid upgrades."
 user_manual: user-manual/commerce/classifieds
 ---
 

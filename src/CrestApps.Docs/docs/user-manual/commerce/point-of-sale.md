@@ -1,7 +1,7 @@
 ---
 sidebar_label: Point of sale
 title: Point of sale
-description: "Sell at your stores' counters from the web register or a till app: set up registers, departments and Stripe card readers, open and close shifts with their cash, ring up items and amounts by department, take cash, a card or a mix, print and email receipts, and take returns at the till."
+description: "Sell at the counter with a web register or till app: shifts, cash and card payments, card readers, receipts and returns."
 technical_manual:
   - modules/point-of-sale
   - modules/payments

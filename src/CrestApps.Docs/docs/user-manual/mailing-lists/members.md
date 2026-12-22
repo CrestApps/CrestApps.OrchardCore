@@ -1,7 +1,7 @@
 ---
 sidebar_label: Members
 title: Mailing List Members
-description: "See who is on a mailing list, find a person, read the proof of their consent, add or import people yourself, unsubscribe people, send changes to the outside service again and erase an address for a privacy request."
+description: "See list members and their consent, add or import people, unsubscribe them, resend changes and erase addresses for privacy requests."
 technical_manual:
   - modules/mailing-lists
 ---

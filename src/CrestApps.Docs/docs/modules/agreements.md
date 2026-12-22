@@ -2,7 +2,7 @@
 sidebar_label: Agreements
 title: Agreements
 user_manual: user-manual/administration/agreements
-description: "The shared agreements building block: an agreement with an account (period, status, the hours it covers as a block or a monthly allowance, rounding), the usage providers modules register to count time spent under it, its balance, the observers told when it is about to end or passes 80% and 100% of its hours, the admin pages, the account tab, and the recipe and deployment step."
+description: "Agreements with accounts: periods, covered hours and balances, the usage modules count against them, and warnings before they end or run out."
 ---
 
 **Agreements** keeps the agreements you have with accounts, such as a support contract or a maintenance contract. One agreement can carry the terms of several modules at once: Work Orders' visit schedules and Tickets' service level sit on the same agreement, each module adding its own panel to the editor.

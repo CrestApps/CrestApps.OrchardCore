@@ -2,7 +2,7 @@
 sidebar_label: Waivers
 title: Waivers
 user_manual: user-manual/administration/waivers
-description: "The waivers and consent forms building block: versioned documents with a re-sign interval, signatures for oneself or by a guardian for someone in their care, the dependent party kind, the compliance service other modules gate a registration or check-in on, the signing pages, the admin pages, and the recipe and deployment steps."
+description: "Versioned waivers and consent forms, re-signing, guardian signatures, and checks that gate registration or check-in."
 ---
 
 **Waivers** keeps the waivers and consent forms people sign, such as a liability waiver, a media consent or a code of conduct. A document's text is kept in versions; a new version can ask everyone to sign again, and a re-sign interval asks for a new signature every few days or months, or each season. A signed-in person signs for themself, or a parent or guardian signs for someone in their care, by typing their name or drawing their signature. Other modules ask the compliance service whether a person has signed what they need, to gate a registration or a check-in.
