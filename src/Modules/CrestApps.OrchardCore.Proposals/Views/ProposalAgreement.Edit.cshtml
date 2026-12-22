@@ -16,140 +16,132 @@
     </div>
 </div>
 
-<fieldset disabled="@(!Model.CanWriteTerms)">
-    <legend class="visually-hidden">@T["Terms of the agreement"]</legend>
-
-    @if (Model.RenewsAgreementId is null)
-    {
-        <div class="ocat-limited-wrapper" asp-validation-class-for="AgreementTypeId">
-            <label asp-for="AgreementTypeId" class="ocat-label">@T["Agreement type"]</label>
-            <div class="ocat-limited">
-                <select asp-for="AgreementTypeId" asp-items="Model.Types" class="form-select">
-                    <option value="">@T["Recurring service"]</option>
-                </select>
-                <span asp-validation-for="AgreementTypeId"></span>
-                <span class="hint">@T["Its term, included hours, renewal and rules are used where nothing is entered below. Recurring lines come from the estimate only."]</span>
-            </div>
-        </div>
-    }
-
-    <div class="ocat-wrapper" asp-validation-class-for="AgreementName">
-        <label asp-for="AgreementName" class="ocat-label">@T["Name"]</label>
-        <div class="ocat-end">
-            <input asp-for="AgreementName" class="form-control" autocomplete="off" maxlength="255" />
-            <span asp-validation-for="AgreementName"></span>
-        </div>
-    </div>
-
-    @if (Model.RenewsAgreementId is null)
-    {
-        <div class="ocat-limited-wrapper" asp-validation-class-for="StartDate">
-            <label asp-for="StartDate" class="ocat-label">@T["Starts on"]</label>
-            <div class="ocat-limited">
-                <input asp-for="StartDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
-                <span asp-validation-for="StartDate"></span>
-                <span class="hint">@T["Left empty, it starts on the day the client signs."]</span>
-            </div>
-        </div>
-    }
-
-    <div class="ocat-limited-wrapper" asp-validation-class-for="TermMonths">
-        <label asp-for="TermMonths" class="ocat-label">@T["Term in months"]</label>
+@if (Model.RenewsAgreementId is null)
+{
+    <div class="ocat-limited-wrapper" asp-validation-class-for="AgreementTypeId">
+        <label asp-for="AgreementTypeId" class="ocat-label">@T["Agreement type"]</label>
         <div class="ocat-limited">
-            <input asp-for="TermMonths" type="number" min="1" max="@ProposalsConstants.MaxTermMonths" step="1" class="form-control" />
-            <span asp-validation-for="TermMonths"></span>
-            <div class="form-check mt-2">
-                <input asp-for="RunsUntilCanceled" type="checkbox" class="form-check-input" />
-                <label asp-for="RunsUntilCanceled" class="form-check-label">@T["Runs until it is canceled"]</label>
-            </div>
-        </div>
-    </div>
-
-    <div class="ocat-limited-wrapper" asp-validation-class-for="IncludedHours">
-        <label asp-for="IncludedHours" class="ocat-label">@T["Included hours"]</label>
-        <div class="ocat-limited">
-            <div class="input-group">
-                <input asp-for="IncludedHours" type="number" min="0" step="any" class="form-control" />
-                <select asp-for="IncludedHoursPeriod" class="form-select" aria-label="@T["Period of the included hours"]">
-                    <option value="@EntitlementPeriod.Month">@T["each month"]</option>
-                    <option value="@EntitlementPeriod.Quarter">@T["each quarter"]</option>
-                    <option value="@EntitlementPeriod.Year">@T["each year"]</option>
-                    <option value="@EntitlementPeriod.Term">@T["over the whole term"]</option>
-                </select>
-            </div>
-            <span asp-validation-for="IncludedHours"></span>
-            <span class="hint">@T["Left empty, those of the type are used. 0 includes none."]</span>
-        </div>
-    </div>
-
-    <div class="ocat-limited-wrapper" asp-validation-class-for="OverageRate">
-        <label asp-for="OverageRate" class="ocat-label">@T["Price of an hour past them"]</label>
-        <div class="ocat-limited">
-            <input asp-for="OverageRate" type="number" min="0" step="any" class="form-control" />
-            <span asp-validation-for="OverageRate"></span>
-        </div>
-    </div>
-
-    <div class="ocat-limited-wrapper" asp-validation-class-for="Renewal">
-        <label asp-for="Renewal" class="ocat-label">@T["At the end of the term"]</label>
-        <div class="ocat-limited">
-            <select asp-for="Renewal" class="form-select">
-                <option value="">@(Model.RenewsAgreementId is null ? T["As the type says"] : T["As before"])</option>
-                <option value="@ProposalRenewal.None">@T["It ends"]</option>
-                <option value="@ProposalRenewal.Automatic">@T["It renews by itself"]</option>
-                <option value="@ProposalRenewal.ByProposal">@T["A renewal proposal is made"]</option>
+            <select asp-for="AgreementTypeId" disabled="@(!Model.CanWriteTerms)" asp-items="Model.Types" class="form-select">
+                <option value="">@T["Recurring service"]</option>
             </select>
-            <span asp-validation-for="Renewal"></span>
+            <span asp-validation-for="AgreementTypeId"></span>
+            <span class="hint">@T["Its term, included hours, renewal and rules are used where nothing is entered below. Recurring lines come from the estimate only."]</span>
         </div>
     </div>
+}
 
-    <div class="ocat-limited-wrapper" asp-validation-class-for="RenewalUpliftPercent">
-        <label asp-for="RenewalUpliftPercent" class="ocat-label">@T["Price change at a renewal, in percent"]</label>
+<div class="ocat-wrapper" asp-validation-class-for="AgreementName">
+    <label asp-for="AgreementName" class="ocat-label">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="AgreementName" disabled="@(!Model.CanWriteTerms)" class="form-control" autocomplete="off" maxlength="255" />
+        <span asp-validation-for="AgreementName"></span>
+    </div>
+</div>
+
+@if (Model.RenewsAgreementId is null)
+{
+    <div class="ocat-limited-wrapper" asp-validation-class-for="StartDate">
+        <label asp-for="StartDate" class="ocat-label">@T["Starts on"]</label>
         <div class="ocat-limited">
-            <input asp-for="RenewalUpliftPercent" type="number" min="-@AgreementsConstants.MaxUpliftPercent" max="@AgreementsConstants.MaxUpliftPercent" step="any" class="form-control" />
-            <span asp-validation-for="RenewalUpliftPercent"></span>
+            <input asp-for="StartDate" disabled="@(!Model.CanWriteTerms)" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+            <span asp-validation-for="StartDate"></span>
+            <span class="hint">@T["Left empty, it starts on the day the client signs."]</span>
         </div>
     </div>
+}
 
-    <div class="ocat-limited-wrapper" asp-validation-class-for="RenewalTermMonths">
-        <label asp-for="RenewalTermMonths" class="ocat-label">@T["Renewed for, in months"]</label>
-        <div class="ocat-limited">
-            <input asp-for="RenewalTermMonths" type="number" min="1" max="@AgreementsConstants.MaxRenewalMonths" step="1" class="form-control" />
-            <span asp-validation-for="RenewalTermMonths"></span>
-            <span class="hint">@T["Left empty, it renews for as long as the term before."]</span>
+<div class="ocat-limited-wrapper" asp-validation-class-for="TermMonths">
+    <label asp-for="TermMonths" class="ocat-label">@T["Term in months"]</label>
+    <div class="ocat-limited">
+        <input asp-for="TermMonths" disabled="@(!Model.CanWriteTerms)" type="number" min="1" max="@ProposalsConstants.MaxTermMonths" step="1" class="form-control" />
+        <span asp-validation-for="TermMonths"></span>
+        <div class="form-check mt-2">
+            <input asp-for="RunsUntilCanceled" disabled="@(!Model.CanWriteTerms)" type="checkbox" class="form-check-input" />
+            <label asp-for="RunsUntilCanceled" class="form-check-label">@T["Runs until it is canceled"]</label>
         </div>
     </div>
-</fieldset>
+</div>
 
-<fieldset disabled="@(!Model.CanIssueInvoices)">
-    <legend class="visually-hidden">@T["How the client is charged"]</legend>
-
-    <div class="ocat-limited-wrapper" asp-validation-class-for="CollectionMode">
-        <label asp-for="CollectionMode" class="ocat-label">@T["Collected"]</label>
-        <div class="ocat-limited">
-            <select asp-for="CollectionMode" class="form-select">
-                <option value="">@(Model.RenewsAgreementId is null ? T["As in the agreement billing settings"] : T["As the agreement it renews"])</option>
-                <option value="@AgreementCollectionMode.Manual">@T["By hand"]</option>
-                <option value="@AgreementCollectionMode.AutoPay">@T["Automatically"]</option>
+<div class="ocat-limited-wrapper" asp-validation-class-for="IncludedHours">
+    <label asp-for="IncludedHours" class="ocat-label">@T["Included hours"]</label>
+    <div class="ocat-limited">
+        <div class="input-group">
+            <input asp-for="IncludedHours" disabled="@(!Model.CanWriteTerms)" type="number" min="0" step="any" class="form-control" />
+            <select asp-for="IncludedHoursPeriod" disabled="@(!Model.CanWriteTerms)" class="form-select" aria-label="@T["Period of the included hours"]">
+                <option value="@EntitlementPeriod.Month">@T["each month"]</option>
+                <option value="@EntitlementPeriod.Quarter">@T["each quarter"]</option>
+                <option value="@EntitlementPeriod.Year">@T["each year"]</option>
+                <option value="@EntitlementPeriod.Term">@T["over the whole term"]</option>
             </select>
-            <span asp-validation-for="CollectionMode"></span>
-            @if (!Model.CanIssueInvoices)
-            {
-                <span class="hint">@T["Only those who may issue invoices choose how the client is charged."]</span>
-            }
         </div>
+        <span asp-validation-for="IncludedHours"></span>
+        <span class="hint">@T["Left empty, those of the type are used. 0 includes none."]</span>
     </div>
+</div>
 
-    <div class="ocat-wrapper">
-        <div class="ocat-end-offset">
-            <div class="form-check">
-                <input asp-for="IssueFirstInvoice" type="checkbox" class="form-check-input" />
-                <label asp-for="IssueFirstInvoice" class="form-check-label">@T["Issue the first invoice when the client signs"]</label>
-                <span class="hint dashed">@T["Otherwise it stays a draft for someone to check. It stays one as well when it doesn't come to what the client signed."]</span>
-            </div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="OverageRate">
+    <label asp-for="OverageRate" class="ocat-label">@T["Price of an hour past them"]</label>
+    <div class="ocat-limited">
+        <input asp-for="OverageRate" disabled="@(!Model.CanWriteTerms)" type="number" min="0" step="any" class="form-control" />
+        <span asp-validation-for="OverageRate"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Renewal">
+    <label asp-for="Renewal" class="ocat-label">@T["At the end of the term"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Renewal" disabled="@(!Model.CanWriteTerms)" class="form-select">
+            <option value="">@(Model.RenewsAgreementId is null ? T["As the type says"] : T["As before"])</option>
+            <option value="@ProposalRenewal.None">@T["It ends"]</option>
+            <option value="@ProposalRenewal.Automatic">@T["It renews by itself"]</option>
+            <option value="@ProposalRenewal.ByProposal">@T["A renewal proposal is made"]</option>
+        </select>
+        <span asp-validation-for="Renewal"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="RenewalUpliftPercent">
+    <label asp-for="RenewalUpliftPercent" class="ocat-label">@T["Price change at a renewal, in percent"]</label>
+    <div class="ocat-limited">
+        <input asp-for="RenewalUpliftPercent" disabled="@(!Model.CanWriteTerms)" type="number" min="-@AgreementsConstants.MaxUpliftPercent" max="@AgreementsConstants.MaxUpliftPercent" step="any" class="form-control" />
+        <span asp-validation-for="RenewalUpliftPercent"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="RenewalTermMonths">
+    <label asp-for="RenewalTermMonths" class="ocat-label">@T["Renewed for, in months"]</label>
+    <div class="ocat-limited">
+        <input asp-for="RenewalTermMonths" disabled="@(!Model.CanWriteTerms)" type="number" min="1" max="@AgreementsConstants.MaxRenewalMonths" step="1" class="form-control" />
+        <span asp-validation-for="RenewalTermMonths"></span>
+        <span class="hint">@T["Left empty, it renews for as long as the term before."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="CollectionMode">
+    <label asp-for="CollectionMode" class="ocat-label">@T["Collected"]</label>
+    <div class="ocat-limited">
+        <select asp-for="CollectionMode" disabled="@(!Model.CanIssueInvoices)" class="form-select">
+            <option value="">@(Model.RenewsAgreementId is null ? T["As in the agreement billing settings"] : T["As the agreement it renews"])</option>
+            <option value="@AgreementCollectionMode.Manual">@T["By hand"]</option>
+            <option value="@AgreementCollectionMode.AutoPay">@T["Automatically"]</option>
+        </select>
+        <span asp-validation-for="CollectionMode"></span>
+        @if (!Model.CanIssueInvoices)
+        {
+            <span class="hint">@T["Only those who may issue invoices choose how the client is charged."]</span>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="IssueFirstInvoice" disabled="@(!Model.CanIssueInvoices)" type="checkbox" class="form-check-input" />
+            <label asp-for="IssueFirstInvoice" class="form-check-label">@T["Issue the first invoice when the client signs"]</label>
+            <span class="hint dashed">@T["Otherwise it stays a draft for someone to check. It stays one as well when it doesn't come to what the client signed."]</span>
         </div>
     </div>
-</fieldset>
+</div>
 
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
