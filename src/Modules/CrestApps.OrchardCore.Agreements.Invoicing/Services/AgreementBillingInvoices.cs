@@ -1,3 +1,4 @@
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -85,7 +86,7 @@ internal sealed class AgreementBillingInvoices
 
             if (!marked.Succeeded && _logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning("The milestone {MilestoneId} of the agreement {AgreementId} couldn't be marked {Status}; it is tried again on the next run: {Errors}", milestoneId, agreementId, status, string.Join(" ", marked.Errors));
+                _logger.LogWarning("The milestone {MilestoneId} of the agreement {AgreementId} couldn't be marked {Status}; it is tried again on the next run: {Errors}", milestoneId.SanitizeLogValue(), agreementId.SanitizeLogValue(), status, string.Join(" ", marked.Errors).SanitizeLogValue());
             }
         });
 

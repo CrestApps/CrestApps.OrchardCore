@@ -14,10 +14,10 @@ namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 /// </summary>
 internal sealed class AgreementBillingReader
 {
-    private const string OveragePrefix = "overage:";
     // An agreement this old when it is first seen was here before billing was, and isn't billed for the past.
     private const int DaysBilledBack = 31;
 
+    private const string OveragePrefix = "overage:";
     private const string MilestonePrefix = "milestone:";
     private const string TopUpPrefix = "topup:";
 

@@ -1,3 +1,4 @@
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -163,7 +164,7 @@ internal sealed class AgreementBillingPlans
 
                 if (!done.Succeeded && _logger.IsEnabled(LogLevel.Warning))
                 {
-                    _logger.LogWarning("The recurring plan {PlanId} of the agreement {AgreementId} couldn't follow it: {Errors}", planId, agreementId, string.Join(" ", done.Errors));
+                    _logger.LogWarning("The recurring plan {PlanId} of the agreement {AgreementId} couldn't follow it: {Errors}", planId.SanitizeLogValue(), agreementId.SanitizeLogValue(), string.Join(" ", done.Errors).SanitizeLogValue());
                 }
             });
         }

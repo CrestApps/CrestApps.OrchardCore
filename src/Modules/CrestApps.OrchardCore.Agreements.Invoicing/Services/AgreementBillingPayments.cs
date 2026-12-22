@@ -1,3 +1,4 @@
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -482,7 +483,7 @@ internal sealed class AgreementBillingPayments
                     && await sender.SendAsync(new InvoiceSendRequest { InvoiceId = invoiceId }, cancellationToken) is { Succeeded: false } sent
                     && _logger.IsEnabled(LogLevel.Warning))
                 {
-                    _logger.LogWarning("The invoice {InvoiceId} isn't charged automatically and couldn't be sent. It is tried again: {IsTriedAgain}. {Errors}", invoiceId, !isLast, string.Join(" ", sent.Errors));
+                    _logger.LogWarning("The invoice {InvoiceId} isn't charged automatically and couldn't be sent. It is tried again: {IsTriedAgain}. {Errors}", invoiceId.SanitizeLogValue(), !isLast, string.Join(" ", sent.Errors).SanitizeLogValue());
                 }
             });
         }
@@ -555,7 +556,7 @@ internal sealed class AgreementBillingPayments
 
                     if (_logger.IsEnabled(LogLevel.Warning))
                     {
-                        _logger.LogWarning("The invoice {InvoiceId} couldn't be charged again: {Errors}", invoiceId, string.Join(" ", scheduled.Errors));
+                        _logger.LogWarning("The invoice {InvoiceId} couldn't be charged again: {Errors}", invoiceId.SanitizeLogValue(), string.Join(" ", scheduled.Errors).SanitizeLogValue());
                     }
                 }
                 else if (isDue)

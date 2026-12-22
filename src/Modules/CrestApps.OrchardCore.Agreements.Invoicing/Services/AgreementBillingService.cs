@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -95,13 +96,13 @@ internal sealed class AgreementBillingService : IAgreementBillingService
 
                 if (!result.Succeeded && _logger.IsEnabled(LogLevel.Warning))
                 {
-                    _logger.LogWarning("The billing of the agreement {AgreementId} isn't up to date: {Errors}", agreementId, string.Join(" ", result.Errors));
+                    _logger.LogWarning("The billing of the agreement {AgreementId} isn't up to date: {Errors}", agreementId.SanitizeLogValue(), string.Join(" ", result.Errors).SanitizeLogValue());
                 }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 // One agreement that fails doesn't keep the others from being billed.
-                _logger.LogError(exception, "The billing of the agreement {AgreementId} failed and is tried again on the next run.", agreementId);
+                _logger.LogError(exception, "The billing of the agreement {AgreementId} failed and is tried again on the next run.", agreementId.SanitizeLogValue());
             }
         }
 
@@ -426,7 +427,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                _logger.LogError(exception, "An observer failed on the {Kind} notice of the agreement {AgreementId}; it is told again on the next run.", notice.Kind, agreementId);
+                _logger.LogError(exception, "An observer failed on the {Kind} notice of the agreement {AgreementId}; it is told again on the next run.", notice.Kind, agreementId.SanitizeLogValue());
 
                 return;
             }

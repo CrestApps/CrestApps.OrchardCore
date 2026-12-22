@@ -1,3 +1,4 @@
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -176,7 +177,7 @@ internal sealed class AgreementBillingCredits
 
                     if (_logger.IsEnabled(LogLevel.Warning))
                     {
-                        _logger.LogWarning("Days of the agreement {AgreementId} couldn't be credited on the invoice {InvoiceId} and wait for the next run: {Errors}", agreementId, invoiceId, drafted.AlreadyDone ? "it has a draft credit note" : string.Join(" ", drafted.Errors));
+                        _logger.LogWarning("Days of the agreement {AgreementId} couldn't be credited on the invoice {InvoiceId} and wait for the next run: {Errors}", agreementId.SanitizeLogValue(), invoiceId.SanitizeLogValue(), drafted.AlreadyDone ? "it has a draft credit note" : string.Join(" ", drafted.Errors).SanitizeLogValue());
                     }
 
                     return;
