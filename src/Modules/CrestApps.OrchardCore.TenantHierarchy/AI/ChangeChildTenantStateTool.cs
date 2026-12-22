@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.TenantHierarchy.AI;
 
 /// <summary>
-/// Suspends, resumes or reloads child tenants, as the row and bulk actions of the child tenants page do.
+/// Suspends, resumes or reloads child tenants, or keeps them suspended, as the row and bulk actions of the child tenants page do.
 /// </summary>
 internal sealed class ChangeChildTenantStateTool : TenantHierarchyAIToolBase
 {
@@ -33,8 +33,13 @@ internal sealed class ChangeChildTenantStateTool : TenantHierarchyAIToolBase
         },
         "action": {
           "type": "string",
-          "enum": ["Suspend", "Resume", "Reload"],
-          "description": "Suspend takes a running child tenant offline, Resume brings a suspended one back, Reload restarts one."
+          "enum": ["Suspend", "Resume", "Reload", "KeepSuspended"],
+          "description": "Suspend takes a running child tenant offline, Resume brings a suspended one back, Reload restarts one, KeepSuspended stops workflows from resuming one a workflow suspended."
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Why the child tenants are suspended or kept suspended. People who manage them see it."
         }
       },
       "required": ["entryIds", "action"],
@@ -46,7 +51,7 @@ internal sealed class ChangeChildTenantStateTool : TenantHierarchyAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Suspends, resumes or reloads one or more child tenants. Suspending takes the site offline for its users; a tenant pending removal must be restored before it can be resumed.";
+    public override string Description => "Suspends, resumes or reloads one or more child tenants, or keeps them suspended when a workflow suspended them. Suspending takes the site offline for its users; a tenant pending removal must be restored before it can be resumed.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -71,17 +76,19 @@ internal sealed class ChangeChildTenantStateTool : TenantHierarchyAIToolBase
         }
 
         var manager = services.GetRequiredService<ChildTenantManager>();
-        Func<string, Task<TenantHierarchyResult>> operation = action?.ToLowerInvariant() switch
+        var reason = ReadString(arguments, "reason");
+        (string Name, Func<string, Task<TenantHierarchyResult>> RunAsync) operation = action?.ToLowerInvariant() switch
         {
-            "suspend" => manager.SuspendAsync,
-            "resume" => manager.ResumeAsync,
-            "reload" => manager.ReloadAsync,
-            _ => null,
+            "suspend" => ("Suspend", entryId => manager.SuspendAsync(entryId, reason)),
+            "resume" => ("Resume", manager.ResumeAsync),
+            "reload" => ("Reload", manager.ReloadAsync),
+            "keepsuspended" => ("KeepSuspended", entryId => manager.HoldSuspensionAsync(entryId, reason)),
+            _ => default,
         };
 
-        if (operation is null)
+        if (operation.Name is null)
         {
-            return "Nothing was changed: the action must be Suspend, Resume or Reload.";
+            return "Nothing was changed: the action must be Suspend, Resume, Reload or KeepSuspended.";
         }
 
         var results = new List<object>();
@@ -99,7 +106,7 @@ internal sealed class ChangeChildTenantStateTool : TenantHierarchyAIToolBase
                 continue;
             }
 
-            var result = await operation(entryId);
+            var result = await operation.RunAsync(entryId);
 
             if (result.Succeeded)
             {
@@ -117,7 +124,7 @@ internal sealed class ChangeChildTenantStateTool : TenantHierarchyAIToolBase
 
         return Json(new
         {
-            action = char.ToUpperInvariant(action[0]) + action[1..].ToLowerInvariant(),
+            action = operation.Name,
             changedCount,
             results,
         });

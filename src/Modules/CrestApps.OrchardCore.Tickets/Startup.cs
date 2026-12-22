@@ -87,6 +87,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IContentHandler, TicketCategoryTaxonomyHandler>();
         services.AddTimelineAccessProvider<TicketTimelineAccess>();
         services.AddRecordSource<TicketRecordSource>();
+        services.Configure<TicketLinkOptions>(options => options.RecordKindNames[Messaging.TicketConversationSource.RecordKind] = LocalizationSource.Create<Startup>("Conversation"));
         services.AddPersonalDataContributor<TicketPersonalDataContributor>();
         services.AddContentPart<TicketPart>()
             .UseDisplayDriver<TicketPartDisplayDriver>()

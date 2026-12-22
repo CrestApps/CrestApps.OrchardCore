@@ -172,6 +172,23 @@ public sealed class SiteFixture : IAsyncLifetime
         return page;
     }
 
+    /// <summary>
+    /// Opens a page of another site at a viewport, such as one a journey hosts itself because it needs its own host
+    /// configuration. Skips the calling test when there is no browser.
+    /// </summary>
+    /// <param name="address">The address of the site.</param>
+    /// <param name="viewport">The viewport.</param>
+    /// <returns>The page, not signed in.</returns>
+    public async Task<SitePage> OpenAsync(Uri address, Viewport viewport)
+    {
+        if (SkipReason is not null)
+        {
+            Assert.Skip(SkipReason);
+        }
+
+        return await SitePage.OpenAsync(_browsers.Next(), address, viewport);
+    }
+
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
