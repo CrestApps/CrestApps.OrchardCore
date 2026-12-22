@@ -99,7 +99,10 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
         {
             var stored = JsonSerializer.SerializeToNode(entry.Properties, CatalogDeploymentSerializer.Options) as JsonObject;
 
-            IngestionSourceSecrets.KeepStored(properties, stored);
+            var incoming = IngestionSourceSecrets.CopyIgnoringCase(properties);
+
+            IngestionSourceSecrets.KeepStored(incoming, stored);
+            token[nameof(IngestionSource.Properties)] = incoming;
         }
 
         await _manager.UpdateAsync(entry, token);

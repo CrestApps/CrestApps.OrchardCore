@@ -1,5 +1,7 @@
 using CrestApps.Core.AI.Ftp;
+using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.Core.AI.Models;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.FileSources.Ftp.Drivers;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DisplayManagement.Handlers;
@@ -18,6 +20,8 @@ public sealed class Startup : StartupBase
         // and taking this one does not start an MCP server.
         services.AddCoreFtpIngestionConnector();
 
+        services.Configure<ImportedSecretOptions<FileSource>>(options
+            => options.DataProtectionPurposes[nameof(FtpConnectionMetadata)] = FtpResourceConstants.DataProtectionPurpose);
         services.AddDisplayDriver<FileSource, FtpFileSourceDisplayDriver>();
     }
 }

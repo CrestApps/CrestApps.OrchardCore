@@ -408,7 +408,7 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
 
     private JsonObject Copy(JsonObject properties)
     {
-        var copy = CopyIgnoringCase(properties ?? []);
+        var copy = IngestionSourceSecrets.CopyIgnoringCase(properties ?? []);
 
         // The exports find the settings by their exact names.
         foreach (var credentials in _secretOptions.Metadata.Values)
@@ -432,27 +432,6 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
             json[name] = value;
         }
     }
-
-    // When a name is there in two cases, the last one counts, as it does when the settings are read.
-    private static JsonObject CopyIgnoringCase(JsonObject json)
-    {
-        var copy = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
-
-        foreach (var (name, value) in json)
-        {
-            copy[name] = CopyNodeIgnoringCase(value);
-        }
-
-        return copy;
-    }
-
-    private static JsonNode CopyNodeIgnoringCase(JsonNode node)
-        => node switch
-        {
-            JsonObject json => CopyIgnoringCase(json),
-            JsonArray array => new JsonArray([.. array.Select(CopyNodeIgnoringCase)]),
-            _ => node?.DeepClone(),
-        };
 
     /// <summary>
     /// Builds the full resource URI from source type, item ID, and user-provided path.

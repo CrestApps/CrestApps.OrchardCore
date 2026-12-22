@@ -198,6 +198,8 @@ The `FileSources` recipe step creates or updates file sources. A file source is 
 
 The **File sources** deployment step (Artificial Intelligence category) exports every file source. Passwords, private keys, passphrases, tokens and other secrets are never exported: they are protected with the keys of the site that stored them. When a recipe updates a file source and leaves a secret out, the stored secret is kept; after importing a new FTP or SFTP file source, open it and enter its password or key.
 
+A recipe or a file sources API call may also carry a password or a key in clear text. It is encrypted before it is stored, for FTP and SFTP connections. A secret of a connection whose feature is not enabled is not stored.
+
 ## Related
 
 - [AI Data Sources](data-sources/index.md) — the data source the ingested knowledge lands in.
