@@ -28,6 +28,8 @@ When the person has an e-mail address, the link is sent to them. Otherwise the p
 2. **How do you want to sign?**: **Draw my signature**, **Type my name** or **Agree with a click**, as far as the document allows them.
 3. The agreement box with the consent text, and **Sign**.
 
+A name can have letters of any language, but no emoji or other symbols.
+
 Your note, if you wrote one, is above the document and marked as not part of it. After signing they can download their signed copy. **I don't want to sign** lets them decline and say why. A declined request can't be signed later: send a new one. A link signs once; opened again, it says the document is signed.
 
 Someone who is signed in to the site as another person is told that the link is for someone else.
@@ -51,7 +53,7 @@ Open a request to see the proof: who it was sent to and the name that was signed
 The page warns you when something is wrong:
 
 - **The text of this request was changed.** The text no longer matches its fingerprint, so it proves nothing. The signed copy made at the time still shows what was signed.
-- **There is no signed copy of this document.** The server has no font for some of its characters, such as **£** or **é**, and a copy with characters missing is never made. The page lists them. Ask your administrator to install a font that has them, then choose **Try again now**. For text that runs from right to left, and for emoji, no font helps. The signature is valid either way.
+- **There is no signed copy of this document.** The server has no font for some characters of the document, a name or the proof, such as **£** or **é**, and a copy with those missing is never made. (Your note to the signer doesn't count: when it can't be shown, the copy says so.) The page lists them. Ask your administrator to install a font that has them, then choose **Try again now**. For text that runs from right to left, and for emoji, no font helps. The signature is valid either way.
 - **Not everything after this request is done yet.** The signature is safe, but the signed copy could not be made, or another part of the site was not told. It is tried again by itself; **Try again now** does it at once.
 
 - **Send a new link** when a link was lost or has expired. The earlier link stops working and the time to sign starts again. Without an e-mail address, the page shows the new link to copy.
