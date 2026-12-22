@@ -134,6 +134,8 @@ A changed text gets the next version, and a version is never used again. The ver
 
 The person who signed gets the full text when it is granted and a confirmation when it is revoked. When it is granted, the payer's billing contact and the people who manage its billing (up to 50) get a copy too, with the name of who signed: a link can reach the wrong person, and the payer should hear of it. Each address gets one message. They go as an Orchard Core notification of the type **Payment authorizations** when they have an account and **Notifications** is on, by e-mail otherwise. The e-mails are the kinds `PaymentAuthorizationCopy`, `PaymentAuthorizationPayerCopy` and `PaymentAuthorizationRevoked` of the `Payment authorizations` group. Only someone who can open the payer's page gets a link to it. The others read how to revoke: your **How to revoke** text, or to contact the business. A copy may arrive twice when the server stops while it is sent.
 
+The signed copy to download is the certificate PDF of Signatures. There is none when a name or the text can't be written as a PDF without losing a character: the authorization is granted all the same, its page tells staff why, and the payer reads that the text on their page is what was signed. The copies that are sent hold the text itself, so they never depend on the PDF. See [the certificate](signatures.md#the-certificate).
+
 ## Pages
 
 | Page | Address | Permission |

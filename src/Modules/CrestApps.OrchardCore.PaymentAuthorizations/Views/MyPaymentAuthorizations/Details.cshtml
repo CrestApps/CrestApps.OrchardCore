@@ -62,6 +62,10 @@
         {
             <a class="btn btn-outline-primary mt-3" asp-area="@area" asp-controller="MyPaymentAuthorizations" asp-action="SignedCopy" asp-route-id="@authorization.ItemId">@T["Download signed copy"]</a>
         }
+        else if (Model.IsSigned)
+        {
+            <p class="mt-3 mb-0" data-payment-authorization-no-copy>@T["No PDF copy is available. The text above is what was signed."]</p>
+        }
     </div>
 </section>
 

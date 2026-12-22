@@ -48,7 +48,7 @@ The list shows each authorization with its payment method, what it allows and it
 | **Expired** | Past its last day |
 | **Not granted** | Declined, withdrawn or never signed |
 
-Open one to see the exact text, who signed it and when, who was shown the signing link, the payments counted, and **Download signed copy**.
+Open one to see the exact text, who signed it and when, who was shown the signing link, the payments counted, and **Download signed copy**. When a name or the text can't be written as a PDF, there is no signed copy, and the page says why. The authorization is valid all the same.
 
 - **Revoke** ends it at once. No new payment is allowed, and it can't be put back: request a new one instead. The person who signed is told.
 - **Withdraw** closes a request nobody signed yet, and its link stops working. When the page says it could not be withdrawn, try again in a moment.

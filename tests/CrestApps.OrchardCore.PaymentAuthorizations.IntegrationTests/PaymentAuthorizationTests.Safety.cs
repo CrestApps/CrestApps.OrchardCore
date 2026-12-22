@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.PaymentAuthorizations.Core.Services;
 using CrestApps.OrchardCore.PaymentAuthorizations.Models;
@@ -286,6 +287,49 @@ public sealed partial class PaymentAuthorizationTests
         Assert.Equal(NameOf(payer) + "@example.com", told.To);
         Assert.Contains("Robin Outsider signed a payment authorization", told.Text, StringComparison.Ordinal);
         Assert.Contains($"https://contoso.example/payment-authorizations/{id}", told.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APayerWhoseNameNoFontCanWrite_SignsAndGetsTheText_AndThePagesSayThereIsNoPdf()
+    {
+        // Arrange: a name that runs from right to left, which no PDF is made of.
+        const string Name = "\u05D3\u05E0\u05D4 \u05DB\u05D4\u05DF";
+        var payer = await CreatePayerAsync();
+        var requested = await RequestAsync(payer, change: create =>
+        {
+            create.PayerName = Name;
+            create.SignerName = Name;
+        });
+        var id = requested.Authorization.ItemId;
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var client = await _site.CreateClientAsync(NameOf(payer));
+        using var admin = await _site.CreateClientAsync(TestSiteLogin.UserName);
+
+        // Act
+        await SignAsync(requested, Name);
+        var granted = await FindAsync(requested);
+        var signature = await FindSignatureAsync(requested);
+        var page = await client.GetStringAsync($"payment-authorizations/{id}", cancellationToken);
+        using var download = await client.GetAsync($"payment-authorizations/{id}/signed-copy", cancellationToken);
+        var details = await admin.GetStringAsync($"Admin/payment-authorizations/{id}", cancellationToken);
+        using var adminDownload = await admin.GetAsync($"Admin/payment-authorizations/{id}/signed-copy", cancellationToken);
+        var copy = Assert.Single(await ListEmailsAsync(id));
+
+        // Assert: it is granted, and neither page offers a copy that was never made.
+        Assert.Equal((PaymentAuthorizationStatus.Active, Name), (granted.Status, granted.SignerName));
+        Assert.False(signature.HasSignedCopy());
+        Assert.Contains("data-payment-authorization-no-copy", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("/signed-copy", page, StringComparison.Ordinal);
+        Assert.Contains("data-payment-authorization-no-copy=\"UnsupportedText\"", details, StringComparison.Ordinal);
+        Assert.DoesNotContain("/signed-copy", details, StringComparison.Ordinal);
+
+        // An old link goes back to the page with a message.
+        Assert.Equal(HttpStatusCode.Redirect, download.StatusCode);
+        Assert.EndsWith($"payment-authorizations/{id}", download.Headers.Location?.ToString(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Redirect, adminDownload.StatusCode);
+
+        // The copy that is sent holds the text itself.
+        Assert.Contains(granted.Text, copy.Text.ReplaceLineEndings("\n"), StringComparison.Ordinal);
     }
 
     [Fact]

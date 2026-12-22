@@ -1,4 +1,5 @@
 @using CrestApps.Core
+@using CrestApps.OrchardCore.BusinessDocuments.Models
 @inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
 @model PaymentAuthorizationDetailsViewModel
 
@@ -18,7 +19,27 @@
 {
     <div class="alert alert-danger" role="alert" data-payment-authorization-tampered>
         <strong>@T["The text of this authorization was changed."]</strong>
-        @T["It no longer matches the text that was sent or signed. Don't rely on it: use the signed copy, or ask for a new authorization."]
+        @T["It no longer matches the text that was sent or signed. Don't rely on it: use the signed copy when there is one, or ask for a new authorization."]
+    </div>
+}
+
+@if (evidence is not null && !Model.Signature.HasSignedCopy())
+{
+    <div class="alert alert-warning text-break" role="alert" data-payment-authorization-no-copy="@Model.Signature.CertificateProblem">
+        <strong>@T["There is no signed copy of this authorization to download."]</strong>
+        @if (Model.Signature.CertificateProblem == BusinessDocumentPdfProblem.MissingCharacters)
+        {
+            @T["No font installed on the server can write all of its text, names included. Install a font that has the characters below, then try again on the page of the signature."]
+        }
+        else
+        {
+            @T["Its text can't be written as a PDF: text that runs from right to left, letters that are joined or stacked, and characters such as emoji are not supported."]
+        }
+        @T["The signature and its evidence are complete, and the text below is what was signed."]
+        @if (!string.IsNullOrEmpty(Model.Signature.CertificateMissingCharacters))
+        {
+            <div class="mt-1">@T["Characters that can't be written:"] <bdi class="fw-semibold">@Model.Signature.CertificateMissingCharacters</bdi></div>
+        }
     </div>
 }
 
@@ -153,7 +174,7 @@
 }
 
 <div class="action-bar-bottom">
-    @if (evidence is not null)
+    @if (Model.Signature?.HasSignedCopy() == true)
     {
         <a class="btn btn-primary" asp-action="SignedCopy" asp-route-id="@authorization.ItemId"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> @T["Download signed copy"]</a>
     }

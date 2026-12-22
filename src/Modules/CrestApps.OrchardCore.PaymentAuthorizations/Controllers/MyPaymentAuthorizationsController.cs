@@ -251,10 +251,16 @@ public sealed class MyPaymentAuthorizationsController : Controller
         }
 
         if (await FindOwnAsync(id) is not { } authorization
-            || await _signatures.FindAsync(authorization.SignatureRequestId, HttpContext.RequestAborted) is not { Evidence: not null } request
-            || await certificates.GetAsync(request, HttpContext.RequestAborted) is not { } certificate)
+            || await _signatures.FindAsync(authorization.SignatureRequestId, HttpContext.RequestAborted) is not { Evidence: not null } request)
         {
             return NotFound();
+        }
+
+        if (await certificates.GetAsync(request, HttpContext.RequestAborted) is not { } certificate)
+        {
+            await _notifier.WarningAsync(H["No PDF copy is available. The text on this page is what was signed."]);
+
+            return RedirectToRoute(PaymentAuthorizationsConstants.RouteNames.MyAuthorization, RouteFor(id));
         }
 
         SetPrivateHeaders();
@@ -269,8 +275,9 @@ public sealed class MyPaymentAuthorizationsController : Controller
         model.Row = await _rows.CreateAsync(authorization);
         model.Row.CanSign = model.Row.Status == PaymentAuthorizationStatus.Pending
             && await FindSignableAsync(authorization, await CreateSubmissionAsync()) is not null;
-        model.HasSignedCopy = authorization.GrantedUtc is not null
-            && await _signatures.FindAsync(authorization.SignatureRequestId, HttpContext.RequestAborted) is { Evidence: not null };
+        model.IsSigned = authorization.GrantedUtc is not null;
+        model.HasSignedCopy = model.IsSigned
+            && (await _signatures.FindAsync(authorization.SignatureRequestId, HttpContext.RequestAborted))?.HasSignedCopy() == true;
 
         return View(nameof(Details), model);
     }

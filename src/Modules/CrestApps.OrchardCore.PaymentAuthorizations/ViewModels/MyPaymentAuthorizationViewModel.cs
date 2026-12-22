@@ -14,7 +14,13 @@ public class MyPaymentAuthorizationViewModel
     public PaymentAuthorizationRow Row { get; set; }
 
     /// <summary>
-    /// Gets or sets whether there is a signed copy to download.
+    /// Gets or sets whether it was signed and granted.
+    /// </summary>
+    [BindNever]
+    public bool IsSigned { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether there is a signed copy to download. A text that can't be written as a PDF has none.
     /// </summary>
     [BindNever]
     public bool HasSignedCopy { get; set; }
