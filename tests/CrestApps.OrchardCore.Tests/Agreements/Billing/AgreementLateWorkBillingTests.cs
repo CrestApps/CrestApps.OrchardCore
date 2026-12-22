@@ -45,6 +45,44 @@ public sealed class AgreementLateWorkBillingTests
         Assert.Equal("Logged after the period closed", Assert.Single(invoices[0].Lines).Description);
     }
 
+    // One suspended when it reaches its end stays suspended, with its periods closed: nothing is billed until someone ends
+    // the suspension, and then each thing once.
+    [Theory]
+    [InlineData(AgreementAction.Cancel)]
+    [InlineData(AgreementAction.Resume)]
+    public async Task SuspendedPastItsEnd_ItsHoursAreBilledOnceTheSuspensionIsOver(AgreementAction action)
+    {
+        // Arrange (twelve hours before the suspension, and one logged late)
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.Entitlements = [Hours()];
+        });
+        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 11, 14, 12, 0, 0, DateTimeKind.Utc), 720));
+        kit.Now = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
+        await kit.ApplyAsync(agreement.ItemId, AgreementAction.Suspend);
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 4));
+        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc), 60));
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 5));
+        var suspended = await kit.FindAgreementAsync(agreement.ItemId);
+        var meanwhile = await kit.InvoicesAsync();
+
+        // Act
+        kit.Now = new DateTime(2026, 12, 6, 12, 0, 0, DateTimeKind.Utc);
+        await kit.ApplyAsync(agreement.ItemId, action);
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 7));
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 8));
+
+        // Assert
+        Assert.Equal((AgreementStatus.Paused, true), (suspended.Status, suspended.PeriodsSettled));
+        Assert.Empty(meanwhile);
+        Assert.Equal(
+            [($"overage:{agreement.ItemId}:h:2026-11-01", 240m), ($"overage:{agreement.ItemId}:h:2026-11-01:late:1", 120m)],
+            (await kit.FindAsync(agreement.ItemId)).Charges.Select(charge => (charge.Key, charge.Amount)).Order());
+        Assert.Equal(360m, (await kit.InvoicesAsync()).Sum(invoice => invoice.Totals.Total));
+    }
+
     // What was recorded while billing was off is found by the hourly run: the agreement is watched as long as late work is.
     [Fact]
     public async Task LateWorkRecordedWhileBillingWasOff_IsBilledByTheHourlyRun()

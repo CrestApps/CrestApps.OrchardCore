@@ -56,7 +56,7 @@ When an agreement is collected automatically and its account has no default paym
 
 ## Suspend, cancel or change an agreement
 
-- **Suspended**: nothing is billed until it resumes. An unpaid invoice for days it is suspended isn't charged automatically either.
+- **Suspended**: nothing is billed until it resumes. An unpaid invoice for days it is suspended isn't charged automatically either. An agreement that reaches its end while it is suspended stays suspended: resume or cancel it to have its last extra hours billed.
 - **Canceled**: billing stops. Hours past what it gave are still billed once the last period closes.
 - **Changed**: the new terms are billed from the day they take effect. A line that is billed by the quarter instead of the month, say, starts after the last day already billed.
 

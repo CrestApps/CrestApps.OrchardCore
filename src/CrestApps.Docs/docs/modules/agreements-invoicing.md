@@ -63,7 +63,7 @@ Turning the feature off loses nothing. Its plans wait, since a plan whose `Sourc
 
 | What happens | What billing does |
 | --- | --- |
-| Suspended | The plans pause and nothing is billed. The day it is suspended isn't billed, the day it resumes is. The days off that were billed are credited once it resumes or is canceled, not before: until then nobody knows how many they are. Meanwhile an unpaid invoice with such days isn't charged automatically |
+| Suspended | The plans pause and nothing is billed. The day it is suspended isn't billed, the day it resumes is. The days off that were billed are credited once it resumes or is canceled, not before: until then nobody knows how many they are. Meanwhile an unpaid invoice with such days isn't charged automatically. One still suspended after its end stays that way: its last hours are billed once someone resumes or cancels it |
 | Canceled or ended | The plans stop. What was due is still billed, and so is the overage of its last period when it closes |
 | Amended | Each day is billed on the terms in effect that day, from the amendment's effective day. More of something inside a billed period is a charge for its days, less is a credit |
 | Another frequency or timing | Days that are billed stay with the one that billed them. The new one starts the day after, by the day until its next whole period |
