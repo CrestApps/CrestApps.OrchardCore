@@ -60,6 +60,16 @@ The video signs a waiver for oneself, then for a child:
 
 <YouTube video="waivers" title="Video of signing a waiver for yourself and for a child in your care" start={159} end={263} />
 
+## Send a waiver as a link
+
+With the **Waiver Signing Links** feature on, a person can sign without an account:
+
+1. In **Content** → **Waivers**, open the actions of the waiver and select **Request a signature**.
+2. Choose who the signature is for, who signs, and what the signer is to them. Enter the signer's e-mail address to have the link sent to them.
+3. Select **Send the link**. Without an e-mail address, copy the link shown and send it to that person only.
+
+When they sign, the signature shows in **Signed waivers** like any other. To see whether a link was answered, send a new one or take it back, go to **Content** → [**Signature requests**](signatures.md). A link signs the version it was sent with, even when you publish a newer one meanwhile. A waiver can't be deleted while someone has a link to it.
+
 ## See who signed
 
 **Content** → **Signed waivers** lists every signature, newest first, with the person it is for, the document and version, who signed and how, when, and whether it still counts (**Counts**, **Older version** when a new version asks everyone to sign again, or **Expired** when its time has passed). Filter by waiver (**All waivers** or one of them), search by name, or under **Show** choose **Withdrawn too** instead of **Standing signatures**. **Signatures** on a document's row lists only its signatures.
