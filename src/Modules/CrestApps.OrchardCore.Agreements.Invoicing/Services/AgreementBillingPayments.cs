@@ -367,15 +367,7 @@ internal sealed class AgreementBillingPayments
 
             if (mustSend)
             {
-                await _work.RunAsync(async services =>
-                {
-                    if (services.GetService<IInvoiceSender>() is { } sender
-                        && await sender.SendAsync(new InvoiceSendRequest { InvoiceId = invoiceId }, cancellationToken) is { Succeeded: false } sent
-                        && _logger.IsEnabled(LogLevel.Warning))
-                    {
-                        _logger.LogWarning("The invoice {InvoiceId} is no longer charged automatically but couldn't be sent: {Errors}", invoiceId, string.Join(" ", sent.Errors));
-                    }
-                });
+                await _work.RunAsync(services => SendAsync(services, invoiceId, cancellationToken));
             }
 
             return;
@@ -387,11 +379,33 @@ internal sealed class AgreementBillingPayments
         }
     }
 
+    /// <summary>
+    /// Sends an invoice that isn't charged automatically now, for the customer to pay.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="invoiceId">The invoice.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    internal static async Task SendAsync(IServiceProvider services, string invoiceId, CancellationToken cancellationToken)
+    {
+        if (services.GetService<IInvoiceSender>() is not { } sender || await sender.SendAsync(new InvoiceSendRequest { InvoiceId = invoiceId }, cancellationToken) is not { Succeeded: false } sent)
+        {
+            return;
+        }
+
+        var logger = services.GetRequiredService<ILogger<AgreementBillingPayments>>();
+
+        if (logger.IsEnabled(LogLevel.Warning))
+        {
+            logger.LogWarning("The invoice {InvoiceId} isn't charged automatically and couldn't be sent: {Errors}", invoiceId, string.Join(" ", sent.Errors));
+        }
+    }
+
     // Schedules charges again. Each has its own lock and unit of work, and asks only for what is still owed, so doing it
     // again after a stop in between takes nothing twice.
     private async Task PutBackAsync(string agreementId, string invoiceId, List<string> transactionIds, CancellationToken cancellationToken)
     {
-        var isScheduled = true;
+        var (isScheduled, isUnsent) = (true, false);
         List<string> due = [];
         List<string> paused = [];
 
@@ -411,6 +425,7 @@ internal sealed class AgreementBillingPayments
                 if (await AgreementChargeHold.IsPausedAsync(services, invoice, transaction, cancellationToken))
                 {
                     paused.Add(transactionId);
+                    isUnsent = invoice.SentUtc is null;
 
                     return;
                 }
@@ -456,6 +471,9 @@ internal sealed class AgreementBillingPayments
                 var left = isScheduled ? paused : transactionIds;
                 var state = left.Count == 0 ? AgreementInvoiceChargeState.Scheduled : AgreementInvoiceChargeState.Awaiting;
 
+                // Once: an invoice without an address isn't tried on each run.
+                isUnsent &= entry.ChargeState != state;
+
                 if (entry.ChargeState != state || entry.RetriesCharge != left.Count > 0 || !entry.StoppedTransactionIds.SequenceEqual(left, StringComparer.Ordinal))
                 {
                     entry.ChargeState = state;
@@ -465,6 +483,11 @@ internal sealed class AgreementBillingPayments
                 }
             }
         });
+
+        if (isUnsent)
+        {
+            await _work.RunAsync(services => SendAsync(services, invoiceId, cancellationToken));
+        }
 
         // Charged last: one that is declined for good is noted on the record (AgreementChargesHandler).
         foreach (var transactionId in due)

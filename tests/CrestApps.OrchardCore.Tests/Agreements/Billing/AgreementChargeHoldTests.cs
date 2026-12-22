@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Agreements.Invoicing;
 using CrestApps.OrchardCore.Agreements.Invoicing.Drivers;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
@@ -10,6 +11,7 @@ using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Transactions.Models;
@@ -43,6 +45,7 @@ public sealed class AgreementChargeHoldTests
         await using var kit = await CreateAsync(_automaticInTenDays, services =>
         {
             DueInTenDays(services);
+            HaveAnAddress(services);
             AddPage(services);
         });
         kit.SetCard(true);
@@ -65,11 +68,12 @@ public sealed class AgreementChargeHoldTests
         await kit.SyncDueAsync();
         await kit.ChargeDueAsync();
 
-        // Assert (it waited: nothing failed, no retry is used up, and nobody is told)
+        // Assert (it waited: nothing failed and no retry is used up. The customer gets the invoice, once, when it isn't charged)
         Assert.Equal(0, whilePaused);
         Assert.Equal((0, null), (charge.Attempts, charge.LastFailure));
         Assert.Equal([invoice.ItemId], listed);
-        Assert.Null(Assert.Single(await kit.InvoicesAsync()).SentUtc);
+        Assert.Equal(new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc), Assert.Single(await kit.InvoicesAsync()).SentUtc);
+        Assert.Single(kit.Harness.Observed, told => told.StartsWith("Sent", StringComparison.Ordinal));
         Assert.Empty(kit.Issues);
         Assert.Equal(["card-1"], kit.Harness.ChargedCards);
         Assert.Equal(InvoiceSettlement.Paid, Assert.Single(await kit.InvoicesAsync()).Settlement);
@@ -77,10 +81,10 @@ public sealed class AgreementChargeHoldTests
     }
 
     [Fact]
-    public async Task AnInvoiceDueAtOnce_ForACustomerWhoseRemindersArePaused_WaitsToo()
+    public async Task AnInvoiceDueAtOnce_ForACustomerWhoseRemindersArePaused_IsSentAndNotCharged()
     {
         // Arrange
-        await using var kit = await CreateAsync(_automatic);
+        await using var kit = await CreateAsync(_automatic, HaveAnAddress);
         kit.SetCard(true);
         await PauseAsync(kit, null, "party", true);
 
@@ -93,7 +97,7 @@ public sealed class AgreementChargeHoldTests
         await kit.ChargeDueAsync();
 
         // Assert
-        Assert.Equal((0, null, true), whilePaused);
+        Assert.Equal((0, (DateTime?)Start, true), whilePaused);
         Assert.Equal(["card-1"], kit.Harness.ChargedCards);
     }
 
@@ -123,6 +127,16 @@ public sealed class AgreementChargeHoldTests
         Assert.All(kit.Harness.ChargedCards, card => Assert.Equal("card-1", card));
     }
 
+    // Where an account's invoices are sent; without it none is.
+    private static void HaveAnAddress(IServiceCollection services)
+    {
+        var profiles = new Mock<IPartyBillingProfileService>();
+        profiles
+            .Setup(service => service.GetAsync(It.IsAny<PartyRef>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new PartyBillingProfile { Contact = new ContactInfo { Name = "Fabrikam Ltd.", Email = "ap@fabrikam.example" } });
+        services.AddSingleton(profiles.Object);
+    }
+
     // Billing takes these charges off when it looks at the agreement, which may be an hour after the charge falls due.
     [Theory]
     [InlineData("by hand")]
@@ -132,7 +146,11 @@ public sealed class AgreementChargeHoldTests
     public async Task WhatNoLongerMayBeCharged_IsNot_ThoughBillingHasntLookedYet(string change)
     {
         // Arrange
-        await using var kit = await CreateAsync(_automaticInTenDays, DueInTenDays);
+        await using var kit = await CreateAsync(_automaticInTenDays, services =>
+        {
+            DueInTenDays(services);
+            HaveAnAddress(services);
+        });
         kit.SetCard(true);
         kit.SetCard(true, account: "account-2");
         var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
@@ -165,6 +183,42 @@ public sealed class AgreementChargeHoldTests
         // Assert
         Assert.Empty(kit.Harness.ChargedCards);
         Assert.Empty(kit.Issues);
+
+        // What asks for days that are to be credited isn't sent either, nor what billing hasn't settled yet.
+        Assert.Null(Assert.Single(await kit.InvoicesAsync()).SentUtc);
+    }
+
+    // Someone who has an invoice charged, of an agreement that is collected by hand, is told why it can't be.
+    [Theory]
+    [InlineData(AgreementCollectionMode.Manual, false)]
+    [InlineData(AgreementCollectionMode.AutoPay, true)]
+    public async Task HavingADraftCharged_OfAnAgreementCollectedByHand_IsRefusedWithTheReason(AgreementCollectionMode mode, bool expected)
+    {
+        // Arrange (it waited for approval, and was sent back)
+        await using var kit = await CreateAsync(new AgreementBillingSettings { DefaultCollectionMode = mode });
+        await kit.SetApprovalAsync(100m);
+        kit.SetCard(true);
+        await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+
+        if (invoice.Status == InvoiceStatus.PendingApproval)
+        {
+            await kit.RunAsync(services => services.GetRequiredService<IInvoiceCommandService>().RejectAsync(invoice.ItemId, "approver", "Not yet", TestContext.Current.CancellationToken));
+        }
+
+        // Act
+        var result = await kit.RunAsync(async services =>
+        {
+            var invoices = services.GetRequiredService<IInvoiceManager>();
+            var draft = await invoices.FindByIdAsync(invoice.ItemId, TestContext.Current.CancellationToken);
+            draft.AutoCharge = true;
+
+            return await invoices.ValidateAsync(draft, TestContext.Current.CancellationToken);
+        });
+
+        // Assert
+        Assert.Equal(expected, result.Succeeded);
+        Assert.Equal(expected ? [] : [nameof(Invoice.AutoCharge)], result.Errors.SelectMany(error => error.MemberNames));
     }
 
     // Other modules' charges go as they did, whatever is paused.
