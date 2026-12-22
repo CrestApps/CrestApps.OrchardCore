@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Diagnostics;
@@ -9,6 +10,7 @@ using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.Services;
 using CrestApps.OrchardCore.Locking;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Telemetry;
@@ -52,6 +54,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
     private readonly ISavedPaymentMethodStore _savedPaymentMethodStore;
     private readonly ISavedPaymentMethodChargeService _chargeService;
     private readonly IPaymentMethodOwnerResolver _paymentMethodOwnerResolver;
+    private readonly IPartyMembershipService _membership;
+    private readonly IPartyBillingProfileService _billingProfiles;
     private readonly ILocalClock _localClock;
     private readonly IInstallmentPlanStore _planStore;
     private readonly ITransactionManager _transactionManager;
@@ -106,8 +110,12 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         ISavedPaymentMethodStore savedPaymentMethodStore = null,
         ISavedPaymentMethodChargeService chargeService = null,
         ILocalClock localClock = null,
-        IPaymentMethodOwnerResolver paymentMethodOwnerResolver = null)
+        IPaymentMethodOwnerResolver paymentMethodOwnerResolver = null,
+        IPartyMembershipService membership = null,
+        IPartyBillingProfileService billingProfiles = null)
     {
+        _membership = membership;
+        _billingProfiles = billingProfiles;
         _paymentMethodOwnerResolver = paymentMethodOwnerResolver;
         _localClock = localClock;
         _savedPaymentMethodStore = savedPaymentMethodStore;
@@ -887,10 +895,14 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             {
                 AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined ({1}). It will be charged again on {2:d}.", payment.Number, reason, nextAttempt].Value, payment.Number);
 
+                var amount = CurrencyFormat.WithCode(payment.Amount, plan.Currency);
+
                 await NotifyCustomerAsync(
                     plan,
                     S["We could not take your payment"].Value,
-                    S["We could not charge {0} for {1} of {2}: {3}. We will try again on {4:d}. If your payment method has changed, please contact us.", plan.PaymentMethod?.Describe(), plan.Title, CurrencyFormat.WithCode(payment.Amount, plan.Currency), reason, nextAttempt].Value,
+                    await MayNamePaymentMethodToAsync(plan, transaction, GetCustomer(plan), cancellationToken)
+                        ? S["We could not charge {0} for {1} of {2}: {3}. We will try again on {4:d}. If your payment method has changed, please contact us.", plan.PaymentMethod.Describe(), plan.Title, amount, reason, nextAttempt].Value
+                        : S["The payment of {0} for {1} was not taken: {2}. We will try again on {3:d}.", amount, plan.Title, reason, nextAttempt].Value,
                     cancellationToken);
             }
 
@@ -941,13 +953,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             {
                 AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined ({1}) and no retries are left. It is now due from the customer.", payment.Number, reason].Value, payment.Number);
 
-                await NotifyCustomerAsync(
-                    plan,
-                    S["Your payment is overdue"].Value,
-                    plan.OwnerKind == CustomerOwnerKind.Guest
-                        ? S["We could not charge {0} for {1} of {2}: {3}. Please pay it from your invoice, or contact us.", plan.PaymentMethod?.Describe(), plan.Title, CurrencyFormat.WithCode(payment.Amount, plan.Currency), reason].Value
-                        : S["We could not charge {0} for {1} of {2}: {3}. Please sign in and pay it from your transactions.", plan.PaymentMethod?.Describe(), plan.Title, CurrencyFormat.WithCode(payment.Amount, plan.Currency), reason].Value,
-                    cancellationToken);
+                await AskForPaymentAsync(plan, transaction, payment, reason, cancellationToken);
             }
 
             UpdateStatus(plan);
@@ -1470,9 +1476,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
     // last one known stays when the payer keeps none anymore.
     private async Task RefreshDefaultPaymentMethodAsync(InstallmentPlan plan, Transaction transaction, CancellationToken cancellationToken)
     {
-        if (plan.CollectionMethod != InstallmentCollectionMethod.AutoCharge ||
-            !string.IsNullOrEmpty(plan.SavedPaymentMethodId) ||
-            !string.IsNullOrEmpty(plan.DownPaymentSessionId))
+        if (!plan.ChargesDefaultPaymentMethod)
         {
             return;
         }
@@ -1862,20 +1866,92 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             provider.Capabilities.SupportsEmbeddedElements &&
             _savedPaymentMethodProviders.Any(saved => string.Equals(saved.Key, provider.Key, StringComparison.OrdinalIgnoreCase)));
 
-    private async Task NotifyCustomerAsync(InstallmentPlan plan, string subject, string body, CancellationToken cancellationToken)
+    // Asks whoever owes a payment that could not be charged to pay it: the payer's billing contacts, or the customer when
+    // they owe it themselves or the payer has none.
+    private async Task AskForPaymentAsync(InstallmentPlan plan, Transaction transaction, InstallmentPlanPayment payment, string reason, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(plan.OwnerId))
+        var recipients = await TransactionBillingContacts.GetAsync(transaction, _membership, _billingProfiles, cancellationToken);
+
+        if (recipients.Count == 0)
         {
-            return;
+            if (GetCustomer(plan) is not { } customer)
+            {
+                return;
+            }
+
+            recipients = [new TransactionBillingContact(customer, GetGuestContact(plan))];
         }
 
+        var amount = CurrencyFormat.WithCode(payment.Amount, plan.Currency);
+
+        foreach (var recipient in recipients)
+        {
+            var isGuest = recipient.Owner.Kind == CustomerOwnerKind.Guest;
+            string body;
+
+            if (await MayNamePaymentMethodToAsync(plan, transaction, recipient.Owner, cancellationToken))
+            {
+                body = isGuest
+                    ? S["We could not charge {0} for {1} of {2}: {3}. Please pay it from your invoice, or contact us.", plan.PaymentMethod.Describe(), plan.Title, amount, reason].Value
+                    : S["We could not charge {0} for {1} of {2}: {3}. Please sign in and pay it from your transactions.", plan.PaymentMethod.Describe(), plan.Title, amount, reason].Value;
+            }
+            else
+            {
+                body = isGuest
+                    ? S["The payment of {0} for {1} was not taken: {2}. Please pay it from your invoice, or contact us.", amount, plan.Title, reason].Value
+                    : S["The payment of {0} for {1} was not taken: {2}. Please sign in and pay it from your transactions.", amount, plan.Title, reason].Value;
+            }
+
+            await NotifyAsync(plan, recipient.Owner, recipient.Contact, S["Your payment is overdue"].Value, body, cancellationToken);
+        }
+    }
+
+    // The payment method an account pays with is not named to the buyer who ordered for it.
+    private async Task<bool> MayNamePaymentMethodToAsync(InstallmentPlan plan, Transaction transaction, CustomerOwner person, CancellationToken cancellationToken)
+    {
+        if (plan.PaymentMethod is null)
+        {
+            return false;
+        }
+
+        CustomerPaymentMethod method = null;
+
+        if (_savedPaymentMethodStore is not null && plan.ChargesDefaultPaymentMethod)
+        {
+            var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, _paymentMethodOwnerResolver, cancellationToken);
+
+            method = await TransactionPaymentMethodOwners.GetDefaultAsync(_savedPaymentMethodStore, owners, cancellationToken);
+        }
+        else if (_savedPaymentMethodStore is not null && !string.IsNullOrEmpty(plan.SavedPaymentMethodId))
+        {
+            method = await _savedPaymentMethodStore.FindByIdAsync(plan.SavedPaymentMethodId, cancellationToken);
+        }
+
+        return await TransactionPaymentMethodOwners.MayBeNamedToAsync(transaction, method, person, _membership, cancellationToken);
+    }
+
+    private static CustomerOwner GetCustomer(InstallmentPlan plan)
+        => string.IsNullOrEmpty(plan.OwnerId)
+            ? null
+            : plan.OwnerKind == CustomerOwnerKind.Guest ? CustomerOwner.ForGuest(plan.OwnerId) : CustomerOwner.ForUser(plan.OwnerId);
+
+    private static CustomerContact GetGuestContact(InstallmentPlan plan)
+        => plan.OwnerKind == CustomerOwnerKind.Guest
+            ? new CustomerContact { DisplayName = plan.CustomerName, Email = plan.CustomerEmail }
+            : null;
+
+    private Task NotifyCustomerAsync(InstallmentPlan plan, string subject, string body, CancellationToken cancellationToken)
+        => GetCustomer(plan) is { } customer
+            ? NotifyAsync(plan, customer, GetGuestContact(plan), subject, body, cancellationToken)
+            : Task.CompletedTask;
+
+    private async Task NotifyAsync(InstallmentPlan plan, CustomerOwner recipient, ICustomerContact contact, string subject, string body, CancellationToken cancellationToken)
+    {
         try
         {
             await _ownerNotifier.NotifyAsync(
-                plan.OwnerKind == CustomerOwnerKind.Guest ? CustomerOwner.ForGuest(plan.OwnerId) : CustomerOwner.ForUser(plan.OwnerId),
-                plan.OwnerKind == CustomerOwnerKind.Guest
-                    ? new CustomerContact { DisplayName = plan.CustomerName, Email = plan.CustomerEmail }
-                    : null,
+                recipient,
+                contact,
                 new CustomerOwnerMessage
                 {
                     Kind = InstallmentPlanEmailKinds.Notice,

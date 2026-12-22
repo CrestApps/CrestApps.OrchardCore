@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Customers.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -13,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Notifications;
-using OrchardCore.Users;
+using OrchardCore.Users.Models;
 using OrchardCore.Users.Services;
 using Xunit;
 
@@ -121,6 +122,93 @@ public sealed class UpcomingPaymentReminderTests
         // Assert
         Assert.Contains(expected, sent.TextBody, StringComparison.Ordinal);
         Assert.DoesNotContain("4242", sent.TextBody, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SendUpcomingReminderAsync_WhenAnAccountPays_TellsTheBuyer_AndNamesItsCardOnlyWhenTheyManageItsBilling(bool managesBilling)
+    {
+        // Arrange
+        var cards = new Mock<ISavedPaymentMethodStore>();
+        cards
+            .Setup(store => store.GetDefaultAsync(_acme, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CustomerPaymentMethod { ItemId = "acme-card", Owner = _acme, PaymentMethod = new SavedPaymentMethod { ProviderKey = "Stripe", Brand = "Visa", Last4 = "1881" } });
+
+        var sent = new List<(string UserId, INotificationMessage Message)>();
+        var service = CreateService(sent, cards.Object, managesBilling ? ["admin-1", "customer-1"] : ["admin-1"]);
+        var transaction = AccountTransaction();
+        transaction.AutoCharge = new TransactionAutoCharge { NextAttemptUtc = _now.AddDays(3) };
+        transaction.AutoCollection = new TransactionAutoCollection { ProviderKey = "Stripe", PaymentMethodDescription = "Visa •••• 1881" };
+
+        // Act
+        var result = await service.SendUpcomingReminderAsync(transaction, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result);
+        var (userId, message) = Assert.Single(sent);
+        Assert.Equal("customer-1", userId);
+        Assert.Equal(managesBilling, message.TextBody.Contains("1881", StringComparison.Ordinal));
+        Assert.Equal(managesBilling, message.Summary.Contains("1881", StringComparison.Ordinal));
+        Assert.Contains("USD 150.00", message.TextBody, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("reminder")]
+    [InlineData("upcoming")]
+    [InlineData("nothing to charge")]
+    [InlineData("invoice")]
+    public async Task ANoticeThatAsksForAnAccountsPayment_GoesToItsBillingContacts_OrTheBuyerWhenItHasNone(string notice)
+    {
+        // Arrange
+        var toContacts = new List<(string UserId, INotificationMessage Message)>();
+        var toBuyer = new List<(string UserId, INotificationMessage Message)>();
+
+        // Act
+        await SendAsync(CreateService(toContacts, Mock.Of<ISavedPaymentMethodStore>(), ["admin-1", "admin-2"]));
+        await SendAsync(CreateService(toBuyer, Mock.Of<ISavedPaymentMethodStore>(), []));
+
+        // Assert
+        Assert.Equal(["admin-1", "admin-2"], toContacts.Select(item => item.UserId));
+        Assert.Equal(["customer-1"], toBuyer.Select(item => item.UserId));
+
+        async Task SendAsync(DefaultTransactionReminderService service)
+        {
+            var transaction = AccountTransaction();
+
+            if (notice == "nothing to charge")
+            {
+                transaction.AutoCharge = new TransactionAutoCharge { NextAttemptUtc = _now.AddDays(3) };
+                transaction.AutoCollection = new TransactionAutoCollection { ProviderKey = "Stripe", PaymentMethodDescription = "Visa •••• 1881" };
+            }
+
+            Assert.True(notice switch
+            {
+                "reminder" => await service.SendReminderAsync(transaction, TestContext.Current.CancellationToken),
+                "invoice" => await service.SendInvoiceAsync(transaction, TestContext.Current.CancellationToken),
+                _ => await service.SendUpcomingReminderAsync(transaction, TestContext.Current.CancellationToken),
+            });
+        }
+    }
+
+    private static readonly PartyRef _acme = new(PartyKinds.Account, "acme");
+
+    private static Transaction AccountTransaction()
+    {
+        var transaction = new Transaction
+        {
+            ItemId = "tx-1",
+            Title = "Order 7",
+            OwnerId = "customer-1",
+            Currency = "USD",
+            TotalAmount = 150m,
+            Status = TransactionStatus.Outstanding,
+            DueUtc = _now.AddDays(3),
+        };
+
+        transaction.SetPayer(_acme);
+
+        return transaction;
     }
 
     [Fact]
@@ -236,23 +324,38 @@ public sealed class UpcomingPaymentReminderTests
         };
 
     private static DefaultTransactionReminderService CreateService(Action<INotificationMessage> onSend, ISavedPaymentMethodStore cards = null)
+        => CreateService((_, message) => onSend(message), cards);
+
+    private static DefaultTransactionReminderService CreateService(List<(string UserId, INotificationMessage Message)> sent, ISavedPaymentMethodStore cards, string[] billingUserIds)
+    {
+        var source = new Mock<IPartyMemberSource>();
+        source.SetupGet(value => value.Kind).Returns(PartyKinds.Account);
+        source.Setup(value => value.GetMemberUserIdsAsync(_acme, PartyAccess.Billing, It.IsAny<CancellationToken>())).ReturnsAsync(billingUserIds);
+
+        return CreateService((userId, message) => sent.Add((userId, message)), cards, new PartyMembershipService([source.Object]));
+    }
+
+    private static DefaultTransactionReminderService CreateService(Action<string, INotificationMessage> onSend, ISavedPaymentMethodStore cards, IPartyMembershipService membership = null)
     {
         var services = new ServiceCollection();
+
+        if (membership is not null)
+        {
+            services.AddSingleton(membership);
+        }
 
         if (cards is not null)
         {
             services.AddSingleton(cards);
         }
 
-        var user = Mock.Of<IUser>();
-
         var userService = new Mock<IUserService>();
-        userService.Setup(service => service.GetUserByUniqueIdAsync("customer-1")).ReturnsAsync(user);
+        userService.Setup(service => service.GetUserByUniqueIdAsync(It.IsAny<string>())).ReturnsAsync((string userId) => new User { UserId = userId });
 
         var notifications = new Mock<INotificationService>();
         notifications
             .Setup(service => service.SendAsync(It.IsAny<object>(), It.IsAny<INotificationMessage>(), It.IsAny<CancellationToken>()))
-            .Callback((object _, INotificationMessage message, CancellationToken _) => onSend(message))
+            .Callback((object user, INotificationMessage message, CancellationToken _) => onSend(((User)user).UserId, message))
             .ReturnsAsync(new NotificationSendResult { SuccessfulCount = 1 });
 
         return new DefaultTransactionReminderService(

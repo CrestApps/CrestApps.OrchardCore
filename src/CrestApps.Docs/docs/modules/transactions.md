@@ -117,6 +117,14 @@ its due date (`SendUpcomingReminderAsync`). A transaction that will be collected
 installment charged to a saved card — carries a `TransactionAutoCollection` describing the card, and its notice
 says which card will be charged and when instead of asking the owner to pay.
 
+**When someone else owes it.** A buyer who ordered for an account owns the transaction, but the account owes it. A
+reminder or invoice that asks for a payment then goes to the payer's billing contacts (`TransactionBillingContacts`): the
+users who manage its billing (`PartyAccess.Billing`), or else the e-mail address of its [billing profile](parties.md). The
+buyer gets it only when the payer has none. A guest owner reached at the payer's own contact (`Transaction.PayerContact`),
+such as the bill-to contact of an invoice, still gets it. The buyer is still told that a payment will be charged, but not
+with which payment method, unless it is their own or they manage the payer's billing
+(`TransactionPaymentMethodOwners.MayBeNamedToAsync`). The same rule decides whether the export of a person's data names it.
+
 **Staged reminders.** `TransactionReminderSettings.Steps` lists the days, relative to the due date, a reminder is sent
 on, such as `[-3, 0, 7, 14, 30]`. When it is set it replaces the first delay, interval, maximum and upcoming reminder:
 `TransactionReminderSchedule.GetDueStep` gives the latest step whose day has come and that was not sent
