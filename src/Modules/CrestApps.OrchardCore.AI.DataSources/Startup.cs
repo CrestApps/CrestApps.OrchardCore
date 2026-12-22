@@ -6,7 +6,9 @@ using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances.DataSources;
 using CrestApps.Core.Data.YesSql;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.AI.DataSources.BackgroundTasks;
@@ -50,6 +52,9 @@ public sealed class Startup : StartupBase
         services.AddMigrationSkipLog();
         services.AddCoreAIDataSourceRag()
             .AddCoreAIDataSourceStoresYesSql();
+
+        // After CrestApps.Core's handler, which copies the settings a recipe or the API gives.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AIDataSource>, AIDataSourceSecretsHandler>());
 
         services.AddTransient<IConfigureOptions<AIDataSourceOptions>, AIDataSourceOptionsConfiguration>();
         services.AddSignalOptionsChangeTokenSource<AIDataSourceOptions>();

@@ -22,6 +22,11 @@ namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
 /// </summary>
 public sealed class McpServerKeyIdentityDisplayDriver : SiteDisplayDriver<McpServerSettings>
 {
+    /// <summary>
+    /// The kind the key and the authentication type are remembered under while the page is saved.
+    /// </summary>
+    internal const string KeyWorkKind = "McpServerKey";
+
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<McpServerKeyIdentityDisplayDriver>("Authentication");
 
     private readonly AIServiceIdentityRoles _roles;
@@ -91,7 +96,7 @@ public sealed class McpServerKeyIdentityDisplayDriver : SiteDisplayDriver<McpSer
             return null;
         }
 
-        var keyChanged = _snapshots.HasChanged(settings, GetKeyWork(settings));
+        var keyChanged = _snapshots.HasChanged(site, GetKeyWork(settings), KeyWorkKind);
         var savedRole = settings.KeyRoleName;
         settings.KeyRoleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, user, settings.KeyRoleName, S, keyChanged);
 

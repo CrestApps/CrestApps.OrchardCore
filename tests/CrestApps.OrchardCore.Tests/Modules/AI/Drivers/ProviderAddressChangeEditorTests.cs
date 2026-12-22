@@ -11,8 +11,10 @@ using CrestApps.Core.AI.OpenAI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances.Documentation;
 using CrestApps.Core.Azure.Models;
+using CrestApps.OrchardCore.AI.Chat.Claude;
 using CrestApps.OrchardCore.AI.Chat.Claude.Drivers;
 using CrestApps.OrchardCore.AI.Chat.Claude.ViewModels;
+using CrestApps.OrchardCore.AI.Chat.Copilot;
 using CrestApps.OrchardCore.AI.Chat.Copilot.Drivers;
 using CrestApps.OrchardCore.AI.Chat.Copilot.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
@@ -31,7 +33,6 @@ using CrestApps.OrchardCore.OpenAI.Drivers;
 using CrestApps.OrchardCore.OpenAI.ViewModels;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Moq;
@@ -287,7 +288,7 @@ public sealed class ProviderAddressChangeEditorTests
         var settings = new ClaudeSettings { AuthenticationType = ClaudeAuthenticationType.ApiKey, BaseUrl = currentAddress, ProtectedApiKey = Protect(StoredKey, purpose) };
 
         // The client only lists the models when the editor renders.
-        var driver = new ClaudeSettingsDisplayDriver(new HttpContextAccessor(), Mock.Of<IAuthorizationService>(), _protection, null, new PassThroughStringLocalizer<ClaudeSettingsDisplayDriver>());
+        var driver = new ClaudeSettingsDisplayDriver(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } }, TestSecurity.Granting(ClaudePermissionProvider.ManageClaudeSettings), _protection, null, new PassThroughStringLocalizer<ClaudeSettingsDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new ClaudeSettingsViewModel
         {
             AuthenticationType = usesApiKey ? ClaudeAuthenticationType.ApiKey : ClaudeAuthenticationType.NotConfigured,
@@ -307,8 +308,8 @@ public sealed class ProviderAddressChangeEditorTests
 
         // The callback address is only computed when the editor renders.
         var driver = new CopilotSettingsDisplayDriver(
-            new HttpContextAccessor(),
-            Mock.Of<IAuthorizationService>(),
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } },
+            TestSecurity.Granting(CopilotPermissionProvider.ManageCopilotSettings),
             _protection,
             null,
             Mock.Of<IOptionsUpdateNotifier>(),

@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.AI.WebMcp.Models;
 using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce;
@@ -9,6 +11,7 @@ using CrestApps.OrchardCore.AgenticCommerce.AI;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AI.Core.Extensions;
+using CrestApps.OrchardCore.AI.WebMcp.Services;
 using CrestApps.OrchardCore.Carts.Core.Models;
 using CrestApps.OrchardCore.Carts.Core.Services;
 using Microsoft.AspNetCore.Http;
@@ -16,6 +19,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 
@@ -182,6 +186,30 @@ public sealed class StoreAIToolsTests
         harness.Carts.VerifyNoOtherCalls();
     }
 
+    /// <summary>
+    /// Verifies that the cart tools work over WebMCP, which runs the storefront tools as a visitor whoever is signed in:
+    /// the request is the shopper's own page, so the cart is theirs.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CartTools_UseTheShoppersCart_OverWebMcp(bool isSignedIn)
+    {
+        // Arrange
+        var harness = new CartHarness { RequestUser = isSignedIn ? _staff : new ClaimsPrincipal(new ClaimsIdentity()) };
+        var service = harness.CreateStorefrontService();
+
+        // Act
+        var view = await service.InvokeAsync(GetStoreCartTool.ToolName, null, TestContext.Current.CancellationToken);
+        var add = await service.InvokeAsync(AddToStoreCartTool.ToolName, new Dictionary<string, object> { ["id"] = "item-1" }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(WebMcpToolInvocationStatus.Succeeded, view.Status);
+        Assert.Equal(WebMcpToolInvocationStatus.Succeeded, add.Status);
+        harness.Carts.Verify(carts => carts.GetCurrentAsync(It.IsAny<CancellationToken>()), Times.AtLeastOnce());
+        harness.Carts.Verify(carts => carts.AddAsync("product-1", null, "variant-1", 1, It.IsAny<CancellationToken>()), Times.Once());
+    }
+
     [Fact]
     public async Task CartTools_UseTheRequestWhenTheCallerIsTheRequestsUser()
     {
@@ -288,7 +316,47 @@ public sealed class StoreAIToolsTests
             ],
         };
 
+        public StorefrontWebMcpToolService CreateStorefrontService()
+        {
+            var collection = CreateServices();
+            collection.AddSingleton<IUserAccessor, UserAccessor>();
+            collection.AddLogging();
+            collection.AddAuthorizationCore();
+            collection.AddCoreAITool<GetStoreCartTool>(GetStoreCartTool.ToolName).AnonymousSafe().Selectable();
+            collection.AddCoreAITool<AddToStoreCartTool>(AddToStoreCartTool.ToolName).AnonymousSafe().Selectable();
+
+            var services = collection.BuildServiceProvider();
+
+            return new StorefrontWebMcpToolService(
+                services,
+                services.GetRequiredService<IOptions<AIToolDefinitionOptions>>(),
+                Mock.Of<IOptionsMonitor<WebMcpOptions>>(monitor => monitor.CurrentValue == new WebMcpOptions { ExposeAllTools = true }),
+                NullLogger<StorefrontWebMcpToolService>.Instance);
+        }
+
         public async Task<string> InvokeAsync(AIFunction tool, Dictionary<string, object> arguments = null)
+        {
+            var collection = CreateServices();
+
+            if (PublishedCaller is not null)
+            {
+                collection.AddSingleton<IUserAccessor>(provider => new UserAccessor(provider.GetRequiredService<IHttpContextAccessor>()) { User = PublishedCaller });
+            }
+
+            var functionArguments = new AIFunctionArguments
+            {
+                Services = collection.BuildServiceProvider(),
+            };
+
+            foreach (var (name, value) in arguments ?? [])
+            {
+                functionArguments[name] = JsonSerializer.SerializeToElement(value);
+            }
+
+            return (string)await tool.InvokeAsync(functionArguments, TestContext.Current.CancellationToken);
+        }
+
+        private IServiceCollection CreateServices()
         {
             var httpContext = new DefaultHttpContext
             {
@@ -334,31 +402,11 @@ public sealed class StoreAIToolsTests
                 .Callback((AgentCheckoutContext context, AgentCheckoutInput _, CancellationToken _) => CheckoutContext = context)
                 .ReturnsAsync(AgentCheckoutResult.Fail(AgentCheckoutFailure.NotFound, "stopped"));
 
-            var httpContextAccessor = new HttpContextAccessor { HttpContext = HasRequest ? httpContext : null };
-            var collection = new ServiceCollection()
-                .AddSingleton<IHttpContextAccessor>(httpContextAccessor)
+            return new ServiceCollection()
+                .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = HasRequest ? httpContext : null })
                 .AddSingleton(Carts.Object)
                 .AddSingleton(resolver.Object)
                 .AddSingleton(checkouts.Object);
-
-            if (PublishedCaller is not null)
-            {
-                collection.AddSingleton<IUserAccessor>(new UserAccessor(httpContextAccessor) { User = PublishedCaller });
-            }
-
-            var services = collection.BuildServiceProvider();
-
-            var functionArguments = new AIFunctionArguments
-            {
-                Services = services,
-            };
-
-            foreach (var (name, value) in arguments ?? [])
-            {
-                functionArguments[name] = JsonSerializer.SerializeToElement(value);
-            }
-
-            return (string)await tool.InvokeAsync(functionArguments, TestContext.Current.CancellationToken);
         }
     }
 

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using CrestApps.Core;
+using CrestApps.Core.AI.DataSources;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
@@ -9,12 +10,19 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.DataSources;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
+using CrestApps.OrchardCore.AI.Core.Handlers;
+using CrestApps.OrchardCore.AI.DataSources.AzureAI.Services;
+using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Models;
+using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Services;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Indexing;
 using OrchardCore.Indexing.Models;
@@ -236,6 +244,52 @@ public sealed class AIDataSourceToolTests
         Assert.Equal("Renamed", dataSource.DisplayText);
     }
 
+    [Theory]
+    [InlineData(AzureAISearchSourceMetadata.ApiKeyAuthenticationType, "https://search.example.com", true)]
+    [InlineData(AzureAISearchSourceMetadata.ApiKeyAuthenticationType, null, false)]
+    public async Task Save_RenamesADataSourceImportedWithoutItsKey(string authenticationType, string endpoint, bool isSaved)
+    {
+        // Arrange: an export leaves the key out, and a person enters it on the data source's page.
+        var handler = new AzureAISearchAIDataSourceSourceHandler(new EphemeralDataProtectionProvider(), NullLogger<AzureAISearchAIDataSourceSourceHandler>.Instance, Mock.Of<IDataConnectionResolver>());
+        var services = BuildServices(configure: collection => collection.AddKeyedSingleton<IAIDataSourceSourceHandler>(AIDataSourceSourceTypes.AzureAISearch, handler));
+        var dataSource = AddLockedDataSource();
+        dataSource.Source = AIDataSourceSourceTypes.AzureAISearch;
+        dataSource.Put(new AzureAISearchSourceMetadata { Endpoint = endpoint, IndexName = "docs", AuthenticationType = authenticationType });
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIDataSourceTool(), services, new() { ["id"] = dataSource.ItemId, ["displayText"] = "Renamed" });
+
+        // Assert: any other missing setting is still an error, and nothing is filled in on what is saved.
+        Assert.Equal(isSaved, dataSource.DisplayText == "Renamed");
+        Assert.Equal(isSaved ? 1 : 0, _dataSources.Updated.Count);
+        Assert.Equal(!isSaved, result.Contains("endpoint is required", StringComparison.Ordinal));
+        Assert.Null(dataSource.GetOrCreate<AzureAISearchSourceMetadata>().ApiKey);
+    }
+
+    [Theory]
+    [InlineData("Basic", "elastic", null)]
+    [InlineData(null, "elastic", null)]
+    [InlineData("ApiKey", null, null)]
+    [InlineData("Base64ApiKey", null, null)]
+    [InlineData("KeyIdAndKey", null, "id")]
+    [InlineData(null, null, "id")]
+    [InlineData(null, null, null)]
+    public async Task AMissingElasticsearchCredential_CountsAsEntered_WhenTheCopyIsValidated(string authenticationType, string userName, string apiKeyId)
+    {
+        // Arrange
+        var handler = new ElasticsearchAIDataSourceSourceHandler(new EphemeralDataProtectionProvider(), Options.Create(new ElasticsearchDataSourceOptions()), NullLogger<ElasticsearchAIDataSourceSourceHandler>.Instance, Mock.Of<IDataConnectionResolver>());
+        var copy = new AIDataSource { Source = AIDataSourceSourceTypes.Elasticsearch };
+        copy.Put(new ElasticsearchSourceMetadata { Url = "https://search.example.com", IndexName = "docs", AuthenticationType = authenticationType, Username = userName, ApiKeyId = apiKeyId });
+        var validation = new ValidationResultDetails();
+
+        // Act
+        AIDataSourceSecrets.FillMissing(copy);
+        await handler.ValidateAsync(copy, validation, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Empty(validation.Errors);
+    }
+
     [Fact]
     public async Task Save_KeepsTheMappingOfALockedDataSource()
     {
@@ -400,7 +454,7 @@ public sealed class AIDataSourceToolTests
         return profile;
     }
 
-    private ServiceProvider BuildServices(bool signedIn = true, Func<Permission, object, bool> authorize = null, bool withDataConnections = false)
+    private ServiceProvider BuildServices(bool signedIn = true, Func<Permission, object, bool> authorize = null, bool withDataConnections = false, Action<IServiceCollection> configure = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
         var indexStore = new Mock<IIndexProfileStore>();
@@ -427,6 +481,8 @@ public sealed class AIDataSourceToolTests
         {
             services.AddSingleton(new Mock<IDataConnectionResolver>().Object);
         }
+
+        configure?.Invoke(services);
 
         return services.BuildServiceProvider();
     }

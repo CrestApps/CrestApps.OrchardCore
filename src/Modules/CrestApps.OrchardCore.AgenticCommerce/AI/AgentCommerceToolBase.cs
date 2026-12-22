@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
@@ -42,14 +43,16 @@ public abstract class AgentCommerceToolBase : AIFunction
     /// <summary>
     /// Returns the request whose cart the cart tools use, or <see langword="null"/> when there is no request or the tool's
     /// caller isn't the request's user (such as a phone customer whose turn a staff member's request started), so a cart
-    /// is never someone else's.
+    /// is never someone else's. A WebMCP call is made by the page the shopper has open, so its request is always theirs,
+    /// although the storefront tools run as a visitor.
     /// </summary>
     /// <param name="services">The services of the tool call.</param>
     protected static HttpContext GetCallerRequest(IServiceProvider services)
     {
         var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
 
-        return httpContext is not null && IsSameUser(AIToolCallerPrincipal.Get(services), httpContext.User)
+        return httpContext is not null &&
+            (AIToolCallPath.Current == AIToolCallPath.WebMcp || IsSameUser(AIToolCallerPrincipal.Get(services), httpContext.User))
             ? httpContext
             : null;
     }

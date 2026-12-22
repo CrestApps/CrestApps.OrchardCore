@@ -91,6 +91,13 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, ClaudeSettings settings, UpdateEditorContext context)
     {
+        // The page is shared with other AI settings. The fields weren't shown to someone who may not change them, so saving
+        // the page would clear them.
+        if (!await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ClaudePermissionProvider.ManageClaudeSettings))
+        {
+            return null;
+        }
+
         var model = new ClaudeSettingsViewModel();
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);

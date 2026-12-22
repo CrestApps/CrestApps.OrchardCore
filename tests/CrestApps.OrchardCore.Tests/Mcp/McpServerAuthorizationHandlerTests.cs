@@ -18,6 +18,28 @@ public sealed class McpServerAuthorizationHandlerTests
     // Default configuration safety
     // ───────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Verifies that the audience is read from a token in either format of Orchard Core's OpenID server: one in the Data
+    /// Protection format, the default, has only OpenIddict's own claims.
+    /// </summary>
+    [Theory]
+    [InlineData("aud", "https://example.com/mcp", true)]
+    [InlineData("oi_aud", "https://example.com/mcp", true)]
+    [InlineData("oi_aud", "https://example.com/mcp/", true)]
+    [InlineData("oi_aud", "https://example.com/api", false)]
+    [InlineData("oi_prst", "https://example.com/mcp", false)]
+    public void HasAudience_ReadsTheTokensOfEitherFormat(string claimType, string audience, bool expected)
+    {
+        // Arrange
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim("oi_aud", "https://example.com/other"), new Claim(claimType, audience)], "Bearer"));
+
+        // Act
+        var result = McpProtectedResource.HasAudience(principal, ["https://example.com/mcp"]);
+
+        // Assert
+        Assert.Equal(expected, result);
+    }
+
     [Fact]
     public void DefaultOptions_AuthenticationType_IsOpenId()
     {

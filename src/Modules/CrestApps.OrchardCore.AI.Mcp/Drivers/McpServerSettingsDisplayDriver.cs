@@ -177,8 +177,10 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         }
 
         // The key editor, which runs after this one, refuses a new key or authentication for a role the user may not
-        // choose: the stronger role would answer to a key the user set.
-        _snapshots?.Remember(settings, McpServerKeyIdentityDisplayDriver.GetKeyWork(settings));
+        // choose: the stronger role would answer to a key the user set. Each driver gets its own copy of the settings, so
+        // what they were is remembered for the site.
+        _snapshots?.Remember(site, McpServerKeyIdentityDisplayDriver.GetKeyWork(settings), McpServerKeyIdentityDisplayDriver.KeyWorkKind);
+        _snapshots?.Remember(site, settings.AuthenticationType.ToString(), McpServerHostSettingsDisplayDriver.AuthenticationKind);
 
         var model = new McpServerSettingsViewModel();
 

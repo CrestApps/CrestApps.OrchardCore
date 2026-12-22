@@ -111,6 +111,13 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, CopilotSettings settings, UpdateEditorContext context)
     {
+        // The page is shared with other AI settings. The fields weren't shown to someone who may not change them, so saving
+        // the page would clear them.
+        if (!await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, CopilotPermissionProvider.ManageCopilotSettings))
+        {
+            return null;
+        }
+
         var model = new CopilotSettingsViewModel();
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);

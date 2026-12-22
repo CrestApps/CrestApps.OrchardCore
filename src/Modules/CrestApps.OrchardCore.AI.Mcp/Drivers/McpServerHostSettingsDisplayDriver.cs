@@ -2,6 +2,7 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.AccessChanges;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
@@ -26,10 +27,16 @@ namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
 /// </summary>
 public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpServerSettings>
 {
+    /// <summary>
+    /// The kind the authentication type is remembered under while the page is saved.
+    /// </summary>
+    internal const string AuthenticationKind = "McpServerAuthentication";
+
     private static readonly LocalizationSource _hostsSource = LocalizationSource.Create<McpServerHostSettingsDisplayDriver>("Hosts and origins");
     private static readonly LocalizationSource _promptsAndResourcesSource = LocalizationSource.Create<McpServerHostSettingsDisplayDriver>("Exposed prompts and resources");
 
     private readonly IServiceProvider _serviceProvider;
+    private readonly AIServiceIdentityWorkSnapshots _snapshots;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
@@ -43,18 +50,21 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
     /// Initializes a new instance of the <see cref="McpServerHostSettingsDisplayDriver"/> class.
     /// </summary>
     /// <param name="serviceProvider">The services, which give the prompt and resource catalogs when their features are on.</param>
+    /// <param name="snapshots">What the settings were before the page was saved.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="optionsUpdateNotifier">Refreshes the MCP server options after a save.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public McpServerHostSettingsDisplayDriver(
         IServiceProvider serviceProvider,
+        AIServiceIdentityWorkSnapshots snapshots,
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
         IOptionsUpdateNotifier optionsUpdateNotifier,
         IStringLocalizer<McpServerHostSettingsDisplayDriver> stringLocalizer)
     {
         _serviceProvider = serviceProvider;
+        _snapshots = snapshots;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
         _optionsUpdateNotifier = optionsUpdateNotifier;
@@ -85,6 +95,7 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
                 model.OpenIdScopes = string.Join(Environment.NewLine, settings.OpenIdScopes ?? []);
                 model.DefaultAudience = McpProtectedResource.GetResourceUrl(site.BaseUrl, settings, httpContext.Request);
                 model.MetadataUrl = McpProtectedResource.GetMetadataUrl(site.BaseUrl, settings, httpContext.Request);
+                model.RefusesEveryToken = RefusesEveryToken(site, settings);
             }).Location(l => l.Zone("Content", "10.08").Card(_hostsSource, "15"))
             .OnGroup(SettingsGroupId),
             Initialize<McpServerCapabilitiesViewModel>("McpServerCapabilities_Edit", model =>
@@ -116,6 +127,9 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
         await context.Updater.TryUpdateModelAsync(hostsModel, Prefix);
         await context.Updater.TryUpdateModelAsync(capabilitiesModel, Prefix);
 
+        var allowedHostsBefore = settings.AllowedHosts ?? [];
+        var audienceBefore = settings.OpenIdAudience;
+
         settings.AllowedHosts = SplitLines(hostsModel.AllowedHosts);
         settings.AllowedOrigins = [.. SplitLines(hostsModel.AllowedOrigins).Select(origin => origin.TrimEnd('/'))];
 
@@ -133,8 +147,13 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
 
         // With OpenID, a token must be issued for this server. Its URL is known only from the site's base URL or, with
         // allowed hosts, from the request; without either, or an audience entered here, every token would be refused.
-        if (settings.AuthenticationType == McpServerAuthenticationType.OpenId &&
-            McpProtectedResource.GetAcceptedAudiences(site.BaseUrl, settings, _httpContextAccessor.HttpContext?.Request).Count == 0)
+        // The page is shared with other AI settings, which a server left like that before must not keep from being saved:
+        // the editor shows a warning then.
+        var hasChanged = _snapshots.HasChanged(site, settings.AuthenticationType.ToString(), AuthenticationKind) ||
+            !string.Equals(audienceBefore, settings.OpenIdAudience, StringComparison.Ordinal) ||
+            !allowedHostsBefore.SequenceEqual(settings.AllowedHosts, StringComparer.OrdinalIgnoreCase);
+
+        if (hasChanged && RefusesEveryToken(site, settings))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(hostsModel.OpenIdAudience), S["With OpenID Connect, set the site's base URL (Settings → General), list allowed hosts, or enter a token audience, so the MCP server knows which tokens were issued for it."]);
         }
@@ -162,6 +181,10 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
 
         return await EditAsync(site, settings, context);
     }
+
+    private bool RefusesEveryToken(ISite site, McpServerSettings settings)
+        => settings.AuthenticationType == McpServerAuthenticationType.OpenId &&
+            McpProtectedResource.GetAcceptedAudiences(site.BaseUrl, settings, _httpContextAccessor.HttpContext?.Request).Count == 0;
 
     // What decides who may reach the server and use its prompts and resources, for the record of access changes.
     internal static IReadOnlyDictionary<string, AIToolAccessSnapshot> GetAccessSettings(McpServerSettings settings)

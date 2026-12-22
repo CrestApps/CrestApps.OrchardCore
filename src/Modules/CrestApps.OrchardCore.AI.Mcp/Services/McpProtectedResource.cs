@@ -31,6 +31,12 @@ public static class McpProtectedResource
     public const string AudienceClaimType = "aud";
 
     /// <summary>
+    /// The claim OpenIddict keeps the audiences in. A token in the Data Protection format, Orchard Core's default, has only
+    /// this one.
+    /// </summary>
+    public const string OpenIddictAudienceClaimType = "oi_aud";
+
+    /// <summary>
     /// The key of the request item set when a token was refused because it was issued for another resource.
     /// </summary>
     public const string InvalidAudienceItem = "CrestApps.Mcp.InvalidTokenAudience";
@@ -148,6 +154,7 @@ public static class McpProtectedResource
         var expected = audience.Trim().TrimEnd('/');
 
         return principal.FindAll(AudienceClaimType)
+            .Concat(principal.FindAll(OpenIddictAudienceClaimType))
             .Any(claim => string.Equals(claim.Value?.Trim().TrimEnd('/'), expected, StringComparison.Ordinal));
     }
 

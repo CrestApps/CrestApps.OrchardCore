@@ -22,6 +22,7 @@ using Moq;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.ModelBinding;
+using OrchardCore.Entities;
 using OrchardCore.Environment.Options;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
@@ -132,13 +133,46 @@ public sealed class McpServerSettingsDisplayDriverTests
             new PassThroughStringLocalizer<McpServerKeyIdentityDisplayDriver>());
         var context = PostWithKey(exposeAllTools: false, apiKey: _strongKey, roleName: postedRole);
 
+        var site = new SiteSettings();
+        site.Put(settings);
+
+        // Act: the page gives each driver its own copy of the settings.
+        await driver.UpdateAsync(site, context);
+        await keyDriver.UpdateAsync(site, context);
+
+        // Assert: nothing is saved when the page has an error.
+        Assert.Equal(valid, context.Updater.ModelState.IsValid);
+        Assert.Equal(valid ? null : "Support", site.GetOrCreate<McpServerSettings>().KeyRoleName);
+    }
+
+    /// <summary>
+    /// Verifies that a server that has no audience for its OpenID tokens yet, as after an upgrade, doesn't keep the other
+    /// AI settings on the page from being saved, and that a change that leaves it without one is refused.
+    /// </summary>
+    [Theory]
+    [InlineData(McpServerAuthenticationType.OpenId, null, null, true)]
+    [InlineData(McpServerAuthenticationType.OpenId, "api://mcp", "api://mcp", true)]
+    [InlineData(McpServerAuthenticationType.OpenId, null, "api://mcp", true)]
+    [InlineData(McpServerAuthenticationType.OpenId, "api://mcp", null, false)]
+    [InlineData(McpServerAuthenticationType.ApiKey, null, null, false)]
+    [InlineData(McpServerAuthenticationType.ApiKey, null, "api://mcp", true)]
+    public async Task SavingThePageWithOpenId_IsRefusedOnlyWhenAChangeLeavesNoAudience(McpServerAuthenticationType stored, string storedAudience, string postedAudience, bool valid)
+    {
+        // Arrange
+        var site = new SiteSettings();
+        site.Put(new McpServerSettings { AuthenticationType = stored, OpenIdAudience = storedAudience });
+        var snapshots = new AIServiceIdentityWorkSnapshots();
+        var driver = CreateDriver(pickable: [], snapshots, McpServerPermissionsProvider.ManageMcpServerSettings);
+        var hostDriver = CreateHostDriver(snapshots, McpServerPermissionsProvider.ManageMcpServerSettings);
+        var context = CreateContext(new PostedMcpServerSettings { AuthenticationType = McpServerAuthenticationType.OpenId, OpenIdAudience = postedAudience });
+
         // Act
-        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
-        await keyDriver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+        await driver.UpdateAsync(site, context);
+        await hostDriver.UpdateAsync(site, context);
 
         // Assert
         Assert.Equal(valid, context.Updater.ModelState.IsValid);
-        Assert.Equal(valid ? null : "Support", settings.KeyRoleName);
+        Assert.Equal(valid ? postedAudience : storedAudience, site.GetOrCreate<McpServerSettings>().OpenIdAudience);
     }
 
     /// <summary>
@@ -157,12 +191,7 @@ public sealed class McpServerSettingsDisplayDriverTests
         Permission[] grants = mayPickAll
             ? [McpServerPermissionsProvider.ManageMcpServerSettings, AIPermissions.AccessAnyAITool]
             : [McpServerPermissionsProvider.ManageMcpServerSettings];
-        var driver = new McpServerHostSettingsDisplayDriver(
-            new ServiceCollection().BuildServiceProvider(),
-            TestSecurity.Granting(grants),
-            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } },
-            Mock.Of<IOptionsUpdateNotifier>(),
-            new PassThroughStringLocalizer<McpServerHostSettingsDisplayDriver>());
+        var driver = CreateHostDriver(new AIServiceIdentityWorkSnapshots(), grants);
         var context = new UpdateEditorContext(
             Mock.Of<IShape>(),
             groupId: string.Empty,
@@ -186,6 +215,15 @@ public sealed class McpServerSettingsDisplayDriverTests
 
         public bool ExposeAllResources { get; set; }
     }
+
+    private static McpServerHostSettingsDisplayDriver CreateHostDriver(AIServiceIdentityWorkSnapshots snapshots, params Permission[] grants)
+        => new(
+            new ServiceCollection().BuildServiceProvider(),
+            snapshots,
+            TestSecurity.Granting(grants),
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } },
+            Mock.Of<IOptionsUpdateNotifier>(),
+            new PassThroughStringLocalizer<McpServerHostSettingsDisplayDriver>());
 
     private static McpServerSettingsDisplayDriver CreateDriver(string[] pickable, params Permission[] grants)
         => CreateDriver(pickable, snapshots: null, grants);
@@ -227,21 +265,24 @@ public sealed class McpServerSettingsDisplayDriverTests
         => PostWithKey(exposeAllTools, apiKey, roleName: null, ticked);
 
     private static UpdateEditorContext PostWithKey(bool exposeAllTools, string apiKey, string roleName, params string[] ticked)
+        => CreateContext(new PostedMcpServerSettings
+        {
+            AuthenticationType = McpServerAuthenticationType.OpenId,
+            ExposeAllTools = exposeAllTools,
+            ApiKey = apiKey,
+            RoleName = roleName,
+            SelectedToolNames = ticked,
+        });
+
+    private static UpdateEditorContext CreateContext(PostedMcpServerSettings posted)
         => new(
             Mock.Of<IShape>(),
-            groupId: string.Empty,
+            groupId: AIConstants.AISettingsGroupId,
             isNew: false,
             htmlFieldPrefix: string.Empty,
             Mock.Of<IShapeFactory>(),
             layout: null,
-            new SameNamedFieldsUpdateModel(new PostedMcpServerSettings
-            {
-                AuthenticationType = McpServerAuthenticationType.OpenId,
-                ExposeAllTools = exposeAllTools,
-                ApiKey = apiKey,
-                RoleName = roleName,
-                SelectedToolNames = ticked,
-            }));
+            new SameNamedFieldsUpdateModel(posted));
 
     // The settings page posts the fields of the authentication card, the exposed tools card and the tool picker in one form.
     private sealed class PostedMcpServerSettings
@@ -253,6 +294,8 @@ public sealed class McpServerSettingsDisplayDriverTests
         public string ApiKey { get; set; }
 
         public string RoleName { get; set; }
+
+        public string OpenIdAudience { get; set; }
 
         public string[] SelectedToolNames { get; set; }
     }

@@ -18,6 +18,11 @@
     </div>
 </div>
 
+@if (Model.RefusesEveryToken)
+{
+    <div class="alert alert-warning" role="alert" data-auth-section="OpenId">@T["The MCP server refuses every OpenID Connect token now, because it doesn't know which tokens were issued for it. Set the site's base URL (Settings → General), list allowed hosts, or enter a token audience."]</div>
+}
+
 <div class="ocat-wrapper" data-auth-section="OpenId">
     <label asp-for="OpenIdAudience" class="ocat-label">@T["Token audience"]</label>
     <div class="ocat-end">

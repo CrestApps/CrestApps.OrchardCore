@@ -43,6 +43,13 @@ public class McpServerHostSettingsViewModel
     /// </summary>
     [BindNever]
     public string MetadataUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the server refuses every OpenID token, because nothing says which ones were
+    /// issued for it.
+    /// </summary>
+    [BindNever]
+    public bool RefusesEveryToken { get; set; }
 }
 
 /// <summary>
