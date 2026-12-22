@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Agreements.Drivers;
 
@@ -26,6 +27,8 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IServiceProvider _services;
+    private readonly IAgreementManager _agreements;
+    private readonly IClock _clock;
     private readonly AgreementBillingOptions _billing;
 
     internal readonly IStringLocalizer S;
@@ -40,10 +43,14 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
         IServiceProvider services,
+        IAgreementManager agreements,
+        IClock clock,
         IOptions<AgreementBillingOptions> billing,
         IStringLocalizer<AgreementLifecycleDisplayDriver> stringLocalizer)
     {
         _services = services;
+        _agreements = agreements;
+        _clock = clock;
         _billing = billing.Value;
         _amendments = amendments;
         _authorizationService = authorizationService;
@@ -82,6 +89,13 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
             model.UpliftPercent = agreement.RenewalPolicy?.UpliftPercent ?? 0;
             model.RenewalTermMonths = agreement.RenewalPolicy?.TermMonths;
             model.Actions = context.IsNew ? [] : [.. Enum.GetValues<AgreementAction>().Where(action => AgreementStates.CanApply(agreement.Status, action))];
+
+            if (model.Actions.Contains(AgreementAction.Cancel) && !string.IsNullOrEmpty(agreement.RenewedById)
+                && await _agreements.FindByIdAsync(agreement.RenewedById) is { } renewal && AgreementStates.IsCanceledWithItsParent(renewal, _clock.UtcNow))
+            {
+                model.RenewalCanceledToo = renewal.Number;
+            }
+
             model.CanRenew = !context.IsNew && agreement.EndDate is not null && AgreementStates.Moves.CanMove(agreement.Status, AgreementStatus.Renewed)
                 && user is not null && await _authorizationService.AuthorizeAsync(user, AgreementsPermissions.RenewAgreements);
             model.Milestones = [.. (agreement.Milestones ?? []).Select(milestone => new MilestoneRowViewModel

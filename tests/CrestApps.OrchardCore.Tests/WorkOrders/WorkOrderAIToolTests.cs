@@ -4,6 +4,7 @@ using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
+using CrestApps.OrchardCore.Agreements.Core.Models;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -21,6 +22,7 @@ using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Integrations;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -512,7 +514,7 @@ public sealed class WorkOrderAIToolTests
                 await WorkOrderTestStores.CreateSchemaAsync(builder);
                 await AgreementsIndexSchema.CreateAsync(builder);
             },
-            [.. WorkOrderTestStores.IndexProviders, new AgreementIndexProvider()],
+            [.. WorkOrderTestStores.IndexProviders, new AgreementIndexProvider(), new LeasedWorkItemIndexProvider<AgreementNotice>(AgreementsConstants.CollectionName)],
             [.. WorkOrderTestStores.Collections, AgreementsConstants.CollectionName]);
 
         (setup.TypeId, setup.ChecklistId) = await setup.Harness.RunAsync(async services =>

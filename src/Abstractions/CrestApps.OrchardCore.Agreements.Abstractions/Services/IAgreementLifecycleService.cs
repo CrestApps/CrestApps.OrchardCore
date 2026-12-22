@@ -9,7 +9,8 @@ namespace CrestApps.OrchardCore.Agreements.Services;
 public interface IAgreementLifecycleService
 {
     /// <summary>
-    /// Moves an agreement to a state.
+    /// Moves an agreement to a state. Canceling one also cancels its renewal when that hasn't started yet, and each is told
+    /// to the observers; a renewal that already started stays.
     /// </summary>
     /// <param name="agreementId">The agreement.</param>
     /// <param name="action">What to do.</param>
@@ -140,15 +141,17 @@ public interface IAgreementAmendmentService
 public interface IAgreementTopUpService
 {
     /// <summary>
-    /// Buys a top-up.
+    /// Buys a top-up, once for a request: the same request made again grants and charges nothing more.
     /// </summary>
     /// <param name="agreementId">The agreement.</param>
     /// <param name="entitlementId">The entitlement.</param>
+    /// <param name="requestId">The id of the request, the same each time it is tried, such as one a form posts. It becomes
+    /// the purchase's id.</param>
     /// <param name="amount">The amount, in the entitlement's unit; <see langword="null"/> uses its automatic top-up.</param>
     /// <param name="validMonths">How many months it is valid; <see langword="null"/> uses its automatic top-up.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The result.</returns>
-    Task<AgreementCommandResult> TopUpAsync(string agreementId, string entitlementId, decimal? amount = null, int? validMonths = null, CancellationToken cancellationToken = default);
+    Task<AgreementCommandResult> TopUpAsync(string agreementId, string entitlementId, string requestId, decimal? amount = null, int? validMonths = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Buys the automatic top-ups an agreement's entitlements are due for: one per entitlement whose period's use passed

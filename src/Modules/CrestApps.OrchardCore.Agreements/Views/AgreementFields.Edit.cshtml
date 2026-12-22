@@ -18,6 +18,8 @@
     };
 }
 
+@* After a refused save the version posted stays, so a form with outdated terms is never saved over newer ones. *@
+<input asp-for="EditVersion" type="hidden" />
 @if (!string.IsNullOrEmpty(Model.Number))
 {
     <div class="ocat-wrapper">

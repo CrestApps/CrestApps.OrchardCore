@@ -89,7 +89,7 @@ For each one, choose what happens to an unused amount at the end of a period: it
 
 **Counts from** is the day the entitlement starts to count. Leave it empty to count from the agreement's start; one you add to an active agreement counts from the current month, quarter or year.
 
-Three days after a period ends it is closed: how much it gave and used is kept, and changing the agreement later doesn't change it. Raising an allowance changes the current period and the ones to come. Time logged for a period that is already closed counts in the current one, and the entry says so.
+Three days after a period ends it is closed: how much it gave and used is kept, and changing the agreement later doesn't change it. Raising an allowance changes the current period and the ones to come. Removing or replacing an entitlement closes its current period, with what was used of it. If the usage can't be read at that moment, the change is refused: try again later. Time logged for a period that is already closed counts in the current one, and the entry says so.
 
 For hours, **Overage rate** is the price of an hour past what a period gives. Agreements keeps it with the agreement; [Agreement Billing](agreement-billing.md) bills it.
 
@@ -113,9 +113,9 @@ Agreements keeps the recurring lines with the agreement and copies them, with th
 
 ## Life cycle and renewals
 
-The **Lifecycle** card shows where the agreement stands and the moves it allows: **Activate**, **Send for signature**, **Mark as signed**, **Suspend**, **Resume** and **Cancel agreement**. **Renew** (with the permission to renew agreements) makes a new version that starts the day after this one ends, with the recurring lines' prices raised by the uplift. Renewed before its end, this one stays active until its last day and becomes Renewed the day after, so the customer is always covered; renewed after its end, it becomes Renewed at once. An agreement is renewed once. A renewal runs as long as the agreement did (a year renews to a year) unless you set its months, and repeats the recurring lines that still run. Tick **Renew on its own at its end** to renew it automatically. Milestones and fixed-price agreements are offered once a feature that bills agreements is on. Amendments made to the agreement are listed with their reason and changes; saving a change of the terms of an active agreement adds one by itself.
+The **Lifecycle** card shows where the agreement stands and the moves it allows: **Activate**, **Send for signature**, **Mark as signed**, **Suspend**, **Resume** and **Cancel agreement**. **Renew** (with the permission to renew agreements) makes a new version that starts the day after this one ends, with the recurring lines' prices raised by the uplift. **Cancel agreement** also cancels a renewal that hasn't started yet, and says so before it does; a renewal that already started is a contract of its own, to cancel by itself. An expired agreement you give a later end is active again. Renewed before its end, this one stays active until its last day and becomes Renewed the day after, so the customer is always covered; renewed after its end, it becomes Renewed at once. An agreement is renewed once, and its end can't be changed after that. A renewal runs as long as the agreement did (a year renews to a year) unless you set its months, and repeats the recurring lines that still run. Tick **Renew on its own at its end** to renew it automatically. Milestones and fixed-price agreements are offered once a feature that bills agreements is on. Amendments made to the agreement are listed with their reason and changes; saving a change of the terms of an active agreement adds one by itself.
 
-If someone else changes the agreement while you edit it, your save is refused so theirs isn't lost: open the agreement again and repeat your change.
+If someone else changes the agreement while you have it open, your save is refused so theirs isn't lost. The page keeps what you typed: open the agreement in another tab to see their change, and make yours again there.
 
 ## The customer portal
 

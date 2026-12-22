@@ -63,6 +63,15 @@ public static class AgreementStates
             AgreementAction.Resume => from == AgreementStatus.Paused,
             _ => Moves.CanMove(from, TargetOf(action)),
         };
+
+    /// <summary>
+    /// Tells whether an agreement's renewal is canceled with it: it hasn't started yet.
+    /// </summary>
+    /// <param name="renewal">The renewal.</param>
+    /// <param name="nowUtc">The time it is, in UTC.</param>
+    /// <returns>Whether it is.</returns>
+    internal static bool IsCanceledWithItsParent(Agreement renewal, DateTime nowUtc)
+        => CanApply(renewal.Status, AgreementAction.Cancel) && renewal.StartDate > AgreementPeriods.DayOf(renewal, nowUtc);
 }
 
 /// <summary>
@@ -126,7 +135,10 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
 
     /// <inheritdoc/>
     public Task<AgreementCommandResult> ApplyAsync(string agreementId, AgreementAction action, CancellationToken cancellationToken = default)
-        => RunAsync(agreementId, async (agreement, result) =>
+    {
+        var renewalLocks = new List<ILocker>();
+
+        return RunAsync(agreementId, async (agreement, result) =>
         {
             if (!AgreementStates.CanApply(agreement.Status, action))
             {
@@ -135,41 +147,85 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
                 return;
             }
 
-            var from = agreement.Status;
-            var now = _clock.UtcNow;
-            agreement.Status = AgreementStates.TargetOf(action);
-
-            if (action is AgreementAction.Sign or AgreementAction.Activate && from == AgreementStatus.PendingSignature)
-            {
-                agreement.SignedUtc = now;
-            }
-
-            if (agreement.Status == AgreementStatus.Canceled)
-            {
-                agreement.CanceledUtc = now;
-            }
-
-            // The times it was suspended are kept, for a billing feature to leave out.
-            agreement.Suspensions ??= [];
-
-            if (from == AgreementStatus.Paused && agreement.Suspensions.LastOrDefault(suspension => suspension.ToUtc is null) is { } open)
-            {
-                open.ToUtc = now;
-            }
-
-            if (agreement.Status == AgreementStatus.Paused)
-            {
-                agreement.Suspensions.Add(new AgreementSuspension { FromUtc = now });
-            }
+            var from = Move(agreement, action);
 
             if (!await ValidateAsync(agreement, result, cancellationToken))
             {
                 return;
             }
 
-            await _agreements.UpdateAsync(agreement, null, cancellationToken);
-            await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.StatusChanged, AgreementId = agreement.ItemId, From = from, To = agreement.Status }, cancellationToken);
-        }, cancellationToken);
+            // Read before anything is saved. A renewal that already started is an agreement in force: it stays.
+            var renewals = action == AgreementAction.Cancel ? await LockUnstartedRenewalsAsync(agreement, renewalLocks, cancellationToken) : [];
+
+            await SaveMoveAsync(agreement, from, cancellationToken);
+
+            foreach (var renewal in renewals)
+            {
+                await SaveMoveAsync(renewal, Move(renewal, action), cancellationToken);
+            }
+        }, cancellationToken, renewalLocks);
+    }
+
+    // Moves an agreement and keeps when it was signed, suspended or canceled. Returns the status it had.
+    private AgreementStatus Move(Agreement agreement, AgreementAction action)
+    {
+        var from = agreement.Status;
+        var now = _clock.UtcNow;
+        agreement.Status = AgreementStates.TargetOf(action);
+
+        if (action is AgreementAction.Sign or AgreementAction.Activate && from == AgreementStatus.PendingSignature)
+        {
+            agreement.SignedUtc = now;
+        }
+
+        if (agreement.Status == AgreementStatus.Canceled)
+        {
+            agreement.CanceledUtc = now;
+        }
+
+        // The times it was suspended are kept, for a billing feature to leave out.
+        agreement.Suspensions ??= [];
+
+        if (from == AgreementStatus.Paused && agreement.Suspensions.LastOrDefault(suspension => suspension.ToUtc is null) is { } open)
+        {
+            open.ToUtc = now;
+        }
+
+        if (agreement.Status == AgreementStatus.Paused)
+        {
+            agreement.Suspensions.Add(new AgreementSuspension { FromUtc = now });
+        }
+
+        return from;
+    }
+
+    private async Task SaveMoveAsync(Agreement agreement, AgreementStatus from, CancellationToken cancellationToken)
+    {
+        await _agreements.UpdateAsync(agreement, null, cancellationToken);
+        await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.StatusChanged, AgreementId = agreement.ItemId, From = from, To = agreement.Status }, cancellationToken);
+    }
+
+    // The renewals of an agreement, one after another, that haven't started. Each is locked, then read again.
+    private async Task<List<Agreement>> LockUnstartedRenewalsAsync(Agreement agreement, List<ILocker> held, CancellationToken cancellationToken)
+    {
+        var renewals = new List<Agreement>();
+        var seen = new HashSet<string>(StringComparer.Ordinal) { agreement.ItemId };
+
+        for (var id = agreement.RenewedById; !string.IsNullOrEmpty(id) && seen.Add(id); id = renewals[^1].RenewedById)
+        {
+            held.Add(await AgreementLock.AcquireAsync(_locks, id));
+            await _store.ForgetAsync(id, cancellationToken);
+
+            if (await _agreements.FindByIdAsync(id, cancellationToken) is not { } renewal || !AgreementStates.IsCanceledWithItsParent(renewal, _clock.UtcNow))
+            {
+                break;
+            }
+
+            renewals.Add(renewal);
+        }
+
+        return renewals;
+    }
 
     /// <inheritdoc/>
     public Task<AgreementCommandResult> RenewAsync(string agreementId, decimal? upliftPercent = null, CancellationToken cancellationToken = default)
@@ -271,13 +327,16 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
 
             change(agreement);
 
+            // The save writes the amendment, as it does for a change made in any other way.
+            _changes.State(reason.Trim(), effectiveDate);
+
             if (!await ValidateAsync(agreement, result, cancellationToken))
             {
+                _changes.Unstate();
+
                 return;
             }
 
-            // The save writes the amendment, as it does for a change made in any other way.
-            _changes.State(reason.Trim(), effectiveDate);
             await _agreements.UpdateAsync(agreement, null, cancellationToken);
         }, cancellationToken);
     }
@@ -288,8 +347,10 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
             .OrderByDescending(amendment => amendment.Sequence)];
 
     /// <inheritdoc/>
-    public Task<AgreementCommandResult> TopUpAsync(string agreementId, string entitlementId, decimal? amount = null, int? validMonths = null, CancellationToken cancellationToken = default)
-        => RunAsync(agreementId, (agreement, result) => TopUpAsync(agreement, result, entitlementId, amount, validMonths, null, cancellationToken), cancellationToken);
+    public async Task<AgreementCommandResult> TopUpAsync(string agreementId, string entitlementId, string requestId, decimal? amount = null, int? validMonths = null, CancellationToken cancellationToken = default)
+        => string.IsNullOrWhiteSpace(requestId)
+            ? new AgreementCommandResult().Fail("A top-up needs an id of its request, so that it is bought once.")
+            : await RunAsync(agreementId, (agreement, result) => TopUpAsync(agreement, result, entitlementId, requestId.Trim(), amount, validMonths, null, cancellationToken), cancellationToken);
 
     /// <inheritdoc/>
     public async Task<int> TopUpDueAsync(Agreement agreement, CancellationToken cancellationToken = default)
@@ -324,15 +385,26 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
 
         foreach (var (entitlementId, key) in due)
         {
-            var result = await RunAsync(agreement.ItemId, (current, result) => TopUpAsync(current, result, entitlementId, null, null, key, cancellationToken), cancellationToken);
+            var result = await RunAsync(agreement.ItemId, (current, result) => TopUpAsync(current, result, entitlementId, AgreementLineIds.Of(key), null, null, key, cancellationToken), cancellationToken);
             bought += result.Succeeded ? 1 : 0;
         }
 
         return bought;
     }
 
-    private async Task TopUpAsync(Agreement agreement, AgreementCommandResult result, string entitlementId, decimal? amount, int? validMonths, string key, CancellationToken cancellationToken)
+    private async Task TopUpAsync(Agreement agreement, AgreementCommandResult result, string entitlementId, string purchaseId, decimal? amount, int? validMonths, string key, CancellationToken cancellationToken)
     {
+        // A request made again, as when its answer was lost, finds what it bought and buys nothing more.
+        if (key is null && agreement.Entitlements?.Find(candidate => candidate.Purchases?.Exists(purchase => string.Equals(purchase.Id, purchaseId, StringComparison.Ordinal)) == true) is { } bought)
+        {
+            if (!string.Equals(bought.Id, entitlementId, StringComparison.Ordinal))
+            {
+                result.Fail("This request already topped up another entitlement.");
+            }
+
+            return;
+        }
+
         if (agreement.Status != AgreementStatus.Active)
         {
             result.Fail("Only an active agreement can be topped up.");
@@ -368,8 +440,8 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
         var today = AgreementPeriods.DayOf(agreement, _clock.UtcNow);
         var purchase = new EntitlementPurchase
         {
-            // An automatic top-up has the same id each time it is tried, so what it is charged as is found again.
-            Id = key is null ? Guid.NewGuid().ToString("n")[..12] : AgreementLineIds.Of(key),
+            // The same id each time it is tried, so what it is charged as is found again.
+            Id = purchaseId,
             Amount = buy,
             From = today,
             To = today.AddMonths(months).AddDays(-1),
@@ -526,7 +598,8 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
         return validation.Succeeded;
     }
 
-    private async Task<AgreementCommandResult> RunAsync(string agreementId, Func<Agreement, AgreementCommandResult, Task> command, CancellationToken cancellationToken)
+    // The other locks are the ones the command takes. They are freed with the agreement's, before the observers are told.
+    private async Task<AgreementCommandResult> RunAsync(string agreementId, Func<Agreement, AgreementCommandResult, Task> command, CancellationToken cancellationToken, List<ILocker> otherLocks = null)
     {
         var result = new AgreementCommandResult();
 
@@ -563,6 +636,13 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
                 _notices.Drop();
 
                 return result.Fail(ChangedMeanwhile);
+            }
+            finally
+            {
+                foreach (var locker in otherLocks ?? [])
+                {
+                    await locker.DisposeAsync();
+                }
             }
         }
 

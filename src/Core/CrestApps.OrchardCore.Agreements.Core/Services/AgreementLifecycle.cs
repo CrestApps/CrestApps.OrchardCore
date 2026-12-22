@@ -178,7 +178,8 @@ internal sealed class AgreementLifecycle
             return changed;
         }
 
-        if (agreement.EndDate is { } last && agreement.ExpiringNotifiedUtc is null && today.AddDays(agreement.ExpiringNoticeDays) >= last)
+        // Nobody has to act on the end of an agreement that is renewed already.
+        if (agreement.EndDate is { } last && agreement.ExpiringNotifiedUtc is null && string.IsNullOrEmpty(agreement.RenewedById) && today.AddDays(agreement.ExpiringNoticeDays) >= last)
         {
             agreement.ExpiringNotifiedUtc = _clock.UtcNow;
             await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.Expiring, AgreementId = agreement.ItemId }, cancellationToken);

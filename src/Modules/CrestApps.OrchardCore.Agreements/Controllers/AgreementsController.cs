@@ -15,6 +15,7 @@ using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
 using OrchardCore.Security.Permissions;
@@ -241,8 +242,11 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     [HttpPost]
     [ActionName(nameof(Edit))]
     [Admin("agreements/edit/{id}", "AgreementsEdit")]
-    public async Task<IActionResult> EditPost(string id)
+    public async Task<IActionResult> EditPost(string id, [FromServices] IDistributedLock locks)
     {
+        // Another save or command at the same time is over when this one reads the agreement, and its change is seen.
+        await using var locker = await AgreementLock.AcquireAsync(locks, id);
+
         try
         {
             return await EditPostAsync(id);

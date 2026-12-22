@@ -72,6 +72,14 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
             : null;
 
     /// <summary>
+    /// Tells whether an agreement is the one this store read, and not a copy of it.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <returns>Whether it is.</returns>
+    internal bool IsRead(Agreement agreement)
+        => !string.IsNullOrEmpty(agreement?.ItemId) && _stored.TryGetValue(agreement.ItemId, out var stored) && ReferenceEquals(stored.Agreement, agreement);
+
+    /// <summary>
     /// Forgets what this session read of an agreement, so it is read next from the database. Changes saved in the session
     /// but not committed yet are written first, and refused when someone else changed the agreement since.
     /// </summary>

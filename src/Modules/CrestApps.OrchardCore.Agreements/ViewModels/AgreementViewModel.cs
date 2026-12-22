@@ -16,6 +16,11 @@ public class AgreementViewModel
     public string Number { get; set; }
 
     /// <summary>
+    /// Gets or sets which terms the form was opened with. It is posted back, and a save is refused when they changed since.
+    /// </summary>
+    public string EditVersion { get; set; }
+
+    /// <summary>
     /// Gets or sets the name.
     /// </summary>
     public string Name { get; set; }

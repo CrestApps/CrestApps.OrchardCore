@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -11,6 +13,7 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 using YesSql;
 using ISession = YesSql.ISession;
@@ -61,6 +64,7 @@ internal sealed class AgreementChanges
     private readonly ISession _session;
     private readonly IClock _clock;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly ILogger _logger;
     private readonly IStringLocalizer S;
 
     private (string Reason, DateOnly? EffectiveDate)? _stated;
@@ -72,6 +76,7 @@ internal sealed class AgreementChanges
         ISession session,
         IClock clock,
         IHttpContextAccessor httpContextAccessor,
+        ILogger<AgreementChanges> logger,
         IStringLocalizer<AgreementChanges> stringLocalizer)
     {
         _amendments = amendments;
@@ -80,6 +85,7 @@ internal sealed class AgreementChanges
         _session = session;
         _clock = clock;
         _httpContextAccessor = httpContextAccessor;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -90,6 +96,57 @@ internal sealed class AgreementChanges
     /// <param name="effectiveDate">The day it takes effect; <see langword="null"/> for today.</param>
     public void State(string reason, DateOnly? effectiveDate)
         => _stated = (reason, effectiveDate);
+
+    /// <summary>
+    /// Takes back what <see cref="State"/> said, when the change isn't saved after all.
+    /// </summary>
+    public void Unstate()
+        => _stated = null;
+
+    /// <summary>
+    /// Gives a text that changes when someone changes an agreement's terms or status, and not when the hourly task only
+    /// keeps its books. The editor posts it, so a form that shows outdated terms is refused.
+    /// </summary>
+    /// <param name="agreement">The agreement as it is stored.</param>
+    /// <returns>The text.</returns>
+    public static string VersionOf(Agreement agreement)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(agreement.Status + "|" + Filled(TermsOf(agreement))?.ToJsonString())));
+    }
+
+    /// <summary>
+    /// Tells whether a change can be saved: the periods it closes need the usage of every provider, which can fail. What
+    /// fails is logged. Nothing is changed.
+    /// </summary>
+    /// <param name="before">The agreement as it was read.</param>
+    /// <param name="agreement">The agreement as it would be saved.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Whether it can.</returns>
+    public async Task<bool> CanKeepAsync(Agreement before, Agreement agreement, CancellationToken cancellationToken = default)
+    {
+        if (before.Status is AgreementStatus.Draft or AgreementStatus.PendingSignature || _stated is null && ChangesOnlyNotes(Compare(before, agreement).Changed))
+        {
+            return true;
+        }
+
+        try
+        {
+            await CloseAsync(CopyOf(before), CopyOf(agreement), cancellationToken);
+
+            return true;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "The usage of the agreement {AgreementId} couldn't be read, so a change of its terms is refused.", agreement.ItemId);
+
+            return false;
+        }
+    }
+
+    private static Agreement CopyOf(Agreement agreement)
+        => JsonSerializer.Deserialize<Agreement>(JsonSerializer.Serialize(agreement));
 
     /// <summary>
     /// Keeps what a save changes.
@@ -110,17 +167,27 @@ internal sealed class AgreementChanges
         }
 
         var (from, to) = (TermsOf(before), TermsOf(agreement));
-        var (was, now) = (Filled(from) as JsonObject ?? new JsonObject(), Filled(to) as JsonObject ?? new JsonObject());
-        var changed = now.Select(pair => pair.Key).Union(was.Select(pair => pair.Key)).Where(name => !JsonNode.DeepEquals(was[name], now[name])).ToList();
+        var (was, now, changed) = Compare(before, agreement);
 
-        if (stated is null && changed.TrueForAll(name => _notes.Contains(name, StringComparer.Ordinal)))
+        if (stated is null && ChangesOnlyNotes(changed))
         {
             return;
         }
 
-        // The periods that are over keep the terms they had, though the days that wait for late work aren't over.
-        var closed = await _closer.CloseAsync(agreement, before, AgreementPeriods.DayOf(before, _clock.UtcNow).AddDays(-1), cancellationToken);
-        await _notices.AddClosedAsync(agreement, closed, cancellationToken);
+        await _notices.AddClosedAsync(agreement, await CloseAsync(before, agreement, cancellationToken), cancellationToken);
+
+        if (before.EndDate != agreement.EndDate)
+        {
+            // Its last period may be another one now.
+            agreement.PeriodsSettled = false;
+
+            // One that expired and runs longer is in force again.
+            if (agreement.Status == AgreementStatus.Expired && string.IsNullOrEmpty(agreement.RenewedById) && !(agreement.EndDate < AgreementPeriods.DayOf(agreement, _clock.UtcNow)))
+            {
+                agreement.Status = AgreementStatus.Active;
+                await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.StatusChanged, AgreementId = agreement.ItemId, From = AgreementStatus.Expired, To = AgreementStatus.Active }, cancellationToken);
+            }
+        }
 
         var user = _httpContextAccessor.HttpContext?.User;
         var amendment = await _amendments.NewAsync(cancellationToken: cancellationToken);
@@ -141,6 +208,50 @@ internal sealed class AgreementChanges
 
         await _amendments.CreateAsync(amendment, cancellationToken);
         await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.Amended, AgreementId = agreement.ItemId, RelatedId = amendment.ItemId }, cancellationToken);
+    }
+
+    // The periods that are over keep the terms they had, though the days that wait for late work aren't over; so does the
+    // open period of an entitlement the change ends.
+    private async Task<IReadOnlyList<AgreementClosedPeriod>> CloseAsync(Agreement before, Agreement agreement, CancellationToken cancellationToken)
+        =>
+        [
+            .. await _closer.CloseAsync(agreement, before, AgreementPeriods.DayOf(before, _clock.UtcNow).AddDays(-1), cancellationToken),
+            .. await _closer.CloseReplacedAsync(agreement, before, cancellationToken),
+        ];
+
+    private static bool ChangesOnlyNotes(List<string> changed)
+        => changed.TrueForAll(name => _notes.Contains(name, StringComparer.Ordinal));
+
+    // The terms of both without what is empty, and the names of those that differ.
+    private static (JsonObject Was, JsonObject Now, List<string> Changed) Compare(Agreement before, Agreement agreement)
+    {
+        var was = Filled(TermsOf(before)) as JsonObject ?? new JsonObject();
+        var now = Filled(TermsOf(agreement)) as JsonObject ?? new JsonObject();
+
+        // The earlier hours only repeated the entitlement written from them: dropping the copy changes nothing.
+        if (AgreementEntitlementMapping.IsHoursCopy(before) && (agreement.Hours?.Kind ?? AgreementHoursKind.None) == AgreementHoursKind.None)
+        {
+            LeaveOutHours(was);
+            LeaveOutHours(now);
+        }
+
+        return (was, now, [.. now.Select(pair => pair.Key).Union(was.Select(pair => pair.Key)).Where(name => !JsonNode.DeepEquals(was[name], now[name]))]);
+    }
+
+    private static void LeaveOutHours(JsonObject terms)
+    {
+        if (terms[nameof(Agreement.Hours)] is not JsonObject hours)
+        {
+            return;
+        }
+
+        hours.Remove(nameof(AgreementHours.Kind));
+        hours.Remove(nameof(AgreementHours.Hours));
+
+        if (hours.Count == 0)
+        {
+            terms.Remove(nameof(Agreement.Hours));
+        }
     }
 
     // What a node says without what is empty, so a save that writes an empty value where there was none changes nothing.

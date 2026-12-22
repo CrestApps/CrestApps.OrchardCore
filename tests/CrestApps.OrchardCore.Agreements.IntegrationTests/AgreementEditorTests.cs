@@ -156,8 +156,10 @@ public sealed class AgreementEditorTests
     [Fact]
     public async Task CopyAsADraft_LeavesItsSourcesHistoryBehind()
     {
-        // Arrange: an agreement that was renewed and billed: a purchase, a billed milestone.
+        // Arrange: an agreement that was renewed and billed: a purchase, a billed milestone, which only a site with a
+        // billing feature has (without one, the copy would gain a milestone nothing bills, and is refused).
         var tenant = await CreateTenantAsync();
+        await BillAsync(_host, tenant);
         var id = await StoreAsync(tenant, agreement =>
         {
             agreement.Status = AgreementStatus.Renewed;
@@ -191,6 +193,7 @@ public sealed class AgreementEditorTests
 
         // Assert
         Assert.True(copied.Status == HttpStatusCode.Redirect, $"The copy was refused ({copied.Status}).");
+        Assert.Contains("/agreements/edit/", copied.Location, StringComparison.OrdinalIgnoreCase);
         var copy = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IAgreementManager>().GetAllAsync(TestContext.Current.CancellationToken)).Single(agreement => agreement.ItemId != id));
         Assert.Equal(AgreementStatus.Draft, copy.Status);
         Assert.Empty(Assert.Single(copy.Entitlements).Purchases);
@@ -246,6 +249,33 @@ public sealed class AgreementEditorTests
         Assert.True(refused);
         var after = await ReadAsync(tenant, id);
         Assert.Equal((AgreementStatus.Canceled, (string)null), (after.Status, after.Notes));
+    }
+
+    [Fact]
+    public async Task OfTwoPeopleWithTheFormOpen_TheSecondIsRefused_AndKeepsWhatTheyTyped()
+    {
+        // Arrange: both open the form before either saves.
+        var tenant = await CreateTenantAsync();
+        var id = await StoreAsync(tenant, agreement => agreement.Status = AgreementStatus.Active);
+        using var client = await _host.CreateAdminClientAsync(tenant);
+        var (_, html) = await GetAsync(client, $"Admin/agreements/edit/{id}");
+        var (action, fields) = TestForm.Read(html, "/agreements/edit/");
+        List<KeyValuePair<string, string>> With(string name, string value)
+            => [.. fields.Select(field => field.Key == name ? new KeyValuePair<string, string>(field.Key, value) : field)];
+
+        // Act: the first changes the end, the second the notes; the second then saves the page that came back.
+        var first = await PostAsync(client, action, With("Agreement.EndDate", "2027-06-30"));
+        var second = await PostAsync(client, action, With("Agreement.Notes", "Gate code 1234"));
+        var (againAction, again) = TestForm.Read(second.Html, "/agreements/edit/");
+        var insisted = await PostAsync(client, againAction, again);
+        var after = await ReadAsync(tenant, id);
+
+        // Assert
+        Assert.True(first.Status == HttpStatusCode.Redirect, $"The first save was refused ({first.Status}): {Errors(first.Html)}");
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (second.Status, insisted.Status));
+        Assert.Contains("Someone else changed the agreement", Errors(second.Html), StringComparison.Ordinal);
+        Assert.Equal("Gate code 1234", again.Single(field => field.Key == "Agreement.Notes").Value.Trim());
+        Assert.Equal((new DateOnly(2027, 6, 30), (string)null), (after.EndDate.Value, after.Notes));
     }
 
     [Fact]

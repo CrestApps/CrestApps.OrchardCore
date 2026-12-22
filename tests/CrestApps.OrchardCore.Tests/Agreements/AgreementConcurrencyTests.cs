@@ -128,7 +128,7 @@ public sealed class AgreementConcurrencyTests
         });
 
         // Act
-        var result = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementTopUpService>().TopUpAsync(agreement.ItemId, "h"));
+        var result = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementTopUpService>().TopUpAsync(agreement.ItemId, "h", "request-1"));
 
         // Assert
         Assert.False(result.Succeeded);

@@ -229,7 +229,18 @@ public sealed class TopUpAgreementTask : AgreementTaskActivity<TopUpAgreementTas
         var amount = decimal.TryParse(await EvaluateAsync(Amount, workflowContext), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : (decimal?)null;
         var months = int.TryParse(await EvaluateAsync(ValidMonths, workflowContext), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) ? count : (int?)null;
 
-        return Finish(await _topUps.TopUpAsync(await EvaluateAsync(AgreementId, workflowContext), await EvaluateAsync(EntitlementId, workflowContext), amount, months), workflowContext);
+        // Each top-up the workflow buys here has its own id, and one it tries again after a failure keeps it.
+        var counter = "AgreementTopUps." + activityContext.ActivityRecord.ActivityId;
+        var bought = workflowContext.Properties.TryGetValue(counter, out var value) && int.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), NumberStyles.Integer, CultureInfo.InvariantCulture, out var earlier) ? earlier : 0;
+        var requestId = string.Create(CultureInfo.InvariantCulture, $"{workflowContext.WorkflowId}:{activityContext.ActivityRecord.ActivityId}:{bought + 1}");
+        var result = await _topUps.TopUpAsync(await EvaluateAsync(AgreementId, workflowContext), await EvaluateAsync(EntitlementId, workflowContext), requestId, amount, months);
+
+        if (result.Succeeded)
+        {
+            workflowContext.Properties[counter] = bought + 1;
+        }
+
+        return Finish(result, workflowContext);
     }
 }
 
