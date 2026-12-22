@@ -1,5 +1,4 @@
 using System.Buffers.Text;
-using System.Formats.Asn1;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -232,51 +231,6 @@ public static partial class AcpRequestSignature
         {
             return AcpSignatureVerification.InvalidSignature;
         }
-    }
-
-    /// <summary>
-    /// Returns what identifies one signature whatever form it is sent in: the hex of its <c>r</c> value, which the 64-byte
-    /// and the DER forms share, and which a signature with <c>s</c> replaced by <c>n - s</c> (also valid) keeps. A new
-    /// signature over the same bytes has another <c>r</c>, so the store can tell a resent signature from a new one.
-    /// </summary>
-    /// <param name="signature">The <c>Signature</c> header.</param>
-    /// <param name="id">The signature's id.</param>
-    /// <returns><see langword="false"/> when the signature isn't base64url.</returns>
-    public static bool TryGetSignatureId(string signature, out string id)
-    {
-        id = null;
-
-        if (string.IsNullOrWhiteSpace(signature) || !TryDecode(signature.Trim(), out var bytes))
-        {
-            return false;
-        }
-
-        if (bytes.Length == 64)
-        {
-            id = Convert.ToHexStringLower(bytes.AsSpan(0, 32).TrimStart((byte)0));
-
-            return true;
-        }
-
-        try
-        {
-            var reader = new AsnReader(bytes, AsnEncodingRules.DER);
-            var sequence = reader.ReadSequence();
-            var r = sequence.ReadIntegerBytes();
-
-            sequence.ReadIntegerBytes();
-            sequence.ThrowIfNotEmpty();
-            reader.ThrowIfNotEmpty();
-
-            id = Convert.ToHexStringLower(r.Span.TrimStart((byte)0));
-        }
-        catch (AsnContentException)
-        {
-            // Not DER: the whole value stands for itself.
-            id = Convert.ToHexStringLower(bytes);
-        }
-
-        return true;
     }
 
     // base64url as ACP says, with or without padding.

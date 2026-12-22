@@ -13,8 +13,6 @@ public sealed class AIEndpointRateLimitGroupTests
     [InlineData("src/Modules/CrestApps.OrchardCore.AI.A2A/Startup.cs", "AIConstants.RateLimitGroups.A2AHost", "src/Modules/CrestApps.OrchardCore.AI.A2A/Startup.cs")]
     [InlineData("src/Modules/CrestApps.OrchardCore.AI/Endpoints/Api/ApiAICompletionEndpoint.cs", "AIConstants.RateLimitGroups.ChatApi", "src/Modules/CrestApps.OrchardCore.AI/Startup.cs")]
     [InlineData("src/Modules/CrestApps.OrchardCore.AI.Chat/Startup.cs", "AIConstants.RateLimitGroups.ChatApi", "src/Modules/CrestApps.OrchardCore.AI/Startup.cs")]
-    [InlineData("src/Modules/CrestApps.OrchardCore.AgenticCommerce/Ucp/UcpMcpEndpoints.cs", "AgenticCommerceConstants.McpRateLimitGroup", "src/Modules/CrestApps.OrchardCore.AgenticCommerce/Startup.cs")]
-    [InlineData("src/Modules/CrestApps.OrchardCore.AgenticCommerce/Acp/AcpMcpEndpoints.cs", "AgenticCommerceConstants.McpRateLimitGroup", "src/Modules/CrestApps.OrchardCore.AgenticCommerce/Startup.cs")]
     public void TheEndpoint_CarriesItsGroup_AndTheGroupHasABuiltInLimitWhenRateLimitsIsOn(string endpointFile, string group, string startupFile)
     {
         // Arrange

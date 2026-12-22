@@ -114,26 +114,6 @@ public static class HttpMessageSignatures
         string signatureInputHeader,
         string signatureHeader,
         Func<string, EcJsonWebKey> keyResolver)
-        => Verify(message, signatureInputHeader, signatureHeader, keyResolver, requirements: null);
-
-    /// <summary>
-    /// Verifies the HTTP message signature of a message, as <see cref="Verify(HttpSignatureMessage, string, string, Func{string, EcJsonWebKey})"/>
-    /// does, and also requires the components and the freshness <paramref name="requirements"/> name: a signature that
-    /// doesn't cover a required component, whose <c>created</c> time is outside the clock skew, or whose <c>expires</c>
-    /// time has passed, fails.
-    /// </summary>
-    /// <param name="message">The received message.</param>
-    /// <param name="signatureInputHeader">The <c>Signature-Input</c> header value.</param>
-    /// <param name="signatureHeader">The <c>Signature</c> header value.</param>
-    /// <param name="keyResolver">Returns the signer's public key for a <c>keyid</c>, or <see langword="null"/> when no key is known.</param>
-    /// <param name="requirements">What the signature must cover and when it must be made, or <see langword="null"/> for nothing more.</param>
-    /// <returns>The verification outcome.</returns>
-    public static HttpSignatureVerification Verify(
-        HttpSignatureMessage message,
-        string signatureInputHeader,
-        string signatureHeader,
-        Func<string, EcJsonWebKey> keyResolver,
-        HttpSignatureRequirements requirements)
     {
         ArgumentNullException.ThrowIfNull(message);
         ArgumentNullException.ThrowIfNull(keyResolver);
@@ -185,31 +165,6 @@ public static class HttpMessageSignatures
         var keyId = input.Parameters.TryGetValue("keyid", out var keyIdValue)
             ? keyIdValue as string
             : null;
-
-        if (requirements is not null)
-        {
-            var missing = requirements.RequiredComponents.FirstOrDefault(required => !components.Contains(required, StringComparer.Ordinal));
-
-            if (missing is not null)
-            {
-                return HttpSignatureVerification.Fail(HttpSignatureErrorCodes.SignatureInvalid, $"The signature doesn't cover {missing}.", label, keyId, components);
-            }
-
-            if (requirements.Now is { } now)
-            {
-                if (input.Parameters.TryGetValue("created", out var createdValue) &&
-                    (createdValue is not long created || (now - DateTimeOffset.FromUnixTimeSeconds(created)).Duration() > requirements.MaxClockSkew))
-                {
-                    return HttpSignatureVerification.Fail(HttpSignatureErrorCodes.SignatureExpired, "The signature's created time is too far from the verifier's clock.", label, keyId, components);
-                }
-
-                if (input.Parameters.TryGetValue("expires", out var expiresValue) &&
-                    (expiresValue is not long expires || DateTimeOffset.FromUnixTimeSeconds(expires) <= now))
-                {
-                    return HttpSignatureVerification.Fail(HttpSignatureErrorCodes.SignatureExpired, "The signature has expired.", label, keyId, components);
-                }
-            }
-        }
 
         if (string.IsNullOrEmpty(keyId))
         {
@@ -283,8 +238,6 @@ public static class HttpMessageSignatures
             KeyId = keyId,
             Label = label,
             CoveredComponents = components,
-            Nonce = input.Parameters.TryGetValue("nonce", out var nonce) ? nonce as string : null,
-            Signature = signature,
         };
     }
 
@@ -324,25 +277,6 @@ public static class HttpMessageSignatures
         }
 
         return components;
-    }
-
-    /// <summary>
-    /// Returns the components a received UCP request's signature must cover (UCP signatures specification): always
-    /// <c>@method</c>, <c>@authority</c> and <c>@path</c>; <c>@query</c>, <c>ucp-agent</c> and <c>idempotency-key</c> when
-    /// the request has them; <c>content-digest</c> and <c>content-type</c> when it has a body.
-    /// </summary>
-    /// <param name="message">The received request.</param>
-    /// <param name="hasBody">Whether the request has a body.</param>
-    /// <returns>The component identifiers.</returns>
-    public static IReadOnlyList<string> RequiredRequestComponents(HttpSignatureMessage message, bool hasBody)
-    {
-        ArgumentNullException.ThrowIfNull(message);
-
-        return DefaultRequestComponents(
-            hasBody,
-            hasQuery: !string.IsNullOrEmpty(message.Query) && message.Query != "?",
-            hasUcpAgent: message.Headers.TryGetValue("UCP-Agent", out var agent) && !string.IsNullOrEmpty(agent),
-            hasIdempotencyKey: message.Headers.TryGetValue("Idempotency-Key", out var key) && !string.IsNullOrEmpty(key));
     }
 
     /// <summary>

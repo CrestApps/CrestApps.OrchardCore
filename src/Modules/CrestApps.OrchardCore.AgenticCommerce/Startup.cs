@@ -1,5 +1,4 @@
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AgenticCommerce.Core;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
@@ -25,7 +24,6 @@ using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
-using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
@@ -130,22 +128,5 @@ public sealed class RecipeSchemasStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, AgentPlatformsRecipeStepSchema>();
-    }
-}
-
-/// <summary>
-/// Holds each IP address to a generous number of calls a minute to the commerce MCP bindings, which agent platforms call signed by their keys, when Orchard Core's Rate Limits feature is enabled.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
-public sealed class McpRateLimitsStartup : StartupBase
-{
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
-            AgenticCommerceConstants.McpRateLimitGroup,
-            RateLimitPartitionHelpers.CreateFixedWindowPerIpPolicy(
-                policyName: AgenticCommerceConstants.McpRateLimitGroup,
-                permitLimit: AgenticCommerceConstants.McpRequestsPerMinute,
-                window: TimeSpan.FromMinutes(1))));
     }
 }

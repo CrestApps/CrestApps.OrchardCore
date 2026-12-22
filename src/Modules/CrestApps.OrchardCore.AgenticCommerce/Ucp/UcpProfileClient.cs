@@ -8,8 +8,7 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Ucp;
 
 /// <summary>
 /// Fetches agent platforms' UCP profiles, through the egress guard (no hosts on the site's own network, no redirects),
-/// within 10 seconds and 256 KB, and keeps them as long as their cache headers allow. A profile that can't be read is
-/// remembered for 30 seconds, so requests that name it don't fetch it again each time.
+/// and keeps them as long as their cache headers allow.
 /// </summary>
 public sealed class UcpProfileClient
 {
@@ -22,7 +21,6 @@ public sealed class UcpProfileClient
 
     private static readonly TimeSpan _minimumLifetime = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan _maximumLifetime = TimeSpan.FromHours(1);
-    private static readonly TimeSpan _failureLifetime = TimeSpan.FromSeconds(30);
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IMemoryCache _cache;
@@ -57,59 +55,13 @@ public sealed class UcpProfileClient
             return (null, "invalid_profile_url");
         }
 
-        if (TryGetCached(uri, out var cached, out var failure))
+        var cacheKey = "ucp-profile:" + uri.AbsoluteUri;
+
+        if (_cache.TryGetValue(cacheKey, out JsonObject cached))
         {
-            return (cached, failure);
+            return (cached, null);
         }
 
-        var cacheKey = GetCacheKey(uri);
-        var failureKey = GetFailureKey(uri);
-        var (profile, error) = await FetchAsync(uri, cacheKey, cancellationToken);
-
-        if (error is not null && !cancellationToken.IsCancellationRequested)
-        {
-            _cache.Set(failureKey, error, _failureLifetime);
-        }
-
-        return (profile, error);
-    }
-
-    /// <summary>
-    /// Returns a profile, or why it couldn't be read, when the store has it from an earlier fetch, without fetching it.
-    /// </summary>
-    /// <param name="profileUrl">The profile's address.</param>
-    /// <param name="profile">The profile, or <see langword="null"/>.</param>
-    /// <param name="error">Why it couldn't be read, or <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> when the store has an answer for the address.</returns>
-    public bool TryGetCached(string profileUrl, out JsonObject profile, out string error)
-    {
-        profile = null;
-        error = null;
-
-        return Uri.TryCreate(profileUrl, UriKind.Absolute, out var uri) && TryGetCached(uri, out profile, out error);
-    }
-
-    // The address's canonical form, so variants (case, default port, fragment) share one entry.
-    private static string GetCacheKey(Uri uri)
-        => "ucp-profile:" + uri.GetComponents(UriComponents.HttpRequestUrl, UriFormat.UriEscaped);
-
-    private static string GetFailureKey(Uri uri)
-        => "ucp-profile-failure:" + uri.GetComponents(UriComponents.HttpRequestUrl, UriFormat.UriEscaped);
-
-    private bool TryGetCached(Uri uri, out JsonObject profile, out string error)
-    {
-        error = null;
-
-        if (_cache.TryGetValue(GetCacheKey(uri), out profile))
-        {
-            return true;
-        }
-
-        return _cache.TryGetValue(GetFailureKey(uri), out error);
-    }
-
-    private async Task<(JsonObject Profile, string Error)> FetchAsync(Uri uri, string cacheKey, CancellationToken cancellationToken)
-    {
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
@@ -130,9 +82,9 @@ public sealed class UcpProfileClient
                 return (null, "profile_malformed");
             }
 
-            var body = await ReadAtMostAsync(response.Content, MaxProfileLength, timeout.Token);
+            var body = await response.Content.ReadAsByteArrayAsync(timeout.Token);
 
-            if (body is null || JsonNode.Parse(body) is not JsonObject profile || profile["ucp"] is not JsonObject)
+            if (body.Length > MaxProfileLength || JsonNode.Parse(body) is not JsonObject profile || profile["ucp"] is not JsonObject)
             {
                 return (null, "profile_malformed");
             }
@@ -147,33 +99,12 @@ public sealed class UcpProfileClient
         {
             return (null, "profile_malformed");
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidOperationException or IOException && !cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidOperationException && !cancellationToken.IsCancellationRequested)
         {
             _logger.LogWarning(exception, "The UCP profile at '{Host}' couldn't be read.", uri.Host);
 
             return (null, "profile_unreachable");
         }
-    }
-
-    // Reads a body without a length (or with a wrong one) only up to the limit, so a profile host can't stream more.
-    private static async Task<byte[]> ReadAtMostAsync(HttpContent content, int limit, CancellationToken cancellationToken)
-    {
-        await using var stream = await content.ReadAsStreamAsync(cancellationToken);
-        using var buffer = new MemoryStream();
-        var chunk = new byte[16 * 1024];
-        int read;
-
-        while ((read = await stream.ReadAsync(chunk, cancellationToken)) > 0)
-        {
-            if (buffer.Length + read > limit)
-            {
-                return null;
-            }
-
-            buffer.Write(chunk, 0, read);
-        }
-
-        return buffer.ToArray();
     }
 
     /// <summary>

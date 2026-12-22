@@ -23,9 +23,7 @@ public interface IAgentPlatformStore : ICatalog<AgentPlatform>
     Task<AgentPlatform> FindByClientIdAsync(string clientId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Returns the platform with a UCP profile address, compared canonically (see <see cref="AgentProfileUrls"/>), or else
-    /// the platform whose address only differs in case, query, fragment or a trailing slash, or <see langword="null"/>.
-    /// Compare the result's address with <see cref="AgentProfileUrls.AreSame"/> to know whether it is the same profile.
+    /// Returns the platform with a UCP profile address, or <see langword="null"/>.
     /// </summary>
     /// <param name="profileUrl">The profile's address.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

@@ -41,37 +41,6 @@ public static class AcpEndpoints
     };
 
     /// <summary>
-    /// The names of the checkout session endpoints.
-    /// </summary>
-    public static class Names
-    {
-        /// <summary>
-        /// Creates a checkout session.
-        /// </summary>
-        public const string Create = "AcpCreateCheckout";
-
-        /// <summary>
-        /// Returns a checkout session.
-        /// </summary>
-        public const string Get = "AcpGetCheckout";
-
-        /// <summary>
-        /// Changes a checkout session.
-        /// </summary>
-        public const string Update = "AcpUpdateCheckout";
-
-        /// <summary>
-        /// Pays for a checkout session.
-        /// </summary>
-        public const string Complete = "AcpCompleteCheckout";
-
-        /// <summary>
-        /// Cancels a checkout session.
-        /// </summary>
-        public const string Cancel = "AcpCancelCheckout";
-    }
-
-    /// <summary>
     /// Maps the ACP endpoints.
     /// </summary>
     /// <param name="routes">The endpoint route builder.</param>
@@ -84,11 +53,11 @@ public static class AcpEndpoints
             .DisableAntiforgery()
             .AddEndpointFilter<AcpRequestFilter>();
 
-        group.MapPost("checkout_sessions", CreateAsync).WithIdempotency(Idempotency).WithName(Names.Create);
-        group.MapGet("checkout_sessions/{id}", GetAsync).WithName(Names.Get);
-        group.MapPost("checkout_sessions/{id}", UpdateAsync).WithIdempotency(Idempotency).WithName(Names.Update);
-        group.MapPost("checkout_sessions/{id}/complete", CompleteAsync).WithIdempotency(Idempotency).WithName(Names.Complete);
-        group.MapPost("checkout_sessions/{id}/cancel", CancelAsync).WithIdempotency(Idempotency).WithName(Names.Cancel);
+        group.MapPost("checkout_sessions", CreateAsync).WithIdempotency(Idempotency).WithName("AcpCreateCheckout");
+        group.MapGet("checkout_sessions/{id}", GetAsync).WithName("AcpGetCheckout");
+        group.MapPost("checkout_sessions/{id}", UpdateAsync).WithIdempotency(Idempotency).WithName("AcpUpdateCheckout");
+        group.MapPost("checkout_sessions/{id}/complete", CompleteAsync).WithIdempotency(Idempotency).WithName("AcpCompleteCheckout");
+        group.MapPost("checkout_sessions/{id}/cancel", CancelAsync).WithIdempotency(Idempotency).WithName("AcpCancelCheckout");
 
         return routes;
     }

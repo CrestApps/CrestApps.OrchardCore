@@ -24,9 +24,4 @@ public static class HttpSignatureErrorCodes
     /// The key or the <c>alg</c> parameter names an algorithm this verifier does not support.
     /// </summary>
     public const string AlgorithmUnsupported = "algorithm_unsupported";
-
-    /// <summary>
-    /// The signature's <c>created</c> time is outside the allowed clock skew, or its <c>expires</c> time has passed.
-    /// </summary>
-    public const string SignatureExpired = "signature_expired";
 }

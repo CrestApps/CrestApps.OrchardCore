@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Ucp;
 
@@ -33,8 +32,7 @@ public static class UcpMcpEndpoints
             .AllowAnonymous()
             .DisableAntiforgery()
             .AddEndpointFilter<UcpRequestFilter>()
-            .WithName("UcpMcp")
-            .WithRateLimitGroup(AgenticCommerceConstants.McpRateLimitGroup);
+            .WithName("UcpMcp");
 
         return routes;
     }

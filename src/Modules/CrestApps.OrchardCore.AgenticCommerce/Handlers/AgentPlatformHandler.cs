@@ -5,7 +5,6 @@ using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Acp;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Security;
-using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.Core.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -122,7 +121,6 @@ internal sealed class AgentPlatformHandler : CatalogEntryHandlerBase<AgentPlatfo
         model.TestMode = json[nameof(AgentPlatform.TestMode)]?.GetValue<bool?>() ?? model.TestMode;
         model.OAuthClientId = json[nameof(AgentPlatform.OAuthClientId)]?.GetValue<string>()?.Trim() ?? model.OAuthClientId;
         model.ProfileUrl = json[nameof(AgentPlatform.ProfileUrl)]?.GetValue<string>()?.Trim() ?? model.ProfileUrl;
-        model.ProfileUrl = AgentProfileUrls.Canonicalize(model.ProfileUrl) ?? model.ProfileUrl;
         model.WebhookUrl = json[nameof(AgentPlatform.WebhookUrl)]?.GetValue<string>()?.Trim() ?? model.WebhookUrl;
         model.AcpOrderCreatedEvent = json[nameof(AgentPlatform.AcpOrderCreatedEvent)]?.GetValue<string>()?.Trim() ?? model.AcpOrderCreatedEvent;
         model.AcpOrderUpdatedEvent = json[nameof(AgentPlatform.AcpOrderUpdatedEvent)]?.GetValue<string>()?.Trim() ?? model.AcpOrderUpdatedEvent;
