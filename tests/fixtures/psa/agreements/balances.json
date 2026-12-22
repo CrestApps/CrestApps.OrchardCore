@@ -1,0 +1,3347 @@
+{
+  "schemaVersion": 1,
+  "description": "Golden entitlement balances (plan M09 C entitlements, rollover, consumption order; D rules 4, 5 and 9). See README.md for the schema and interpretations.",
+  "cases": [
+    {
+      "id": "carry-capped-then-expire",
+      "description": "Guide worked example: monthly 600 minutes, CarryCapped 50%, carried amounts usable in the next period only, no rounding.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 600,
+          "period": "Month",
+          "rollover": {
+            "mode": "CarryCapped",
+            "capPercent": 50,
+            "expiresAfterPeriods": 1
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-10-10",
+            "minutes": 200
+          },
+          {
+            "date": "2026-11-05",
+            "minutes": 700
+          },
+          {
+            "date": "2026-12-03",
+            "minutes": 100
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-10-01",
+            "allowance": 600,
+            "carriedIn": 0,
+            "used": 200,
+            "fromCarried": 0,
+            "fromAllowance": 200,
+            "fromPurchases": 0,
+            "carriedOut": 300,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-11-01",
+            "allowance": 600,
+            "carriedIn": 300,
+            "used": 700,
+            "fromCarried": 300,
+            "fromAllowance": 400,
+            "fromPurchases": 0,
+            "carriedOut": 200,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-12-01",
+            "allowance": 600,
+            "carriedIn": 200,
+            "used": 100,
+            "fromCarried": 100,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 300,
+            "expired": 100,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "month-none-overage-no-carry",
+      "description": "Rollover None (today's allowance): October overruns by 50; November's unused time does not carry.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 600,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-10-02",
+            "minutes": 400
+          },
+          {
+            "date": "2026-10-20",
+            "minutes": 250
+          },
+          {
+            "date": "2026-11-11",
+            "minutes": 100
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-10-01",
+            "allowance": 600,
+            "carriedIn": 0,
+            "used": 650,
+            "fromCarried": 0,
+            "fromAllowance": 600,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 50
+          },
+          {
+            "start": "2026-11-01",
+            "allowance": 600,
+            "carriedIn": 0,
+            "used": 100,
+            "fromCarried": 0,
+            "fromAllowance": 100,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "term-block-overage",
+      "description": "A 1200-minute block over the agreement term, used across three months, runs 90 minutes over.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 1200,
+          "period": "Term",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "start": "2026-09-15",
+        "end": "2027-09-14",
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-09-20",
+            "minutes": 500
+          },
+          {
+            "id": "u2",
+            "date": "2026-10-20",
+            "minutes": 600
+          },
+          {
+            "id": "u3",
+            "date": "2026-11-20",
+            "minutes": 190
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-09-15",
+            "allowance": 1200,
+            "carriedIn": 0,
+            "used": 1290,
+            "fromCarried": 0,
+            "fromAllowance": 1200,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 90
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-09-15",
+            "counted": 500,
+            "fromCarried": 0,
+            "fromAllowance": 500,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-09-15",
+            "counted": 600,
+            "fromCarried": 0,
+            "fromAllowance": 600,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u3",
+            "period": "2026-09-15",
+            "counted": 190,
+            "fromCarried": 0,
+            "fromAllowance": 100,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "term-ignores-rollover",
+      "description": "Rollover never applies to a Term entitlement: Carry on a block carries nothing.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 600,
+          "period": "Term",
+          "rollover": {
+            "mode": "Carry",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "start": "2026-01-01",
+        "usage": [
+          {
+            "date": "2026-02-01",
+            "minutes": 100
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-01-01",
+            "allowance": 600,
+            "carriedIn": 0,
+            "used": 100,
+            "fromCarried": 0,
+            "fromAllowance": 100,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "unlimited-month-ignores-rollover",
+      "description": "Unlimited covers every minute with no balance; rollover settings are ignored; rounding still counts.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Unlimited",
+          "period": "Month",
+          "rollover": {
+            "mode": "Carry",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 15,
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-10-03",
+            "minutes": 50
+          },
+          {
+            "id": "u2",
+            "date": "2026-11-04",
+            "minutes": 61
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-10-01",
+            "allowance": null,
+            "carriedIn": 0,
+            "used": 60,
+            "fromCarried": 0,
+            "fromAllowance": 60,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-11-01",
+            "allowance": null,
+            "carriedIn": 0,
+            "used": 75,
+            "fromCarried": 0,
+            "fromAllowance": 75,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-10-01",
+            "counted": 60,
+            "fromCarried": 0,
+            "fromAllowance": 60,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-11-01",
+            "counted": 75,
+            "fromCarried": 0,
+            "fromAllowance": 75,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "unlimited-term",
+      "description": "An Unlimited term entitlement: everything is covered, never overage.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Unlimited",
+          "period": "Term"
+        },
+        "roundingMinutes": 0,
+        "start": "2026-01-01",
+        "end": "2026-12-31",
+        "usage": [
+          {
+            "date": "2026-03-01",
+            "minutes": 5000
+          },
+          {
+            "date": "2026-08-01",
+            "minutes": 7000
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-01-01",
+            "allowance": null,
+            "carriedIn": 0,
+            "used": 12000,
+            "fromCarried": 0,
+            "fromAllowance": 12000,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "carry-never-expires-accumulates",
+      "description": "Carry with no expiry: carried amounts accumulate, each keeps its origin, and the oldest is used first.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 300,
+          "period": "Month",
+          "rollover": {
+            "mode": "Carry",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-01-10",
+            "minutes": 100
+          },
+          {
+            "id": "u2",
+            "date": "2026-02-10",
+            "minutes": 200
+          },
+          {
+            "id": "u3",
+            "date": "2026-03-10",
+            "minutes": 0
+          },
+          {
+            "id": "u4",
+            "date": "2026-04-10",
+            "minutes": 650
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-01-01",
+            "allowance": 300,
+            "carriedIn": 0,
+            "used": 100,
+            "fromCarried": 0,
+            "fromAllowance": 100,
+            "fromPurchases": 0,
+            "carriedOut": 200,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-02-01",
+            "allowance": 300,
+            "carriedIn": 200,
+            "used": 200,
+            "fromCarried": 200,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 300,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-03-01",
+            "allowance": 300,
+            "carriedIn": 300,
+            "used": 0,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 300,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-04-01",
+            "allowance": 300,
+            "carriedIn": 600,
+            "used": 650,
+            "fromCarried": 600,
+            "fromAllowance": 50,
+            "fromPurchases": 0,
+            "carriedOut": 250,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-01-01",
+            "counted": 100,
+            "fromCarried": 0,
+            "fromAllowance": 100,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-02-01",
+            "counted": 200,
+            "fromCarried": 200,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u4",
+            "period": "2026-04-01",
+            "counted": 650,
+            "fromCarried": 600,
+            "fromAllowance": 50,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "carry-expires-after-one",
+      "description": "Carry with ExpiresAfterPeriods 1: an unused carried amount expires at the end of the next period.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 600,
+          "period": "Month",
+          "rollover": {
+            "mode": "Carry",
+            "capPercent": null,
+            "expiresAfterPeriods": 1
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-01-15",
+            "minutes": 100
+          },
+          {
+            "date": "2026-02-15",
+            "minutes": 200
+          },
+          {
+            "date": "2026-03-15",
+            "minutes": 900
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-01-01",
+            "allowance": 600,
+            "carriedIn": 0,
+            "used": 100,
+            "fromCarried": 0,
+            "fromAllowance": 100,
+            "fromPurchases": 0,
+            "carriedOut": 500,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-02-01",
+            "allowance": 600,
+            "carriedIn": 500,
+            "used": 200,
+            "fromCarried": 200,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 600,
+            "expired": 300,
+            "overage": 0
+          },
+          {
+            "start": "2026-03-01",
+            "allowance": 600,
+            "carriedIn": 600,
+            "used": 900,
+            "fromCarried": 600,
+            "fromAllowance": 300,
+            "fromPurchases": 0,
+            "carriedOut": 300,
+            "expired": 0,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "carry-expires-after-two",
+      "description": "Carry with ExpiresAfterPeriods 2: the January amount is usable in February and March, then expires; oldest origin is used first.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 400,
+          "period": "Month",
+          "rollover": {
+            "mode": "Carry",
+            "capPercent": null,
+            "expiresAfterPeriods": 2
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-01-05",
+            "minutes": 100
+          },
+          {
+            "id": "u2",
+            "date": "2026-02-05",
+            "minutes": 450
+          },
+          {
+            "id": "u3",
+            "date": "2026-03-05",
+            "minutes": 300
+          },
+          {
+            "id": "u4",
+            "date": "2026-04-05",
+            "minutes": 100
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-01-01",
+            "allowance": 400,
+            "carriedIn": 0,
+            "used": 100,
+            "fromCarried": 0,
+            "fromAllowance": 100,
+            "fromPurchases": 0,
+            "carriedOut": 300,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-02-01",
+            "allowance": 400,
+            "carriedIn": 300,
+            "used": 450,
+            "fromCarried": 300,
+            "fromAllowance": 150,
+            "fromPurchases": 0,
+            "carriedOut": 250,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-03-01",
+            "allowance": 400,
+            "carriedIn": 250,
+            "used": 300,
+            "fromCarried": 250,
+            "fromAllowance": 50,
+            "fromPurchases": 0,
+            "carriedOut": 350,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-04-01",
+            "allowance": 400,
+            "carriedIn": 350,
+            "used": 100,
+            "fromCarried": 100,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 400,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-01-01",
+            "counted": 100,
+            "fromCarried": 0,
+            "fromAllowance": 100,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-02-01",
+            "counted": 450,
+            "fromCarried": 300,
+            "fromAllowance": 150,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u3",
+            "period": "2026-03-01",
+            "counted": 300,
+            "fromCarried": 250,
+            "fromAllowance": 50,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u4",
+            "period": "2026-04-01",
+            "counted": 100,
+            "fromCarried": 100,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "carry-expires-after-two-unused",
+      "description": "ExpiresAfterPeriods 2 with nothing used: each carried amount expires at the end of its second following period.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 100,
+          "period": "Month",
+          "rollover": {
+            "mode": "Carry",
+            "capPercent": null,
+            "expiresAfterPeriods": 2
+          }
+        },
+        "roundingMinutes": 0,
+        "start": "2026-01-01",
+        "through": "2026-04-30",
+        "usage": [
+          {
+            "date": "2026-01-02",
+            "minutes": 0
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-01-01",
+            "allowance": 100,
+            "carriedIn": 0,
+            "used": 0,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 100,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-02-01",
+            "allowance": 100,
+            "carriedIn": 100,
+            "used": 0,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 100,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-03-01",
+            "allowance": 100,
+            "carriedIn": 200,
+            "used": 0,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 100,
+            "expired": 100,
+            "overage": 0
+          },
+          {
+            "start": "2026-04-01",
+            "allowance": 100,
+            "carriedIn": 200,
+            "used": 0,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 100,
+            "expired": 100,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "carry-capped-100",
+      "description": "CarryCapped 100% carries up to one full period's allowance.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 600,
+          "period": "Month",
+          "rollover": {
+            "mode": "CarryCapped",
+            "capPercent": 100,
+            "expiresAfterPeriods": 1
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-05-04",
+            "minutes": 0
+          },
+          {
+            "date": "2026-06-04",
+            "minutes": 1000
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-05-01",
+            "allowance": 600,
+            "carriedIn": 0,
+            "used": 0,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 600,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-06-01",
+            "allowance": 600,
+            "carriedIn": 600,
+            "used": 1000,
+            "fromCarried": 600,
+            "fromAllowance": 400,
+            "fromPurchases": 0,
+            "carriedOut": 200,
+            "expired": 0,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "carry-capped-fractional-cap",
+      "description": "The cap rounds down to the whole unit: 50% of 125 minutes is 62.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 125,
+          "period": "Month",
+          "rollover": {
+            "mode": "CarryCapped",
+            "capPercent": 50,
+            "expiresAfterPeriods": 1
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-05-04",
+            "minutes": 10
+          },
+          {
+            "date": "2026-06-04",
+            "minutes": 200
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-05-01",
+            "allowance": 125,
+            "carriedIn": 0,
+            "used": 10,
+            "fromCarried": 0,
+            "fromAllowance": 10,
+            "fromPurchases": 0,
+            "carriedOut": 62,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-06-01",
+            "allowance": 125,
+            "carriedIn": 62,
+            "used": 200,
+            "fromCarried": 62,
+            "fromAllowance": 125,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 13
+          }
+        ]
+      }
+    },
+    {
+      "id": "carry-capped-never-expires",
+      "description": "CarryCapped with no expiry keeps every capped amount until used.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 200,
+          "period": "Month",
+          "rollover": {
+            "mode": "CarryCapped",
+            "capPercent": 25,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-01-04",
+            "minutes": 0
+          },
+          {
+            "date": "2026-02-04",
+            "minutes": 0
+          },
+          {
+            "date": "2026-03-04",
+            "minutes": 280
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-01-01",
+            "allowance": 200,
+            "carriedIn": 0,
+            "used": 0,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 50,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-02-01",
+            "allowance": 200,
+            "carriedIn": 50,
+            "used": 0,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 50,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-03-01",
+            "allowance": 200,
+            "carriedIn": 100,
+            "used": 280,
+            "fromCarried": 100,
+            "fromAllowance": 180,
+            "fromPurchases": 0,
+            "carriedOut": 20,
+            "expired": 0,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "carry-nothing-after-overage",
+      "description": "A period that uses its whole allowance carries nothing out.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 300,
+          "period": "Month",
+          "rollover": {
+            "mode": "Carry",
+            "capPercent": null,
+            "expiresAfterPeriods": 1
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-01-04",
+            "minutes": 360
+          },
+          {
+            "date": "2026-02-04",
+            "minutes": 300
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-01-01",
+            "allowance": 300,
+            "carriedIn": 0,
+            "used": 360,
+            "fromCarried": 0,
+            "fromAllowance": 300,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 60
+          },
+          {
+            "start": "2026-02-01",
+            "allowance": 300,
+            "carriedIn": 0,
+            "used": 300,
+            "fromCarried": 0,
+            "fromAllowance": 300,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "quarter-calendar-carry",
+      "description": "Quarter periods are calendar quarters; the Q3 carry is used in Q4.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 1800,
+          "period": "Quarter",
+          "rollover": {
+            "mode": "Carry",
+            "capPercent": null,
+            "expiresAfterPeriods": 1
+          }
+        },
+        "roundingMinutes": 0,
+        "start": "2026-08-10",
+        "usage": [
+          {
+            "date": "2026-09-30",
+            "minutes": 1000
+          },
+          {
+            "date": "2026-10-01",
+            "minutes": 2000
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-08-10",
+            "allowance": 1800,
+            "carriedIn": 0,
+            "used": 1000,
+            "fromCarried": 0,
+            "fromAllowance": 1000,
+            "fromPurchases": 0,
+            "carriedOut": 800,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-10-01",
+            "allowance": 1800,
+            "carriedIn": 800,
+            "used": 2000,
+            "fromCarried": 800,
+            "fromAllowance": 1200,
+            "fromPurchases": 0,
+            "carriedOut": 600,
+            "expired": 0,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "year-period-carry-capped",
+      "description": "Year periods are calendar years; the cap is 10% of the yearly allowance.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 6000,
+          "period": "Year",
+          "rollover": {
+            "mode": "CarryCapped",
+            "capPercent": 10,
+            "expiresAfterPeriods": 1
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2025-06-01",
+            "minutes": 1000
+          },
+          {
+            "date": "2026-02-01",
+            "minutes": 6300
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2025-01-01",
+            "allowance": 6000,
+            "carriedIn": 0,
+            "used": 1000,
+            "fromCarried": 0,
+            "fromAllowance": 1000,
+            "fromPurchases": 0,
+            "carriedOut": 600,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-01-01",
+            "allowance": 6000,
+            "carriedIn": 600,
+            "used": 6300,
+            "fromCarried": 600,
+            "fromAllowance": 5700,
+            "fromPurchases": 0,
+            "carriedOut": 300,
+            "expired": 0,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "partial-first-month-full-allowance",
+      "description": "An agreement starting mid-month gets the full allowance in its first, clipped month (no pro rata, as today).",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 600,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "start": "2026-10-20",
+        "usage": [
+          {
+            "date": "2026-10-25",
+            "minutes": 550
+          },
+          {
+            "date": "2026-11-02",
+            "minutes": 10
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-10-20",
+            "allowance": 600,
+            "carriedIn": 0,
+            "used": 550,
+            "fromCarried": 0,
+            "fromAllowance": 550,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-11-01",
+            "allowance": 600,
+            "carriedIn": 0,
+            "used": 10,
+            "fromCarried": 0,
+            "fromAllowance": 10,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "final-period-carries-nothing",
+      "description": "The agreement's last period carries nothing out and its live carried amounts expire at the end date.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 600,
+          "period": "Month",
+          "rollover": {
+            "mode": "Carry",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "start": "2026-10-01",
+        "end": "2026-11-15",
+        "usage": [
+          {
+            "date": "2026-10-05",
+            "minutes": 200
+          },
+          {
+            "date": "2026-11-05",
+            "minutes": 100
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-10-01",
+            "allowance": 600,
+            "carriedIn": 0,
+            "used": 200,
+            "fromCarried": 0,
+            "fromAllowance": 200,
+            "fromPurchases": 0,
+            "carriedOut": 400,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-11-01",
+            "allowance": 600,
+            "carriedIn": 400,
+            "used": 100,
+            "fromCarried": 100,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 300,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "empty-month-between",
+      "description": "A month with no usage still carries and expires amounts.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 300,
+          "period": "Month",
+          "rollover": {
+            "mode": "Carry",
+            "capPercent": null,
+            "expiresAfterPeriods": 1
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-01-10",
+            "minutes": 100
+          },
+          {
+            "date": "2026-03-10",
+            "minutes": 500
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-01-01",
+            "allowance": 300,
+            "carriedIn": 0,
+            "used": 100,
+            "fromCarried": 0,
+            "fromAllowance": 100,
+            "fromPurchases": 0,
+            "carriedOut": 200,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-02-01",
+            "allowance": 300,
+            "carriedIn": 200,
+            "used": 0,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 300,
+            "expired": 200,
+            "overage": 0
+          },
+          {
+            "start": "2026-03-01",
+            "allowance": 300,
+            "carriedIn": 300,
+            "used": 500,
+            "fromCarried": 300,
+            "fromAllowance": 200,
+            "fromPurchases": 0,
+            "carriedOut": 100,
+            "expired": 0,
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "rounding-6",
+      "description": "Each entry is rounded up to 6 minutes before it is counted: 1->6, 7->12, 12->12.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 6,
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-12-01",
+            "minutes": 1
+          },
+          {
+            "id": "u2",
+            "date": "2026-12-02",
+            "minutes": 7
+          },
+          {
+            "id": "u3",
+            "date": "2026-12-03",
+            "minutes": 12
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-12-01",
+            "allowance": 60,
+            "carriedIn": 0,
+            "used": 30,
+            "fromCarried": 0,
+            "fromAllowance": 30,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-12-01",
+            "counted": 6,
+            "fromCarried": 0,
+            "fromAllowance": 6,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-12-01",
+            "counted": 12,
+            "fromCarried": 0,
+            "fromAllowance": 12,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u3",
+            "period": "2026-12-01",
+            "counted": 12,
+            "fromCarried": 0,
+            "fromAllowance": 12,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "rounding-15-per-entry-not-total",
+      "description": "Rounding is per entry: three 5-minute entries count 45, not 15.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 15,
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-12-01",
+            "minutes": 5
+          },
+          {
+            "id": "u2",
+            "date": "2026-12-02",
+            "minutes": 5
+          },
+          {
+            "id": "u3",
+            "date": "2026-12-03",
+            "minutes": 5
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-12-01",
+            "allowance": 60,
+            "carriedIn": 0,
+            "used": 45,
+            "fromCarried": 0,
+            "fromAllowance": 45,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-12-01",
+            "counted": 15,
+            "fromCarried": 0,
+            "fromAllowance": 15,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-12-01",
+            "counted": 15,
+            "fromCarried": 0,
+            "fromAllowance": 15,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u3",
+            "period": "2026-12-01",
+            "counted": 15,
+            "fromCarried": 0,
+            "fromAllowance": 15,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "rounding-30-pushes-into-overage",
+      "description": "Rounding up to 30 makes the second entry straddle the balance: 31 counts 60, of which 30 is overage.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 90,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 30,
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-12-01",
+            "minutes": 45
+          },
+          {
+            "id": "u2",
+            "date": "2026-12-02",
+            "minutes": 31
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-12-01",
+            "allowance": 90,
+            "carriedIn": 0,
+            "used": 120,
+            "fromCarried": 0,
+            "fromAllowance": 90,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 30
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-12-01",
+            "counted": 60,
+            "fromCarried": 0,
+            "fromAllowance": 60,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-12-01",
+            "counted": 60,
+            "fromCarried": 0,
+            "fromAllowance": 30,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 30
+          }
+        ]
+      }
+    },
+    {
+      "id": "rounding-0-keeps-minutes",
+      "description": "Rounding 0 counts minutes as they are.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-12-01",
+            "minutes": 7
+          },
+          {
+            "id": "u2",
+            "date": "2026-12-02",
+            "minutes": 59
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-12-01",
+            "allowance": 60,
+            "carriedIn": 0,
+            "used": 66,
+            "fromCarried": 0,
+            "fromAllowance": 60,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 6
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-12-01",
+            "counted": 7,
+            "fromCarried": 0,
+            "fromAllowance": 7,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-12-01",
+            "counted": 59,
+            "fromCarried": 0,
+            "fromAllowance": 53,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "tz-month-edge-local-evening",
+      "description": "23:30 local on 31 October (03:30Z on 1 November) counts in October.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "id": "u1",
+            "start": "2026-11-01T03:30:00Z",
+            "minutes": 50
+          },
+          {
+            "id": "u2",
+            "start": "2026-11-01T04:30:00Z",
+            "minutes": 50
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-10-01",
+            "allowance": 60,
+            "carriedIn": 0,
+            "used": 50,
+            "fromCarried": 0,
+            "fromAllowance": 50,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-11-01",
+            "allowance": 60,
+            "carriedIn": 0,
+            "used": 50,
+            "fromCarried": 0,
+            "fromAllowance": 50,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-10-01",
+            "counted": 50,
+            "fromCarried": 0,
+            "fromAllowance": 50,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-11-01",
+            "counted": 50,
+            "fromCarried": 0,
+            "fromAllowance": 50,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "tz-dst-end-night",
+      "description": "DST ends 2026-11-01 06:00Z in New York: 03:59Z is 23:59 EDT on 31 October; 05:30Z (01:30 EDT) and 06:30Z (01:30 EST) are 1 November.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 100,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "id": "u1",
+            "start": "2026-11-01T03:59:00Z",
+            "minutes": 40
+          },
+          {
+            "id": "u2",
+            "start": "2026-11-01T05:30:00Z",
+            "minutes": 40
+          },
+          {
+            "id": "u3",
+            "start": "2026-11-01T06:30:00Z",
+            "minutes": 40
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-10-01",
+            "allowance": 100,
+            "carriedIn": 0,
+            "used": 40,
+            "fromCarried": 0,
+            "fromAllowance": 40,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-11-01",
+            "allowance": 100,
+            "carriedIn": 0,
+            "used": 80,
+            "fromCarried": 0,
+            "fromAllowance": 80,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-10-01",
+            "counted": 40,
+            "fromCarried": 0,
+            "fromAllowance": 40,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-11-01",
+            "counted": 40,
+            "fromCarried": 0,
+            "fromAllowance": 40,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u3",
+            "period": "2026-11-01",
+            "counted": 40,
+            "fromCarried": 0,
+            "fromAllowance": 40,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "tz-tokyo-next-month",
+      "description": "In Tokyo, 30 November 15:30Z is 00:30 on 1 December, so it counts in December.",
+      "timeZone": "Asia/Tokyo",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "id": "u1",
+            "start": "2026-11-30T14:59:00Z",
+            "minutes": 30
+          },
+          {
+            "id": "u2",
+            "start": "2026-11-30T15:30:00Z",
+            "minutes": 30
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-11-01",
+            "allowance": 60,
+            "carriedIn": 0,
+            "used": 30,
+            "fromCarried": 0,
+            "fromAllowance": 30,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-12-01",
+            "allowance": 60,
+            "carriedIn": 0,
+            "used": 30,
+            "fromCarried": 0,
+            "fromAllowance": 30,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-11-01",
+            "counted": 30,
+            "fromCarried": 0,
+            "fromAllowance": 30,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-12-01",
+            "counted": 30,
+            "fromCarried": 0,
+            "fromAllowance": 30,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "tz-los-angeles-year-edge",
+      "description": "In Los Angeles, 1 January 2027 07:30Z is 23:30 on 31 December 2026, so it counts in the 2026 yearly allowance.",
+      "timeZone": "America/Los_Angeles",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 120,
+          "period": "Year",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "id": "u1",
+            "start": "2026-06-01T16:00:00Z",
+            "minutes": 100
+          },
+          {
+            "id": "u2",
+            "start": "2027-01-01T07:30:00Z",
+            "minutes": 60
+          },
+          {
+            "id": "u3",
+            "start": "2027-01-01T08:30:00Z",
+            "minutes": 60
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-01-01",
+            "allowance": 120,
+            "carriedIn": 0,
+            "used": 160,
+            "fromCarried": 0,
+            "fromAllowance": 120,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 40
+          },
+          {
+            "start": "2027-01-01",
+            "allowance": 120,
+            "carriedIn": 0,
+            "used": 60,
+            "fromCarried": 0,
+            "fromAllowance": 60,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-01-01",
+            "counted": 100,
+            "fromCarried": 0,
+            "fromAllowance": 100,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-01-01",
+            "counted": 60,
+            "fromCarried": 0,
+            "fromAllowance": 20,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 40
+          },
+          {
+            "id": "u3",
+            "period": "2027-01-01",
+            "counted": 60,
+            "fromCarried": 0,
+            "fromAllowance": 60,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "block-then-purchase-then-overage",
+      "description": "A block is used first, then a top-up purchase valid on the work date, then overage.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 600,
+          "period": "Term",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          },
+          "purchases": [
+            {
+              "id": "p1",
+              "amount": 300,
+              "from": "2026-11-01",
+              "to": "2027-01-31"
+            }
+          ]
+        },
+        "roundingMinutes": 0,
+        "start": "2026-10-01",
+        "through": "2026-12-31",
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-10-15",
+            "minutes": 500
+          },
+          {
+            "id": "u2",
+            "date": "2026-11-15",
+            "minutes": 300
+          },
+          {
+            "id": "u3",
+            "date": "2026-12-15",
+            "minutes": 250
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-10-01",
+            "allowance": 600,
+            "carriedIn": 0,
+            "used": 1050,
+            "fromCarried": 0,
+            "fromAllowance": 600,
+            "fromPurchases": 300,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 150
+          }
+        ],
+        "purchases": [
+          {
+            "id": "p1",
+            "amount": 300,
+            "used": 300,
+            "left": 0,
+            "expired": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-10-01",
+            "counted": 500,
+            "fromCarried": 0,
+            "fromAllowance": 500,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-10-01",
+            "counted": 300,
+            "fromCarried": 0,
+            "fromAllowance": 100,
+            "fromPurchases": 200,
+            "purchaseDraws": [
+              {
+                "purchase": "p1",
+                "amount": 200
+              }
+            ],
+            "overage": 0
+          },
+          {
+            "id": "u3",
+            "period": "2026-10-01",
+            "counted": 250,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 100,
+            "purchaseDraws": [
+              {
+                "purchase": "p1",
+                "amount": 100
+              }
+            ],
+            "overage": 150
+          }
+        ]
+      }
+    },
+    {
+      "id": "purchases-earliest-expiry-first",
+      "description": "Of two valid purchases the one that expires first is used first, even though it was bought later.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 0,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          },
+          "purchases": [
+            {
+              "id": "p-long",
+              "amount": 300,
+              "from": "2026-11-01",
+              "to": "2027-10-31"
+            },
+            {
+              "id": "p-short",
+              "amount": 120,
+              "from": "2026-11-20",
+              "to": "2026-12-31"
+            }
+          ]
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-11-10",
+            "minutes": 60
+          },
+          {
+            "id": "u2",
+            "date": "2026-11-25",
+            "minutes": 150
+          },
+          {
+            "id": "u3",
+            "date": "2026-12-05",
+            "minutes": 30
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-11-01",
+            "allowance": 0,
+            "carriedIn": 0,
+            "used": 210,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 210,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-12-01",
+            "allowance": 0,
+            "carriedIn": 0,
+            "used": 30,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 30,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "purchases": [
+          {
+            "id": "p-long",
+            "amount": 300,
+            "used": 120,
+            "left": 180,
+            "expired": 0
+          },
+          {
+            "id": "p-short",
+            "amount": 120,
+            "used": 120,
+            "left": 0,
+            "expired": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-11-01",
+            "counted": 60,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 60,
+            "purchaseDraws": [
+              {
+                "purchase": "p-long",
+                "amount": 60
+              }
+            ],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-11-01",
+            "counted": 150,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 150,
+            "purchaseDraws": [
+              {
+                "purchase": "p-short",
+                "amount": 120
+              },
+              {
+                "purchase": "p-long",
+                "amount": 30
+              }
+            ],
+            "overage": 0
+          },
+          {
+            "id": "u3",
+            "period": "2026-12-01",
+            "counted": 30,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 30,
+            "purchaseDraws": [
+              {
+                "purchase": "p-long",
+                "amount": 30
+              }
+            ],
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "purchase-not-yet-valid-and-expired",
+      "description": "Usage before a purchase's first day cannot use it (overage); the purchase then expires unused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          },
+          "purchases": [
+            {
+              "id": "p1",
+              "amount": 120,
+              "from": "2026-10-20",
+              "to": "2026-11-10"
+            }
+          ]
+        },
+        "roundingMinutes": 0,
+        "through": "2026-12-31",
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-10-05",
+            "minutes": 100
+          },
+          {
+            "id": "u2",
+            "date": "2026-11-20",
+            "minutes": 70
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-10-01",
+            "allowance": 60,
+            "carriedIn": 0,
+            "used": 100,
+            "fromCarried": 0,
+            "fromAllowance": 60,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 40
+          },
+          {
+            "start": "2026-11-01",
+            "allowance": 60,
+            "carriedIn": 0,
+            "used": 70,
+            "fromCarried": 0,
+            "fromAllowance": 60,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 10
+          },
+          {
+            "start": "2026-12-01",
+            "allowance": 60,
+            "carriedIn": 0,
+            "used": 0,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "purchases": [
+          {
+            "id": "p1",
+            "amount": 120,
+            "used": 0,
+            "left": 0,
+            "expired": 120
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-10-01",
+            "counted": 100,
+            "fromCarried": 0,
+            "fromAllowance": 60,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 40
+          },
+          {
+            "id": "u2",
+            "period": "2026-11-01",
+            "counted": 70,
+            "fromCarried": 0,
+            "fromAllowance": 60,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "purchase-spans-periods",
+      "description": "A purchase valid across two months is partly used in each.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 100,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          },
+          "purchases": [
+            {
+              "id": "p1",
+              "amount": 200,
+              "from": "2026-11-01",
+              "to": "2027-03-31"
+            }
+          ]
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-11-03",
+            "minutes": 220
+          },
+          {
+            "date": "2026-12-03",
+            "minutes": 150
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-11-01",
+            "allowance": 100,
+            "carriedIn": 0,
+            "used": 220,
+            "fromCarried": 0,
+            "fromAllowance": 100,
+            "fromPurchases": 120,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-12-01",
+            "allowance": 100,
+            "carriedIn": 0,
+            "used": 150,
+            "fromCarried": 0,
+            "fromAllowance": 100,
+            "fromPurchases": 50,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "purchases": [
+          {
+            "id": "p1",
+            "amount": 200,
+            "used": 170,
+            "left": 30,
+            "expired": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "consumption-order-full",
+      "description": "Within one period: carried amounts oldest first, then the allowance, then purchases, then overage.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 200,
+          "period": "Month",
+          "rollover": {
+            "mode": "Carry",
+            "capPercent": null,
+            "expiresAfterPeriods": 2
+          },
+          "purchases": [
+            {
+              "id": "p1",
+              "amount": 100,
+              "from": "2026-01-01",
+              "to": "2026-12-31"
+            }
+          ]
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-01-05",
+            "minutes": 50
+          },
+          {
+            "id": "u2",
+            "date": "2026-02-05",
+            "minutes": 100
+          },
+          {
+            "id": "u3",
+            "date": "2026-03-02",
+            "minutes": 120
+          },
+          {
+            "id": "u4",
+            "date": "2026-03-09",
+            "minutes": 200
+          },
+          {
+            "id": "u5",
+            "date": "2026-03-16",
+            "minutes": 300
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-01-01",
+            "allowance": 200,
+            "carriedIn": 0,
+            "used": 50,
+            "fromCarried": 0,
+            "fromAllowance": 50,
+            "fromPurchases": 0,
+            "carriedOut": 150,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-02-01",
+            "allowance": 200,
+            "carriedIn": 150,
+            "used": 100,
+            "fromCarried": 100,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "carriedOut": 200,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-03-01",
+            "allowance": 200,
+            "carriedIn": 250,
+            "used": 620,
+            "fromCarried": 250,
+            "fromAllowance": 200,
+            "fromPurchases": 100,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 70
+          }
+        ],
+        "purchases": [
+          {
+            "id": "p1",
+            "amount": 100,
+            "used": 100,
+            "left": 0,
+            "expired": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-01-01",
+            "counted": 50,
+            "fromCarried": 0,
+            "fromAllowance": 50,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u2",
+            "period": "2026-02-01",
+            "counted": 100,
+            "fromCarried": 100,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u3",
+            "period": "2026-03-01",
+            "counted": 120,
+            "fromCarried": 120,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u4",
+            "period": "2026-03-01",
+            "counted": 200,
+            "fromCarried": 130,
+            "fromAllowance": 70,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "u5",
+            "period": "2026-03-01",
+            "counted": 300,
+            "fromCarried": 0,
+            "fromAllowance": 130,
+            "fromPurchases": 100,
+            "purchaseDraws": [
+              {
+                "purchase": "p1",
+                "amount": 100
+              }
+            ],
+            "overage": 70
+          }
+        ]
+      }
+    },
+    {
+      "id": "overage-split-in-start-order",
+      "description": "Usage listed out of order is consumed in entry start order, so the overage always falls on the latest entries.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "id": "late",
+            "start": "2026-12-01T20:00:00Z",
+            "minutes": 45
+          },
+          {
+            "id": "early",
+            "start": "2026-12-01T14:00:00Z",
+            "minutes": 45
+          },
+          {
+            "id": "mid",
+            "start": "2026-12-01T16:00:00Z",
+            "minutes": 30
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-12-01",
+            "allowance": 60,
+            "carriedIn": 0,
+            "used": 120,
+            "fromCarried": 0,
+            "fromAllowance": 60,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 60
+          }
+        ],
+        "entries": [
+          {
+            "id": "early",
+            "period": "2026-12-01",
+            "counted": 45,
+            "fromCarried": 0,
+            "fromAllowance": 45,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          },
+          {
+            "id": "mid",
+            "period": "2026-12-01",
+            "counted": 30,
+            "fromCarried": 0,
+            "fromAllowance": 15,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 15
+          },
+          {
+            "id": "late",
+            "period": "2026-12-01",
+            "counted": 45,
+            "fromCarried": 0,
+            "fromAllowance": 0,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 45
+          }
+        ]
+      }
+    },
+    {
+      "id": "money-retainer-month",
+      "description": "A Money entitlement of 5000.00 a month: drawn by billed amounts; the excess is overage.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Money",
+          "amount": "5000.00",
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-12-02",
+            "amount": "2400.00"
+          },
+          {
+            "id": "u2",
+            "date": "2026-12-09",
+            "amount": "2412.50"
+          },
+          {
+            "id": "u3",
+            "date": "2026-12-16",
+            "amount": "337.25"
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-12-01",
+            "allowance": "5000.00",
+            "carriedIn": "0.00",
+            "used": "5149.75",
+            "fromCarried": "0.00",
+            "fromAllowance": "5000.00",
+            "fromPurchases": "0.00",
+            "carriedOut": "0.00",
+            "expired": "0.00",
+            "overage": "149.75"
+          }
+        ],
+        "entries": [
+          {
+            "id": "u1",
+            "period": "2026-12-01",
+            "counted": "2400.00",
+            "fromCarried": "0.00",
+            "fromAllowance": "2400.00",
+            "fromPurchases": "0.00",
+            "purchaseDraws": [],
+            "overage": "0.00"
+          },
+          {
+            "id": "u2",
+            "period": "2026-12-01",
+            "counted": "2412.50",
+            "fromCarried": "0.00",
+            "fromAllowance": "2412.50",
+            "fromPurchases": "0.00",
+            "purchaseDraws": [],
+            "overage": "0.00"
+          },
+          {
+            "id": "u3",
+            "period": "2026-12-01",
+            "counted": "337.25",
+            "fromCarried": "0.00",
+            "fromAllowance": "187.50",
+            "fromPurchases": "0.00",
+            "purchaseDraws": [],
+            "overage": "149.75"
+          }
+        ]
+      }
+    },
+    {
+      "id": "money-carry-capped",
+      "description": "Money CarryCapped 33%: the cap is 33% of 1000.00 = 330.00; 412.35 unused carries 330.00.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Money",
+          "amount": "1000.00",
+          "period": "Month",
+          "rollover": {
+            "mode": "CarryCapped",
+            "capPercent": 33,
+            "expiresAfterPeriods": 1
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-10-02",
+            "amount": "587.65"
+          },
+          {
+            "date": "2026-11-02",
+            "amount": "1200.01"
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-10-01",
+            "allowance": "1000.00",
+            "carriedIn": "0.00",
+            "used": "587.65",
+            "fromCarried": "0.00",
+            "fromAllowance": "587.65",
+            "fromPurchases": "0.00",
+            "carriedOut": "330.00",
+            "expired": "0.00",
+            "overage": "0.00"
+          },
+          {
+            "start": "2026-11-01",
+            "allowance": "1000.00",
+            "carriedIn": "330.00",
+            "used": "1200.01",
+            "fromCarried": "330.00",
+            "fromAllowance": "870.01",
+            "fromPurchases": "0.00",
+            "carriedOut": "129.99",
+            "expired": "0.00",
+            "overage": "0.00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "money-cap-rounds-down-to-cent",
+      "description": "The Money cap rounds down to the cent: 15% of 333.33 is 49.9995, capped at 49.99.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Money",
+          "amount": "333.33",
+          "period": "Month",
+          "rollover": {
+            "mode": "CarryCapped",
+            "capPercent": 15,
+            "expiresAfterPeriods": 1
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-10-02",
+            "amount": "10.00"
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-10-01",
+            "allowance": "333.33",
+            "carriedIn": "0.00",
+            "used": "10.00",
+            "fromCarried": "0.00",
+            "fromAllowance": "10.00",
+            "fromPurchases": "0.00",
+            "carriedOut": "49.99",
+            "expired": "0.00",
+            "overage": "0.00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "incidents-month-carry",
+      "description": "Incidents: 5 a month, Carry expiring after one period.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Incidents",
+          "amount": 5,
+          "period": "Month",
+          "rollover": {
+            "mode": "Carry",
+            "capPercent": null,
+            "expiresAfterPeriods": 1
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-10-03",
+            "incidents": 1
+          },
+          {
+            "date": "2026-10-09",
+            "incidents": 1
+          },
+          {
+            "date": "2026-11-04",
+            "incidents": 1
+          },
+          {
+            "date": "2026-11-05",
+            "incidents": 1
+          },
+          {
+            "date": "2026-11-06",
+            "incidents": 1
+          },
+          {
+            "date": "2026-11-07",
+            "incidents": 1
+          },
+          {
+            "date": "2026-11-08",
+            "incidents": 1
+          },
+          {
+            "date": "2026-11-09",
+            "incidents": 1
+          },
+          {
+            "date": "2026-11-10",
+            "incidents": 1
+          },
+          {
+            "date": "2026-11-11",
+            "incidents": 1
+          },
+          {
+            "date": "2026-11-12",
+            "incidents": 1
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-10-01",
+            "allowance": 5,
+            "carriedIn": 0,
+            "used": 2,
+            "fromCarried": 0,
+            "fromAllowance": 2,
+            "fromPurchases": 0,
+            "carriedOut": 3,
+            "expired": 0,
+            "overage": 0
+          },
+          {
+            "start": "2026-11-01",
+            "allowance": 5,
+            "carriedIn": 3,
+            "used": 9,
+            "fromCarried": 3,
+            "fromAllowance": 5,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "incidents-term-with-purchase",
+      "description": "A 10-incident block with a 5-incident top-up; rounding does not apply to incidents.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Incidents",
+          "amount": 10,
+          "period": "Term",
+          "purchases": [
+            {
+              "id": "p1",
+              "amount": 5,
+              "from": "2026-06-01",
+              "to": "2026-12-31"
+            }
+          ]
+        },
+        "roundingMinutes": 15,
+        "start": "2026-01-01",
+        "end": "2026-12-31",
+        "usage": [
+          {
+            "date": "2026-03-01",
+            "incidents": 8
+          },
+          {
+            "date": "2026-07-01",
+            "incidents": 4
+          },
+          {
+            "date": "2026-09-01",
+            "incidents": 4
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-01-01",
+            "allowance": 10,
+            "carriedIn": 0,
+            "used": 16,
+            "fromCarried": 0,
+            "fromAllowance": 10,
+            "fromPurchases": 5,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 1
+          }
+        ],
+        "purchases": [
+          {
+            "id": "p1",
+            "amount": 5,
+            "used": 5,
+            "left": 0,
+            "expired": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "zero-and-negative-usage-ignored",
+      "description": "Entries of zero or negative minutes are not counted (as today's balance service skips them).",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 15,
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-12-01",
+            "minutes": 0
+          },
+          {
+            "id": "u2",
+            "date": "2026-12-02",
+            "minutes": -30
+          },
+          {
+            "id": "u3",
+            "date": "2026-12-03",
+            "minutes": 20
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-12-01",
+            "allowance": 60,
+            "carriedIn": 0,
+            "used": 30,
+            "fromCarried": 0,
+            "fromAllowance": 30,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u3",
+            "period": "2026-12-01",
+            "counted": 30,
+            "fromCarried": 0,
+            "fromAllowance": 30,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "usage-before-start-ignored",
+      "description": "Usage dated before the agreement's first day is not counted in any period.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "start": "2026-12-10",
+        "usage": [
+          {
+            "id": "u1",
+            "date": "2026-12-09",
+            "minutes": 50
+          },
+          {
+            "id": "u2",
+            "date": "2026-12-10",
+            "minutes": 50
+          }
+        ]
+      },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-12-10",
+            "allowance": 60,
+            "carriedIn": 0,
+            "used": 50,
+            "fromCarried": 0,
+            "fromAllowance": 50,
+            "fromPurchases": 0,
+            "carriedOut": 0,
+            "expired": 0,
+            "overage": 0
+          }
+        ],
+        "entries": [
+          {
+            "id": "u2",
+            "period": "2026-12-10",
+            "counted": 50,
+            "fromCarried": 0,
+            "fromAllowance": 50,
+            "fromPurchases": 0,
+            "purchaseDraws": [],
+            "overage": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "refuse-negative-amount",
+      "description": "A negative entitlement amount is refused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": -60,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-12-01",
+            "minutes": 10
+          }
+        ]
+      },
+      "expected": {
+        "error": "negative-amount"
+      }
+    },
+    {
+      "id": "refuse-negative-purchase",
+      "description": "A negative purchase amount is refused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          },
+          "purchases": [
+            {
+              "id": "p1",
+              "amount": -10,
+              "from": "2026-12-01",
+              "to": "2026-12-31"
+            }
+          ]
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-12-01",
+            "minutes": 10
+          }
+        ]
+      },
+      "expected": {
+        "error": "negative-amount"
+      }
+    },
+    {
+      "id": "refuse-invalid-rounding",
+      "description": "Rounding must be 0, 6, 15 or 30 minutes.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 10,
+        "usage": [
+          {
+            "date": "2026-12-01",
+            "minutes": 10
+          }
+        ]
+      },
+      "expected": {
+        "error": "invalid-rounding"
+      }
+    },
+    {
+      "id": "refuse-cap-percent-missing",
+      "description": "CarryCapped needs a cap percent.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "CarryCapped",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-12-01",
+            "minutes": 10
+          }
+        ]
+      },
+      "expected": {
+        "error": "cap-percent-required"
+      }
+    },
+    {
+      "id": "refuse-cap-percent-over-100",
+      "description": "A cap above 100% is refused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "CarryCapped",
+            "capPercent": 150,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-12-01",
+            "minutes": 10
+          }
+        ]
+      },
+      "expected": {
+        "error": "invalid-cap-percent"
+      }
+    },
+    {
+      "id": "refuse-cap-percent-zero",
+      "description": "A cap of 0% is refused (use rollover None).",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "CarryCapped",
+            "capPercent": 0,
+            "expiresAfterPeriods": null
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-12-01",
+            "minutes": 10
+          }
+        ]
+      },
+      "expected": {
+        "error": "invalid-cap-percent"
+      }
+    },
+    {
+      "id": "refuse-expires-after-zero",
+      "description": "ExpiresAfterPeriods must be at least 1 when given.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "Carry",
+            "capPercent": null,
+            "expiresAfterPeriods": 0
+          }
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-12-01",
+            "minutes": 10
+          }
+        ]
+      },
+      "expected": {
+        "error": "invalid-expires-after-periods"
+      }
+    },
+    {
+      "id": "refuse-purchase-range",
+      "description": "A purchase that ends before it starts is refused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "entitlement": {
+          "kind": "Hours",
+          "amount": 60,
+          "period": "Month",
+          "rollover": {
+            "mode": "None",
+            "capPercent": null,
+            "expiresAfterPeriods": null
+          },
+          "purchases": [
+            {
+              "id": "p1",
+              "amount": 10,
+              "from": "2026-12-31",
+              "to": "2026-12-01"
+            }
+          ]
+        },
+        "roundingMinutes": 0,
+        "usage": [
+          {
+            "date": "2026-12-01",
+            "minutes": 10
+          }
+        ]
+      },
+      "expected": {
+        "error": "invalid-purchase-range"
+      }
+    }
+  ]
+}

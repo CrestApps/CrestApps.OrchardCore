@@ -23,6 +23,7 @@ using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -96,6 +97,16 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
     /// Gets or sets whether e-mail is set up.
     /// </summary>
     public bool CanSendEmail { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets what the document template puts on a document.
+    /// </summary>
+    public Action<BusinessDocument> ApplyTemplate { get; set; }
+
+    /// <summary>
+    /// Gets or sets what another module adds to a document.
+    /// </summary>
+    public Action<BusinessDocument> ContributeToDocument { get; set; }
 
     /// <summary>
     /// The folder the archived PDFs are kept in.
@@ -342,7 +353,8 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
         services.AddScoped<IInvoiceObserver>(_ => new RecordingObserver(harness.Observed));
         services.AddScoped<CrestApps.OrchardCore.Invoicing.Services.InvoicePaymentStates>();
         services.AddSingleton<IBusinessDocumentPdfRenderer>(_ => harness.Pdf);
-        services.AddSingleton(Mock.Of<IBusinessDocumentTemplateManager>());
+        services.AddSingleton(_ => CreateTemplates(harness));
+        services.AddScoped<IInvoiceDocumentContributor>(_ => new DocumentContributor(harness));
         services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
         services.AddMoneyFormatter();
         services.AddSingleton(_ => new InvoiceArchiveFileStore(new FileSystemStore(harness.ArchiveFolder, NullLogger<FileSystemStore>.Instance)));
@@ -364,6 +376,9 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
         services.AddSingleton<CrestApps.OrchardCore.Taxation.Services.ITaxBreakdownCalculator, CrestApps.OrchardCore.Taxation.Core.Services.DefaultTaxBreakdownCalculator>();
         services.AddInvoicingCore();
         services.AddInvoicingEstimates();
+
+        // The site's key for hashed addresses is in the tenant's database, which this harness has none of.
+        services.Replace(ServiceDescriptor.Singleton<CrestApps.Core.Security.IRemoteAddressProtector>(CrestApps.OrchardCore.Tests.MailingLists.ConsentAddressesDoubles.Protector()));
         services.AddInvoicingRecurring();
         services.AddInvoicingCollections();
         services.AddInvoicingBilling();
@@ -671,6 +686,33 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
         }
     }
 
+    private static IBusinessDocumentTemplateManager CreateTemplates(InvoicingTestHarness harness)
+    {
+        var templates = new Mock<IBusinessDocumentTemplateManager>();
+        templates.Setup(manager => manager.ApplyAsync(It.IsAny<BusinessDocument>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback((BusinessDocument document, string _, CancellationToken _) => harness.ApplyTemplate?.Invoke(document))
+            .Returns(Task.CompletedTask);
+
+        return templates.Object;
+    }
+
+    private sealed class DocumentContributor : IInvoiceDocumentContributor
+    {
+        private readonly InvoicingTestHarness _harness;
+
+        public DocumentContributor(InvoicingTestHarness harness)
+        {
+            _harness = harness;
+        }
+
+        public Task ContributeAsync(InvoicingDocument source, BusinessDocument document, CancellationToken cancellationToken = default)
+        {
+            _harness.ContributeToDocument?.Invoke(document);
+
+            return Task.CompletedTask;
+        }
+    }
+
     /// <summary>
     /// A "PDF" that says what was rendered, so a test can tell an archived copy from a fresh rendering.
     /// </summary>
@@ -686,6 +728,12 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
 
             return Task.FromResult(System.Text.Encoding.UTF8.GetBytes($"{document.Kind}|{document.Number}|{document.Watermark}|{Version}"));
         }
+
+        public async Task<BusinessDocumentPdfResult> RenderExactAsync(BusinessDocument document, CancellationToken cancellationToken = default)
+            => new() { Content = await RenderAsync(document, cancellationToken) };
+
+        public bool CanWrite(string text)
+            => true;
     }
 
     /// <summary>

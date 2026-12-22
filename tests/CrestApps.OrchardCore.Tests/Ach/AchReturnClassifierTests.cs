@@ -134,7 +134,7 @@ public sealed class AchReturnClassifierTests
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
         var transports = scope.ServiceProvider.GetServices<IAchFileTransport>().ToList();
-        var transmission = await transports[0].SendAsync(new AchOutgoingFile { FileName = "ach.txt", Content = [] }, TestContext.Current.CancellationToken);
+        var transmission = await transports[0].SendAsync(new AchTransportOriginator(), new AchOutgoingFile { FileName = "ach.txt", Content = [] }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.IsType<AchFileWriter>(provider.GetRequiredService<IAchFileWriter>());
@@ -144,6 +144,6 @@ public sealed class AchReturnClassifierTests
         Assert.Equal(ManualAchFileTransport.TransportName, Assert.Single(transports).Name);
         Assert.Equal(AchTransmissionStatus.AwaitingManualUpload, transmission.Status);
         Assert.True(transmission.Succeeded);
-        Assert.Empty(await transports[0].ReceiveAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(await transports[0].ReceiveAsync(new AchTransportOriginator(), TestContext.Current.CancellationToken));
     }
 }

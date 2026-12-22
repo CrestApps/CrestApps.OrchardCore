@@ -69,6 +69,8 @@
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Dispatch.Abstractions/CrestApps.OrchardCore.Dispatch.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.TimeTracker.Abstractions/CrestApps.OrchardCore.TimeTracker.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.WorkOrders.Abstractions/CrestApps.OrchardCore.WorkOrders.Abstractions.csproj" />
+    <Project Path="src/Abstractions/CrestApps.OrchardCore.PaymentAuthorizations.Abstractions/CrestApps.OrchardCore.PaymentAuthorizations.Abstractions.csproj" />
+    <Project Path="src/Abstractions/CrestApps.OrchardCore.Signatures.Abstractions/CrestApps.OrchardCore.Signatures.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Waivers.Abstractions/CrestApps.OrchardCore.Waivers.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Seo.Abstractions/CrestApps.OrchardCore.Seo.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Customers.Abstractions/CrestApps.OrchardCore.Customers.Abstractions.csproj" />
@@ -154,6 +156,8 @@
     <Project Path="src/Core/CrestApps.OrchardCore.FileStorage.Core/CrestApps.OrchardCore.FileStorage.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.TimeTracker.Core/CrestApps.OrchardCore.TimeTracker.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.WorkOrders.Core/CrestApps.OrchardCore.WorkOrders.Core.csproj" />
+    <Project Path="src/Core/CrestApps.OrchardCore.PaymentAuthorizations.Core/CrestApps.OrchardCore.PaymentAuthorizations.Core.csproj" />
+    <Project Path="src/Core/CrestApps.OrchardCore.Signatures.Core/CrestApps.OrchardCore.Signatures.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Waivers.Core/CrestApps.OrchardCore.Waivers.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Customers.Core/CrestApps.OrchardCore.Customers.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.DataConnectors.Core/CrestApps.OrchardCore.DataConnectors.Core.csproj" />
@@ -224,6 +228,8 @@
     <Project Path="src/Modules/CrestApps.OrchardCore.Surveys.AI/CrestApps.OrchardCore.Surveys.AI.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.TimeTracker/CrestApps.OrchardCore.TimeTracker.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.WorkOrders/CrestApps.OrchardCore.WorkOrders.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.PaymentAuthorizations/CrestApps.OrchardCore.PaymentAuthorizations.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.Signatures/CrestApps.OrchardCore.Signatures.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Waivers/CrestApps.OrchardCore.Waivers.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.ContentAccessControl/CrestApps.OrchardCore.ContentAccessControl.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.ContentFields/CrestApps.OrchardCore.ContentFields.csproj" />
@@ -378,13 +384,17 @@
     <Project Path="src/Startup/CrestApps.OrchardCore.Samples.McpClient/CrestApps.OrchardCore.Samples.McpClient.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/CrestApps.OrchardCore.Banking.IntegrationTests/CrestApps.OrchardCore.Banking.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Benchmarks/CrestApps.OrchardCore.Benchmarks.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.ContactCenter.DistributedTests/CrestApps.OrchardCore.ContactCenter.DistributedTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.ContactCenter.FeatureActivationTests/CrestApps.OrchardCore.ContactCenter.FeatureActivationTests.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.Agreements.IntegrationTests/CrestApps.OrchardCore.Agreements.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Commerce.IntegrationTests/CrestApps.OrchardCore.Commerce.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.FollowUps.IntegrationTests/CrestApps.OrchardCore.FollowUps.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Learning.IntegrationTests/CrestApps.OrchardCore.Learning.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.PlaywrightTests/CrestApps.OrchardCore.PlaywrightTests.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.Signatures.IntegrationTests/CrestApps.OrchardCore.Signatures.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Surveys.IntegrationTests/CrestApps.OrchardCore.Surveys.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Testing/CrestApps.OrchardCore.Testing.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Testing.Playwright/CrestApps.OrchardCore.Testing.Playwright.csproj" />

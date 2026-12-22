@@ -70,7 +70,7 @@ The menu on the left is grouped the same way.
 **AI and Contact Center**
 
 - **[AI Assistant](ai/index.md)**: AI chat, AI profiles, website chat, knowledge from your documents, tools and agents, and analytics.
-- **[Setting Up the Contact Center](/docs/user-manual/contact-center-setup)**: queues, agent states, business hours, entry points and IVR menus, and dialer profiles.
+- **[Setting Up the Contact Center](/docs/user-manual/contact-center-setup)**: queues, agent states, business hours, entry points and IVR menus, dialer profiles and do-not-call lists.
 - **[Working in the Contact Center](/docs/user-manual/contact-center-work)**: the agent workspace, calls, voicemail, messaging and the live dashboard.
 - **[Phone](/docs/user-manual/phone)**: phone and SMS setup, the soft phone, and the browser extension and Windows app.
 
@@ -101,7 +101,7 @@ The menu on the left is grouped the same way.
 **Platform**
 
 - **[Reports](reports.md) and the [Report Builder](report-builder/index.md)**: ready-made reports, and your own reports and dashboards.
-- **[Site Administration](/docs/user-manual/site-administration)**: users and roles, content access, import and export, and compliance lists.
+- **[Site Administration](/docs/user-manual/site-administration)**: users and roles, content access, and import and export.
 - **[Troubleshooting](troubleshooting.md)**: what to do when something doesn't work as expected.
 
 ## Searching one manual or both

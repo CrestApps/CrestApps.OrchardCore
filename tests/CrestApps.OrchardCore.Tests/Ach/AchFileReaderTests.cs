@@ -296,6 +296,62 @@ public sealed class AchFileReaderTests
     }
 
     [Theory]
+    [InlineData("\r")]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    [InlineData("\u001A")]
+    [InlineData("\r\n\u001A")]
+    public void AFileWithoutLineBreaks_ThatEndsWithOneOrAnEndOfFileMark_IsStillCutIntoRecords(string end)
+    {
+        // Arrange
+        var returns = ReturnFile("900000000000001", "R01").Replace("\r\n", string.Empty, StringComparison.Ordinal) + end;
+        var written = _writer.Write(Request(Person("a", "021000021", 100)));
+
+        // Act
+        var file = _reader.ReadReturns(returns);
+        var read = _reader.Read(written.Text.Replace(AchFormat.LineBreak, string.Empty, StringComparison.Ordinal) + end);
+
+        // Assert
+        Assert.Equal("900000000000001", Assert.Single(file.Returns).OriginalTraceNumber);
+        Assert.Empty(file.Problems);
+        Assert.Empty(read.Problems);
+        Assert.Equal(written.Text, _writer.Format(read.File));
+    }
+
+    [Theory]
+    [InlineData(" ")]
+    [InlineData("   \t")]
+    [InlineData("\u001A")]
+    [InlineData("\0")]
+    public void ReadReturns_LinesOfNinesWithSomethingAfterThem_AreNotAControl(string after)
+    {
+        // Arrange: the file is followed by one more record, so the lines of nines are not the end of the text.
+        var filler = new string('9', 94);
+        var text = ReturnFile("900000000000001", "R01").Replace(filler, filler + after, StringComparison.Ordinal) + "\r\n" + filler.Substring(0, 90) + after + after + "\r\n" + ReturnFile("900000000000002", "R02");
+
+        // Act
+        var file = _reader.ReadReturns(text);
+
+        // Assert
+        Assert.Equal(2, file.Returns.Count);
+        Assert.Empty(file.Problems);
+    }
+
+    [Fact]
+    public void ReadReturns_ABrokenFile_KeepsTheFirstHundredProblems_AndCountsTheRest()
+    {
+        // Arrange: 250 addenda that are too short, and no control.
+        var text = string.Join("\r\n", Enumerable.Repeat("799R01900000000000001", 250));
+
+        // Act
+        var file = _reader.ReadReturns(text);
+
+        // Assert
+        Assert.Equal((AchReturnFileReadResult.MaxProblems, 151), (file.Problems.Count, file.MoreProblems));
+        Assert.Equal((AchReturnFileProblemKind.ShortAddenda, 1), (file.Problems[0].Kind, file.Problems[0].Number));
+    }
+
+    [Theory]
     [InlineData("C04", "JANE DOE")]
     [InlineData("C08", "DE89370400440532013000")]
     [InlineData("C09", "EMP-0042")]

@@ -1,0 +1,7 @@
+@model ShapeViewModel<SignatureRequestRow>
+
+<a asp-action="Details" asp-controller="SignatureRequests" asp-route-area="@SignaturesConstants.Features.Signatures" asp-route-id="@Model.Value.Request.ItemId" class="fw-semibold">@Model.Value.Request.DocumentTitle</a>
+@if (!string.IsNullOrEmpty(Model.Value.Request.DocumentVersion))
+{
+    <span class="text-body-secondary small">@T["Version {0}", Model.Value.Request.DocumentVersion]</span>
+}

@@ -54,6 +54,27 @@ public static class AchFormat
     /// <param name="value">The text.</param>
     /// <returns>The cleaned text, or an empty string.</returns>
     public static string Clean(string value)
+        => Clean(value, character => character is (>= 'A' and <= 'Z') or (>= '0' and <= '9') or ' ' or '-' or '.' or ',' or '&' or '/' or '\'');
+
+    /// <summary>
+    /// Keeps the characters payment related information may hold, in upper case: letters without their accents and every
+    /// other printable ASCII character, so the separators of a tax payment or remittance record, such as <c>*</c> and
+    /// <c>\</c>, are kept. Any other character, a line break included, becomes a space, and the result is trimmed.
+    /// </summary>
+    /// <param name="value">The text.</param>
+    /// <returns>The cleaned text, or an empty string.</returns>
+    public static string CleanPaymentInformation(string value)
+        => Clean(value, character => character is >= ' ' and <= '~');
+
+    /// <summary>
+    /// Keeps the digits of a routing or account number, cleaned as <see cref="Clean(string)"/> does, without spaces.
+    /// </summary>
+    /// <param name="accountNumber">The account number.</param>
+    /// <returns>The account number as an entry holds it.</returns>
+    public static string CleanAccountNumber(string accountNumber)
+        => Clean(accountNumber).Replace(" ", string.Empty, StringComparison.Ordinal);
+
+    private static string Clean(string value, Func<char, bool> isAllowed)
     {
         if (string.IsNullOrEmpty(value))
         {
@@ -71,17 +92,9 @@ public static class AchFormat
 
             var upper = char.ToUpperInvariant(character);
 
-            builder.Append(upper is (>= 'A' and <= 'Z') or (>= '0' and <= '9') or ' ' or '-' or '.' or ',' or '&' or '/' or '\'' ? upper : ' ');
+            builder.Append(isAllowed(upper) ? upper : ' ');
         }
 
         return builder.ToString().Trim();
     }
-
-    /// <summary>
-    /// Keeps the digits of a routing or account number, cleaned as <see cref="Clean(string)"/> does, without spaces.
-    /// </summary>
-    /// <param name="accountNumber">The account number.</param>
-    /// <returns>The account number as an entry holds it.</returns>
-    public static string CleanAccountNumber(string accountNumber)
-        => Clean(accountNumber).Replace(" ", string.Empty, StringComparison.Ordinal);
 }

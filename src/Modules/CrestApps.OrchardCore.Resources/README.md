@@ -19,6 +19,10 @@ Any form anyone may post (a ticket form, a newsletter sign-up) renders two shape
 
 Limit how often a visitor may post with an Orchard Core Rate Limits group on the action (`RateLimitGroupAttribute` and `RateLimitsOptions.AddGroupRateLimit`).
 
+## Repeater
+
+The `crestapps-repeater` script gives a list edited in a form **Add** and **Remove** buttons instead of pre-created blank rows: a `[data-repeater]` section with its rows in `[data-repeater-rows]`, each `[data-repeater-row]` carrying a hidden `<prefix>.Index` field, a `<template data-repeater-template>` row with `__KEY__` for the key, and `[data-repeater-add]`/`[data-repeater-remove]` buttons. Include it with `<script asp-name="crestapps-repeater" at="Foot"></script>`. See [Repeater](../../CrestApps.Docs/docs/modules/resources.md#repeater) for the markup contract, a Razor example and how the post binds.
+
 ## Documentation
 
 See [Resources](../../CrestApps.Docs/docs/modules/resources.md) in the technical manual.

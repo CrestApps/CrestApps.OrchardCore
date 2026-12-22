@@ -34,14 +34,15 @@
         <div class="card mb-3 no-print">
             <div class="card-body">
                 <form method="post" asp-route="@(InvoicingConstants.RouteNames.EstimateView + "Accept")" asp-route-token="@Model.Token" class="mb-3">
+                    <input type="hidden" name="shown" value="@Model.DocumentSha256" />
                     <label for="estimate-accept-name" class="form-label">@T["To accept this estimate, type your name:"]</label>
                     <div class="input-group">
                         <input id="estimate-accept-name" name="name" class="form-control" maxlength="255" required autocomplete="name" />
                         <button type="submit" class="btn btn-success">@T["Accept"]</button>
                     </div>
-                    @if (!string.IsNullOrEmpty(Model.Estimate.Terms))
+                    @if (!string.IsNullOrEmpty(Model.AcceptanceStatement))
                     {
-                        <span class="hint">@T["By accepting, you agree to the terms printed on the estimate."]</span>
+                        <span class="hint">@Model.AcceptanceStatement</span>
                     }
                 </form>
                 <form method="post" asp-route="@(InvoicingConstants.RouteNames.EstimateView + "Decline")" asp-route-token="@Model.Token">

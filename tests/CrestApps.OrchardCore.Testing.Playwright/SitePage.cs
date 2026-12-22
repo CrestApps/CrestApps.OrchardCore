@@ -10,6 +10,7 @@ namespace CrestApps.OrchardCore.Testing.Playwright;
 public sealed class SitePage : IAsyncDisposable
 {
     private readonly List<string> _problems = [];
+    private readonly HashSet<string> _downloads = new(StringComparer.Ordinal);
     private readonly Uri _baseAddress;
 
     private SitePage(IBrowserContext context, IPage page, Uri baseAddress, Viewport viewport)
@@ -87,9 +88,9 @@ public sealed class SitePage : IAsyncDisposable
         page.PageError += (_, error) => sitePage.AddProblem($"script: {error}");
         page.RequestFailed += (_, request) =>
         {
-            if (sitePage.IsSite(request.Url))
+            if (sitePage.IsSite(request.Url) && !sitePage.IsExpectedDownload(request))
             {
-                sitePage.AddProblem($"request failed: {request.Method} {request.Url}: {request.Failure}");
+                sitePage.AddProblem($"request failed: {request.Method} {request.Url}: {request.Failure} ({request.ResourceType}, redirected from {request.RedirectedFrom?.Url ?? "nowhere"}, while the page was {page.Url})");
             }
         };
         page.Response += (_, response) =>
@@ -193,6 +194,19 @@ public sealed class SitePage : IAsyncDisposable
     }
 
     /// <summary>
+    /// Says that the test is about to download a file from an address. Chromium reports a navigation that turns into a
+    /// download as an aborted request, which is then no problem for that address; any other failure of it still is.
+    /// </summary>
+    /// <param name="url">The absolute address of the file.</param>
+    public void ExpectDownload(string url)
+    {
+        lock (_problems)
+        {
+            _downloads.Add(url);
+        }
+    }
+
+    /// <summary>
     /// Forgets the problems recorded so far, such as those of a step a test caused on purpose.
     /// </summary>
     public void ClearProblems()
@@ -206,6 +220,14 @@ public sealed class SitePage : IAsyncDisposable
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
         => await Context.DisposeAsync();
+
+    private bool IsExpectedDownload(IRequest request)
+    {
+        lock (_problems)
+        {
+            return request.Method == "GET" && request.Failure == "net::ERR_ABORTED" && _downloads.Contains(request.Url);
+        }
+    }
 
     private void AddProblem(string problem)
     {
