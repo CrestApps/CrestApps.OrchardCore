@@ -30,7 +30,7 @@ public sealed class AchFileStoreTests
     public async Task AFile_IsTakenByOneOfManyAtOnce_AndCountsAsSentOnlyOnceItIs()
     {
         // Arrange
-        var seeded = await _site.InTenantAsync(services => BankingSeed.BatchAsync(services, "claim", 10m, 20m));
+        var seeded = await BankingSeed.BatchAsync(_site, "claim", 10m, 20m);
         var file = await FileOfAsync(seeded.BatchId);
 
         // Act: each asks in a unit of work of its own, and one read the file before the others changed it.
@@ -60,7 +60,7 @@ public sealed class AchFileStoreTests
     public async Task ABatchMadeBeforeFilesWereRecorded_IsTakenByOneOfManyAtOnce()
     {
         // Arrange
-        var seeded = await _site.InTenantAsync(services => BankingSeed.BatchAsync(services, "claim-batch", 10m));
+        var seeded = await BankingSeed.BatchAsync(_site, "claim-batch", 10m);
 
         // Act
         var claims = await Task.WhenAll(Enumerable.Range(1, 4).Select(number => Task.Run(() => _site.InTenantAsync(services =>
@@ -77,7 +77,7 @@ public sealed class AchFileStoreTests
     public async Task ABatchWhoseFileWasNotSent_CannotBeMarkedPaid_OnItsPage()
     {
         // Arrange
-        var seeded = await _site.InTenantAsync(services => BankingSeed.BatchAsync(services, "unsent", 10m));
+        var seeded = await BankingSeed.BatchAsync(_site, "unsent", 10m);
         var file = await FileOfAsync(seeded.BatchId);
         using var client = await _site.Host.CreateClientAsync(userName: TestSiteLogin.UserName, cancellationToken: TestContext.Current.CancellationToken);
         var page = await client.GetStringAsync("Admin/banking/disbursement-batches", TestContext.Current.CancellationToken);
@@ -97,7 +97,7 @@ public sealed class AchFileStoreTests
     public async Task ARejectedFile_CannotBeDownloaded_FromItsPageOrTheBatch()
     {
         // Arrange
-        var seeded = await _site.InTenantAsync(services => BankingSeed.BatchAsync(services, "rejected", 10m));
+        var seeded = await BankingSeed.BatchAsync(_site, "rejected", 10m);
         var file = await FileOfAsync(seeded.BatchId);
         using var client = await _site.Host.CreateClientAsync(userName: TestSiteLogin.UserName, cancellationToken: TestContext.Current.CancellationToken);
         var fromFile = $"Admin/banking/ach-files/download/{file.ItemId}";
@@ -124,7 +124,7 @@ public sealed class AchFileStoreTests
     public async Task AFileTheBankReturnedAPaymentOf_CannotBeRejected()
     {
         // Arrange
-        var seeded = await _site.InTenantAsync(services => BankingSeed.BatchAsync(services, "answered", 10m, 20m));
+        var seeded = await BankingSeed.BatchAsync(_site, "answered", 10m, 20m);
         var file = await FileOfAsync(seeded.BatchId);
         await _site.InTenantAsync(async services =>
         {

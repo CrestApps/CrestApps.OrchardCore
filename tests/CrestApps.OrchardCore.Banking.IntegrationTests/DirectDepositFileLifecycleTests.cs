@@ -42,7 +42,7 @@ public sealed class DirectDepositFileLifecycleTests
     {
         // Arrange
         await AddWorkflowsAsync();
-        var seeded = await _site.InTenantAsync(services => BankingSeed.BatchAsync(services, "lifecycle", 1250.50m, 980.07m));
+        var seeded = await BankingSeed.BatchAsync(_site, "lifecycle", 1250.50m, 980.07m);
         var (file, entries) = await FileOfAsync(seeded.BatchId);
         using var client = await _site.Host.CreateClientAsync(userName: TestSiteLogin.UserName, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -168,7 +168,7 @@ public sealed class DirectDepositFileLifecycleTests
     public async Task EachAction_NeedsItsOwnPermission()
     {
         // Arrange: someone who may only see files.
-        var seeded = await _site.InTenantAsync(services => BankingSeed.BatchAsync(services, "permissions", 10m));
+        var seeded = await BankingSeed.BatchAsync(_site, "permissions", 10m);
         var (file, _) = await FileOfAsync(seeded.BatchId);
         await _site.InTenantAsync(async services =>
         {

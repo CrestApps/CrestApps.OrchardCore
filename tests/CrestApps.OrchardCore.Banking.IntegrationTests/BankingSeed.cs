@@ -66,16 +66,28 @@ internal static class BankingSeed
     }
 
     /// <summary>
-    /// Adds a released batch of one disbursement per amount.
+    /// Adds a released batch of one disbursement per amount. The originator is saved in a request of its own, as its page
+    /// does: the catalog lists it only then.
     /// </summary>
-    public static async Task<SeededBatch> BatchAsync(IServiceProvider services, string key, params decimal[] amounts)
+    public static async Task<SeededBatch> BatchAsync(BankingSiteFixture site, string key, params decimal[] amounts)
+    {
+        var originId = await site.InTenantAsync(async services =>
+        {
+            var origin = await AccountAsync(services, "Funding " + key, "900111222");
+
+            await OriginatorAsync(services, origin);
+
+            return origin.ItemId;
+        });
+
+        return await site.InTenantAsync(services => BatchAsync(services, key, originId, amounts));
+    }
+
+    private static async Task<SeededBatch> BatchAsync(IServiceProvider services, string key, string originId, decimal[] amounts)
     {
         var disbursements = services.GetRequiredService<IDisbursementService>();
-        var origin = await AccountAsync(services, "Funding " + key, "900111222");
         var payees = new List<string>();
         var ids = new List<string>();
-
-        await OriginatorAsync(services, origin);
 
         for (var index = 0; index < amounts.Length; index++)
         {
@@ -86,7 +98,7 @@ internal static class BankingSeed
                 PayeeName = "Pat Doe",
                 Amount = amounts[index],
                 Method = DisbursementsConstants.Methods.Ach,
-                SourceBankAccountId = origin.ItemId,
+                SourceBankAccountId = originId,
                 DestinationBankAccountId = payee.ItemId,
                 IdempotencyKey = $"{key}-{index}",
             });

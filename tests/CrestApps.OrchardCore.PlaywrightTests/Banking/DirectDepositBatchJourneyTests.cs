@@ -182,29 +182,10 @@ public sealed class DirectDepositBatchJourneyTests
                 DisbursementsConstants.Features.Disbursements,
                 DisbursementsConstants.Features.DirectDeposit);
 
-            _batches = await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+            // Saved in a request of its own, as its page does: the catalog lists the originator only then.
+            var originId = await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
             {
-                var manager = services.GetRequiredService<IBankAccountManager>();
-                var bankAccounts = services.GetRequiredService<IBankAccountService>();
-                var disbursements = services.GetRequiredService<IDisbursementService>();
-                var calendar = services.GetRequiredService<IBankingCalendar>();
-                var localClock = services.GetRequiredService<ILocalClock>();
-
-                async Task<BankAccount> AccountAsync(string name, string number, PartyRef owner)
-                {
-                    var account = await manager.NewAsync();
-
-                    account.Name = name;
-                    account.HolderName = owner.IsEmpty ? "Contoso Ltd" : "Pat Doe";
-                    account.Owner = owner;
-                    account.BankName = "First Bank";
-                    Assert.Empty(bankAccounts.ApplyNumbers(account, RoutingNumber, number));
-                    await manager.CreateAsync(account);
-
-                    return account;
-                }
-
-                var origin = await AccountAsync("Payroll funding", "900111222", default);
+                var origin = await AccountAsync(services, "Payroll funding", "900111222", default);
                 var originators = services.GetRequiredService<INamedCatalogManager<AchOriginatorProfile>>();
                 var originator = await originators.NewAsync();
 
@@ -219,11 +200,21 @@ public sealed class DirectDepositBatchJourneyTests
                 originator.CompanyEntryDescription = "PAYROLL";
                 await originators.CreateAsync(originator);
 
+                return origin.ItemId;
+            });
+
+            _batches = await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+            {
+                var bankAccounts = services.GetRequiredService<IBankAccountService>();
+                var disbursements = services.GetRequiredService<IDisbursementService>();
+                var calendar = services.GetRequiredService<IBankingCalendar>();
+                var localClock = services.GetRequiredService<ILocalClock>();
+
                 var ids = new List<string>();
 
                 foreach (var (staffId, number, amount) in new[] { ("pat", "123456789", 1250.50m), ("lee", "555000111", 980.07m), ("kim", "777000333", 300m) })
                 {
-                    var payee = await AccountAsync("Pay account", number, new PartyRef("Staff", staffId));
+                    var payee = await AccountAsync(services, "Pay account", number, new PartyRef("Staff", staffId));
 
                     Assert.True(await bankAccounts.ChangeStatusAsync(payee, BankAccountStatus.Verified, "Called the bank"));
 
@@ -233,7 +224,7 @@ public sealed class DirectDepositBatchJourneyTests
                         PayeeName = "Pat Doe",
                         Amount = amount,
                         Method = DisbursementsConstants.Methods.Ach,
-                        SourceBankAccountId = origin.ItemId,
+                        SourceBankAccountId = originId,
                         DestinationBankAccountId = payee.ItemId,
                         IdempotencyKey = "journey-" + staffId,
                     });
@@ -260,6 +251,22 @@ public sealed class DirectDepositBatchJourneyTests
         {
             _seedLock.Release();
         }
+    }
+
+    private static async Task<BankAccount> AccountAsync(IServiceProvider services, string name, string number, PartyRef owner)
+    {
+        var manager = services.GetRequiredService<IBankAccountManager>();
+        var bankAccounts = services.GetRequiredService<IBankAccountService>();
+        var account = await manager.NewAsync();
+
+        account.Name = name;
+        account.HolderName = owner.IsEmpty ? "Contoso Ltd" : "Pat Doe";
+        account.Owner = owner;
+        account.BankName = "First Bank";
+        Assert.Empty(bankAccounts.ApplyNumbers(account, RoutingNumber, number));
+        await manager.CreateAsync(account);
+
+        return account;
     }
 
     private sealed record BatchIds(string ReleasedId, string OpenId);
