@@ -1,0 +1,40 @@
+@model IReadOnlyList<CrestApps.OrchardCore.Agreements.Core.Services.PortalAgreement>
+
+@{
+    ViewLayout = "Layout";
+}
+
+<zone Name="Title">
+    <breadcrumb name="AgreementsMyAgreements" title="@T["Agreements"]" />
+</zone>
+
+<h1 class="h3 mb-3">@T["Agreements"]</h1>
+
+@if (Model.Count == 0)
+{
+    <p class="text-body-secondary">@T["Your organization has no agreement yet."]</p>
+}
+else
+{
+    <div class="list-group portal-agreements">
+        @foreach (var agreement in Model)
+        {
+            <a class="list-group-item list-group-item-action" data-number="@agreement.Number" href="@Url.Action("Show", "MyAgreements", new { area = "CrestApps.OrchardCore.Agreements", agreementId = agreement.Id })">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <span class="fw-semibold">@agreement.Number @agreement.Name</span>
+                    <span class="badge text-bg-secondary"><partial name="_AgreementStatusName" model="agreement.Status" /></span>
+                </div>
+                <div class="text-body-secondary small">
+                    @if (agreement.EndDate is { } end)
+                    {
+                        @T["From {0:d} to {1:d}", agreement.StartDate.ToDateTime(TimeOnly.MinValue), end.ToDateTime(TimeOnly.MinValue)]
+                    }
+                    else
+                    {
+                        @T["From {0:d}", agreement.StartDate.ToDateTime(TimeOnly.MinValue)]
+                    }
+                </div>
+            </a>
+        }
+    </div>
+}

@@ -1,0 +1,19 @@
+@model RequestSignatureTaskViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="OwnerKind">
+    <label asp-for="OwnerKind" class="ocat-label">@T["Record kind"]</label>
+    <div class="ocat-end">
+        <input asp-for="OwnerKind" class="form-control code" />
+        <span asp-validation-for="OwnerKind"></span>
+        <span class="hint">@T["The kind of the record the signature belongs to, such as Ticket. Its timeline shows the request. Send a waiver from the waiver's own page instead."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="OwnerId">
+    <label asp-for="OwnerId" class="ocat-label">@T["Record ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="OwnerId" class="form-control code" />
+        <span asp-validation-for="OwnerId"></span>
+        <span class="hint">@T["Liquid is allowed, such as {{ Workflow.Input.ContentItem.ContentItemId }}."]</span>
+    </div>
+</div>

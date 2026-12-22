@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Assets.Models;
@@ -9,6 +11,7 @@ using CrestApps.OrchardCore.WorkOrders.Agreements.ViewModels;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Integrations;
 using CrestApps.OrchardCore.WorkOrders.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -18,7 +21,9 @@ namespace CrestApps.OrchardCore.WorkOrders.AI;
 /// <summary>
 /// Creates or updates a service agreement, a shared agreement with field-service terms, the way the Agreements editor
 /// and the work orders' part of it do: the agreement fills the fields, the given fields replace theirs, the editors'
-/// rules apply them and the manager validates the agreement before it is saved.
+/// rules apply them and the manager validates the agreement before it is saved. A new status is not a field: it moves
+/// the agreement through <see cref="IAgreementLifecycleService"/> after the save, as the Lifecycle card's buttons do, so
+/// only the moves its state allows are made and the agreement's observers (billing) are told.
 /// </summary>
 internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
 {
@@ -27,7 +32,7 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
     private static readonly string[] _fields =
     [
         "name", "status", "customerId", "accountId", "contactName", "contactPhone", "contactEmail", "serviceAddress", "accessNotes", "assetIds",
-        "startDate", "endDate", "timeZoneId", "pricing", "pricePerVisit", "expiringNoticeDays", "notes", "schedules",
+        "startDate", "endDate", "timeZoneId", "pricing", "pricePerVisit", "currency", "expiringNoticeDays", "notes", "schedules",
         "hoursKind", "hours", "roundingMinutes",
     ];
 
@@ -37,7 +42,7 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
       "properties": {
         "agreement": { "type": "string", "description": "The number (such as SA-00012) or ID of the agreement to update, from listRecords with the kind agreement. Leave it out to create one." },
         "name": { "type": "string", "description": "The agreement's name, such as Furnace maintenance." },
-        "status": { "type": "string", "enum": ["Draft", "Active", "Paused", "Expired", "Canceled"], "description": "Draft while being set up; Active makes its work orders ahead of each visit; Paused and Canceled stop them. A new agreement starts as Draft." },
+        "status": { "type": "string", "enum": ["Draft", "PendingSignature", "Active", "Paused", "Canceled"], "description": "Moves the agreement as its Lifecycle buttons do: a Draft becomes PendingSignature or Active, PendingSignature becomes Active, Active becomes Paused or Canceled, Paused becomes Active or Canceled. Active makes its work orders ahead of each visit; Paused and Canceled stop them. A new agreement starts as Draft; a canceled one can't come back." },
         "customerId": { "type": "string", "description": "The user ID of the customer. Empty text clears it." },
         "accountId": { "type": "string", "description": "The account's content item ID. Empty text clears it." },
         "contactName": { "type": "string", "description": "The name of the person to contact on site." },
@@ -62,6 +67,7 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
         "timeZoneId": { "type": "string", "description": "The time zone its visit days are in, such as America/New_York. A new agreement takes the user's." },
         "pricing": { "type": "string", "enum": ["Included", "PerVisit"], "description": "Whether the visits are included (the work orders bill nothing) or billed per visit." },
         "pricePerVisit": { "type": "number", "exclusiveMinimum": 0, "description": "The price of a visit, needed when pricing is PerVisit." },
+        "currency": { "type": "string", "description": "The three-letter code of the agreement's currency, such as USD, needed when it has a price. Once it has prices, only a user who may view agreement prices can change it." },
         "expiringNoticeDays": { "type": "integer", "minimum": 0, "maximum": 365, "description": "How many days before the end the Service Agreement Expiring event is raised." },
         "notes": { "type": "string", "description": "Notes. Empty text clears them." },
         "hoursKind": { "type": "string", "enum": ["None", "Block", "MonthlyAllowance"], "description": "How the agreement covers hours of work: None, a Block of hours used over its whole period, or a MonthlyAllowance each calendar month that doesn't roll over." },
@@ -92,7 +98,7 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Creates or updates a service agreement: customer, contact, address, assets, start and end, the hours it covers, schedules (work order type, repeat rule, lead days), pricing and status. Only the fields given change. Setting the status to Active starts making work orders; Canceled stops them.";
+    public override string Description => "Creates or updates a service agreement: customer, contact, address, assets, start and end, the hours it covers, schedules (work order type, repeat rule, lead days), pricing and status. Only the fields given change. The status moves only as the agreement's Lifecycle buttons allow: setting it to Active starts making work orders; Paused or Canceled stops them. Canceling a renewal that hasn't started also turns off the automatic renewal of the agreement it renews; the result's note says so.";
 
     public override JsonElement JsonSchema => _schema;
 
@@ -131,6 +137,28 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
             }
         }
 
+        // A new status is a move of the agreement's lifecycle, checked before anything is touched and made after the save.
+        var from = agreement.Status;
+        AgreementAction? move = null;
+
+        if (WorkOrderToolSupport.Has(arguments, "status"))
+        {
+            if (!WorkOrderToolSupport.TryParseEnum<AgreementStatus>(WorkOrderToolSupport.Read(arguments, "status"), out var status))
+            {
+                return $"The status must be one of {WorkOrderToolSupport.Names<AgreementStatus>()}.";
+            }
+
+            if (status != from)
+            {
+                move = MoveTo(from, status);
+
+                if (move is null || !AgreementStates.CanApply(from, move.Value))
+                {
+                    return $"Nothing was saved: an agreement that is {from} can't become {status}. Its status moves as its Lifecycle buttons allow.";
+                }
+            }
+        }
+
         // Every given value is checked before the agreement is touched.
         var form = ServiceAgreementEditorRules.Fill(agreement);
 
@@ -139,9 +167,34 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
             return refused;
         }
 
+        var currency = agreement.Currency;
+
+        if (WorkOrderToolSupport.Has(arguments, "currency"))
+        {
+            currency = WorkOrderToolSupport.Read(arguments, "currency")?.Trim().ToUpperInvariant();
+
+            // The currency says what prices the user may not see are worth.
+            if (!string.Equals(currency, agreement.Currency, StringComparison.Ordinal) && !AgreementEditorRules.CanChangeCurrency(
+                agreement,
+                await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, AgreementsPermissions.ViewAgreementFinancials),
+                services.GetServices<IAgreementTermsValidator>()))
+            {
+                return "Nothing was saved: the agreement has prices, so only someone who may view agreement prices can change its currency.";
+            }
+        }
+
         await ServiceAgreementEditorRules.ApplyAsync(agreement, form, customers, cancellationToken);
+        agreement.Currency = currency;
+
+        // Validated as it will be after the move, so a move the agreement isn't ready for saves nothing.
+        if (move is { } target)
+        {
+            agreement.Status = AgreementStates.TargetOf(target);
+        }
 
         var validation = await manager.ValidateAsync(agreement, cancellationToken);
+
+        agreement.Status = from;
 
         if (!validation.Succeeded)
         {
@@ -167,29 +220,52 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
             return conflict;
         }
 
+        string note = null;
+
+        if (move is { } action)
+        {
+            var moved = await services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreement.ItemId, action, cancellationToken);
+
+            if (!moved.Succeeded)
+            {
+                return "The other fields were saved, but the status didn't change: " + string.Join(" ", moved.Errors.Distinct(StringComparer.Ordinal));
+            }
+
+            agreement = moved.Agreement ?? agreement;
+
+            if (moved.NoLongerRenews is { } renewed)
+            {
+                note = $"The agreement {renewed.Number} no longer renews on its own, because this renewal of it was canceled before it started. Its Lifecycle card turns that back on.";
+            }
+        }
+
         return WorkOrderToolSupport.Json(new
         {
             saved = true,
             created = isNew,
+            note,
             agreement = await ServiceAgreementToolResults.DetailAsync(services, agreement, cancellationToken),
         });
     }
+
+    // The lifecycle action that moves an agreement to a status; none for a status no action reaches (Draft, Expired,
+    // Renewed), which the lifecycle sets on its own.
+    private static AgreementAction? MoveTo(AgreementStatus from, AgreementStatus to)
+        => to switch
+        {
+            AgreementStatus.Active when from == AgreementStatus.Paused => AgreementAction.Resume,
+            AgreementStatus.Active => AgreementAction.Activate,
+            AgreementStatus.PendingSignature => AgreementAction.SendForSignature,
+            AgreementStatus.Paused => AgreementAction.Suspend,
+            AgreementStatus.Canceled => AgreementAction.Cancel,
+            _ => null,
+        };
 
     private static async Task<string> OverlayAsync(AIFunctionArguments arguments, ServiceAgreementForm form, IServiceProvider services, WorkOrderCustomers customers, CancellationToken cancellationToken)
     {
         if (WorkOrderToolSupport.Has(arguments, "name"))
         {
             form.General.Name = WorkOrderToolSupport.ReadRaw(arguments, "name");
-        }
-
-        if (WorkOrderToolSupport.Has(arguments, "status"))
-        {
-            if (!WorkOrderToolSupport.TryParseEnum<AgreementStatus>(WorkOrderToolSupport.Read(arguments, "status"), out var status))
-            {
-                return $"The status must be one of {WorkOrderToolSupport.Names<AgreementStatus>()}.";
-            }
-
-            form.General.Status = status;
         }
 
         foreach (var (name, kind) in new[] { ("customerId", AssetOwnerKind.Customer), ("accountId", AssetOwnerKind.Account) })

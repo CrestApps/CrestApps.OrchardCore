@@ -163,6 +163,32 @@ public sealed class ServiceAgreementTests
         });
     }
 
+    [Theory]
+    [InlineData(AgreementPricing.PerVisit, null, 1)]
+    [InlineData(AgreementPricing.PerVisit, "USD", 0)]
+    [InlineData(AgreementPricing.Included, null, 0)]
+    public async Task ThePriceOfAVisit_NeedsTheAgreementsCurrency(AgreementPricing pricing, string currency, int expected)
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+
+        // Act
+        var errors = await setup.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var agreement = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            agreement.Name = "Furnace care";
+            agreement.Currency = currency;
+            agreement.Put(new WorkOrderAgreementTerms { Pricing = pricing, PricePerVisit = 120 });
+
+            return (await manager.ValidateAsync(agreement, TestContext.Current.CancellationToken)).Errors.Select(error => error.ErrorMessage).ToList();
+        }, commit: false);
+
+        // Assert
+        Assert.Equal(expected, errors.Count(error => error.StartsWith("Enter the currency", StringComparison.Ordinal)));
+        Assert.Equal(expected, errors.Count);
+    }
+
     [Fact]
     public async Task AScheduleWithItsOwnAssets_UsesThem_AndTheOthersTheAgreements()
     {
@@ -257,6 +283,7 @@ public sealed class ServiceAgreementTests
                 TimeZoneId = "America/New_York",
                 Pricing = AgreementPricing.PerVisit,
                 PricePerVisit = 120,
+                Currency = "usd",
                 Schedules = [new AgreementSchedule { Id = "yearly", TypeId = setup.TypeId, Rule = "FREQ=YEARLY", LeadDays = 14 }],
             }, false, WorkOrdersConstants.CollectionName);
 
@@ -277,7 +304,7 @@ public sealed class ServiceAgreementTests
         Assert.True(moved.TryGet<WorkOrderAgreementTerms>(out var terms));
         Assert.Equal("customer-1", terms.CustomerId);
         Assert.Equal("Pat", terms.Contact.Name);
-        Assert.Equal(120, terms.PricePerVisit);
+        Assert.Equal((120m, "USD"), (terms.PricePerVisit, moved.Currency));
         Assert.Equal("yearly", Assert.Single(terms.Schedules).Id);
     }
 

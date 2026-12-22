@@ -1,0 +1,23 @@
+@using CrestApps.OrchardCore.Currencies
+@using Microsoft.AspNetCore.Mvc.Localization
+@using OrchardCore.Modules
+@inject ILocalClock LocalClock
+@model ShapeViewModel<AchOriginatedFile>
+
+@{
+    var file = Model.Value;
+    var created = (await LocalClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(file.CreatedUtc, DateTimeKind.Utc)))).ToString("g");
+}
+
+<div class="admin-list-secondary">
+    @file.ProfileName · @T.Plural(file.EntryCount, "1 entry", "{0} entries")
+    @if (file.TotalCredits > 0)
+    {
+        <span> · @T["pays {0} USD", CurrencyScale.FormatForDisplay(file.TotalCredits, "USD")]</span>
+    }
+    @if (file.TotalDebits > 0)
+    {
+        <span> · @T["collects {0} USD", CurrencyScale.FormatForDisplay(file.TotalDebits, "USD")]</span>
+    }
+    <span> · @T["made {0}", created]</span>
+</div>

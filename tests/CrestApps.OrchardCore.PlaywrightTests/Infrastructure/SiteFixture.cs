@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.PlaywrightTests.FollowUps;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Testing;
@@ -47,8 +48,12 @@ public sealed class SiteFixture : IAsyncLifetime
     /// </summary>
     public static readonly string[] Features =
     [
+        "CrestApps.OrchardCore.PaymentAuthorizations",
         "CrestApps.OrchardCore.BusinessHours",
         "CrestApps.OrchardCore.FollowUps",
+        "CrestApps.OrchardCore.Signatures",
+        "CrestApps.OrchardCore.Waivers.SigningLinks",
+        SiteTheme,
     ];
 
     /// <summary>
@@ -59,6 +64,9 @@ public sealed class SiteFixture : IAsyncLifetime
     [
         services => services.AddJourneyFollowUps(),
     ];
+
+    // The Blank recipe sets no site theme, and a public page has no layout without one.
+    private const string SiteTheme = "CrestApps.OrchardCore.StorefrontTheme";
 
     private BrowserPool _browsers;
 
@@ -126,6 +134,15 @@ public sealed class SiteFixture : IAsyncLifetime
         });
 
         await Host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, Features);
+        await Host.InTenantAsync(ShellSettings.DefaultShellName, services => OrchardTestHost.RunRecipeAsync(services, new JsonObject
+        {
+            ["name"] = "PlaywrightSiteTheme",
+            ["steps"] = new JsonArray(new JsonObject
+            {
+                ["name"] = "Themes",
+                ["Site"] = SiteTheme,
+            }),
+        }));
 
         SiteUrl = Host.BaseAddress;
         UserName = TestSiteLogin.UserName;
@@ -154,6 +171,23 @@ public sealed class SiteFixture : IAsyncLifetime
         }
 
         return page;
+    }
+
+    /// <summary>
+    /// Opens a page of another site at a viewport, such as one a journey hosts itself because it needs its own host
+    /// configuration. Skips the calling test when there is no browser.
+    /// </summary>
+    /// <param name="address">The address of the site.</param>
+    /// <param name="viewport">The viewport.</param>
+    /// <returns>The page, not signed in.</returns>
+    public async Task<SitePage> OpenAsync(Uri address, Viewport viewport)
+    {
+        if (SkipReason is not null)
+        {
+            Assert.Skip(SkipReason);
+        }
+
+        return await SitePage.OpenAsync(_browsers.Next(), address, viewport);
     }
 
     /// <inheritdoc/>

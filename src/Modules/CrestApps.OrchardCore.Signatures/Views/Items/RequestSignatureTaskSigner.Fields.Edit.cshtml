@@ -1,0 +1,18 @@
+@model RequestSignatureTaskViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="SignerName">
+    <label asp-for="SignerName" class="ocat-label">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="SignerName" class="form-control" />
+        <span asp-validation-for="SignerName"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="SignerEmail">
+    <label asp-for="SignerEmail" class="ocat-label">@T["E-mail"]</label>
+    <div class="ocat-end">
+        <input asp-for="SignerEmail" class="form-control code" />
+        <span asp-validation-for="SignerEmail"></span>
+        <span class="hint">@T["The single-use signing link is sent here. Liquid is allowed, such as {{ Workflow.Input.Email }}."]</span>
+    </div>
+</div>

@@ -42,6 +42,11 @@ public class ChildTenantsIndexViewModel
     public int MaxChildren { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether a child tenant of the page belongs to a record.
+    /// </summary>
+    public bool HasOwners { get; set; }
+
+    /// <summary>
     /// Gets or sets the labels of the parent.
     /// </summary>
     public HierarchyLabels Labels { get; set; }

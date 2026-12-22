@@ -1,0 +1,478 @@
+{
+  "schemaVersion": 1,
+  "description": "The records the two migration steps leave on each agreement. See README.md.",
+  "cases": [
+    {
+      "id": "today-agreements",
+      "description": "Entitlements written from AgreementHours and coverage rules written from TicketAgreementTerms.",
+      "timeZone": "America/New_York",
+      "input": {
+        "see": "input.json"
+      },
+      "expected": {
+        "agreements": [
+          {
+            "agreement": "agr-m01",
+            "entitlements": [
+              {
+                "Kind": "Hours",
+                "Amount": 600,
+                "Period": "Month",
+                "Rollover": {
+                  "Mode": "None",
+                  "CapPercent": null,
+                  "ExpiresAfterPeriods": null
+                },
+                "Purchases": []
+              }
+            ],
+            "roundingMinutes": 15,
+            "coverageRules": [
+              {
+                "Include": true,
+                "WorkRoleIds": [],
+                "TimeStageIds": [],
+                "SubjectFilters": [
+                  {
+                    "Kind": "RecordKind",
+                    "Values": [
+                      "Ticket"
+                    ]
+                  }
+                ],
+                "TimeWindow": null,
+                "SiteIds": [],
+                "RateCardId": null
+              }
+            ],
+            "ticketAgreementTermsKept": true,
+            "hoursKept": {
+              "Kind": "MonthlyAllowance",
+              "Hours": 10,
+              "RoundingMinutes": 15
+            }
+          },
+          {
+            "agreement": "agr-m02",
+            "entitlements": [
+              {
+                "Kind": "Hours",
+                "Amount": 2400,
+                "Period": "Term",
+                "Rollover": {
+                  "Mode": "None",
+                  "CapPercent": null,
+                  "ExpiresAfterPeriods": null
+                },
+                "Purchases": []
+              }
+            ],
+            "roundingMinutes": 6,
+            "coverageRules": [
+              {
+                "Include": true,
+                "WorkRoleIds": [],
+                "TimeStageIds": [],
+                "SubjectFilters": [
+                  {
+                    "Kind": "RecordKind",
+                    "Values": [
+                      "Ticket"
+                    ]
+                  },
+                  {
+                    "Kind": "Desk",
+                    "Values": [
+                      "desk-hw"
+                    ]
+                  }
+                ],
+                "TimeWindow": null,
+                "SiteIds": [],
+                "RateCardId": null
+              }
+            ],
+            "ticketAgreementTermsKept": true,
+            "hoursKept": {
+              "Kind": "Block",
+              "Hours": 40,
+              "RoundingMinutes": 6
+            }
+          },
+          {
+            "agreement": "agr-m03",
+            "entitlements": [
+              {
+                "Kind": "Hours",
+                "Amount": 300,
+                "Period": "Month",
+                "Rollover": {
+                  "Mode": "None",
+                  "CapPercent": null,
+                  "ExpiresAfterPeriods": null
+                },
+                "Purchases": []
+              }
+            ],
+            "roundingMinutes": 0,
+            "coverageRules": [
+              {
+                "Include": true,
+                "WorkRoleIds": [],
+                "TimeStageIds": [],
+                "SubjectFilters": [
+                  {
+                    "Kind": "RecordKind",
+                    "Values": [
+                      "Ticket"
+                    ]
+                  },
+                  {
+                    "Kind": "Desk",
+                    "Values": [
+                      "desk-service"
+                    ]
+                  },
+                  {
+                    "Kind": "TicketType",
+                    "Values": [
+                      "Incident",
+                      "Problem"
+                    ]
+                  }
+                ],
+                "TimeWindow": null,
+                "SiteIds": [],
+                "RateCardId": null
+              }
+            ],
+            "ticketAgreementTermsKept": true,
+            "hoursKept": {
+              "Kind": "MonthlyAllowance",
+              "Hours": 5,
+              "RoundingMinutes": 0
+            }
+          },
+          {
+            "agreement": "agr-m04",
+            "entitlements": [
+              {
+                "Kind": "Hours",
+                "Amount": 1200,
+                "Period": "Term",
+                "Rollover": {
+                  "Mode": "None",
+                  "CapPercent": null,
+                  "ExpiresAfterPeriods": null
+                },
+                "Purchases": []
+              }
+            ],
+            "roundingMinutes": 30,
+            "coverageRules": [],
+            "ticketAgreementTermsKept": false,
+            "hoursKept": {
+              "Kind": "Block",
+              "Hours": 20,
+              "RoundingMinutes": 30
+            }
+          },
+          {
+            "agreement": "agr-m05",
+            "entitlements": [
+              {
+                "Kind": "Hours",
+                "Amount": 450,
+                "Period": "Month",
+                "Rollover": {
+                  "Mode": "None",
+                  "CapPercent": null,
+                  "ExpiresAfterPeriods": null
+                },
+                "Purchases": []
+              }
+            ],
+            "roundingMinutes": 15,
+            "coverageRules": [
+              {
+                "Include": true,
+                "WorkRoleIds": [],
+                "TimeStageIds": [],
+                "SubjectFilters": [
+                  {
+                    "Kind": "RecordKind",
+                    "Values": [
+                      "Ticket"
+                    ]
+                  },
+                  {
+                    "Kind": "TicketType",
+                    "Values": [
+                      "incident"
+                    ]
+                  }
+                ],
+                "TimeWindow": null,
+                "SiteIds": [],
+                "RateCardId": null
+              }
+            ],
+            "ticketAgreementTermsKept": true,
+            "hoursKept": {
+              "Kind": "MonthlyAllowance",
+              "Hours": 7.5,
+              "RoundingMinutes": 15
+            }
+          },
+          {
+            "agreement": "agr-m06",
+            "entitlements": [
+              {
+                "Kind": "Hours",
+                "Amount": 240,
+                "Period": "Month",
+                "Rollover": {
+                  "Mode": "None",
+                  "CapPercent": null,
+                  "ExpiresAfterPeriods": null
+                },
+                "Purchases": []
+              }
+            ],
+            "roundingMinutes": 0,
+            "coverageRules": [
+              {
+                "Include": true,
+                "WorkRoleIds": [],
+                "TimeStageIds": [],
+                "SubjectFilters": [
+                  {
+                    "Kind": "RecordKind",
+                    "Values": [
+                      "Ticket"
+                    ]
+                  }
+                ],
+                "TimeWindow": null,
+                "SiteIds": [],
+                "RateCardId": null
+              }
+            ],
+            "ticketAgreementTermsKept": true,
+            "hoursKept": {
+              "Kind": "MonthlyAllowance",
+              "Hours": 4,
+              "RoundingMinutes": 0
+            }
+          },
+          {
+            "agreement": "agr-m07",
+            "entitlements": [
+              {
+                "Kind": "Hours",
+                "Amount": 600,
+                "Period": "Term",
+                "Rollover": {
+                  "Mode": "None",
+                  "CapPercent": null,
+                  "ExpiresAfterPeriods": null
+                },
+                "Purchases": []
+              }
+            ],
+            "roundingMinutes": 15,
+            "coverageRules": [
+              {
+                "Include": true,
+                "WorkRoleIds": [],
+                "TimeStageIds": [],
+                "SubjectFilters": [
+                  {
+                    "Kind": "RecordKind",
+                    "Values": [
+                      "Ticket"
+                    ]
+                  }
+                ],
+                "TimeWindow": null,
+                "SiteIds": [],
+                "RateCardId": null
+              }
+            ],
+            "ticketAgreementTermsKept": true,
+            "hoursKept": {
+              "Kind": "Block",
+              "Hours": 10,
+              "RoundingMinutes": 15
+            }
+          },
+          {
+            "agreement": "agr-m08",
+            "entitlements": [],
+            "roundingMinutes": 0,
+            "coverageRules": [
+              {
+                "Include": true,
+                "WorkRoleIds": [],
+                "TimeStageIds": [],
+                "SubjectFilters": [
+                  {
+                    "Kind": "RecordKind",
+                    "Values": [
+                      "Ticket"
+                    ]
+                  },
+                  {
+                    "Kind": "Desk",
+                    "Values": [
+                      "desk-service"
+                    ]
+                  }
+                ],
+                "TimeWindow": null,
+                "SiteIds": [],
+                "RateCardId": null
+              }
+            ],
+            "ticketAgreementTermsKept": true,
+            "hoursKept": {
+              "Kind": "None",
+              "Hours": 0,
+              "RoundingMinutes": 0
+            }
+          },
+          {
+            "agreement": "agr-m09",
+            "entitlements": [],
+            "roundingMinutes": 0,
+            "coverageRules": [],
+            "ticketAgreementTermsKept": false,
+            "hoursKept": {
+              "Kind": "None",
+              "Hours": 0,
+              "RoundingMinutes": 0
+            }
+          },
+          {
+            "agreement": "agr-m10",
+            "entitlements": [
+              {
+                "Kind": "Hours",
+                "Amount": 120,
+                "Period": "Month",
+                "Rollover": {
+                  "Mode": "None",
+                  "CapPercent": null,
+                  "ExpiresAfterPeriods": null
+                },
+                "Purchases": []
+              }
+            ],
+            "roundingMinutes": 6,
+            "coverageRules": [],
+            "ticketAgreementTermsKept": false,
+            "hoursKept": {
+              "Kind": "MonthlyAllowance",
+              "Hours": 2,
+              "RoundingMinutes": 6
+            }
+          },
+          {
+            "agreement": "agr-m11",
+            "entitlements": [
+              {
+                "Kind": "Hours",
+                "Amount": 900,
+                "Period": "Term",
+                "Rollover": {
+                  "Mode": "None",
+                  "CapPercent": null,
+                  "ExpiresAfterPeriods": null
+                },
+                "Purchases": []
+              }
+            ],
+            "roundingMinutes": 0,
+            "coverageRules": [
+              {
+                "Include": true,
+                "WorkRoleIds": [],
+                "TimeStageIds": [],
+                "SubjectFilters": [
+                  {
+                    "Kind": "RecordKind",
+                    "Values": [
+                      "Ticket"
+                    ]
+                  },
+                  {
+                    "Kind": "TicketType",
+                    "Values": [
+                      "Change"
+                    ]
+                  }
+                ],
+                "TimeWindow": null,
+                "SiteIds": [],
+                "RateCardId": null
+              }
+            ],
+            "ticketAgreementTermsKept": true,
+            "hoursKept": {
+              "Kind": "Block",
+              "Hours": 15,
+              "RoundingMinutes": 0
+            }
+          },
+          {
+            "agreement": "agr-m12",
+            "entitlements": [
+              {
+                "Kind": "Hours",
+                "Amount": 720,
+                "Period": "Term",
+                "Rollover": {
+                  "Mode": "None",
+                  "CapPercent": null,
+                  "ExpiresAfterPeriods": null
+                },
+                "Purchases": []
+              }
+            ],
+            "roundingMinutes": 0,
+            "coverageRules": [
+              {
+                "Include": true,
+                "WorkRoleIds": [],
+                "TimeStageIds": [],
+                "SubjectFilters": [
+                  {
+                    "Kind": "RecordKind",
+                    "Values": [
+                      "Ticket"
+                    ]
+                  },
+                  {
+                    "Kind": "TicketType",
+                    "Values": [
+                      "Change"
+                    ]
+                  }
+                ],
+                "TimeWindow": null,
+                "SiteIds": [],
+                "RateCardId": null
+              }
+            ],
+            "ticketAgreementTermsKept": true,
+            "hoursKept": {
+              "Kind": "Block",
+              "Hours": 12,
+              "RoundingMinutes": 0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
