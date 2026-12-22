@@ -80,12 +80,12 @@ public static class ServiceCollectionExtensions
         // Settings editors keep their access changes until the action has run, so a form that is not saved records none.
         services.Configure<MvcOptions>(options => options.Filters.Add<AIToolAccessChangeFlushFilter>());
 
-        // Checked for a tool, an agent or a profile by handlers that grant them only for the record's own permission.
+        // Checked for a tool, an agent or a profile, which also have a permission of their own.
         services.Configure<AIServiceIdentityOptions>(options =>
         {
-            options.RecordPermissions.Add(AIPermissions.AccessAITool.Name);
-            options.RecordPermissions.Add(AIPermissions.AccessAIAgent.Name);
-            options.RecordPermissions.Add(AIPermissions.QueryAnyAIProfile.Name);
+            options.RecordPermissions[AIPermissions.AccessAITool.Name] = AIToolAuthorizationHandler.GetOwnPermission;
+            options.RecordPermissions[AIPermissions.AccessAIAgent.Name] = AIAgentAuthorizationHandler.GetOwnPermission;
+            options.RecordPermissions[AIPermissions.QueryAnyAIProfile.Name] = AIProfileAuthorizationHandler.GetOwnPermission;
         });
 
         // Permission names an access rule of a tool instance, a connection, an agent, a prompt or a resource names,

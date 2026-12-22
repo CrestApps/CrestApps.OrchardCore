@@ -5,6 +5,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -69,7 +70,7 @@ public sealed class AIServiceIdentityTests
         services.AddScoped<IAuthorizationHandler, ProfileResourceHandler>();
         services.AddScoped<IAuthorizationHandler, SignedInHandler>();
         services.AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();
-        services.Configure<AIServiceIdentityOptions>(options => options.RecordPermissions.Add(ProfileResourceHandler.QueryAnyProfile.Name));
+        services.Configure<AIServiceIdentityOptions>(options => options.RecordPermissions[ProfileResourceHandler.QueryAnyProfile.Name] = record => ProfileResourceHandler.QueryProfile((string)record));
 
         var roleClaims = new Dictionary<string, Claim[]>(StringComparer.OrdinalIgnoreCase)
         {
@@ -330,8 +331,8 @@ public sealed class AIServiceIdentityTests
     /// </summary>
     /// <summary>
     /// Verifies that a record permission the Authenticated role holds is still refused to a service identity when it is
-    /// checked for one record: the record's handler is left to decide only a permission the base roles do not grant, so
-    /// Orchard Core's roles handler can never hand a service the Authenticated role's permission through a record.
+    /// checked for one record: only the role's own grants decide, so Orchard Core's roles handler can never hand a service
+    /// the Authenticated role's permission through a record.
     /// </summary>
     [Fact]
     public async Task ARecordPermissionTheAuthenticatedRoleHolds_IsRefusedToARoleIdentity_ForARecord()
@@ -344,7 +345,7 @@ public sealed class AIServiceIdentityTests
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
         services.AddScoped<IAuthorizationHandler, AuthenticatedRoleHandler>();
         services.AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();
-        services.Configure<AIServiceIdentityOptions>(options => options.RecordPermissions.Add(ViewOrders.Name));
+        services.Configure<AIServiceIdentityOptions>(options => options.RecordPermissions[ViewOrders.Name] = record => new Permission($"ViewOrder_{record}"));
         services.AddSingleton(CreateRoleService());
 
         var authorization = services.BuildServiceProvider().CreateScope().ServiceProvider.GetRequiredService<IAuthorizationService>();
@@ -379,7 +380,7 @@ public sealed class AIServiceIdentityTests
         services.AddScoped<IAuthorizationHandler, AIApiKeyProfileAuthorizationHandler>();
         services.AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();
         services.AddOptions<AIServiceIdentityOptions>();
-        services.Configure<AIServiceIdentityOptions>(options => options.RecordPermissions.Add(AIPermissions.QueryAnyAIProfile.Name));
+        services.Configure<AIServiceIdentityOptions>(options => options.RecordPermissions[AIPermissions.QueryAnyAIProfile.Name] = AIProfileAuthorizationHandler.GetOwnPermission);
         var roles = new Mock<IRoleService>();
         roles.Setup(service => service.GetRoleClaimsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((string role, CancellationToken _) => role == "Authenticated" ? [new Claim(Permission.ClaimType, AIPermissions.QueryAnyAIProfile.Name)] : []);
@@ -394,6 +395,115 @@ public sealed class AIServiceIdentityTests
 
         // Assert
         Assert.Equal(expected, result.Succeeded);
+    }
+
+    /// <summary>
+    /// Verifies that a server key or a settings key whose role holds one record's own permission may use that record and
+    /// no other, when the Authenticated role holds the permission over every record.
+    /// </summary>
+    /// <param name="anyPermission">The permission over every record.</param>
+    /// <param name="ownPermission">The record's own permission, which the role holds.</param>
+    /// <param name="record">The record asked for.</param>
+    /// <param name="expected">Whether the key may use it.</param>
+    [Theory]
+    [InlineData("QueryAnyAIProfile", "QueryAIProfile_p1", "p1", true)]
+    [InlineData("QueryAnyAIProfile", "QueryAIProfile_p1", "p2", false)]
+    [InlineData("AccessAIAgent", "AccessAIAgent_p1", "p1", true)]
+    [InlineData("AccessAIAgent", "AccessAIAgent_p1", "p2", false)]
+    [InlineData("AccessAITool", "AccessAITool_p1", "p1", true)]
+    [InlineData("AccessAITool", "AccessAITool_p1", "p2", false)]
+    public async Task AKeyActingAsARole_ReachesOnlyTheRecordsOfItsRole_WhenSignedInUsersMayUseEveryRecord(string anyPermission, string ownPermission, string record, bool expected)
+    {
+        // Arrange
+        Permission[] permissions = [AIPermissions.QueryAnyAIProfile, AIPermissions.AccessAIAgent, AIPermissions.AccessAITool];
+        var any = permissions.Single(permission => permission.Name == anyPermission);
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAuthorizationCore();
+        services.AddSingleton<IPermissionGrantingService, DefaultPermissionGrantingService>();
+        services.AddScoped<IAuthorizationHandler, PermissionHandler>();
+        services.AddScoped<IAuthorizationHandler>(_ => new BaseRoleHandler(anyPermission));
+        services.AddScoped<IAuthorizationHandler, AIProfileAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, AIAgentAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, AIToolAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();
+        services.Configure<AIServiceIdentityOptions>(options =>
+        {
+            options.RecordPermissions[AIPermissions.QueryAnyAIProfile.Name] = AIProfileAuthorizationHandler.GetOwnPermission;
+            options.RecordPermissions[AIPermissions.AccessAIAgent.Name] = AIAgentAuthorizationHandler.GetOwnPermission;
+            options.RecordPermissions[AIPermissions.AccessAITool.Name] = AIToolAuthorizationHandler.GetOwnPermission;
+        });
+        var roles = new Mock<IRoleService>();
+        roles.Setup(service => service.GetRoleClaimsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string role, CancellationToken _) => role switch
+            {
+                "Authenticated" => [new Claim(Permission.ClaimType, anyPermission)],
+                "Partner" => [new Claim(Permission.ClaimType, ownPermission)],
+                _ => [],
+            });
+        services.AddSingleton(roles.Object);
+
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var authorization = scope.ServiceProvider.GetRequiredService<IAuthorizationService>();
+        var serverKey = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "k1", Kind = AIApiKeyKind.Server, Roles = ["Partner"] }, ["Partner"]);
+        var settingsKey = new ClaimsPrincipal(new ClaimsIdentity([new Claim(AIApiKeys.HostKeyClaimType, "mcp-key")], "McpApiKey"));
+        settingsKey.AddIdentities(AIServiceIdentityPrincipals.CreateRolePrincipal(AIServiceIdentityKind.Workflow, "Partner").Identities);
+
+        // Act
+        var byServerKey = await authorization.AuthorizeAsync(serverKey, record, new PermissionRequirement(any));
+        var bySettingsKey = await authorization.AuthorizeAsync(settingsKey, record, new PermissionRequirement(any));
+        var byPerson = await authorization.AuthorizeAsync(SignedInUser(), record, new PermissionRequirement(any));
+        var everyRecord = await authorization.AuthorizeAsync(serverKey, any);
+
+        // Assert
+        Assert.Equal(expected, byServerKey.Succeeded);
+        Assert.Equal(expected, bySettingsKey.Succeeded);
+        Assert.True(byPerson.Succeeded);
+        Assert.False(everyRecord);
+    }
+
+    /// <summary>
+    /// Verifies that the AI services say what each record's own permission is, for the permissions over every record that
+    /// have one.
+    /// </summary>
+    [Fact]
+    public void TheRecordPermissions_NameEachRecordsOwnPermission()
+    {
+        // Arrange
+        var agent = new AIProfile { Name = "helper" };
+
+        // Act and Assert
+        Assert.Equal("QueryAIProfile_helper", AIProfileAuthorizationHandler.GetOwnPermission(agent).Name);
+        Assert.Equal("AccessAIAgent_helper", AIAgentAuthorizationHandler.GetOwnPermission(agent).Name);
+        Assert.Equal("AccessAITool_search", AIToolAuthorizationHandler.GetOwnPermission("search").Name);
+        Assert.Null(AIProfileAuthorizationHandler.GetOwnPermission(new object()));
+        Assert.Null(AIAgentAuthorizationHandler.GetOwnPermission(new object()));
+        Assert.Null(AIToolAuthorizationHandler.GetOwnPermission(new object()));
+        Assert.Null(AIProfileAuthorizationHandler.GetOwnPermission(null));
+    }
+
+    /// <summary>
+    /// What Orchard Core's roles handler does when the Authenticated role holds a permission.
+    /// </summary>
+    private sealed class BaseRoleHandler : AuthorizationHandler<PermissionRequirement>
+    {
+        private readonly string _permissionName;
+
+        public BaseRoleHandler(string permissionName)
+        {
+            _permissionName = permissionName;
+        }
+
+        protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
+        {
+            if (context.User?.Identity?.IsAuthenticated == true && requirement.Permission.Name == _permissionName)
+            {
+                context.Succeed(requirement);
+            }
+
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class SignedInHandler : AuthorizationHandler<PermissionRequirement>

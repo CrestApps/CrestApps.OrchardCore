@@ -26,9 +26,8 @@ namespace CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 /// The one exception is a permission over all records named in <see cref="AIServiceIdentityOptions.RecordPermissions"/>
 /// and checked for one record, for a principal that is nothing but service identities acting as roles (see
 /// <see cref="AIServiceIdentityPrincipals.CreateRolePrincipal"/>) and the identity of the key that let it in, which grants
-/// nothing: it is left to the record's handler, which grants it only when a role holds the record's own permission (an
-/// agent's <c>AccessAIAgent_{name}</c>, say), unless the Anonymous or Authenticated roles would grant it. A service
-/// identity added to any other principal keeps that principal's other claims, so it gets no exception.
+/// nothing: it is granted when a role, or the Anonymous role, holds the record's own permission (an agent's
+/// <c>AccessAIAgent_{name}</c>, say). A service identity added to any other principal gets no exception.
 /// </para>
 /// <para>
 /// The role's permissions are read from the role store on each request, so a change to the role applies right away. A
@@ -47,7 +46,7 @@ public sealed class AIServiceIdentityPermissionHandler : AuthorizationHandler<Pe
     /// </summary>
     /// <param name="serviceProvider">The services, which give the role service when the Roles feature is on.</param>
     /// <param name="permissionGrantingService">Decides whether claims grant a permission.</param>
-    /// <param name="options">The permissions a record's handler may grant.</param>
+    /// <param name="options">The permissions that also have a permission of each record's own.</param>
     public AIServiceIdentityPermissionHandler(
         IServiceProvider serviceProvider,
         IPermissionGrantingService permissionGrantingService,
@@ -68,25 +67,24 @@ public sealed class AIServiceIdentityPermissionHandler : AuthorizationHandler<Pe
             return;
         }
 
-        // What visitors may do, a service identity may do too, as Orchard Core gives a signed-in person.
-        foreach (var role in roles.Append(OrchardCoreConstants.Roles.Anonymous))
+        if (await IsGrantedByAnyAsync(roles, requirement))
         {
-            if (_permissionGrantingService.IsGranted(requirement, await GetRoleClaimsAsync(role)))
-            {
-                context.Succeed(requirement);
+            context.Succeed(requirement);
 
-                return;
-            }
+            return;
         }
 
-        // A permission over all records, checked for one record, is left to that record's handler, which grants it only
-        // when the role holds the record's own permission. Refused when the Anonymous or Authenticated roles would grant
-        // it, as Orchard Core's roles handler gives an authenticated principal their permissions.
+        // A permission over all records, checked for one record, is also held by who holds that record's own permission.
+        // It is decided here, from the roles alone, and not left to the record's handler: the Authenticated role may hold
+        // the permission over all records, which would give the service every record.
         if (context.Resource is not null &&
-            _options.RecordPermissions.Contains(requirement.Permission.Name) &&
+            _options.RecordPermissions.TryGetValue(requirement.Permission.Name, out var getRecordPermission) &&
             IsOnlyAServiceIdentity(context.User) &&
-            !await AreGrantedByTheBaseRolesAsync(requirement))
+            getRecordPermission(context.Resource) is { } recordPermission &&
+            await IsGrantedByAnyAsync(roles, new PermissionRequirement(recordPermission)))
         {
+            context.Succeed(requirement);
+
             return;
         }
 
@@ -111,16 +109,18 @@ public sealed class AIServiceIdentityPermissionHandler : AuthorizationHandler<Pe
         => identity.HasClaim(claim => claim.Type is AIApiKeys.KeyClaimType or AIApiKeys.HostKeyClaimType) &&
             !identity.HasClaim(claim => claim.Type == identity.RoleClaimType || claim.Type == ClaimTypes.Role || claim.Type == Permission.ClaimType);
 
-    private async Task<bool> AreGrantedByTheBaseRolesAsync(PermissionRequirement requirement)
+    // What visitors may do, a service identity may do too, as Orchard Core gives a signed-in person.
+    private async Task<bool> IsGrantedByAnyAsync(IReadOnlyList<string> roles, PermissionRequirement requirement)
     {
-        // Orchard Core's roles handler gives an authenticated principal the Anonymous and Authenticated roles' permissions.
-        Claim[] claims =
-        [
-            .. await GetRoleClaimsAsync(OrchardCoreConstants.Roles.Anonymous),
-            .. await GetRoleClaimsAsync(OrchardCoreConstants.Roles.Authenticated),
-        ];
+        foreach (var role in roles.Append(OrchardCoreConstants.Roles.Anonymous))
+        {
+            if (_permissionGrantingService.IsGranted(requirement, await GetRoleClaimsAsync(role)))
+            {
+                return true;
+            }
+        }
 
-        return _permissionGrantingService.IsGranted(requirement, claims);
+        return false;
     }
 
     private async Task<Claim[]> GetRoleClaimsAsync(string role)

@@ -1,3 +1,5 @@
+using OrchardCore.Security.Permissions;
+
 namespace CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 
 /// <summary>
@@ -7,15 +9,17 @@ namespace CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 public sealed class AIServiceIdentityOptions
 {
     /// <summary>
-    /// Gets the names of the permissions that are checked for a record by a handler that grants them only when the caller
-    /// holds that record's own permission, which it asks for again: <c>AccessAITool</c> for a tool
-    /// (<c>AccessAITool_{name}</c>), <c>AccessAIAgent</c> for an agent and <c>QueryAnyAIProfile</c> for a profile.
+    /// Gets the permissions over all records that also have a permission of each record's own, by name, and what gives a
+    /// record's own permission: <c>AccessAITool</c> gives <c>AccessAITool_{name}</c> for a tool, <c>AccessAIAgent</c>
+    /// gives <c>AccessAIAgent_{name}</c> for an agent and <c>QueryAnyAIProfile</c> gives <c>QueryAIProfile_{name}</c>
+    /// for a profile.
     /// </summary>
     /// <remarks>
     /// A service identity acting as a role holds exactly its role's permissions, so every other permission is refused,
-    /// even one another handler would grant, such as a handler that grants a permission to anyone signed in. For a
-    /// permission named here and checked for a record, it is left to the record's handler, whose second question is
-    /// answered by the role alone. Add a permission only when its handler works that way.
+    /// even one another handler would grant, such as a handler that grants a permission to anyone signed in. A
+    /// permission named here and checked for a record is granted when the role holds that record's own permission, and
+    /// refused otherwise, whatever the Authenticated role holds. The function gets the record and returns its own
+    /// permission, or <see langword="null"/> for a record it does not know, which is refused.
     /// </remarks>
-    public ISet<string> RecordPermissions { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    public IDictionary<string, Func<object, Permission>> RecordPermissions { get; } = new Dictionary<string, Func<object, Permission>>(StringComparer.OrdinalIgnoreCase);
 }
