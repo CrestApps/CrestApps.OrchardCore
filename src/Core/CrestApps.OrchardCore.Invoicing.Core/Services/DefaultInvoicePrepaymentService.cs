@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Taxation.Models;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.Locking;
@@ -27,7 +28,7 @@ public sealed class DefaultInvoicePrepaymentService : IInvoicePrepaymentService
 
     public DefaultInvoicePrepaymentService(
         IInvoiceManager invoices,
-        IEstimateStore estimates,
+        IServiceProvider services,
         IDocumentCalculator calculator,
         ISiteService siteService,
         IDistributedLock distributedLock,
@@ -35,7 +36,9 @@ public sealed class DefaultInvoicePrepaymentService : IInvoicePrepaymentService
         IStringLocalizer<DefaultInvoicePrepaymentService> stringLocalizer)
     {
         _invoices = invoices;
-        _estimates = estimates;
+
+        // Only a site with estimates has one: invoices work without them.
+        _estimates = services.GetService<IEstimateStore>();
         _calculator = calculator;
         _siteService = siteService;
         _distributedLock = distributedLock;
@@ -269,7 +272,8 @@ public sealed class DefaultInvoicePrepaymentService : IInvoicePrepaymentService
             return true;
         }
 
-        return string.Equals(prepayment.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal) &&
+        return _estimates is not null &&
+            string.Equals(prepayment.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal) &&
             !string.IsNullOrEmpty(prepayment.SourceId) &&
             await _estimates.FindByIdAsync(prepayment.SourceId, cancellationToken) is { Status: EstimateStatus.Draft or EstimateStatus.Sent or EstimateStatus.Accepted };
     }
