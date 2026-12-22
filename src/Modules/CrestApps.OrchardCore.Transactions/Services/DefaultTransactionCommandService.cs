@@ -1158,12 +1158,16 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         var attempts = (await attemptStore.GetByReferenceAsync(TransactionsConstants.ReferenceTypes.Transaction, transaction.ItemId, cancellationToken) ?? []).ToArray();
 
-        if (await RecoverForgottenChargesAsync(attempts, attemptStore, cancellationToken) is { } notLookedUp)
+        var (withoutOutcome, isProcessing) = await RecoverForgottenChargesAsync(attempts, attemptStore, cancellationToken);
+
+        if (withoutOutcome is not null)
         {
-            result.BlockingAttempt = notLookedUp;
+            result.BlockingAttempt = withoutOutcome;
             result.ChargeStatus = SavedPaymentMethodChargeStatus.Failed;
 
-            return result.Fail(S["An earlier charge of this balance couldn't be looked up at the payment provider, so nothing was charged. Try again later."]);
+            return result.Fail(isProcessing
+                ? S["An earlier charge of this balance is still being processed by the payment provider, so nothing was charged. It is recorded when it clears."].Value
+                : S["An earlier charge of this balance couldn't be looked up at the payment provider, so nothing was charged. Try again later."].Value);
         }
 
         var open = attempts.Where(attempt => attempt.IsOpen()).ToList();
@@ -1304,8 +1308,8 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
     // Before a charge that got no answer was kept open, it was recorded as canceled as soon as the provider's search didn't
     // find it, which it often doesn't for a minute. Those charges are looked up once more before the debt is charged again.
-    // Returns one that couldn't be looked up, because its money may have been taken.
-    private async Task<PaymentAttempt> RecoverForgottenChargesAsync(
+    // Returns one that couldn't be looked up or that the provider is still processing, because its money may have been taken.
+    private async Task<(PaymentAttempt Attempt, bool IsProcessing)> RecoverForgottenChargesAsync(
         PaymentAttempt[] attempts,
         IPaymentAttemptStore attemptStore,
         CancellationToken cancellationToken)
@@ -1314,17 +1318,19 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
         {
             // One the provider is still processing may take the money yet. It is looked up again until that has an outcome, which
             // a reference found on the way must not stop.
-            if (await AskProviderAsync(attempt, cancellationToken) is not { } answer || answer.Status == PaymentStatus.Processing)
+            var answer = await AskProviderAsync(attempt, cancellationToken);
+
+            if (answer is null || answer.Status == PaymentStatus.Processing)
             {
                 attempt.ProviderReference = null;
 
-                return attempt;
+                return (attempt, answer is not null);
             }
 
             await RecoverAsync(attempt, answer, attemptStore, cancellationToken);
         }
 
-        return null;
+        return (null, false);
     }
 
     // Asks the provider what became of a payment. Returns null when it couldn't be asked, or can't know yet.

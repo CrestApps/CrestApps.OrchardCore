@@ -171,6 +171,7 @@ public sealed class BlockedChargeTests
         // Assert
         Assert.Single(harness.Provider.Requests);
         Assert.Equal(TransactionStatus.Outstanding, harness.Transaction.Status);
+        Assert.Contains("is still being processed", harness.Transaction.AutoCharge.LastFailure, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -353,6 +354,7 @@ public sealed class BlockedChargeTests
         // Assert 1
         Assert.Single(harness.Provider.Requests);
         Assert.Equal(TransactionStatus.Outstanding, harness.Transaction.Status);
+        Assert.Contains("couldn't be looked up", harness.Transaction.AutoCharge.LastFailure, StringComparison.Ordinal);
 
         // Act 2: the search works again, and finds it.
         harness.Provider.CannotLookUp = false;
