@@ -383,6 +383,7 @@ tests/
 ├── CrestApps.OrchardCore.Testing/                        # Shared site host for integration and browser tests
 ├── CrestApps.OrchardCore.Testing.Playwright/             # Shared browser pool, page checks and screenshots
 ├── CrestApps.OrchardCore.PlaywrightTests/                # Site browser journeys, one folder per feature
+├── CrestApps.OrchardCore.Banking.IntegrationTests/
 ├── CrestApps.OrchardCore.Commerce.IntegrationTests/
 ├── CrestApps.OrchardCore.ContactCenter.DistributedTests/ # Need Redis/PostgreSQL environment variables
 ├── CrestApps.OrchardCore.ContactCenter.FeatureActivationTests/
