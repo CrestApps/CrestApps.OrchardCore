@@ -1,14 +1,22 @@
+using System.Collections.Concurrent;
+using System.Reflection;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
+using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
@@ -153,6 +161,64 @@ public sealed class InvoicePaymentScheduleTests
         Assert.Contains("ap@fabrikam.example", Assert.Single(harness.Emails).Email.To);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AScheduleSavedJustBeforeAFailure_IsStillLinkedToItsInvoice_WhichIsSentOnce(bool planServiceFails)
+    {
+        // Arrange: nothing can be charged, so the payments are invoiced. The plan is saved, then either the plan service
+        // fails or someone else changes the invoice while its plan is recorded on it.
+        var store = new InMemoryInstallmentPlanStore();
+        var locks = new RecordingLock();
+        SavingPlanService service = null;
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services =>
+        {
+            services.AddSingleton<IInstallmentPlanStore>(store);
+            services.AddSingleton<IDistributedLock>(locks);
+            services.AddScoped<IInstallmentPlanService>(provider => service = new SavingPlanService(provider, store) { FailsAfterSaving = planServiceFails });
+            services.AddScoped(provider => FailingInvoiceStore.Create(
+                ActivatorUtilities.CreateInstance<InvoiceStore>(provider),
+                () => !planServiceFails && service is { HasSaved: true, HasFailed: false } && (service.HasFailed = true)));
+        });
+
+        // Act
+        var invoice = await IssueScheduledAsync(harness);
+
+        // Assert: one plan, linked, and the invoice keeps the payments' dates and goes out once.
+        var plan = Assert.Single(store.Plans);
+        Assert.True(service.HasFailed);
+        Assert.Equal(plan.ItemId, invoice.InstallmentPlanId);
+        Assert.Equal(plan.Payments.Select(payment => payment.TransactionId), invoice.Schedule.Select(part => part.TransactionId));
+        Assert.Single(invoice.History, entry => entry.Message?.Contains("split into 2 payments", StringComparison.Ordinal) == true);
+        Assert.Empty(harness.ChargedCards);
+        Assert.Contains("ap@fabrikam.example", Assert.Single(harness.Emails).Email.To);
+
+        // The new unit of work never waited for the lock the issue command holds.
+        Assert.Empty(locks.Refused);
+    }
+
+    [Fact]
+    public async Task ADraftPlanOfACustomersCheckout_IsNotTakenForTheInvoicesSchedule()
+    {
+        // Arrange: a plan waiting for a first payment at checkout replaces nothing yet, so the schedule can't be set.
+        var store = new InMemoryInstallmentPlanStore();
+        var plans = new FailingPlanService { Refusal = (nameof(CreateInstallmentScheduleRequest.TransactionId), "This balance is already being paid in installments.") };
+        plans.OnCreate = transactionId => store.CreateAsync(new InstallmentPlan { ItemId = "draft-plan", SourceTransactionId = transactionId, Status = InstallmentPlanStatus.Draft }, TestContext.Current.CancellationToken).AsTask();
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services =>
+        {
+            services.AddSingleton<IInstallmentPlanStore>(store);
+            services.AddScoped<IInstallmentPlanService>(_ => plans);
+        });
+
+        // Act
+        var invoice = await IssueScheduledAsync(harness);
+
+        // Assert: the whole invoice is owed, and sent.
+        Assert.Single(store.Plans);
+        Assert.Null(invoice.InstallmentPlanId);
+        Assert.Single(harness.Emails);
+    }
+
     private static readonly PartyRef _account = new(PartyKinds.Account, "account-9");
 
     private static void KeepAccountsDefault(InvoicingTestHarness harness)
@@ -198,16 +264,23 @@ public sealed class InvoicePaymentScheduleTests
 
         public FakeSchedulePlanService Inner { get; init; }
 
-        public Task<InstallmentPlanResult> CreateScheduleAsync(CreateInstallmentScheduleRequest request, CancellationToken cancellationToken = default)
+        public Func<string, Task> OnCreate { get; set; }
+
+        public async Task<InstallmentPlanResult> CreateScheduleAsync(CreateInstallmentScheduleRequest request, CancellationToken cancellationToken = default)
         {
             if (Throws)
             {
                 throw new InvalidOperationException("The database was not reachable.");
             }
 
+            if (OnCreate is not null)
+            {
+                await OnCreate(request.TransactionId);
+            }
+
             return RefusesOnlyCharging && request.CollectionMethod == InstallmentCollectionMethod.Invoice
-                ? Inner.CreateScheduleAsync(request, cancellationToken)
-                : Task.FromResult(new InstallmentPlanResult().Fail(Refusal.Key, Refusal.Message));
+                ? await Inner.CreateScheduleAsync(request, cancellationToken)
+                : new InstallmentPlanResult().Fail(Refusal.Key, Refusal.Message);
         }
 
         public Task<InstallmentPlanResult> CancelAsync(string planId, string reason, CancellationToken cancellationToken = default) => throw new NotSupportedException();
@@ -221,6 +294,120 @@ public sealed class InvoicePaymentScheduleTests
         public Task<InstallmentPlanResult> ChargeAsync(string planId, int paymentNumber, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task<InstallmentPlanResult> ProcessAsync(string planId, bool waitForLock = true, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    /// <summary>
+    /// Makes an invoiced schedule and saves it, as the installment plan service does, then may fail.
+    /// </summary>
+    private sealed class SavingPlanService : IInstallmentPlanService
+    {
+        private readonly IServiceProvider _services;
+        private readonly InMemoryInstallmentPlanStore _store;
+
+        public SavingPlanService(IServiceProvider services, InMemoryInstallmentPlanStore store)
+        {
+            _services = services;
+            _store = store;
+        }
+
+        public bool FailsAfterSaving { get; init; }
+
+        public bool HasSaved { get; private set; }
+
+        public bool HasFailed { get; set; }
+
+        public async Task<InstallmentPlanResult> CreateScheduleAsync(CreateInstallmentScheduleRequest request, CancellationToken cancellationToken = default)
+        {
+            if (request.CollectionMethod == InstallmentCollectionMethod.AutoCharge)
+            {
+                return new InstallmentPlanResult().Fail(nameof(request.CollectionMethod), "The payer keeps no payment method.");
+            }
+
+            var created = await new FakeSchedulePlanService(_services.GetRequiredService<ITransactionManager>()).CreateScheduleAsync(request, cancellationToken);
+            created.Plan.SourceTransactionId = request.TransactionId;
+            created.Plan.CollectionMethod = request.CollectionMethod;
+            await _store.CreateAsync(created.Plan, cancellationToken);
+            await _services.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
+            HasSaved = true;
+
+            if (FailsAfterSaving)
+            {
+                HasFailed = true;
+
+                throw new InvalidOperationException("The connection was lost after the save.");
+            }
+
+            return created;
+        }
+
+        public Task<InstallmentPlanResult> CancelAsync(string planId, string reason, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<InstallmentPlanResult> CreateAsync(CreateInstallmentPlanRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<InstallmentPlanResult> CreateFromTransactionAsync(CreateInstallmentPlanFromTransactionRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<InstallmentPlanResult> ActivateAsync(string planId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<InstallmentPlanResult> ChargeAsync(string planId, int paymentNumber, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<InstallmentPlanResult> ProcessAsync(string planId, bool waitForLock = true, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    /// <summary>
+    /// The invoice store, whose updates fail when the test says so, as when someone else changed the invoice first.
+    /// </summary>
+    public class FailingInvoiceStore : DispatchProxy
+    {
+        private IInvoiceStore _inner;
+        private Func<bool> _fails;
+
+        public static IInvoiceStore Create(IInvoiceStore inner, Func<bool> fails)
+        {
+            var store = Create<IInvoiceStore, FailingInvoiceStore>();
+            var proxy = (FailingInvoiceStore)(object)store;
+            proxy._inner = inner;
+            proxy._fails = fails;
+
+            return store;
+        }
+
+        protected override object Invoke(MethodInfo targetMethod, object[] args)
+        {
+            if (targetMethod.Name == nameof(IInvoiceStore.UpdateAsync) && _fails())
+            {
+                throw new InvalidOperationException("Someone else changed the invoice first.");
+            }
+
+            return targetMethod.Invoke(_inner, args);
+        }
+    }
+
+    /// <summary>
+    /// A lock in this process that keeps the keys it could not give.
+    /// </summary>
+    private sealed class RecordingLock : IDistributedLock
+    {
+        private readonly LocalLock _inner = new(NullLogger<LocalLock>.Instance);
+
+        public ConcurrentQueue<string> Refused { get; } = new();
+
+        public Task<ILocker> AcquireLockAsync(string key, TimeSpan? expiration = null)
+            => _inner.AcquireLockAsync(key, expiration);
+
+        public async Task<(ILocker locker, bool locked)> TryAcquireLockAsync(string key, TimeSpan timeout, TimeSpan? expiration = null)
+        {
+            var result = await _inner.TryAcquireLockAsync(key, timeout, expiration);
+
+            if (!result.locked)
+            {
+                Refused.Enqueue(key);
+            }
+
+            return result;
+        }
+
+        public Task<bool> IsLockAcquiredAsync(string key)
+            => _inner.IsLockAcquiredAsync(key);
     }
 
     /// <summary>
