@@ -1,11 +1,9 @@
-using System.Security.Claims;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent.Flows;
 using Microsoft.AspNetCore.Authorization;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
-using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
 using OrchardCore.Security.Permissions;
 
@@ -72,19 +70,13 @@ internal sealed class EditNestedContentItemPolicy : ContentItemToolPolicy
             !string.IsNullOrWhiteSpace(contentType))
         {
             // A new nested item belongs to the caller, as a new content item does.
-            nestedItem = new ContentItem
-            {
-                ContentType = contentType.Trim(),
-                Owner = context.User.FindFirstValue(ClaimTypes.NameIdentifier),
-            };
+            nestedItem = await CreateNewItemAsync(context, contentType.Trim());
         }
         else
         {
             return true;
         }
 
-        var definition = await ContentDefinitionManager.GetTypeDefinitionAsync(nestedItem.ContentType);
-
-        return definition is null || !definition.IsSecurable() || await AuthorizationService.AuthorizeAsync(context.User, permission, nestedItem);
+        return await IsNestedItemAuthorizedAsync(context, permission, nestedItem);
     }
 }
