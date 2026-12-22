@@ -97,22 +97,6 @@ public interface IDisbursementService
     Task<bool> MarkClosedAsync(Disbursement disbursement, DisbursementStatus status, string code, string reason, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Applies the returns of a bank's return file: each matching disbursement is marked returned.
-    /// </summary>
-    /// <param name="returns">The returns.</param>
-    /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>What was applied.</returns>
-    Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Applies a bank's notices of change: each payee bank account is corrected, which takes it back to unverified.
-    /// </summary>
-    /// <param name="notices">The notices.</param>
-    /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>What was applied.</returns>
-    Task<DisbursementImportResult> ApplyChangeNoticesAsync(IEnumerable<DisbursementChangeNotice> notices, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Batches pending disbursements with the entry description a bank file prints for them, such as PAYROLL.
     /// </summary>
     /// <param name="providerName">The provider that sends the batch.</param>
@@ -124,36 +108,15 @@ public interface IDisbursementService
     Task<(DisbursementBatch Batch, IReadOnlyList<string> Problems)> CreateBatchAsync(string providerName, IEnumerable<string> disbursementIds, DateOnly effectiveDate, string entryDescription, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Applies a bank's returns to the disbursements the filter allows; the others are reported as not found.
+    /// Records that the bank refused what a batch sent, or that it was never sent: no money moved. Its disbursements
+    /// fail, those already taken as paid are returned, and the batch is cancelled. Paying them again needs new
+    /// disbursements.
     /// </summary>
-    /// <param name="returns">The returns.</param>
-    /// <param name="access">The disbursements the person may act on.</param>
+    /// <param name="batch">The batch.</param>
+    /// <param name="reason">Why.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>What was applied.</returns>
-    Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, SourceAccessFilter access, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Applies the returns of a bank's return file to the disbursements the filter allows, and tells the observers what
-    /// is wrong with the file along with what was applied, even when the file holds no return to apply.
-    /// </summary>
-    /// <param name="returns">The returns.</param>
-    /// <param name="access">The disbursements the person may act on.</param>
-    /// <param name="fileProblems">What reading the file found wrong or left for a person, without account
-    /// numbers.</param>
-    /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>What was applied, and the problems of the file and of its returns.</returns>
-    Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, SourceAccessFilter access, IEnumerable<string> fileProblems, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Applies a bank's notices of change to the disbursements the filter allows, when the person may change bank
-    /// accounts; otherwise each is reported for someone who may.
-    /// </summary>
-    /// <param name="notices">The notices.</param>
-    /// <param name="access">The disbursements the person may act on.</param>
-    /// <param name="canChangeBankAccounts">Whether the person may change bank accounts.</param>
-    /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>What was applied.</returns>
-    Task<DisbursementImportResult> ApplyChangeNoticesAsync(IEnumerable<DisbursementChangeNotice> notices, SourceAccessFilter access, bool canChangeBankAccounts, CancellationToken cancellationToken = default);
+    /// <returns><see langword="false"/> when the batch was not sent.</returns>
+    Task<bool> RejectBatchAsync(DisbursementBatch batch, string reason, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reopens a batch left <see cref="DisbursementBatchStatus.Releasing"/>, once someone checked with the provider that

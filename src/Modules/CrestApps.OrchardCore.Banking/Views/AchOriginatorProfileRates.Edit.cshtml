@@ -1,0 +1,26 @@
+@model AchOriginatorProfileViewModel
+
+<p class="hint">@T["The ACH return rates report shows an alert when the share of debits the bank returned passes one of these, in percent. The first values are the usual ones: confirm them with your bank."]</p>
+<div class="ocat-limited-wrapper" asp-validation-class-for="UnauthorizedReturnRateLimit">
+    <label asp-for="UnauthorizedReturnRateLimit" class="ocat-label">@T["Unauthorized returns"]</label>
+    <div class="ocat-limited">
+        <input asp-for="UnauthorizedReturnRateLimit" class="form-control" inputmode="decimal" autocomplete="off" />
+        <span asp-validation-for="UnauthorizedReturnRateLimit" class="text-danger"></span>
+        <span class="hint">@T["Debits the account holder says they did not allow."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="AdministrativeReturnRateLimit">
+    <label asp-for="AdministrativeReturnRateLimit" class="ocat-label">@T["Administrative returns"]</label>
+    <div class="ocat-limited">
+        <input asp-for="AdministrativeReturnRateLimit" class="form-control" inputmode="decimal" autocomplete="off" />
+        <span asp-validation-for="AdministrativeReturnRateLimit" class="text-danger"></span>
+        <span class="hint">@T["Debits returned for a closed or unknown account or a wrong number."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="OverallReturnRateLimit">
+    <label asp-for="OverallReturnRateLimit" class="ocat-label">@T["All returns"]</label>
+    <div class="ocat-limited">
+        <input asp-for="OverallReturnRateLimit" class="form-control" inputmode="decimal" autocomplete="off" />
+        <span asp-validation-for="OverallReturnRateLimit" class="text-danger"></span>
+    </div>
+</div>

@@ -1,0 +1,22 @@
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
+@model ShapeViewModel<AchOriginatedFile>
+
+@{
+    var file = Model.Value;
+    var canTransmit = await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.TransmitAchFiles);
+}
+
+@if (await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles))
+{
+    <a asp-action="Download" asp-route-id="@file.ItemId" class="dropdown-item">@T["Download"]</a>
+}
+@if (canTransmit && AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Transmitted))
+{
+    <a asp-action="MarkSent" asp-route-id="@file.ItemId" class="dropdown-item" data-title="@T["Mark sent"]" data-message="@T["Record that you uploaded the file on your bank's site? Do it only once the bank has it."]" data-url-af="RemoveUrl UnsafeUrl">@T["Mark sent"]</a>
+}
+<a asp-controller="AchReturns" asp-action="Index" asp-route-FileId="@file.ItemId" class="dropdown-item">@T["Show its returns"]</a>
+@if (canTransmit && AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Rejected))
+{
+    <a asp-action="Reject" asp-route-id="@file.ItemId" class="dropdown-item text-danger">@T["Mark rejected or not sent"]</a>
+}

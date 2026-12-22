@@ -1,6 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using CrestApps.OrchardCore.Ach.Services;
+using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Core.SourceAccess;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Controllers;
@@ -9,7 +9,7 @@ using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Recipes;
 using CrestApps.OrchardCore.Banking.Disbursements.ViewModels;
 using CrestApps.OrchardCore.SourceAccess;
-using CrestApps.OrchardCore.Tests.Ach;
+using CrestApps.OrchardCore.Tests.AchOrigination;
 using CrestApps.OrchardCore.Tests.Checks;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Http;
@@ -69,8 +69,11 @@ public sealed class DisbursementsAuthorizationTests
     {
         // Arrange
         var context = new DisbursementsTestContext();
+        var ach = await context.AchAsync(await context.OriginAsync(), await context.PayeeAsync());
+        var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [ach.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
+        await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
         var batches = BatchesController(context, "pat", enabledFeatures: DisbursementsConstants.Features.DirectDeposit);
-        var content = Encoding.ASCII.GetBytes(AchCreditFileTests.ReturnFile("021000020000001", "R61"));
+        var content = Encoding.ASCII.GetBytes(AchReturnFiles.Build(new AchReturnFiles.Line(ach.TraceNumber, "R61", 125050)));
 
         // Act
         var view = Assert.IsType<ViewResult>(await batches.ReturnsPost(new FormFile(new MemoryStream(content), 0, content.Length, "file", "returns.ach")));
@@ -78,12 +81,13 @@ public sealed class DisbursementsAuthorizationTests
         // Assert: the event that workflows start from holds the same one problem as the page.
         var told = Assert.Single(context.BatchObserver.Returns);
         var problem = Assert.Single(told.Problems);
-        Assert.Contains("021000020000001: R61 is a dishonored return", problem, StringComparison.Ordinal);
+        Assert.Contains($"R61 for trace number {ach.TraceNumber}", problem, StringComparison.Ordinal);
+        Assert.Contains("dishonored return", problem, StringComparison.Ordinal);
         Assert.Equal(0, told.Returned);
         Assert.Equal([problem], Assert.IsType<DisbursementReturnsViewModel>(view.Model).Result.Problems);
 
         // The log keeps the problem, without the account number of the file's entry.
-        var (level, message) = Assert.Single(context.Logger.Entries);
+        var (level, message) = Assert.Single(context.Ach.ReturnLog.Entries);
         Assert.Equal(LogLevel.Warning, level);
         Assert.Contains(problem, message, StringComparison.Ordinal);
         Assert.DoesNotContain("123456789", message, StringComparison.Ordinal);
@@ -276,11 +280,16 @@ public sealed class DisbursementsAuthorizationTests
             new global::CrestApps.OrchardCore.Banking.Disbursements.Services.DisbursementFileRecorder(new ServiceCollection().BuildServiceProvider(), Microsoft.Extensions.Logging.Abstractions.NullLogger<global::CrestApps.OrchardCore.Banking.Disbursements.Services.DisbursementFileRecorder>.Instance),
             Mock.Of<IDisplayManager<DisbursementReturnsViewModel>>(),
             Mock.Of<IUpdateModelAccessor>(),
-            new AchFileReader(),
-            new EchoHtmlLocalizer<DisbursementBatchesController>(),
-            RecipeRoundTrip.Localizer<DisbursementBatchesController>());
+            new EchoHtmlLocalizer<DisbursementBatchesController>());
 
-        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = TestSecurity.User(userName) } };
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = TestSecurity.User(userName),
+                RequestServices = new ServiceCollection().AddSingleton<IAchReturnService>(context.Ach.ReturnService).BuildServiceProvider(),
+            },
+        };
 
         return controller;
     }

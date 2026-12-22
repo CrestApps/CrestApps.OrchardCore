@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Ach;
 using CrestApps.OrchardCore.Banking;
+using CrestApps.OrchardCore.Banking.AchOrigination;
 using CrestApps.OrchardCore.Banking.Checks;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Handlers;
@@ -59,6 +60,7 @@ public static class DisbursementsCoreServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddAchEntryHandler<DisbursementAchEntryHandler>();
         services.AddDisbursementProvider<NachaDisbursementProvider>();
         services.AddBankAccountVerifier<NachaPrenoteVerifier>();
         services.AddDisbursementObserver<NachaPrenoteObserver>();

@@ -1,4 +1,5 @@
-using CrestApps.OrchardCore.Banking.Models;
+using CrestApps.OrchardCore.Banking.AchOrigination;
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.AuditTrail;
 using CrestApps.OrchardCore.Banking.Checks;
 using CrestApps.OrchardCore.Core.FileStorage;
@@ -74,8 +75,11 @@ public sealed class NachaStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddDataMigration<DirectDepositFeatureDependenciesMigrations>();
         services.AddDisbursementsNacha();
-        services.AddDisplayDriver<BankAccount, NachaOriginSettingsDisplayDriver>();
+        services.AddAchOriginationObserver<DisbursementAchFileObserver>();
+        services.AddDisplayDriver<DisbursementBatch, DisbursementBatchAchFileDisplayDriver>();
+        services.AddDisplayDriver<AchOriginatedFile, AchFileDisbursementsDisplayDriver>();
     }
 }
 

@@ -1,6 +1,4 @@
 using System.Security.Claims;
-using CrestApps.Core.Support;
-using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Currencies;
@@ -10,7 +8,6 @@ using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 
@@ -31,8 +28,6 @@ public sealed class DisbursementService : IDisbursementService
     private readonly IDisbursementBatchStore _batchStore;
     private readonly IDisbursementFileStore _files;
     private readonly IBankAccountManager _bankAccounts;
-    private readonly IAchFileReader _achFileReader;
-    private readonly IBankAccountService _bankAccountService;
     private readonly IEnumerable<IDisbursementObserver> _observers;
     private readonly IEnumerable<IDisbursementBatchObserver> _batchObservers;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -40,7 +35,6 @@ public sealed class DisbursementService : IDisbursementService
     private readonly IDisbursementCommitter _committer;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
-    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -52,14 +46,11 @@ public sealed class DisbursementService : IDisbursementService
     /// <param name="batchStore">The batch store.</param>
     /// <param name="files">The batch files.</param>
     /// <param name="bankAccounts">The bank accounts.</param>
-    /// <param name="bankAccountService">The bank account rules.</param>
-    /// <param name="achFileReader">The ACH file reader, which reads the corrected data of a notice of change.</param>
     /// <param name="providers">The providers.</param>
     /// <param name="observers">The observers of changes.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor, for who made a change.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    /// <param name="logger">The logger.</param>
     /// <param name="batchObservers">The observers of batch changes.</param>
     public DisbursementService(
         IDisbursementManager manager,
@@ -67,8 +58,6 @@ public sealed class DisbursementService : IDisbursementService
         IDisbursementBatchStore batchStore,
         IDisbursementFileStore files,
         IBankAccountManager bankAccounts,
-        IBankAccountService bankAccountService,
-        IAchFileReader achFileReader,
         IEnumerable<IDisbursementProvider> providers,
         IEnumerable<IDisbursementObserver> observers,
         IHttpContextAccessor httpContextAccessor,
@@ -77,7 +66,6 @@ public sealed class DisbursementService : IDisbursementService
         ILocalClock localClock,
         IClock clock,
         IStringLocalizer<DisbursementService> stringLocalizer,
-        ILogger<DisbursementService> logger,
         IEnumerable<IDisbursementBatchObserver> batchObservers = null)
     {
         _manager = manager;
@@ -85,8 +73,6 @@ public sealed class DisbursementService : IDisbursementService
         _batchStore = batchStore;
         _files = files;
         _bankAccounts = bankAccounts;
-        _bankAccountService = bankAccountService;
-        _achFileReader = achFileReader;
         Providers = providers.ToArray();
         _observers = observers;
         _batchObservers = batchObservers ?? [];
@@ -95,7 +81,6 @@ public sealed class DisbursementService : IDisbursementService
         _committer = committer;
         _localClock = localClock;
         _clock = clock;
-        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -403,6 +388,13 @@ public sealed class DisbursementService : IDisbursementService
         batch.CreatedUtc = _clock.UtcNow;
         batch.CreatedBy = Actor().Name;
 
+        var refusals = await provider.CheckBatchAsync(batch, cancellationToken);
+
+        if (refusals.Count > 0)
+        {
+            return (null, refusals);
+        }
+
         await _batches.CreateAsync(batch, cancellationToken);
 
         foreach (var disbursement in chosen)
@@ -709,126 +701,36 @@ public sealed class DisbursementService : IDisbursementService
     }
 
     /// <inheritdoc />
-    public Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, CancellationToken cancellationToken = default)
-        => ApplyReturnsAsync(returns, SourceAccessFilter.Unrestricted, cancellationToken);
-
-    /// <inheritdoc />
-    public Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, SourceAccessFilter access, CancellationToken cancellationToken = default)
-        => ApplyReturnsAsync(returns, access, [], cancellationToken);
-
-    /// <inheritdoc />
-    public async Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, SourceAccessFilter access, IEnumerable<string> fileProblems, CancellationToken cancellationToken = default)
+    public async Task<bool> RejectBatchAsync(DisbursementBatch batch, string reason, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(returns);
-        ArgumentNullException.ThrowIfNull(fileProblems);
+        ArgumentNullException.ThrowIfNull(batch);
 
-        access ??= SourceAccessFilter.Unrestricted;
-
-        var result = new DisbursementImportResult { Problems = [.. fileProblems] };
-
-        foreach (var entry in returns)
+        if (batch.Status is not (DisbursementBatchStatus.Released or DisbursementBatchStatus.Settled))
         {
-            var disbursement = string.IsNullOrEmpty(entry.TraceNumber) ? null : await _manager.FindByTraceNumberAsync(entry.TraceNumber, cancellationToken);
+            return false;
+        }
 
-            // A return of a disbursement the person may not act on reads as one this site doesn't have.
-            if (disbursement is null || !access.Allows(disbursement.SourceKind, disbursement.AccessScope))
+        foreach (var disbursement in await _manager.ListAsync(batch.DisbursementIds, cancellationToken))
+        {
+            if (disbursement.BatchId != batch.ItemId)
             {
-                result.Problems.Add(S["No disbursement you may act on has the trace number {0}.", entry.TraceNumber]);
+                continue;
             }
-            else if (await MarkClosedAsync(disbursement, DisbursementStatus.Returned, entry.Code, null, cancellationToken))
+
+            // One taken as paid can't fail any more: its money came back, which is what returned says.
+            if (disbursement.Status is DisbursementStatus.Submitted or DisbursementStatus.Settled)
             {
-                result.Returned++;
-            }
-            else if (disbursement.Status != DisbursementStatus.Returned)
-            {
-                result.Problems.Add(S["The disbursement with trace number {0} is {1} and can't be returned.", entry.TraceNumber, disbursement.Status.ToString()]);
+                await MarkClosedAsync(disbursement, disbursement.Status == DisbursementStatus.Submitted ? DisbursementStatus.Failed : DisbursementStatus.Returned, null, reason, cancellationToken);
             }
         }
 
-        if (result.Returned > 0 || result.Problems.Count > 0)
-        {
-            var actor = Actor().Name;
+        var previous = batch.Status;
 
-            // The page shows the problems once; the log keeps them. They name trace numbers and codes, never an account.
-            foreach (var problem in result.Problems)
-            {
-                _logger.LogWarning("Importing a bank return file reported: {Problem}", problem.SanitizeLogValue());
-            }
+        batch.Status = DisbursementBatchStatus.Canceled;
+        await _batches.UpdateAsync(batch, cancellationToken: cancellationToken);
+        await NotifyBatchAsync(batch, DisbursementBatchChangeKind.Canceled, previous, reason.NullIfEmpty(), 0, cancellationToken);
 
-            foreach (var observer in _batchObservers)
-            {
-                await observer.OnReturnsAppliedAsync(result, actor, cancellationToken);
-            }
-        }
-
-        return result;
-    }
-
-    /// <inheritdoc />
-    public Task<DisbursementImportResult> ApplyChangeNoticesAsync(IEnumerable<DisbursementChangeNotice> notices, CancellationToken cancellationToken = default)
-        => ApplyChangeNoticesAsync(notices, SourceAccessFilter.Unrestricted, true, cancellationToken);
-
-    /// <inheritdoc />
-    public async Task<DisbursementImportResult> ApplyChangeNoticesAsync(IEnumerable<DisbursementChangeNotice> notices, SourceAccessFilter access, bool canChangeBankAccounts, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(notices);
-
-        access ??= SourceAccessFilter.Unrestricted;
-
-        var result = new DisbursementImportResult();
-
-        foreach (var notice in notices)
-        {
-            var found = string.IsNullOrEmpty(notice.TraceNumber) ? null : await _manager.FindByTraceNumberAsync(notice.TraceNumber, cancellationToken);
-            var disbursement = found is not null && access.Allows(found.SourceKind, found.AccessScope) ? found : null;
-
-            if (disbursement is not null && !canChangeBankAccounts)
-            {
-                // A notice rewrites a payee's bank numbers: only someone who may change bank accounts applies it.
-                result.Problems.Add(S["The notice of change {0} for trace number {1} corrects a payee's bank account: someone who may manage bank accounts imports it.", notice.Code, notice.TraceNumber]);
-
-                continue;
-            }
-            var account = disbursement is null || string.IsNullOrEmpty(disbursement.DestinationBankAccountId)
-                ? null
-                : await _bankAccounts.FindByIdAsync(disbursement.DestinationBankAccountId, cancellationToken);
-
-            if (account is null)
-            {
-                result.Problems.Add(S["No bank account matches the notice of change for trace number {0}.", notice.TraceNumber]);
-
-                continue;
-            }
-
-            var correction = _achFileReader.ReadCorrection(notice.Code, notice.CorrectedData);
-
-            // This site applies the corrections of the account's numbers and kind (C01, C02, C03, C05, C06, C07).
-            if (correction is not { ChangesAccount: true })
-            {
-                result.Problems.Add(S["The notice of change {0} for trace number {1} is not one this site applies: change the bank account by hand.", notice.Code, notice.TraceNumber]);
-
-                continue;
-            }
-
-            var errors = _bankAccountService.ApplyNumbers(account, correction.RoutingNumber, correction.AccountNumber);
-
-            if (errors.Count > 0)
-            {
-                result.Problems.Add(S["The corrected numbers for trace number {0} were refused: {1}", notice.TraceNumber, string.Join(" ", errors.Select(error => error.Message))]);
-
-                continue;
-            }
-
-            if (AchBankAccountKinds.FromAchAccountType(correction.AccountType) is { } kind)
-            {
-                account.Kind = kind;
-            }
-
-            await _bankAccounts.UpdateAsync(account, cancellationToken: cancellationToken);
-            result.Corrected++;
-        }
-
-        return result;
+        return true;
     }
 
     private async Task<bool> MoveAsync(Disbursement disbursement, DisbursementStatus status, DisbursementChangeKind kind, CancellationToken cancellationToken, Action<Disbursement> apply = null)

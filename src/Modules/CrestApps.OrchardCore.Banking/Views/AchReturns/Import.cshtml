@@ -1,0 +1,48 @@
+@model AchReturnsImportViewModel
+@using Microsoft.AspNetCore.Mvc.Localization
+
+<zone Name="Title">
+    <breadcrumb name="AchReturnsImport" title="@T["Import the bank's file"]">
+        <breadcrumb-item id="AchReturns" action="Index" controller="AchReturns" area="CrestApps.OrchardCore.Banking" permission="@AchOriginationPermissions.ViewAchFiles.Name">@T["ACH returns"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (Model.Result is { } result)
+{
+    <div class="alert @(result.Problems.Count > 0 ? "alert-warning" : "alert-success")" role="status">
+        <ul class="list-unstyled mb-0">
+            <li>@T.Plural(result.Returned, "1 payment marked returned.", "{0} payments marked returned.")</li>
+            @if (result.Corrected > 0)
+            {
+                <li>@T.Plural(result.Corrected, "1 bank account corrected. It is unverified again: check it before money goes to it.", "{0} bank accounts corrected. They are unverified again: check them before money goes to them.")</li>
+            }
+            @if (result.Pending > 0)
+            {
+                <li>@T.Plural(result.Pending, "1 notice of change waits to be applied.", "{0} notices of change wait to be applied.") <a asp-action="Index" asp-route-Status="Pending">@T["Show them"]</a></li>
+            }
+            @if (result.AlreadyImported > 0)
+            {
+                <li>@T.Plural(result.AlreadyImported, "1 line was imported before and changed nothing.", "{0} lines were imported before and changed nothing.")</li>
+            }
+        </ul>
+        @if (result.Problems.Count > 0)
+        {
+            <ul class="mt-2 mb-0">
+                @foreach (var problem in result.Problems)
+                {
+                    <li>@problem</li>
+                }
+            </ul>
+        }
+    </div>
+}
+
+<form method="post" enctype="multipart/form-data" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Import"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

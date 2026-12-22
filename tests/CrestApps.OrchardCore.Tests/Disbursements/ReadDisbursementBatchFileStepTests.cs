@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Core.SourceAccess;
+using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.DataPipelines;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
@@ -49,6 +50,30 @@ public sealed class ReadDisbursementBatchFileStepTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_LeavesAFileAPersonSentOrTheBankRefused_AndDoesNotOfferItAgain(bool rejected)
+    {
+        // Arrange
+        var context = new DisbursementsTestContext();
+        var origin = await context.OriginAsync();
+        var ach = await context.AchAsync(origin, await context.PayeeAsync());
+        var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [ach.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
+        await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
+        var file = Assert.Single(context.Ach.Files.Entries);
+        var changed = rejected
+            ? await context.Ach.FileService.RejectAsync(file.ItemId, "The bank refused it", TestContext.Current.CancellationToken)
+            : await context.Ach.FileService.MarkTransmittedAsync(file.ItemId, "pat", TestContext.Current.CancellationToken);
+
+        // Act
+        var files = await RunAsync(context, new DataPipelineState(), Path.GetTempPath(), DisbursementsPermissions.ManageDisbursements);
+
+        // Assert
+        Assert.True(changed.Succeeded, changed.Message);
+        Assert.Empty(files);
+    }
+
     [Fact]
     public async Task ExecuteAsync_ForAPublisherWhoMayNotManageDisbursements_Fails()
     {
@@ -65,6 +90,7 @@ public sealed class ReadDisbursementBatchFileStepTests
             .AddSingleton(TestSecurity.Granting(grants))
             .AddSingleton<IDisbursementBatchManager>(context.Batches)
             .AddSingleton<IDisbursementFileStore>(context.Files)
+            .AddSingleton<IAchFileService>(context.Ach.FileService)
             .AddSingleton<ISourceAccessService>(new SourceAccessService([]))
             .BuildServiceProvider();
         var output = new RecordingOutput();

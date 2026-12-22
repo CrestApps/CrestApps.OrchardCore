@@ -179,8 +179,6 @@ public sealed class DisbursementStoreTests : IAsyncLifetime
                 batchStore,
                 context.Files,
                 context.Banking.Manager,
-                context.Banking.Service,
-                new AchFileReader(),
                 [new FakeProvider(providerSucceeds)],
                 [],
                 context.Banking.HttpContextAccessor,
@@ -188,8 +186,7 @@ public sealed class DisbursementStoreTests : IAsyncLifetime
                 new SessionCommitter(session),
                 context.Checks.LocalClock,
                 clock.Object,
-                RecipeRoundTrip.Localizer<DisbursementService>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<DisbursementService>.Instance);
+                RecipeRoundTrip.Localizer<DisbursementService>());
 
             // Act
             var errors = await service.ReleaseBatchAsync(await batches.FindByIdAsync("releaseBatch", cancellationToken), cancellationToken);

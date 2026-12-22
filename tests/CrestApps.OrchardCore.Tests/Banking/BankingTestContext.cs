@@ -38,7 +38,8 @@ internal sealed class BankingTestContext
 
         var handler = new BankAccountHandler(Tracker, [Observer], HttpContextAccessor, clock.Object, RecipeRoundTrip.Localizer<BankAccountHandler>());
 
-        Manager = new BankAccountManager(Store, [handler], NullLogger<CatalogManager<BankAccount>>.Instance);
+        Handlers.Add(handler);
+        Manager = new BankAccountManager(Store, Handlers, NullLogger<CatalogManager<BankAccount>>.Instance);
         Service = new BankAccountService(
             Protector,
             [new UnitedStatesBankRoutingValidator()],
@@ -57,6 +58,11 @@ internal sealed class BankingTestContext
     /// <summary>
     /// Gets the modules whose records point to accounts; tests add to it.
     /// </summary>
+    /// <summary>
+    /// Gets the handlers of the bank account manager, to which a feature's test context adds its own.
+    /// </summary>
+    public List<ICatalogEntryHandler<BankAccount>> Handlers { get; } = [];
+
     public List<IBankAccountUsage> Usages { get; } = [];
 
     /// <summary>

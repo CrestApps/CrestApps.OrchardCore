@@ -1,0 +1,748 @@
+using System.Globalization;
+using System.Text;
+using CrestApps.Core;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Ach;
+using CrestApps.OrchardCore.Ach.Models;
+using CrestApps.OrchardCore.Ach.Services;
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
+using CrestApps.OrchardCore.Banking.AchOrigination.Services;
+using CrestApps.OrchardCore.Banking.DirectDeposit;
+using CrestApps.OrchardCore.Banking.Services;
+using CrestApps.OrchardCore.Currencies;
+using CrestApps.OrchardCore.SensitiveData;
+using CrestApps.OrchardCore.SourceAccess;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Localization;
+using OrchardCore.Locking.Distributed;
+using OrchardCore.Modules;
+using OrchardCore.Settings;
+using ISession = YesSql.ISession;
+
+namespace CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
+
+/// <summary>
+/// Takes in returns and notices of change. One import runs at a time and is saved as a whole, and each return or notice
+/// is known by the entry it is about and its code, so importing a file twice changes nothing.
+/// </summary>
+public sealed class AchReturnService : IAchReturnService
+{
+    private const string LockKey = "AchOrigination:Returns";
+    private const int ReceivingDfiLength = 8;
+
+    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(5);
+
+    private readonly IAchReturnItemStore _items;
+    private readonly IAchOriginatedEntryStore _entries;
+    private readonly INamedCatalog<AchOriginatorProfile> _profiles;
+    private readonly IBankAccountManager _bankAccounts;
+    private readonly IBankAccountService _bankAccountService;
+    private readonly ISensitiveValueProtector _protector;
+    private readonly IAchFileReader _reader;
+    private readonly IAchReturnClassifier _classifier;
+    private readonly IBankingCalendar _calendar;
+    private readonly IEnumerable<IAchFileTransport> _transports;
+    private readonly IEnumerable<IAchEntryHandler> _handlers;
+    private readonly IEnumerable<IAchOriginationObserver> _observers;
+    private readonly ISiteService _siteService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IDistributedLock _locks;
+    private readonly ISession _session;
+    private readonly ILocalClock _localClock;
+    private readonly IClock _clock;
+
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AchReturnService"/> class.
+    /// </summary>
+    /// <param name="items">The returns and notices.</param>
+    /// <param name="entries">The entries sent.</param>
+    /// <param name="profiles">The originator profiles.</param>
+    /// <param name="bankAccounts">The bank accounts.</param>
+    /// <param name="bankAccountService">Changes account numbers.</param>
+    /// <param name="protector">Protects the corrected data of a notice.</param>
+    /// <param name="reader">Reads the Nacha format.</param>
+    /// <param name="classifier">Says what to do next with a return.</param>
+    /// <param name="calendar">The banking days.</param>
+    /// <param name="transports">The ways files come from the bank.</param>
+    /// <param name="handlers">The features entries belong to.</param>
+    /// <param name="observers">Those who hear of returns.</param>
+    /// <param name="siteService">The site settings.</param>
+    /// <param name="httpContextAccessor">The signed-in person.</param>
+    /// <param name="locks">The locks.</param>
+    /// <param name="session">The unit of work.</param>
+    /// <param name="localClock">The site's local time.</param>
+    /// <param name="clock">The clock.</param>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public AchReturnService(
+        IAchReturnItemStore items,
+        IAchOriginatedEntryStore entries,
+        INamedCatalog<AchOriginatorProfile> profiles,
+        IBankAccountManager bankAccounts,
+        IBankAccountService bankAccountService,
+        ISensitiveValueProtector protector,
+        IAchFileReader reader,
+        IAchReturnClassifier classifier,
+        IBankingCalendar calendar,
+        IEnumerable<IAchFileTransport> transports,
+        IEnumerable<IAchEntryHandler> handlers,
+        IEnumerable<IAchOriginationObserver> observers,
+        ISiteService siteService,
+        IHttpContextAccessor httpContextAccessor,
+        IDistributedLock locks,
+        ISession session,
+        ILocalClock localClock,
+        IClock clock,
+        IStringLocalizer<AchReturnService> stringLocalizer)
+    {
+        _items = items;
+        _entries = entries;
+        _profiles = profiles;
+        _bankAccounts = bankAccounts;
+        _bankAccountService = bankAccountService;
+        _protector = protector;
+        _reader = reader;
+        _classifier = classifier;
+        _calendar = calendar;
+        _transports = transports;
+        _handlers = handlers;
+        _observers = observers;
+        _siteService = siteService;
+        _httpContextAccessor = httpContextAccessor;
+        _locks = locks;
+        _session = session;
+        _localClock = localClock;
+        _clock = clock;
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc />
+    public async Task<AchReturnImportResult> ImportAsync(AchReturnImportRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var result = new AchReturnImportResult();
+        var file = _reader.ReadReturns(request.Content ?? string.Empty);
+
+        result.Problems.AddRange(file.Problems.Select(problem => problem.Describe(S).Value));
+
+        if (file.Returns.Count == 0 && file.Notices.Count == 0)
+        {
+            result.Problems.Add(S["The file has no return and no notice of change."]);
+
+            return result;
+        }
+
+        var (locker, locked) = await _locks.TryAcquireLockAsync(LockKey, _lockTimeout, _lockExpiration);
+
+        if (!locked)
+        {
+            result.Problems.Add(S["Another file of returns is being imported. Try again in a moment."]);
+
+            return result;
+        }
+
+        await using (locker)
+        {
+            var import = new Import
+            {
+                Result = result,
+                Access = request.Access ?? SourceAccessFilter.Unrestricted,
+                ApplyNotices = request.ApplyNotices,
+                FileName = string.IsNullOrWhiteSpace(request.FileName) ? null : request.FileName.Trim(),
+                Hash = AchContentHash.Compute(request.Content),
+                NoticeDueDate = await NoticeDueDateAsync(),
+            };
+
+            foreach (var entry in file.Returns)
+            {
+                await ImportReturnAsync(entry, import, cancellationToken);
+            }
+
+            foreach (var notice in file.Notices)
+            {
+                await ImportNoticeAsync(notice, import, cancellationToken);
+            }
+
+            var actor = AchOriginationActor.Of(_httpContextAccessor).Name;
+
+            foreach (var handler in _handlers)
+            {
+                await handler.ImportedAsync(result, actor, cancellationToken);
+            }
+
+            await _session.SaveChangesAsync(cancellationToken);
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<AchReturnImportResult> ReceiveAsync(bool applyNotices, CancellationToken cancellationToken = default)
+    {
+        var total = new AchReturnImportResult();
+        var names = (await _profiles.GetAllAsync(cancellationToken))
+            .Where(profile => profile.IsEnabled && !string.IsNullOrEmpty(profile.TransportName))
+            .Select(profile => profile.TransportName)
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var transport in _transports.Where(transport => names.Contains(transport.Name)))
+        {
+            foreach (var file in await transport.ReceiveAsync(cancellationToken))
+            {
+                var result = await ImportAsync(new AchReturnImportRequest
+                {
+                    Content = Encoding.ASCII.GetString(file.Content ?? []),
+                    FileName = file.FileName,
+                    ApplyNotices = applyNotices,
+                }, cancellationToken);
+
+                total.Returned += result.Returned;
+                total.Corrected += result.Corrected;
+                total.Pending += result.Pending;
+                total.NeedsReview += result.NeedsReview;
+                total.Unmatched += result.Unmatched;
+                total.AlreadyImported += result.AlreadyImported;
+                total.Problems.AddRange(result.Problems);
+                total.Items.AddRange(result.Items);
+            }
+        }
+
+        return total;
+    }
+
+    /// <inheritdoc />
+    public async Task<AchReturnItem> ApplyNoticeAsync(string id, SourceAccessFilter access, CancellationToken cancellationToken = default)
+    {
+        var (_, item) = await ChangeAsync(id, access, async (notice, token) =>
+        {
+            if (notice.Kind != AchReturnItemKind.NoticeOfChange || notice.Status != AchReturnItemStatus.Pending)
+            {
+                return false;
+            }
+
+            await ApplyAsync(notice, await FindEntryAsync(notice, token), token);
+
+            return true;
+        }, cancellationToken);
+
+        return item;
+    }
+
+    /// <inheritdoc />
+    public async Task<int> ApplyPendingNoticesAsync(CancellationToken cancellationToken = default)
+    {
+        var count = 0;
+
+        foreach (var id in await _items.ListPendingIdsAsync(cancellationToken))
+        {
+            if (await ApplyNoticeAsync(id, SourceAccessFilter.Unrestricted, cancellationToken) is { Status: AchReturnItemStatus.Applied })
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ReviewAsync(string id, string note, SourceAccessFilter access, CancellationToken cancellationToken = default)
+    {
+        var (changed, _) = await ChangeAsync(id, access, (item, _) =>
+        {
+            if (item.Status is AchReturnItemStatus.Applied or AchReturnItemStatus.Reviewed)
+            {
+                return Task.FromResult(false);
+            }
+
+            Close(item, AchReturnItemStatus.Reviewed, string.IsNullOrWhiteSpace(note) ? item.Note : note.Trim());
+
+            return Task.FromResult(true);
+        }, cancellationToken);
+
+        return changed;
+    }
+
+    // One change at a time, from a fresh read to the commit, under the lock an import holds too.
+    private async Task<(bool Changed, AchReturnItem Item)> ChangeAsync(string id, SourceAccessFilter access, Func<AchReturnItem, CancellationToken, Task<bool>> change, CancellationToken cancellationToken)
+    {
+        access ??= SourceAccessFilter.Unrestricted;
+
+        if (string.IsNullOrEmpty(id))
+        {
+            return (false, null);
+        }
+
+        var (locker, locked) = await _locks.TryAcquireLockAsync(LockKey, _lockTimeout, _lockExpiration);
+
+        if (!locked)
+        {
+            var current = await _items.FindByIdAsync(id, cancellationToken);
+
+            return (false, current is not null && access.Allows(current.SourceKind, current.AccessScope) ? current : null);
+        }
+
+        await using (locker)
+        {
+            var item = await _items.ReloadAsync(id, cancellationToken);
+
+            if (item is null || !access.Allows(item.SourceKind, item.AccessScope))
+            {
+                return (false, null);
+            }
+
+            if (!await change(item, cancellationToken))
+            {
+                return (false, item);
+            }
+
+            await _items.UpdateAsync(item, cancellationToken);
+            await NotifyAsync(item, isNew: false, cancellationToken);
+            await _session.SaveChangesAsync(cancellationToken);
+
+            return (true, item);
+        }
+    }
+
+    private async Task ImportReturnAsync(AchReturn entry, Import import, CancellationToken cancellationToken)
+    {
+        var kind = entry.Kind switch
+        {
+            AchReturnKind.Return => AchReturnItemKind.Return,
+            AchReturnKind.Contested => AchReturnItemKind.ContestedReturn,
+            _ => AchReturnItemKind.DishonoredReturn,
+        };
+
+        if (string.IsNullOrEmpty(entry.OriginalTraceNumber) || string.IsNullOrEmpty(entry.ReturnCode))
+        {
+            import.Result.Problems.Add(S["A return without a trace number or a code was skipped."]);
+
+            return;
+        }
+
+        var imported = await _items.ListAboutAsync(kind, entry.OriginalTraceNumber, entry.ReturnCode, cancellationToken);
+        var known = imported.Count > 0 ? imported[0] : null;
+
+        if (known is not null && known.Status != AchReturnItemStatus.Unmatched)
+        {
+            import.Result.AlreadyImported++;
+
+            return;
+        }
+
+        var item = known ?? NewItem(kind, entry.OriginalTraceNumber, entry.ReturnCode, import);
+        var classification = _classifier.Classify(entry.ReturnCode);
+
+        item.BankTraceNumber = entry.AddendaTraceNumber;
+        item.Action = classification.Action.ToString();
+        item.Information = string.IsNullOrWhiteSpace(entry.AddendaInformation) ? null : entry.AddendaInformation.Trim();
+
+        var (match, several) = await MatchAsync(entry.OriginalTraceNumber, import.Access, cancellationToken);
+
+        // Returned before returns were recorded one by one.
+        if (known is null && !several && kind == AchReturnItemKind.Return && match is not null && match.ReturnCode == entry.ReturnCode)
+        {
+            import.Result.AlreadyImported++;
+
+            return;
+        }
+
+        if (match is null)
+        {
+            MarkUnmatched(item, import);
+        }
+        else
+        {
+            Describe(item, match);
+
+            if (several)
+            {
+                Review(item, S["More than one payment has the trace number."]);
+            }
+            else if (kind != AchReturnItemKind.Return)
+            {
+                // The banks disagree about a return, so whether the money is back is for a person to find out.
+                Review(item, kind == AchReturnItemKind.DishonoredReturn
+                    ? S["A dishonored return changes no payment. Ask the bank where the money is."]
+                    : S["A contested return changes no payment. Ask the bank where the money is."]);
+            }
+            else
+            {
+                await ReturnAsync(item, match, entry, cancellationToken);
+            }
+        }
+
+        await SaveItemAsync(item, known is null, import, cancellationToken);
+    }
+
+    private async Task ReturnAsync(AchReturnItem item, AchOriginatedEntry match, AchReturn entry, CancellationToken cancellationToken)
+    {
+        if (match.IsRejected)
+        {
+            Review(item, S["The payment's file was marked rejected or not sent, and the bank returned the payment."]);
+
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(match.ReturnCode))
+        {
+            Review(item, S["The payment was already returned with the code {0}.", match.ReturnCode]);
+
+            return;
+        }
+
+        // The trace number found the entry; the bank and the amount say whether it is the one the bank means.
+        if (!IsSameBank(entry.OriginalReceivingDfi, match.RoutingNumber))
+        {
+            Review(item, S["The return names another bank than the payment went to."]);
+
+            return;
+        }
+
+        if (entry.Entry is { } detail && detail.AmountCents != CurrencyScale.ToMinorUnits(match.Amount, "USD"))
+        {
+            Review(item, S["The return carries another amount than the payment."]);
+
+            return;
+        }
+
+        if (_handlers.FirstOrDefault(handler => handler.OwnerKind == match.OwnerKind) is not { } handler)
+        {
+            Review(item, S["The feature the payment belongs to is off."]);
+
+            return;
+        }
+
+        if (await handler.ReturnAsync(match, item, cancellationToken) is { } refusal)
+        {
+            Review(item, refusal);
+
+            return;
+        }
+
+        match.ReturnCode = item.Code;
+        match.ReturnedUtc = _clock.UtcNow;
+
+        if (string.IsNullOrEmpty(match.ItemId))
+        {
+            match.ItemId = UniqueId.GenerateId();
+            await _entries.CreateAsync(match, cancellationToken);
+        }
+        else
+        {
+            await _entries.UpdateAsync(match, cancellationToken);
+        }
+
+        item.EntryId = match.ItemId;
+        Close(item, AchReturnItemStatus.Applied, null);
+    }
+
+    private async Task ImportNoticeAsync(AchNotificationOfChange notice, Import import, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(notice.OriginalTraceNumber) || string.IsNullOrEmpty(notice.ChangeCode))
+        {
+            import.Result.Problems.Add(S["A notice of change without a trace number or a code was skipped."]);
+
+            return;
+        }
+
+        // The corrected data can be an account number, so two notices are told apart by reading it, never by a stored
+        // hash of it.
+        var known = (await _items.ListAboutAsync(AchReturnItemKind.NoticeOfChange, notice.OriginalTraceNumber, notice.ChangeCode, cancellationToken))
+            .FirstOrDefault(item => string.Equals(ReadCorrectedData(item), Trimmed(notice.CorrectedData), StringComparison.Ordinal));
+
+        if (known is not null && known.Status != AchReturnItemStatus.Unmatched)
+        {
+            import.Result.AlreadyImported++;
+
+            return;
+        }
+
+        var item = known ?? NewItem(AchReturnItemKind.NoticeOfChange, notice.OriginalTraceNumber, notice.ChangeCode, import);
+
+        item.BankTraceNumber = notice.AddendaTraceNumber;
+        item.DueDate = import.NoticeDueDate;
+
+        if (known is null && Trimmed(notice.CorrectedData) is { } data)
+        {
+            item.CorrectedData = _protector.Protect(AchOriginationConstants.CorrectedDataPurpose, data);
+        }
+
+        var (match, several) = await MatchAsync(notice.OriginalTraceNumber, import.Access, cancellationToken);
+
+        if (match is null)
+        {
+            MarkUnmatched(item, import);
+        }
+        else
+        {
+            Describe(item, match);
+
+            if (several)
+            {
+                Review(item, S["More than one payment has the trace number."]);
+            }
+            else if (!IsSameBank(notice.OriginalReceivingDfi, match.RoutingNumber))
+            {
+                Review(item, S["The notice names another bank than the payment went to."]);
+            }
+            else if (_reader.ReadCorrection(notice.ChangeCode, notice.CorrectedData) is not { ChangesAccount: true })
+            {
+                Review(item, S["This site does not apply the notice of change {0}. Change the bank account by hand.", notice.ChangeCode]);
+            }
+            else if (import.ApplyNotices)
+            {
+                await ApplyAsync(item, match, cancellationToken);
+            }
+            else
+            {
+                item.Status = AchReturnItemStatus.Pending;
+            }
+        }
+
+        await SaveItemAsync(item, known is null, import, cancellationToken);
+    }
+
+    private async Task ApplyAsync(AchReturnItem item, AchOriginatedEntry entry, CancellationToken cancellationToken)
+    {
+        var account = string.IsNullOrEmpty(entry?.BankAccountId) ? null : await _bankAccounts.FindByIdAsync(entry.BankAccountId, cancellationToken);
+
+        if (account is null)
+        {
+            Review(item, S["The bank account the payment went to no longer exists."]);
+
+            return;
+        }
+
+        if (ReadCorrectedData(item) is not { } data || _reader.ReadCorrection(item.Code, data) is not { ChangesAccount: true } correction)
+        {
+            Review(item, S["The corrected data can't be read on this site. Change the bank account by hand."]);
+
+            return;
+        }
+
+        var kind = AchBankAccountKinds.FromAchAccountType(correction.AccountType);
+
+        // The correction is for the numbers the payment was sent to. When the account has others since, it changes
+        // nothing, unless the account already has what the bank asks for.
+        if (account.NumberChangedUtc > entry.CreatedUtc || !WentTo(entry, account))
+        {
+            if (_bankAccountService.HasNumbers(account, correction.RoutingNumber, correction.AccountNumber) && (kind is null || kind == account.Kind))
+            {
+                Close(item, AchReturnItemStatus.Applied, S["The bank account already had the corrected details."]);
+            }
+            else
+            {
+                Review(item, S["The bank account's numbers changed since the payment was sent, so the correction may not be for the new ones."]);
+            }
+
+            return;
+        }
+
+        if (_bankAccountService.ApplyNumbers(account, correction.RoutingNumber, correction.AccountNumber) is { Count: > 0 } errors)
+        {
+            Review(item, S["The corrected numbers were refused: {0}", string.Join(" ", errors.Select(error => error.Message))]);
+
+            return;
+        }
+
+        if (kind is { } corrected)
+        {
+            account.Kind = corrected;
+        }
+
+        await _bankAccounts.UpdateAsync(account, cancellationToken: cancellationToken);
+        Close(item, AchReturnItemStatus.Applied, null);
+    }
+
+    private static bool WentTo(AchOriginatedEntry entry, Banking.Models.BankAccount account)
+        => (string.IsNullOrEmpty(entry.RoutingNumber) || string.Equals(entry.RoutingNumber, account.RoutingNumber, StringComparison.Ordinal))
+            && (string.IsNullOrEmpty(entry.AccountNumberLastFour) || string.Equals(entry.AccountNumberLastFour, Banking.Models.BankAccountNumbers.LastDigits(account), StringComparison.Ordinal));
+
+    // An entry of a source the person may not act on reads as one the site doesn't have. Someone who may imports the file
+    // again and it matches.
+    private async Task<(AchOriginatedEntry Entry, bool Several)> MatchAsync(string traceNumber, SourceAccessFilter access, CancellationToken cancellationToken)
+    {
+        var found = (await _entries.ListByTraceNumberAsync(traceNumber, cancellationToken)).ToList();
+
+        if (found.Count == 0)
+        {
+            foreach (var handler in _handlers)
+            {
+                if (await handler.FindUnregisteredAsync(traceNumber, cancellationToken) is { } entry)
+                {
+                    found.Add(entry);
+                }
+            }
+        }
+
+        var allowed = found.Where(entry => access.Allows(entry.SourceKind, entry.AccessScope)).ToList();
+        var live = allowed.Where(entry => !entry.IsRejected).ToList();
+
+        return (live.FirstOrDefault() ?? allowed.FirstOrDefault(), live.Count > 1);
+    }
+
+    private async Task<AchOriginatedEntry> FindEntryAsync(AchReturnItem item, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrEmpty(item.EntryId))
+        {
+            return await _entries.FindByIdAsync(item.EntryId, cancellationToken);
+        }
+
+        var (entry, several) = await MatchAsync(item.TraceNumber, SourceAccessFilter.Unrestricted, cancellationToken);
+
+        return several ? null : entry;
+    }
+
+    private AchReturnItem NewItem(AchReturnItemKind kind, string traceNumber, string code, Import import)
+        => new()
+        {
+            ItemId = UniqueId.GenerateId(),
+            Kind = kind,
+            TraceNumber = traceNumber,
+            Code = code,
+            ImportFileName = import.FileName,
+            ImportHash = import.Hash,
+            ReceivedUtc = _clock.UtcNow,
+        };
+
+    private static void Describe(AchReturnItem item, AchOriginatedEntry entry)
+    {
+        item.EntryId = entry.ItemId;
+        item.FileId = entry.FileId;
+        item.ProfileId = entry.ProfileId;
+        item.SourceKind = entry.SourceKind;
+        item.AccessScope = entry.AccessScope;
+        item.OwnerKind = entry.OwnerKind;
+        item.OwnerId = entry.OwnerId;
+        item.IsDebit = entry.IsDebit;
+        item.Amount = entry.Amount;
+        item.Name = entry.Name;
+        item.Note = null;
+    }
+
+    private void MarkUnmatched(AchReturnItem item, Import import)
+    {
+        item.Status = AchReturnItemStatus.Unmatched;
+        import.Result.Problems.Add(S["No payment you may act on has the trace number {0}.", item.TraceNumber]);
+    }
+
+    private static void Review(AchReturnItem item, string note)
+    {
+        item.Status = AchReturnItemStatus.NeedsReview;
+        item.Note = note;
+    }
+
+    private void Close(AchReturnItem item, AchReturnItemStatus status, string note)
+    {
+        item.Status = status;
+        item.Note = note;
+        item.ClosedUtc = _clock.UtcNow;
+        item.ClosedBy = AchOriginationActor.Of(_httpContextAccessor).Name;
+    }
+
+    private async Task SaveItemAsync(AchReturnItem item, bool isNew, Import import, CancellationToken cancellationToken)
+    {
+        var result = import.Result;
+
+        switch (item.Status)
+        {
+            case AchReturnItemStatus.Applied when item.Kind == AchReturnItemKind.NoticeOfChange:
+                result.Corrected++;
+
+                break;
+            case AchReturnItemStatus.Applied:
+                result.Returned++;
+
+                break;
+            case AchReturnItemStatus.Pending:
+                result.Pending++;
+
+                break;
+            case AchReturnItemStatus.NeedsReview:
+                result.NeedsReview++;
+                result.Problems.Add(S["{0} for trace number {1} needs a person: {2}", item.Code, item.TraceNumber, item.Note]);
+
+                break;
+            default:
+                result.Unmatched++;
+
+                break;
+        }
+
+        if (isNew)
+        {
+            await _items.CreateAsync(item, cancellationToken);
+        }
+        else
+        {
+            await _items.UpdateAsync(item, cancellationToken);
+        }
+
+        result.Items.Add(item);
+
+        // Importing an unmatched one again tells nobody anything new.
+        if (isNew || item.Status != AchReturnItemStatus.Unmatched)
+        {
+            await NotifyAsync(item, isNew: true, cancellationToken);
+        }
+    }
+
+    private async Task NotifyAsync(AchReturnItem item, bool isNew, CancellationToken cancellationToken)
+    {
+        var (name, id) = AchOriginationActor.Of(_httpContextAccessor);
+        var change = new AchReturnItemChange
+        {
+            Item = item,
+            IsNew = isNew,
+            Actor = name,
+            ActorId = id,
+        };
+
+        foreach (var observer in _observers)
+        {
+            await observer.OnReturnItemChangedAsync(change, cancellationToken);
+        }
+    }
+
+    private string ReadCorrectedData(AchReturnItem item)
+        => item.CorrectedData is { HasValue: true } && _protector.TryUnprotect(AchOriginationConstants.CorrectedDataPurpose, item.CorrectedData, out var data) ? data : null;
+
+    // The leading blanks and the position of each field matter; the padding at the end does not.
+    private static string Trimmed(string value)
+        => string.IsNullOrWhiteSpace(value) ? null : value.TrimEnd();
+
+    private static bool IsSameBank(string receivingDfi, string routingNumber)
+    {
+        var digits = (receivingDfi ?? string.Empty).Trim();
+
+        return digits.Length < ReceivingDfiLength
+            || string.IsNullOrEmpty(routingNumber)
+            || string.CompareOrdinal(digits, 0, routingNumber, 0, ReceivingDfiLength) == 0;
+    }
+
+    private async Task<DateOnly> NoticeDueDateAsync()
+    {
+        var settings = await _siteService.GetSettingsAsync<AchOriginationSettings>();
+        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+
+        return _calendar.AddBusinessDays(today, Math.Max(1, settings.NoticeWindowDays));
+    }
+
+    private sealed class Import
+    {
+        public AchReturnImportResult Result { get; init; }
+
+        public SourceAccessFilter Access { get; init; }
+
+        public bool ApplyNotices { get; init; }
+
+        public string FileName { get; init; }
+
+        public string Hash { get; init; }
+
+        public DateOnly NoticeDueDate { get; init; }
+    }
+}

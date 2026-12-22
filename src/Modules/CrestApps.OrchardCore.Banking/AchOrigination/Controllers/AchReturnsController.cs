@@ -1,0 +1,337 @@
+using System.Text;
+using CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
+using CrestApps.OrchardCore.Banking.AchOrigination.Services;
+using CrestApps.OrchardCore.Banking.AchOrigination.ViewModels;
+using CrestApps.OrchardCore.SourceAccess;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
+using OrchardCore.Admin;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.ModelBinding;
+using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Modules;
+using OrchardCore.Navigation;
+using OrchardCore.Routing;
+
+namespace CrestApps.OrchardCore.Banking.AchOrigination.Controllers;
+
+/// <summary>
+/// Banking › ACH returns: the returns and notices of change the bank sent, what they did, and those that wait for a person.
+/// </summary>
+[Admin]
+[Feature(AchOriginationConstants.Features.AchOrigination)]
+public sealed class AchReturnsController : Controller
+{
+    private const int MaxFileBytes = 5 * 1024 * 1024;
+
+    private readonly IAchReturnService _returns;
+    private readonly IAchReturnItemStore _items;
+    private readonly ISourceAccessService _access;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
+    private readonly IDisplayManager<AchReturnsImportViewModel> _importDisplayManager;
+    private readonly IDisplayManager<AchReturnReviewViewModel> _reviewDisplayManager;
+    private readonly INotifier _notifier;
+
+    internal readonly IHtmlLocalizer H;
+    internal readonly IStringLocalizer S;
+
+    public AchReturnsController(
+        IAchReturnService returns,
+        IAchReturnItemStore items,
+        ISourceAccessService access,
+        IAuthorizationService authorizationService,
+        IUpdateModelAccessor updateModelAccessor,
+        IDisplayManager<AchReturnsImportViewModel> importDisplayManager,
+        IDisplayManager<AchReturnReviewViewModel> reviewDisplayManager,
+        INotifier notifier,
+        IHtmlLocalizer<AchReturnsController> htmlLocalizer,
+        IStringLocalizer<AchReturnsController> stringLocalizer)
+    {
+        _returns = returns;
+        _items = items;
+        _access = access;
+        _authorizationService = authorizationService;
+        _updateModelAccessor = updateModelAccessor;
+        _importDisplayManager = importDisplayManager;
+        _reviewDisplayManager = reviewDisplayManager;
+        _notifier = notifier;
+        H = htmlLocalizer;
+        S = stringLocalizer;
+    }
+
+    [Admin("banking/ach-returns", "AchReturnsIndex")]
+    public async Task<IActionResult> Index(
+        AchReturnsIndexViewModel filter,
+        PagerParameters pagerParameters,
+        [FromServices] IOptions<PagerOptions> pagerOptions,
+        [FromServices] IShapeFactory shapeFactory)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.ViewAchFiles))
+        {
+            return Forbid();
+        }
+
+        var pager = new Pager(pagerParameters, pagerOptions.Value);
+        var (count, items) = await _items.ListPageAsync(
+            new AchReturnItemQuery
+            {
+                Search = filter.Search,
+                Kind = Enum.TryParse<AchReturnItemKind>(filter.Kind, out var kind) ? kind : null,
+                Status = Enum.TryParse<AchReturnItemStatus>(filter.Status, out var status) ? status : null,
+                FileId = filter.FileId,
+                Access = await _access.GetFilterAsync(User, SourceAccessLevel.View, HttpContext.RequestAborted),
+            },
+            pager.GetStartIndex(),
+            pager.PageSize,
+            HttpContext.RequestAborted);
+        var routeData = new RouteData();
+
+        foreach (var (key, value) in new[] { ("Search", filter.Search), ("Kind", filter.Kind), ("Status", filter.Status), ("FileId", filter.FileId) })
+        {
+            if (!string.IsNullOrEmpty(value))
+            {
+                routeData.Values[key] = value;
+            }
+        }
+
+        filter.CanImport = await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.ManageAchReturns);
+        filter.List = new AdminListContext<AchReturnItem>
+        {
+            Source = items,
+            Pager = (IShape)await shapeFactory.PagerAsync(pager, count, routeData),
+            ToolbarActions = await shapeFactory.CreateAsync<AchReturnsFiltersViewModel>("AchReturnsFilters", model =>
+            {
+                model.KindOptions =
+                [
+                    new SelectListItem(S["All kinds"], string.Empty),
+                    new SelectListItem(S["Returns"], nameof(AchReturnItemKind.Return), filter.Kind == nameof(AchReturnItemKind.Return)),
+                    new SelectListItem(S["Notices of change"], nameof(AchReturnItemKind.NoticeOfChange), filter.Kind == nameof(AchReturnItemKind.NoticeOfChange)),
+                    new SelectListItem(S["Dishonored returns"], nameof(AchReturnItemKind.DishonoredReturn), filter.Kind == nameof(AchReturnItemKind.DishonoredReturn)),
+                    new SelectListItem(S["Contested returns"], nameof(AchReturnItemKind.ContestedReturn), filter.Kind == nameof(AchReturnItemKind.ContestedReturn)),
+                ];
+                model.StatusOptions =
+                [
+                    new SelectListItem(S["All statuses"], string.Empty),
+                    new SelectListItem(S["Waiting to be applied"], nameof(AchReturnItemStatus.Pending), filter.Status == nameof(AchReturnItemStatus.Pending)),
+                    new SelectListItem(S["Needs a person"], nameof(AchReturnItemStatus.NeedsReview), filter.Status == nameof(AchReturnItemStatus.NeedsReview)),
+                    new SelectListItem(S["No payment found"], nameof(AchReturnItemStatus.Unmatched), filter.Status == nameof(AchReturnItemStatus.Unmatched)),
+                    new SelectListItem(S["Applied"], nameof(AchReturnItemStatus.Applied), filter.Status == nameof(AchReturnItemStatus.Applied)),
+                    new SelectListItem(S["Reviewed"], nameof(AchReturnItemStatus.Reviewed), filter.Status == nameof(AchReturnItemStatus.Reviewed)),
+                ];
+            }),
+        };
+
+        return View(filter);
+    }
+
+    [HttpPost]
+    [ActionName(nameof(Index))]
+    [FormValueRequired("submit.Filter")]
+    [Admin("banking/ach-returns", "AchReturnsIndex")]
+    public async Task<IActionResult> IndexFilterPost(AchReturnsIndexViewModel filter)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.ViewAchFiles))
+        {
+            return Forbid();
+        }
+
+        return RedirectToAction(nameof(Index), new RouteValueDictionary
+        {
+            { nameof(filter.Search), filter.Search },
+            { nameof(filter.Kind), filter.Kind },
+            { nameof(filter.Status), filter.Status },
+            { nameof(filter.FileId), filter.FileId },
+        });
+    }
+
+    [Admin("banking/ach-returns/import", "AchReturnsImport")]
+    public async Task<IActionResult> Import()
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.ManageAchReturns))
+        {
+            return Forbid();
+        }
+
+        return View(await ImportEditorAsync(new AchReturnsImportViewModel()));
+    }
+
+    [HttpPost]
+    [ActionName(nameof(Import))]
+    [RequestSizeLimit((MaxFileBytes * 2) + (64 * 1024))]
+    [Admin("banking/ach-returns/import", "AchReturnsImport")]
+    public async Task<IActionResult> ImportPost(AchReturnsImportViewModel model)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.ManageAchReturns))
+        {
+            return Forbid();
+        }
+
+        var content = await ReadAsync(model);
+
+        if (!ModelState.IsValid)
+        {
+            return View(await ImportEditorAsync(model));
+        }
+
+        model.Result = await _returns.ImportAsync(new AchReturnImportRequest
+        {
+            Content = content,
+            FileName = model.File?.FileName,
+            // A notice changes a bank account, so applying one needs the right to manage them too.
+            ApplyNotices = model.ApplyNotices && await _authorizationService.AuthorizeAsync(User, BankingPermissions.ManageBankAccounts),
+            Access = await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted),
+        }, HttpContext.RequestAborted);
+
+        // The file holds account numbers, so what was pasted is not sent back to the page.
+        ModelState.Remove(nameof(model.Text));
+        model.Text = null;
+
+        return View(await ImportEditorAsync(model));
+    }
+
+    [HttpPost]
+    [Admin("banking/ach-returns/apply/{id}", "AchReturnsApply")]
+    public async Task<IActionResult> Apply(string id)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.ManageAchReturns)
+            || !await _authorizationService.AuthorizeAsync(User, BankingPermissions.ManageBankAccounts))
+        {
+            return Forbid();
+        }
+
+        var item = await _returns.ApplyNoticeAsync(id, await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted), HttpContext.RequestAborted);
+
+        switch (item)
+        {
+            case null:
+                return NotFound();
+            case { Status: AchReturnItemStatus.Applied, Note: { Length: > 0 } note }:
+                await _notifier.SuccessAsync(H["{0}", note]);
+
+                break;
+            case { Status: AchReturnItemStatus.Applied }:
+                await _notifier.SuccessAsync(H["The bank account was corrected. It is unverified again: check it before money goes to it."]);
+
+                break;
+            case { Status: AchReturnItemStatus.Pending }:
+                await _notifier.WarningAsync(H["Someone else is changing it. Try again in a moment."]);
+
+                break;
+            default:
+                await _notifier.WarningAsync(H["The bank account was not changed. {0}", item.Note]);
+
+                break;
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [Admin("banking/ach-returns/review/{id}", "AchReturnsReview")]
+    public async Task<IActionResult> Review(string id)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.ManageAchReturns))
+        {
+            return Forbid();
+        }
+
+        if (await FindManagedAsync(id) is not { } item)
+        {
+            return NotFound();
+        }
+
+        return View(await ReviewEditorAsync(new AchReturnReviewViewModel { Item = item }));
+    }
+
+    [HttpPost]
+    [ActionName(nameof(Review))]
+    [Admin("banking/ach-returns/review/{id}", "AchReturnsReview")]
+    public async Task<IActionResult> ReviewPost(string id, AchReturnReviewViewModel model)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.ManageAchReturns))
+        {
+            return Forbid();
+        }
+
+        if (await FindManagedAsync(id) is not { } item)
+        {
+            return NotFound();
+        }
+
+        if (string.IsNullOrWhiteSpace(model.Note))
+        {
+            ModelState.AddModelError(nameof(model.Note), S["Enter what you found out or did."]);
+            model.Item = item;
+
+            return View(await ReviewEditorAsync(model));
+        }
+
+        if (await _returns.ReviewAsync(id, model.Note, await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted), HttpContext.RequestAborted))
+        {
+            await _notifier.SuccessAsync(H["It is recorded as reviewed."]);
+        }
+        else
+        {
+            await _notifier.WarningAsync(H["It was settled already."]);
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<string> ReadAsync(AchReturnsImportViewModel model)
+    {
+        if (model.File is { Length: > 0 })
+        {
+            if (model.File.Length > MaxFileBytes)
+            {
+                ModelState.AddModelError(nameof(model.File), S["The file is larger than 5 MB."]);
+
+                return null;
+            }
+
+            using var reader = new StreamReader(model.File.OpenReadStream(), Encoding.ASCII);
+
+            return await reader.ReadToEndAsync(HttpContext.RequestAborted);
+        }
+
+        if (string.IsNullOrWhiteSpace(model.Text))
+        {
+            ModelState.AddModelError(nameof(model.File), S["Choose the file your bank sent, or paste its text."]);
+
+            return null;
+        }
+
+        return model.Text;
+    }
+
+    private async Task<AchReturnsImportViewModel> ImportEditorAsync(AchReturnsImportViewModel model)
+    {
+        model.CanApplyNotices = await _authorizationService.AuthorizeAsync(User, BankingPermissions.ManageBankAccounts);
+        model.Editor = await _importDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
+        return model;
+    }
+
+    private async Task<AchReturnReviewViewModel> ReviewEditorAsync(AchReturnReviewViewModel model)
+    {
+        model.Editor = await _reviewDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
+        return model;
+    }
+
+    private async Task<AchReturnItem> FindManagedAsync(string id)
+    {
+        if (string.IsNullOrEmpty(id) || await _items.FindByIdAsync(id, HttpContext.RequestAborted) is not { } item)
+        {
+            return null;
+        }
+
+        return (await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted)).Allows(item.SourceKind, item.AccessScope) ? item : null;
+    }
+}

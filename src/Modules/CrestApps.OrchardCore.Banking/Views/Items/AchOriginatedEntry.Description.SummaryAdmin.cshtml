@@ -1,0 +1,15 @@
+@using CrestApps.OrchardCore.Currencies
+@model ShapeViewModel<AchOriginatedEntry>
+
+@{
+    var entry = Model.Value;
+}
+
+<div class="admin-list-secondary">
+    @(entry.IsPrenote ? T["Test entry"] : entry.IsDebit ? T["Collects {0} USD", CurrencyScale.FormatForDisplay(entry.Amount, "USD")] : T["Pays {0} USD", CurrencyScale.FormatForDisplay(entry.Amount, "USD")])
+    @if (!string.IsNullOrEmpty(entry.AccountNumberLastFour))
+    {
+        <span> · @T["account ending in {0}", entry.AccountNumberLastFour]</span>
+    }
+    <span> · @T["trace number {0}", entry.TraceNumber]</span>
+</div>

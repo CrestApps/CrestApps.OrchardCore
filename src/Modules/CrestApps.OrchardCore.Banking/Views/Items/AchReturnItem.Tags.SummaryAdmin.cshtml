@@ -1,0 +1,23 @@
+@model ShapeViewModel<AchReturnItem>
+
+@{
+    var item = Model.Value;
+    var (status, icon) = item.Status switch
+    {
+        AchReturnItemStatus.Pending => (T["Waiting to be applied"], "fa-solid fa-hourglass-half text-warning"),
+        AchReturnItemStatus.NeedsReview => (T["Needs a person"], "fa-solid fa-triangle-exclamation text-danger"),
+        AchReturnItemStatus.Unmatched => (T["No payment found"], "fa-solid fa-circle-question text-danger"),
+        AchReturnItemStatus.Reviewed => (T["Reviewed"], "fa-solid fa-user-check text-secondary"),
+        _ => (T["Applied"], "fa-solid fa-circle-check text-success"),
+    };
+    var kind = item.Kind switch
+    {
+        AchReturnItemKind.NoticeOfChange => T["Notice of change"],
+        AchReturnItemKind.DishonoredReturn => T["Dishonored return"],
+        AchReturnItemKind.ContestedReturn => T["Contested return"],
+        _ => T["Return"],
+    };
+}
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="@icon me-1" aria-hidden="true"></i>@status</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Kind"]"><i class="fa-solid fa-tag text-secondary me-1" aria-hidden="true"></i>@kind</span>

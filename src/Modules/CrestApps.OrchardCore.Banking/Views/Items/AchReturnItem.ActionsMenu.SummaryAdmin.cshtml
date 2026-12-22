@@ -1,0 +1,27 @@
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
+@model ShapeViewModel<AchReturnItem>
+
+@{
+    var item = Model.Value;
+    var canManage = await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.ManageAchReturns);
+    var canApply = canManage && item.Status == AchReturnItemStatus.Pending && await AuthorizationService.AuthorizeAsync(User, BankingPermissions.ManageBankAccounts);
+    var canReview = canManage && item.Status is not (AchReturnItemStatus.Applied or AchReturnItemStatus.Reviewed);
+}
+
+@if (canApply)
+{
+    <a asp-action="Apply" asp-route-id="@item.ItemId" class="dropdown-item" data-title="@T["Apply the change"]" data-message="@T["Correct the bank account of {0} with what the bank sent? The account is unverified again until you check it.", item.Name]" data-url-af="RemoveUrl UnsafeUrl">@T["Apply the change"]</a>
+}
+@if (!string.IsNullOrEmpty(item.FileId))
+{
+    <a asp-controller="AchFiles" asp-action="Details" asp-route-id="@item.FileId" class="dropdown-item">@T["Show the file"]</a>
+}
+@if (canReview)
+{
+    <a asp-action="Review" asp-route-id="@item.ItemId" class="dropdown-item">@T["Record as reviewed"]</a>
+}
+@if (!canApply && !canReview && string.IsNullOrEmpty(item.FileId))
+{
+    <span class="dropdown-item-text text-secondary">@T["No action"]</span>
+}

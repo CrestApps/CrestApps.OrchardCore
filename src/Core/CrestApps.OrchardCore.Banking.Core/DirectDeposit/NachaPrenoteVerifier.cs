@@ -1,5 +1,5 @@
 using System.Globalization;
-using CrestApps.Core;
+using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
@@ -57,14 +57,24 @@ public sealed class NachaPrenoteVerifier : IBankAccountVerifier
         }
 
         var bankAccounts = _serviceProvider.GetRequiredService<IBankAccountManager>();
-        var origin = (await bankAccounts.ListByOwnersAsync([default], cancellationToken))
-            .Where(entry => entry.Status != BankAccountStatus.Closed && entry.TryGet<NachaOriginSettings>(out var settings) && settings.Enabled)
-            .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault();
+        var profiles = _serviceProvider.GetRequiredService<IAchOriginatorProfileService>();
+        BankAccount origin = null;
+
+        foreach (var candidate in (await bankAccounts.ListByOwnersAsync([default], cancellationToken))
+            .Where(entry => entry.Status != BankAccountStatus.Closed)
+            .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            if (await profiles.FindForAccountAsync(candidate, cancellationToken) is not null)
+            {
+                origin = candidate;
+
+                break;
+            }
+        }
 
         if (origin is null)
         {
-            return BankAccountVerificationResult.Refused(S["Set up bank files on one of the business's accounts first."]);
+            return BankAccountVerificationResult.Refused(S["Add an ACH originator for one of the business's accounts first, under Banking."]);
         }
 
         // A new number gets a new test entry; asking again for the same number gives the same one.

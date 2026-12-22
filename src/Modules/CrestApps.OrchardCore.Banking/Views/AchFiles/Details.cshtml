@@ -1,0 +1,53 @@
+@model AchFileDetailsViewModel
+
+@{
+    var file = Model.File;
+}
+
+<zone Name="Title">
+    <breadcrumb name="AchFilesDetails" title="@T["{0}", file.FileName]">
+        <breadcrumb-item id="AchFiles" action="Index" controller="AchFiles" area="CrestApps.OrchardCore.Banking" permission="@AchOriginationPermissions.ViewAchFiles.Name">@T["ACH files"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@await DisplayAsync(Model.Shape)
+
+<h2 class="h5 mt-4">@T["Entries"]</h2>
+<admin-list name="AchFileEntries" context="Model.Entries"
+            show-select-all="false"
+            empty-message="@T["The file has no entry."]">
+    <admin-list-list item-css-class="list-group-item" />
+    <admin-list-grid>
+        <admin-list-column name="Name" position="20" title="@T["Name"]" />
+        <admin-list-column name="Details" position="30" title="@T["Details"]" />
+        <admin-list-column name="Status" position="40" title="@T["Status"]" width="auto" />
+    </admin-list-grid>
+</admin-list>
+
+@* The buttons post with this form's antiforgery token. *@
+<form method="post" class="no-multisubmit">
+    <div class="action-bar-bottom">
+        @if (Model.CanTransmit && file.Status == AchFileStatus.Created && !string.IsNullOrEmpty(Model.TransportName))
+        {
+            <button class="btn btn-primary" type="submit" asp-action="Send" asp-route-id="@file.ItemId" data-title="@T["Send to the bank"]" data-message="@T["Send the file to the bank through {0} now? A file is sent only once.", Model.TransportName]" data-url-af="RemoveUrl">@T["Send to the bank"]</button>
+        }
+        @if (Model.CanDownload)
+        {
+            <a class="btn @(file.Status == AchFileStatus.Created && string.IsNullOrEmpty(Model.TransportName) ? "btn-primary" : "btn-secondary")" role="button" asp-action="Download" asp-route-id="@file.ItemId">@T["Download"]</a>
+        }
+        @if (Model.CanTransmit && AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Transmitted))
+        {
+            <a class="btn btn-secondary" role="button" asp-action="MarkSent" asp-route-id="@file.ItemId" data-title="@T["Mark sent"]" data-message="@T["Record that you uploaded the file on your bank's site? Do it only once the bank has it."]" data-url-af="RemoveUrl UnsafeUrl">@T["Mark sent"]</a>
+        }
+        @if (Model.CanTransmit && AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Acknowledged))
+        {
+            <a class="btn btn-secondary" role="button" asp-action="Acknowledge" asp-route-id="@file.ItemId" data-title="@T["Mark accepted"]" data-message="@T["Record that the bank accepted the file?"]" data-url-af="RemoveUrl UnsafeUrl">@T["Mark accepted"]</a>
+        }
+        <a class="btn btn-secondary action-bar-secondary" role="button" asp-controller="AchReturns" asp-action="Index" asp-route-FileId="@file.ItemId">@T["Show its returns"]</a>
+        @if (Model.CanTransmit && AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Rejected))
+        {
+            <a class="btn btn-outline-danger action-bar-secondary" role="button" asp-action="Reject" asp-route-id="@file.ItemId">@T["Mark rejected or not sent"]</a>
+        }
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back"]</a>
+    </div>
+</form>

@@ -1,0 +1,10 @@
+@model AchFileRejectViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Reason">
+    <label asp-for="Reason" class="ocat-label ocat-label-required">@T["Reason"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Reason" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Reason" class="text-danger"></span>
+        <span class="hint">@T["What the bank said, or why the file was never sent. The payments keep it as the reason they failed."]</span>
+    </div>
+</div>

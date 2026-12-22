@@ -1,0 +1,31 @@
+@using CrestApps.OrchardCore.Currencies
+@model AchReturnReviewViewModel
+
+@{
+    var item = Model.Item;
+}
+
+<zone Name="Title">
+    <breadcrumb name="AchReturnsReview" title="@T["Record as reviewed"]">
+        <breadcrumb-item id="AchReturns" action="Index" controller="AchReturns" area="CrestApps.OrchardCore.Banking" permission="@AchOriginationPermissions.ViewAchFiles.Name">@T["ACH returns"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="alert alert-info">
+    <p class="mb-1">@(string.IsNullOrEmpty(item.Name) ? T["{0} for the trace number {1}, which no payment has.", item.Code, item.TraceNumber] : T["{0} for {1} to {2}, trace number {3}.", item.Code, CurrencyScale.FormatForDisplay(item.Amount, "USD"), item.Name, item.TraceNumber])</p>
+    @if (!string.IsNullOrEmpty(item.Note))
+    {
+        <p class="mb-1">@item.Note</p>
+    }
+    <p class="mb-0">@T["Recording it as reviewed changes no payment and no bank account."]</p>
+</div>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Record as reviewed"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

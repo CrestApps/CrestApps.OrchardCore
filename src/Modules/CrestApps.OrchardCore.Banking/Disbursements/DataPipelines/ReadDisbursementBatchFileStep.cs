@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
+using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.SourceAccess;
@@ -58,6 +60,7 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
 
         var batches = services.GetRequiredService<IDisbursementBatchManager>();
         var files = services.GetRequiredService<IDisbursementFileStore>();
+        var achFiles = services.GetRequiredService<IAchFileService>();
         var access = await services.GetRequiredService<ISourceAccessService>().GetFilterAsync(context.Run.User, SourceAccessLevel.Manage, context.CancellationToken);
         var since = context.GetState<DateTime?>(WatermarkKey) ?? DateTime.MinValue;
         var last = since;
@@ -75,6 +78,19 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
             if (!batch.HasFile || !Allows(access, batch))
             {
                 context.LogWarning($"The batch {batch.ItemId} was skipped: it has no file, or the publisher may not act on all its disbursements.");
+
+                continue;
+            }
+
+            // A person sent it, or the bank refused it: a file goes to the bank once.
+            if (await achFiles.FindByGroupAsync(DisbursementsConstants.AchOwnerKind, batch.ItemId, context.CancellationToken) is { Status: not AchFileStatus.Created })
+            {
+                context.LogWarning($"The file of batch {batch.ItemId} was skipped: it was sent or rejected already.");
+
+                if (batch.ReleasedUtc is { } skipped && skipped > last)
+                {
+                    last = skipped;
+                }
 
                 continue;
             }
@@ -115,10 +131,24 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
             {
                 var manager = scope.GetRequiredService<IDisbursementBatchManager>();
                 var recorder = scope.GetRequiredService<DisbursementFileRecorder>();
+                var registry = scope.GetRequiredService<IAchFileService>();
                 var now = scope.GetRequiredService<global::OrchardCore.Modules.IClock>().UtcNow;
 
                 foreach (var id in delivered)
                 {
+                    // The recorded file stamps the batch too; a batch made before files were recorded is stamped here.
+                    if (await registry.FindByGroupAsync(DisbursementsConstants.AchOwnerKind, id, cancellationToken) is { } sent)
+                    {
+                        await registry.MarkTransmittedAsync(sent.ItemId, pipeline, cancellationToken);
+
+                        if (await manager.FindByIdAsync(id, cancellationToken) is { } recorded)
+                        {
+                            await recorder.RecordAsync(recorded, "delivered by a data pipeline", null, pipeline);
+                        }
+
+                        continue;
+                    }
+
                     if (await manager.FindByIdAsync(id, cancellationToken) is { } stamped)
                     {
                         stamped.DeliveredUtc = now;

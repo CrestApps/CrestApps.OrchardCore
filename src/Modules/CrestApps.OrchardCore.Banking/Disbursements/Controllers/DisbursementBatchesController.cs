@@ -1,6 +1,6 @@
 using System.Text;
-using CrestApps.OrchardCore.Ach.Services;
-using CrestApps.OrchardCore.Banking.DirectDeposit;
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
+using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
@@ -44,10 +44,8 @@ public sealed class DisbursementBatchesController : Controller
     private readonly DisbursementFileRecorder _fileRecorder;
     private readonly IDisplayManager<DisbursementReturnsViewModel> _returnsDisplayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
-    private readonly IAchFileReader _achFileReader;
 
     internal readonly IHtmlLocalizer H;
-    internal readonly IStringLocalizer S;
 
     public DisbursementBatchesController(
         IDisbursementBatchManager batches,
@@ -61,14 +59,11 @@ public sealed class DisbursementBatchesController : Controller
         DisbursementFileRecorder fileRecorder,
         IDisplayManager<DisbursementReturnsViewModel> returnsDisplayManager,
         IUpdateModelAccessor updateModelAccessor,
-        IAchFileReader achFileReader,
-        IHtmlLocalizer<DisbursementBatchesController> htmlLocalizer,
-        IStringLocalizer<DisbursementBatchesController> stringLocalizer)
+        IHtmlLocalizer<DisbursementBatchesController> htmlLocalizer)
     {
         _fileRecorder = fileRecorder;
         _returnsDisplayManager = returnsDisplayManager;
         _updateModelAccessor = updateModelAccessor;
-        _achFileReader = achFileReader;
         _batches = batches;
         _batchStore = batchStore;
         _disbursementService = disbursementService;
@@ -78,7 +73,6 @@ public sealed class DisbursementBatchesController : Controller
         _shellFeaturesManager = shellFeaturesManager;
         _notifier = notifier;
         H = htmlLocalizer;
-        S = stringLocalizer;
     }
 
     [Admin("banking/disbursement-batches", "DisbursementBatchesIndex")]
@@ -249,6 +243,8 @@ public sealed class DisbursementBatchesController : Controller
             return View(await ReturnsEditorAsync(new DisbursementReturnsViewModel()));
         }
 
+        // Resolved here: the page is there without Direct Deposit, and then nothing imports returns.
+        var returnService = HttpContext.RequestServices.GetRequiredService<IAchReturnService>();
         string text;
 
         using (var reader = new StreamReader(file.OpenReadStream(), Encoding.ASCII))
@@ -256,16 +252,28 @@ public sealed class DisbursementBatchesController : Controller
             text = await reader.ReadToEndAsync(HttpContext.RequestAborted);
         }
 
-        var (returns, notices, problems) = _achFileReader.ReadDisbursementReturns(text, S);
+        // Only the disbursements the person may act on; a correction of bank numbers also needs Manage bank accounts, and
+        // waits in ACH returns for someone who may.
+        var imported = await returnService.ImportAsync(new AchReturnImportRequest
+        {
+            Content = text,
+            FileName = file.FileName,
+            ApplyNotices = await _authorizationService.AuthorizeAsync(User, Banking.BankingPermissions.ManageBankAccounts),
+            Access = await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted),
+        }, HttpContext.RequestAborted);
+        var result = new DisbursementImportResult { Returned = imported.Returned, Corrected = imported.Corrected };
 
-        // Only the disbursements the person may act on; a correction of bank numbers also needs Manage bank accounts.
-        var access = await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted);
-        var canChangeBankAccounts = await _authorizationService.AuthorizeAsync(User, Banking.BankingPermissions.ManageBankAccounts);
-        var result = await _disbursementService.ApplyReturnsAsync(returns, access, problems, HttpContext.RequestAborted);
-        var corrections = await _disbursementService.ApplyChangeNoticesAsync(notices, access, canChangeBankAccounts, HttpContext.RequestAborted);
+        if (imported.Pending > 0)
+        {
+            result.Problems.Add(H["{0} notices of change wait in 'ACH returns' for someone who may manage bank accounts.", imported.Pending].Value);
+        }
 
-        result.Corrected = corrections.Corrected;
-        result.Problems.AddRange(corrections.Problems);
+        if (imported.AlreadyImported > 0)
+        {
+            result.Problems.Add(H["{0} lines of the file were imported before and changed nothing.", imported.AlreadyImported].Value);
+        }
+
+        result.Problems.AddRange(imported.Problems);
 
         return View(await ReturnsEditorAsync(new DisbursementReturnsViewModel { Result = result }));
     }

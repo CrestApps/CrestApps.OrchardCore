@@ -1,0 +1,12 @@
+@model BankAccountOriginatorViewModel
+
+@if (string.IsNullOrEmpty(Model.ProfileId))
+{
+    <p>@T["No ACH originator sends files from this account, so it can't pay by direct deposit."]</p>
+    <a class="btn btn-secondary btn-sm" role="button" asp-action="Create" asp-controller="AchOriginators" asp-area="CrestApps.OrchardCore.Banking" asp-route-bankAccountId="@Model.BankAccountId">@T["Add ACH originator"]</a>
+}
+else
+{
+    <p>@(Model.IsEnabled ? T["The ACH originator {0} sends files from this account.", Model.ProfileName] : T["The ACH originator {0} is off, so no file is sent from this account.", Model.ProfileName])</p>
+    <a class="btn btn-secondary btn-sm" role="button" asp-action="Edit" asp-controller="AchOriginators" asp-area="CrestApps.OrchardCore.Banking" asp-route-id="@Model.ProfileId">@T["Edit ACH originator"]</a>
+}

@@ -147,7 +147,7 @@ public sealed class DisbursementServiceTests
 
         // Act
         await context.Service.ReleaseBatchAsync(batch2, TestContext.Current.CancellationToken);
-        await context.Service.ApplyReturnsAsync([new DisbursementReturn(second.TraceNumber, "R03", "No account")], TestContext.Current.CancellationToken);
+        await context.ReturnAsync(second, "R03");
 
         // Assert
         Assert.NotEqual(first.TraceNumber, second.TraceNumber);
@@ -245,11 +245,14 @@ public sealed class DisbursementServiceTests
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
 
         // Act
-        var result = await context.Service.ApplyReturnsAsync([new DisbursementReturn(ach.TraceNumber, "R02", "Account closed"), new DisbursementReturn("999", "R01", "x")], TestContext.Current.CancellationToken);
+        var result = await context.ReturnAsync(ach, "R02");
+        var unknown = await context.ReturnAsync(new Disbursement { TraceNumber = "999999990000001" }, "R01");
 
         // Assert
         Assert.Equal(1, result.Returned);
-        Assert.Single(result.Problems);
+        Assert.Empty(result.Problems);
+        Assert.Equal((0, 1), (unknown.Returned, unknown.Unmatched));
+        Assert.Single(unknown.Problems);
         Assert.Equal(DisbursementStatus.Returned, ach.Status);
         Assert.Equal("R02", ach.FailureCode);
         Assert.Equal(DisbursementChangeKind.Returned, context.Observer.Changes[^1].Kind);
@@ -267,7 +270,7 @@ public sealed class DisbursementServiceTests
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
 
         // Act
-        var result = await context.Service.ApplyChangeNoticesAsync([new DisbursementChangeNotice(ach.TraceNumber, "C01", "987654321")], TestContext.Current.CancellationToken);
+        var result = await context.ReturnAsync(ach, "C01", "987654321");
 
         // Assert
         Assert.Equal(1, result.Corrected);
@@ -315,7 +318,7 @@ public sealed class DisbursementServiceTests
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
 
         // Act
-        await context.Service.ApplyReturnsAsync([new DisbursementReturn(prenote.TraceNumber, "R03", "No account")], TestContext.Current.CancellationToken);
+        await context.ReturnAsync(prenote, "R03");
 
         // Assert
         Assert.Equal(BankAccountStatus.Failed, (await context.Banking.Manager.FindByIdAsync(payee.ItemId, TestContext.Current.CancellationToken)).Status);
