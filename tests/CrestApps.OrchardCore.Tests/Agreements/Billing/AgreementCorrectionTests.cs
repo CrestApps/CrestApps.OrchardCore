@@ -427,6 +427,32 @@ public sealed class AgreementCorrectionTests
         }
     }
 
+    // Someone credited part or all of the month by hand before the agreement was canceled: 170 of the 300 no longer run.
+    [Theory]
+    [InlineData(100, 70)]
+    [InlineData(170, 0)]
+    [InlineData(300, 0)]
+    public async Task WhatWasCreditedByHand_IsNotCreditedAgain(decimal byHand, decimal expected)
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        var drafted = await kit.RunAsync(services => services.GetRequiredService<ICreditNoteCommandService>().CreateDraftAsync(invoice.ItemId, new Dictionary<string, decimal> { [invoice.Lines[0].Id] = byHand }, "Goodwill", cancellationToken: TestContext.Current.CancellationToken));
+        await kit.IssueCreditNoteAsync(drafted.CreditNote.ItemId);
+
+        // Act
+        await kit.ApplyAsync(agreement.ItemId, AgreementAction.Cancel);
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        var record = await kit.FindAsync(agreement.ItemId);
+        Assert.Equal(expected, (await kit.CreditNotesAsync(invoice.ItemId)).Where(note => note.Status == CreditNoteStatus.Draft).Sum(note => note.Totals.Total));
+        Assert.DoesNotContain(record.Invoices, entry => entry.AwaitsCredit);
+        Assert.Equal(130m, record.Charges.Sum(charge => charge.Amount));
+    }
+
     [Fact]
     public async Task OnItsLastRunDay_AFinishedPlan_IsNotMadeAgain()
     {
