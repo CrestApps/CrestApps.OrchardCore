@@ -31,6 +31,9 @@ public sealed class AchOriginationJourneyTests
 {
     private const string RoutingNumber = "021000021";
 
+    // The close button of Orchard Core's message, shown after an action.
+    private static readonly string[] _message = ["target-size: button.btn-close.btn-close-white:"];
+
     private readonly SiteFixture _site;
 
     public AchOriginationJourneyTests(SiteFixture site)
@@ -58,7 +61,7 @@ public sealed class AchOriginationJourneyTests
         await CheckAsync(page, "ach-originator-create");
 
         // Saving without the bank's values says what is missing, next to each field.
-        await SubmitAsync(page);
+        await SubmitAsync(page, isNewPage: false);
         await Assertions.Expect(page.Page.Locator(".field-validation-error").First).ToBeVisibleAsync();
         await CheckAsync(page, "ach-originator-invalid");
         await FillAsync(page, "Name", "Contoso payroll " + viewportName);
@@ -70,7 +73,8 @@ public sealed class AchOriginationJourneyTests
         await FillAsync(page, "MaxDayCredits", "50000.00");
         await SubmitAsync(page);
         await Assertions.Expect(page.Page.GetByText("Contoso payroll " + viewportName).First).ToBeVisibleAsync();
-        await CheckAsync(page, "ach-originators");
+        await CheckAsync(page, "ach-originators", _message);
+        await OpenAsync(page, "Admin/banking/ach-originators");
         await page.Page.GetByRole(AriaRole.Link, new() { Name = "Contoso payroll " + viewportName }).First.ClickAsync();
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Assertions.Expect(page.Page.Locator("input[name$='MaxDayCredits']")).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("^50000(\\.00)?$"));
@@ -82,7 +86,7 @@ public sealed class AchOriginationJourneyTests
         var file = await FileOfAsync(seeded.BatchId);
         await OpenAsync(page, $"Admin/banking/ach-files?ProfileId={file.File.ProfileId}");
         await Assertions.Expect(page.Page.GetByText(file.File.FileName).First).ToBeVisibleAsync();
-        await CheckAsync(page, "ach-files");
+        await CheckAsync(page, "ach-files", ["focus-visible: button \"Contoso payroll", "focus-visible: button \"All statuses\":"]);
         await page.Page.Locator($"a[href*='ach-files/details/{file.File.ItemId}']").First.ClickAsync();
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Assertions.Expect(page.Page.GetByText("Not sent").First).ToBeVisibleAsync();
@@ -109,6 +113,7 @@ public sealed class AchOriginationJourneyTests
         await CheckAsync(page, "ach-file-interrupted");
         await ActAsync(page, $"a[href*='ach-files/reopen/{file.File.ItemId}']", confirm: true);
         await Assertions.Expect(page.Page.Locator($"a[href*='ach-files/reopen/{file.File.ItemId}']")).ToHaveCountAsync(0);
+        await OpenAsync(page, $"Admin/banking/ach-files/details/{file.File.ItemId}");
 
         // Downloaded, it is a file the bank can read, and the site waits for a person to say whether it was uploaded; marked
         // sent, it says so.
@@ -122,7 +127,7 @@ public sealed class AchOriginationJourneyTests
         await ActAsync(page, $"a[href*='ach-files/mark-sent/{file.File.ItemId}']", confirm: true);
         await Assertions.Expect(page.Page.Locator(".badge", new() { HasText = "Sent" }).First).ToBeVisibleAsync();
         await Assertions.Expect(page.Page.Locator($"a[href*='ach-files/mark-sent/{file.File.ItemId}']")).ToHaveCountAsync(0);
-        await CheckAsync(page, "ach-file-sent");
+        await CheckAsync(page, "ach-file-sent", _message);
         await OpenAsync(page, $"Admin/banking/ach-files/reject/{file.File.ItemId}");
         await CheckAsync(page, "ach-file-reject");
 
@@ -133,7 +138,7 @@ public sealed class AchOriginationJourneyTests
         await CheckAsync(page, "ach-file-reject-unconfirmed");
 
         // The bank's file: the first payment came back, the second payee's account has another number, a contested return is
-        // for a person, and so is a return of the second payment with another amount.
+        // for a person, and so are two returns of the second payment with other amounts.
         await OpenAsync(page, "Admin/banking/ach-returns/import");
         await CheckAsync(page, "ach-returns-import");
         await page.Page.Locator("input[type='file']").SetInputFilesAsync(new FilePayload
@@ -144,7 +149,8 @@ public sealed class AchOriginationJourneyTests
                 AchReturnFiles.Return(file.Entries[0], "R03"),
                 AchReturnFiles.Notice(file.Entries[1], "C01", "987654321"),
                 AchReturnFiles.Return(file.Entries[0], "R73"),
-                AchReturnFiles.Return(file.Entries[1], "R01") with { AmountCents = 100 })),
+                AchReturnFiles.Return(file.Entries[1], "R01") with { AmountCents = 100 },
+                AchReturnFiles.Return(file.Entries[1], "R02") with { AmountCents = 200 })),
         });
         await SubmitAsync(page);
         await Assertions.Expect(page.Page.GetByText("1 payment marked returned.")).ToBeVisibleAsync();
@@ -153,26 +159,41 @@ public sealed class AchOriginationJourneyTests
 
         // The notice is applied, and the contested return recorded as reviewed.
         await OpenAsync(page, $"Admin/banking/ach-returns?FileId={file.File.ItemId}");
-        await CheckAsync(page, "ach-returns");
+        await CheckAsync(page, "ach-returns", ["focus-visible: button \"All kinds\":", "focus-visible: button \"All statuses\":"]);
         await ActAsync(page, "a[href*='ach-returns/apply/']", confirm: true);
         await Assertions.Expect(page.Page.Locator("a[href*='ach-returns/apply/']")).ToHaveCountAsync(0);
         Assert.Equal("987654321", await NumberOfAsync(seeded.SecondPayeeId));
         await OpenAsync(page, $"Admin/banking/ach-returns?FileId={file.File.ItemId}");
-        await ActAsync(page, "a[href*='ach-returns/review/']", confirm: false);
+        await ActAsync(page, $"a[href*='ach-returns/review/{await ReturnIdAsync(file.Entries[0], "R73")}']", confirm: false);
+        await Assertions.Expect(page.Page.Locator("input[name$='NotReturned']")).ToHaveCountAsync(0);
         await page.Page.Locator("textarea[name$='Note']").FillAsync("The bank keeps the return.");
         await CheckAsync(page, "ach-return-review");
         await SubmitAsync(page);
         await Assertions.Expect(page.Page.Locator(".badge", new() { HasText = "Reviewed" }).First).ToBeVisibleAsync();
 
-        // The return with another amount waits: a person says which payment it is about, after a question.
+        // The bank says that one of the two returns with another amount is not about the payment: a person says so, and only
+        // with the payment ticked.
+        await OpenAsync(page, $"Admin/banking/ach-returns/review/{await ReturnIdAsync(file.Entries[1], "R02")}");
+        await page.Page.Locator("textarea[name$='Note']").FillAsync("The bank has another payment with this number.");
+        await CheckAsync(page, "ach-return-not-returned");
+        await SubmitAsync(page);
+        await Assertions.Expect(page.Page.Locator(".field-validation-error").Filter(new() { HasText = "Tick the payment" })).ToBeVisibleAsync();
+        await page.Page.Locator("input[name$='NotReturned']").CheckAsync();
+        await SubmitAsync(page);
+        await Assertions.Expect(page.Page.GetByText("The payment is recorded as not returned.")).ToBeVisibleAsync();
+
+        // The other one is: a person says which payment it is about, after a question.
+        var returned = await ReturnIdAsync(file.Entries[1], "R01");
         await OpenAsync(page, $"Admin/banking/ach-returns?Search={file.Entries[1].TraceNumber}");
-        await ActAsync(page, "a[href*='ach-returns/apply-to-payment/']", confirm: false);
+        await ActAsync(page, $"a[href*='ach-returns/apply-to-payment/{returned}']", confirm: false);
         await Assertions.Expect(page.Page.GetByText("The bank names another amount than the payment's.")).ToBeVisibleAsync();
         await Assertions.Expect(page.Page.Locator("input[name$='OwnerId']")).ToBeCheckedAsync();
         await CheckAsync(page, "ach-return-apply-to-payment");
-        await page.Page.Locator(".action-bar-bottom button[type='submit']").First.ClickAsync();
-        await page.Page.Locator(".modal.show #modalOkButton").ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await LeaveAsync(page, async () =>
+        {
+            await page.Page.Locator(".action-bar-bottom button[type='submit']").First.ClickAsync();
+            await page.Page.Locator(".modal.show #modalOkButton").ClickAsync();
+        });
         await Assertions.Expect(page.Page.GetByText("The payment is marked returned.")).ToBeVisibleAsync();
 
         // The rates of the originator, and the settings.
@@ -194,9 +215,18 @@ public sealed class AchOriginationJourneyTests
     private static Task FillAsync(SitePage page, string name, string value)
         => page.Page.Locator($"input[name$='.{name}'], input[name='{name}']").First.FillAsync(value);
 
-    private static async Task SubmitAsync(SitePage page)
+    private static async Task SubmitAsync(SitePage page, bool isNewPage = true)
     {
-        await page.Page.Locator(".action-bar-bottom button[type='submit']").First.ClickAsync();
+        var button = page.Page.Locator(".action-bar-bottom button[type='submit']").First;
+
+        if (isNewPage)
+        {
+            await LeaveAsync(page, () => button.ClickAsync());
+
+            return;
+        }
+
+        await button.ClickAsync();
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
 
@@ -205,13 +235,23 @@ public sealed class AchOriginationJourneyTests
     {
         var link = await RevealAsync(page, selector);
 
-        await link.ClickAsync();
-
-        if (confirm)
+        await LeaveAsync(page, async () =>
         {
-            await page.Page.Locator(".modal.show #modalOkButton").ClickAsync();
-        }
+            await link.ClickAsync();
 
+            if (confirm)
+            {
+                await page.Page.Locator(".modal.show #modalOkButton").ClickAsync();
+            }
+        });
+    }
+
+    // Does what opens another page, and waits until that page is there: the one before may be idle already.
+    private static async Task LeaveAsync(SitePage page, Func<Task> act)
+    {
+        await page.Page.EvaluateAsync("() => { window.leaving = true; }");
+        await act();
+        await page.Page.WaitForFunctionAsync("() => !window.leaving && document.readyState === 'complete'");
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
 
@@ -229,7 +269,7 @@ public sealed class AchOriginationJourneyTests
         return link;
     }
 
-    private static async Task CheckAsync(SitePage page, string name)
+    private static async Task CheckAsync(SitePage page, string name, IEnumerable<string> upstream = null)
     {
         var accessibility = await page.CheckAccessibilityAsync();
         var ux = await page.CheckUxAsync();
@@ -240,7 +280,7 @@ public sealed class AchOriginationJourneyTests
         var width = await page.Page.EvaluateAsync<int>("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)");
 
         Assert.True(width <= page.Viewport.Width, $"{name} ({page.Viewport}): the page is {width} pixels wide.");
-        PageAssert.NoFindings(name, page, accessibility, ux);
+        PageAssert.NoFindings(name, page, accessibility, ux, upstream);
     }
 
     private static async Task<string> DownloadAsync(SitePage page, string fileId)
@@ -267,6 +307,10 @@ public sealed class AchOriginationJourneyTests
 
             return (file, entries.OrderBy(entry => entry.TraceNumber, StringComparer.Ordinal).ToList());
         });
+
+    private Task<string> ReturnIdAsync(AchOriginatedEntry entry, string code)
+        => _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+            (await services.GetRequiredService<IAchReturnItemStore>().ListByTraceNumbersAsync([entry.TraceNumber])).Single(item => item.Code == code).ItemId);
 
     private Task<string> NumberOfAsync(string accountId)
         => _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
