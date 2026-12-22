@@ -90,29 +90,35 @@ public sealed class StripeWalletService : IStripeWalletService
             return null;
         }
 
-        if (ReadCustomerId(user, ModePropertyName) is { } existing)
-        {
-            return existing;
-        }
-
         var customers = new CustomerService(_stripeClient);
+        var kept = ReadCustomerId(user, ModePropertyName);
         var earlier = ReadCustomerId(user, AnyModePropertyName);
 
-        // A customer kept before modes were told apart is used only in the mode Stripe knows it in. A site that went live
-        // after it was tested keeps one its live mode has never seen.
-        if (earlier is not null && await ExistsAsync(customers, earlier))
+        // The mode's customer may have been deleted in the Stripe dashboard. One kept before modes were told apart is used only
+        // in the mode Stripe knows it in: a site that went live after it was tested keeps one its live mode has never seen.
+        foreach (var customerId in new[] { kept, earlier }.Where(id => id is not null).Distinct(StringComparer.Ordinal))
         {
-            await KeepCustomerIdAsync(user, earlier);
+            if (!await ExistsAsync(customers, customerId))
+            {
+                continue;
+            }
 
-            return earlier;
+            if (!string.Equals(customerId, kept, StringComparison.Ordinal))
+            {
+                await KeepCustomerIdAsync(user, customerId);
+            }
+
+            return customerId;
         }
 
+        // The key names the customer replaced: Stripe answers a key it has seen with the customer it made then.
+        var replaced = kept ?? earlier;
         var customer = await customers.CreateAsync(new CustomerCreateOptions
         {
             Name = name,
             Email = email ?? user.Email,
             Metadata = new Dictionary<string, string> { [WalletUserMetadataKey] = userId },
-        }, new RequestOptions { IdempotencyKey = "wallet_" + userId + (earlier is null ? null : "_" + earlier) });
+        }, new RequestOptions { IdempotencyKey = "wallet_" + userId + (replaced is null ? null : "_" + replaced) });
 
         await KeepCustomerIdAsync(user, customer.Id);
 
