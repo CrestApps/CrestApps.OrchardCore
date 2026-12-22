@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Records
+@inject IRecordDirectory Records
+@model ShapeViewModel<FollowUp>
+
+@{
+    var summary = await Records.GetSummaryAsync(Model.Value.Subject, Context.RequestAborted);
+    var title = string.IsNullOrEmpty(summary?.Title) ? Model.Value.Subject.ToString() : summary.Title;
+}
+
+<a asp-action="Display" asp-controller="FollowUps" asp-route-area="@FollowUpsConstants.Features.FollowUps" asp-route-id="@Model.Value.ItemId">@title</a>
