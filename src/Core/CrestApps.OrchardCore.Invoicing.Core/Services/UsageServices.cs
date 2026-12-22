@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Indexes
     /// <summary>
     /// Indexes a usage meter by name, code and whether it takes usage.
     /// </summary>
-    public sealed class UsageMeterIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
+    public sealed class UsageMeterIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex, CrestApps.Core.Data.YesSql.INameAwareIndex
     {
         public string Name { get; set; }
 
