@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Locking.Distributed;
@@ -9,7 +10,8 @@ namespace CrestApps.OrchardCore.Transactions.Services;
 /// <summary>
 /// Refuses to begin a payment of a transaction while another one is in flight for it: the scheduled charge the bank is
 /// still settling, or one the provider never answered. The customer who opened the pay link before that charge was made is
-/// told to wait instead of paying twice.
+/// told to wait instead of paying twice. A checkout that asks for more than is still owed is refused too: it was opened
+/// before the charge cleared, or before the balance was lowered.
 /// </summary>
 public sealed class PaymentInFlightGate : ICheckoutPaymentGate
 {
@@ -17,6 +19,7 @@ public sealed class PaymentInFlightGate : ICheckoutPaymentGate
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromSeconds(30);
 
     private readonly IPaymentsInFlight _paymentsInFlight;
+    private readonly ITransactionManager _transactionManager;
     private readonly TransactionsBeingCharged _beingCharged;
     private readonly IDistributedLock _distributedLock;
 
@@ -26,16 +29,19 @@ public sealed class PaymentInFlightGate : ICheckoutPaymentGate
     /// Initializes a new instance of the <see cref="PaymentInFlightGate"/> class.
     /// </summary>
     /// <param name="paymentsInFlight">Finds the payment in flight for a transaction.</param>
+    /// <param name="transactionManager">The transactions, read for what is still owed.</param>
     /// <param name="beingCharged">The transactions this scope is charging itself.</param>
     /// <param name="distributedLock">The lock a charge of a saved payment method is made under.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public PaymentInFlightGate(
         IPaymentsInFlight paymentsInFlight,
+        ITransactionManager transactionManager,
         TransactionsBeingCharged beingCharged,
         IDistributedLock distributedLock,
         IStringLocalizer<PaymentInFlightGate> stringLocalizer)
     {
         _paymentsInFlight = paymentsInFlight;
+        _transactionManager = transactionManager;
         _beingCharged = beingCharged;
         _distributedLock = distributedLock;
         S = stringLocalizer;
@@ -78,6 +84,23 @@ public sealed class PaymentInFlightGate : ICheckoutPaymentGate
 
                 return;
             }
+
+            if (await _transactionManager.FindByIdAsync(transactionId, cancellationToken) is { } transaction && !IsStillOwed(session, transaction))
+            {
+                context.Refuse(S["What is owed changed after this checkout was opened, for example because it was paid another way. Open the balance again to see what is left to pay."]);
+
+                return;
+            }
         }
+    }
+
+    private static bool IsStillOwed(CheckoutSession session, Transaction transaction)
+    {
+        var asked = session.Steps
+            .SelectMany(step => step.BillingItems ?? [])
+            .Where(item => string.Equals(item.ItemId, transaction.ItemId, StringComparison.Ordinal))
+            .Sum(item => item.Amount * item.Quantity);
+
+        return TransactionStateMachine.CanRecordPayment(transaction) && asked <= transaction.OutstandingAmount;
     }
 }

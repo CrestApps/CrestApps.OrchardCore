@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Transactions.Services;
 
@@ -12,20 +11,15 @@ namespace CrestApps.OrchardCore.Transactions.Services;
 public sealed class PaymentsInFlight : IPaymentsInFlight
 {
     private readonly IServiceProvider _serviceProvider;
-    private readonly IClock _clock;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PaymentsInFlight"/> class.
     /// </summary>
     /// <param name="serviceProvider">The service provider the payment attempts and the checkouts are resolved from when they
     /// are needed, because the checkout depends on the transaction services.</param>
-    /// <param name="clock">The clock.</param>
-    public PaymentsInFlight(
-        IServiceProvider serviceProvider,
-        IClock clock)
+    public PaymentsInFlight(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
-        _clock = clock;
     }
 
     /// <inheritdoc/>
@@ -46,10 +40,10 @@ public sealed class PaymentsInFlight : IPaymentsInFlight
             return own;
         }
 
-        foreach (var attempt in await ListOpenAsync(attemptStore, cancellationToken))
+        // One payment of several balances names none of them; its checkout lists them.
+        foreach (var attempt in await ListOpenAsync(attemptStore, withoutReferenceId: true, cancellationToken))
         {
-            if (SharedPaymentAttempts.PaysSeveralTransactions(attempt) &&
-                (await SharedPaymentAttempts.GetTransactionIdsAsync(_serviceProvider, attempt, cancellationToken)).Contains(transactionId, StringComparer.Ordinal))
+            if ((await SharedPaymentAttempts.GetTransactionIdsAsync(_serviceProvider, attempt, cancellationToken)).Contains(transactionId, StringComparer.Ordinal))
             {
                 return attempt;
             }
@@ -68,13 +62,8 @@ public sealed class PaymentsInFlight : IPaymentsInFlight
             return inFlight;
         }
 
-        foreach (var attempt in await ListOpenAsync(attemptStore, cancellationToken))
+        foreach (var attempt in await ListOpenAsync(attemptStore, withoutReferenceId: false, cancellationToken))
         {
-            if (!string.Equals(attempt.ReferenceType, TransactionsConstants.ReferenceTypes.Transaction, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
             if (!string.IsNullOrEmpty(attempt.ReferenceId))
             {
                 inFlight.TryAdd(attempt.ReferenceId, attempt);
@@ -91,9 +80,8 @@ public sealed class PaymentsInFlight : IPaymentsInFlight
         return inFlight;
     }
 
-    // Every attempt without an outcome, however new: the store lists those last changed before a time.
-    private async Task<IEnumerable<PaymentAttempt>> ListOpenAsync(IPaymentAttemptStore attemptStore, CancellationToken cancellationToken)
-        => (await attemptStore.GetPendingAsync(_clock.UtcNow.AddDays(1), cancellationToken) ?? [])
+    private static async Task<IEnumerable<PaymentAttempt>> ListOpenAsync(IPaymentAttemptStore attemptStore, bool withoutReferenceId, CancellationToken cancellationToken)
+        => (await attemptStore.GetOpenAsync(TransactionsConstants.ReferenceTypes.Transaction, withoutReferenceId, cancellationToken) ?? [])
             .Where(attempt => attempt.IsInFlight())
             .OrderByDescending(attempt => attempt.CreatedUtc)
             .ToArray();

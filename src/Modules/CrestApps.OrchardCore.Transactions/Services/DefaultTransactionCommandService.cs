@@ -29,7 +29,7 @@ namespace CrestApps.OrchardCore.Transactions.Services;
 public sealed class DefaultTransactionCommandService : ITransactionCommandService
 {
     internal const string LockPrefix = "Transactions:Command:";
-    internal const string ChargeLockPrefix = "Transactions:Charge:";
+    internal const string ChargeLockPrefix = TransactionsConstants.ChargeLockPrefix;
 
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
@@ -41,6 +41,18 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
     // Payment providers replay an idempotency key for at least a day.
     private static readonly TimeSpan _repeatWindow = TimeSpan.FromHours(23);
+
+    // How long after the payer last opened a payment they may still be finishing it, such as approving it at their bank.
+    private static readonly TimeSpan _payerActivityWindow = TimeSpan.FromMinutes(30);
+
+    // How long a scheduled charge steps aside for a payer who keeps opening the payment. After that theirs is closed.
+    private static readonly TimeSpan _longestPayerWait = TimeSpan.FromHours(2);
+
+    /// <summary>
+    /// How long after the provider was last asked for a charge a person can close it as not taken. The provider's own
+    /// lists and searches show a new payment only after a while, so an earlier look proves nothing.
+    /// </summary>
+    internal static readonly TimeSpan NotTakenAfter = TimeSpan.FromHours(2);
 
     private readonly ITransactionManager _transactionManager;
     private readonly IDistributedLock _distributedLock;
@@ -387,8 +399,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
     /// <inheritdoc/>
     public Task<TransactionCommandResult> CancelAsync(string transactionId, string reason, CancellationToken cancellationToken = default)
-    {
-        return ExecuteAsync(transactionId, async (transaction, result) =>
+        => CancelWhenNotChargedAsync(transactionId, async (transaction, result) =>
         {
             if (!TransactionStateMachine.CanCancel(transaction))
             {
@@ -397,35 +408,14 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 return null;
             }
 
-            var now = _clock.UtcNow;
-            var trimmedReason = Trim(reason);
-
-            transaction.Status = TransactionStatus.Canceled;
-            transaction.UpdatedUtc = now;
-
-            var canceled = new TransactionEvent
-            {
-                CreatedUtc = now,
-                Type = TransactionEventType.Canceled,
-                Message = trimmedReason is null
-                    ? S["The transaction was canceled."].Value
-                    : S["The transaction was canceled. Reason: {0}", trimmedReason].Value,
-                Reason = trimmedReason,
-            };
-
-            await SetActorAsync(canceled);
-
-            transaction.Events.Add(canceled);
-            result.Event = canceled;
-
-            return null;
-        }, saveOnFailure: false, save: true, cancellationToken);
-    }
+            return await IsPaymentInFlightAsync(transaction, result, cancellationToken)
+                ? null
+                : await ApplyCancellationAsync(transaction, result, reason);
+        }, cancellationToken);
 
     /// <inheritdoc/>
     public Task<TransactionCommandResult> CancelUnpaidAsync(string transactionId, string reason, CancellationToken cancellationToken = default)
-    {
-        return ExecuteAsync(transactionId, async (transaction, result) =>
+        => CancelWhenNotChargedAsync(transactionId, async (transaction, result) =>
         {
             // Asked again after it succeeded, it changes nothing.
             if (transaction.Status == TransactionStatus.Canceled)
@@ -442,11 +432,8 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 return null;
             }
 
-            // Money that is on its way can't be stopped, and would arrive for a debt that no longer exists.
-            if (await FindInFlightAsync(transaction.ItemId, cancellationToken) is not null)
+            if (await IsPaymentInFlightAsync(transaction, result, cancellationToken))
             {
-                result.Fail(S["A payment of this transaction is still being processed, so it can't be canceled yet. Wait until the payment clears or fails."]);
-
                 return null;
             }
 
@@ -457,29 +444,77 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 return null;
             }
 
-            var now = _clock.UtcNow;
-            var trimmedReason = Trim(reason);
+            return await ApplyCancellationAsync(transaction, result, reason);
+        }, cancellationToken);
 
-            transaction.Status = TransactionStatus.Canceled;
-            transaction.UpdatedUtc = now;
+    // Runs a cancellation while no charge of the transaction is being made: one that is about to be sent isn't in flight yet,
+    // and would take the money for a debt that no longer exists.
+    private async Task<TransactionCommandResult> CancelWhenNotChargedAsync(
+        string transactionId,
+        Func<Transaction, TransactionCommandResult, Task<Func<Task>>> command,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(transactionId))
+        {
+            return new TransactionCommandResult().Fail(S["The transaction could not be found."]);
+        }
 
-            var canceled = new TransactionEvent
+        var (locker, locked) = await _distributedLock.TryAcquireLockAsync(ChargeLockPrefix + transactionId, _lockTimeout, _lockExpiration);
+
+        if (!locked)
+        {
+            var busy = new TransactionCommandResult
             {
-                CreatedUtc = now,
-                Type = TransactionEventType.Canceled,
-                Message = trimmedReason is null
-                    ? S["The transaction was canceled."].Value
-                    : S["The transaction was canceled. Reason: {0}", trimmedReason].Value,
-                Reason = trimmedReason,
+                Transaction = await _transactionManager.FindByIdAsync(transactionId, cancellationToken),
             };
 
-            await SetActorAsync(canceled);
+            return busy.Fail(busy.Transaction is null
+                ? S["The transaction could not be found."].Value
+                : S["This transaction is being charged right now, so it can't be canceled. Try again in a moment."].Value);
+        }
 
-            transaction.Events.Add(canceled);
-            result.Event = canceled;
+        await using var _ = locker;
 
-            return null;
-        }, saveOnFailure: false, save: true, cancellationToken);
+        return await ExecuteAsync(transactionId, command, saveOnFailure: false, save: true, cancellationToken);
+    }
+
+    // Money that is on its way can't be stopped, and would arrive for a debt that no longer exists.
+    private async Task<bool> IsPaymentInFlightAsync(Transaction transaction, TransactionCommandResult result, CancellationToken cancellationToken)
+    {
+        if (await FindInFlightAsync(transaction.ItemId, cancellationToken) is null)
+        {
+            return false;
+        }
+
+        result.Fail(S["A payment of this transaction is still being processed, so it can't be canceled yet. Wait until the payment clears or fails."]);
+
+        return true;
+    }
+
+    private async Task<Func<Task>> ApplyCancellationAsync(Transaction transaction, TransactionCommandResult result, string reason)
+    {
+        var now = _clock.UtcNow;
+        var trimmedReason = Trim(reason);
+
+        transaction.Status = TransactionStatus.Canceled;
+        transaction.UpdatedUtc = now;
+
+        var canceled = new TransactionEvent
+        {
+            CreatedUtc = now,
+            Type = TransactionEventType.Canceled,
+            Message = trimmedReason is null
+                ? S["The transaction was canceled."].Value
+                : S["The transaction was canceled. Reason: {0}", trimmedReason].Value,
+            Reason = trimmedReason,
+        };
+
+        await SetActorAsync(canceled);
+
+        transaction.Events.Add(canceled);
+        result.Event = canceled;
+
+        return null;
     }
 
     /// <inheritdoc/>
@@ -1033,7 +1068,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
             },
             cancellationToken);
 
-        return await BeginChargeAsync(result, transactionId, session.SessionId, card, card.Describe(), savedId, checkoutEngine, paymentMethods, cancellationToken);
+        return await BeginChargeAsync(result, transactionId, session.SessionId, card, card.Describe(), savedId, repeatsUnanswered: false, checkoutEngine, paymentMethods, cancellationToken);
     }
 
     // Asks the provider to charge the payment method for the checkout, and says how it ended.
@@ -1044,6 +1079,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
         SavedPaymentMethod card,
         string description,
         string savedId,
+        bool repeatsUnanswered,
         ICheckoutEngine checkoutEngine,
         ISavedPaymentMethodStore paymentMethods,
         CancellationToken cancellationToken)
@@ -1064,7 +1100,9 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
         {
             var completion = await checkoutEngine.TryCompleteAsync(sessionId, cancellationToken);
 
-            if (completion.IsCompleted || completion.Status == CheckoutCompletionStatus.Pending)
+            // The provider took the charge, so while its payment is open the money may be taken, whatever kept the checkout
+            // from completing.
+            if (completion.IsCompleted || completion.Status == CheckoutCompletionStatus.Pending || await HasOpenAttemptAsync(sessionId, cancellationToken))
             {
                 return await ChargedAsync(result, transactionId, completion.IsCompleted, savedId, paymentMethods, cancellationToken);
             }
@@ -1072,10 +1110,12 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
             status = SavedPaymentMethodChargeStatus.Declined;
             reason = completion.ErrorMessage;
         }
-        else if (outcome.OutcomeUnknown)
+        else if (outcome.OutcomeUnknown || (repeatsUnanswered && !outcome.Declined && !outcome.RequiresAuthentication))
         {
             // The provider may have taken the money. The checkout and its attempt stay open: they are asked about, and
-            // repeated with the same idempotency key, until the provider says what happened.
+            // repeated with the same idempotency key, until the provider says what happened. Repeating an unanswered charge,
+            // anything but a refusal of the money leaves it that way: a busy checkout, a provider that is turned off or a
+            // check that refused the payment stopped the repeat before the provider was asked, and say nothing about it.
             return await ChargedAsync(result, transactionId, completed: false, chargedId: null, paymentMethods, cancellationToken);
         }
         else
@@ -1116,16 +1156,18 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         var attempts = (await attemptStore.GetByReferenceAsync(TransactionsConstants.ReferenceTypes.Transaction, transaction.ItemId, cancellationToken) ?? []).ToArray();
 
-        await RecoverForgottenChargesAsync(attempts, attemptStore, sessionStore, cancellationToken);
+        if (await RecoverForgottenChargesAsync(attempts, attemptStore, sessionStore, cancellationToken) is { } notLookedUp)
+        {
+            result.BlockingAttempt = notLookedUp;
+            result.ChargeStatus = SavedPaymentMethodChargeStatus.Failed;
+
+            return result.Fail(S["An earlier charge of this balance couldn't be looked up at the payment provider, so nothing was charged. Try again later."]);
+        }
 
         var open = attempts.Where(attempt => attempt.IsOpen()).ToList();
 
         // One payment of several balances names none of them, so it isn't among the transaction's own.
-        if (await FindInFlightAsync(transaction.ItemId, cancellationToken) is { } inFlight &&
-            open.All(attempt => !string.Equals(attempt.ItemId, inFlight.ItemId, StringComparison.Ordinal)))
-        {
-            open.Add(inFlight);
-        }
+        open.AddRange(await FindSharedOpenAsync(attemptStore, transaction.ItemId, cancellationToken));
 
         foreach (var earlier in open)
         {
@@ -1157,6 +1199,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                         },
                         transaction.AutoCollection?.PaymentMethodDescription ?? S["the saved payment method"].Value,
                         savedId: null,
+                        repeatsUnanswered: true,
                         checkoutEngine,
                         paymentMethods,
                         cancellationToken);
@@ -1167,6 +1210,19 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                     // The checkout ended long ago and the provider still holds a payment nobody confirmed. It can't be paid
                     // through that checkout any more, and is given back if it ever is.
                     continue;
+                }
+
+                if (!attempt.IsInFlight())
+                {
+                    if (await StepAsideForPayerAsync(attempt, transaction, attemptStore, checkoutEngine, cancellationToken) is not { } reason)
+                    {
+                        continue;
+                    }
+
+                    result.BlockingAttempt = attempt;
+                    result.ChargeStatus = SavedPaymentMethodChargeStatus.Failed;
+
+                    return result.Fail(reason);
                 }
 
                 return await ChargedAsync(result, transaction.ItemId, completed: false, chargedId: null, paymentMethods, cancellationToken);
@@ -1180,6 +1236,51 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
         }
 
         return null;
+    }
+
+    // The payer opened a payment in their browser and it isn't paid. Returns null once it is closed at the provider, so nobody
+    // can finish it after the saved payment method was charged, and otherwise why the charge waits. A payer who opened it a
+    // moment ago may be approving it at their bank, so the charge steps aside for them, but not for as long as they like.
+    private async Task<string> StepAsideForPayerAsync(
+        PaymentAttempt attempt,
+        Transaction transaction,
+        IPaymentAttemptStore attemptStore,
+        ICheckoutEngine checkoutEngine,
+        CancellationToken cancellationToken)
+    {
+        var now = _clock.UtcNow;
+        var waitedEnough = transaction.AutoCharge?.WaitingSinceUtc is { } waitingSinceUtc && now - waitingSinceUtc >= _longestPayerWait;
+
+        if (!waitedEnough && now - (attempt.AskedUtc ?? attempt.UpdatedUtc) < _payerActivityWindow)
+        {
+            return S["The payer opened a payment of this balance a moment ago and may still be finishing it, so nothing was charged. Try again in half an hour."].Value;
+        }
+
+        await checkoutEngine.CloseUnpaidAsync(attempt.SessionId, "Replaced by a charge of a saved payment method.", cancellationToken);
+
+        if ((await attemptStore.FindByIdAsync(attempt.ItemId, cancellationToken) ?? attempt).State is PaymentAttemptState.Canceled or PaymentAttemptState.Failed)
+        {
+            return null;
+        }
+
+        return S["A payment the payer opened for this balance couldn't be closed at the payment provider, so nothing was charged. Try again later."].Value;
+    }
+
+    // The payments without an outcome that pay this transaction together with others.
+    private async Task<List<PaymentAttempt>> FindSharedOpenAsync(IPaymentAttemptStore attemptStore, string transactionId, CancellationToken cancellationToken)
+    {
+        var shared = new List<PaymentAttempt>();
+
+        foreach (var attempt in await attemptStore.GetOpenAsync(TransactionsConstants.ReferenceTypes.Transaction, withoutReferenceId: true, cancellationToken) ?? [])
+        {
+            if (attempt.IsOpen() &&
+                (await SharedPaymentAttempts.GetTransactionIdsAsync(_serviceProvider, attempt, cancellationToken)).Contains(transactionId, StringComparer.Ordinal))
+            {
+                shared.Add(attempt);
+            }
+        }
+
+        return shared;
     }
 
     // Repeating a charge the provider never answered returns what became of the first one, but only while the provider
@@ -1201,32 +1302,43 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
     // Before a charge that got no answer was kept open, it was recorded as canceled as soon as the provider's search didn't
     // find it, which it often doesn't for a minute. Those charges are looked up once more before the debt is charged again.
-    private async Task RecoverForgottenChargesAsync(
+    // Returns one that couldn't be looked up, because its money may have been taken.
+    private async Task<PaymentAttempt> RecoverForgottenChargesAsync(
         PaymentAttempt[] attempts,
         IPaymentAttemptStore attemptStore,
         ICheckoutSessionStore sessionStore,
         CancellationToken cancellationToken)
     {
-        var forgotten = attempts.Where(attempt =>
-            attempt.State == PaymentAttemptState.Canceled &&
-            string.IsNullOrEmpty(attempt.ProviderReference) &&
-            string.Equals(attempt.FailureReason, ForgottenChargeReason, StringComparison.Ordinal) &&
-            _clock.UtcNow - attempt.CreatedUtc < _forgottenChargeWindow);
-
-        foreach (var attempt in forgotten)
+        foreach (var attempt in attempts.Where(IsForgotten))
         {
             if (_serviceProvider.GetService<ICheckoutPaymentProviderResolver>()?.GetProvider(attempt.ProviderKey) is not { } provider)
             {
-                continue;
+                return attempt;
             }
 
-            var verification = await provider.VerifyAsync(
-                new VerifyPaymentContext
-                {
-                    Session = await sessionStore.GetAsync(attempt.SessionId, cancellationToken),
-                    Attempt = attempt,
-                },
-                cancellationToken);
+            PaymentVerificationResult verification;
+
+            try
+            {
+                verification = await provider.VerifyAsync(
+                    new VerifyPaymentContext
+                    {
+                        Session = await sessionStore.GetAsync(attempt.SessionId, cancellationToken),
+                        Attempt = attempt,
+                    },
+                    cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Payment attempt '{AttemptId}' of transaction '{TransactionId}' couldn't be looked up, so the balance isn't charged again yet.", attempt.ItemId, attempt.ReferenceId);
+
+                return attempt;
+            }
+
+            if (verification is null || (verification.Status == PaymentStatus.Unknown && verification.CouldNotCheck))
+            {
+                return attempt;
+            }
 
             if (verification?.Status == PaymentStatus.Succeeded &&
                 !string.IsNullOrEmpty(verification.TransactionId) &&
@@ -1252,6 +1364,29 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 await _session.SaveChangesAsync(cancellationToken);
             }
         }
+
+        return null;
+    }
+
+    private bool IsForgotten(PaymentAttempt attempt)
+        => attempt.State == PaymentAttemptState.Canceled &&
+            string.IsNullOrEmpty(attempt.ProviderReference) &&
+            string.Equals(attempt.FailureReason, ForgottenChargeReason, StringComparison.Ordinal) &&
+            _clock.UtcNow - attempt.CreatedUtc < _forgottenChargeWindow;
+
+    // The payment that has kept a scheduled charge waiting for so long that a person was asked to look at it. It isn't in
+    // flight: the payer opened it, or an earlier version forgot it.
+    private async Task<PaymentAttempt> FindBlockingAsync(Transaction transaction, IPaymentAttemptStore attemptStore, CancellationToken cancellationToken)
+    {
+        if (transaction.AutoCharge?.WaitingReportedUtc is null)
+        {
+            return null;
+        }
+
+        var own = (await attemptStore.GetByReferenceAsync(TransactionsConstants.ReferenceTypes.Transaction, transaction.ItemId, cancellationToken) ?? []).ToArray();
+
+        return own.FirstOrDefault(attempt => attempt.IsOpen() || IsForgotten(attempt)) ??
+            (await FindSharedOpenAsync(attemptStore, transaction.ItemId, cancellationToken)).FirstOrDefault();
     }
 
     private async Task<bool> HasOpenAttemptAsync(string sessionId, CancellationToken cancellationToken)
@@ -1354,18 +1489,38 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         await using (locker)
         {
-            attempt = await FindInFlightAsync(transactionId, cancellationToken);
-
-            if (attempt is null ||
-                _serviceProvider.GetService<IPaymentAttemptStore>() is not { } attemptStore ||
+            if (_serviceProvider.GetService<IPaymentAttemptStore>() is not { } attemptStore ||
                 _serviceProvider.GetService<ICheckoutEngine>() is not { } checkoutEngine)
             {
                 return result.Fail(S["No payment of this transaction is waiting for the payment provider."]);
             }
 
+            attempt = await FindInFlightAsync(transactionId, cancellationToken);
+
+            var isBlocking = attempt is null;
+
+            attempt ??= await FindBlockingAsync(transaction, attemptStore, cancellationToken);
+
+            if (attempt is null)
+            {
+                return result.Fail(S["No payment of this transaction is waiting for the payment provider."]);
+            }
+
+            if (_clock.UtcNow - (attempt.AskedUtc ?? attempt.CreatedUtc) < NotTakenAfter)
+            {
+                return result.Fail(S["The payment provider was asked for this payment less than two hours ago, and may not show it yet. A scheduled charge is asked for again every hour during the first day. Check the provider's dashboard later, then close the payment."]);
+            }
+
             // The provider may know by now.
             await checkoutEngine.TryCompleteAsync(attempt.SessionId, cancellationToken);
-            attempt = await attemptStore.FindByIdAsync(attempt.ItemId, cancellationToken) ?? attempt;
+
+            if (isBlocking && attempt.IsOpen())
+            {
+                await checkoutEngine.CloseUnpaidAsync(attempt.SessionId, "Closed as not taken.", cancellationToken);
+            }
+
+            // Read again from the database: the sweep or a webhook may have recorded the payment since this scope read it.
+            attempt = await attemptStore.ReloadAsync(attempt.ItemId, cancellationToken) ?? attempt;
 
             if (attempt.State is PaymentAttemptState.Succeeded or PaymentAttemptState.Returned)
             {
@@ -1374,9 +1529,9 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 return result.Fail(S["The payment provider says this payment was taken, so it was recorded instead."]);
             }
 
-            if (attempt.IsOpen())
+            if (attempt.IsOpen() || IsForgotten(attempt))
             {
-                if (!attempt.IsUnanswered)
+                if (!isBlocking && !attempt.IsUnanswered)
                 {
                     return result.Fail(S["The payment provider has this payment and is still processing it, so it can't be closed. It is recorded when it clears or fails."]);
                 }

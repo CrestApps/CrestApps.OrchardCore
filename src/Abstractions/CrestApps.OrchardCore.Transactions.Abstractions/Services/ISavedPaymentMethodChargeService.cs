@@ -104,6 +104,12 @@ public sealed class SavedPaymentMethodChargeRequest
     /// schedule of the reminder settings. See <see cref="TransactionAutoCharge.RetryDays"/>.
     /// </summary>
     public int[] RetryDays { get; set; }
+
+    /// <summary>
+    /// Gets or sets the day the charge was planned for, in UTC, when it is made before that because the payer asked. If it
+    /// isn't taken, at once or days later, it goes back to that day. See <see cref="TransactionAutoCharge.PlannedUtc"/>.
+    /// </summary>
+    public DateTime? PlannedUtc { get; set; }
 }
 
 /// <summary>

@@ -125,6 +125,12 @@ public static class TransactionsConstants
     }
 
     /// <summary>
+    /// The prefix of the distributed lock a payment method is charged under, followed by the transaction's id. Whoever makes
+    /// a debt disappear takes it too, so a charge that is about to be sent is never made for it.
+    /// </summary>
+    public const string ChargeLockPrefix = "Transactions:Charge:";
+
+    /// <summary>
     /// The canonical, well-known values for <see cref="Models.Transaction.ReferenceType"/>.
     /// </summary>
     public static class ReferenceTypes

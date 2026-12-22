@@ -37,6 +37,9 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan _transientRetryDelay = TimeSpan.FromHours(1);
 
+    // How long a charge waits for another payment of the same balance before a person is asked to look at it.
+    private static readonly TimeSpan _longestWait = TimeSpan.FromHours(24);
+
     private readonly ITransactionManager _transactionManager;
     private readonly ITransactionCommandService _commands;
     private readonly IDistributedLock _distributedLock;
@@ -152,11 +155,15 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 NextAttemptUtc = request.ChargeOnUtc,
                 ProcessingSinceUtc = transaction.AutoCharge?.ProcessingSinceUtc,
                 ProcessingAttemptId = transaction.AutoCharge?.ProcessingAttemptId,
+                WaitingSinceUtc = transaction.AutoCharge?.WaitingSinceUtc,
+                WaitingReportedUtc = transaction.AutoCharge?.WaitingReportedUtc,
+                PlannedUtc = request.PlannedUtc,
             };
             transaction.AutoCollection = new TransactionAutoCollection
             {
                 ProviderKey = card.ProviderKey,
                 PaymentMethodDescription = description,
+                KeptAtCheckout = !named && !string.IsNullOrEmpty(request.SourceSessionId),
             };
 
             AddNote(transaction, transaction.AutoCharge.ChargesDefaultPaymentMethod
@@ -300,6 +307,17 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         transaction.AutoCharge = charge;
         result.ChargeStatus = charged.ChargeStatus;
 
+        if (charged.BlockingAttempt is { } blocking)
+        {
+            charge.WaitingSinceUtc ??= now;
+            await ReportWaitingAsync(transaction, charge, blocking, cancellationToken);
+        }
+        else
+        {
+            charge.WaitingSinceUtc = null;
+            charge.WaitingReportedUtc = null;
+        }
+
         if (charged.ChargeStatus == SavedPaymentMethodChargeStatus.Pending)
         {
             // The charge keeps its place and its retries, and nothing new is charged: it is looked at again until the
@@ -344,6 +362,18 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             case SavedPaymentMethodChargeStatus.Declined:
                 charge.LastFailure = failure;
 
+                // Charged before its day because the payer asked: it isn't late, so the day it was planned for is its retry.
+                if (charge.PlannedUtc is { } plannedUtc && plannedUtc > now && !NeedsNewMethod(charged.FailureKind))
+                {
+                    charge.Attempts = 0;
+                    charge.NextAttemptUtc = plannedUtc;
+                    charge.PlannedUtc = null;
+                    result.NextAttemptUtc = plannedUtc;
+                    reactions.DeclinedReason = charge.LastFailure;
+
+                    return true;
+                }
+
                 if (await GetRetryDelayAsync(charge, charged.FailureKind) is { } retryDelay)
                 {
                     charge.NextAttemptUtc = now.Add(retryDelay);
@@ -362,7 +392,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         }
 
         // Why it can't be charged again decides what the payer is asked for.
-        var needsNewMethod = charged.FailureKind is PaymentFailureKinds.MethodInvalid or PaymentFailureKinds.AuthorizationRevoked;
+        var needsNewMethod = NeedsNewMethod(charged.FailureKind);
 
         reactions.AbandonedReason = charge.LastFailure;
         HandOver(transaction, charge.LastFailure, needsNewMethod);
@@ -371,6 +401,40 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         await RecordIssueAsync(transaction, charge.LastFailure, needsNewMethod, cancellationToken);
 
         return true;
+    }
+
+    private static bool NeedsNewMethod(string failureKind)
+        => failureKind is PaymentFailureKinds.MethodInvalid or PaymentFailureKinds.AuthorizationRevoked;
+
+    // A charge that waits for another payment is tried every hour and says so on the transaction. One that has waited for a
+    // day won't get anywhere by itself, so a person is told what to do, once.
+    private async Task ReportWaitingAsync(Transaction transaction, TransactionAutoCharge charge, PaymentAttempt blocking, CancellationToken cancellationToken)
+    {
+        var now = _clock.UtcNow;
+
+        if (charge.WaitingReportedUtc.HasValue ||
+            now - charge.WaitingSinceUtc < _longestWait ||
+            _serviceProvider.GetService<IPaymentIssueRecorder>() is not { } recorder)
+        {
+            return;
+        }
+
+        if (await recorder.RecordAsync(new PaymentIssue
+        {
+            Kind = PaymentIssueKinds.PaymentUnresolved,
+            Message = S["An earlier payment of {0} can't be checked or closed at the payment provider, so the saved payment method hasn't been charged. Look the payment up in the provider's dashboard and cancel it there. If no money was taken, choose 'Not taken' on the transaction, and the charge goes on.", transaction.Title].Value,
+            Error = blocking.FailureReason,
+            ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
+            ReferenceId = transaction.ItemId,
+            ProviderKey = blocking.ProviderKey,
+            ProviderReference = blocking.ProviderReference ?? blocking.IdempotencyKey,
+            Amount = blocking.ExpectedAmount + blocking.ExpectedTaxAmount,
+            Currency = blocking.Currency,
+            CreatedUtc = now,
+        }, cancellationToken))
+        {
+            charge.WaitingReportedUtc = now;
+        }
     }
 
     // A kind of failure with a schedule of its own comes first, then the debt's own retry schedule when its module set one,

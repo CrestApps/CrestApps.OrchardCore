@@ -74,6 +74,24 @@ public sealed class TransactionAutoCharge
     public string ProcessingAttemptId { get; set; }
 
     /// <summary>
+    /// Gets or sets since when the charge has been kept waiting by another payment of the same balance that is not in
+    /// flight, in UTC, such as one the payer opened and didn't finish. <see langword="null"/> when nothing keeps it waiting.
+    /// </summary>
+    public DateTime? WaitingSinceUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets when a payment issue was recorded because the charge had been waiting too long, in UTC. From then on a
+    /// person can close the payment that keeps it waiting.
+    /// </summary>
+    public DateTime? WaitingReportedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the day the charge was planned for, in UTC, when it is made earlier than that because the payer asked. A
+    /// charge that isn't taken then goes back to that day, without using up one of its retries.
+    /// </summary>
+    public DateTime? PlannedUtc { get; set; }
+
+    /// <summary>
     /// Gets the delay before the next charge after <paramref name="declinedSoFar"/> declined ones by
     /// <see cref="RetryDays"/>, or <see langword="null"/> when no retry is left. Only meaningful when
     /// <see cref="RetryDays"/> is set.
