@@ -30,7 +30,7 @@ var result = await authorizations.RequestAsync(new PaymentAuthorizationCreate
 {
     Payer = new PartyRef("Account", account.ItemId),
     Rail = PaymentAuthorizationsConstants.Rails.BankDebit,
-    MethodReference = savedMethod.Id,
+    MethodReference = savedMethod.ItemId,
     MethodLabel = "Contoso Bank checking",
     Last4 = "6789",
     HolderType = BankAccountHolderType.Business,
@@ -81,7 +81,7 @@ var reservation = await authorizations.ReserveAsync(new PaymentAuthorizationQuer
 {
     Payer = invoice.Payer,
     Rail = PaymentAuthorizationsConstants.Rails.BankDebit,
-    MethodReference = savedMethod.Id,
+    MethodReference = savedMethod.ItemId,
     Amount = invoice.Balance,
     Currency = invoice.Currency,
     Sources = [new RecordRef("Invoice", invoice.ItemId), new RecordRef("Agreement", invoice.AgreementId)],
@@ -101,11 +101,13 @@ if (!reservation.Succeeded)
 
 ### Use it with a saved payment method
 
-A payment method kept by [Checkout](checkout.md) belongs to a `PartyRef`, like the payer of an authorization, and its `ItemId` can be the `MethodReference`. Three things are yours to check, because the reference is opaque here:
+A payment method kept by [Checkout](checkout.md) belongs to a `PartyRef`, like the payer of an authorization, and its `ItemId` is the `MethodReference`, never the ID the provider gave it. Three things are yours to check, because the reference is opaque here:
 
 - **The payer is the party you bill**, not always the party that keeps the method. A customer's invoice can be paid with a method their user keeps: the payer is then the customer, in the authorization and in the charge.
 - **The method may pay for that payer.** Get the owners from `IPaymentMethodOwnerResolver.GetOwnersAsync(payer)` and find the method with `ISavedPaymentMethodStore.FindAsync(owner, id)` for one of them, when you ask for the authorization and again before each charge.
 - **You name the rail.** A saved method doesn't say whether it is a card or a bank account that is debited.
+
+Staff who fill in **Request a payment authorization** can't pick a kept method there. They copy its **Saved payment method ID** from the **Saved payment methods** source of the [Report Builder](report-builder/index.md), which needs **Manage payments and refunds**. A module that asks for the authorization passes the `ItemId` itself.
 
 The same card kept by a user and by an account is two saved methods. An authorization for one doesn't allow a charge to the other.
 
