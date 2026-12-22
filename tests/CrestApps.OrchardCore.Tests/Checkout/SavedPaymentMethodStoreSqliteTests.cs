@@ -3,8 +3,11 @@ using CrestApps.OrchardCore.Checkout.Migrations;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Utilities;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
+using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.Modules;
 using YesSql;
 using YesSql.Provider.Sqlite;
@@ -29,7 +32,7 @@ public sealed class SavedPaymentMethodStoreSqliteTests
         await RunAsync(async (store, session) =>
         {
             // Act
-            var first = await store.SaveAsync(_user1, CreateMethod("pm_1"), "session-1", TestContext.Current.CancellationToken);
+            var first = await store.SaveAsync(_user1, CreateMethod("pm_1"), "session-1", cancellationToken: TestContext.Current.CancellationToken);
             var second = await store.SaveAsync(_user1, CreateMethod("pm_2"), cancellationToken: TestContext.Current.CancellationToken);
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -247,29 +250,117 @@ public sealed class SavedPaymentMethodStoreSqliteTests
     }
 
     [Fact]
-    public async Task OwnerBackfill_GivesEveryMethodWithoutAKindTheUserKind_AndCanRunAgain()
+    public async Task OwnerStep_CutShort_GoesOnWhereItStopped_UntilEveryMethodHasAKind()
     {
         await RunAsync(async (store, session) =>
         {
-            // Arrange: more methods than one batch holds, kept before owners had a kind, and one an account kept since.
-            for (var i = 0; i < CustomerPaymentMethodOwnerBackfill.BatchSize + 3; i++)
+            // Arrange: more methods than one run handles, kept before owners had a kind, and one an account kept since.
+            for (var i = 0; i < CustomerPaymentMethodOwnerStep.BatchSize + 3; i++)
             {
-                await SaveLegacyAsync(session, $"pm_{i}");
+                await SaveLegacyAsync(session, $"pm_{i}", commit: false);
             }
 
             await store.SaveAsync(_account1, CreateMethod("pm_account"), cancellationToken: TestContext.Current.CancellationToken);
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-            // Act
-            var changed = await CustomerPaymentMethodOwnerBackfill.RunAsync(session, TestContext.Current.CancellationToken);
-            var changedAgain = await CustomerPaymentMethodOwnerBackfill.RunAsync(session, TestContext.Current.CancellationToken);
+            var document = new ResumableStepsDocument();
+            var steps = CheckoutMigrationTestHelper.Steps(document);
+            await steps.RequestAsync(CustomerPaymentMethodOwnerStep.StepName);
 
-            // Assert
-            Assert.Equal(CustomerPaymentMethodOwnerBackfill.BatchSize + 3, changed);
-            Assert.Equal(0, changedAgain);
-            Assert.Equal(0, await session.QueryIndex<CustomerPaymentMethodIndex>(index => index.OwnerKind == null).CountAsync(TestContext.Current.CancellationToken));
-            Assert.Equal(CustomerPaymentMethodOwnerBackfill.BatchSize + 3, await session.QueryIndex<CustomerPaymentMethodIndex>(index => index.OwnerKind == PartyKinds.User).CountAsync(TestContext.Current.CancellationToken));
+            // Act 1: a run that fails after part of its work, as when the site stops; nothing of it is saved.
+            await using (var stopped = session.Store.CreateSession())
+            {
+                await steps.RunPendingAsync([new FailingStep(new CustomerPaymentMethodOwnerStep(stopped))], NullLogger.Instance, TestContext.Current.CancellationToken);
+                await stopped.CancelAsync();
+            }
+
+            // Assert 1: the step is still asked for.
+            Assert.Contains(CustomerPaymentMethodOwnerStep.StepName, document.Pending.Keys);
+            Assert.Equal(CustomerPaymentMethodOwnerStep.BatchSize + 3, await CountWithoutKindAsync(session.Store));
+
+            // Act 2: the next runs, a batch each.
+            await RunStepInItsOwnSessionAsync(steps, session.Store);
+            var left = await CountWithoutKindAsync(session.Store);
+            var pendingBetween = document.Pending.ContainsKey(CustomerPaymentMethodOwnerStep.StepName);
+            await RunStepInItsOwnSessionAsync(steps, session.Store);
+
+            // Assert 2
+            Assert.Equal(3, left);
+            Assert.True(pendingBetween);
+            Assert.Empty(document.Pending);
+            Assert.Equal(0, await CountWithoutKindAsync(session.Store));
+            Assert.Equal(CustomerPaymentMethodOwnerStep.BatchSize + 3, await session.QueryIndex<CustomerPaymentMethodIndex>(index => index.OwnerKind == PartyKinds.User).CountAsync(TestContext.Current.CancellationToken));
             Assert.Equal(_account1, Assert.Single(await store.ListAsync(_account1, TestContext.Current.CancellationToken)).Owner);
+        });
+    }
+
+    [Fact]
+    public async Task GetDefaultAsync_NeverReturnsAMethodOfTheProvidersOtherMode()
+    {
+        await RunAsync(async (_, session) =>
+        {
+            // Arrange: a card kept while the site was tested, then the site goes live.
+            var mode = new FakeModeProvider { Mode = GatewayMode.Testing };
+            var store = new SavedPaymentMethodStore(session, new SteppingClock(new TestClock(_now)), [mode]);
+            var test = await store.SaveAsync(_account1, CreateMethod("pm_test", GatewayMode.Testing), cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            Assert.True(test.IsDefault);
+
+            // Act
+            mode.Mode = GatewayMode.Live;
+            var none = await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken);
+            var live = await store.SaveAsync(_account1, CreateMethod("pm_live", GatewayMode.Live), cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            var second = await store.SaveAsync(_account1, CreateMethod("pm_live_2", GatewayMode.Live), cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Assert: the first live card is the default, the only one, and the test card can't become it.
+            Assert.Null(none);
+            Assert.Equal(live.ItemId, (await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken)).ItemId);
+            Assert.Equal(live.ItemId, Assert.Single(await store.ListAsync(_account1, TestContext.Current.CancellationToken), method => method.IsDefault).ItemId);
+            Assert.False(await store.SetDefaultAsync(_account1, test.ItemId, TestContext.Current.CancellationToken));
+
+            // Act and assert: when the default is removed, the other live card follows, then none.
+            Assert.True(await store.RemoveAsync(_account1, live.ItemId, TestContext.Current.CancellationToken));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(second.ItemId, Assert.Single(await store.ListAsync(_account1, TestContext.Current.CancellationToken), method => method.IsDefault).ItemId);
+            Assert.True(await store.RemoveAsync(_account1, second.ItemId, TestContext.Current.CancellationToken));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            Assert.Null(await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken));
+            Assert.False(Assert.Single(await store.ListAsync(_account1, TestContext.Current.CancellationToken)).IsDefault);
+        });
+    }
+
+    [Fact]
+    public async Task GetDefaultAsync_StillReturnsAMethodWithNoKnownMode()
+    {
+        await RunAsync(async (_, session) =>
+        {
+            // Arrange: kept before modes were recorded.
+            var store = new SavedPaymentMethodStore(session, new TestClock(_now), [new FakeModeProvider { Mode = GatewayMode.Live }]);
+            var kept = await store.SaveAsync(_user1, CreateMethod("pm_old"), cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Act and assert
+            Assert.Equal(kept.ItemId, (await store.GetDefaultAsync(_user1, TestContext.Current.CancellationToken)).ItemId);
+        });
+    }
+
+    [Fact]
+    public async Task SaveAsync_RemembersWhoAddedTheMethodFirst()
+    {
+        await RunAsync(async (store, session) =>
+        {
+            // Act: an admin adds the account's card, and another one adds the same card again.
+            await store.SaveAsync(_account1, CreateMethod("pm_1"), addedById: "admin-1", cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await store.SaveAsync(_account1, CreateMethod("pm_1"), addedById: "admin-2", cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Assert: it is the account's, and names the first.
+            var kept = Assert.Single(await store.ListAsync(_account1, TestContext.Current.CancellationToken));
+            Assert.Equal("admin-1", kept.AddedById);
+            Assert.Equal(_now.Date, kept.CreatedUtc.Date);
         });
     }
 
@@ -298,16 +389,18 @@ public sealed class SavedPaymentMethodStoreSqliteTests
                     .Column<DateTime>("CreatedUtc"));
 
                 // Act
-                var version = await new CheckoutMigrations { SchemaBuilder = schemaBuilder }.UpdateFrom2Async();
+                var steps = new ResumableStepsDocument();
+                var version = await CheckoutMigrationTestHelper.Create(schemaBuilder, steps).UpdateFrom2Async();
                 await transaction.CommitAsync(TestContext.Current.CancellationToken);
 
                 Assert.Equal(3, version);
+                Assert.Contains(CustomerPaymentMethodOwnerStep.StepName, steps.Pending.Keys);
             }
 
             // Assert: a method kept now records its owner's kind, and is found by it.
             await using (var session = store.CreateSession())
             {
-                var paymentMethods = new SavedPaymentMethodStore(session, new TestClock(_now));
+                var paymentMethods = new SavedPaymentMethodStore(session, new TestClock(_now), []);
                 await paymentMethods.SaveAsync(_account1, CreateMethod("pm_account"), cancellationToken: TestContext.Current.CancellationToken);
                 await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -322,7 +415,7 @@ public sealed class SavedPaymentMethodStoreSqliteTests
     }
 
     // Saves a method as it was stored before owners had a kind: a user's id and no kind.
-    private static async Task<CustomerPaymentMethod> SaveLegacyAsync(ISession session, string reference)
+    private static async Task<CustomerPaymentMethod> SaveLegacyAsync(ISession session, string reference, bool commit = true)
     {
         var method = new CustomerPaymentMethod
         {
@@ -334,7 +427,42 @@ public sealed class SavedPaymentMethodStoreSqliteTests
         };
 
         await session.SaveAsync(method, cancellationToken: TestContext.Current.CancellationToken);
+
+        if (commit)
+        {
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        return method;
+    }
+
+    // Runs the pending steps once, as the background task does each minute.
+    private static async Task RunStepAsync(ResumableSteps steps, ISession session)
+    {
+        await steps.RunPendingAsync([new CustomerPaymentMethodOwnerStep(session)], NullLogger.Instance, TestContext.Current.CancellationToken);
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    // The background task gives every run a scope, and so a session, of its own.
+    private static async Task RunStepInItsOwnSessionAsync(ResumableSteps steps, IStore store)
+    {
+        await using var session = store.CreateSession();
+
+        await RunStepAsync(steps, session);
+    }
+
+    // Counts in a session of its own, so no read transaction stays open while the next run writes.
+    private static async Task<int> CountWithoutKindAsync(IStore store)
+    {
+        await using var session = store.CreateSession();
+
+        return await session.QueryIndex<CustomerPaymentMethodIndex>(index => index.OwnerKind == null).CountAsync(TestContext.Current.CancellationToken);
+    }
+
+    private static SavedPaymentMethod CreateMethod(string reference, GatewayMode mode)
+    {
+        var method = CreateMethod(reference);
+        method.GatewayMode = mode;
 
         return method;
     }
@@ -363,7 +491,7 @@ public sealed class SavedPaymentMethodStoreSqliteTests
             await using var session = store.CreateSession();
 
             // Each card is kept a moment after the one before, so "newest first" has an order to follow.
-            var paymentMethods = new SavedPaymentMethodStore(session, new SteppingClock(clock));
+            var paymentMethods = new SavedPaymentMethodStore(session, new SteppingClock(clock), []);
 
             await test(paymentMethods, session);
         }
@@ -382,11 +510,36 @@ public sealed class SavedPaymentMethodStoreSqliteTests
         await using var session = store.CreateSession();
         var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
         var schemaBuilder = new SchemaBuilder(store.Configuration, transaction);
-        var migration = new CheckoutMigrations { SchemaBuilder = schemaBuilder };
+        var migration = CheckoutMigrationTestHelper.Create(schemaBuilder);
         await migration.CreateAsync();
         await transaction.CommitAsync(TestContext.Current.CancellationToken);
 
         return store;
+    }
+
+    private sealed class FakeModeProvider : ICheckoutGatewayModeProvider
+    {
+        public string Key => "test";
+
+        public GatewayMode Mode { get; set; }
+    }
+
+    // Does its work, then fails before it is saved.
+    private sealed class FailingStep : IResumableStep
+    {
+        private readonly IResumableStep _step;
+
+        public FailingStep(IResumableStep step)
+            => _step = step;
+
+        public string Name => _step.Name;
+
+        public async Task<bool> RunAsync(ResumableStepContext context, CancellationToken cancellationToken = default)
+        {
+            await _step.RunAsync(context, cancellationToken);
+
+            throw new InvalidOperationException("The site stopped.");
+        }
     }
 
     private sealed class SteppingClock : IClock

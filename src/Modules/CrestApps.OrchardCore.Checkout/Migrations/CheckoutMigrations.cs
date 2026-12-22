@@ -3,10 +3,8 @@ using CrestApps.OrchardCore.Checkout.Indexes;
 using CrestApps.OrchardCore.Transactions.Core.Indexes;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.YesSql.Core.Migrations;
-using Microsoft.Extensions.DependencyInjection;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using OrchardCore.Data.Migration;
-using OrchardCore.Environment.Shell.Scope;
-using YesSql;
 using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.Checkout.Migrations;
@@ -18,6 +16,13 @@ namespace CrestApps.OrchardCore.Checkout.Migrations;
 internal sealed class CheckoutMigrations : DataMigration
 {
     private const int OwnerKindLength = 64;
+
+    private readonly ResumableSteps _steps;
+
+    public CheckoutMigrations(ResumableSteps steps)
+    {
+        _steps = steps;
+    }
 
     /// <summary>
     /// Creates the initial schema.
@@ -139,9 +144,9 @@ internal sealed class CheckoutMigrations : DataMigration
 
     /// <summary>
     /// Keys the kept payment methods by party: adds the owner's kind, and gives every method kept before (each a user's)
-    /// the user kind once the tenant's scope ends, a batch at a time. Each batch is committed and only methods with no kind
-    /// are read, so running it again picks up where it stopped; the store reads a method with no kind as a user's, so a
-    /// backfill cut short loses nothing.
+    /// the user kind in the background, a batch a minute until none is left (<see cref="CustomerPaymentMethodOwnerStep"/>).
+    /// The request is saved with this migration, so a restart does not lose it; until then the store reads a method with no
+    /// kind as a user's.
     /// </summary>
     /// <returns>The migration version number.</returns>
     public async Task<int> UpdateFrom2Async()
@@ -149,7 +154,7 @@ internal sealed class CheckoutMigrations : DataMigration
         await SchemaBuilder.AlterIndexTableAsync<CustomerPaymentMethodIndex>(table => table
             .AddColumn<string>("OwnerKind", column => column.Nullable().WithLength(OwnerKindLength)));
 
-        ShellScope.AddDeferredTask(scope => CustomerPaymentMethodOwnerBackfill.RunAsync(scope.ServiceProvider.GetRequiredService<ISession>()));
+        await _steps.RequestAsync(CustomerPaymentMethodOwnerStep.StepName);
 
         return 3;
     }

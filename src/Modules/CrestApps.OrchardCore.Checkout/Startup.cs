@@ -23,6 +23,7 @@ using OrchardCore.Deployment;
 using OrchardCore.Recipes;
 using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Payments;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using CrestApps.OrchardCore.Checkout.Api;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -135,6 +136,7 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<PaymentRefundIndexProvider>()
             .AddIndexProvider<CheckoutSessionCustomerIndexProvider>()
             .AddIndexProvider<CustomerPaymentMethodIndexProvider>();
+        services.AddResumableStep<CustomerPaymentMethodOwnerStep>();
 
         // The payment methods parties kept for charges made without them, filled by every checkout that keeps one and by
         // the payment methods page, and the parties whose methods pay what a party owes.
