@@ -1,0 +1,29 @@
+@using CrestApps.OrchardCore.Currencies
+@{
+    // What an authorization allows, in the same words for staff and for the payer.
+    var row = (PaymentAuthorizationRow)Model.Row;
+    var authorization = row.Authorization;
+    var scope = authorization.Scope;
+}
+<dl class="row mb-0" data-payment-authorization-terms>
+    <dt class="col-sm-4">@T["Payer"]</dt>
+    <dd class="col-sm-8 text-break">@authorization.PayerName</dd>
+    <dt class="col-sm-4">@T["Payment method"]</dt>
+    <dd class="col-sm-8 text-break">
+        @row.RailName: @authorization.MethodLabel
+        @if (!string.IsNullOrEmpty(authorization.Last4))
+        {
+            <span class="text-nowrap">@T["ending in {0}", authorization.Last4]</span>
+        }
+    </dd>
+    <dt class="col-sm-4">@T["Covers"]</dt>
+    <dd class="col-sm-8 text-break">@row.Coverage</dd>
+    <dt class="col-sm-4">@T["Most one payment may take"]</dt>
+    <dd class="col-sm-8">@CurrencyFormat.WithCode(scope.MaxAmount, scope.Currency)</dd>
+    <dt class="col-sm-4">@T["How often"]</dt>
+    <dd class="col-sm-8">@row.Frequency</dd>
+    <dt class="col-sm-4">@T["First day"]</dt>
+    <dd class="col-sm-8">@scope.StartDate.ToString("D")</dd>
+    <dt class="col-sm-4">@T["Last day"]</dt>
+    <dd class="col-sm-8">@(scope.EndDate is { } endDate ? endDate.ToString("D") : T["None: it lasts until it is revoked"].Value)</dd>
+</dl>

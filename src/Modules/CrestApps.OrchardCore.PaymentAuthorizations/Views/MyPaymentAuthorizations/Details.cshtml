@@ -1,0 +1,95 @@
+@model MyPaymentAuthorizationViewModel
+
+@{
+    ViewData["Title"] = T["Payment authorization"];
+
+    var authorization = Model.Row.Authorization;
+    var status = Model.Row.Status;
+    var isWaiting = status == PaymentAuthorizationStatus.Pending;
+    var area = PaymentAuthorizationsConstants.Features.PaymentAuthorizations;
+}
+
+<div class="product-breadcrumb">
+    <breadcrumb name="MyPaymentAuthorization" title="@T["Payment authorization"]">
+        <breadcrumb-item id="Home" url="@Url.Content("~/")">@T["Home"]</breadcrumb-item>
+        <breadcrumb-item id="MyPaymentAuthorizations" url="@Url.Content(PaymentAuthorizationsConstants.MyAuthorizationsPath)">@T["Payment authorizations"]</breadcrumb-item>
+    </breadcrumb>
+</div>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0 me-auto text-break">@authorization.TextTitle</h1>
+    @await DisplayAsync(await New.PaymentAuthorizationStatusBadge(Status: status))
+</div>
+
+@if (isWaiting)
+{
+    <div class="card mb-3 border-primary">
+        <div class="card-body">
+            @if (Model.Row.CanSign)
+            {
+                <p>@T["Read what it allows below. On the next page you read the full text again and sign it. Nothing can be charged with it before you sign."]</p>
+                <form method="post" asp-area="@area" asp-controller="MyPaymentAuthorizations" asp-action="Review" asp-route-id="@authorization.ItemId" class="no-multisubmit">
+                    <button type="submit" class="btn btn-primary">@T["Review and sign"]</button>
+                </form>
+            }
+            else
+            {
+                <p class="mb-0">@T["{0} was asked to sign this authorization. Nothing can be charged with it before that.", authorization.SignerName]</p>
+            }
+        </div>
+    </div>
+}
+
+<section class="card mb-3" aria-labelledby="authorization-terms">
+    <div class="card-header"><h2 class="h5 mb-0" id="authorization-terms">@T["What it allows"]</h2></div>
+    <div class="card-body">
+        @await DisplayAsync(await New.PaymentAuthorizationTerms(Row: Model.Row))
+    </div>
+</section>
+
+<section class="card mb-3" aria-labelledby="authorization-text">
+    <div class="card-header"><h2 class="h5 mb-0" id="authorization-text">@T["Full text"]</h2></div>
+    <div class="card-body">
+        <div style="white-space: pre-wrap; overflow-wrap: break-word" data-payment-authorization-text>@authorization.Text</div>
+        @if (authorization.GrantedUtc is { } granted)
+        {
+            <p class="text-body-secondary mt-3 mb-0">@T["Signed by {0} on", authorization.SignerName] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(granted, DateTimeKind.Utc), Format: "D"))</p>
+        }
+        @if (authorization.EndedUtc is { } ended)
+        {
+            <p class="text-body-secondary mb-0">@(status == PaymentAuthorizationStatus.Revoked ? T["Revoked on"] : T["Ended on"]) @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(ended, DateTimeKind.Utc), Format: "D"))</p>
+        }
+        @if (Model.HasSignedCopy)
+        {
+            <a class="btn btn-outline-primary mt-3" asp-area="@area" asp-controller="MyPaymentAuthorizations" asp-action="SignedCopy" asp-route-id="@authorization.ItemId">@T["Download signed copy"]</a>
+        }
+    </div>
+</section>
+
+@if (status is PaymentAuthorizationStatus.Pending or PaymentAuthorizationStatus.Active)
+{
+    <section class="card mb-3" aria-labelledby="authorization-revoke">
+        <div class="card-header"><h2 class="h5 mb-0" id="authorization-revoke">@(isWaiting ? T["Refuse this authorization"] : T["Revoke this authorization"])</h2></div>
+        <div class="card-body">
+            <form method="post" asp-area="@area" asp-controller="MyPaymentAuthorizations" asp-action="Revoke" asp-route-id="@authorization.ItemId" class="no-multisubmit" data-payment-authorization-revoke>
+                @Html.ValidationSummary(true, string.Empty, new { @class = "alert alert-danger" })
+                <p>
+                    @(isWaiting
+                        ? T["The request is closed and its signing link stops working."]
+                        : T["No new payment is taken with it. A payment that was already sent may still complete, and you may still owe what it was for."])
+                </p>
+                <div class="mb-3">
+                    <label asp-for="Reason" class="form-label">@T["Reason (optional)"]</label>
+                    <input asp-for="Reason" class="form-control" maxlength="500" />
+                </div>
+                <div class="mb-3" asp-validation-class-for="Confirm">
+                    <div class="form-check">
+                        <input asp-for="Confirm" class="form-check-input" />
+                        <label asp-for="Confirm" class="form-check-label">@(isWaiting ? T["I don't want to sign this authorization"] : T["I want to revoke this authorization"])</label>
+                    </div>
+                    <span asp-validation-for="Confirm" class="text-danger"></span>
+                </div>
+                <button type="submit" class="btn btn-danger">@(isWaiting ? T["Refuse"] : T["Revoke"])</button>
+            </form>
+        </div>
+    </section>
+}

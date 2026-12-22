@@ -1,0 +1,159 @@
+@using CrestApps.Core
+@using CrestApps.OrchardCore.Currencies
+@model PaymentAuthorizationDetailsViewModel
+
+@{
+    var authorization = Model.Row.Authorization;
+    var evidence = Model.Signature?.Evidence;
+    var status = Model.Row.Status;
+}
+
+<zone Name="Title">
+    <breadcrumb name="PaymentAuthorizationsDetails" title="@T["Payment authorization of {0}", authorization.PayerName]">
+        <breadcrumb-item id="PaymentAuthorizationsIndex" action="Index" controller="PaymentAuthorizations" area="@PaymentAuthorizationsConstants.Features.PaymentAuthorizations" permission="@PaymentAuthorizationsPermissions.ViewPaymentAuthorizations.Name">@T["Payment authorizations"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (!Model.IsIntact)
+{
+    <div class="alert alert-danger" role="alert" data-payment-authorization-tampered>
+        <strong>@T["The text of this authorization was changed."]</strong>
+        @T["It no longer matches the text that was sent or signed. Don't rely on it: use the signed copy, or ask for a new authorization."]
+    </div>
+}
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Status"]</span>
+    <div class="ocat-end">
+        @await DisplayAsync(await New.PaymentAuthorizationStatusBadge(Status: status))
+        @if (authorization.EndedUtc is { } ended)
+        {
+            <div class="mt-1">
+                @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(ended, DateTimeKind.Utc), Format: "g"))
+                @if (authorization.RevokedByPayer)
+                {
+                    <span>@T["by the payer"]</span>
+                }
+                @if (!string.IsNullOrEmpty(Model.RevokedByName))
+                {
+                    <span class="text-break">(@Model.RevokedByName)</span>
+                }
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(authorization.EndReason))
+        {
+            <div class="text-break">@T["Reason: {0}", authorization.EndReason]</div>
+        }
+        @if (authorization.RetainUntilUtc is { } retainUntil)
+        {
+            <div class="hint">@T["Kept until"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(retainUntil, DateTimeKind.Utc), Format: "d"))</div>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["What it allows"]</span>
+    <div class="ocat-end">
+        @await DisplayAsync(await New.PaymentAuthorizationTerms(Row: Model.Row))
+        @if (Model.Source is { AdminUrl: not null } source)
+        {
+            <a href="@source.AdminUrl" class="text-break">@T["Open {0}", source.Title]</a>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Reference of the saved method"]</span>
+    <div class="ocat-end"><code class="text-break">@authorization.MethodReference</code></div>
+</div>
+
+@if (authorization.TryGet<BankDebitAuthorizationDetails>(out var bank))
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Bank account"]</span>
+        <div class="ocat-end">
+            @(bank.HolderType == BankAccountHolderType.Business ? T["A business account"] : T["A personal account"])
+            <span class="text-body-secondary">· @T["Standard entry class {0}", bank.StandardEntryClass]</span>
+        </div>
+    </div>
+}
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Signer"]</span>
+    <div class="ocat-end text-break">
+        @authorization.SignerName
+        @if (!string.IsNullOrEmpty(authorization.SignerEmail))
+        {
+            <span class="text-body-secondary">· @authorization.SignerEmail</span>
+        }
+        @if (evidence is not null)
+        {
+            <div>@T["Signed"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(evidence.SignedUtc, DateTimeKind.Utc), Format: "F"))</div>
+        }
+        @if (Model.CanViewSignature)
+        {
+            <a asp-area="@CrestApps.OrchardCore.Signatures.SignaturesConstants.Features.Signatures" asp-controller="SignatureRequests" asp-action="Details" asp-route-id="@authorization.SignatureRequestId">@T["See the evidence of the signature"]</a>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Text"]</span>
+    <div class="ocat-end">
+        <div class="border rounded p-3 overflow-auto" style="max-height: 24rem; white-space: pre-wrap; overflow-wrap: break-word" tabindex="0" role="region" aria-label="@T["The text of the authorization"]" data-payment-authorization-text>@authorization.Text</div>
+        <div class="hint text-break">@T["Text version {0}. SHA-256: {1}", authorization.TextVersion, authorization.TextSha256]</div>
+    </div>
+</div>
+
+@if (Model.Uses.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Latest payments counted"]</span>
+        <div class="ocat-end">
+            <ul class="list-unstyled mb-0">
+                @foreach (var use in Model.Uses)
+                {
+                    <li class="text-break">@use.Day.ToString("d"): @CurrencyFormat.WithCode(use.Amount, use.Currency) <span class="text-body-secondary">@use.ChargeKey</span></li>
+                }
+            </ul>
+            <div class="hint">@T["Each one was counted right before the payment was sent. A payment that failed may have been taken off again."]</div>
+        </div>
+    </div>
+}
+
+@if (Model.CanManage)
+{
+    <form method="post" asp-action="Revoke" asp-route-id="@authorization.ItemId" class="no-multisubmit" id="revoke-form">
+        <div class="ocat-wrapper">
+            <label asp-for="Reason" class="ocat-label">@(status == PaymentAuthorizationStatus.Pending ? T["Why it is withdrawn"] : T["Why it is revoked"])</label>
+            <div class="ocat-end">
+                <input asp-for="Reason" name="reason" class="form-control" maxlength="500" />
+                <span class="hint">
+                    @(status == PaymentAuthorizationStatus.Pending
+                        ? T["Withdraw a request that was sent by mistake or is no longer needed. Its link stops working."]
+                        : T["No new payment is allowed once it is revoked, and it can't be put back: ask for a new authorization instead. The signer is told."])
+                </span>
+            </div>
+        </div>
+    </form>
+    @if (status == PaymentAuthorizationStatus.Pending)
+    {
+        <form method="post" asp-action="NewLink" asp-route-id="@authorization.ItemId" class="no-multisubmit" id="new-link-form"></form>
+    }
+}
+
+<div class="action-bar-bottom">
+    @if (evidence is not null)
+    {
+        <a class="btn btn-primary" asp-action="SignedCopy" asp-route-id="@authorization.ItemId"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> @T["Download signed copy"]</a>
+    }
+    @if (Model.CanManage && status == PaymentAuthorizationStatus.Pending)
+    {
+        <button type="submit" form="new-link-form" class="btn btn-primary">@(string.IsNullOrEmpty(authorization.SignerEmail) ? T["Make a new link"] : T["Send a new link"])</button>
+    }
+    @if (Model.CanManage)
+    {
+        <button type="submit" form="revoke-form" class="btn btn-danger action-bar-secondary">@(status == PaymentAuthorizationStatus.Pending ? T["Withdraw"] : T["Revoke"])</button>
+    }
+    <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back to payment authorizations"]</a>
+</div>

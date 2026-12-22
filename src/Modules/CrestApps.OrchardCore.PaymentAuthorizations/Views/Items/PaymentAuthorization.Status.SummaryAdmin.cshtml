@@ -1,0 +1,3 @@
+@model ShapeViewModel<PaymentAuthorizationRow>
+
+@await DisplayAsync(await New.PaymentAuthorizationStatusBadge(Status: Model.Value.Status))

@@ -1,0 +1,40 @@
+@model PaymentAuthorizationSettingsViewModel
+
+<div class="alert alert-warning" role="note">
+    <strong>@T["The built-in texts are drafts."]</strong>
+    @T["Review every text with your attorney before you ask anyone to sign it. The rules for debits and recurring charges differ by payment method and place."]
+</div>
+
+@for (var i = 0; i < Model.Templates.Count; i++)
+{
+    <input type="hidden" asp-for="Templates[i].Rail" />
+    <div class="ocat-wrapper" asp-validation-class-for="Templates[i].Text">
+        <label asp-for="Templates[i].Text" class="ocat-label">@Model.Templates[i].Name</label>
+        <div class="ocat-end">
+            <textarea asp-for="Templates[i].Text" class="form-control font-monospace" rows="12" spellcheck="false"></textarea>
+            <span asp-validation-for="Templates[i].Text" class="text-danger"></span>
+            <span class="hint">
+                @(string.IsNullOrWhiteSpace(Model.Templates[i].Text)
+                    ? T["Empty: the built-in draft is used."]
+                    : T["Your text, version {0}. Saving a different text makes a new version. Authorizations already sent or signed keep the text they were made with.", Model.Templates[i].Version])
+            </span>
+            <details class="mt-2">
+                <summary class="py-1">@T["Show the built-in draft for {0}", Model.Templates[i].Name]</summary>
+                <pre class="border rounded p-3 mb-0 text-break" style="white-space: pre-wrap">@Model.Templates[i].DefaultText</pre>
+            </details>
+        </div>
+    </div>
+}
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Fields you can use"]</span>
+    <div class="ocat-end">
+        <p class="mb-1">@T["Write the texts in Liquid. These fields are filled in for each authorization:"]</p>
+        <p class="text-break mb-0">
+            @foreach (var field in new[] { "Payer.Name", "Signer.Name", "Company.Name", "Method.Label", "Method.Last4", "MaxAmount", "Currency", "Frequency", "Covers", "StartDate", "EndDate", "IsBusiness", "StandardEntryClass", "RevocationInstructions" })
+            {
+                <code class="me-2">@("{{ " + field + " }}")</code>
+            }
+        </p>
+    </div>
+</div>
