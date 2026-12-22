@@ -60,6 +60,10 @@ public sealed class ChildTenantListItemDisplayDriver : DisplayDriver<ChildTenant
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Meta:5")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Address:5")
                 .RenderWhen(() => Task.FromResult(!string.IsNullOrEmpty(entry.Host))),
+            View("ChildTenantListItem_Owner_SummaryAdmin", item)
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Meta:7")
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Owner:5")
+                .RenderWhen(() => Task.FromResult(item.Owner is not null)),
             View("ChildTenantListItem_Buttons_SummaryAdmin", item)
                 .Location("Actions:5")
                 .RenderWhen(() => Task.FromResult(hasButtons)),

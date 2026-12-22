@@ -1,0 +1,51 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model ChildTenantEditViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="OwnerKind" class="ocat-label">@T["Belongs to"]</label>
+    <div class="ocat-end">
+        <select asp-for="OwnerKind" class="form-select" data-th-owner-kind>
+            <option value="@ChildTenantOwnerService.NoOwner">@T["No owner"]</option>
+            @if (Model.OwnerKind == ChildTenantOwnerService.CurrentOwner || Model.Owner is { IsVisible: false })
+            {
+                <option value="@ChildTenantOwnerService.CurrentOwner">@T["Keep the current owner"]</option>
+            }
+            @foreach (var kind in Model.OwnerKinds)
+            {
+                <option value="@kind.Value">@kind.Text</option>
+            }
+        </select>
+        <span asp-validation-for="OwnerKind" class="text-danger"></span>
+        <span class="hint">@T["The record this site was made for, such as a customer. Workflows can find the site by it, and the record's page shows the site."]</span>
+    </div>
+</div>
+
+@foreach (var kind in Model.OwnerKinds)
+{
+    var name = $"{nameof(Model.OwnerValues)}[{kind.Value}]";
+    string[] chosen = Model.OwnerValues.TryGetValue(kind.Value, out var value) ? [value] : [];
+
+    <div class="ocat-wrapper" data-th-owner-picker="@kind.Value" hidden="@(kind.Value != Model.OwnerKind)">
+        <label for="@TagBuilder.CreateSanitizedId(name, "_")" class="ocat-label">@kind.Text</label>
+        <div class="ocat-end">
+            @await Component.InvokeAsync("RecordPicker", new { name, kind = kind.Value, selectedValues = chosen, valueType = "reference" })
+        </div>
+    </div>
+}
+
+<script at="Foot">
+    (() => {
+        const kind = document.querySelector('[data-th-owner-kind]');
+
+        if (!kind) {
+            return;
+        }
+
+        const show = () => document.querySelectorAll('[data-th-owner-picker]').forEach(picker => {
+            picker.hidden = picker.dataset.thOwnerPicker !== kind.value;
+        });
+
+        kind.addEventListener('change', show);
+        show();
+    })();
+</script>
