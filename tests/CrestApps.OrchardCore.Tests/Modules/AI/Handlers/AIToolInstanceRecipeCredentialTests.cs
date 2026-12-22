@@ -288,6 +288,20 @@ public sealed class AIToolInstanceRecipeCredentialTests
     }
 
     [Fact]
+    public async Task ATokenOfAnotherApplication_IsSavedAsItsCredential()
+    {
+        // Arrange: ASP.NET Core issues its own bearer tokens with Data Protection too, so they look like protected text.
+        var token = new EphemeralDataProtectionProvider().CreateProtector("Identity.Bearer").Protect("ticket");
+
+        // Act
+        var (settings, warnings) = await ImportHttpAsync(CreateHttp(), new() { ["BaseUrl"] = OtherServer, ["ApiKey"] = "new-key", ["Password"] = "new-password", ["ClientSecret"] = "new-secret", ["BearerToken"] = token });
+
+        // Assert
+        Assert.Equal(token, Read(settings.BearerToken));
+        Assert.Empty(warnings);
+    }
+
+    [Fact]
     public async Task ACopyMadeToCheckAChange_KeepsTheStoredCredentials()
     {
         // Arrange

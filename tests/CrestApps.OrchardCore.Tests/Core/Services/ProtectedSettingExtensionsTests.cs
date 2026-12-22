@@ -37,6 +37,20 @@ public sealed class ProtectedSettingExtensionsTests
     }
 
     [Fact]
+    public void OnlyASecretOfThisTenant_AndPurpose_CanBeUnprotected()
+    {
+        // Arrange
+        var provider = new EphemeralDataProtectionProvider();
+
+        // Act & Assert
+        Assert.True(provider.CanUnprotectSetting(Purpose, provider.ProtectSetting(Purpose, "sk_test_123")));
+        Assert.False(provider.CanUnprotectSetting(Purpose, provider.ProtectSetting("Tests.Other", "sk_test_123")));
+        Assert.False(provider.CanUnprotectSetting(Purpose, new EphemeralDataProtectionProvider().ProtectSetting(Purpose, "sk_test_123")));
+        Assert.False(provider.CanUnprotectSetting(Purpose, "sk_test_123"));
+        Assert.False(provider.CanUnprotectSetting(Purpose, null));
+    }
+
+    [Fact]
     public void ASettingProtectedWithOtherKeys_ThrowsOrIsTreatedAsNotEntered()
     {
         // Arrange

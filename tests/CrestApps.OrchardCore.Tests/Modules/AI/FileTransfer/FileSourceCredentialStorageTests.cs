@@ -15,6 +15,7 @@ using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.FileSources.Recipes;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Agent;
@@ -149,6 +150,45 @@ public sealed class FileSourceCredentialStorageTests : IAsyncLifetime
         // Assert
         Assert.IsType<ValidationProblem>(result);
         Assert.Equal("files.example.com", _stored[0].GetOrCreate<SftpConnectionMetadata>().Host);
+    }
+
+    [Fact]
+    public async Task AnEncryptedCredential_IsRefusedByTheApi_AndNothingIsSaved()
+    {
+        // Arrange: whoever has an encrypted password may not know it, and could have it sent to a server of their own.
+        var encrypted = _protection.ProtectSetting(SftpResourceConstants.DataProtectionPurpose, "someones-password");
+        var properties = $$"""{ "SftpConnectionMetadata": { "Host": "new.example.net", "Username": "reader", "Password": "{{encrypted}}" } }""";
+
+        // Act
+        var posted = await PostAsync($$"""{ "Source": "Sftp", "DisplayText": "Other", "AIDataSourceId": "data-source-1", "Properties": {{properties}} }""");
+        var countAfterPost = _stored.Count;
+        AddSftp();
+        var put = await PutAsync($$"""{ "Properties": {{properties}} }""");
+
+        // Assert
+        foreach (var result in new[] { posted, put })
+        {
+            var error = Assert.Single(Assert.IsType<ValidationProblem>(result).ProblemDetails.Errors);
+            Assert.Equal("Properties.SftpConnectionMetadata.Password", error.Key);
+            Assert.Equal(IngestionSourceCredentials.ProtectedMessage, Assert.Single(error.Value));
+        }
+
+        Assert.Equal(0, countAfterPost);
+        Assert.Equal("files.example.com", _stored[0].GetOrCreate<SftpConnectionMetadata>().Host);
+    }
+
+    [Fact]
+    public async Task AnEncryptedCredential_IsLeftOutOfARecipe()
+    {
+        // Arrange
+        var encrypted = _protection.ProtectSetting(FtpResourceConstants.DataProtectionPurpose, "someones-password");
+
+        // Act
+        await ImportAsync($$"""{ "Host": "files.example.com", "Username": "reader", "Password": "{{encrypted}}" }""");
+
+        // Assert
+        Assert.All(_stored, source => Assert.True(string.IsNullOrEmpty(source.GetOrCreate<FtpConnectionMetadata>().Password)));
+        Assert.Contains("FtpConnectionMetadata.Password", _logger.At(LogLevel.Warning).First(), StringComparison.Ordinal);
     }
 
     [Fact]

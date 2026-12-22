@@ -1,10 +1,13 @@
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Connections;
+using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Handlers;
+using CrestApps.OrchardCore.AI.Recipes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -14,6 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Modules;
+using OrchardCore.Recipes.Models;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Handlers;
 
@@ -148,6 +152,59 @@ public sealed class AIDeploymentRecipeKeyTests
         Assert.Equal("new-key", Protector.Unprotect(Read(deployment, "ApiKey")));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARecipeThatAddsADeployment_WithTheProtectedKeyOfAnotherOne_SavesNoKey(bool isInProperties)
+    {
+        // Arrange: whoever has an old export could otherwise have the key sent to a server of their own.
+        var entry = isInProperties
+            ? InProperties(OtherServer, _protectedStoredKey)
+            : new JsonObject { ["Endpoint"] = OtherServer, ["ApiKey"] = _protectedStoredKey };
+
+        // Act
+        var (deployment, warnings) = await RunStepAsync(stored: null, entry);
+
+        // Assert
+        Assert.Equal(OtherServer, Read(deployment, "Endpoint"));
+        Assert.Null(Read(deployment, "ApiKey"));
+        Assert.Contains("'speech'", Assert.Single(warnings), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(CurrentAddress, StoredKey)]
+    [InlineData(OtherServer, null)]
+    public async Task ARecipeWithAnotherProtectedKey_KeepsTheStoredOneOnlyOnItsServer(string address, string expected)
+    {
+        // Arrange
+        var stored = new AIDeployment { ItemId = DeploymentId, Name = "speech", ModelName = "speech", Source = "Cartesia" };
+        stored.Properties["Endpoint"] = CurrentAddress;
+        stored.Properties["ApiKey"] = _protectedStoredKey;
+
+        // Act
+        var (deployment, _) = await RunStepAsync(stored, InProperties(address, Protector.Protect("key-of-another-deployment")));
+
+        // Assert
+        var apiKey = Read(deployment, "ApiKey");
+        Assert.Equal(expected, string.IsNullOrEmpty(apiKey) ? null : Protector.Unprotect(apiKey));
+    }
+
+    [Fact]
+    public async Task ADeploymentAMigrationMoves_KeepsItsProtectedKey()
+    {
+        // Arrange: a migration gives the manager the stored deployment itself, also to replace one it finds.
+        var stored = new AIDeployment { ItemId = DeploymentId, Name = "speech", ModelName = "speech", Source = "Cartesia" };
+        var (manager, _) = CreateManager(stored);
+
+        // Act
+        var created = await manager.NewAsync("Cartesia", InProperties(CurrentAddress, _protectedStoredKey), TestContext.Current.CancellationToken);
+        await manager.UpdateAsync(stored, InProperties(CurrentAddress, _protectedStoredKey), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(StoredKey, Protector.Unprotect(Read(created, "ApiKey")));
+        Assert.Equal(StoredKey, Protector.Unprotect(Read(stored, "ApiKey")));
+    }
+
     [Fact]
     public void TheKeyHandler_RunsAfterTheRecipeIsMerged()
     {
@@ -174,6 +231,34 @@ public sealed class AIDeploymentRecipeKeyTests
         }
 
         return new JsonObject { ["Properties"] = properties };
+    }
+
+    private async Task<(AIDeployment Deployment, List<string> Warnings)> RunStepAsync(AIDeployment stored, JsonObject entry)
+    {
+        var (inner, _) = CreateManager(stored);
+        var deployment = stored;
+        var manager = new Mock<IAIDeploymentManager>();
+        manager.Setup(x => x.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns((string id, CancellationToken token) => inner.FindByIdAsync(id, token));
+        manager
+            .Setup(x => x.NewAsync(It.IsAny<string>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()))
+            .Returns(async (string source, JsonNode data, CancellationToken token) => deployment = await inner.NewAsync(source, data, token));
+        manager.Setup(x => x.UpdateAsync(It.IsAny<AIDeployment>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>())).Returns((AIDeployment item, JsonNode data, CancellationToken token) => inner.UpdateAsync(item, data, token));
+        manager.Setup(x => x.ValidateAsync(It.IsAny<AIDeployment>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ValidationResultDetails());
+
+        var options = new AIOptions();
+        options.AddDeploymentProvider("Cartesia", _ => { });
+        var logger = new RecordingLogger<AIDeploymentStep>();
+        entry["ItemId"] = DeploymentId;
+        entry["Name"] = "speech";
+        entry["ClientName"] = "Cartesia";
+
+        await new AIDeploymentStep(manager.Object, Options.Create(options), logger, new PassThroughStringLocalizer<AIDeploymentStep>()).ExecuteAsync(new RecipeExecutionContext
+        {
+            Name = AIDeploymentStep.StepKey,
+            Step = new JsonObject { ["name"] = AIDeploymentStep.StepKey, ["Deployments"] = new JsonArray(entry) },
+        });
+
+        return (deployment, logger.At(LogLevel.Warning).ToList());
     }
 
     private async Task<ImportResult> ImportAsync(string currentAddress, JsonObject data)

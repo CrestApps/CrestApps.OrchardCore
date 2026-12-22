@@ -40,7 +40,7 @@ public sealed class AIQACohortBackgroundTask : IBackgroundTask
                 break;
             }
 
-            IReadOnlyList<AIConversationEvaluation> evaluations = [];
+            var evaluations = new List<AIConversationEvaluation>();
 
             try
             {
@@ -57,11 +57,8 @@ public sealed class AIQACohortBackgroundTask : IBackgroundTask
                         return;
                     }
 
-                    var scored = await scope.ServiceProvider.GetRequiredService<AIQACohortEvaluator>().EvaluateNextAsync(cohort, cancellationToken);
-
+                    await scope.ServiceProvider.GetRequiredService<AIQACohortEvaluator>().EvaluateNextAsync(cohort, evaluations, cancellationToken);
                     await session.SaveChangesAsync(cancellationToken);
-                    evaluations = scored;
-
                     await SaveProgressAsync(cohorts, session, cohort, logger, cancellationToken);
                 });
             }
@@ -72,12 +69,15 @@ public sealed class AIQACohortBackgroundTask : IBackgroundTask
                 run.AddItems(1, "cohort_failed");
                 run.ReportError(ex);
             }
-
-            run.AddItems(evaluations.Count, "evaluated");
-
-            foreach (var evaluation in evaluations)
+            finally
             {
-                await TriggerAsync(evaluation, logger);
+                // Also when the pass failed later or the site stops: these are stored, so no later run raises their events.
+                run.AddItems(evaluations.Count, "evaluated");
+
+                foreach (var evaluation in evaluations)
+                {
+                    await TriggerAsync(evaluation, logger);
+                }
             }
         }
 

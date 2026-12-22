@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
 using CrestApps.Core.AI.Tooling.Instances.Documentation;
+using CrestApps.Core.AI.Tooling.Parameters;
 using CrestApps.OrchardCore.AI.Agent.Personas;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.ProfileTemplates;
@@ -150,6 +151,29 @@ public sealed class AIConfigurationSecretCanaryTests
         Assert.Equal("CANARY-HTTP-CLIENTSECRET", stored.ClientSecret);
         Assert.Equal(20, stored.TimeoutSeconds);
         Assert.Equal("POST", stored.HttpMethod);
+    }
+
+    [Fact]
+    public async Task SaveAIToolInstance_ChangesAToolImportedWithoutItsSecretParameter()
+    {
+        // Arrange: an export leaves the value out, and a person enters it on the admin page.
+        var harness = CreateHarness();
+        harness.Instances.Single(instance => instance.ItemId == "http-1").Put(new AIToolInstanceParametersMetadata
+        {
+            Parameters = [new() { Name = "key", Fill = AIToolParameterFill.Fixed, IsSecret = true, Binding = "Query" }],
+        });
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIToolInstanceTool(), services, new()
+        {
+            ["instanceId"] = "http-1",
+            ["description"] = "Looks up orders",
+        });
+
+        // Assert
+        Assert.Contains("\"updated\":true", result);
     }
 
     [Fact]

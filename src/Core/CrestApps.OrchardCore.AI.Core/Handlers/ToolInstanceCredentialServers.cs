@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
 using CrestApps.Core.AI.Tooling.Parameters;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.Core.Security;
 
 namespace CrestApps.OrchardCore.AI.Core.Handlers;
@@ -113,6 +114,27 @@ public static class ToolInstanceCredentialServers
                 parameter.DefaultValue = null;
             }
         });
+    }
+
+    /// <summary>
+    /// Copies a tool instance to validate a change that can't enter its credentials, such as a recipe or a chat. A secret
+    /// parameter without a value counts as entered, as the other credentials do: it is entered on the instance's page.
+    /// </summary>
+    /// <param name="instance">The tool instance.</param>
+    /// <returns>The copy to validate, as the store reads it.</returns>
+    public static AIToolInstance CopyToValidate(AIToolInstance instance)
+    {
+        var copy = AISourceCatalogApi.AsStored(instance);
+
+        copy?.Alter<AIToolInstanceParametersMetadata>(metadata =>
+        {
+            foreach (var parameter in metadata.Parameters?.Where(parameter => parameter is { IsSecret: true, DefaultValue: null }) ?? [])
+            {
+                parameter.DefaultValue = "-";
+            }
+        });
+
+        return copy;
     }
 
     /// <summary>

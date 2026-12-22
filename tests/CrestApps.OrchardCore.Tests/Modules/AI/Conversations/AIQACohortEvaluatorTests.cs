@@ -486,6 +486,67 @@ public sealed class AIQACohortEvaluatorTests : IAsyncLifetime
         Assert.Empty(_events);
     }
 
+    [Fact]
+    public async Task AFailureLaterInThePass_StillRaisesTheEventsOfWhatWasStored()
+    {
+        // Arrange: the evaluation of the second conversation can't be stored.
+        await SaveConversationAsync("a", _start.AddMinutes(1), isClosed: true);
+        await SaveConversationAsync("b", _start.AddMinutes(2), isClosed: true);
+        await SaveConversationAsync("c", _start.AddMinutes(3), isClosed: true);
+        await InStoreAsync(store => store.CreateAsync(_cohort));
+        _now = _start.AddMinutes(20);
+        _whileJudgingIn = session => _judged.Count == 1
+            ? session.SaveAsync(new UnsavableDocument(), false, null, TestContext.Current.CancellationToken)
+            : Task.CompletedTask;
+
+        // Act
+        await RunTaskAsync();
+
+        // Assert
+        Assert.Equal(["a", "b"], _judged);
+        Assert.Equal(["a"], await ListScoredAsync());
+        Assert.Single(_events);
+    }
+
+    [Fact]
+    public async Task AnEvaluation_IsCommittedBeforeTheNextConversationIsJudged()
+    {
+        // Arrange
+        await SaveConversationAsync("a", _start.AddMinutes(1), isClosed: true);
+        await SaveConversationAsync("b", _start.AddMinutes(2), isClosed: true);
+        await InStoreAsync(store => store.CreateAsync(_cohort));
+        _now = _start.AddMinutes(20);
+        var storedBefore = new List<string[]>();
+        _whileJudging = async () => storedBefore.Add(await ListScoredAsync());
+
+        // Act
+        await RunTaskAsync();
+
+        // Assert: another session sees it, so the pass holds no write open while the model answers.
+        Assert.Equal([[], ["a"]], storedBefore);
+        Assert.Equal(["a", "b"], await ListScoredAsync());
+        Assert.Equal(2, _events.Count);
+    }
+
+    [Fact]
+    public async Task ASiteThatStopsWhileTheProgressIsSaved_StillRaisesTheEvents()
+    {
+        // Arrange
+        await SaveConversationAsync("a", _start.AddMinutes(1), isClosed: true);
+        await InStoreAsync(store => store.CreateAsync(_cohort));
+        _now = _start.AddMinutes(20);
+
+        // Act
+        await Record.ExceptionAsync(() => RunTaskAsync(beforeProgress: _ => throw new OperationCanceledException()));
+        var events = _events.Count;
+        await RunTaskAsync();
+
+        // Assert: the next run skips the conversation, so it could not make up for a missed event.
+        Assert.Equal(1, events);
+        Assert.Single(_events);
+        Assert.Equal(["a"], await ListScoredAsync());
+    }
+
     private async Task SaveTwoCohortsAsync()
     {
         await SaveConversationAsync("a", _start.AddMinutes(1), isClosed: true);
@@ -589,7 +650,7 @@ public sealed class AIQACohortEvaluatorTests : IAsyncLifetime
 
         await using var session = _store.CreateSession();
 
-        await CreateEvaluator(session).EvaluateNextAsync(_cohort, cancellationToken);
+        await CreateEvaluator(session).EvaluateNextAsync(_cohort, [], cancellationToken);
         await session.SaveChangesAsync(cancellationToken);
 
         // The cohort is stored between two passes, with its times cut to whole seconds.

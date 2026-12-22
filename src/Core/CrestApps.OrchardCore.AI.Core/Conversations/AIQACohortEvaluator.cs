@@ -143,15 +143,18 @@ public sealed class AIQACohortEvaluator
     }
 
     /// <summary>
-    /// Scores the cohort's next conversations and moves its cursor past them. Save the cohort afterwards, together with the
-    /// evaluations.
+    /// Scores the cohort's next conversations and moves its cursor past them. Each evaluation is committed as soon as it is
+    /// made; save the cohort afterwards.
     /// </summary>
     /// <param name="cohort">The cohort.</param>
+    /// <param name="evaluations">
+    /// Receives each evaluation once it is committed, so the caller also has those of a pass that fails later.
+    /// </param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The evaluations made.</returns>
-    public async Task<IReadOnlyList<AIConversationEvaluation>> EvaluateNextAsync(AIQACohort cohort, CancellationToken cancellationToken = default)
+    public async Task EvaluateNextAsync(AIQACohort cohort, ICollection<AIConversationEvaluation> evaluations, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(cohort);
+        ArgumentNullException.ThrowIfNull(evaluations);
 
         using var telemetry = TelemetryScope.Start(
             AIModuleTelemetry.ActivitySource,
@@ -166,7 +169,7 @@ public sealed class AIQACohortEvaluator
 
         try
         {
-            var (evaluations, failed) = await EvaluateNextCoreAsync(cohort, cancellationToken);
+            var failed = await EvaluateNextCoreAsync(cohort, evaluations, cancellationToken);
 
             telemetry.SetSpanTag("crestapps.ai.eval.count", evaluations.Count);
 
@@ -183,8 +186,6 @@ public sealed class AIQACohortEvaluator
             {
                 telemetry.Succeed();
             }
-
-            return evaluations;
         }
         catch (Exception ex)
         {
@@ -194,13 +195,13 @@ public sealed class AIQACohortEvaluator
         }
     }
 
-    private async Task<(List<AIConversationEvaluation> Evaluations, int Failed)> EvaluateNextCoreAsync(AIQACohort cohort, CancellationToken cancellationToken)
+    private async Task<int> EvaluateNextCoreAsync(AIQACohort cohort, ICollection<AIConversationEvaluation> evaluations, CancellationToken cancellationToken)
     {
-        var pass = new CohortPass(AIConversationEvaluator.ParseCriteria(cohort.Criteria), _clock.UtcNow);
+        var pass = new CohortPass(AIConversationEvaluator.ParseCriteria(cohort.Criteria), _clock.UtcNow, evaluations);
 
         if (!cohort.Enabled || cohort.ProfileIds is not { Count: > 0 })
         {
-            return (pass.Evaluations, pass.Failed);
+            return pass.Failed;
         }
 
         var profileIds = cohort.ProfileIds.Distinct(StringComparer.Ordinal).ToArray();
@@ -222,7 +223,7 @@ public sealed class AIQACohortEvaluator
             pending.RemoveRange(0, pending.Count - MaxPending);
         }
 
-        return (pass.Evaluations, pass.Failed);
+        return pass.Failed;
     }
 
     /// <summary>
@@ -450,9 +451,7 @@ public sealed class AIQACohortEvaluator
     /// <returns><see langword="true"/> when it was scored or has nothing to score; <see langword="false"/> when it failed.</returns>
     private async Task<bool> TryScoreAsync(AIQACohort cohort, AIChatSession chatSession, CohortPass pass, CancellationToken cancellationToken)
     {
-        // Stores the previous evaluation here, where a failure ends the pass. The next query would store it otherwise, and a
-        // failure there would count as one of this conversation, while YesSql stores nothing more in this session.
-        await _session.FlushAsync(cancellationToken);
+        AIConversationEvaluation evaluation = null;
 
         try
         {
@@ -470,7 +469,7 @@ public sealed class AIQACohortEvaluator
                 ? await _knowledgeCollector.CollectAsync(profile, turns, cancellationToken)
                 : null;
 
-            var evaluation = await _evaluationService.EvaluateTurnsAsync(
+            evaluation = await _evaluationService.EvaluateTurnsAsync(
                 profile,
                 chatSession,
                 turns,
@@ -483,15 +482,10 @@ public sealed class AIQACohortEvaluator
                 cohort.ItemId,
                 cancellationToken);
 
-            if (evaluation is not null)
+            if (evaluation is null)
             {
-                pass.Evaluations.Add(evaluation);
-                pass.ConsecutiveFailures = 0;
-
-                return true;
+                _logger.LogWarning("Conversation '{SessionId}' could not be scored for QA cohort '{CohortId}': no AI deployment can judge it.", chatSession.SessionId.SanitizeLogValue(), cohort.ItemId.SanitizeLogValue());
             }
-
-            _logger.LogWarning("Conversation '{SessionId}' could not be scored for QA cohort '{CohortId}': no AI deployment can judge it.", chatSession.SessionId.SanitizeLogValue(), cohort.ItemId.SanitizeLogValue());
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
@@ -499,10 +493,22 @@ public sealed class AIQACohortEvaluator
             _logger.LogWarning(ex, "Conversation '{SessionId}' could not be scored for QA cohort '{CohortId}'.", chatSession.SessionId.SanitizeLogValue(), cohort.ItemId.SanitizeLogValue());
         }
 
-        pass.Failed++;
-        pass.ConsecutiveFailures++;
+        if (evaluation is null)
+        {
+            pass.Failed++;
+            pass.ConsecutiveFailures++;
 
-        return false;
+            return false;
+        }
+
+        // Committed before the next conversation, so no write stays open while a model answers. A failure ends the pass,
+        // because YesSql stores nothing more in this session. The answer is paid for, so a site that stops still stores it.
+        await _session.SaveChangesAsync(CancellationToken.None);
+
+        pass.Evaluations.Add(evaluation);
+        pass.ConsecutiveFailures = 0;
+
+        return true;
     }
 
     /// <summary>
@@ -510,17 +516,18 @@ public sealed class AIQACohortEvaluator
     /// </summary>
     private sealed class CohortPass
     {
-        public CohortPass(IReadOnlyList<string> criteria, DateTime startedUtc)
+        public CohortPass(IReadOnlyList<string> criteria, DateTime startedUtc, ICollection<AIConversationEvaluation> evaluations)
         {
             Criteria = criteria;
             StartedUtc = startedUtc;
+            Evaluations = evaluations;
         }
 
         public IReadOnlyList<string> Criteria { get; }
 
         public DateTime StartedUtc { get; }
 
-        public List<AIConversationEvaluation> Evaluations { get; } = [];
+        public ICollection<AIConversationEvaluation> Evaluations { get; }
 
         public int Attempts { get; set; }
 

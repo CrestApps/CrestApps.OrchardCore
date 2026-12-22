@@ -98,12 +98,15 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
             return null;
         }
 
+        RemoveProtectedSecrets(token);
+
         return await _manager.NewAsync(source, token);
     }
 
     /// <inheritdoc/>
     protected override async ValueTask UpdateAsync(TSource entry, JsonObject token)
     {
+        RemoveProtectedSecrets(token);
         KeepStoredSecrets(entry, token);
 
         await _manager.UpdateAsync(entry, token);
@@ -116,6 +119,16 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
     /// <inheritdoc/>
     protected override ValueTask CreateAsync(TSource entry)
         => _manager.CreateAsync(entry);
+
+    private void RemoveProtectedSecrets(JsonObject token)
+    {
+        var refused = IngestionSourceSecrets.RemoveProtected(token[nameof(IngestionSource.Properties)]);
+
+        if (refused.Count > 0)
+        {
+            _logger.LogWarning("These credentials of the source '{SourceName}' are encrypted in the recipe, so they were left out: {Credentials}. Stored ones are kept while the server stays the same. Enter any other again.", Text(token, nameof(IngestionSource.DisplayText)).SanitizeLogValue(), string.Join(", ", refused).SanitizeLogValue());
+        }
+    }
 
     private void KeepStoredSecrets(TSource entry, JsonObject token)
     {

@@ -61,7 +61,7 @@ public sealed class AIDeploymentApiKeyHandler : CatalogEntryHandlerBase<AIDeploy
         return Task.CompletedTask;
     }
 
-    // An export carries the key protected, so only a key in clear text is protected here.
+    // The editors and the migrations give the key protected, so only a key in clear text is protected here.
     private void SaveKey(AIDeployment deployment, string apiKey)
     {
         if (ProtectedSettingExtensions.HasSecret(apiKey))

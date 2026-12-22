@@ -3,16 +3,20 @@ using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.DataSources;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.AI.DataSources.Deployments;
 using CrestApps.OrchardCore.AI.DataSources.Recipes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Deployment;
 using OrchardCore.Recipes.Models;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.DataSources;
@@ -105,6 +109,85 @@ public sealed class AIDataSourceRecipeKeyTests
         // Assert
         Assert.Equal(keeps ? Stored : null, metadata.ApiKey);
         Assert.Equal(keeps ? 0 : 1, warnings.Count);
+    }
+
+    [Theory]
+    [InlineData(AzureAddress, Stored)]
+    [InlineData(OtherServer, null)]
+    public async Task AProtectedKey_CountsAsAKeyLeftOut(string endpoint, string expected)
+    {
+        // Act
+        var (metadata, warnings) = await ImportAzureAsync(endpoint, new EphemeralDataProtectionProvider().CreateProtector("Any").Protect("a-key"));
+
+        // Assert
+        Assert.Equal(expected, metadata.ApiKey);
+        Assert.Contains("AzureAISearchSourceMetadata.ApiKey", warnings[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ANewDataSource_IsNotGivenAProtectedKey()
+    {
+        // Arrange: whoever has an old export could otherwise have the key sent to a server of their own.
+        JsonNode imported = null;
+        var manager = new Mock<ISourceCatalogManager<AIDataSource>>();
+        manager
+            .Setup(x => x.NewAsync(It.IsAny<string>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()))
+            .Returns((string source, JsonNode data, CancellationToken _) =>
+            {
+                imported = data;
+
+                return ValueTask.FromResult(new AIDataSource { Source = source });
+            });
+        manager.Setup(x => x.ValidateAsync(It.IsAny<AIDataSource>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ValidationResultDetails());
+        var options = new AIDataSourceSourceOptions();
+        var name = new LocalizedString(AIDataSourceSourceTypes.AzureAISearch, AIDataSourceSourceTypes.AzureAISearch);
+        options.AddOrUpdate(AIDataSourceSourceTypes.AzureAISearch, name, name);
+        var logger = new RecordingLogger<AIDataSourceStep>();
+        var step = new AIDataSourceStep(manager.Object, Options.Create(options), logger, new PassThroughStringLocalizer<AIDataSourceStep>());
+        var protectedKey = new EphemeralDataProtectionProvider().CreateProtector("Any").Protect("a-key");
+
+        // Act
+        await step.ExecuteAsync(new RecipeExecutionContext
+        {
+            Name = AIDataSourceStep.StepKey,
+            Step = new JsonObject
+            {
+                ["name"] = AIDataSourceStep.StepKey,
+                ["DataSources"] = new JsonArray(new JsonObject
+                {
+                    ["Source"] = AIDataSourceSourceTypes.AzureAISearch,
+                    ["DisplayText"] = "Hotels",
+                    ["Properties"] = new JsonObject { [nameof(AzureAISearchSourceMetadata)] = new JsonObject { ["Endpoint"] = OtherServer, ["ApiKey"] = protectedKey } },
+                }),
+            },
+        });
+
+        // Assert
+        var settings = imported["Properties"][nameof(AzureAISearchSourceMetadata)].AsObject();
+        Assert.Equal(OtherServer, settings["Endpoint"].GetValue<string>());
+        Assert.False(settings.ContainsKey("ApiKey"));
+        Assert.Contains("'Hotels'", Assert.Single(logger.At(LogLevel.Warning)), StringComparison.Ordinal);
+        manager.Verify(x => x.CreateAsync(It.IsAny<AIDataSource>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task AnExport_HoldsNoCredential_AlsoWithoutADataConnection()
+    {
+        // Arrange
+        var dataSource = CreateDataSource(AIDataSourceSourceTypes.AzureAISearch);
+        dataSource.Put(new AzureAISearchSourceMetadata { Endpoint = AzureAddress, ApiKey = Stored });
+        dataSource.Properties["PostgreSQLSourceMetadata"] = new JsonObject { ["ConnectionString"] = Stored, ["TableName"] = "docs" };
+        var store = new Mock<IAIDataSourceStore>();
+        store.Setup(x => x.GetAllAsync(It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult<IReadOnlyCollection<AIDataSource>>([dataSource]));
+        var result = new DeploymentPlanResult(Mock.Of<IFileBuilder>(), new RecipeDescriptor());
+
+        // Act
+        await new AIDataSourceDeploymentSource(store.Object).ProcessDeploymentStepAsync(new AIDataSourceDeploymentStep { IncludeAll = true }, result);
+
+        // Assert
+        var exported = Assert.Single(result.Steps).ToJsonString();
+        Assert.Contains(AzureAddress, exported, StringComparison.Ordinal);
+        Assert.DoesNotContain(Stored, exported, StringComparison.Ordinal);
     }
 
     [Fact]

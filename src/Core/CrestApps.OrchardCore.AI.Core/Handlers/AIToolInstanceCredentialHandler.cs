@@ -222,12 +222,12 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
     private string GetHttpSecretToSave(string stored, string value, bool moved, ref bool isRemoved)
         => GetSecretToSave(HttpApiRequestToolConstants.DataProtectionPurpose, stored, value, moved, ref isRemoved);
 
-    // The value after the merge is what the update gives, or the stored one when the update leaves it out. Text that is
-    // already protected is never a credential entered again: whoever has it, such as from an old export, may not know the
-    // credential, and could have it sent to a server of their own.
+    // The value after the merge is what the update gives, or the stored one when the update leaves it out. Text this site
+    // protected is never a credential entered again: whoever has it, such as from an old export, may not know the
+    // credential, and could have it sent to a server of their own. Text it can't read may be a token of another application.
     private string GetSecretToSave(string purpose, string stored, string value, bool moved, ref bool isRemoved)
     {
-        var isProtected = ProtectedSettingExtensions.IsProtectedSetting(value);
+        var isProtected = _dataProtectionProvider.CanUnprotectSetting(purpose, value);
 
         if (ProtectedSettingExtensions.HasSecret(stored))
         {

@@ -79,6 +79,39 @@ public static class ProtectedSettingExtensions
             Base64Url.IsValid(value);
 
     /// <summary>
+    /// Returns whether a value is a secret this tenant protected for a purpose. Other text that Data Protection wrote, such
+    /// as a bearer token another ASP.NET Core application issued, is not.
+    /// </summary>
+    /// <param name="dataProtectionProvider">The tenant's data protection provider.</param>
+    /// <param name="purpose">The purpose the secret would be protected for.</param>
+    /// <param name="value">The value.</param>
+    /// <returns><see langword="true"/> when this tenant can read the value; otherwise, <see langword="false"/>.</returns>
+    public static bool CanUnprotectSetting(
+        this IDataProtectionProvider dataProtectionProvider,
+        string purpose,
+        string value)
+    {
+        ArgumentNullException.ThrowIfNull(dataProtectionProvider);
+        ArgumentException.ThrowIfNullOrEmpty(purpose);
+
+        if (!IsProtectedSetting(value))
+        {
+            return false;
+        }
+
+        try
+        {
+            dataProtectionProvider.UnprotectSetting(purpose, value);
+
+            return true;
+        }
+        catch (CryptographicException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Reads a protected secret from settings.
     /// </summary>
     /// <param name="dataProtectionProvider">The tenant's data protection provider.</param>

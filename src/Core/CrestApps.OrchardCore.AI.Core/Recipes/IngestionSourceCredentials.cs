@@ -22,6 +22,11 @@ public static class IngestionSourceCredentials
     /// </summary>
     public const string MovedMessage = "The address changed to another server, so enter this credential again. The saved one is not sent to a new server.";
 
+    /// <summary>
+    /// What to tell a caller that gives a secret already encrypted.
+    /// </summary>
+    public const string ProtectedMessage = "This credential is encrypted. Enter it in clear text; it is encrypted when it is saved.";
+
     private const string ProxyPrefix = "Proxy";
 
     private const string HostSuffix = "Host";

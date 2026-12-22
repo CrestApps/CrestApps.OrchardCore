@@ -164,7 +164,7 @@ The same rule holds for a recipe that updates:
 - **An AI deployment with its own address and key** (Azure Speech, Cartesia or ElevenLabs). A deployment without an address uses its provider's default one, so giving it an address counts as moving it.
 - **An AI data source** (Elasticsearch or Azure AI Search), for each of its credentials. A recipe's `Properties` replace the stored settings, so repeat the ones to keep, `EnvironmentType` included for Elasticsearch: only the credentials can be left out.
 
-For these records the logged warning is the only sign that a stored credential was removed. An export carries it as it is saved, and importing that value with another address removes it too.
+For these records the logged warning is the only sign that a stored credential was removed. An export never holds these credentials, not even encrypted, so enter them again after importing on another site. Give a credential in a recipe in clear text; it is stored protected for a deployment. Encrypted text, such as from an export of an earlier version, is left out with a warning, and the knowledge API refuses it for data sources, file sources and web crawlers.
 
 ## Upgrade migrations that skip records
 

@@ -4,7 +4,7 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.Core.Recipes;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -88,19 +88,9 @@ internal sealed class AIToolInstanceStep : CatalogRecipeStepBase<AIToolInstance>
 
     protected override ValueTask<ValidationResultDetails> ValidateAsync(AIToolInstance entry)
     {
-        // An export leaves out the values of secret parameters, and a tool that moves loses them. As the other credentials,
-        // they are entered on the instance's page after the import, so a missing one doesn't stop the recipe.
-        var candidate = AISourceCatalogApi.AsStored(entry);
-
-        candidate?.Alter<AIToolInstanceParametersMetadata>(metadata =>
-        {
-            foreach (var parameter in metadata.Parameters?.Where(parameter => parameter is { IsSecret: true, DefaultValue: null }) ?? [])
-            {
-                parameter.DefaultValue = "-";
-            }
-        });
-
-        return _manager.ValidateAsync(candidate);
+        // An export leaves out the values of secret parameters, and a tool that moves loses them, so a missing one doesn't
+        // stop the recipe.
+        return _manager.ValidateAsync(ToolInstanceCredentialServers.CopyToValidate(entry));
     }
 
     protected override ValueTask CreateAsync(AIToolInstance entry)

@@ -66,6 +66,8 @@ internal sealed class AIDataSourceStep : CatalogRecipeStepBase<AIDataSource>
 
     protected override ValueTask UpdateAsync(AIDataSource entry, JsonObject token)
     {
+        RemoveProtectedSecrets(token);
+
         // The manager replaces the stored settings with the recipe's, so the credentials to keep are added to the recipe's.
         if (token[nameof(AIDataSource.Properties)] is JsonObject properties)
         {
@@ -85,13 +87,27 @@ internal sealed class AIDataSourceStep : CatalogRecipeStepBase<AIDataSource>
     }
 
     protected override ValueTask<AIDataSource> NewAsync(JsonObject token, RecipeExecutionContext context)
-        => _dataManager.NewAsync(GetSource(token), token);
+    {
+        RemoveProtectedSecrets(token);
+
+        return _dataManager.NewAsync(GetSource(token), token);
+    }
 
     protected override ValueTask<ValidationResultDetails> ValidateAsync(AIDataSource entry)
         => _dataManager.ValidateAsync(entry);
 
     protected override ValueTask CreateAsync(AIDataSource entry)
         => _dataManager.CreateAsync(entry);
+
+    private void RemoveProtectedSecrets(JsonObject token)
+    {
+        var refused = IngestionSourceSecrets.RemoveProtected(token[nameof(AIDataSource.Properties)]);
+
+        if (refused.Count > 0)
+        {
+            _logger.LogWarning("These credentials of the AI data source '{DataSourceName}' are encrypted in the recipe, so they were left out: {Credentials}. Stored ones are kept while the server stays the same. Enter any other again.", token[nameof(AIDataSource.DisplayText)]?.ToString().SanitizeLogValue(), string.Join(", ", refused).SanitizeLogValue());
+        }
+    }
 
     private static string GetSource(JsonObject token)
     {

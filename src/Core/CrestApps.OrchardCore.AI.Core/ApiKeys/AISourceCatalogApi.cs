@@ -155,6 +155,11 @@ public static class AISourceCatalogApi
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["source"] = [$"Name the {displayName}'s source."] });
         }
 
+        if (RefuseProtectedSecrets(body) is { } problem)
+        {
+            return problem;
+        }
+
         body.Remove(nameof(CatalogItem.ItemId));
         var item = await manager.NewAsync(source, body, httpContext.RequestAborted);
         var validation = await manager.ValidateAsync(AsStored(item), httpContext.RequestAborted);
@@ -194,6 +199,11 @@ public static class AISourceCatalogApi
         body.Remove(nameof(CatalogItem.ItemId));
         body.Remove("Source");
 
+        if (RefuseProtectedSecrets(body) is { } problem)
+        {
+            return problem;
+        }
+
         // Validate a copy first: the manager saves as it updates.
         var current = JsonSerializer.SerializeToNode(item) as JsonObject ?? [];
         var stored = current[nameof(ExtensibleEntity.Properties)]?.DeepClone() as JsonObject;
@@ -225,6 +235,17 @@ public static class AISourceCatalogApi
         await manager.UpdateAsync(item, body, httpContext.RequestAborted);
 
         return TypedResults.Ok(WithoutSecrets(item));
+    }
+
+    private static ValidationProblem RefuseProtectedSecrets(JsonObject body)
+    {
+        var refused = IngestionSourceSecrets.RemoveProtected(body);
+
+        return refused.Count == 0
+            ? null
+            : TypedResults.ValidationProblem(refused.Distinct(StringComparer.Ordinal).ToDictionary(
+                secret => secret,
+                _ => new[] { IngestionSourceCredentials.ProtectedMessage }));
     }
 
     // Not every record's handler merges the extension data it is given: a data source replaces its own. The caller was never

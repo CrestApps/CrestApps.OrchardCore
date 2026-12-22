@@ -8,6 +8,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -220,7 +221,7 @@ public sealed class SaveAIToolInstanceTool : AIFunction
         {
             copy.ItemId = instance.ItemId;
             copy.Name = instance.Name;
-            copy = AISourceCatalogApi.AsStored(copy);
+            copy = ToolInstanceCredentialServers.CopyToValidate(copy);
 
             var validation = await manager.ValidateAsync(copy, cancellationToken);
 
