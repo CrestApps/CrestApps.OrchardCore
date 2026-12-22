@@ -715,6 +715,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         string transactionId = null;
         var dueUtc = DateTime.MinValue;
         var early = false;
+        var once = false;
 
         // Under the plan's lock: checked, and the payment's transaction given a charge to make now. The charge itself is
         // made after the lock is released, since what it raises updates the plan under that lock.
@@ -771,7 +772,9 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             // Early only while the payment is still on the card schedule: one handed to the customer is charged once.
             early = transaction.AutoCharge is not null && payment.DueUtc.Date > now.Date;
 
-            if (transaction.AutoCharge is null || early)
+            once = transaction.AutoCharge is null;
+
+            if (once || early)
             {
                 // A payment handed to the customer is charged once, with no automatic retry. One charged early goes back
                 // to its due date when it isn't taken, at once or once a payment that takes days to clear fails.
@@ -841,6 +844,18 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                 ChargeOnUtc = dueUtc,
                 RetryDays = settings.RetryDays ?? [],
             }, cancellationToken);
+        }
+
+        if (failure is not null && once)
+        {
+            // Staff read that nothing was charged, so nothing is charged later without anyone asking: the payment is the
+            // customer's again, as it was.
+            var canceled = await _chargeService.CancelAsync(transactionId, cancellationToken);
+
+            if (!canceled.Succeeded)
+            {
+                _logger.LogWarning("The single charge of transaction '{TransactionId}' wasn't taken and couldn't be removed, so it may be tried again: {Errors}", transactionId, string.Join(" ", canceled.Errors));
+            }
         }
 
         var result = InstallmentPlanResult.Success(await _planStore.FindByIdAsync(planId, cancellationToken) ?? prepared.Plan);
