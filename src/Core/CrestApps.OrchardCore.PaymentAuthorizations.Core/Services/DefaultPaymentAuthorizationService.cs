@@ -127,7 +127,9 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
             return result.Fail(S["The payer was not found."]);
         }
 
-        authorization.PayerName = Fit(authorization.PayerName, MaxNameLength);
+        // Part of the text that is signed. It comes from the payer's record, which staff can't always change, so a number in
+        // it is masked instead of refused.
+        authorization.PayerName = Fit(PaymentMethodDetails.MaskAccountNumber(authorization.PayerName), MaxNameLength);
         request.Initialize?.Invoke(authorization);
         authorization.Scope.SourceName = Fit(PlainText.OneLine(await GetSourceNameAsync(authorization.Scope, cancellationToken)), MaxNameLength);
 
@@ -637,7 +639,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
             result.Fail(S["The name of the person who signs must not hold an account or card number."]);
         }
 
-        if (PaymentMethodDetails.HasAccountNumber(scope.SourceDescription))
+        if (PaymentMethodDetails.HasAccountNumber(PlainText.OneLine(scope.SourceDescription)))
         {
             result.Fail(S["The description of the payments must not hold an account or card number."]);
         }
@@ -902,7 +904,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
 
             case PaymentAuthorizationSourceScope.Record:
                 var kind = _descriptions.GetKind(_records.GetSource(scope.Source.Kind), scope.Source.Kind);
-                var title = (await _records.GetSummaryAsync(scope.Source, cancellationToken))?.Title;
+                var title = PaymentMethodDetails.MaskAccountNumber(PlainText.OneLine((await _records.GetSummaryAsync(scope.Source, cancellationToken))?.Title));
 
                 return string.IsNullOrWhiteSpace(title) ? scope.Source.ToString() : S["{0}: {1}", kind, title].Value;
 

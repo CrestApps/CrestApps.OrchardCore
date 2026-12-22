@@ -54,6 +54,25 @@ public sealed class PaymentMethodDetailsTests
         => Assert.Equal(found, PaymentMethodDetails.HasAccountNumber(value));
 
     [Theory]
+    [InlineData("Fabrikam 000123456789", "Fabrikam ********6789")]
+    [InlineData("Nora 4242.4242.4242.4242 Payer", "Nora ****.****.****.4242 Payer")]
+    [InlineData("Card 4242  4242 / 4242-4242", "Card ****  **** / ****-4242")]
+    [InlineData("12345678 99", "****5678 99")]
+    [InlineData("Invoice INV-2026-000123", "Invoice INV-2026-000123")]
+    [InlineData("Office +1 702-555-0100", "Office +1 702-555-0100")]
+    [InlineData("Order 7, 2026-12-31", "Order 7, 2026-12-31")]
+    [InlineData("Contoso", "Contoso")]
+    [InlineData(null, null)]
+    public void ANameOrATitle_LosesAnAccountOrCardNumber_AndNothingShorter(string value, string kept)
+    {
+        var masked = PaymentMethodDetails.MaskAccountNumber(value);
+
+        Assert.Equal(kept, masked);
+        Assert.False(PaymentMethodDetails.HasAccountNumber(masked));
+    }
+
+    [Theory]
+    [InlineData("card 4242.4242.4242.4242", "card ****.****.****.4242")]
     [InlineData("Use card 4242 4242 4242 4242 please", "Use card **** **** **** 4242 please")]
     [InlineData("Account 000123456789", "Account ********6789")]
     [InlineData("Call 555-0100 by the 15th", "Call 555-0100 by the 15th")]

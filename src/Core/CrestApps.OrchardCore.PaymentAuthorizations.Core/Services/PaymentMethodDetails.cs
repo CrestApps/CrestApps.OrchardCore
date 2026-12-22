@@ -49,6 +49,38 @@ internal static class PaymentMethodDetails
         => LongestRun(value, separators: false) >= AccountNumberDigits || LongestRun(value, separators: true) >= GroupedNumberDigits;
 
     /// <summary>
+    /// Replaces the digits of what <see cref="HasAccountNumber"/> finds, all but the last four, in a name or a title that
+    /// can't be refused because whoever asks can't change it. Anything shorter, such as a phone number, stays.
+    /// </summary>
+    /// <param name="value">The text.</param>
+    /// <returns>The text to keep.</returns>
+    public static string MaskAccountNumber(string value)
+    {
+        if (!HasAccountNumber(value))
+        {
+            return value;
+        }
+
+        var characters = value.ToCharArray();
+        var start = 0;
+
+        while (start < characters.Length)
+        {
+            var end = start;
+
+            while (end < characters.Length && (char.IsDigit(characters[end]) || IsSeparator(characters[end])))
+            {
+                end++;
+            }
+
+            HideNumber(characters.AsSpan(start, end - start));
+            start = end + 1;
+        }
+
+        return new string(characters);
+    }
+
+    /// <summary>
     /// Replaces the digits of long numbers in a free text, all but the last four, so an account or card number someone
     /// typed there is never kept.
     /// </summary>
@@ -61,7 +93,7 @@ internal static class PaymentMethodDetails
             return value;
         }
 
-        var characters = value.ToCharArray();
+        var characters = MaskAccountNumber(value).ToCharArray();
 
         for (var start = 0; start < characters.Length; start++)
         {
@@ -144,6 +176,57 @@ internal static class PaymentMethodDetails
         return false;
     }
 
+    // Takes digits and what may stand between them. In groups they are one number when there are enough of them; otherwise
+    // only a run that is long enough by itself is.
+    private static void HideNumber(Span<char> number)
+    {
+        var digits = 0;
+
+        foreach (var character in number)
+        {
+            digits += char.IsDigit(character) ? 1 : 0;
+        }
+
+        if (digits >= GroupedNumberDigits)
+        {
+            HideDigits(number, digits - 4);
+
+            return;
+        }
+
+        for (var start = 0; start < number.Length; start++)
+        {
+            var end = start;
+
+            while (end < number.Length && char.IsDigit(number[end]))
+            {
+                end++;
+            }
+
+            if (end - start >= AccountNumberDigits)
+            {
+                HideDigits(number[start..end], end - start - 4);
+            }
+
+            start = end;
+        }
+    }
+
+    private static void HideDigits(Span<char> number, int count)
+    {
+        for (var i = 0; count > 0; i++)
+        {
+            if (char.IsDigit(number[i]))
+            {
+                number[i] = '*';
+                count--;
+            }
+        }
+    }
+
+    private static bool IsSeparator(char character)
+        => char.IsWhiteSpace(character) || character is '-' or '.' or '/' or '_';
+
     private static int LongestRun(string value, bool separators)
     {
         var longest = 0;
@@ -155,7 +238,7 @@ internal static class PaymentMethodDetails
             {
                 longest = Math.Max(longest, ++run);
             }
-            else if (!separators || !(char.IsWhiteSpace(character) || character is '-' or '.' or '/' or '_'))
+            else if (!separators || !IsSeparator(character))
             {
                 run = 0;
             }
