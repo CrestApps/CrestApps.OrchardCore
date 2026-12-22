@@ -25,6 +25,22 @@ public static class SignaturesServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Registers what decides who may manage the signature requests of a kind of record.
+    /// </summary>
+    /// <typeparam name="TProvider">The provider.</typeparam>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddSignatureOwnerProvider<TProvider>(this IServiceCollection services)
+        where TProvider : class, ISignatureOwnerProvider
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ISignatureOwnerProvider, TProvider>());
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers a contributor to the certificate of a signed document.
     /// </summary>
     /// <typeparam name="TContributor">The contributor.</typeparam>

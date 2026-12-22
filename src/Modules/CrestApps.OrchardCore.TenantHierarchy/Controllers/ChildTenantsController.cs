@@ -40,6 +40,7 @@ public sealed class ChildTenantsController : Controller
     private readonly ITenantHierarchyBroker _broker;
     private readonly DelegatedAccessIssuer _issuer;
     private readonly HierarchyLabelsProvider _labelsProvider;
+    private readonly ChildTenantOwnerService _ownerService;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly ShellSettings _shellSettings;
@@ -58,6 +59,7 @@ public sealed class ChildTenantsController : Controller
     /// <param name="broker">The tenant hierarchy broker.</param>
     /// <param name="issuer">The delegated access issuer.</param>
     /// <param name="labelsProvider">The labels provider.</param>
+    /// <param name="ownerService">The service that describes the records child tenants belong to.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="shellSettings">The settings of the parent tenant.</param>
@@ -72,6 +74,7 @@ public sealed class ChildTenantsController : Controller
         ITenantHierarchyBroker broker,
         DelegatedAccessIssuer issuer,
         HierarchyLabelsProvider labelsProvider,
+        ChildTenantOwnerService ownerService,
         IAuthorizationService authorizationService,
         INotifier notifier,
         ShellSettings shellSettings,
@@ -86,6 +89,7 @@ public sealed class ChildTenantsController : Controller
         _broker = broker;
         _issuer = issuer;
         _labelsProvider = labelsProvider;
+        _ownerService = ownerService;
         _authorizationService = authorizationService;
         _notifier = notifier;
         _shellSettings = shellSettings;
@@ -194,12 +198,16 @@ public sealed class ChildTenantsController : Controller
             model.BulkActions.Add(new SelectListItem(S["Remove"], nameof(ChildTenantBulkAction.Remove)));
         }
 
+        var owners = await _ownerService.DescribeAsync(model.Items.Select(info => info.Entry.Owner), User, HttpContext.RequestAborted);
+        model.HasOwners = owners.Count > 0;
+
         // A row per child tenant, with what the user may do with it, so its row shapes need no other lookup.
         var items = model.Items.Select(info =>
         {
             var item = new ChildTenantListItem
             {
                 Info = info,
+                Owner = info.Entry.Owner.IsEmpty ? null : owners[info.Entry.Owner],
                 Labels = labels,
                 CanEnter = info.CanEnter && model.EnterableEntryIds.Contains(info.Entry.EntryId),
                 CanSelect = model.BulkActions.Count > 0,
@@ -425,7 +433,7 @@ public sealed class ChildTenantsController : Controller
     }
 
     /// <summary>
-    /// Saves the display name, address and description of a child tenant.
+    /// Saves the display name, address, description and owner of a child tenant.
     /// </summary>
     /// <param name="id">The registry entry identifier.</param>
     /// <param name="model">The edit model.</param>
@@ -450,7 +458,23 @@ public sealed class ChildTenantsController : Controller
         model.Info = info;
         model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
 
+        // The owner is checked before anything is saved, so a refused owner does not leave half of the changes behind.
+        var (owner, ownerError) = await _ownerService.ReadChoiceAsync(model.OwnerKind, model.OwnerValues, info.Entry.Owner, User, HttpContext.RequestAborted);
+
+        if (ownerError is not null)
+        {
+            ModelState.AddModelError(nameof(model.OwnerKind), ownerError);
+            await PopulateEditorAsync(model, isNew: false);
+
+            return View(model);
+        }
+
         var (result, errors) = await _manager.UpdateAsync(id, model.DisplayName, model.Slug, model.Description);
+
+        if (result.Succeeded)
+        {
+            result = await _manager.SetOwnerAsync(id, owner);
+        }
 
         if (result.Succeeded)
         {
@@ -550,13 +574,52 @@ public sealed class ChildTenantsController : Controller
     }
 
     /// <summary>
+    /// Shows the screen that suspends a child tenant, or that keeps one suspended that a workflow suspended.
+    /// </summary>
+    /// <param name="id">The registry entry identifier.</param>
+    [HttpGet]
+    [Admin("children/{id}/suspend", "TenantHierarchyChildrenSuspend")]
+    public async Task<IActionResult> Suspend(string id)
+    {
+        if (!IsParent() || !await AuthorizeAsync(TenantHierarchyPermissions.ManageChildTenants))
+        {
+            return Forbid();
+        }
+
+        var info = await _broker.GetChildAsync(id);
+
+        if (info is null || info.State == ChildTenantRuntimeState.ChangedByPlatform)
+        {
+            return NotFound();
+        }
+
+        return View(new ChildTenantSuspendViewModel
+        {
+            Info = info,
+            Labels = _labelsProvider.GetLabels(),
+        });
+    }
+
+    /// <summary>
     /// Suspends a child tenant.
     /// </summary>
     /// <param name="id">The registry entry identifier.</param>
+    /// <param name="reason">Why it is suspended. It may be empty.</param>
     [HttpPost]
+    [ActionName(nameof(Suspend))]
     [Admin("children/{id}/suspend", "TenantHierarchyChildrenSuspend")]
-    public Task<IActionResult> Suspend(string id)
-        => RunAsync(id, TenantHierarchyPermissions.ManageChildTenants, _manager.SuspendAsync, name => H["{0} was suspended.", name]);
+    public Task<IActionResult> SuspendPost(string id, string reason)
+        => RunAsync(id, TenantHierarchyPermissions.ManageChildTenants, entryId => _manager.SuspendAsync(entryId, reason), name => H["{0} was suspended.", name]);
+
+    /// <summary>
+    /// Keeps a child tenant suspended that a workflow suspended, so only a person resumes it.
+    /// </summary>
+    /// <param name="id">The registry entry identifier.</param>
+    /// <param name="reason">Why it is kept suspended. It may be empty.</param>
+    [HttpPost]
+    [Admin("children/{id}/keep-suspended", "TenantHierarchyChildrenKeepSuspended")]
+    public Task<IActionResult> KeepSuspended(string id, string reason)
+        => RunAsync(id, TenantHierarchyPermissions.ManageChildTenants, entryId => _manager.HoldSuspensionAsync(entryId, reason), name => H["{0} stays suspended until a person resumes it.", name]);
 
     /// <summary>
     /// Resumes a suspended child tenant.
@@ -841,6 +904,8 @@ public sealed class ChildTenantsController : Controller
 
         if (!isNew)
         {
+            await PopulateOwnerAsync(model);
+
             return;
         }
 
@@ -849,6 +914,39 @@ public sealed class ChildTenantsController : Controller
             .Select(recipe => new SelectListItem(recipe.DisplayName ?? recipe.Name, recipe.Name, recipe.Name == model.RecipeName))
             .ToList();
         model.RecipeDescriptions = recipes.ToDictionary(recipe => recipe.Name, recipe => recipe.Description ?? string.Empty);
+    }
+
+    private async Task PopulateOwnerAsync(ChildTenantEditViewModel model)
+    {
+        var current = _ownerService.Normalize(model.Info.Entry.Owner);
+        var kinds = await _ownerService.GetPickableKindsAsync(User, HttpContext.RequestAborted);
+
+        model.Owner = await _ownerService.DescribeAsync(current, User, HttpContext.RequestAborted);
+        model.OwnerKinds = [.. kinds.Select(kind => new SelectListItem(kind.Name, kind.Kind))];
+        model.OwnerKind ??= model.Owner switch
+        {
+            null => ChildTenantOwnerService.NoOwner,
+            { IsVisible: true } => current.Kind,
+            _ => ChildTenantOwnerService.CurrentOwner,
+        };
+
+        // The pickers name the records they start with, so only records the user may see are given to them.
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        if (model.Owner is { IsVisible: true })
+        {
+            values[current.Kind] = current.ToString();
+        }
+
+        foreach (var value in (model.OwnerValues ?? []).Values)
+        {
+            if (_ownerService.TryRead(value, out var picked) && await _ownerService.CanViewAsync(picked, User, HttpContext.RequestAborted))
+            {
+                values[picked.Kind] = picked.ToString();
+            }
+        }
+
+        model.OwnerValues = values;
     }
 
     private string GetScheme()

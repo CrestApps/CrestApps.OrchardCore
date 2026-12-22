@@ -1557,7 +1557,7 @@ The tools declare who may call them ([Who may call a tool](#who-may-call-a-tool)
 | --- | --- |
 | `listChildTenants` | Lists the child tenants with entry id, name, address, state, description and creation date, by text and state, and optionally the child limit, address pattern, grace period and setup recipes the platform allows. Offers the open link for the child tenants the signed-in caller has been granted entry to. |
 | `saveChildTenant` | Creates a child tenant from a name, a slug, a description and one of the allowed setup recipes, and queues its setup, or changes the name, slug and description of one. Asks for approval. |
-| `changeChildTenantState` | Suspends, resumes or reloads up to 50 child tenants. Asks for approval. |
+| `changeChildTenantState` | Suspends, resumes or reloads up to 50 child tenants, with an optional reason, or keeps ones suspended that a workflow suspended. Asks for approval. |
 | `removeChildTenant` | Removes a suspended child tenant and its database, at once or after the grace period. Needs its exact display name. Asks for approval. |
 | `restoreChildTenant` | Cancels a pending removal; the child tenant stays suspended. Asks for approval. |
 | `retryChildTenantSetup` | Removes a failed child tenant and creates it again with the same name, address and recipe, and queues its setup. Asks for approval. |

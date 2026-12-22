@@ -43,6 +43,16 @@ public sealed class SignatureRequestIndex : CatalogItemIndex
     public string SignerUserId { get; set; }
 
     /// <summary>
+    /// Gets or sets the kind of the party the person signs as or for.
+    /// </summary>
+    public string SignerPartyKind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the party the person signs as or for.
+    /// </summary>
+    public string SignerPartyId { get; set; }
+
+    /// <summary>
     /// Gets or sets when the request was made, in UTC.
     /// </summary>
     public DateTime CreatedUtc { get; set; }
