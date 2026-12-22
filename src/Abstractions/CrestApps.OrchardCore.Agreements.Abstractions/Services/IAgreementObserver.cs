@@ -69,10 +69,10 @@ public interface IAgreementObserver
         => Task.CompletedTask;
 
     /// <summary>
-    /// Called once when an agreement that renews on its own couldn't be renewed at its end, so it expired. Whoever looks after
-    /// it renews it by hand, or lets it end.
+    /// Called once when an agreement that renews on its own couldn't be renewed at its end, so it expired, or when it ended and
+    /// the proposal that renews it couldn't be sent by the site. Whoever looks after it renews it by hand, or lets it end.
     /// </summary>
-    /// <param name="agreement">The agreement, expired.</param>
+    /// <param name="agreement">The agreement, past its end.</param>
     /// <param name="reason">Why it couldn't.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task.</returns>

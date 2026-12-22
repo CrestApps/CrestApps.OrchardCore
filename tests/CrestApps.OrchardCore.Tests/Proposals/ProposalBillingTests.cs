@@ -2,16 +2,26 @@ using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Commerce.Emails;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Proposals;
 using CrestApps.OrchardCore.Proposals.Models;
 using CrestApps.OrchardCore.Proposals.Services;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using OrchardCore.Entities;
+using OrchardCore.Modules;
+using OrchardCore.Settings;
 using static CrestApps.OrchardCore.Tests.Proposals.ProposalBillingKit;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Proposals;
 
@@ -308,6 +318,75 @@ public sealed class ProposalBillingTests
         Assert.Null(estimate.GetProposalOffer());
     }
 
+    [Theory]
+    [InlineData(-14, false)]
+    [InlineData(5, true)]
+    public async Task ARenewalTheSiteMakesTooLate_IsNotSentByItself_AndTheAccountManagerIsTold(int daysPastTheEnd, bool isTold)
+    {
+        // Arrange: charged automatically, and the notice that it ends is told days after its end, as when the site was down.
+        var reasons = new List<string>();
+        var refusals = new List<string>();
+        await using var kit = await CreateAsync(configure: services =>
+        {
+            var observer = new Mock<IAgreementObserver>();
+            observer.Setup(value => value.OnRenewalFailedAsync(It.IsAny<Agreement>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Returns((Agreement _, string reason, CancellationToken _) =>
+                {
+                    reasons.Add(reason);
+
+                    return Task.CompletedTask;
+                });
+            services.AddSingleton(observer.Object);
+            var email = new Mock<ICommerceEmailSender>();
+            email.Setup(value => value.CanSend).Returns(true);
+            services.AddScoped(provider => new EstimateSender(
+                provider.GetRequiredService<IEstimateStore>(),
+                Commands(provider, refusals),
+                pdf: null,
+                links: null,
+                email.Object,
+                provider.GetRequiredService<ISession>(),
+                provider.GetRequiredService<IClock>(),
+                provider.GetRequiredService<IHttpContextAccessor>(),
+                NullLogger<EstimateSender>.Instance,
+                new PassThroughStringLocalizer<EstimateSender>()));
+        });
+        kit.GoTo(new DateOnly(2027, 1, 1));
+
+        // Before anything reads them: the site keeps the settings it read.
+        await kit.Billing.RunAsync(async services =>
+        {
+            (await services.GetRequiredService<ISiteService>().GetSiteSettingsAsync()).Put(new ProposalSettings { SendRenewalProposals = true });
+
+            return true;
+        });
+        var terms = Terms(12);
+        terms.CollectionMode = AgreementCollectionMode.AutoPay;
+        var signed = await kit.SendAsync(terms, Line());
+        var agreementId = await kit.SignAsync(signed);
+        await kit.Billing.RunAsync(async services =>
+        {
+            // Converted, so its signer is known to sign the renewal too.
+            var manager = services.GetRequiredService<IEstimateManager>();
+            var estimate = await manager.FindByIdAsync(signed.ItemId);
+            estimate.Put(new ProposalConversion { AgreementId = agreementId, ConvertedUtc = kit.Billing.Now });
+            await manager.UpdateAsync(estimate);
+
+            return true;
+        });
+        kit.GoTo(new DateOnly(2027, 12, 31).AddDays(daysPastTheEnd));
+
+        // Act
+        var drafted = await kit.Billing.RunAsync(services => services.GetRequiredService<ProposalRenewalService>().CreateAsync(agreementId, isMadeByPolicy: true));
+
+        // Assert
+        Assert.True(drafted.Succeeded, string.Join(" ", drafted.Errors));
+        Assert.Equal(EstimateStatus.Draft, drafted.Estimate.Status);
+        Assert.Equal(isTold ? ["The renewal starts before today and is charged automatically, so the days before today are charged as soon as the client signs. Only someone who may issue invoices can send it."] : [], refusals);
+        Assert.Equal(isTold ? 1 : 0, reasons.Count);
+        Assert.All(reasons, reason => Assert.Contains("Only someone who may issue invoices can send it.", reason, StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task TheAccountAutomaticCollectionWasChosenFor_IsWrittenOnTheAgreement()
     {
@@ -325,6 +404,29 @@ public sealed class ProposalBillingTests
         Assert.True(agreement.TryGet<AgreementBillingTerms>(out var billing));
         Assert.Equal((AgreementCollectionMode.AutoPay, agreement.AccountId), (billing.CollectionMode, billing.CollectionAccountId));
         Assert.Equal(AgreementCollectionMode.AutoPay, (await kit.Billing.FindAsync(id)).CollectionMode);
+    }
+
+    // Freezes the offer as sending does, with nobody signed in, and keeps what is in the way. The e-mail isn't made here, so
+    // an offer that could be frozen fails after it.
+    private static IEstimateCommandService Commands(IServiceProvider services, List<string> refusals)
+    {
+        var commands = new Mock<IEstimateCommandService>();
+        commands.Setup(value => value.SendAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async (string id, CancellationToken cancellationToken) =>
+            {
+                var estimate = await services.GetRequiredService<IEstimateManager>().FindByIdAsync(id, cancellationToken);
+                var result = new EstimateCommandResult { Estimate = estimate };
+
+                foreach (var error in await services.GetRequiredService<ProposalOfferBuilder>().FreezeAsync(estimate, estimate.GetProposalTerms(), cancellationToken))
+                {
+                    refusals.Add(error);
+                    result.Fail(error);
+                }
+
+                return refusals.Count > 0 ? result : result.Fail("No e-mail is sent here.");
+            });
+
+        return commands.Object;
     }
 
     private static ProposalTerms Terms(int? months, DateOnly? start = null)

@@ -72,6 +72,10 @@ internal sealed class ProposalSenderAccess
             {
                 errors.Add(S["Only a person can send this proposal."]);
             }
+            else if (makesAgreement && await ChargesThePastAsync(collectionMode, startDate))
+            {
+                errors.Add(S["The renewal starts before today and is charged automatically, so the days before today are charged as soon as the client signs. Only someone who may issue invoices can send it."]);
+            }
 
             return errors;
         }

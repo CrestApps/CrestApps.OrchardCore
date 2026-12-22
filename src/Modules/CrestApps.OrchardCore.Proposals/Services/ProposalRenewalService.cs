@@ -71,17 +71,43 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
 
         if (isMadeByPolicy && result.Succeeded && !result.AlreadyDone && (await _siteService.GetSettingsAsync<ProposalSettings>()).SendRenewalProposals)
         {
-            // A draft it stays when it can't be sent, for someone to look at.
+            // A draft it stays when it can't be sent, for someone to look at. The agreement may have ended by then: the notice
+            // that starts this is told late when the site was down.
             var sent = await _scopes.RunAsync(services => ProposalScopes.Get<EstimateSender>(services).SendAsync(result.Estimate.ItemId, to: null, cancellationToken));
 
             if (!sent.Succeeded)
             {
                 _logger.LogWarning("The renewal proposal '{EstimateId}' stays a draft because it could not be sent: {Errors}", result.Estimate.ItemId, string.Join(" ", sent.Errors).SanitizeLogValue());
+                await TellIfEndedAsync(agreementId, S["the proposal that renews it was drafted and not sent. {0}", string.Join(" ", sent.Errors)], cancellationToken);
             }
         }
 
         return result;
     }
+
+    // Nobody goes on with an agreement that ended without a proposal its client can sign, so whoever looks after it is told, as
+    // they are of a renewal that is refused.
+    private Task TellIfEndedAsync(string agreementId, string reason, CancellationToken cancellationToken)
+        => _scopes.RunAsync(async services =>
+        {
+            if (await ProposalScopes.Get<IAgreementManager>(services).FindByIdAsync(agreementId, cancellationToken) is not { EndDate: { } end } agreement
+                || end >= AgreementPeriods.DayOf(agreement, _clock.UtcNow))
+            {
+                return;
+            }
+
+            foreach (var observer in services.GetServices<IAgreementObserver>())
+            {
+                try
+                {
+                    await observer.OnRenewalFailedAsync(agreement, reason, cancellationToken);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    _logger.LogError(exception, "The observer {Observer} couldn't be told that the agreement '{AgreementId}' wasn't renewed.", observer.GetType().Name, agreementId);
+                }
+            }
+        });
 
     /// <summary>
     /// Finds a proposal that renews an agreement and can still be changed or signed.

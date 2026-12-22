@@ -65,7 +65,7 @@ internal sealed class AgreementAccountManagerNotifier : IAgreementObserver
         {
             Subject = S["Agreement {0} with {1} ended and wasn't renewed", agreement.Number, account],
             Summary = S["Renew it by hand: {0}", reason],
-            TextBody = S["The agreement {0} {1} with {2} was to renew on its own and couldn't, so it ended: {3}", agreement.Number, agreement.Name, account, reason],
+            TextBody = S["The agreement {0} {1} with {2} ended and wasn't renewed: {3}", agreement.Number, agreement.Name, account, reason],
         }, cancellationToken);
     }
 
