@@ -1,10 +1,13 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Ach;
+using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.SourceAccess;
+using CrestApps.OrchardCore.Tests.Ach;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.Localization;
 
@@ -153,7 +156,7 @@ public sealed class DisbursementReviewFixesTests
         var ach = await context.AchAsync(origin, payee, 10m);
         var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [ach.ItemId], Arrival, TestContext.Current.CancellationToken);
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
-        var (returns, _, _) = NachaReturnFileReader.Read(NachaFileTests.ReturnFile(ach.TraceNumber, "R02"));
+        var (returns, _, _) = new AchFileReader().ReadDisbursementReturns(AchCreditFileTests.ReturnFile(ach.TraceNumber, "R02"), RecipeRoundTrip.Localizer<DisbursementReviewFixesTests>());
 
         // Act
         await context.Service.ApplyReturnsAsync(returns, TestContext.Current.CancellationToken);
@@ -162,8 +165,53 @@ public sealed class DisbursementReviewFixesTests
         Assert.Equal(DisbursementStatus.Returned, ach.Status);
         Assert.Equal("R02", ach.FailureCode);
         Assert.Null(ach.FailureReason);
-        Assert.Equal("Account closed", NachaReasonCodes.Describe("R02", RecipeRoundTrip.Localizer<DisbursementReviewFixesTests>())?.Value);
+        Assert.Equal("Account closed", AchReturnCodes.Describe("R02", RecipeRoundTrip.Localizer<DisbursementReviewFixesTests>())?.Value);
     }
+
+    [Theory]
+    [InlineData("R61", false, "dishonored return", "Misrouted return")]
+    [InlineData("R61", true, "dishonored return", "Misrouted return")]
+    [InlineData("R63", false, "dishonored return", "R63")]
+    [InlineData("R66", true, "dishonored return", "R66")]
+    [InlineData("R79", false, "contested dishonored return", "R79")]
+    [InlineData("R73", false, "contested dishonored return", "Timely original return")]
+    [InlineData("R73", true, "contested dishonored return", "Timely original return")]
+    public async Task ApplyReturns_ADishonoredOrContestedReturn_ChangesNothing_AndIsReported(string code, bool alreadyReturned, string kind, string meaning)
+    {
+        // Arrange: a return that answers an earlier return doesn't say that the payment came back.
+        var context = new DisbursementsTestContext();
+        var origin = await context.OriginAsync();
+        var payee = await context.PayeeAsync();
+        var ach = await context.AchAsync(origin, payee, 10m);
+        var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [ach.ItemId], Arrival, TestContext.Current.CancellationToken);
+        await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
+        var traceNumber = ach.TraceNumber;
+
+        if (alreadyReturned)
+        {
+            await context.Service.ApplyReturnsAsync([new DisbursementReturn(traceNumber, "R03", null)], TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        var (returns, notices, problems) = new AchFileReader().ReadDisbursementReturns(AchCreditFileTests.ReturnFile(traceNumber, code), RecipeRoundTrip.Localizer<DisbursementReviewFixesTests>());
+        var result = await context.Service.ApplyReturnsAsync(returns, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(alreadyReturned ? DisbursementStatus.Returned : DisbursementStatus.Submitted, ach.Status);
+        Assert.Equal(alreadyReturned ? "R03" : null, ach.FailureCode);
+        Assert.Equal(0, result.Returned);
+        Assert.Empty(returns);
+        Assert.Empty(notices);
+        var problem = Assert.Single(problems);
+        Assert.Contains(traceNumber, problem, StringComparison.Ordinal);
+        Assert.Contains(code, problem, StringComparison.Ordinal);
+        Assert.Contains(kind, problem, StringComparison.Ordinal);
+        Assert.Contains(meaning, problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AChangeNotice_WrittenAsText_DoesNotShowTheCorrectedData()
+        => Assert.DoesNotContain("987654321", new DisbursementChangeNotice("021000020000001", "C01", "987654321").ToString(), StringComparison.Ordinal);
 
     [Fact]
     public async Task ApplyChangeNotices_WithoutManageBankAccounts_IsReported_AndWithIt_TheOwnersObserversHear()
@@ -281,18 +329,6 @@ public sealed class DisbursementReviewFixesTests
         Assert.Equal("PAYROLL   ", text.Split("\r\n")[1].Substring(53, 10));
         Assert.Contains("entry description", Assert.Single(refused), StringComparison.Ordinal);
         Assert.Equal(DisbursementBatchStatus.Open, plain.Status);
-    }
-
-    [Fact]
-    public void BankFile_AnAccountNumberOver17Characters_IsRefused_NotCut()
-    {
-        // Arrange
-        var entry = NachaFileTests.Person("long", Banking.BankingTestContext.ValidRoutingNumber, 100);
-        entry.AccountNumber = "123456789012345678";
-        var request = NachaFileTests.Request(entry);
-
-        // Act + Assert
-        Assert.Throws<ArgumentException>(() => NachaFileWriter.Write(request));
     }
 
     [Fact]

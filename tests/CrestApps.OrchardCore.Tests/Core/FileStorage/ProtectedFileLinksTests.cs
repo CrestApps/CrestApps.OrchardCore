@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text;
 using CrestApps.OrchardCore.FileStorage;
 using CrestApps.OrchardCore.FileStorage.ProtectedFiles;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -55,7 +56,7 @@ public sealed class ProtectedFileLinksTests : IDisposable
         var expired = links.CreateToken(file.FileId, null, TimeSpan.FromSeconds(-1));
 
         // Act
-        var altered = await links.OpenAsync(token[..^2] + "AA", User("ana"), TestContext.Current.CancellationToken);
+        var altered = await links.OpenAsync(AlteredToken.Of(token), User("ana"), TestContext.Current.CancellationToken);
         var late = await links.OpenAsync(expired, User("ana"), TestContext.Current.CancellationToken);
         var noPolicy = await withoutPolicies.OpenAsync(withoutPolicies.CreateToken(file.FileId, null, TimeSpan.FromMinutes(5)), User("ana"), TestContext.Current.CancellationToken);
 
