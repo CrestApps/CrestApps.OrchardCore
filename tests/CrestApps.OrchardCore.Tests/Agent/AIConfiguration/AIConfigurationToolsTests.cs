@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CrestApps.Core;
+using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent.Personas;
@@ -588,6 +589,31 @@ public sealed class AIConfigurationToolsTests
 
         // Assert
         Assert.Equal("Answer in two sentences.", AgentToolTestContext.ReadJson(result).GetProperty("instructions").GetString());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ListAIProfileTemplates_WithAnId_NamesOnlyTheAgentsTheCallerMayPick(bool mayPickEveryAgent)
+    {
+        // Arrange
+        var harness = new AIConfigurationToolHarness
+        {
+            Authorize = (permission, _) => mayPickEveryAgent || permission.Name != AIPermissions.AccessAnyAIAgent.Name,
+        };
+        harness.AddProfile("agent-1", "hiddenAgent", AIProfileType.Agent);
+        var template = new AIProfileTemplate { ItemId = "support-1", Name = "support", Source = AITemplateSources.Profile };
+        template.Put(new ProfileTemplateMetadata { AgentNames = ["hiddenAgent"] });
+        harness.Templates.Add(template);
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ListAIProfileTemplatesTool(), services, new() { ["id"] = "support-1" });
+
+        // Assert
+        Assert.Equal(mayPickEveryAgent, result.Contains("hiddenAgent", StringComparison.Ordinal));
+        Assert.Equal(mayPickEveryAgent ? 1 : 0, AgentToolTestContext.ReadJson(result).GetProperty("profile").GetProperty("agentNames").GetArrayLength());
     }
 
     [Fact]

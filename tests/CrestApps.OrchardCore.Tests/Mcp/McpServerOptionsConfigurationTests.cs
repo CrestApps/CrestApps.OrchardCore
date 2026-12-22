@@ -147,7 +147,7 @@ public sealed class McpServerOptionsConfigurationTests
     public void Configure_WarnsAboutAShortKeyInTheShellConfiguration_AndStillUsesIt()
     {
         // Arrange
-        var logger = new global::CrestApps.OrchardCore.Tests.Banking.RecordingLogger<McpServerOptionsConfiguration>();
+        var logger = new global::CrestApps.OrchardCore.Tests.Telephony.Doubles.RecordingLogger<McpServerOptionsConfiguration>();
         var longKey = new string('k', McpServerApiKeys.MinimumLength);
 
         // Act
@@ -170,7 +170,7 @@ public sealed class McpServerOptionsConfigurationTests
         new McpServerOptionsConfiguration(
             SiteServiceFactory.Create(settings),
             new MockShellConfiguration(configuration),
-            logger ?? new global::CrestApps.OrchardCore.Tests.Banking.RecordingLogger<McpServerOptionsConfiguration>()).Configure(options);
+            logger ?? new global::CrestApps.OrchardCore.Tests.Telephony.Doubles.RecordingLogger<McpServerOptionsConfiguration>()).Configure(options);
 
         return options;
     }

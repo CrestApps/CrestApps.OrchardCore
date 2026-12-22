@@ -65,7 +65,7 @@ public sealed class A2AHostOptionsConfigurationTests
     public void Configure_WarnsAboutAShortApiKey_AndStillUsesIt()
     {
         // Arrange: the MCP server's key needs as many characters; the A2A host's key is set only in the configuration.
-        var logger = new global::CrestApps.OrchardCore.Tests.Banking.RecordingLogger<A2AHostOptionsConfiguration>();
+        var logger = new global::CrestApps.OrchardCore.Tests.Telephony.Doubles.RecordingLogger<A2AHostOptionsConfiguration>();
         var shortKey = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string> { ["CrestApps:AI:A2AHost:ApiKey"] = "short-key" })
             .Build();

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Threading.Channels;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat;
+using CrestApps.Core.AI.Chat.AGUI;
 using CrestApps.Core.AI.Chat.Hubs;
 using CrestApps.Core.AI.Chat.Models;
 using CrestApps.Core.AI.Clients;
@@ -13,6 +14,7 @@ using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.ResponseHandling;
 using CrestApps.Core.AI.Security;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AI.Chat.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
@@ -26,6 +28,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Liquid;
@@ -85,6 +88,60 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
         var httpContext = Context.GetHttpContext();
 
         return await accessEvaluator.CanAccessProfileAsync(httpContext?.User ?? Context.User, profile);
+    }
+
+    /// <inheritdoc/>
+    protected override Task HandleRunAgentAsync(AGUIChatTurn turn, IServiceProvider services, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(turn);
+
+        turn.Events.ToolDisplayTextResolver = CreateToolDisplayTextResolver(services, turn.Events.ToolDisplayTextResolver, Logger);
+
+        return base.HandleRunAgentAsync(turn, services, cancellationToken);
+    }
+
+    /// <summary>
+    /// Creates what finds the title of a tool call: the agent's title, else the title of the registered tool, so a tool
+    /// card shows "Delete content item" rather than <c>deleteContent</c>. The title goes with the call and only when the
+    /// tool may be offered to the caller, so neither the page nor the chat names a tool the caller can't use.
+    /// </summary>
+    /// <param name="services">The services of the run.</param>
+    /// <param name="agentTitleResolver">What finds the title of an agent, or <see langword="null"/>.</param>
+    /// <param name="logger">The logger.</param>
+    /// <returns>The resolver.</returns>
+    internal static Func<string, CancellationToken, ValueTask<string>> CreateToolDisplayTextResolver(
+        IServiceProvider services,
+        Func<string, CancellationToken, ValueTask<string>> agentTitleResolver,
+        ILogger logger)
+    {
+        return async (toolName, cancellationToken) =>
+        {
+            if (agentTitleResolver is not null && await agentTitleResolver(toolName, cancellationToken) is { Length: > 0 } agentTitle)
+            {
+                return agentTitle;
+            }
+
+            // A tool registered without a title has its name as the title; the chat makes a readable text of a name itself.
+            if (services.GetService<IOptions<AIToolDefinitionOptions>>()?.Value.TryGetTool(toolName, out var definition) != true ||
+                string.IsNullOrWhiteSpace(definition.Title) ||
+                string.Equals(definition.Title, definition.Name, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            try
+            {
+                return await services.IsAIToolOfferedAsync(AIToolAccessSubject.ForDefinition(definition), cancellationToken)
+                    ? definition.Title
+                    : null;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "The title of an AI tool could not be read; its call shows the tool's name.");
+
+                return null;
+            }
+        };
     }
 
     /// <inheritdoc/>

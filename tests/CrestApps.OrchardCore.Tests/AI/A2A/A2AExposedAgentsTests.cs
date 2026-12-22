@@ -126,6 +126,28 @@ public sealed class A2AExposedAgentsTests
     }
 
     /// <summary>
+    /// Verifies that the settings page names an agent the editor may not chat with only when it is exposed already.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheSettingsPage_ListsAnAgentTheEditorMayNotChatWith_OnlyWhenItIsExposed(bool isExposed)
+    {
+        // Arrange
+        var research = CreateAgent("research");
+        research.Put(new AIAgentAccessMetadata { Callers = AIToolCallers.Permissions, Permissions = ["ManageResearch"] });
+        var driver = CreateDriver((permission, _) => permission.Name is not ("ManageResearch" or "AccessAnyAIAgent"), _billing, research);
+
+        // Act
+        var result = await driver.EditAsync(new SiteSettings(), new A2AHostSettings { Agents = isExposed ? ["research"] : [] }, new BuildEditorContext(Mock.Of<IShape>(), AIConstants.AISettingsGroupId, isNew: false, string.Empty, Mock.Of<IShapeFactory>(), null, new PostedFormUpdateModel(new object())));
+        var model = Assert.Single(await DisplayResultModels.BuildAsync<A2AHostSettingsViewModel>(result));
+
+        // Assert
+        Assert.Equal(isExposed ? ["billing", "research"] : ["billing"], model.Agents.Select(agent => agent.Name));
+        Assert.All(model.Agents, agent => Assert.Equal(agent.Name == "research", agent.IsLocked));
+    }
+
+    /// <summary>
     /// Verifies that posting the settings page back as it was built keeps the exposed agents, for code that reads the
     /// editor's model instead of the page's checkboxes.
     /// </summary>

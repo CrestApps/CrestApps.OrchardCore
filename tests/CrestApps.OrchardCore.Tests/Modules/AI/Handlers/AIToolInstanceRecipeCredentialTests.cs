@@ -382,6 +382,7 @@ public sealed class AIToolInstanceRecipeCredentialTests
         // Arrange: the editor protects what was typed, and saves the instance without JSON.
         var stored = CreateHttp();
         stored.Put(SecretParameter(Protect("stored-parameter")));
+        stored.Alter<HttpApiRequestToolSettings>(settings => settings.DefaultHeaders = new() { ["X-Tenant"] = "stored-header" });
         var (manager, logger) = CreateManager(stored);
         var instance = await manager.FindByIdAsync(InstanceId, TestContext.Current.CancellationToken);
 
@@ -392,6 +393,7 @@ public sealed class AIToolInstanceRecipeCredentialTests
             settings.BearerToken = Protect("new-token");
             settings.Password = Protect("new-password");
             settings.ClientSecret = Protect("new-secret");
+            settings.DefaultHeaders = new() { ["X-Tenant"] = "new-header" };
         });
         instance.Put(SecretParameter(Protect("new-parameter")));
 
@@ -405,6 +407,7 @@ public sealed class AIToolInstanceRecipeCredentialTests
         Assert.Equal("new-token", Read(saved.BearerToken));
         Assert.Equal("new-password", Read(saved.Password));
         Assert.Equal("new-secret", Read(saved.ClientSecret));
+        Assert.Equal("new-header", saved.DefaultHeaders["X-Tenant"]);
         Assert.Equal("new-parameter", Read(Assert.Single(instance.GetOrCreate<AIToolInstanceParametersMetadata>().Parameters).DefaultValue?.ToString()));
         Assert.Empty(logger.At(LogLevel.Warning));
     }

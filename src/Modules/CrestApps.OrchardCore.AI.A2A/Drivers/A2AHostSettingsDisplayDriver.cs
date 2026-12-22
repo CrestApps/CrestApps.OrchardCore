@@ -63,8 +63,11 @@ public sealed class A2AHostSettingsDisplayDriver : SiteDisplayDriver<A2AHostSett
 
             // Whoever posts the editor back as it is, such as a tool that changes another field, keeps the exposed agents.
             model.SelectedAgentNames = [.. settings.Agents ?? []];
+
+            // An agent the user may not chat with is listed only when it is exposed already, so nobody learns of another one.
             model.Agents = (agents ?? [])
                 .Where(agent => !string.IsNullOrEmpty(agent.Name))
+                .Where(agent => usable.Contains(agent.Name) || settings.Agents?.Contains(agent.Name, StringComparer.OrdinalIgnoreCase) == true)
                 .Select(agent => new A2AHostAgentEntry
                 {
                     Name = agent.Name,
