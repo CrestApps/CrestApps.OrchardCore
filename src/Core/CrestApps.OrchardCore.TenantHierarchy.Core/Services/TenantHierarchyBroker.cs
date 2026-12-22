@@ -347,20 +347,22 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
         var store = GetEntryStore();
         var (entry, child) = await ResolveChildAsync(entryId);
 
-        if (child?.IsRunning() == true && entry.Status == ChildTenantStatus.Provisioning)
+        if (child?.IsRunning() == true && (entry.Status == ChildTenantStatus.Provisioning || entry.IsSetupAccountOpen))
         {
-            // The setup was interrupted after the tenant started.
+            // The setup was interrupted after the tenant started, or the site was turned on before its setup account was
+            // turned off.
             return await FinishSetupAsync(store, entryId, child.Name);
         }
 
         if (child?.IsDisabled() == true && entry.Status == ChildTenantStatus.Provisioning)
         {
             // The tenant started, so its site exists, and was suspended before the setup was finished. A suspended tenant
-            // runs no code: its setup account is turned off when it is resumed.
+            // runs no code: its setup account is turned off once it runs, whoever turns it on.
             TenantHierarchySettingsWriter.EnsureAlwaysEnabledFeature(child, TenantHierarchyConstants.Features.Child);
             await UpdateSettingsAsync(store, entry, child);
             entry.Status = ChildTenantStatus.Ready;
             entry.Error = null;
+            entry.IsSetupAccountOpen = true;
             await store.SaveAsync(entry);
 
             return TenantHierarchyResult.Success;
@@ -415,7 +417,10 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
         }
 
         // A setup takes a while. The session of the parent does not keep a transaction open that long, so other requests can
-        // save meanwhile, also on a database with a single writer.
+        // save meanwhile, also on a database with a single writer. The entry says that there is a setup account before the
+        // tenant can run with it.
+        entry.IsSetupAccountOpen = true;
+        await store.SaveAsync(entry);
         await store.SaveChangesAsync();
 
         try
@@ -489,8 +494,15 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
             entry.BootstrapUserId = bootstrapUserId;
         }
 
-        entry.Status = ChildTenantStatus.Ready;
-        entry.Error = null;
+        entry.IsSetupAccountOpen = false;
+
+        // One whose removal is scheduled or began keeps that status.
+        if (entry.Status is ChildTenantStatus.Provisioning or ChildTenantStatus.Failed)
+        {
+            entry.Status = ChildTenantStatus.Ready;
+            entry.Error = null;
+        }
+
         await store.SaveAsync(entry);
 
         return TenantHierarchyResult.Success;
@@ -592,9 +604,19 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
             return TenantHierarchyResult.Failure(S["Only a suspended {0} can be resumed.", GetChildLabel()]);
         }
 
-        // One that was suspended before its setup was finished still has its setup account.
-        var isUnfinished = entry.Status != ChildTenantStatus.Ready || string.IsNullOrEmpty(entry.BootstrapUserId);
+        // One that was suspended before its setup was finished still has its setup account. The entry says so before the site
+        // runs, so the maintenance finishes the setup when the application stops in between.
+        var store = GetEntryStore();
+        var tenantName = entry.TenantName;
+        var isUnfinished = entry.Status != ChildTenantStatus.Ready || entry.IsSetupAccountOpen;
         var suspendedVersionId = child.VersionId;
+
+        if (isUnfinished)
+        {
+            entry.IsSetupAccountOpen = true;
+            await store.SaveAsync(entry);
+            await store.SaveChangesAsync();
+        }
 
         await RunForAsync(child.Name, () => _shellHost.UpdateShellSettingsAsync(child.AsRunning()));
 
@@ -603,8 +625,6 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
             return TenantHierarchyResult.Success;
         }
 
-        var store = GetEntryStore();
-        var tenantName = entry.TenantName;
         var finished = await FinishSetupAsync(store, entryId, tenantName);
 
         if (finished.Succeeded)
@@ -1365,6 +1385,8 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
             return TenantHierarchyResult.Failure(error);
         }
 
+        // The tenant never ran, so nobody can sign in to it.
+        entry.IsSetupAccountOpen = false;
         entry.Status = ChildTenantStatus.Failed;
         entry.Error = error;
         await store.SaveAsync(entry);

@@ -27,6 +27,11 @@
     <div class="admin-list-secondary text-break"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>@T["Its site exists. Suspend and resume it to finish the setup, or suspend and remove it."]</div>
 }
 
+@if (entry.Status == ChildTenantStatus.PendingRemoval && Model.Value.Info.State == ChildTenantRuntimeState.Running)
+{
+    <div class="admin-list-secondary text-break"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>@T["Its site is on again, so it is not removed. Restore it to keep it, or restore, suspend and remove it."]</div>
+}
+
 @if (suspension is not null)
 {
     <div class="admin-list-secondary text-break">

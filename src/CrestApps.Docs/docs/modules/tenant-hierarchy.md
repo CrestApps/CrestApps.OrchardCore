@@ -117,7 +117,7 @@ In a child, users who entered through delegated access see a switcher in the adm
 
 Creating a child validates the slug (a DNS label of 3 to 40 lowercase letters, digits and inner hyphens, not reserved), checks the quota under a distributed lock, builds the host from the parent policy, places the database through a provisioner, writes the shell settings and the registry entry, and runs the setup after the request with a bootstrap administrator whose password is never stored and which is disabled right after setup. The Child feature is forced on through the tenant's `Features` configuration after setup succeeds.
 
-Suspending disables the tenant, resuming enables it, and removing calls Orchard Core's `IShellRemovalManager` and then the provisioner. A parent's policy can keep a removed child suspended and restorable for a number of days; the **Tenant hierarchy maintenance** background task removes it when the period ends and deletes expired codes.
+Suspending disables the tenant, resuming enables it, and removing calls Orchard Core's `IShellRemovalManager` and then the provisioner. A parent's policy can keep a removed child suspended and restorable for a number of days; the **Tenant hierarchy maintenance** background task removes it when the period ends and deletes expired codes. A child that the platform turned on again during that time is not removed: the list says so, the audit trail records it once, and the removal is carried out only after the child is offline again.
 
 A parent that still has children cannot be removed, not even from the Default tenant's Tenants admin: the guard is registered as a tenant-level removing handler, which runs before the handlers that drop the tables, and as a host-level handler for an uninitialized parent.
 
@@ -132,12 +132,14 @@ A setup error is stored on the registry entry, and an error of the hierarchy is 
 | Before the child's tenant was written | A repeated request from a workflow cleans up and creates the child again. |
 | After the tenant was written, before the registry entry knew which one it is | The entry finds its tenant by the parent and the entry id in the tenant's settings, and continues with it. |
 | During the setup, before the tenant started | The child shows **Setup failed**, so a person or a workflow can retry it. |
-| After the tenant started, before the setup was finished | The setup is finished: the bootstrap account is turned off, and the child becomes ready. A tenant that was suspended meanwhile becomes ready too and stays suspended; its bootstrap account is turned off when it is resumed. |
+| After the tenant started, before the setup was finished | The setup is finished: the bootstrap account is turned off, and the child becomes ready. A tenant that was suspended meanwhile becomes ready too and stays suspended; its bootstrap account is turned off once it runs, also when the platform turns it on. |
 | During a removal | The removal is carried out. When the platform has moved the tenant or made it an ordinary one, only the registry entry is deleted. When the platform has turned the site on again, the removal ends and the child can be changed again. |
 
 The **Tenant hierarchy maintenance** background task does this for a child nobody asks for again, 15 minutes after it was created. A retry of a failed setup checks the limit, the recipe, the address and the new database first, and only then removes the failed child. The task handles each child on its own, so one that cannot be removed or finished is logged and tried again, and does not hold up the others.
 
 **Retry**, **Discard** and a repeated **Create Child Tenant** task never remove a site that exists. The parent and `ITenantHierarchyBroker` both read the stored state of the tenant right before a removal, and refuse one that is running or suspended. A child that shows **Setup failed** although its site exists is put right by suspending and resuming it, which finishes the setup, or is suspended and then removed like any other child.
+
+The registry entry records that the bootstrap account may be on (`IsSetupAccountOpen`) before the site first runs, and again before an unfinished site is resumed. A site that runs with that mark is unfinished, whatever its status: the maintenance task, and every change except a suspension, turns the account off first. An entry saved before this version has no mark.
 
 A running site whose setup was not finished can be suspended. Any other change finishes the setup first, and fails with the reason when that is not possible. The first start of a tenant can take longer than the 30 seconds the parent waits for it: the setup then ends as busy, not as failed, and a repeat or the maintenance task finishes it.
 
@@ -145,7 +147,7 @@ A running site whose setup was not finished can be suspended. Any other change f
 
 The registry entry keeps who suspended a child, when and why (`Suspension`), and the list shows it. It also keeps whether that was a person or an automation, such as a workflow, because an automation resumes only what an automation suspended. A person can take a workflow's suspension over with **Manage** → **Keep suspended**: from then on only a person resumes the child.
 
-Removing a child, and restoring one whose removal was scheduled, takes the suspension over in the same way: the child stays suspended until a person resumes it.
+Removing a child, and restoring one whose removal was scheduled, takes the suspension over in the same way: the child stays suspended until a person resumes it, also when the removal fails.
 
 A child without that record counts as suspended by a person. That is one that was suspended before this version, by the platform, or before the platform moved it to another parent. The record also names the version of the tenant's settings it was made with (`SettingsVersionId`) and counts only for that version. When a platform administrator turns the child on in the Tenants admin and off again, the record no longer counts, so a workflow does not resume it. Changes the parent makes to a suspended child, and changes of the parent's policy, keep the record valid.
 

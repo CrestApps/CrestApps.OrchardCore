@@ -98,8 +98,8 @@ internal sealed class ParentTenantMigrations : DataMigration
     }
 
     /// <summary>
-    /// Adds the owner of a child tenant and the key of the automated request that created it. Entries saved before have
-    /// neither, so their rows need no update.
+    /// Adds the owner of a child tenant, the key of the automated request that created it and whether its setup account is
+    /// open. Entries saved before have none of them, so their rows need no update.
     /// </summary>
     /// <returns>The migration version number.</returns>
     public async Task<int> UpdateFrom1Async()
@@ -114,6 +114,10 @@ internal sealed class ParentTenantMigrations : DataMigration
 
         await SchemaBuilder.AlterIndexTableAsync<ChildTenantEntryIndex>(table => table
             .AddColumn<string>(nameof(ChildTenantEntryIndex.CreationKey), column => column.Nullable().WithLength(ChildTenantOwnerLimits.CreationKeyLength)),
+            collection: Collection);
+
+        await SchemaBuilder.AlterIndexTableAsync<ChildTenantEntryIndex>(table => table
+            .AddColumn<bool>(nameof(ChildTenantEntryIndex.IsSetupAccountOpen), column => column.NotNull().WithDefault(false)),
             collection: Collection);
 
         await SchemaBuilder.AlterIndexTableAsync<ChildTenantEntryIndex>(table => table

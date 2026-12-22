@@ -54,6 +54,11 @@ public sealed class ChildTenantEntryIndex : MapIndex
     public string Status { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the setup account of the child tenant may still be able to sign in.
+    /// </summary>
+    public bool IsSetupAccountOpen { get; set; }
+
+    /// <summary>
     /// Gets or sets when the entry was created.
     /// </summary>
     public DateTime CreatedUtc { get; set; }

@@ -64,7 +64,8 @@ public interface ITenantHierarchyBroker
     /// Runs the setup of a child tenant of the current parent tenant. It needs an HTTP context, so it normally runs
     /// in a background job after the request that created the tenant. A setup that was interrupted after the tenant
     /// started is finished: the setup account is turned off and the child tenant becomes ready. One that is suspended
-    /// becomes ready as well, and its setup account is turned off when it is resumed.
+    /// becomes ready as well, and its setup account is turned off once it runs. A running child tenant whose setup account
+    /// was not turned off is finished in the same way, whatever its entry says.
     /// </summary>
     /// <param name="entryId">The registry entry identifier.</param>
     Task<TenantHierarchyResult> SetupChildAsync(string entryId);

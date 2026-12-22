@@ -42,7 +42,7 @@ Open **Child tenants** → **All child tenants**. Each row shows the name, the a
 | **Setting up** | The site is being created. The list refreshes on its own and shows **Running** after a few seconds. |
 | **Running** | The site is open for business. |
 | **Suspended** | Nobody can use the site, including its own staff, until you resume it. The row says who suspended it, when and why. |
-| **Removal scheduled** | The site is suspended and is removed when its waiting period ends. You can still restore it. |
+| **Removal scheduled** | The site is suspended and is removed when its waiting period ends. You can still restore it. When the row says that its site is on again, your platform administrator turned it on, and it is not removed. |
 | **Removing** | The site and its data are being removed. |
 | **Setup failed** | The site could not be created. Click **Retry**, or **Discard** to give up on it. Its address becomes free again. When the row says that its site exists, see [Troubleshooting](#troubleshooting). |
 | **Changed by platform** | Your platform administrator removed this site or moved it to another organization. Click **Remove from list** to clear it. |

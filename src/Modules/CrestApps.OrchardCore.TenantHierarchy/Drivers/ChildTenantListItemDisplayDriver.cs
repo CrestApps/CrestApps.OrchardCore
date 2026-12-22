@@ -55,6 +55,7 @@ public sealed class ChildTenantListItemDisplayDriver : DisplayDriver<ChildTenant
                 .RenderWhen(() => Task.FromResult(!string.IsNullOrEmpty(entry.Description)
                     || (entry.Status == ChildTenantStatus.Failed && !string.IsNullOrEmpty(entry.Error))
                     || (entry.Status == ChildTenantStatus.Failed && item.Info.HasSite)
+                    || (entry.Status == ChildTenantStatus.PendingRemoval && item.Info.State == ChildTenantRuntimeState.Running)
                     || item.Info.Suspension is not null)),
             View("ChildTenantListItem_Status_SummaryAdmin", item)
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Tags:5")

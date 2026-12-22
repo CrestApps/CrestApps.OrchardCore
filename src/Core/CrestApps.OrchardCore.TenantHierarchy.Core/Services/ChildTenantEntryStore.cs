@@ -207,6 +207,19 @@ public sealed class ChildTenantEntryStore
     }
 
     /// <summary>
+    /// Lists the entries whose setup account may still be able to sign in although their setup is not under way.
+    /// </summary>
+    public Task<IReadOnlyList<ChildTenantEntry>> ListWithOpenSetupAccountAsync()
+    {
+        var provisioning = nameof(ChildTenantStatus.Provisioning);
+
+        return _session.Query<ChildTenantEntry, ChildTenantEntryIndex>(
+            index => index.IsSetupAccountOpen == true && index.Status != provisioning,
+            Collection)
+            .ListAsync();
+    }
+
+    /// <summary>
     /// Saves an entry.
     /// </summary>
     /// <param name="entry">The entry.</param>

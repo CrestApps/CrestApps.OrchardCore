@@ -108,6 +108,13 @@ public sealed class ChildTenantEntry
     public string BootstrapUserId { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the bootstrap administrator may still be able to sign in. It is saved
+    /// before the site first runs and cleared once the account is disabled. Entries saved before this was recorded have
+    /// <see langword="false"/>, because their account was disabled during the setup.
+    /// </summary>
+    public bool IsSetupAccountOpen { get; set; }
+
+    /// <summary>
     /// Gets or sets when the entry was created.
     /// </summary>
     public DateTime CreatedUtc { get; set; }
@@ -126,4 +133,10 @@ public sealed class ChildTenantEntry
     /// Gets or sets when a child tenant pending removal is removed.
     /// </summary>
     public DateTime? RetainUntilUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the audit trail records that a due removal was not carried out because
+    /// the site was turned on again, so it is recorded once.
+    /// </summary>
+    public bool IsRemovalBlocked { get; set; }
 }

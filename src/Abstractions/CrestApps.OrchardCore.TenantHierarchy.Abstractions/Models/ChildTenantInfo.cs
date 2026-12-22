@@ -34,6 +34,13 @@ public sealed class ChildTenantInfo
     public bool HasSite => State is ChildTenantRuntimeState.Running or ChildTenantRuntimeState.Suspended;
 
     /// <summary>
+    /// Gets a value indicating whether the site exists and something of its setup is left to do: the setup did not end, or
+    /// the site runs while its setup account may still be able to sign in.
+    /// </summary>
+    public bool IsSetupUnfinished => HasSite &&
+        (Entry?.Status == ChildTenantStatus.Provisioning || (State == ChildTenantRuntimeState.Running && Entry?.IsSetupAccountOpen == true));
+
+    /// <summary>
     /// Gets who suspended the child tenant and why, or <see langword="null"/> when it is not suspended, or when somebody
     /// changed the tenant since, such as a platform administrator who turned it on and off again.
     /// </summary>

@@ -429,14 +429,15 @@ public sealed class ChildTenantManager
     // Runs the setup and saves its outcome before the lock on the child tenant, which the caller holds, is released.
     private async Task<TenantHierarchyResult> SetupLockedAsync(string entryId)
     {
+        var hadFailed = (await _entryStore.FindByEntryIdAsync(entryId))?.Status == ChildTenantStatus.Failed;
         var result = await _broker.SetupChildAsync(entryId);
 
         await _entryStore.SaveChangesAsync();
 
         var entry = await _entryStore.FindByEntryIdAsync(entryId);
 
-        // A setup that is not finished yet did not fail: it is tried again.
-        if (entry is not null && (result.Succeeded || entry.Status == ChildTenantStatus.Failed))
+        // A setup that is not finished yet did not fail: it is tried again. One that had failed before is not recorded twice.
+        if (entry is not null && (result.Succeeded || (entry.Status == ChildTenantStatus.Failed && !hadFailed)))
         {
             await RecordAsync(
                 result.Succeeded ? HierarchyAuditEventNames.SetupSucceeded : HierarchyAuditEventNames.SetupFailed,
@@ -771,6 +772,53 @@ public sealed class ChildTenantManager
             return TenantHierarchyResult.Success;
         });
 
+    /// <summary>
+    /// Keeps the suspensions of child tenants valid whose settings the platform wrote again without changing who suspended
+    /// them, such as for a new policy. A suspension counts only for the settings it was made with.
+    /// </summary>
+    /// <param name="versions">The versions of the settings before and after, by the tenant identifier of the child tenant.</param>
+    /// <returns>The number of suspensions that were kept valid.</returns>
+    public async Task<int> KeepSuspensionsAsync(IReadOnlyDictionary<string, (string Previous, string Current)> versions)
+    {
+        ArgumentNullException.ThrowIfNull(versions);
+
+        var tenantIds = (await _entryStore.ListAsync())
+            .Where(entry => !string.IsNullOrEmpty(entry.TenantId) && versions.ContainsKey(entry.TenantId))
+            .ToDictionary(entry => entry.EntryId, entry => entry.TenantId, StringComparer.Ordinal);
+
+        return await ForEachAsync(tenantIds.Keys, (manager, entryId) => manager.KeepSuspensionAsync(entryId, versions[tenantIds[entryId]]));
+    }
+
+    private async Task<bool> KeepSuspensionAsync(string entryId, (string Previous, string Current) versions)
+    {
+        var isKept = false;
+        var result = await WithChildAsync(
+            entryId,
+            async info =>
+            {
+                if (info.Entry.Suspension is { } suspension && string.Equals(suspension.SettingsVersionId, versions.Previous, StringComparison.Ordinal))
+                {
+                    suspension.SettingsVersionId = versions.Current;
+                    await _entryStore.SaveAsync(info.Entry);
+                    isKept = true;
+                }
+
+                return TenantHierarchyResult.Success;
+            },
+            _automationLockWait,
+            finishSetup: false);
+
+        if (result.IsBusy)
+        {
+            _logger.LogWarning(
+                "Child tenant '{ChildEntryId}' of parent tenant '{ParentTenant}' was busy while its policy changed. If a workflow suspended it, a person has to resume it.",
+                entryId,
+                _shellSettings.Name);
+        }
+
+        return isKept;
+    }
+
     // Keeps a suspension an automation made for the person who acts. Returns whether anything changed.
     private bool Hold(ChildTenantInfo info, string reason = null)
     {
@@ -850,6 +898,8 @@ public sealed class ChildTenantManager
             // One that is being removed while nobody holds its lock was interrupted, and is removed now.
             if (info.Entry.Status == ChildTenantStatus.Removing)
             {
+                await HoldForRemovalAsync(info);
+
                 return await RemoveNowAsync(info.Entry, isDiscard: false);
             }
 
@@ -863,15 +913,15 @@ public sealed class ChildTenantManager
                 return SuspendFirst();
             }
 
+            await HoldForRemovalAsync(info);
+
             var graceDays = GetPolicy().RemovalGraceDays;
 
             if (graceDays > 0 && info.Entry.Status != ChildTenantStatus.PendingRemoval && info.State == ChildTenantRuntimeState.Suspended)
             {
                 info.Entry.Status = ChildTenantStatus.PendingRemoval;
                 info.Entry.RetainUntilUtc = _clock.UtcNow.AddDays(graceDays);
-
-                // Who removes it takes over from the workflow that suspended it, also when the removal is canceled later.
-                Hold(info);
+                info.Entry.IsRemovalBlocked = false;
                 await _entryStore.SaveAsync(info.Entry);
                 await EndSessionsOfChildAsync(entryId);
                 await RecordAsync(HierarchyAuditEventNames.RemovalScheduled, info.Entry, info.Entry.RetainUntilUtc?.ToString("u"));
@@ -881,6 +931,15 @@ public sealed class ChildTenantManager
 
             return await RemoveNowAsync(info.Entry, isDiscard: false);
         });
+
+    // Who removes a child tenant takes over from the workflow that suspended it, also when the removal is canceled or fails.
+    private async Task HoldForRemovalAsync(ChildTenantInfo info)
+    {
+        if (Hold(info))
+        {
+            await _entryStore.SaveAsync(info.Entry);
+        }
+    }
 
     /// <summary>
     /// Restores a child tenant that is pending removal. It stays suspended until it is resumed.
@@ -896,6 +955,7 @@ public sealed class ChildTenantManager
 
             info.Entry.Status = ChildTenantStatus.Ready;
             info.Entry.RetainUntilUtc = null;
+            info.Entry.IsRemovalBlocked = false;
             Hold(info);
             await _entryStore.SaveAsync(info.Entry);
             await RecordAsync(HierarchyAuditEventNames.Restored, info.Entry, null);
@@ -1022,7 +1082,7 @@ public sealed class ChildTenantManager
     /// </summary>
     public async Task<int> RemoveDueAsync()
         => await ForEachAsync(
-            await _entryStore.ListDueForRemovalAsync(_clock.UtcNow),
+            (await _entryStore.ListDueForRemovalAsync(_clock.UtcNow)).Select(entry => entry.EntryId),
             static (manager, entryId) => manager.RemoveDueAsync(entryId));
 
     private async Task<bool> RemoveDueAsync(string entryId)
@@ -1045,7 +1105,10 @@ public sealed class ChildTenantManager
     /// <returns>The number of child tenants that were changed.</returns>
     public async Task<int> ContinueInterruptedAsync()
         => await ForEachAsync(
-            await _entryStore.ListUnfinishedAsync(_clock.UtcNow - _interruptedAfter),
+            (await _entryStore.ListUnfinishedAsync(_clock.UtcNow - _interruptedAfter))
+                .Concat(await _entryStore.ListWithOpenSetupAccountAsync())
+                .Select(entry => entry.EntryId)
+                .Distinct(StringComparer.Ordinal),
             static (manager, entryId) => manager.ContinueInterruptedAsync(entryId));
 
     private async Task<bool> ContinueInterruptedAsync(string entryId)
@@ -1056,6 +1119,25 @@ public sealed class ChildTenantManager
             entryId,
             async info =>
             {
+                // The account of a site that runs is turned off first, also when the site is being removed.
+                if (info.State == ChildTenantRuntimeState.Running && info.Entry.IsSetupAccountOpen)
+                {
+                    var finished = await SetupLockedAsync(entryId);
+                    isEnded = finished.Succeeded;
+
+                    if (!finished.Succeeded || info.Entry.Status != ChildTenantStatus.Removing)
+                    {
+                        return finished;
+                    }
+
+                    if (await _broker.RefreshChildAsync(entryId) is not { } current)
+                    {
+                        return NotFound();
+                    }
+
+                    info = current;
+                }
+
                 if (info.Entry.Status == ChildTenantStatus.Removing)
                 {
                     var removal = await RemoveNowAsync(info.Entry, isDiscard: false);
@@ -1119,10 +1201,10 @@ public sealed class ChildTenantManager
 
     // Runs one step for each entry, in a scope of its own, so one that fails leaves the others alone. Returns for how many the
     // step was carried out.
-    private async Task<int> ForEachAsync(IEnumerable<ChildTenantEntry> entries, Func<ChildTenantManager, string, Task<bool>> run)
+    private async Task<int> ForEachAsync(IEnumerable<string> ids, Func<ChildTenantManager, string, Task<bool>> run)
     {
         var count = 0;
-        var entryIds = entries.Select(entry => entry.EntryId).ToList();
+        var entryIds = ids.ToList();
 
         // The list is read, so its transaction ends before the scopes below write.
         await _entryStore.SaveChangesAsync();
@@ -1162,6 +1244,7 @@ public sealed class ChildTenantManager
 
     private async Task<TenantHierarchyResult> FailInterruptedAsync(ChildTenantEntry entry)
     {
+        entry.IsSetupAccountOpen = false;
         entry.Status = ChildTenantStatus.Failed;
         entry.Error = S["The setup was interrupted before it finished. Retry it."];
         await _entryStore.SaveAsync(entry);
@@ -1290,7 +1373,7 @@ public sealed class ChildTenantManager
             }
 
             // The lock is held, so nobody else finishes the setup of a site that exists already.
-            if (finishSetup && info.HasSite && info.Entry.Status == ChildTenantStatus.Provisioning)
+            if (finishSetup && info.IsSetupUnfinished)
             {
                 var setup = await SetupLockedAsync(entryId);
 
@@ -1505,6 +1588,16 @@ public sealed class ChildTenantManager
                 return (null, null, false);
             }
 
+            // A site that runs while its setup account is open is finished first. Nothing about it is repeated.
+            if (entry.IsSetupAccountOpen &&
+                entry.Status is ChildTenantStatus.Ready or ChildTenantStatus.Failed &&
+                await _broker.RefreshChildAsync(entryId) is { IsSetupUnfinished: true })
+            {
+                var finished = await SetupLockedAsync(entryId);
+
+                return (finished, await _entryStore.FindByEntryIdAsync(entryId), false);
+            }
+
             if (entry.Status == ChildTenantStatus.Failed)
             {
                 var (retry, _) = await RetryLockedAsync(entry);
@@ -1582,6 +1675,14 @@ public sealed class ChildTenantManager
                 await _entryStore.SaveAsync(entry);
                 await RecordAsync(HierarchyAuditEventNames.RemovalFailed, entry, refusal.Error);
             }
+            else if (entry.Status == ChildTenantStatus.PendingRemoval && !entry.IsRemovalBlocked)
+            {
+                // Somebody turned the site on during the grace period. The maintenance comes back every few minutes, so this
+                // is recorded once.
+                entry.IsRemovalBlocked = true;
+                await _entryStore.SaveAsync(entry);
+                await RecordAsync(HierarchyAuditEventNames.RemovalFailed, entry, S["The site of the {0} is on again, so it was not removed.", _labelsProvider.GetLabels().ChildLower]);
+            }
 
             return refusal;
         }
@@ -1592,6 +1693,7 @@ public sealed class ChildTenantManager
             var previousStatus = entry.Status;
             entry.Status = ChildTenantStatus.Removing;
             entry.IsDiscarded = isDiscard;
+            entry.IsRemovalBlocked = false;
             await _entryStore.SaveAsync(entry);
             await _entryStore.SaveChangesAsync();
 

@@ -131,6 +131,11 @@ internal sealed class ParentToolHarness : IAsyncDisposable
     public string SetupError { get; set; }
 
     /// <summary>
+    /// Gets or sets why the next removals fail, or <see langword="null"/> when they succeed.
+    /// </summary>
+    public string RemovalError { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the tenant of the next setups is still starting when the setup stops waiting.
     /// </summary>
     public bool IsSetupSlow { get; set; }
@@ -290,6 +295,21 @@ internal sealed class ParentToolHarness : IAsyncDisposable
             };
 
     /// <summary>
+    /// Changes an entry in a session of its own, as another request does, so this one has an older copy.
+    /// </summary>
+    public async Task ChangeInAnotherRequestAsync(string entryId, Action<ChildTenantEntry> change)
+    {
+        await EntryStore.SaveChangesAsync();
+
+        await using var session = _store.CreateSession();
+        var store = new ChildTenantEntryStore(session);
+        var entry = await store.FindByEntryIdAsync(entryId);
+        change(entry);
+        await store.SaveAsync(entry);
+        await store.SaveChangesAsync();
+    }
+
+    /// <summary>
     /// Changes the state of a child tenant the way anybody does, such as a platform administrator.
     /// </summary>
     public void SetState(string entryId, ChildTenantRuntimeState state)
@@ -351,7 +371,13 @@ internal sealed class ParentToolHarness : IAsyncDisposable
                     return TenantHierarchyResult.Busy("Still starting.");
                 }
 
-                entry.Status = ChildTenantStatus.Ready;
+                entry.IsSetupAccountOpen = false;
+
+                if (entry.Status is ChildTenantStatus.Provisioning or ChildTenantStatus.Failed)
+                {
+                    entry.Status = ChildTenantStatus.Ready;
+                }
+
                 await EntryStore.SaveAsync(entry);
 
                 // A site that is suspended stays suspended.
@@ -375,6 +401,8 @@ internal sealed class ParentToolHarness : IAsyncDisposable
         broker.Setup(value => value.RemoveChildAsync(It.IsAny<string>()))
             .ReturnsAsync((string id) => ThrowingRemovals.Contains(id)
                 ? throw new InvalidOperationException("The database is not reachable. Password=hunter2")
+                : RemovalError is not null
+                ? TenantHierarchyResult.Failure(RemovalError)
                 : Record($"remove:{id}"));
         broker.Setup(value => value.GetChildFeaturesAsync(It.IsAny<string>()))
             .ReturnsAsync(() => Features);

@@ -971,6 +971,106 @@ public sealed class ChildTenantAutomationTests
     }
 
     [Fact]
+    public async Task ARemovalAPersonStarted_ThatFails_KeepsTheChildSuspendedForThem()
+    {
+        // Arrange: the policy has no grace period, so the removal starts at once.
+        await using var harness = await ParentToolHarness.CreateAsync(policy => policy.RemovalGraceDays = 0);
+        await AddOwnedAsync(harness, "north");
+        harness.RemovalError = "The database could not be removed.";
+        await using var services = harness.Build();
+        var manager = services.GetRequiredService<ChildTenantManager>();
+        var target = new ChildTenantTarget(null, _owner);
+        await Automation(services).SuspendAsync(target, _actor, "Invoice 12 is overdue");
+
+        // Act
+        var removed = await manager.RemoveAsync("entry-north");
+        var paid = await Automation(services).ResumeAsync(target, _actor);
+        var stateAfterPayment = harness.States["entry-north"];
+        var byPerson = await manager.ResumeAsync("entry-north");
+
+        // Assert
+        Assert.False(removed.Succeeded);
+        Assert.False(paid.Succeeded);
+        Assert.Equal(ChildTenantRuntimeState.Suspended, stateAfterPayment);
+        Assert.True(byPerson.Succeeded, byPerson.Error);
+    }
+
+    [Theory]
+    [InlineData(ChildTenantStatus.Ready, ChildTenantStatus.Ready)]
+    [InlineData(ChildTenantStatus.Failed, ChildTenantStatus.Ready)]
+    [InlineData(ChildTenantStatus.PendingRemoval, ChildTenantStatus.PendingRemoval)]
+    public async Task Maintenance_TurnsOffTheSetupAccountOfASiteThatRuns(ChildTenantStatus status, ChildTenantStatus expected)
+    {
+        // Arrange: the suspended one runs no code, so its account waits until it runs.
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await harness.AddChildAsync("north", status);
+        await harness.AddChildAsync("south", ChildTenantStatus.Ready, ChildTenantRuntimeState.Suspended);
+        await harness.ChangeInAnotherRequestAsync("entry-north", entry => entry.IsSetupAccountOpen = true);
+        await harness.ChangeInAnotherRequestAsync("entry-south", entry => entry.IsSetupAccountOpen = true);
+        await using var services = harness.Build();
+
+        // Act
+        await services.GetRequiredService<ChildTenantManager>().ContinueInterruptedAsync();
+
+        // Assert
+        var entries = (await harness.EntryStore.ListAsync()).ToDictionary(entry => entry.EntryId, StringComparer.Ordinal);
+
+        Assert.Equal(["setup:entry-north"], harness.BrokerCalls);
+        Assert.False(entries["entry-north"].IsSetupAccountOpen);
+        Assert.Equal(expected, entries["entry-north"].Status);
+        Assert.True(entries["entry-south"].IsSetupAccountOpen);
+    }
+
+    [Fact]
+    public async Task Maintenance_ThatCannotFinishAFailedChild_RecordsNoSecondFailure()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await harness.AddChildAsync("north", ChildTenantStatus.Failed);
+        await harness.ChangeInAnotherRequestAsync("entry-north", entry => entry.IsSetupAccountOpen = true);
+        harness.SetupError = "Its setup account could not be turned off.";
+        await using var services = harness.Build();
+
+        // Act
+        await services.GetRequiredService<ChildTenantManager>().ContinueInterruptedAsync();
+
+        // Assert
+        Assert.Equal(["setup:entry-north"], harness.BrokerCalls);
+        Assert.Empty(harness.AuditEvents);
+    }
+
+    [Fact]
+    public async Task KeepSuspensions_WaitsForTheChild_AndKeepsWhatAnotherRequestSaved()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north");
+        await using var services = harness.Build();
+        var manager = services.GetRequiredService<ChildTenantManager>();
+        await Automation(services).SuspendAsync(new ChildTenantTarget(null, _owner), _actor);
+        var entry = await harness.EntryStore.FindByEntryIdAsync("entry-north");
+        var versions = new Dictionary<string, (string Previous, string Current)>(StringComparer.Ordinal)
+        {
+            [entry.TenantId] = (harness.Versions["entry-north"], "after-policy"),
+        };
+        await harness.ChangeInAnotherRequestAsync("entry-north", stored => stored.DisplayName = "Renamed");
+
+        // Act
+        harness.HeldLocks.Add("TenantHierarchy:Child:entry-north");
+        var whileLocked = await manager.KeepSuspensionsAsync(versions);
+        harness.HeldLocks.Clear();
+        var afterwards = await manager.KeepSuspensionsAsync(versions);
+
+        // Assert
+        entry = await harness.EntryStore.ReloadAsync("entry-north");
+
+        Assert.Equal(0, whileLocked);
+        Assert.Equal(1, afterwards);
+        Assert.Equal("Renamed", entry.DisplayName);
+        Assert.Equal("after-policy", entry.Suspension.SettingsVersionId);
+    }
+
+    [Fact]
     public async Task Retry_WhoseHostAnotherTenantTook_IsRefused()
     {
         // Arrange

@@ -333,7 +333,7 @@ public sealed class TenantHierarchyPlatformService
         TenantHierarchySettingsWriter.WritePolicy(parent, policy);
         await _shellHost.UpdateShellSettingsAsync(parent);
 
-        var suspendedVersions = new Dictionary<string, string>(StringComparer.Ordinal);
+        var suspendedVersions = new Dictionary<string, (string Previous, string Current)>(StringComparer.Ordinal);
 
         foreach (var child in GetChildren(parent).ToList())
         {
@@ -344,32 +344,16 @@ public sealed class TenantHierarchyPlatformService
 
             if (child.IsDisabled() && !string.IsNullOrEmpty(previousVersionId))
             {
-                suspendedVersions[previousVersionId] = child.VersionId;
+                suspendedVersions[child.TenantId] = (previousVersionId, child.VersionId);
             }
         }
 
         if (suspendedVersions.Count > 0 && _shellHost.TryGetSettings(parent.Name, out var updated) && updated.IsRunning())
         {
-            await InScopeAsync(updated, services => KeepSuspensionsAsync(services.GetRequiredService<ChildTenantEntryStore>(), suspendedVersions));
+            await InScopeAsync(updated, services => services.GetRequiredService<ChildTenantManager>().KeepSuspensionsAsync(suspendedVersions));
         }
 
         return (TenantHierarchyResult.Success, errors);
-    }
-
-    // A suspension counts only for the settings it was made with. The policy of the parent writes them again without changing
-    // who suspended the child tenant, so the suspension follows.
-    private static async Task<bool> KeepSuspensionsAsync(ChildTenantEntryStore store, Dictionary<string, string> versions)
-    {
-        foreach (var entry in await store.ListAsync())
-        {
-            if (entry.Suspension?.SettingsVersionId is { } previous && versions.TryGetValue(previous, out var current))
-            {
-                entry.Suspension.SettingsVersionId = current;
-                await store.SaveAsync(entry);
-            }
-        }
-
-        return true;
     }
 
     /// <summary>
@@ -577,6 +561,8 @@ public sealed class TenantHierarchyPlatformService
             DatabasePool = child[TenantHierarchyConstants.SettingsKeys.DatabasePool],
             ProvisionedResource = child[TenantHierarchyConstants.SettingsKeys.ProvisionedResource],
             BootstrapUserId = movedEntry?.BootstrapUserId,
+            IsSetupAccountOpen = !child.IsUninitialized() &&
+                movedEntry is { IsSetupAccountOpen: true } or { Status: ChildTenantStatus.Provisioning or ChildTenantStatus.Failed },
             CreatedUtc = movedEntry?.CreatedUtc ?? _clock.UtcNow,
             CreatedByName = movedEntry?.CreatedByName,
         };

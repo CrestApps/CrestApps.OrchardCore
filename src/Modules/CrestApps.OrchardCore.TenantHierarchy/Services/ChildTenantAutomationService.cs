@@ -79,7 +79,7 @@ public sealed class ChildTenantAutomationService
             entryId => _manager.EnsureResumedAsync(entryId, includeSuspendedByPerson),
             info => info.CanEnter
                 ? Obstacle.InWantedState
-                : info.HasSite && info.Entry.Status == ChildTenantStatus.Provisioning
+                : info.IsSetupUnfinished
                 ? default
                 : Obstacle.From(_manager.GetResumeRefusal(info, includeSuspendedByPerson)));
 
