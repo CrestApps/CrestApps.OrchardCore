@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using CrestApps.Core;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking;
-using CrestApps.OrchardCore.Banking.DirectDeposit;
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
@@ -30,7 +30,6 @@ public sealed class DirectDepositBatchJourneyTests
     private const string RoutingNumber = "021000021";
 
     private static readonly SemaphoreSlim _seedLock = new(1, 1);
-    private static BatchIds _batches;
 
     private readonly SiteFixture _site;
 
@@ -47,7 +46,7 @@ public sealed class DirectDepositBatchJourneyTests
     public async Task DirectDepositBatches_ListShowDownloadAndImportReturns(string viewportName)
     {
         // Arrange
-        var batches = await SeedAsync();
+        var batches = await SeedAsync(viewportName);
         await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
 
         // Act + Assert: the batch list, with a released and an open batch.
@@ -55,7 +54,7 @@ public sealed class DirectDepositBatchJourneyTests
         Assert.True(response?.Ok, $"The batch list answered {response?.Status}.");
         Assert.True(await page.Page.GetByText("Payroll funding").CountAsync() >= 2, "The batch list shows the batches of the funding account.");
         // Nobody signed in released the seeded batch, so its line names no one.
-        await Assertions.Expect(page.Page.Locator(".admin-list-secondary").Filter(new() { HasText = "released" })).Not.ToContainTextAsync(new Regex("\\bby\\b"));
+        await Assertions.Expect(RowOf(page, DownloadLink(page, batches.ReleasedId)).Locator(".admin-list-secondary").Filter(new() { HasText = "released" })).Not.ToContainTextAsync(new Regex("\\bby\\b"));
         await CheckAsync(page, "banking-disbursement-batches");
 
         // The bank file, downloaded from the released batch's actions.
@@ -81,6 +80,22 @@ public sealed class DirectDepositBatchJourneyTests
         response = await page.GotoAsync("Admin/banking/disbursement-batches/returns");
         Assert.True(response?.Ok, $"The returns page answered {response?.Status}.");
         await CheckAsync(page, "banking-disbursement-returns");
+        await ImportAsync(page, file);
+
+        // The first entry is returned. The dishonored return changes nothing and is the only problem of the complete file.
+        await Assertions.Expect(page.Page.Locator(".alert").First).ToContainTextAsync("1 disbursement marked returned. 0 bank accounts corrected.");
+        await Assertions.Expect(page.Page.Locator(".alert li")).ToHaveTextAsync([new Regex($"R61 for trace number {traceNumbers[1]} needs a person: A dishonored return")]);
+        await CheckAsync(page, "banking-disbursement-returns-imported");
+
+        // Imported again, both lines are known already, and the page says so.
+        await page.GotoAsync("Admin/banking/disbursement-batches/returns");
+        await ImportAsync(page, file);
+        await Assertions.Expect(page.Page.Locator(".alert").First).ToContainTextAsync("0 disbursements marked returned. 0 bank accounts corrected.");
+        await Assertions.Expect(page.Page.Locator(".alert li")).ToHaveTextAsync([new Regex("2 lines of the file were imported before")]);
+    }
+
+    private static async Task ImportAsync(SitePage page, string file)
+    {
         await page.Page.Locator("input[type='file']").SetInputFilesAsync(new FilePayload
         {
             Name = "returns.ach",
@@ -89,13 +104,6 @@ public sealed class DirectDepositBatchJourneyTests
         });
         await page.Page.Locator(".action-bar-bottom button[type='submit']").ClickAsync();
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
-        // The first viewport returns the entry; a file imported again finds it returned already and changes nothing.
-        await Assertions.Expect(page.Page.Locator(".alert").First).ToContainTextAsync(new Regex("(1 disbursement|0 disbursements) marked returned\\. 0 bank accounts corrected\\."));
-
-        // The dishonored return changes nothing and is the only problem of the complete file.
-        await Assertions.Expect(page.Page.Locator(".alert li")).ToHaveTextAsync([new Regex($"{traceNumbers[1]}: R61 is a dishonored return \\(Misrouted return\\)")]);
-        await CheckAsync(page, "banking-disbursement-returns-imported");
     }
 
     private static async Task CheckAsync(SitePage page, string name)
@@ -107,22 +115,28 @@ public sealed class DirectDepositBatchJourneyTests
         PageAssert.NoFindings(name, page, accessibility, ux);
     }
 
+    private static ILocator DownloadLink(SitePage page, string batchId)
+        => page.Page.Locator($"a[href*='disbursement-batches/download/{batchId}']");
+
+    private static ILocator RowOf(SitePage page, ILocator link)
+        => page.Page.Locator("li, tr, .card").Filter(new() { Has = link }).Last;
+
     // Clicks 'Download the bank file' in the batch's actions, opening its menu first when the actions are a menu.
     private static async Task<string> DownloadAsync(SitePage page, string batchId)
     {
-        var link = page.Page.Locator($"a[href*='disbursement-batches/download/{batchId}']");
+        var link = DownloadLink(page, batchId);
 
         if (!await link.IsVisibleAsync())
         {
-            var row = page.Page.Locator("li, tr, .card").Filter(new() { Has = link }).Last;
-            await row.Locator("[data-bs-toggle='dropdown']").First.ClickAsync();
+            await RowOf(page, link).Locator("[data-bs-toggle='dropdown']").First.ClickAsync();
         }
 
         var download = await page.Page.RunAndWaitForDownloadAsync(() => link.ClickAsync());
         var path = await download.PathAsync();
 
-        // The browser records the link's request as aborted when it turns into a download; nothing else may go wrong.
-        Assert.All(page.Problems, problem => Assert.Contains($"disbursement-batches/download/{batchId}: net::ERR_ABORTED", problem, StringComparison.Ordinal));
+        // The batch leads to the recorded file. The browser records the link's request as aborted when it turns into a
+        // download; nothing else may go wrong.
+        Assert.All(page.Problems, problem => Assert.Matches("(disbursement-batches|ach-files)/download/\\w+: net::ERR_ABORTED", problem));
         page.ClearProblems();
 
         return await File.ReadAllTextAsync(path, Encoding.ASCII);
@@ -156,9 +170,9 @@ public sealed class DirectDepositBatchJourneyTests
     private static string ReturnEntry(string entry)
         => string.Concat("621", entry[3..78], "1", entry[79..]);
 
-    // Seeds, once for every viewport: a funding account set up for bank files, two verified payee accounts, a released
-    // batch of their two disbursements and an open batch of a third.
-    private async Task<BatchIds> SeedAsync()
+    // Seeds, for one viewport, since a file is downloaded and answered by the bank only once: a funding account set up for
+    // bank files, two verified payee accounts, a released batch of their two disbursements and an open batch of a third.
+    private async Task<BatchIds> SeedAsync(string key)
     {
         if (_site.Host is null)
         {
@@ -169,57 +183,45 @@ public sealed class DirectDepositBatchJourneyTests
 
         try
         {
-            if (_batches is not null)
-            {
-                return _batches;
-            }
-
             await _site.Host.EnableFeaturesAsync(
                 ShellSettings.DefaultShellName,
                 BankingConstants.Features.Banking,
                 DisbursementsConstants.Features.Disbursements,
                 DisbursementsConstants.Features.DirectDeposit);
 
-            _batches = await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+            // Saved in a request of its own, as its page does: the catalog lists the originator only then.
+            var originId = await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
             {
-                var manager = services.GetRequiredService<IBankAccountManager>();
+                var origin = await AccountAsync(services, "Payroll funding " + key, "900111222", default);
+                var originators = services.GetRequiredService<INamedCatalogManager<AchOriginatorProfile>>();
+                var originator = await originators.NewAsync();
+
+                originator.Name = "Payroll funding " + key;
+                originator.IsEnabled = true;
+                originator.BankAccountId = origin.ItemId;
+                originator.ImmediateDestinationName = "First Bank";
+                originator.ImmediateOrigin = "1123456789";
+                originator.ImmediateOriginName = "Contoso Ltd";
+                originator.CompanyName = "Contoso Ltd";
+                originator.CompanyIdentification = "1123456789";
+                originator.CompanyEntryDescription = "PAYROLL";
+                await originators.CreateAsync(originator);
+
+                return origin.ItemId;
+            });
+
+            return await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+            {
                 var bankAccounts = services.GetRequiredService<IBankAccountService>();
                 var disbursements = services.GetRequiredService<IDisbursementService>();
                 var calendar = services.GetRequiredService<IBankingCalendar>();
                 var localClock = services.GetRequiredService<ILocalClock>();
 
-                async Task<BankAccount> AccountAsync(string name, string number, PartyRef owner)
-                {
-                    var account = await manager.NewAsync();
-
-                    account.Name = name;
-                    account.HolderName = owner.IsEmpty ? "Contoso Ltd" : "Pat Doe";
-                    account.Owner = owner;
-                    account.BankName = "First Bank";
-                    Assert.Empty(bankAccounts.ApplyNumbers(account, RoutingNumber, number));
-                    await manager.CreateAsync(account);
-
-                    return account;
-                }
-
-                var origin = await AccountAsync("Payroll funding", "900111222", default);
-                origin.Put(new NachaOriginSettings
-                {
-                    Enabled = true,
-                    ImmediateDestinationName = "First Bank",
-                    ImmediateOrigin = "1123456789",
-                    ImmediateOriginName = "Contoso Ltd",
-                    CompanyName = "Contoso Ltd",
-                    CompanyIdentification = "1123456789",
-                    CompanyEntryDescription = "PAYROLL",
-                });
-                await manager.UpdateAsync(origin);
-
                 var ids = new List<string>();
 
                 foreach (var (staffId, number, amount) in new[] { ("pat", "123456789", 1250.50m), ("lee", "555000111", 980.07m), ("kim", "777000333", 300m) })
                 {
-                    var payee = await AccountAsync("Pay account", number, new PartyRef("Staff", staffId));
+                    var payee = await AccountAsync(services, "Pay account", number, new PartyRef("Staff", staffId + key));
 
                     Assert.True(await bankAccounts.ChangeStatusAsync(payee, BankAccountStatus.Verified, "Called the bank"));
 
@@ -229,9 +231,9 @@ public sealed class DirectDepositBatchJourneyTests
                         PayeeName = "Pat Doe",
                         Amount = amount,
                         Method = DisbursementsConstants.Methods.Ach,
-                        SourceBankAccountId = origin.ItemId,
+                        SourceBankAccountId = originId,
                         DestinationBankAccountId = payee.ItemId,
-                        IdempotencyKey = "journey-" + staffId,
+                        IdempotencyKey = $"journey-{key}-{staffId}",
                     });
 
                     Assert.True(result.Succeeded, string.Join(" ", result.Errors));
@@ -249,13 +251,27 @@ public sealed class DirectDepositBatchJourneyTests
 
                 return new BatchIds(released.ItemId, open.ItemId);
             });
-
-            return _batches;
         }
         finally
         {
             _seedLock.Release();
         }
+    }
+
+    private static async Task<BankAccount> AccountAsync(IServiceProvider services, string name, string number, PartyRef owner)
+    {
+        var manager = services.GetRequiredService<IBankAccountManager>();
+        var bankAccounts = services.GetRequiredService<IBankAccountService>();
+        var account = await manager.NewAsync();
+
+        account.Name = name;
+        account.HolderName = owner.IsEmpty ? "Contoso Ltd" : "Pat Doe";
+        account.Owner = owner;
+        account.BankName = "First Bank";
+        Assert.Empty(bankAccounts.ApplyNumbers(account, RoutingNumber, number));
+        await manager.CreateAsync(account);
+
+        return account;
     }
 
     private sealed record BatchIds(string ReleasedId, string OpenId);

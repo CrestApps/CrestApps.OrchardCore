@@ -130,7 +130,7 @@ internal sealed class DisbursementsWorkflowObserver : IDisbursementObserver, IDi
         => new()
         {
             ["Returned"] = result.Returned,
-            ["Problems"] = result.Problems.Count,
+            ["Problems"] = result.Problems.Count + result.MoreProblems,
             ["ProblemMessages"] = result.Problems.ToArray(),
             ["Actor"] = actor,
         };

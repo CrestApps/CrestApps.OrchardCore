@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.TenantHierarchy.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SuspendChildTenantTask>
+
+<header>
+    <h4>
+        <i class="fa-solid fa-circle-pause" aria-hidden="true"></i>
+        @Model.Activity.GetTitleOrDefault(() => T["Suspend Child Tenant"])
+    </h4>
+</header>

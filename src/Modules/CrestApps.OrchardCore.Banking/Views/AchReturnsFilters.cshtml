@@ -1,0 +1,21 @@
+@model AchReturnsFiltersViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="btn-group filter">
+    <select class="selectpicker show-tick me-2" data-style="btn-sm" data-width="fit" data-header="@T["Kind"]" data-dropdown-align-right="auto" aria-label="@T["Kind"]" data-ach-filter="Kind" asp-items="Model.KindOptions"></select>
+</div>
+<div class="btn-group filter">
+    <select class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Status"]" data-dropdown-align-right="auto" aria-label="@T["Status"]" data-ach-filter="Status" asp-items="Model.StatusOptions"></select>
+</div>
+
+<script at="Foot">
+    document.querySelectorAll('[data-ach-filter]').forEach(select => {
+        select.addEventListener('change', () => {
+            const form = document.getElementById('ach-returns-filter');
+            form.querySelector('input[type=hidden][name="' + select.dataset.achFilter + '"]').value = select.value;
+            document.getElementById('submitFilter').click();
+        });
+    });
+</script>
