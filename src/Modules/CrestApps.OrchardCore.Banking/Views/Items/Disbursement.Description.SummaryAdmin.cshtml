@@ -1,3 +1,4 @@
+@using CrestApps.OrchardCore.Ach
 @using CrestApps.OrchardCore.Currencies
 @inject Microsoft.Extensions.Localization.IStringLocalizer<Disbursement> Localizer
 @model ShapeViewModel<Disbursement>
@@ -22,6 +23,6 @@
     }
     @if (!string.IsNullOrEmpty(disbursement.FailureReason) || !string.IsNullOrEmpty(disbursement.FailureCode))
     {
-        <span class="text-danger"> · @disbursement.FailureCode @(disbursement.FailureReason ?? CrestApps.OrchardCore.Banking.DirectDeposit.NachaReasonCodes.Describe(disbursement.FailureCode, Localizer)?.Value)</span>
+        <span class="text-danger"> · @disbursement.FailureCode @(disbursement.FailureReason ?? AchReturnCodes.Describe(disbursement.FailureCode, Localizer)?.Value)</span>
     }
 </div>

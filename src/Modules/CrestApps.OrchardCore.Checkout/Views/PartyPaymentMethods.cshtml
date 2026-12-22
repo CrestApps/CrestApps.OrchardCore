@@ -71,7 +71,7 @@ else
                             {
                                 <span class="badge text-bg-secondary ms-1">@(method.GatewayMode == GatewayMode.Testing ? T["Test mode"] : T["Live mode"])</span>
                             }
-                            else if (kept.IsDefault)
+                            else if (kept.ItemId == Model.DefaultId)
                             {
                                 <span class="badge text-bg-primary ms-1">@T["Default"]</span>
                             }
@@ -99,7 +99,7 @@ else
                     </div>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    @if (!kept.IsDefault && !isOtherMode)
+                    @if (kept.ItemId != Model.DefaultId && !isOtherMode)
                     {
                         <form method="post" action="@Url.Action("MakeDefault", "PartyPaymentMethods", new { area = "CrestApps.OrchardCore.Checkout", kind = Model.Party.Kind, id = Model.Party.Id, methodId = kept.ItemId })">
                             @Html.AntiForgeryToken()

@@ -1035,13 +1035,18 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         var payer = transaction.GetPayer();
         var hasPayer = !payer.IsEmpty && !string.Equals(payer.Kind, PartyKinds.Guest, StringComparison.OrdinalIgnoreCase);
 
+        if (hasPayer && billTo.IsEmpty)
+        {
+            // A draft with only a name and an e-mail, such as an imported one, bills whoever owes the debt.
+            invoice.BillTo ??= new DocumentParty();
+            invoice.BillTo.Party = billTo = payer;
+        }
+
         // Issuing never moves a debt to someone else. The party that owes it decides who sees it, whose credit it uses, whose
         // earlier payments count and whose payment methods are charged, so an invoice that bills another party is refused.
         if (hasPayer && !await IsSamePayerAsync(payer, billTo, cancellationToken))
         {
-            result.Fail(billTo.IsEmpty
-                ? S["The balance this invoice takes over is owed by {0}, but the invoice is billed to no one on file. Bill it to {0} before issuing it.", await DescribePartyAsync(payer, cancellationToken)]
-                : S["The balance this invoice takes over is owed by {0}, but the invoice is billed to {1}. Bill it to {0}, or cancel that balance and invoice {1} for a new one.", await DescribePartyAsync(payer, cancellationToken), await DescribePartyAsync(billTo, cancellationToken)]);
+            result.Fail(S["The balance this invoice takes over is owed by {0}, but the invoice is billed to {1}. Bill it to {0}, or cancel that balance and invoice {1} for a new one.", await DescribePartyAsync(payer, cancellationToken), await DescribePartyAsync(billTo, cancellationToken)]);
 
             return false;
         }

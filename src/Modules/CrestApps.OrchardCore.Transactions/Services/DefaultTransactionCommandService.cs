@@ -925,6 +925,9 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         if (!locked)
         {
+            // Someone is charging it right now: tried again soon, and no other payment method is charged instead.
+            result.ChargeStatus = SavedPaymentMethodChargeStatus.Failed;
+
             return result.Fail(S["This transaction is already being charged. Try again in a moment."]);
         }
 
@@ -951,6 +954,8 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
         // idempotency key when it was never answered, but never replaced by a new charge.
         if (await FinishEarlierPaymentsAsync(result, transaction, checkoutEngine, sessionStore, paymentMethods, cancellationToken) is { } unfinished)
         {
+            unfinished.IsEarlierPayment = true;
+
             return unfinished;
         }
 
@@ -960,6 +965,8 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         if (!TransactionStateMachine.CanRecordPayment(transaction) || transaction.OutstandingAmount <= 0m)
         {
+            result.IsEarlierPayment = true;
+
             return await ChargedAsync(result, transactionId, completed: true, chargedId: null, paymentMethods, cancellationToken);
         }
 
@@ -979,6 +986,8 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
                 if (!TransactionStateMachine.CanRecordPayment(transaction) || transaction.OutstandingAmount <= 0m)
                 {
+                    result.IsEarlierPayment = true;
+
                     return await ChargedAsync(result, transactionId, completed: true, chargedId: null, paymentMethods, cancellationToken);
                 }
             }

@@ -74,6 +74,12 @@ public sealed class TransactionCommandResult
     public PaymentAttempt InFlightAttempt { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the charge that is reported was made before: it was finished, or is still
+    /// waited for, and the payment method the command was given was not charged.
+    /// </summary>
+    public bool IsEarlierPayment { get; set; }
+
+    /// <summary>
     /// Adds an error to the result.
     /// </summary>
     /// <param name="message">The message to show.</param>

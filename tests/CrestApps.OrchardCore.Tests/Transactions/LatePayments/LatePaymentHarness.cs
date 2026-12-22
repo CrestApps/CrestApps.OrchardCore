@@ -62,26 +62,15 @@ internal sealed class LatePaymentHarness
             AutoCharge = new TransactionAutoCharge { SavedPaymentMethodId = CardId, NextAttemptUtc = Start },
         });
 
-        var card = new CustomerPaymentMethod
-        {
-            ItemId = CardId,
-            OwnerId = "customer-1",
-            Owner = new PartyRef(PartyKinds.User, "customer-1"),
-            IsDefault = true,
-            PaymentMethod = new SavedPaymentMethod
-            {
-                ProviderKey = SlowPaymentProvider.ProviderKey,
-                CustomerReference = "cus_1",
-                PaymentMethodReference = "pm_1",
-                Brand = "visa",
-                Last4 = "4242",
-                ExpirationMonth = 12,
-                ExpirationYear = 2030,
-            },
-        };
+        DefaultCard = KeepCard(CardId, "pm_1", "4242");
 
         var cards = new Mock<ISavedPaymentMethodStore>();
-        cards.Setup(store => store.FindByIdAsync(CardId, It.IsAny<CancellationToken>())).ReturnsAsync(card);
+        cards
+            .Setup(store => store.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, CancellationToken _) => Cards.GetValueOrDefault(id));
+        cards
+            .Setup(store => store.GetDefaultAsync(It.IsAny<PartyRef>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => DefaultCard);
 
         var site = new SiteSettings();
 
@@ -220,6 +209,16 @@ internal sealed class LatePaymentHarness
 
     public List<PaymentIssue> Issues { get; } = [];
 
+    /// <summary>
+    /// Gets the payment methods the customer keeps, by identifier.
+    /// </summary>
+    public Dictionary<string, CustomerPaymentMethod> Cards { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets the payment method charged when a charge names none.
+    /// </summary>
+    public CustomerPaymentMethod DefaultCard { get; set; }
+
     public Transaction Transaction => Transactions.Transactions.Single();
 
     public PaymentAttempt Attempt => Assert.Single(AllAttempts);
@@ -234,6 +233,24 @@ internal sealed class LatePaymentHarness
 
     public T Get<T>()
         => _services.GetRequiredService<T>();
+
+    public CustomerPaymentMethod KeepCard(string id, string reference, string last4)
+        => Cards[id] = new CustomerPaymentMethod
+        {
+            ItemId = id,
+            OwnerId = "customer-1",
+            Owner = new PartyRef(PartyKinds.User, "customer-1"),
+            PaymentMethod = new SavedPaymentMethod
+            {
+                ProviderKey = SlowPaymentProvider.ProviderKey,
+                CustomerReference = "cus_1",
+                PaymentMethodReference = reference,
+                Brand = "visa",
+                Last4 = last4,
+                ExpirationMonth = 12,
+                ExpirationYear = 2030,
+            },
+        };
 
     /// <summary>
     /// What the hourly task does for the transaction, when its next charge is due.

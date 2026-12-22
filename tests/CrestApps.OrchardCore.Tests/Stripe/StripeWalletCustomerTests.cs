@@ -67,6 +67,25 @@ public sealed class StripeWalletCustomerTests
         Assert.Equal(first, await CreateService().GetCustomerIdAsync("user-1"));
     }
 
+    [Fact]
+    public async Task EnsureCustomerAsync_ReplacesACustomerDeletedAtStripe()
+    {
+        // Arrange: the user's customer is deleted in the Stripe dashboard.
+        var deleted = await EnsureAsync();
+        _stripe.Customers.Clear();
+        _stripe.Customers["cus_someone"] = null;
+
+        // Act
+        var replacement = await EnsureAsync();
+        var again = await EnsureAsync();
+
+        // Assert: the new customer is asked for with a key of its own, or Stripe would answer with the deleted one.
+        Assert.NotEqual(deleted, replacement);
+        Assert.Equal(replacement, again);
+        Assert.Equal(replacement, await CreateService().GetCustomerIdAsync("user-1"));
+        Assert.Equal(["wallet_user-1", "wallet_user-1_" + deleted], _stripe.IdempotencyKeys);
+    }
+
     private Task<string> EnsureAsync()
         => CreateService().EnsureCustomerAsync("user-1", "Pat", "pat@example.test");
 
@@ -90,6 +109,8 @@ public sealed class StripeWalletCustomerTests
     {
         public ConcurrentDictionary<string, string> Customers { get; } = [];
 
+        public ConcurrentQueue<string> IdempotencyKeys { get; } = [];
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var id = request.RequestUri.Segments[^1];
@@ -98,6 +119,7 @@ public sealed class StripeWalletCustomerTests
             {
                 id = "cus_" + (Customers.Count + 1);
                 Customers[id] = null;
+                IdempotencyKeys.Enqueue(string.Join(',', request.Headers.GetValues("Idempotency-Key")));
             }
 
             var found = Customers.ContainsKey(id);

@@ -155,6 +155,51 @@ public sealed class UnansweredChargeTests
     }
 
     [Fact]
+    public async Task AnUnansweredChargeOfTheDefault_IsRepeatedWithThePaymentMethodItWasMadeTo_WhateverTheDefaultIsNow()
+    {
+        // Arrange: the default is charged, the answer is lost, and the customer replaces the card before the next try.
+        var harness = new LatePaymentHarness();
+        harness.Transaction.AutoCharge.SavedPaymentMethodId = null;
+        harness.Provider.Connection = Connection.LostAfterTheCharge;
+        await harness.RunDueChargeAsync();
+        harness.Cards.Remove(LatePaymentHarness.CardId);
+        harness.DefaultCard = harness.KeepCard("card-2", "pm_2", "1881");
+        harness.Provider.Connection = Connection.Works;
+
+        // Act
+        await harness.PassAsync(TimeSpan.FromHours(3));
+
+        // Assert: the new card isn't charged for a debt the old one paid.
+        Assert.Single(harness.Provider.Charges);
+        Assert.Equal(["pm_1", "pm_1"], harness.Provider.PaymentMethods);
+        Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
+        Assert.Contains("4242", harness.Transaction.AutoCollection.PaymentMethodDescription, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ADefaultRemovedWhileAnotherChargeOfTheDebtIsUnanswered_IsNotReplacedByAChargeOfTheNextOne()
+    {
+        // Arrange: a charge by hand was never answered. The schedule knows nothing of it, and another card is the default by now.
+        var harness = new LatePaymentHarness();
+        harness.Transaction.AutoCharge.SavedPaymentMethodId = null;
+        harness.Provider.Connection = Connection.LostAfterTheCharge;
+        await harness.Commands.ChargeSavedPaymentMethodAsync(LatePaymentHarness.TransactionId, LatePaymentHarness.CardId, TestContext.Current.CancellationToken);
+        harness.Cards.Remove(LatePaymentHarness.CardId);
+        harness.DefaultCard = harness.KeepCard("card-2", "pm_2", "1881");
+        harness.Provider.Connection = Connection.Works;
+
+        // Act
+        var charged = await harness.RunDueChargeAsync();
+
+        // Assert
+        Assert.Equal(SavedPaymentMethodChargeStatus.Succeeded, charged.ChargeStatus);
+        Assert.Single(harness.Provider.Charges);
+        Assert.DoesNotContain("pm_2", harness.Provider.PaymentMethods);
+        Assert.Equal(100m, harness.Transaction.AmountPaid);
+        Assert.DoesNotContain("1881", harness.Transaction.AutoCollection?.PaymentMethodDescription ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TheCustomersPayLink_IsRefusedWhileAChargeIsUnanswered()
     {
         // Arrange

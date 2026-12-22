@@ -35,6 +35,11 @@ internal sealed class SlowPaymentProvider : ICheckoutPaymentProvider
     public List<string> Requests { get; } = [];
 
     /// <summary>
+    /// Gets the payment method of every request to charge, in order.
+    /// </summary>
+    public List<string> PaymentMethods { get; } = [];
+
+    /// <summary>
     /// Gets or sets how the connection behaves for the next requests.
     /// </summary>
     public Connection Connection { get; set; }
@@ -67,6 +72,7 @@ internal sealed class SlowPaymentProvider : ICheckoutPaymentProvider
         var key = context.Attempt.IdempotencyKey;
 
         Requests.Add(key);
+        PaymentMethods.Add(CheckoutPaymentDataKeys.GetValue(context.ProviderData, CheckoutPaymentDataKeys.SavedPaymentMethodReference));
 
         if (Connection == Connection.LostBeforeTheProvider)
         {

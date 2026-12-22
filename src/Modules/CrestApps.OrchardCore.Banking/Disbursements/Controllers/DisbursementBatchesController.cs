@@ -1,4 +1,5 @@
 using System.Text;
+using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
@@ -42,8 +44,10 @@ public sealed class DisbursementBatchesController : Controller
     private readonly DisbursementFileRecorder _fileRecorder;
     private readonly IDisplayManager<DisbursementReturnsViewModel> _returnsDisplayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
+    private readonly IAchFileReader _achFileReader;
 
     internal readonly IHtmlLocalizer H;
+    internal readonly IStringLocalizer S;
 
     public DisbursementBatchesController(
         IDisbursementBatchManager batches,
@@ -57,11 +61,14 @@ public sealed class DisbursementBatchesController : Controller
         DisbursementFileRecorder fileRecorder,
         IDisplayManager<DisbursementReturnsViewModel> returnsDisplayManager,
         IUpdateModelAccessor updateModelAccessor,
-        IHtmlLocalizer<DisbursementBatchesController> htmlLocalizer)
+        IAchFileReader achFileReader,
+        IHtmlLocalizer<DisbursementBatchesController> htmlLocalizer,
+        IStringLocalizer<DisbursementBatchesController> stringLocalizer)
     {
         _fileRecorder = fileRecorder;
         _returnsDisplayManager = returnsDisplayManager;
         _updateModelAccessor = updateModelAccessor;
+        _achFileReader = achFileReader;
         _batches = batches;
         _batchStore = batchStore;
         _disbursementService = disbursementService;
@@ -71,6 +78,7 @@ public sealed class DisbursementBatchesController : Controller
         _shellFeaturesManager = shellFeaturesManager;
         _notifier = notifier;
         H = htmlLocalizer;
+        S = stringLocalizer;
     }
 
     [Admin("banking/disbursement-batches", "DisbursementBatchesIndex")]
@@ -248,16 +256,15 @@ public sealed class DisbursementBatchesController : Controller
             text = await reader.ReadToEndAsync(HttpContext.RequestAborted);
         }
 
-        var (returns, notices, problems) = NachaReturnFileReader.Read(text);
+        var (returns, notices, problems) = _achFileReader.ReadDisbursementReturns(text, S);
 
         // Only the disbursements the person may act on; a correction of bank numbers also needs Manage bank accounts.
         var access = await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted);
         var canChangeBankAccounts = await _authorizationService.AuthorizeAsync(User, Banking.BankingPermissions.ManageBankAccounts);
-        var result = await _disbursementService.ApplyReturnsAsync(returns, access, HttpContext.RequestAborted);
+        var result = await _disbursementService.ApplyReturnsAsync(returns, access, problems, HttpContext.RequestAborted);
         var corrections = await _disbursementService.ApplyChangeNoticesAsync(notices, access, canChangeBankAccounts, HttpContext.RequestAborted);
 
         result.Corrected = corrections.Corrected;
-        result.Problems.AddRange(problems);
         result.Problems.AddRange(corrections.Problems);
 
         return View(await ReturnsEditorAsync(new DisbursementReturnsViewModel { Result = result }));

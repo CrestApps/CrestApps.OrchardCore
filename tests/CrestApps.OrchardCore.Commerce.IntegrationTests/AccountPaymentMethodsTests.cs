@@ -111,7 +111,7 @@ public sealed class AccountPaymentMethodsTests : IClassFixture<AccountPaymentMet
     }
 
     [Fact]
-    public async Task ACardChargeWhoseAnswerWasLost_IsAskedForAgain_NotTakenTwice()
+    public async Task ACardChargeWhoseAnswerWasLost_IsAskedForAgain_NotTakenTwice_WhateverTheDefaultIsNow()
     {
         // Arrange: Stripe takes the money, the answer is lost, and its search doesn't find the charge.
         var account = await _site.CreateAccountAsync();
@@ -127,13 +127,16 @@ public sealed class AccountPaymentMethodsTests : IClassFixture<AccountPaymentMet
         Assert.NotNull(transaction.AutoCharge?.ProcessingAttemptId);
         Assert.Equal(0, transaction.AutoCharge.Attempts);
 
-        // Act 2: Stripe can be reached again when the hourly task retries.
+        // Act 2: the account picks another card as its default, and Stripe can be reached again when the hourly task retries.
+        var other = await KeepAsync(account, "pm_after_lost");
+        Assert.True(await _site.InTenantAsync(services => services.GetRequiredService<ISavedPaymentMethodStore>().SetDefaultAsync(new PartyRef(PartyKinds.Account, account.Id), other.ItemId, TestContext.Current.CancellationToken)));
         _site.Stripe.LostAnswers.TryRemove("pm_lost", out _);
         var retried = await _site.InTenantAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().ChargeAsync(transactionId, TestContext.Current.CancellationToken));
 
-        // Assert 2: Stripe took it once, and the invoice is paid.
+        // Assert 2: Stripe took it once, from the card it was first asked for, and the invoice is paid.
         Assert.Equal(SavedPaymentMethodChargeStatus.Succeeded, retried.ChargeStatus);
         Assert.Single(_site.Stripe.Charges.Values, form => form["payment_method"] == "pm_lost");
+        Assert.DoesNotContain(_site.Stripe.Charges.Values, form => form["payment_method"] == "pm_after_lost");
 
         transaction = Assert.Single(await ListTransactionsAsync(account));
         Assert.Equal((TransactionStatus.Paid, 100m), (transaction.Status, transaction.AmountPaid));
@@ -157,6 +160,25 @@ public sealed class AccountPaymentMethodsTests : IClassFixture<AccountPaymentMet
 
         // Assert
         Assert.Equal(_site.Stripe.Setups[setupId]["customer"], _site.Stripe.Setups[againId]["customer"]);
+    }
+
+    [Fact]
+    public async Task AReturnOpenedAgain_NeverBringsBackARemovedCard()
+    {
+        // Arrange: a card added at Stripe and removed since.
+        var account = await _site.CreateAccountAsync();
+        using var admin = await _site.SignInAsync(account.Admin);
+        var (setupId, returnUrl) = await BeginAtStripeAsync(admin, account);
+        _site.Stripe.FinishedSetups[setupId] = "pm_once";
+        await ReturnAsync(admin, returnUrl);
+        var kept = Assert.Single(await ListAsync(account));
+        Assert.Equal(HttpStatusCode.Redirect, await PostAsync(admin, $"{Path(account)}/{kept.ItemId}/remove"));
+
+        // Act: the return address is opened again, for example from the browser's history.
+        await ReturnAsync(admin, returnUrl);
+
+        // Assert
+        Assert.Empty(await ListAsync(account));
     }
 
     [Fact]

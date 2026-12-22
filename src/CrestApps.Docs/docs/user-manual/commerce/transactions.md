@@ -352,7 +352,7 @@ When the first payment is confirmed, your payment plan starts. The original bala
 
 If you leave checkout before paying the first payment, nothing changes: you still owe the original balance, and you can pay it in full or choose installments again later.
 
-Installments are offered only for a balance that is still owed in full and belongs to a customer account (also when you pay from a reminder link), and only when the site has a payment method that can save a card. Which balances can be split, and into how many payments, is set by the site; see [Let customers choose installments at checkout](installment-plans.md#let-customers-choose-installments-at-checkout).
+Installments are offered only for a balance that is still owed in full and belongs to a customer account (also when you pay from a reminder link), and only when the site has a payment method that can save a card. A balance your company's account owes is paid in full, because the card saved here would be your own. Which balances can be split, and into how many payments, is set by the site; see [Let customers choose installments at checkout](installment-plans.md#let-customers-choose-installments-at-checkout).
 
 ## My Transactions on the website
 

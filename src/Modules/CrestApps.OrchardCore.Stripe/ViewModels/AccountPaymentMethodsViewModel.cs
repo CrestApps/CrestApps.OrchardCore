@@ -24,4 +24,10 @@ public class AccountPaymentMethodsViewModel
     /// which can't be charged now.
     /// </summary>
     public IReadOnlySet<string> OtherModeIds { get; set; } = new HashSet<string>();
+
+    /// <summary>
+    /// Gets or sets the identifier of the kept card that is charged by default now, or <see langword="null"/> when there is
+    /// none.
+    /// </summary>
+    public string DefaultId { get; set; }
 }

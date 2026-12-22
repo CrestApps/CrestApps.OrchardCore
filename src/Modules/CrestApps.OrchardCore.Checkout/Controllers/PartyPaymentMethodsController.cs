@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Checkout.ViewModels;
 using CrestApps.OrchardCore.Parties.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Logging;
@@ -21,16 +20,12 @@ namespace CrestApps.OrchardCore.Checkout.Controllers;
 [Authorize]
 public sealed class PartyPaymentMethodsController : Controller
 {
-    private const string SetupStatePurpose = "CrestApps.Checkout.PaymentMethodSetup";
-
-    private static readonly TimeSpan _setupStateLifetime = TimeSpan.FromHours(1);
-
     private readonly ISavedPaymentMethodStore _store;
     private readonly PartyPaymentMethodsAccess _access;
     private readonly IEnumerable<ICheckoutPaymentMethodSetupProvider> _setupProviders;
     private readonly IEnumerable<ICheckoutPaymentProvider> _paymentProviders;
     private readonly IEnumerable<ICheckoutGatewayModeProvider> _modeProviders;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly PaymentMethodSetupLinks _setupLinks;
     private readonly IShapeFactory _shapeFactory;
     private readonly INotifier _notifier;
     private readonly ILogger _logger;
@@ -43,7 +38,7 @@ public sealed class PartyPaymentMethodsController : Controller
         IEnumerable<ICheckoutPaymentMethodSetupProvider> setupProviders,
         IEnumerable<ICheckoutPaymentProvider> paymentProviders,
         IEnumerable<ICheckoutGatewayModeProvider> modeProviders,
-        IDataProtectionProvider dataProtectionProvider,
+        PaymentMethodSetupLinks setupLinks,
         IShapeFactory shapeFactory,
         INotifier notifier,
         ILogger<PartyPaymentMethodsController> logger,
@@ -54,7 +49,7 @@ public sealed class PartyPaymentMethodsController : Controller
         _setupProviders = setupProviders;
         _paymentProviders = paymentProviders;
         _modeProviders = modeProviders;
-        _dataProtectionProvider = dataProtectionProvider;
+        _setupLinks = setupLinks;
         _shapeFactory = shapeFactory;
         _notifier = notifier;
         _logger = logger;
@@ -81,6 +76,7 @@ public sealed class PartyPaymentMethodsController : Controller
             model.Party = party;
             model.PartyName = name;
             model.PaymentMethods = methods;
+            model.DefaultId = methods.FindDefault(_modeProviders)?.ItemId;
             model.AddedByNames = addedByNames;
             model.OtherModeIds = methods
                 .Where(method => !method.PaymentMethod.IsOfCurrentMode(_modeProviders))
@@ -112,7 +108,7 @@ public sealed class PartyPaymentMethodsController : Controller
 
         var (name, email) = await _access.GetBillingContactAsync(party, HttpContext.RequestAborted);
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var state = CreateProtector().Protect(string.Join('\n', party.Kind, party.Id, provider.Key, userId), _setupStateLifetime);
+        var state = _setupLinks.Create(party, provider.Key, userId);
 
         var result = await provider.BeginSetupAsync(new PaymentMethodSetupContext
         {
@@ -147,24 +143,20 @@ public sealed class PartyPaymentMethodsController : Controller
 
         // The state says which setup the person comes back from; one begun for another party, by another person or too
         // long ago is not finished.
-        string[] values;
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        try
-        {
-            values = CreateProtector().Unprotect(state ?? string.Empty).Split('\n');
-        }
-        catch (Exception exception) when (exception is System.Security.Cryptography.CryptographicException or FormatException)
-        {
-            values = [];
-        }
-
-        if (values.Length != 4 ||
-            !string.Equals(values[0], party.Kind, StringComparison.Ordinal) ||
-            !string.Equals(values[1], party.Id, StringComparison.Ordinal) ||
-            !string.Equals(values[3], User.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal) ||
-            FindSetupProvider(values[2]) is not { } provider)
+        if (_setupLinks.Read(state, party, userId) is not { } setup || FindSetupProvider(setup.ProviderKey) is not { } provider)
         {
             await _notifier.ErrorAsync(H["The payment method could not be added, because the link has expired. Add it again."]);
+
+            return RedirectToList(party);
+        }
+
+        // Opened again after it was finished, for example from the browser's history: the payment method may have been removed
+        // since, and must not come back.
+        if (await _setupLinks.IsFinishedAsync(setup, HttpContext.RequestAborted))
+        {
+            await _notifier.InformationAsync(H["This payment method was already added, so nothing was changed. If you removed it, add it again."]);
 
             return RedirectToList(party);
         }
@@ -172,13 +164,13 @@ public sealed class PartyPaymentMethodsController : Controller
         var result = await provider.CompleteSetupAsync(new PaymentMethodSetupContext
         {
             Owner = party,
-            UserId = values[3],
+            UserId = userId,
             ProviderData = Request.Query.Keys
                 .Where(key => !string.Equals(key, nameof(state), StringComparison.Ordinal))
                 .ToDictionary(key => key, key => Request.Query[key].ToString(), StringComparer.Ordinal),
         }, HttpContext.RequestAborted);
 
-        return await KeepAsync(party, provider.Key, result);
+        return await KeepAsync(party, provider.Key, result, setup);
     }
 
     [HttpPost("account/billing/{kind}/{id}/payment-methods/{methodId}/default")]
@@ -227,7 +219,7 @@ public sealed class PartyPaymentMethodsController : Controller
         return RedirectToList(party);
     }
 
-    private async Task<IActionResult> KeepAsync(PartyRef party, string providerKey, PaymentMethodSetupResult result)
+    private async Task<IActionResult> KeepAsync(PartyRef party, string providerKey, PaymentMethodSetupResult result, PaymentMethodSetupLink setup = null)
     {
         var method = result.PaymentMethod;
 
@@ -249,7 +241,14 @@ public sealed class PartyPaymentMethodsController : Controller
 
         var kept = await _store.SaveAsync(party, method, addedById: User.FindFirstValue(ClaimTypes.NameIdentifier), cancellationToken: HttpContext.RequestAborted);
 
-        await _notifier.SuccessAsync(kept.IsDefault
+        if (setup is not null)
+        {
+            await _setupLinks.FinishAsync(setup, HttpContext.RequestAborted);
+        }
+
+        var isDefault = (await _store.ListAsync(party, HttpContext.RequestAborted)).FindDefault(_modeProviders)?.ItemId == kept.ItemId;
+
+        await _notifier.SuccessAsync(isDefault
             ? H["{0} was added. It is the default for automatic payments.", method.Describe()]
             : H["{0} was added.", method.Describe()]);
 
@@ -270,9 +269,6 @@ public sealed class PartyPaymentMethodsController : Controller
             .Where(provider => provider is not null)
             .DistinctBy(provider => provider.Key, StringComparer.OrdinalIgnoreCase)
             .Select(provider => new PaymentMethodSetupOption(provider.Key, provider.DisplayName))];
-
-    private ITimeLimitedDataProtector CreateProtector()
-        => _dataProtectionProvider.CreateProtector(SetupStatePurpose).ToTimeLimitedDataProtector();
 
     private RedirectToRouteResult RedirectToList(PartyRef party)
         => RedirectToRoute(CheckoutConstants.RouteNames.PartyPaymentMethods, new { kind = party.Kind, id = party.Id });

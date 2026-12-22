@@ -8,6 +8,8 @@ using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.Logging.Abstractions;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using YesSql;
 using YesSql.Provider.Sqlite;
@@ -301,7 +303,7 @@ public sealed class SavedPaymentMethodStoreSqliteTests
         {
             // Arrange: a card kept while the site was tested, then the site goes live.
             var mode = new FakeModeProvider { Mode = GatewayMode.Testing };
-            var store = new SavedPaymentMethodStore(session, new SteppingClock(new TestClock(_now)), [mode]);
+            await using var store = CreateMethodStore(session, modes: mode);
             var test = await store.SaveAsync(_account1, CreateMethod("pm_test", GatewayMode.Testing), cancellationToken: TestContext.Current.CancellationToken);
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
             Assert.True(test.IsDefault);
@@ -314,20 +316,20 @@ public sealed class SavedPaymentMethodStoreSqliteTests
             var second = await store.SaveAsync(_account1, CreateMethod("pm_live_2", GatewayMode.Live), cancellationToken: TestContext.Current.CancellationToken);
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-            // Assert: the first live card is the default, the only one, and the test card can't become it.
+            // Assert: the first live card is the live default, the test card stays the test mode's, and can't become the live one.
             Assert.Null(none);
             Assert.Equal(live.ItemId, (await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken)).ItemId);
-            Assert.Equal(live.ItemId, Assert.Single(await store.ListAsync(_account1, TestContext.Current.CancellationToken), method => method.IsDefault).ItemId);
+            Assert.Equal([live.ItemId, test.ItemId], (await store.ListAsync(_account1, TestContext.Current.CancellationToken)).Where(method => method.IsDefault).Select(method => method.ItemId));
             Assert.False(await store.SetDefaultAsync(_account1, test.ItemId, TestContext.Current.CancellationToken));
 
             // Act and assert: when the default is removed, the other live card follows, then none.
             Assert.True(await store.RemoveAsync(_account1, live.ItemId, TestContext.Current.CancellationToken));
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
-            Assert.Equal(second.ItemId, Assert.Single(await store.ListAsync(_account1, TestContext.Current.CancellationToken), method => method.IsDefault).ItemId);
+            Assert.Equal([second.ItemId, test.ItemId], (await store.ListAsync(_account1, TestContext.Current.CancellationToken)).Where(method => method.IsDefault).Select(method => method.ItemId));
             Assert.True(await store.RemoveAsync(_account1, second.ItemId, TestContext.Current.CancellationToken));
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
             Assert.Null(await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken));
-            Assert.False(Assert.Single(await store.ListAsync(_account1, TestContext.Current.CancellationToken)).IsDefault);
+            Assert.Equal(test.ItemId, Assert.Single(await store.ListAsync(_account1, TestContext.Current.CancellationToken)).ItemId);
         });
     }
 
@@ -337,12 +339,189 @@ public sealed class SavedPaymentMethodStoreSqliteTests
         await RunAsync(async (_, session) =>
         {
             // Arrange: kept before modes were recorded.
-            var store = new SavedPaymentMethodStore(session, new TestClock(_now), [new FakeModeProvider { Mode = GatewayMode.Live }]);
+            await using var store = CreateMethodStore(session, modes: new FakeModeProvider { Mode = GatewayMode.Live });
             var kept = await store.SaveAsync(_user1, CreateMethod("pm_old"), cancellationToken: TestContext.Current.CancellationToken);
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             // Act and assert
             Assert.Equal(kept.ItemId, (await store.GetDefaultAsync(_user1, TestContext.Current.CancellationToken)).ItemId);
+        });
+    }
+
+    [Fact]
+    public async Task TryingTestKeys_NeverChangesTheLiveDefault()
+    {
+        await RunAsync(async (_, session) =>
+        {
+            // Arrange: a live site whose account picked its second card.
+            var mode = new FakeModeProvider { Mode = GatewayMode.Live };
+            await using var store = CreateMethodStore(session, modes: mode);
+            await store.SaveAsync(_account1, CreateMethod("pm_live_1", GatewayMode.Live), cancellationToken: TestContext.Current.CancellationToken);
+            var picked = await store.SaveAsync(_account1, CreateMethod("pm_live_2", GatewayMode.Live), cancellationToken: TestContext.Current.CancellationToken);
+            Assert.True(await store.SetDefaultAsync(_account1, picked.ItemId, TestContext.Current.CancellationToken));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Act: test keys are tried, two test cards are kept and the second is made the default; then the site is live again.
+            mode.Mode = GatewayMode.Testing;
+            var firstTest = await store.SaveAsync(_account1, CreateMethod("pm_test_1", GatewayMode.Testing), cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            var defaultWhileTested = await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken);
+            var secondTest = await store.SaveAsync(_account1, CreateMethod("pm_test_2", GatewayMode.Testing), cancellationToken: TestContext.Current.CancellationToken);
+            Assert.True(await store.SetDefaultAsync(_account1, secondTest.ItemId, TestContext.Current.CancellationToken));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            var pickedWhileTested = await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken);
+            mode.Mode = GatewayMode.Live;
+            var defaultWhenLive = await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken);
+            await store.RemoveAsync(_account1, secondTest.ItemId, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Assert: each mode keeps a default of its own, whatever happens in the other.
+            Assert.Equal(firstTest.ItemId, defaultWhileTested.ItemId);
+            Assert.Equal(secondTest.ItemId, pickedWhileTested.ItemId);
+            Assert.Equal(picked.ItemId, defaultWhenLive.ItemId);
+            Assert.Equal(picked.ItemId, (await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken)).ItemId);
+            Assert.Equal(
+                [picked.ItemId, firstTest.ItemId],
+                (await store.ListAsync(_account1, TestContext.Current.CancellationToken)).Where(method => method.IsDefault).Select(method => method.ItemId));
+        });
+    }
+
+    [Theory]
+    [InlineData(false, true, "pm_live_1")]
+    [InlineData(true, true, "pm_old")]
+    [InlineData(false, false, "pm_old")]
+    public async Task ADefaultWithNoKnownMode_GivesWayToTheFirstCardKnownToWork_UnlessSomeonePickedIt(bool picked, bool providerHasModes, string expected)
+    {
+        await RunAsync(async (_, session) =>
+        {
+            // Arrange: a card kept before modes were recorded, which may be a test card.
+            var modes = providerHasModes ? new ICheckoutGatewayModeProvider[] { new FakeModeProvider { Mode = GatewayMode.Live } } : [];
+            await using var store = CreateMethodStore(session, modes: modes);
+            var old = await store.SaveAsync(_account1, CreateMethod("pm_old"), cancellationToken: TestContext.Current.CancellationToken);
+
+            if (picked)
+            {
+                Assert.True(await store.SetDefaultAsync(_account1, old.ItemId, TestContext.Current.CancellationToken));
+            }
+
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Act: two cards known to be live are added.
+            foreach (var reference in new[] { "pm_live_1", "pm_live_2" })
+            {
+                await store.SaveAsync(_account1, CreateMethod(reference, GatewayMode.Live), cancellationToken: TestContext.Current.CancellationToken);
+                await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            }
+
+            // Assert
+            Assert.Equal(expected, (await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken)).PaymentMethod.PaymentMethodReference);
+        });
+    }
+
+    [Fact]
+    public async Task ACardWhoseModeBecomesKnown_IsNoLongerTheDefaultOfTheOtherMode()
+    {
+        await RunAsync(async (_, session) =>
+        {
+            // Arrange: the live default, and a card kept before modes were recorded.
+            var mode = new FakeModeProvider { Mode = GatewayMode.Live };
+            await using var store = CreateMethodStore(session, modes: mode);
+            await store.SaveAsync(_account1, CreateMethod("pm_old"), cancellationToken: TestContext.Current.CancellationToken);
+            await store.SaveAsync(_account1, CreateMethod("pm_live", GatewayMode.Live), cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Act: the old card is kept again, now known to be a test card.
+            await store.SaveAsync(_account1, CreateMethod("pm_old", GatewayMode.Testing), cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal("pm_live", (await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken)).PaymentMethod.PaymentMethodReference);
+            mode.Mode = GatewayMode.Testing;
+            Assert.Equal("pm_old", (await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken)).PaymentMethod.PaymentMethodReference);
+        });
+    }
+
+    [Fact]
+    public async Task TwoAdminsPickingAtOnce_LeaveOneDefault()
+    {
+        await RunAsync(async (store, session) =>
+        {
+            // Arrange: three cards, and two admins whose pages read them before either picks one.
+            var ids = await SaveThreeAsync(store, session);
+            var distributedLock = new LocalLock(NullLogger<LocalLock>.Instance);
+            await using var firstSession = session.Store.CreateSession();
+            await using var secondSession = session.Store.CreateSession();
+            await using var first = CreateMethodStore(firstSession, distributedLock);
+            await using var second = CreateMethodStore(secondSession, distributedLock);
+            await first.ListAsync(_account1, TestContext.Current.CancellationToken);
+            await second.ListAsync(_account1, TestContext.Current.CancellationToken);
+
+            // Act: the second one starts before the first is saved.
+            Assert.True(await first.SetDefaultAsync(_account1, ids[1], TestContext.Current.CancellationToken));
+            var waiting = second.SetDefaultAsync(_account1, ids[2], TestContext.Current.CancellationToken);
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+            var waited = !waiting.IsCompleted;
+            await firstSession.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await first.DisposeAsync();
+            Assert.True(await waiting);
+            await secondSession.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Assert: the later choice is the only default.
+            Assert.True(waited);
+            Assert.Equal([ids[2]], await ReadDefaultsAsync(session.Store));
+        });
+    }
+
+    [Fact]
+    public async Task MarkChargedAsync_KeepsADefaultPickedWhileTheCardWasCharged()
+    {
+        await RunAsync(async (store, session) =>
+        {
+            // Arrange: the charge read the default, and an admin picks another one before it is done.
+            var ids = await SaveThreeAsync(store, session);
+            await using var chargeSession = session.Store.CreateSession();
+            await using var charging = CreateMethodStore(chargeSession);
+            var charged = await charging.GetDefaultAsync(_account1, TestContext.Current.CancellationToken);
+            await using (var adminSession = session.Store.CreateSession())
+            {
+                await using var admin = CreateMethodStore(adminSession);
+                Assert.True(await admin.SetDefaultAsync(_account1, ids[1], TestContext.Current.CancellationToken));
+                await adminSession.SaveChangesAsync(TestContext.Current.CancellationToken);
+            }
+
+            // Act
+            await charging.MarkChargedAsync(charged.ItemId, _now.AddDays(3), TestContext.Current.CancellationToken);
+            await chargeSession.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(ids[0], charged.ItemId);
+            Assert.Equal([ids[1]], await ReadDefaultsAsync(session.Store));
+        });
+    }
+
+    [Fact]
+    public async Task OwnerStep_NeverUndoesAChoiceMadeWhileItRan()
+    {
+        await RunAsync(async (_, session) =>
+        {
+            // Arrange: a card kept before owners had a kind, which the step read and its user made the default meanwhile.
+            var legacy = await SaveLegacyAsync(session, "pm_legacy");
+            await using (var stepSession = session.Store.CreateSession())
+            {
+                await new CustomerPaymentMethodOwnerStep(stepSession).RunAsync(new ResumableStepContext(), TestContext.Current.CancellationToken);
+
+                await using (var userSession = session.Store.CreateSession())
+                {
+                    await using var store = CreateMethodStore(userSession);
+                    Assert.True(await store.SetDefaultAsync(_user1, legacy.ItemId, TestContext.Current.CancellationToken));
+                    await userSession.SaveChangesAsync(TestContext.Current.CancellationToken);
+                }
+
+                // Act and assert: the step's batch is refused instead of putting back what it read.
+                await Assert.ThrowsAsync<ConcurrencyException>(() => stepSession.SaveChangesAsync(TestContext.Current.CancellationToken));
+            }
+
+            Assert.Equal([legacy.ItemId], await ReadDefaultsAsync(session.Store, _user1));
         });
     }
 
@@ -400,7 +579,7 @@ public sealed class SavedPaymentMethodStoreSqliteTests
             // Assert: a method kept now records its owner's kind, and is found by it.
             await using (var session = store.CreateSession())
             {
-                var paymentMethods = new SavedPaymentMethodStore(session, new TestClock(_now), []);
+                await using var paymentMethods = CreateMethodStore(session);
                 await paymentMethods.SaveAsync(_account1, CreateMethod("pm_account"), cancellationToken: TestContext.Current.CancellationToken);
                 await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -412,6 +591,30 @@ public sealed class SavedPaymentMethodStoreSqliteTests
         {
             TemporarySqliteDatabase.DisposeAndDelete(store, path);
         }
+    }
+
+    private static async Task<string[]> SaveThreeAsync(SavedPaymentMethodStore store, ISession session)
+    {
+        var ids = new List<string>();
+
+        foreach (var reference in new[] { "pm_1", "pm_2", "pm_3" })
+        {
+            ids.Add((await store.SaveAsync(_account1, CreateMethod(reference), cancellationToken: TestContext.Current.CancellationToken)).ItemId);
+        }
+
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await store.DisposeAsync();
+
+        return [.. ids];
+    }
+
+    // The defaults as they are stored, read in a session of its own.
+    private static async Task<string[]> ReadDefaultsAsync(IStore store, PartyRef? owner = null)
+    {
+        await using var session = store.CreateSession();
+        await using var methods = CreateMethodStore(session);
+
+        return [.. (await methods.ListAsync(owner ?? _account1, TestContext.Current.CancellationToken)).Where(method => method.IsDefault).Select(method => method.ItemId)];
     }
 
     // Saves a method as it was stored before owners had a kind: a user's id and no kind.
@@ -486,12 +689,8 @@ public sealed class SavedPaymentMethodStoreSqliteTests
 
         try
         {
-            var clock = new TestClock(_now);
-
             await using var session = store.CreateSession();
-
-            // Each card is kept a moment after the one before, so "newest first" has an order to follow.
-            var paymentMethods = new SavedPaymentMethodStore(session, new SteppingClock(clock), []);
+            await using var paymentMethods = CreateMethodStore(session);
 
             await test(paymentMethods, session);
         }
@@ -500,6 +699,15 @@ public sealed class SavedPaymentMethodStoreSqliteTests
             TemporarySqliteDatabase.DisposeAndDelete(store, path);
         }
     }
+
+    // Each card is kept a moment after the one before, so "newest first" has an order to follow.
+    private static SavedPaymentMethodStore CreateMethodStore(ISession session, IDistributedLock distributedLock = null, IClock clock = null, params ICheckoutGatewayModeProvider[] modes)
+        => new(
+            session,
+            clock ?? new SteppingClock(new TestClock(_now)),
+            modes,
+            distributedLock ?? new LocalLock(NullLogger<LocalLock>.Instance),
+            NullLogger<SavedPaymentMethodStore>.Instance);
 
     private static async Task<IStore> CreateStoreAsync(string databasePath)
     {

@@ -21,14 +21,30 @@ public sealed class InvoiceBillToChangeTests
     private static readonly PartyRef _user = new(PartyKinds.User, "user-1");
     private static readonly PartyRef _customer = new(PartyKinds.Customer, "customer-1");
 
-    [Theory]
-    [InlineData("Account:account-b")]
-    [InlineData(null)]
-    public async Task IssueAsync_BillingSomeoneElseThanWhoOwesTheDebt_IsRefused_AndChangesNothing(string billTo)
+    [Fact]
+    public async Task IssueAsync_BillingNoOneOnFile_BillsWhoOwesTheDebt()
     {
-        // Arrange: a debt account A owes, on a draft whose bill-to staff changed to account B, or cleared.
+        // Arrange: a debt account A owes, on a draft with only a name and an e-mail, such as an imported one.
         await using var harness = await InvoicingTestHarness.CreateAsync();
-        var (invoiceId, transactionId) = await SeedDraftAsync(harness, _accountA, PartyRef.TryParse(billTo, out var party) ? party : default);
+        var (invoiceId, transactionId) = await SeedDraftAsync(harness, _accountA, billTo: default);
+
+        // Act
+        var issued = await harness.RunAsync(commands => commands.IssueAsync(invoiceId, TestContext.Current.CancellationToken));
+
+        // Assert: the account sees the invoice, which keeps the contact it was given, and still owes the debt.
+        Assert.True(issued.Succeeded, string.Join(" ", issued.Errors));
+
+        var invoice = await harness.FindInvoiceAsync(invoiceId);
+        Assert.Equal((_accountA, "ap@fabrikam.example"), (invoice.BillTo.Party, invoice.BillTo.Contact.Email));
+        Assert.Equal(_accountA, (await harness.FindTransactionAsync(transactionId)).GetPayer());
+    }
+
+    [Fact]
+    public async Task IssueAsync_BillingSomeoneElseThanWhoOwesTheDebt_IsRefused_AndChangesNothing()
+    {
+        // Arrange: a debt account A owes, on a draft whose bill-to staff changed to account B.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var (invoiceId, transactionId) = await SeedDraftAsync(harness, _accountA, _accountB);
 
         // Act
         var issued = await harness.RunAsync(commands => commands.IssueAsync(invoiceId, TestContext.Current.CancellationToken));

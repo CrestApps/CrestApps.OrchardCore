@@ -58,17 +58,27 @@
 
     @if (transaction.AutoCharge is { } autoCharge)
     {
-        var chargedMethod = transaction.AutoCollection?.PaymentMethodDescription ?? T["The saved payment method"].Value;
-        var nextCharge = (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(autoCharge.NextAttemptUtc, DateTimeKind.Utc))).DateTime.ToString("g");
+        var isProcessing = !string.IsNullOrEmpty(autoCharge.ProcessingAttemptId);
+        var chargedMethod = Model.ScheduledChargePaymentMethod ?? T["The saved payment method"].Value;
+        var chargedOn = (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(autoCharge.NextAttemptUtc, DateTimeKind.Utc))).DateTime.ToString("g");
+        var nothingToCharge = !isProcessing && autoCharge.ChargesDefaultPaymentMethod && string.IsNullOrEmpty(Model.ScheduledChargePaymentMethod);
+
         <div class="card mb-3">
             <div class="card-header">@T["Charged to a saved payment method"]</div>
             <div class="card-body">
-                <p class="mb-1">
-                    @(autoCharge.ProcessingAttemptId is null
-                        ? T["{0} is charged on {1}.", chargedMethod, nextCharge]
-                        : T["The payment from {0} is being processed. It is checked again on {1}.", chargedMethod, nextCharge])
-                </p>
-                @if (autoCharge.ChargesDefaultPaymentMethod)
+                @if (isProcessing)
+                {
+                    <p class="mb-1">@T["The payment from {0} is being processed. It is checked again on {1}.", chargedMethod, chargedOn]</p>
+                }
+                else if (nothingToCharge)
+                {
+                    <p class="mb-1">@T["The payer has no payment method on file that can be charged on {0}. Unless they add one by then, they pay the balance themselves.", chargedOn]</p>
+                }
+                else
+                {
+                    <p class="mb-1">@T["{0} is charged on {1}.", chargedMethod, chargedOn]</p>
+                }
+                @if (autoCharge.ChargesDefaultPaymentMethod && !isProcessing && !nothingToCharge)
                 {
                     <p class="text-muted mb-1">@T["This is the payer's default payment method. If another one is the default on that day, that one is charged."]</p>
                 }

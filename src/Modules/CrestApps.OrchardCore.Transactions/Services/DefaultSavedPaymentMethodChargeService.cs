@@ -212,6 +212,18 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 ? await _commands.ChargeKeptPaymentMethodAsync(transaction.ItemId, scheduled.SourceSessionId, cancellationToken)
                 : await _commands.ChargeSavedPaymentMethodAsync(transaction.ItemId, current?.ItemId ?? scheduled.SavedPaymentMethodId, cancellationToken);
 
+            // Refused before the provider was asked, for example because the default was removed after it was looked up: the
+            // one that took its place is charged before the balance is handed to the payer. The command looks for an earlier
+            // payment without an outcome again before it charges, so this can't take the money a second time.
+            if (scheduled.ChargesDefaultPaymentMethod &&
+                charged.ChargeStatus == SavedPaymentMethodChargeStatus.NotCharged &&
+                await FindDefaultAsync(transaction, cancellationToken) is { } replacement &&
+                !string.Equals(replacement.ItemId, current?.ItemId, StringComparison.Ordinal))
+            {
+                current = replacement;
+                charged = await _commands.ChargeSavedPaymentMethodAsync(transaction.ItemId, current.ItemId, cancellationToken);
+            }
+
             // The charge saved the transaction it changed, and a save detaches what the session read before, so the
             // transaction is read again: changing the copy read before would put back the balance the charge paid.
             transaction = await _transactionManager.FindByIdAsync(transaction.ItemId, cancellationToken) ?? transaction;
@@ -219,7 +231,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
 
             var charge = transaction.AutoCharge ?? scheduled;
 
-            if (current?.PaymentMethod is { } currentMethod)
+            if (!charged.IsEarlierPayment && current?.PaymentMethod is { } currentMethod)
             {
                 // The history, the reminders and the notices name what was charged, not what was the default when it was
                 // scheduled.

@@ -1,5 +1,6 @@
 using CrestApps.Core;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Ach;
 using CrestApps.OrchardCore.Banking;
 using CrestApps.OrchardCore.Banking.Checks;
 using CrestApps.OrchardCore.Core;
@@ -19,8 +20,9 @@ namespace CrestApps.OrchardCore.Banking.Disbursements.Core;
 public static class DisbursementsCoreServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the disbursement and batch stores, the rules, the manual provider, the bank account usage and the
-    /// source access. The encrypted file store is registered by the module, which chooses where it lives.
+    /// Registers the disbursement and batch stores, the rules, the manual provider, the bank account usage, the source
+    /// access and the ACH library, which reads the corrections of notices of change. The encrypted file store is
+    /// registered by the module, which chooses where it lives.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>
@@ -29,6 +31,7 @@ public static class DisbursementsCoreServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddCatalogs().AddCatalogManagers();
+        services.AddAchCore();
         services.AddNumberSequence();
         services.AddSourceAccessService();
         services.TryAddScoped<IDisbursementStore, DisbursementStore>();

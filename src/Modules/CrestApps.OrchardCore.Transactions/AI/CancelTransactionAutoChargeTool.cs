@@ -59,7 +59,7 @@ internal sealed class CancelTransactionAutoChargeTool : TransactionAIToolBase
             return "Nothing was canceled: no charge of a saved payment method is scheduled on this transaction.";
         }
 
-        var paymentMethod = transaction.AutoCollection?.PaymentMethodDescription;
+        var paymentMethod = await ScheduledChargePaymentMethod.DescribeAsync(services, transaction, cancellationToken);
         var nextAttemptAt = await LocalTimeAsync(services, charge.NextAttemptUtc);
         var declined = charge.Attempts;
         var processing = !string.IsNullOrEmpty(charge.ProcessingAttemptId);
