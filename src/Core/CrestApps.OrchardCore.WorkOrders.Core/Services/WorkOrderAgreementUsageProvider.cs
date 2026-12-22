@@ -39,7 +39,9 @@ internal sealed class WorkOrderAgreementUsageProvider : IAgreementUsageProvider
         var accountId = agreement.AccountId;
         var workOrders = await _session.Query<WorkOrder, WorkOrderIndex>(index => index.AccountId == accountId, collection: WorkOrdersConstants.CollectionName).ListAsync(cancellationToken);
 
+        // One that was billed itself, for its time and materials or at the price agreed for the visit, is paid for already.
         return [.. workOrders
+            .Where(workOrder => string.IsNullOrEmpty(workOrder.InvoiceTransactionId) && string.IsNullOrEmpty(workOrder.InvoiceId))
             .Where(workOrder => ids.Contains(workOrder.AgreementId, StringComparer.Ordinal) && workOrder.CompletedUtc is { } completed && completed >= fromUtc && completed < toUtc)
             .Select(workOrder => new AgreementUsage
             {

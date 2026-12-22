@@ -93,6 +93,37 @@ public sealed class TicketAgreementUsageTests
         Assert.Equal("a1 a1", entry.Description);
     }
 
+    // As time logged before its agreement was active: a person billed it, so the agreement doesn't count it as well.
+    [Fact]
+    public async Task TimeOnAnInvoice_DoesntUseTheHours_UntilTheInvoiceLetsItGo()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var stageId = await harness.RunAsync(async services =>
+        {
+            var stage = await AddTicketStageAsync(services);
+            await services.GetRequiredService<ISession>().SaveAsync(Ticket("a1", "gold", null));
+
+            return stage;
+        });
+        await LogAsync(harness, "a1", stageId, 1.0, 2.0);
+        await LogAsync(harness, "a1", stageId, 3.0, 3.5);
+        var id = (await harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery { SourceRef = TicketTime.SourceRefOf("a1") }), commit: false)).MinBy(entry => entry.StartUtc).ItemId;
+
+        // Act
+        await harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().SetBilledAsync(id, "invoice-1", "line-1"));
+        var billed = await MinutesAsync();
+        await harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().SetBilledAsync(id, null, null));
+        var released = await MinutesAsync();
+
+        // Assert
+        Assert.Equal([30], billed);
+        Assert.Equal([60, 30], released);
+
+        async Task<IEnumerable<double>> MinutesAsync()
+            => (await harness.RunAsync(services => ActivatorUtilities.CreateInstance<TicketAgreementUsageProvider>(services).ListAsync(new Agreement { ItemId = "gold" }, _day, _day.AddDays(1)), commit: false)).OrderBy(entry => entry.StartUtc).Select(entry => entry.Minutes);
+    }
+
     [Fact]
     public async Task TicketTimeThatABreakSplits_IsReportedAsOneEntry()
     {

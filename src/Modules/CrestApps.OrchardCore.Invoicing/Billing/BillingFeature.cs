@@ -136,6 +136,8 @@ public sealed class TimeTrackerBillableSource : IBillableSource
                 Id = entry.ItemId,
                 Date = day,
                 StartUtc = entry.StartUtc,
+                OriginId = entry.OriginId,
+                LoggedUtc = entry.CreatedUtc,
                 Kind = DocumentLineKind.Time,
                 Description = string.IsNullOrWhiteSpace(entry.Note)
                     ? S["{0}, {1} on {2}", stage, entry.UserName, day.ToString("d", CultureInfo.CurrentCulture)].Value

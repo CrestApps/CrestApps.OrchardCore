@@ -16,7 +16,7 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
 {
     // How far back usage logged after its period closed is looked for, in days before the first open one. What is logged
     // later than that counts nowhere.
-    internal const int LateUsageDays = 366;
+    internal const int LateUsageDays = AgreementsConstants.LateUsageDays;
 
     private readonly ISession _session;
     private readonly AgreementStore _store;
