@@ -141,9 +141,11 @@ public sealed class AgreementClosedPeriod
     /// <summary>
     /// Gets or sets each entry of usage the period counted, with the amount it counted: together they are
     /// <see cref="Used"/>, but for late usage of a period that kept no entries. An entry that started before the period is
-    /// late usage of an earlier one. A later period counts only what an entry gained since, however it was moved. It is
-    /// <see langword="null"/> for a period closed before its entries were kept: such a period compares only its total with
-    /// the usage of its days.
+    /// late usage of an earlier one. A later period counts only what an entry gained since, however it was moved. An entry
+    /// with a negative amount is gone, or shorter: another one for the same work took that amount over. It is
+    /// <see langword="null"/> for a period closed before its entries were kept, which compares only its total with the
+    /// usage of its days, and for one that ended more than a year before the last closed one: late work isn't looked for
+    /// that far back, so of such a period only entries that moved to a later one are kept.
     /// </summary>
     public List<AgreementCountedUsage> Counted { get; set; }
 
@@ -216,7 +218,8 @@ public sealed class AgreementCountedUsage
     public DateTime StartUtc { get; set; }
 
     /// <summary>
-    /// Gets or sets the amount counted, after rounding, in the entitlement's unit.
+    /// Gets or sets the amount counted, after rounding, in the entitlement's unit; negative for what another entry took
+    /// over (<see cref="AgreementClosedPeriod.Counted"/>).
     /// </summary>
     public decimal Amount { get; set; }
 }

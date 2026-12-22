@@ -323,6 +323,7 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                 var rest = new TimeEntry
                 {
                     ItemId = CrestApps.Core.UniqueId.GenerateId(),
+                    OriginId = other.OriginId ?? other.ItemId,
                     UserId = other.UserId,
                     UserName = other.UserName,
                     StageId = other.StageId,
@@ -685,6 +686,8 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
 
         foreach (var (entry, start, end) in desired)
         {
+            string originId = null;
+
             foreach (var (pieceStart, pieceEnd) in Subtract(start, end, others))
             {
                 kept.Add((pieceStart, pieceEnd));
@@ -695,6 +698,7 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                 if (same is not null)
                 {
                     unused.Remove(same);
+                    originId ??= same.OriginId ?? same.ItemId;
 
                     continue;
                 }
@@ -702,6 +706,7 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                 var synced = new TimeEntry
                 {
                     ItemId = CrestApps.Core.UniqueId.GenerateId(),
+                    OriginId = originId,
                     UserId = sync.UserId,
                     UserName = sync.UserName ?? entry.UserName,
                     StageId = entry.StageId,
@@ -716,6 +721,7 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                     CreatedUtc = now,
                 };
 
+                originId ??= synced.ItemId;
                 await ChargeAsync(synced, cancellationToken);
                 await _entries.CreateAsync(synced, cancellationToken);
             }
@@ -754,6 +760,7 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                 await _entries.CreateAsync(new TimeEntry
                 {
                     ItemId = CrestApps.Core.UniqueId.GenerateId(),
+                    OriginId = other.OriginId ?? other.ItemId,
                     UserId = other.UserId,
                     UserName = other.UserName,
                     StageId = other.StageId,

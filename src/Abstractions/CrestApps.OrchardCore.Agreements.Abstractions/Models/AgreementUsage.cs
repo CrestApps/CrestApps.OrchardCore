@@ -13,8 +13,8 @@ public sealed class AgreementUsage
 
     /// <summary>
     /// Gets or sets the entry's own id at its provider, such as a time entry's: the same when the entry is moved, changed
-    /// or finished again. A closed period keeps what it counted by it, so later periods count only what the entry gained
-    /// since. Without it an entry is known by <see cref="SourceRef"/> and <see cref="StartUtc"/>, and one that starts at
+    /// or finished again, and the same for every piece of an entry that was split. A closed period keeps what it counted by
+    /// it, so later periods count only what the entry gained since. Without it an entry is known by <see cref="SourceRef"/> and <see cref="StartUtc"/>, and one that starts at
     /// another time is another entry.
     /// </summary>
     public string EntryId { get; set; }

@@ -163,7 +163,8 @@ public sealed class Agreement : CatalogItem
     public List<AgreementClosedPeriod> ClosedPeriods { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets whether it ended and its last periods are closed, so there is nothing left to close.
+    /// Gets or sets whether it is past its end, suspended or not, and its last periods are closed, so there is nothing left
+    /// to close.
     /// </summary>
     public bool PeriodsSettled { get; set; }
 

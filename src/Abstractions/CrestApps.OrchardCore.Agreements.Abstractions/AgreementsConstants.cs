@@ -63,6 +63,11 @@ public static class AgreementsConstants
     public const int MaxUpliftPercent = 100;
 
     /// <summary>
+    /// How many days after the end of an agreement that isn't renewed work logged for it is still counted.
+    /// </summary>
+    public const int LateWorkDays = 90;
+
+    /// <summary>
     /// The feature identifiers.
     /// </summary>
     public static class Features
