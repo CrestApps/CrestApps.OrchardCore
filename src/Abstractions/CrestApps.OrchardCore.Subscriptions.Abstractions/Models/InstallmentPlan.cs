@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Models;
 
 namespace CrestApps.OrchardCore.Subscriptions.Models;
@@ -48,9 +49,15 @@ public sealed class InstallmentPlan : CatalogItem, ITimestampedModel
     public string SourceTransactionId { get; set; }
 
     /// <summary>
-    /// Gets or sets the identifier of the user the plan belongs to.
+    /// Gets or sets the identifier of the owner the plan belongs to, of the kind <see cref="OwnerKind"/> says.
     /// </summary>
     public string OwnerId { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the plan belongs to a user, or to a guest, such as the invoice billed to an account whose
+    /// amount a payment schedule splits. A guest is reached at <see cref="CustomerEmail"/>.
+    /// </summary>
+    public CustomerOwnerKind OwnerKind { get; set; }
 
     /// <summary>
     /// Gets or sets the customer's name as it was when the plan was created, for lists and receipts.
@@ -105,15 +112,16 @@ public sealed class InstallmentPlan : CatalogItem, ITimestampedModel
     public InstallmentPlanStatus Status { get; set; }
 
     /// <summary>
-    /// Gets or sets the payment method kept when the first payment was taken, which the scheduled payments are
-    /// charged to when they are collected automatically.
+    /// Gets or sets the payment method the scheduled payments are charged to when they are collected automatically: the one
+    /// kept when the first payment was taken, or, when the plan names neither a saved payment method nor a checkout that
+    /// kept one, the payer's default as it was last read (each payment is charged to the default of its day).
     /// </summary>
     public SavedPaymentMethod PaymentMethod { get; set; }
 
     /// <summary>
     /// Gets or sets the identifier of the customer's saved card the payments are charged to, when the card is one the
-    /// customer kept (a schedule set by staff), or <see langword="null"/> when it is the card the first payment's checkout
-    /// kept (<see cref="DownPaymentSessionId"/>).
+    /// customer kept and someone named, or <see langword="null"/> when it is the card the first payment's checkout kept
+    /// (<see cref="DownPaymentSessionId"/>), or the payer's default when each payment is charged.
     /// </summary>
     public string SavedPaymentMethodId { get; set; }
 

@@ -851,7 +851,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
             // Only a payment method of the payer (or of a party that pays for it) may pay the transaction: an identifier
             // can name anyone's payment method.
             if (saved?.PaymentMethod is null ||
-                !TransactionPaymentMethodOwners.IsOwnedByAny(saved, await TransactionPaymentMethodOwners.GetAsync(transaction, _serviceProvider, cancellationToken)))
+                !TransactionPaymentMethodOwners.IsOwnedByAny(saved, await TransactionPaymentMethodOwners.GetAsync(transaction, _serviceProvider.GetService<IPaymentMethodOwnerResolver>(), cancellationToken)))
             {
                 return (null, null, S["The saved payment method could not be found among those the transaction's payer kept."].Value);
             }

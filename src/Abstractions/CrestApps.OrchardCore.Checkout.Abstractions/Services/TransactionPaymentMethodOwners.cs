@@ -1,61 +1,51 @@
 using CrestApps.OrchardCore.Checkout.Models;
-using CrestApps.OrchardCore.Checkout.Services;
-using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Transactions.Models;
-using Microsoft.Extensions.DependencyInjection;
 
-namespace CrestApps.OrchardCore.Transactions.Services;
+namespace CrestApps.OrchardCore.Checkout.Services;
 
 /// <summary>
-/// Finds whose saved payment methods pay a transaction: its payer (<see cref="TransactionPayerExtensions.GetPayer"/>),
-/// such as the account an invoice is billed to, then the parties <see cref="IPaymentMethodOwnerResolver"/> adds for it,
-/// then the user who owns the transaction, as before payers were recorded.
+/// Finds whose saved payment methods pay a transaction, for every module that charges one without anyone present: its
+/// payer (<see cref="TransactionPayerExtensions.GetPayer"/>), such as the account an invoice is billed to, then the
+/// parties <see cref="IPaymentMethodOwnerResolver"/> adds for it, such as the user a customer record belongs to.
 /// </summary>
-internal static class TransactionPaymentMethodOwners
+/// <remarks>
+/// The user who owns a transaction is not a payer by that alone: the buyer who ordered for their account owns the order's
+/// debt, but the account owes it, and the buyer's own cards never pay it. They do when the transaction names no payer, or
+/// names them.
+/// </remarks>
+public static class TransactionPaymentMethodOwners
 {
     /// <summary>
     /// Gets the parties whose saved payment methods pay the transaction, in the order they are tried, each once.
     /// </summary>
     /// <param name="transaction">The transaction.</param>
-    /// <param name="serviceProvider">The service provider the owner resolver is read from.</param>
+    /// <param name="resolver">The resolver that adds the parties paying for the payer, or <see langword="null"/> for the payer alone.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The parties; none when the transaction names nobody.</returns>
-    public static async Task<IReadOnlyList<PartyRef>> GetAsync(Transaction transaction, IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<PartyRef>> GetAsync(Transaction transaction, IPaymentMethodOwnerResolver resolver, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(transaction);
-        ArgumentNullException.ThrowIfNull(serviceProvider);
 
-        var owners = new List<PartyRef>();
         var payer = transaction.GetPayer();
 
-        if (!payer.IsEmpty)
+        if (payer.IsEmpty)
         {
-            var resolved = serviceProvider.GetService<IPaymentMethodOwnerResolver>() is { } resolver
-                ? await resolver.GetOwnersAsync(payer, cancellationToken)
-                : [payer];
-
-            foreach (var owner in resolved)
-            {
-                if (!owner.IsEmpty && !owners.Contains(owner))
-                {
-                    owners.Add(owner);
-                }
-            }
+            return [];
         }
 
-        // The user who owns the transaction paid it with their own cards before payers were recorded, so they still do.
-        if (transaction.OwnerKind != CustomerOwnerKind.Guest && !string.IsNullOrEmpty(transaction.OwnerId))
+        if (string.Equals(payer.Kind, PartyKinds.User, StringComparison.OrdinalIgnoreCase))
         {
-            var user = new PartyRef(PartyKinds.User, transaction.OwnerId);
-
-            if (!owners.Contains(user))
-            {
-                owners.Add(user);
-            }
+            // Saved payment methods are kept under the kind as the platform writes it.
+            payer = new PartyRef(PartyKinds.User, payer.Id);
         }
 
-        return owners;
+        if (resolver is null)
+        {
+            return [payer];
+        }
+
+        return [.. (await resolver.GetOwnersAsync(payer, cancellationToken) ?? []).Where(owner => !owner.IsEmpty).Distinct()];
     }
 
     /// <summary>
@@ -65,7 +55,7 @@ internal static class TransactionPaymentMethodOwners
     /// <param name="owners">The parties, in the order they are tried.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The payment method, or <see langword="null"/> when none of the parties keeps one.</returns>
-    public static async Task<CustomerPaymentMethod> GetDefaultAsync(ISavedPaymentMethodStore store, IReadOnlyList<PartyRef> owners, CancellationToken cancellationToken)
+    public static async Task<CustomerPaymentMethod> GetDefaultAsync(ISavedPaymentMethodStore store, IReadOnlyList<PartyRef> owners, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(store);
 

@@ -15,7 +15,8 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 /// <summary>
 /// Splits an issued invoice's debt into its payment schedule: the installment plan service makes a payment of its own on
 /// the ledger for each part, due on its date and invoiced to the customer then or charged to their saved card when the
-/// invoice is charged automatically, and replaces the invoice's debt. The invoice then follows those payments.
+/// invoice is charged automatically, and replaces the invoice's debt. The invoice then follows those payments. An invoice
+/// charged automatically whose schedule can't be set is charged whole or sent instead, never left waiting.
 /// </summary>
 public sealed class InvoiceScheduleStarter : IInvoiceObserver
 {
@@ -39,62 +40,100 @@ public sealed class InvoiceScheduleStarter : IInvoiceObserver
             return;
         }
 
-        var invoices = _serviceProvider.GetRequiredService<IInvoiceStore>();
-        var plans = _serviceProvider.GetService<IInstallmentPlanService>();
-        var (amounts, errors) = InvoiceSchedule.Resolve(invoice, invoice.IssueDate ?? DateOnly.MinValue, S);
-        string failure = null;
         InstallmentPlanResult created = null;
+        string failure;
+        string unchargeable = null;
 
-        if (plans is null)
+        try
         {
-            failure = S["Installment plans are not enabled."].Value;
+            (created, unchargeable, failure) = await CreateAsync(invoice, cancellationToken);
         }
-        else if (errors.Count > 0)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            failure = string.Join(" ", errors);
-        }
-        else
-        {
-            var localClock = _serviceProvider.GetRequiredService<ILocalClock>();
-            var payments = new List<InstallmentScheduleEntry>();
+            _logger.LogError(ex, "The payment schedule of invoice '{InvoiceId}' could not be set.", invoice.ItemId);
 
-            for (var i = 0; i < amounts.Count; i++)
-            {
-                payments.Add(new InstallmentScheduleEntry
-                {
-                    DueUtc = DateTime.SpecifyKind(await localClock.ToUtcLenientAsync(invoice.Schedule[i].DueDate.ToDateTime(TimeOnly.MinValue)), DateTimeKind.Utc),
-                    Amount = amounts[i],
-                });
-            }
+            // Nothing of a half-made schedule may be saved with what follows, or the invoice would be owed twice: the changes
+            // are dropped, and the invoice is dealt with in a unit of work of its own.
+            await _serviceProvider.GetRequiredService<ISession>().CancelAsync();
 
-            created = await plans.CreateScheduleAsync(new CreateInstallmentScheduleRequest
-            {
-                TransactionId = invoice.TransactionId,
-                Title = S["Invoice {0}", invoice.Number].Value,
-                Payments = payments,
-                CollectionMethod = invoice.AutoCharge ? InstallmentCollectionMethod.AutoCharge : InstallmentCollectionMethod.Invoice,
-            }, cancellationToken);
+            await using var scope = _serviceProvider.CreateAsyncScope();
 
-            if (!created.Succeeded)
-            {
-                failure = string.Join(" ", created.Errors.Select(error => error.Value));
-            }
+            await FinishAsync(scope.ServiceProvider, invoice.ItemId, plan: null, unchargeable: null, S["An unexpected error occurred."].Value, cancellationToken);
+
+            return;
         }
 
+        await FinishAsync(_serviceProvider, invoice.ItemId, created?.Plan, unchargeable, failure, cancellationToken);
+    }
+
+    // Makes the schedule. One charged automatically that nothing can be charged for keeps its dates, invoiced instead, and
+    // says why.
+    private async Task<(InstallmentPlanResult Created, string Unchargeable, string Failure)> CreateAsync(Invoice invoice, CancellationToken cancellationToken)
+    {
+        if (_serviceProvider.GetService<IInstallmentPlanService>() is not { } plans)
+        {
+            return (null, null, S["Installment plans are not enabled."].Value);
+        }
+
+        var (amounts, errors) = InvoiceSchedule.Resolve(invoice, invoice.IssueDate ?? DateOnly.MinValue, S);
+
+        if (errors.Count > 0)
+        {
+            return (null, null, string.Join(" ", errors));
+        }
+
+        var localClock = _serviceProvider.GetRequiredService<ILocalClock>();
+        var payments = new List<InstallmentScheduleEntry>();
+
+        for (var i = 0; i < amounts.Count; i++)
+        {
+            payments.Add(new InstallmentScheduleEntry
+            {
+                DueUtc = DateTime.SpecifyKind(await localClock.ToUtcLenientAsync(invoice.Schedule[i].DueDate.ToDateTime(TimeOnly.MinValue)), DateTimeKind.Utc),
+                Amount = amounts[i],
+            });
+        }
+
+        var request = new CreateInstallmentScheduleRequest
+        {
+            TransactionId = invoice.TransactionId,
+            Title = S["Invoice {0}", invoice.Number].Value,
+            Payments = payments,
+            CollectionMethod = invoice.AutoCharge ? InstallmentCollectionMethod.AutoCharge : InstallmentCollectionMethod.Invoice,
+        };
+        var created = await plans.CreateScheduleAsync(request, cancellationToken);
+        string unchargeable = null;
+
+        if (!created.Succeeded && invoice.AutoCharge && created.Errors.All(error => error.Key == nameof(request.CollectionMethod)))
+        {
+            unchargeable = Describe(created);
+            request.CollectionMethod = InstallmentCollectionMethod.Invoice;
+            created = await plans.CreateScheduleAsync(request, cancellationToken);
+        }
+
+        return created.Succeeded ? (created, unchargeable, null) : (null, null, Describe(created));
+    }
+
+    private static string Describe(InstallmentPlanResult result)
+        => string.Join(" ", result.Errors.Select(error => error.Value));
+
+    // Records on the invoice what became of its schedule, and sees that it is paid: an invoice charged automatically that
+    // got no schedule is charged whole, or sent; one whose payments can't be charged is sent.
+    private async Task FinishAsync(IServiceProvider services, string invoiceId, InstallmentPlan plan, string unchargeable, string failure, CancellationToken cancellationToken)
+    {
         // The invoice is read again: the plan service saved, which detaches what this scope read before.
-        var saved = await invoices.FindByIdAsync(invoice.ItemId, cancellationToken);
+        var invoices = services.GetRequiredService<IInvoiceStore>();
+        var saved = await invoices.FindByIdAsync(invoiceId, cancellationToken);
 
         if (saved is null)
         {
             return;
         }
 
-        var clock = _serviceProvider.GetRequiredService<IClock>();
+        var now = services.GetRequiredService<IClock>().UtcNow;
 
-        if (failure is null)
+        if (plan is not null)
         {
-            var plan = created.Plan;
-
             saved.InstallmentPlanId = plan.ItemId;
 
             for (var i = 0; i < saved.Schedule.Count && i < plan.Payments.Count; i++)
@@ -104,36 +143,53 @@ public sealed class InvoiceScheduleStarter : IInvoiceObserver
                 saved.Schedule[i].IssuedAmount = plan.Payments[i].Amount;
             }
 
-            saved.History.Add(new DocumentEvent
+            AddNote(saved, now, S["The amount due was split into {0} payments, each due on its date.", plan.Payments.Count].Value);
+
+            if (unchargeable is not null)
             {
-                Id = IdGenerator.GenerateId(),
-                Kind = DocumentEventKinds.Note,
-                CreatedUtc = clock.UtcNow,
-                Message = S["The amount due was split into {0} payments, each due on its date.", plan.Payments.Count].Value,
-            });
+                AddNote(saved, now, S["The payments are not charged automatically, so the invoice is sent to be paid: {0}", unchargeable].Value);
+            }
         }
         else
         {
-            saved.History.Add(new DocumentEvent
-            {
-                Id = IdGenerator.GenerateId(),
-                Kind = DocumentEventKinds.Note,
-                CreatedUtc = clock.UtcNow,
-                Message = S["The payment schedule could not be set, so the whole amount is due on the due date: {0}", failure].Value,
-            });
+            AddNote(saved, now, S["The payment schedule could not be set, so the whole amount is due on the due date: {0}", failure].Value);
 
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning("The payment schedule of invoice '{InvoiceId}' could not be set: {Failure}", invoice.ItemId, failure);
+                _logger.LogWarning("The payment schedule of invoice '{InvoiceId}' could not be set: {Failure}", invoiceId, failure);
             }
         }
 
-        saved.ModifiedUtc = clock.UtcNow;
+        saved.ModifiedUtc = now;
         await invoices.UpdateAsync(saved, cancellationToken);
-        await _serviceProvider.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
+        await services.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
 
         // What the invoice owes now comes from its payments.
-        await _serviceProvider.GetRequiredService<InvoiceLedgerSync>().SyncAsync(saved, cancellationToken);
-        await _serviceProvider.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
+        await services.GetRequiredService<InvoiceLedgerSync>().SyncAsync(saved, cancellationToken);
+        await services.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
+
+        if (!saved.AutoCharge)
+        {
+            return;
+        }
+
+        // InvoiceAutoCharge left this invoice to its schedule.
+        if (plan is null)
+        {
+            await services.GetRequiredService<InvoiceAutoCharge>().ChargeOrSendAsync(saved, cancellationToken);
+        }
+        else if (unchargeable is not null)
+        {
+            await services.GetRequiredService<InvoiceAutoCharge>().SendAsync(saved.ItemId, cancellationToken);
+        }
     }
+
+    private static void AddNote(Invoice invoice, DateTime utcNow, string message)
+        => invoice.History.Add(new DocumentEvent
+        {
+            Id = IdGenerator.GenerateId(),
+            Kind = DocumentEventKinds.Note,
+            CreatedUtc = utcNow,
+            Message = message,
+        });
 }

@@ -32,6 +32,10 @@
                 <p class="mb-1">
                     @T["{0} is charged on {1}.", transaction.AutoCollection?.PaymentMethodDescription ?? T["The saved card"].Value, (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(autoCharge.NextAttemptUtc, DateTimeKind.Utc))).DateTime.ToString("g")]
                 </p>
+                @if (autoCharge.ChargesDefaultPaymentMethod)
+                {
+                    <p class="text-muted mb-1">@T["This is the payer's default payment method. If another one is the default on that day, that one is charged."]</p>
+                }
                 @if (autoCharge.Attempts > 0)
                 {
                     <p class="text-muted mb-1">@T["Charges declined so far: {0}. The last reason: {1}", autoCharge.Attempts, autoCharge.LastFailure]</p>

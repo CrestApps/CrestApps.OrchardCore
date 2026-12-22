@@ -46,7 +46,10 @@ public sealed class InstallmentPlanPersonalDataContributor : ICommercePersonalDa
                 }
             }
 
-            if (plan.PaymentMethod is { } paymentMethod)
+            // A plan that keeps no payment method of its own shows its payer's default, which can be an account's: that
+            // provider customer isn't the person's. Their own saved payment methods name theirs.
+            if (plan.PaymentMethod is { } paymentMethod &&
+                (!string.IsNullOrEmpty(plan.DownPaymentSessionId) || !string.IsNullOrEmpty(plan.SavedPaymentMethodId)))
             {
                 subject.AddProviderCustomer(paymentMethod.ProviderKey, paymentMethod.CustomerReference);
             }

@@ -3,16 +3,13 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Transactions.Models;
-using CrestApps.OrchardCore.Transactions.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Transactions;
 
 /// <summary>
 /// A transaction is paid with the saved payment methods of its payer first (the account an invoice is billed to), then
-/// of the parties that pay for the payer, then of the user who owns it, as before payers were recorded. A guest owner
-/// keeps none.
+/// of the parties that pay for the payer. The user who owns it pays with theirs only when they owe it themselves.
 /// </summary>
 public sealed class TransactionPaymentMethodOwnersTests
 {
@@ -20,17 +17,48 @@ public sealed class TransactionPaymentMethodOwnersTests
     private static readonly PartyRef _user = new(PartyKinds.User, "user-1");
 
     [Fact]
-    public async Task GetAsync_AnAccountPayerWithAUserOwner_TriesTheAccountThenTheUser()
+    public async Task GetAsync_AnAccountPayerWithAUserOwner_NeverTriesTheUser()
     {
-        // Arrange
+        // Arrange: a buyer placed it for their account, which owes it.
         var transaction = new Transaction { OwnerId = "user-1", OwnerKind = CustomerOwnerKind.Authenticated };
         transaction.SetPayer(_account);
 
         // Act
-        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, new ServiceCollection().BuildServiceProvider(), TestContext.Current.CancellationToken);
+        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, resolver: null, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal([_account, _user], owners);
+        Assert.Equal([_account], owners);
+    }
+
+    [Theory]
+    [InlineData("User")]
+    [InlineData("user")]
+    public async Task GetAsync_AUserPayer_TriesTheUser_WhateverTheCaseOfTheKind(string kind)
+    {
+        // Arrange
+        var transaction = new Transaction { OwnerId = "user-1", OwnerKind = CustomerOwnerKind.Authenticated };
+        transaction.SetPayer(new PartyRef(kind, "user-1"));
+
+        // Act
+        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, resolver: null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal([_user], owners);
+    }
+
+    [Fact]
+    public async Task GetAsync_AnotherUsersDebt_NeverTriesTheUserWhoPlacedIt()
+    {
+        // Arrange
+        var payer = new PartyRef(PartyKinds.User, "user-2");
+        var transaction = new Transaction { OwnerId = "user-1", OwnerKind = CustomerOwnerKind.Authenticated };
+        transaction.SetPayer(payer);
+
+        // Act
+        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, resolver: null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal([payer], owners);
     }
 
     [Fact]
@@ -41,7 +69,7 @@ public sealed class TransactionPaymentMethodOwnersTests
         transaction.SetPayer(_account);
 
         // Act
-        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, new ServiceCollection().BuildServiceProvider(), TestContext.Current.CancellationToken);
+        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, resolver: null, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal([_account], owners);
@@ -54,7 +82,7 @@ public sealed class TransactionPaymentMethodOwnersTests
         var transaction = new Transaction { OwnerId = "user-1", OwnerKind = CustomerOwnerKind.Authenticated };
 
         // Act
-        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, new ServiceCollection().BuildServiceProvider(), TestContext.Current.CancellationToken);
+        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, resolver: null, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal([_user], owners);
@@ -71,10 +99,8 @@ public sealed class TransactionPaymentMethodOwnersTests
         var resolver = new Mock<IPaymentMethodOwnerResolver>();
         resolver.Setup(value => value.GetOwnersAsync(customer, It.IsAny<CancellationToken>())).ReturnsAsync([customer, _user]);
 
-        var services = new ServiceCollection().AddSingleton(resolver.Object).BuildServiceProvider();
-
         // Act
-        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, services, TestContext.Current.CancellationToken);
+        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, resolver.Object, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal([customer, _user], owners);

@@ -186,6 +186,25 @@ public sealed class TransactionChargeSavedPaymentMethodTests
     }
 
     [Fact]
+    public async Task ChargeSavedPaymentMethodAsync_WithTheBuyersOwnCard_ForADebtTheirAccountOwes_IsRefusedWithoutCharging()
+    {
+        // Arrange: the buyer placed it, so they own the transaction, and their account owes it.
+        var transaction = CreateOutstanding();
+        transaction.SetPayer(new CrestApps.OrchardCore.Parties.Models.PartyRef("Account", "account-1"));
+
+        var context = new TestContextBuilder(transaction);
+
+        // Act
+        var result = await context.Service.ChargeSavedPaymentMethodAsync("transaction-1", "card-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(SavedPaymentMethodChargeStatus.NotCharged, result.ChargeStatus);
+        Assert.Empty(context.Started);
+        Assert.Empty(context.Begun);
+    }
+
+    [Fact]
     public async Task ChargeSavedPaymentMethodAsync_WithAnExpiredCard_IsRefusedWithoutCharging()
     {
         // Arrange

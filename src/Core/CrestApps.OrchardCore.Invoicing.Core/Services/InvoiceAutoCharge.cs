@@ -42,16 +42,33 @@ public sealed class InvoiceAutoCharge : IInvoiceObserver, ITransactionEventHandl
     /// <inheritdoc/>
     public async Task IssuedAsync(Invoice invoice, CancellationToken cancellationToken = default)
     {
-        // A payment schedule is charged payment by payment by its installment plan.
-        if (invoice?.Schedule is { Count: > 0 })
+        // A payment schedule is charged payment by payment by its installment plan, or handed back here by
+        // InvoiceScheduleStarter when it can't be set.
+        if (invoice is not { AutoCharge: true, Schedule: not { Count: > 0 } })
         {
             return;
         }
 
-        if (invoice is not { AutoCharge: true } ||
-            string.IsNullOrEmpty(invoice.TransactionId) ||
-            _serviceProvider.GetService<ISavedPaymentMethodChargeService>() is not { } charges)
+        await ChargeOrSendAsync(invoice, cancellationToken);
+    }
+
+    /// <summary>
+    /// Charges the whole of what an issued invoice owes to the payer's default payment method, now or on its due date, or
+    /// sends the invoice to be paid when nothing can be charged.
+    /// </summary>
+    /// <param name="invoice">The issued invoice.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    internal async Task ChargeOrSendAsync(Invoice invoice, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(invoice.TransactionId))
         {
+            return;
+        }
+
+        if (_serviceProvider.GetService<ISavedPaymentMethodChargeService>() is not { } charges)
+        {
+            await SendAsync(invoice.ItemId, cancellationToken);
+
             return;
         }
 
@@ -72,6 +89,7 @@ public sealed class InvoiceAutoCharge : IInvoiceObserver, ITransactionEventHandl
 
             chargeOn = dueStart > now ? dueStart : now;
         }
+
         var scheduled = await charges.ScheduleAsync(transaction.ItemId, savedPaymentMethodId: null, chargeOn, cancellationToken);
 
         if (!scheduled.Succeeded)
@@ -111,7 +129,12 @@ public sealed class InvoiceAutoCharge : IInvoiceObserver, ITransactionEventHandl
         await SendAsync(invoice.ItemId, cancellationToken);
     }
 
-    private async Task SendAsync(string invoiceId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Sends an issued invoice to the customer to pay.
+    /// </summary>
+    /// <param name="invoiceId">The identifier of the invoice.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    internal async Task SendAsync(string invoiceId, CancellationToken cancellationToken)
     {
         if (_serviceProvider.GetService<IInvoiceSender>() is not { } sender)
         {
