@@ -47,7 +47,7 @@ Each entry is rounded up as the agreement says. The account's page lists its agr
 
 <YouTube video="service-desk-time-agreements-and-work-orders" title="Video of an agreement covering the tickets of an account and its hours used" start={206} end={302} />
 
-A new ticket of the account on a desk and of a type the agreement covers works under it: the ticket's **Planning** card shows its **Agreement** and **Billing type** (the hours used and left are on a card of their own, **Agreement**), and the agreement's service level runs the ticket before the account's own. An agent can choose another of the account's agreements, or none; the change is in the ticket's **History**.
+A new ticket of the account on a desk and of a type the agreement covers works under it: the ticket's **Planning** card shows its **Agreement** and **Billing type** (the hours used and left are on a card of their own, **Agreement**), and the agreement's service level runs the ticket before the account's own. An agent can choose another of the account's agreements, or none; the change is in the ticket's **History**. When the agreement is renewed, the ticket keeps it, and the time logged from the renewal's first day counts against the renewal.
 
 ## Reports
 
@@ -81,15 +81,19 @@ The **Entitlements**, **Coverage**, **Recurring lines** and milestone cards each
 The **Entitlements** card lists what the agreement gives:
 
 - **Hours**: hours of work, for the whole agreement (a block) or each month, quarter or year.
-- **Money**: an amount drawn by what is billed under the agreement, such as a retainer.
+- **Money**: an amount drawn by what is billed under the agreement, such as a retainer. It is offered once a feature that bills agreements is on.
 - **Incidents**: a number of tickets solved under the agreement.
 - **Unlimited**: any amount of work, with nothing to count down.
 
 For each one, choose what happens to an unused amount at the end of a period: it expires, it carries into the next period, or it carries up to a share of the allowance. Carried amounts can expire after a number of periods. Carried amounts are used first, oldest first, then the period's allowance, then purchases; what is left over is billable overage.
 
+**Counts from** is the day the entitlement starts to count. Leave it empty to count from the agreement's start; one you add to an active agreement counts from the current month, quarter or year.
+
+Three days after a period ends it is closed: how much it gave and used is kept, and changing the agreement later doesn't change it. Raising an allowance changes the current period and the ones to come. Time logged for a period that is already closed counts in the current one, and the entry says so.
+
 For hours, **Overage rate** is the price of an hour past what a period gives. Agreements keeps it with the agreement; billing it needs a billing feature for agreements, which isn't part of Agreements.
 
-To buy more, fill in **Add a purchase** with an amount and the days it can be used. To top up automatically, tick **Top up automatically** and set the share used that triggers it, the amount, how many months it stays valid and its price. A top-up is bought at most once per period. A top-up whose price can't be charged adds nothing; an automatic one is not tried again that period, and the account manager is told.
+To buy more, fill in **Add a purchase** with an amount and the days it can be used. To top up automatically, tick **Top up automatically** and set the share used that triggers it, the amount, and how many months it stays valid. Its price is offered once a feature that bills agreements is on; without one, a top-up adds the hours without a charge. A top-up is bought at most once per period. A top-up whose price can't be charged adds nothing; an automatic one is not tried again that period, and the account manager is told.
 
 An agreement made before entitlements keeps its **Covered hours** card until you set its hours to **None**; then the Entitlements card appears.
 
@@ -109,7 +113,9 @@ Agreements keeps the recurring lines with the agreement and copies them, with th
 
 ## Life cycle and renewals
 
-The **Lifecycle** card shows where the agreement stands and the moves it allows: **Activate**, **Send for signature**, **Mark as signed**, **Suspend**, **Resume** and **Cancel agreement**. **Renew** (with the permission to renew agreements) makes a new version that starts the day after this one ends, with the recurring lines' prices raised by the uplift. Renewed before its end, this one stays active until its last day and becomes Renewed the day after, so the customer is always covered; renewed after its end, it becomes Renewed at once. An agreement is renewed once. Tick **Renew on its own at its end** to renew it automatically. Milestones of a fixed-price agreement become billable on their day. Amendments made to the agreement are listed with their reason and changes.
+The **Lifecycle** card shows where the agreement stands and the moves it allows: **Activate**, **Send for signature**, **Mark as signed**, **Suspend**, **Resume** and **Cancel agreement**. **Renew** (with the permission to renew agreements) makes a new version that starts the day after this one ends, with the recurring lines' prices raised by the uplift. Renewed before its end, this one stays active until its last day and becomes Renewed the day after, so the customer is always covered; renewed after its end, it becomes Renewed at once. An agreement is renewed once. A renewal runs as long as the agreement did (a year renews to a year) unless you set its months, and repeats the recurring lines that still run. Tick **Renew on its own at its end** to renew it automatically. Milestones and fixed-price agreements are offered once a feature that bills agreements is on. Amendments made to the agreement are listed with their reason and changes; saving a change of the terms of an active agreement adds one by itself.
+
+If someone else changes the agreement while you edit it, your save is refused so theirs isn't lost: open the agreement again and repeat your change.
 
 ## The customer portal
 
