@@ -192,6 +192,7 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
         })];
         estimate.Put(await GetTermsAsync(services, agreementId, isMadeByPolicy, cancellationToken));
 
+        await EstimateCalculation.ApplyAsync(ProposalScopes.Get<IDocumentCalculator>(services), estimate, settings, issueDate: null, cancellationToken);
         await estimates.CreateAsync(estimate, cancellationToken);
 
         result.Estimate = estimate;

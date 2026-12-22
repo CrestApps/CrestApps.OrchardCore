@@ -409,6 +409,8 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 await handler.RevisingAsync(estimate, revision, cancellationToken);
             }
 
+            // The draft shows what it comes to before anyone saves it again.
+            await EstimateCalculation.ApplyAsync(_calculator, revision, await GetSettingsAsync(), issueDate: null, cancellationToken);
             await _estimates.CreateAsync(revision);
 
             estimate.Status = EstimateStatus.Canceled;

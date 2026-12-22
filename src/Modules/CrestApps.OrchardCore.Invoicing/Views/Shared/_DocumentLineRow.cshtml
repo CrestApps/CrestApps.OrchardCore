@@ -51,13 +51,16 @@
             @if (editor.Quote is { } quote)
             {
                 @* What an estimate says of a line of this kind. *@
-                <div class="d-flex flex-wrap align-items-center gap-1 mt-1" data-line-for-kinds="Recurring" hidden="@(line.Kind != DocumentLineKind.Recurring)">
-                    <select name="Lines[@i].Frequency" class="form-select form-select-sm w-auto" aria-label="@T["Billed every"]">
-                        <option value="Month" selected="@(line.Frequency is null or EstimateRecurringFrequency.Month)">@T["Monthly"]</option>
-                        <option value="Quarter" selected="@(line.Frequency == EstimateRecurringFrequency.Quarter)">@T["Quarterly"]</option>
-                        <option value="Year" selected="@(line.Frequency == EstimateRecurringFrequency.Year)">@T["Yearly"]</option>
-                    </select>
-                    <input type="number" name="Lines[@i].TermMonths" value="@line.TermMonths" min="1" max="600" step="1" class="form-control form-control-sm document-line-number" placeholder="@T["Months"]" aria-label="@T["Runs for, in months"]" title="@T["Runs for, in months; empty runs until stopped"]" />
+                <div class="mt-1" data-line-for-kinds="Recurring" hidden="@(line.Kind != DocumentLineKind.Recurring)">
+                    @* Inside the hidden element: Bootstrap's d-flex is shown even when it is hidden itself. *@
+                    <div class="d-flex flex-wrap align-items-center gap-1">
+                        <select name="Lines[@i].Frequency" class="form-select form-select-sm w-auto" aria-label="@T["Billed every"]">
+                            <option value="Month" selected="@(line.Frequency is null or EstimateRecurringFrequency.Month)">@T["Monthly"]</option>
+                            <option value="Quarter" selected="@(line.Frequency == EstimateRecurringFrequency.Quarter)">@T["Quarterly"]</option>
+                            <option value="Year" selected="@(line.Frequency == EstimateRecurringFrequency.Year)">@T["Yearly"]</option>
+                        </select>
+                        <input type="number" name="Lines[@i].TermMonths" value="@line.TermMonths" min="1" max="600" step="1" class="form-control form-control-sm document-line-number" placeholder="@T["Months"]" aria-label="@T["Runs for, in months"]" title="@T["Runs for, in months; empty runs until stopped"]" />
+                    </div>
                 </div>
                 @if (quote.ConversionTargets.Count > 0)
                 {
