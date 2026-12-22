@@ -269,6 +269,7 @@ public sealed class BankAccountService : IBankAccountService
         {
             correction.NumbersChanged = numbersChanged;
             account.Corrections.Add(correction);
+            RenameLastDigits(account, correction.PreviousLastDigits);
 
             // Without the older ones, the oldest kept one counts as a person's change, which is the safe side.
             while (account.Corrections.Count > MaxCorrections)
@@ -278,6 +279,26 @@ public sealed class BankAccountService : IBankAccountService
         }
 
         return [];
+    }
+
+    // A name such as "Bank account ending in 6789" would go on naming the number the bank replaced.
+    private static void RenameLastDigits(BankAccount account, string previous)
+    {
+        var current = BankAccountNumbers.LastDigits(account);
+
+        if (string.IsNullOrEmpty(previous) || string.IsNullOrEmpty(current) || string.Equals(previous, current, StringComparison.Ordinal) ||
+            account.Name?.EndsWith(previous, StringComparison.Ordinal) != true)
+        {
+            return;
+        }
+
+        var rest = account.Name[..^previous.Length];
+
+        // Digits that go on before them are another number, such as a year or a reference of the owner's own.
+        if (rest.Length == 0 || !char.IsAsciiLetterOrDigit(rest[^1]))
+        {
+            account.Name = rest + current;
+        }
     }
 
     /// <inheritdoc />

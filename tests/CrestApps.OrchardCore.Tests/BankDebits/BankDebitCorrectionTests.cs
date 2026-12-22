@@ -33,6 +33,27 @@ public sealed class BankDebitCorrectionTests
         Assert.Equal(BankDebitStatus.Cleared, debit.Status);
     }
 
+    [Theory]
+    [InlineData("Bank account ending in 6789", "987654321", "Bank account ending in 4321")]
+    [InlineData("Bank account ending in 6789", null, "Bank account ending in 6789")]
+    [InlineData("Reference 106789", "987654321", "Reference 106789")]
+    [InlineData("6789", "987654321", "4321")]
+    [InlineData("Operating account", "987654321", "Operating account")]
+    [InlineData(null, "987654321", null)]
+    public async Task ACorrection_KeepsANameThatEndsWithTheLastDigitsRight(string name, string number, string expected)
+    {
+        // Arrange
+        var account = await _context.Ach.AccountAsync("123456789");
+
+        account.Name = name;
+
+        // Act
+        Assert.Empty(_context.Ach.Banking.Service.ApplyCorrection(account, null, number, BankAccountKind.Savings));
+
+        // Assert
+        Assert.Equal(expected, account.Name);
+    }
+
     // An account that also gets direct deposit is checked again after a correction.
     [Fact]
     public async Task ACorrectionThatNeedsANewCheck_LeavesTheSentDebitAlone()
