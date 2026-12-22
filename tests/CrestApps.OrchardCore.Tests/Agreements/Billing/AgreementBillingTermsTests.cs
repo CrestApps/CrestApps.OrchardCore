@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Entities;
 using OrchardCore.Settings;
 
@@ -22,7 +23,7 @@ public sealed class AgreementBillingTermsTests
     public async Task Terms_OutsideWhatIsPossible_AreRefused()
     {
         // Arrange
-        var validator = new AgreementBillingTermsValidator(new PassThroughStringLocalizer<AgreementBillingTermsValidator>());
+        var validator = new AgreementBillingTermsValidator(new ServiceCollection().BuildServiceProvider(), new PassThroughStringLocalizer<AgreementBillingTermsValidator>());
         var good = Of(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.AutoPay, BillFrom = new DateOnly(2026, 11, 1) });
         var bad = Of(new AgreementBillingTerms { CollectionMode = (AgreementCollectionMode)9, BillFrom = new DateOnly(2027, 11, 1) });
 

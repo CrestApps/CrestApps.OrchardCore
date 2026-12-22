@@ -111,6 +111,8 @@ internal sealed class AgreementBillingReader
             return due;
         }
 
+        var amendments = await _amendments.ListAsync(agreement.ItemId, cancellationToken);
+
         if (string.IsNullOrEmpty(record.Currency))
         {
             if (HasMoney(agreement))
@@ -119,7 +121,7 @@ internal sealed class AgreementBillingReader
             }
 
             // Hours alone need no currency: those without a rate are shown anyway.
-            AddOverage(due, agreement, record, today);
+            AddOverage(due, agreement, amendments, record, today);
 
             return due;
         }
@@ -131,8 +133,8 @@ internal sealed class AgreementBillingReader
             return due;
         }
 
-        await AddLinesAsync(due, agreement, record, today, cancellationToken);
-        AddOverage(due, agreement, record, today);
+        await AddLinesAsync(due, agreement, amendments, record, today, cancellationToken);
+        AddOverage(due, agreement, amendments, record, today);
         AddMilestones(due, agreement, record, today);
 
         var purchases = (agreement.Entitlements ?? []).SelectMany(entitlement => entitlement.Purchases ?? []).Select(purchase => KeyOfTopUp(purchase.Id)).ToHashSet(StringComparer.Ordinal);
@@ -161,12 +163,12 @@ internal sealed class AgreementBillingReader
             || agreement.Milestones is { Count: > 0 }
             || (agreement.Entitlements ?? []).Exists(entitlement => entitlement.OverageRate > 0 || entitlement.TopUp is { Price: > 0 });
 
-    private async Task AddLinesAsync(AgreementBillingDue due, Agreement agreement, AgreementBillingRecord record, DateOnly today, CancellationToken cancellationToken)
+    private async Task AddLinesAsync(AgreementBillingDue due, Agreement agreement, IReadOnlyList<AgreementAmendment> amendments, AgreementBillingRecord record, DateOnly today, CancellationToken cancellationToken)
     {
         // A period billed already is looked at even when it starts later than this day, so it isn't taken for one that
         // doesn't run.
         var lastBilled = record.Charges.Where(charge => charge.InvoiceId is not null && charge.ServiceStart > today).Max(charge => charge.ServiceStart) ?? today;
-        var timeline = AgreementTermsTimeline.Of(agreement, await _amendments.ListAsync(agreement.ItemId, cancellationToken), today);
+        var timeline = AgreementTermsTimeline.Of(agreement, amendments, today);
         var billed = record.Charges.Where(charge => charge.Kind == AgreementBillingChargeKind.RecurringLine).ToLookup(charge => charge.Key, StringComparer.Ordinal);
         var periods = await PeriodsOfAsync(agreement, record, timeline, billed, today, lastBilled, cancellationToken);
 
@@ -397,14 +399,15 @@ internal sealed class AgreementBillingReader
         return CurrencyScale.Round(invoiced.Sum(charge => charge.Amount) * Math.Min(period.DayCount, days) / days, currency);
     }
 
-    private void AddOverage(AgreementBillingDue due, Agreement agreement, AgreementBillingRecord record, DateOnly today)
+    private void AddOverage(AgreementBillingDue due, Agreement agreement, IReadOnlyList<AgreementAmendment> amendments, AgreementBillingRecord record, DateOnly today)
     {
         // What a closed period holds never changes: neither its amounts and rate, nor its days, which are those of its
         // StartUtc and EndUtc in the time zone the agreement had, so they aren't worked out again. One closed early, by a
         // change of terms, is billed for what was used until then. Time logged after a period closed counts in the first
         // period still open, also in that of a renewal, and is billed with that one only. Its id names the agreement and the
         // entitlement: agreements made from the same type share their entitlements' ids.
-        // One closed without a rate is billed once its entitlement has one, at that rate; until then it is only shown.
+        // One closed without a rate is billed once a rate takes effect on its first day or before, at that rate; until then
+        // it is only shown. A rate of zero is one: those hours are free.
         foreach (var period in (agreement.ClosedPeriods ?? []).Where(period => period.Kind == EntitlementKind.Hours))
         {
             AddHours(period.Id, period.EntitlementId, period.EntitlementName, period.Overage, period.OverageRate, period.Start, period.End, note: null, period.IsHistory);
@@ -438,7 +441,7 @@ internal sealed class AgreementBillingReader
                 return;
             }
 
-            if ((closedRate > 0 ? closedRate : agreement.Entitlements?.Find(entitlement => entitlement.Id == entitlementId)?.OverageRate) is not (> 0 and var rate))
+            if ((closedRate ?? AgreementOverageRates.RateOn(amendments, entitlementId, start)) is not { } rate)
             {
                 due.Skip(name, end, AgreementBillingSkipReason.NoOverageRate, hours);
 
