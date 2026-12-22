@@ -90,7 +90,7 @@ public sealed class SitePage : IAsyncDisposable
         {
             if (sitePage.IsSite(request.Url) && !sitePage.IsExpectedDownload(request))
             {
-                sitePage.AddProblem($"request failed: {request.Method} {request.Url}: {request.Failure}");
+                sitePage.AddProblem($"request failed: {request.Method} {request.Url}: {request.Failure} ({request.ResourceType}, redirected from {request.RedirectedFrom?.Url ?? "nowhere"}, while the page was {page.Url})");
             }
         };
         page.Response += (_, response) =>

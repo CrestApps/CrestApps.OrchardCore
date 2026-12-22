@@ -120,7 +120,12 @@ public sealed class ClientSiteTests : IClassFixture<ParentSiteFixture>
         await Assertions.Expect(picker).ToBeVisibleAsync();
         await CheckAsync(page, "tenant-hierarchy-edit-owner", "focus-visible: button \"Choose: Content item\"");
         await picker.Locator(".dropdown-toggle").First.ClickAsync();
-        await picker.Locator(".bs-searchbox input").FillAsync(name);
+
+        // The picker searches a moment after the text changes. Saving before that search ends would cancel it, which is
+        // recorded as a failed request.
+        await page.Page.RunAndWaitForRequestFinishedAsync(
+            () => picker.Locator(".bs-searchbox input").FillAsync(name),
+            new() { Predicate = request => request.Url.Contains("query=", StringComparison.Ordinal) });
         await picker.Locator(".dropdown-menu li a", new() { HasTextString = name }).First.ClickAsync();
         await page.Page.Locator("#th-child-form button[type='submit']").ClickAsync();
         await page.Page.WaitForURLAsync(url => !url.Contains("/edit", StringComparison.OrdinalIgnoreCase));
@@ -128,7 +133,7 @@ public sealed class ClientSiteTests : IClassFixture<ParentSiteFixture>
         // Assert
         await page.GotoAsync($"Admin/Contents/ContentItems/{client.Id}/Display");
         await Assertions.Expect(page.Page.Locator("[data-th-owner-children]")).ToContainTextAsync($"{name} site");
-        Assert.Empty(page.Problems);
+        Assert.True(page.Problems.Count == 0, string.Join(Environment.NewLine, page.Problems));
     }
 
     // At desktop size only: Orchard Core's workflow designer has no layout for a phone, so its canvas covers the fields there.
