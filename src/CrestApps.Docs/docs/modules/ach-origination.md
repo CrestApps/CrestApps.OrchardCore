@@ -91,7 +91,7 @@ Once a file may have left the site, only what the bank sends back or what a pers
 
 | Member | Does |
 | --- | --- |
-| `CheckSendAsync` | Says why the site can't send the file now, or gives `null`: it was downloaded, the bank processed it, it is being sent, or the day its money arrives has passed. `TransmitAsync` and `ClaimAsync` refuse a file for the same reasons. Make the payments of a file that is too late again, once the file is marked not sent. |
+| `CheckSendAsync` | Says why the site can't send the file now, or gives `null`: it was downloaded, the bank processed it, it is being sent, the day its money arrives has passed, or a line the bank sent back fits one of its payments and nobody answered it yet. `TransmitAsync` and `ClaimAsync` refuse a file for the same reasons. Make the payments of a file that is too late again, once the file is marked not sent. |
 | `ListWaitingAsync` | Lists the files of one owner kind that wait to be sent, however old they are. |
 | `DownloadAsync` | Reads the content. Every download is recorded on the file before the content is given. A rejected file is not given: its payments may be in another file. |
 | `ConfirmNotUploadedAsync` | Records that a downloaded file was not uploaded, so the site may send it. |
@@ -119,15 +119,15 @@ The library ships the manual transport. To deliver files another way, implement 
 | Notice of change (`C01`, `C02`, `C03`, `C05`, `C06`, `C07`) | Waits to be applied (`Pending`), or is applied at once when the import asks for it. |
 | Another change code, or a return of a payment that can't be returned | Waits for a person, with the reason. |
 | A return while the feature of its payment is off | Waits for a person (`CanRetry`). Turn the feature on and choose **Try again** (`RetryAsync`). |
-| A line for a file nobody sent, claimed or downloaded | Waits for a person (`CanRetry`), and leaves the file as it is: it can still be sent or rejected. If the bank has the file, mark it sent, then choose **Try again** or import the bank's file again. |
+| A line for a file nobody sent, claimed or downloaded | Waits for a person (`CanRetry`), and leaves the file as it is. While it waits, the site does not send the file by itself: mark the file sent, reject it or answer the line. If the bank has the file, mark it sent, then choose **Try again** or import the bank's file again. |
 | A return that names another bank, amount or account than its payment, or a trace number several payments have | Waits for a person, who asks the bank and then chooses **Apply to this payment** (`ListPaymentsAsync`, `ApplyToPaymentAsync`). |
-| A trace number no entry has, or only an entry that goes the other way | Recorded as `Unmatched`; `Note` says when the entry goes the other way. Importing the file again looks once more, also after a person recorded it as reviewed, because that person may not have been allowed to see the payment. |
+| A trace number no entry has, or only an entry that goes the other way | Recorded as `Unmatched`; `Note` says when the entry goes the other way. Importing the file again looks once more, also after a person recorded it as reviewed, because that person may not have been allowed to see the payment. A line that has its payment is left as it is when someone who may not see the payment imports the file. |
 
 Each line is known by its trace number, code, and the bank, amount and last four digits it names, so the same line is recorded and applied once, however often its file is imported, also when two people import it at the same time. A line that names something else is another line. The import holds the lock of each file its lines are about, so nobody sends or rejects one meanwhile.
 
 The trace number finds the payment. The line counts as the bank's answer only when the rest of it fits too: one payment has the trace number, the receiving bank is the payment's, the amount of a return is the payment's, and so is the account number when the bank gives it. The account number is compared with the stored one (`IBankAccountService.HasNumbers`), or by its last four digits once the account has other numbers, and is never kept or shown. A bank may leave the number out or mask it; then it is not compared, or only by the digits that are left. A line that fits also records on its file that the bank processed it (`ProcessedUtc`), also when it changes no payment. A line that does not fit changes nothing on the file, and does not keep a later line that fits from being applied.
 
-While a return, dishonored or contested ones included, waits for a person, the payments with its trace number are not recorded as paid. Settle it first.
+A return, dishonored or contested ones included, holds the payments with its trace number (`ListHeldPaymentsAsync`): they are not recorded as paid until the return is applied, or a person who may act on the payment says that it was not returned (`ConfirmNotReturnedAsync`, which keeps the payments in `AchReturnItem.NotReturned`). Recording the return as reviewed (`ReviewAsync`) ends no hold, because whoever does it may not have been allowed to see the payment. A reviewed return can still be applied to its payment.
 
 What a person must look at (a cut file, control counts that do not match, a line that needs review) is in `AchReturnImportResult.Problems`, on the import page, in the log, and in `IAchEntryHandler.ImportedAsync`, also when the file returned no payment. Each of them gets the first 100, and `MoreProblems` counts the rest. Direct Deposit passes it on to its batch observers, which start **Disbursement returns applied**.
 
@@ -148,7 +148,7 @@ Applying a notice changes the bank account the entry was sent to, only while it 
 | `ManageAchOriginators` | Originators, and **Settings** → **Banking**. |
 | `TransmitAchFiles` | Send a file, mark it sent, accepted or rejected, say that it was not uploaded, or let it be sent again. Also needed to publish a data pipeline that reads bank files. |
 | `DownloadAchFiles` | Download a file, with every account number in it, from its page or from its disbursement batch. Also needed to publish a data pipeline that reads bank files. Security critical. |
-| `ManageAchReturns` | Import a file of returns, here or from the disbursement batches, try a line again, apply a return to a payment the person may act on, and record a line as reviewed. Applying a notice also needs `ManageBankAccounts`. |
+| `ManageAchReturns` | Import a file of returns, here or from the disbursement batches, try a line again, apply a return to a payment the person may act on or say that the payment was not returned, and record a line as reviewed. Applying a notice also needs `ManageBankAccounts`. |
 | `ViewAchFiles` | Files, returns and the report. The other four imply it. |
 
 A person who may not see the records of a source (see [who sees which disbursements](./banking.md#who-sees-which-disbursements)) does not see its files and returns either.

@@ -70,15 +70,15 @@ Your bank sends a file when payments come back, or when an account's details mus
 
 The page says how many payments were marked returned, how many corrections wait, and what a person must look at. Importing the same file again changes nothing.
 
-A line must fit its payment: the trace number, the bank, the amount, and the account number when the bank gives it. The site never decides about a line that doesn't fit. While a return waits for you, its payment is not marked paid.
+A line must fit its payment: the trace number, the bank, the amount, and the account number when the bank gives it. The site never decides about a line that doesn't fit. A payment a return names is not marked paid until someone says whether it came back.
 
 | Status | Means | What to do |
 | --- | --- | --- |
 | **Applied** | The payment was marked returned, or the bank account was corrected. | For a return, ask the payee for another account. For a correction, verify the account again. |
 | **Waiting to be applied** | A notice of change: the payment went through, but the account's details must change before the next one. | Choose **Apply the change** by the day shown. |
-| **Needs a person** | The site changed nothing. The reason is shown with it. | When the menu shows **Try again**, do what the reason says first: turn the payment's feature on, or mark its file sent if the bank has it. For a return that doesn't fit its payment, ask your bank. If the payment did come back, choose **Apply to this payment**, pick the payment if there are several, and confirm. Otherwise choose **Record as reviewed**. |
-| **No payment found** | No payment has this trace number, or the one that has it goes the other way: the bank sent back a debit and the payment is a deposit, or the reverse. | Check that the file is for this business. If you may not see every payment, ask someone who may to import the file too. |
-| **Reviewed** | A person settled it. | Nothing. |
+| **Needs a person** | The site changed nothing. The reason is shown with it. | When the menu shows **Try again**, do what the reason says first: turn the payment's feature on, or mark its file sent if the bank has it. For a return that doesn't fit its payment, ask your bank. If the payment did come back, choose **Apply to this payment**, pick the payment if there are several, and confirm. If it did not, choose **Settle the return**, tick the payment, write what the bank said, and choose **Record as not returned**: the payment is then marked paid with its batch. |
+| **No payment found** | No payment has this trace number, or the one that has it goes the other way: the bank sent back a debit and the payment is a deposit, or the reverse. | Check that the file is for this business. If you may not see every payment, ask someone who may to settle the return or to import the file too. |
+| **Reviewed** | A person looked at it. | Nothing, unless the menu still shows **Settle the return**. Someone who may see the payment then says there whether it came back. |
 
 Applying a change also needs the **Manage bank accounts** permission.
 
@@ -105,4 +105,5 @@ Banks follow how many of a business's debits come back, and can stop a business 
 | The day the money of the file arrives has passed | Choose **Mark rejected or not sent**, then make the payments again with a later day. |
 | The file is being sent now | Wait until the time shown. If it is still not marked sent then, ask your bank. |
 | The bank sent back returns or notices of change for this file | The bank processed the file, so it can't be sent again or rejected. |
+| The bank sent back a line for a payment of this file | The site does not send a file the bank may have. If the bank has it, choose **Mark sent**. If not, settle the line under **ACH returns** first. |
 | No ACH originator sends files from the account | Add an originator for the bank account, or turn its originator on. |

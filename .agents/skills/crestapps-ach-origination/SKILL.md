@@ -16,8 +16,10 @@ The ACH Origination feature of Banking owns every ACH file the site makes. Read 
 - Anything that delivers a file without its transport calls `ClaimAsync` first, keeps the `ClaimToken`, and calls `CompleteClaimAsync` with it after. When that fails, tell a person: the bank may have the file twice. Never send a `Transmitting` file by yourself: the bank may have it, so a person decides.
 - Once a file may have left the site, only the bank's answer or a person's statement moves it. Keep every such fact on the file record, never in a log or a watermark alone, and save it with `CancellationToken.None` once the bank has answered.
 - A line of the bank is its answer about a file only when its trace number, bank, amount and account number fit one payment, and the file may have left the site. Anything else goes to a person and changes nothing on the file (`AchReturnItem.IsAnswer`).
-- Hold a payment back from being recorded as paid while an open return has its trace number (`IAchReturnItemStore.ListByTraceNumbersAsync`), and settle under the file's lock on records read again inside it.
+- Hold a payment back from being recorded as paid while a return names it. A person who may act on the payment ends the hold by applying the return or by `ConfirmNotReturnedAsync`; recording the return as reviewed never does. Settle under the file's lock on records read again inside it.
 - A page that downloads a file posts (`data-url-af="UnsafeUrl"`): the download changes the file. Encode names once more in `data-message` (`Html.Encode(name)`): the confirm dialog writes it as HTML.
+- Never give out a file's content when recording it was refused: show the reason instead. Nothing would keep a pipeline from sending it again.
+- A data pipeline delivered a file only when a step uploaded it to a server or sent it to a web API. Media, e-mail and share links leave it for a person to confirm.
 - Find files to deliver with `ListWaitingAsync`, not only by date: a person may let an old file go out again.
 - A file may be recorded as paid or settled only after it was sent.
 - Register an `IAchEntryHandler` for your `OwnerKind`. `ReturnAsync` runs once per return and gets plain returns only: dishonored and contested ones wait for a person. Return the reason when your record can't be returned.
