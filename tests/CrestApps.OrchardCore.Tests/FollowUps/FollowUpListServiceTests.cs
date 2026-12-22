@@ -101,6 +101,48 @@ public sealed class FollowUpListServiceTests : IAsyncLifetime
         Assert.Equal(expected, listed);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(FollowUpListQuery.OpenState)]
+    public async Task ListPage_LeavesOutPausedFollowUps_WhenItAsksWhatIsDue(string state)
+    {
+        // Arrange: an active and a paused follow-up of one kind, both overdue.
+        await using (var session = _store.CreateSession())
+        {
+            foreach (var followUpState in new[] { FollowUpState.Active, FollowUpState.Paused })
+            {
+                var dueUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+                await session.SaveAsync(new FollowUp
+                {
+                    ItemId = $"renewal-{followUpState}",
+                    Kind = "RenewalNotice",
+                    Subject = new RecordRef(RecordKind, "1"),
+                    State = followUpState,
+                    CreatedUtc = dueUtc,
+                    NextAttemptUtc = dueUtc,
+                    Steps = [new FollowUpStep { Number = 1, DueUtc = dueUtc }],
+                }, collection: FollowUpsConstants.CollectionName, cancellationToken: TestContext.Current.CancellationToken);
+            }
+
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using var provider = Provider(_ => true);
+        await using var scope = provider.CreateAsyncScope();
+        var list = scope.ServiceProvider.GetRequiredService<FollowUpListService>();
+
+        // Act
+        var (_, open) = await list.ListPageAsync(new FollowUpListQuery { Kind = "RenewalNotice", State = FollowUpListQuery.OpenState }, new ClaimsPrincipal(), 0, 10, TestContext.Current.CancellationToken);
+        var (count, due) = await list.ListPageAsync(
+            new FollowUpListQuery { Kind = "RenewalNotice", State = state, DueBeforeUtc = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc) }, new ClaimsPrincipal(), 0, 10, TestContext.Current.CancellationToken);
+
+        // Assert: nothing is due while it is paused.
+        Assert.Equal(2, open.Count);
+        Assert.Equal(1, count);
+        Assert.Equal("renewal-Active", Assert.Single(due).ItemId);
+    }
+
     private ServiceProvider Provider(Func<string, bool> maySee)
     {
         var authorization = new Mock<IAuthorizationService>();

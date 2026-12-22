@@ -79,7 +79,9 @@ public sealed class FollowUpListService
 
         if (query.DueBeforeUtc is { } dueBeforeUtc)
         {
-            source = source.Where(index => index.NextDueUtc != null && index.NextDueUtc <= dueBeforeUtc);
+            // The steps of a paused follow-up keep their times, but none is due while it is on hold.
+            var active = nameof(FollowUpState.Active);
+            source = source.Where(index => index.State == active && index.NextDueUtc != null && index.NextDueUtc <= dueBeforeUtc);
             byDue = true;
         }
 

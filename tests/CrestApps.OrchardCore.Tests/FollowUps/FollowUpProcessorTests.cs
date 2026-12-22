@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.FollowUps.Core.Services;
 using CrestApps.OrchardCore.FollowUps.Migrations;
 using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.WorkQueues;
@@ -442,6 +443,37 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RunDue_ForAKindWithoutAHandler_Waits_WhileNoObserverSendsIt()
+    {
+        // Arrange: the kind's steps are sent by a workflow, and the Workflows feature is off. An observer that only listens
+        // is there.
+        _observer.Sends = false;
+        var followUp = await WithServiceAsync(service => service.ScheduleAsync(ObservedKind, _subject, _clock.UtcNow, cancellationToken: TestContext.Current.CancellationToken));
+        _clock.UtcNow = _clock.UtcNow.AddDays(2);
+
+        // Act
+        await RunDueAsync();
+
+        // Assert: nothing went out, so the step isn't sent, and waiting uses up no try.
+        var stored = await LoadAsync(followUp.ItemId);
+        Assert.Equal(FollowUpStepStatus.Scheduled, stored.Steps[0].Status);
+        Assert.Equal(0, stored.AttemptCount);
+        Assert.False(string.IsNullOrEmpty(stored.LastError));
+        Assert.Equal(LeasedWorkItemStatus.Pending, stored.Status);
+        Assert.Equal(_clock.UtcNow.AddHours(1), stored.NextAttemptUtc);
+        Assert.Equal([FollowUpChangeKind.Scheduled], _observer.Changes);
+
+        // Act: the feature is turned on.
+        _observer.Sends = true;
+        _clock.UtcNow = stored.NextAttemptUtc;
+        await RunDueAsync();
+
+        // Assert
+        Assert.Equal([FollowUpChangeKind.Scheduled, FollowUpChangeKind.StepDue], _observer.Changes);
+        Assert.Equal(FollowUpStepStatus.Sent, (await LoadAsync(followUp.ItemId)).Steps[0].Status);
+    }
+
+    [Fact]
     public async Task RunDue_TriesAStepAgain_WhenItsHandlerTimesOut()
     {
         // Arrange: an HTTP client reports a timeout as a canceled task, though nobody canceled the run.
@@ -847,6 +879,37 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
         Assert.Equal(FollowUpState.Canceled, (await LoadAsync(older.ItemId)).State);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Schedule_WhileAnotherRequestIsSaved_SendsTheNewOne(int beforeQuery)
+    {
+        // Arrange: another node, whose clock is ahead, saves its follow-up right before one of the queries of this request.
+        _kinds.Settings.Offsets = [TimeSpan.FromDays(2)];
+        FollowUp other = null;
+        await using var scope = _provider.CreateAsyncScope();
+        var session = scope.ServiceProvider.GetRequiredService<ISession>();
+        var intercepted = InterceptedSession.Create(session, beforeQuery, async () =>
+        {
+            _clock.UtcNow = _clock.UtcNow.AddMinutes(1);
+            other = await ScheduleAsync();
+            _clock.UtcNow = _clock.UtcNow.AddMinutes(-1);
+        });
+
+        // Act
+        var followUp = await ActivatorUtilities.CreateInstance<DefaultFollowUpService>(scope.ServiceProvider, intercepted)
+            .ScheduleAsync(Kind, _subject, _clock.UtcNow, cancellationToken: TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        _clock.UtcNow = _clock.UtcNow.AddDays(3);
+        await RunDueAsync();
+        await RunDueAsync();
+
+        // Assert: one of the two is sent, not both and not neither.
+        Assert.Equal(1, _handler.Sent);
+        Assert.Equal(FollowUpState.Canceled, (await LoadAsync(other.ItemId)).State);
+        Assert.Equal(FollowUpState.Completed, (await LoadAsync(followUp.ItemId)).State);
+    }
+
     [Fact]
     public async Task Schedule_Again_OnANodeWhoseClockIsBehind_SendsTheNewOne()
     {
@@ -1015,6 +1078,22 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
         second.ItemId = firstHasTheHigherId ? "id-1" : "id-2";
     }
 
+    [Fact]
+    public async Task Schedule_RefusesARecipientThatIsTooLong()
+    {
+        // Arrange
+        var request = new FollowUpRequest
+        {
+            Kind = Kind,
+            Subject = _subject,
+            AnchorUtc = _clock.UtcNow,
+            Recipient = new PartyRef(PartyKinds.User, new string('u', FollowUpsConstants.MaxRecipientLength)),
+        };
+
+        // Act and assert
+        await Assert.ThrowsAsync<ArgumentException>(() => WithServiceAsync(service => service.ScheduleAsync(request, TestContext.Current.CancellationToken)));
+    }
+
     private Task<FollowUp> ScheduleAsync()
         => WithServiceAsync(service => service.ScheduleAsync(Kind, _subject, _clock.UtcNow, cancellationToken: TestContext.Current.CancellationToken));
 
@@ -1131,6 +1210,14 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
         /// Gets or sets how many of the next changes it fails on.
         /// </summary>
         public int Failures { get; set; }
+
+        /// <summary>
+        /// Gets or sets whether it sends the steps of a kind without a handler, or only listens.
+        /// </summary>
+        public bool Sends { get; set; } = true;
+
+        public bool SendsStepsOf(FollowUpKind kind)
+            => Sends;
 
         public Task OnChangedAsync(FollowUpChange change, CancellationToken cancellationToken = default)
         {

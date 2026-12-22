@@ -2,7 +2,7 @@ namespace CrestApps.OrchardCore.FollowUps.Models;
 
 /// <summary>
 /// When the steps of a kind of follow-up may be sent: a time of day in the site's time zone, and optionally the open
-/// hours of a business hours schedule (which also leaves out weekends and holidays). A step that comes due outside the
+/// hours of a business hours schedule in its own time zone (which also leaves out weekends and holidays). A step that comes due outside the
 /// window waits for its next opening.
 /// </summary>
 public sealed class FollowUpSendWindow
@@ -20,7 +20,7 @@ public sealed class FollowUpSendWindow
 
     /// <summary>
     /// Gets or sets the business hours schedule a step is only sent in, or <see langword="null"/> for none. It is read
-    /// when the Business Hours feature is on.
+    /// when the Business Hours feature is on, and doesn't apply while it is off.
     /// </summary>
     public string HoursScheduleId { get; set; }
 

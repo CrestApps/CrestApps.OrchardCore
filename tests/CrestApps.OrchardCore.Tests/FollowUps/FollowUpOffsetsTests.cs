@@ -48,6 +48,13 @@ public sealed class FollowUpOffsetsTests
     [InlineData("2, x")]
     [InlineData("-1")]
     [InlineData("367")]
+    [InlineData("8785h")]
+    [InlineData("527041m")]
+    [InlineData("2147483647")]
+    [InlineData("2147483647d")]
+    [InlineData("2147483647h")]
+    [InlineData("2147483647m")]
+    [InlineData("99999999999999999999")]
     [InlineData("2w")]
     public void TryParse_RefusesWhatIsNotAnOffsetOfUpToAYear(string text)
     {
@@ -57,6 +64,20 @@ public sealed class FollowUpOffsetsTests
         // Assert
         Assert.False(parsed);
         Assert.Empty(offsets);
+    }
+
+    [Theory]
+    [InlineData("366")]
+    [InlineData("8784h")]
+    [InlineData("527040m")]
+    public void TryParse_ReadsTheLongestOffset_InEveryUnit(string text)
+    {
+        // Act
+        var parsed = FollowUpOffsets.TryParse(text, out var offsets);
+
+        // Assert
+        Assert.True(parsed);
+        Assert.Equal([FollowUpOffsets.MaxOffset], offsets);
     }
 
     [Fact]

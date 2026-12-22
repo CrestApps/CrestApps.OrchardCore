@@ -66,20 +66,34 @@ public sealed class FollowUpRequestedChanges
     {
         ArgumentNullException.ThrowIfNull(followUp);
 
-        var followUpId = followUp.ItemId;
-
-        await _session.SaveAsync(new FollowUpRequestedChange
+        await AddAsync(new FollowUpRequestedChange
         {
-            ItemId = IdGenerator.GenerateId(),
-            FollowUpId = followUpId,
+            FollowUpId = followUp.ItemId,
             Kind = kind,
             Reason = reason,
             Actor = actor,
-            RequestedUtc = _clock.UtcNow,
-        }, collection: FollowUpsConstants.CollectionName, cancellationToken: cancellationToken);
+        }, cancellationToken);
+    }
 
-        // Runs once the caller's scope has saved. When that save failed there is nothing to apply.
-        ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<FollowUpRequestedChanges>().ApplyAsync(followUpId));
+    /// <summary>
+    /// Asks for the personal data of a follow-up to be erased in the caller's unit of work. An open one is canceled too, so
+    /// that nothing more is sent to the person.
+    /// </summary>
+    /// <param name="followUp">The follow-up.</param>
+    /// <param name="reason">Why an open one is canceled.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task.</returns>
+    public async Task RequestErasureAsync(FollowUp followUp, string reason, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(followUp);
+
+        await AddAsync(new FollowUpRequestedChange
+        {
+            FollowUpId = followUp.ItemId,
+            Kind = FollowUpChangeKind.Canceled,
+            ErasesPersonalData = true,
+            Reason = reason,
+        }, cancellationToken);
     }
 
     /// <summary>
@@ -113,6 +127,18 @@ public sealed class FollowUpRequestedChanges
         }
 
         return changes.Count;
+    }
+
+    private async Task AddAsync(FollowUpRequestedChange change, CancellationToken cancellationToken)
+    {
+        change.ItemId = IdGenerator.GenerateId();
+        change.RequestedUtc = _clock.UtcNow;
+
+        await _session.SaveAsync(change, collection: FollowUpsConstants.CollectionName, cancellationToken: cancellationToken);
+
+        // Runs once the caller's scope has saved. When that save failed there is nothing to apply.
+        var followUpId = change.FollowUpId;
+        ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<FollowUpRequestedChanges>().ApplyAsync(followUpId));
     }
 
     private async Task ApplyAsync(FollowUpRequestedChange change)

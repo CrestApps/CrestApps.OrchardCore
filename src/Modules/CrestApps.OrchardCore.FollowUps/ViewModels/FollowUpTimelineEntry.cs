@@ -43,6 +43,11 @@ public class FollowUpTimelineEntry
     public bool NeverOpen { get; set; }
 
     /// <summary>
+    /// Gets or sets whether its steps wait because no feature that is turned on sends them.
+    /// </summary>
+    public bool NothingSends { get; set; }
+
+    /// <summary>
     /// Gets or sets when it was completed or canceled, local, or <see langword="null"/>.
     /// </summary>
     public DateTimeOffset? Closed { get; set; }

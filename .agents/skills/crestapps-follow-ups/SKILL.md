@@ -30,9 +30,9 @@ Not this block: reminders of a calendar event (`ICalendarReminderOffsetProvider`
    });
    ```
 
-   Always set `DisplayName` and `Description`: they title the settings card and name the notification type. The name is stored and never changes. Leave the handler type out for a kind whose steps are sent by a workflow.
+   Always set `DisplayName` and `Description`: they title the settings card and name the notification type. The name is stored and never changes. Leave the handler type out for a kind whose steps are sent by a workflow; its steps wait while the Workflows feature is off.
 4. Make sure your record has an `ITimelineAccessProvider` (`services.AddTimelineAccessProvider<T>()`, `CrestApps.OrchardCore.Timeline.Abstractions`). It says who may see the record, and so its follow-ups. Without one nobody sees them, not even an administrator.
-5. Schedule it where the record starts to wait, and cancel it where it stops waiting, in the same unit of work as that change: `ScheduleAsync(new FollowUpRequest { Kind, Subject, AnchorUtc, Recipient, Data })` and `CancelAsync(kind, subject, reason)`. The caller's session saves both. `ScheduleAsync` returns `null` when the site turned the kind off; that is not an error. `CreatedBy` and `actor` take a user **id**, never a name.
+5. Schedule it where the record starts to wait, and cancel it where it stops waiting, in the same unit of work as that change: `ScheduleAsync(new FollowUpRequest { Kind, Subject, AnchorUtc, Recipient, Data })` and `CancelAsync(kind, subject, reason)`. The caller's session saves both. `ScheduleAsync` returns `null` when the site turned the kind off; that is not an error. `CreatedBy` and `actor` take a user **id**, never a name. Always set `Recipient` when the follow-up is about writing to a person: personal data requests find it only by that.
 6. Where your module deletes the record, call `CancelAllAsync(subject, reason)` in the same save. Content items do this by themselves. As a safety net the queue asks your record's `IRecordSource` before each step and cancels the follow-up when the id isn't found, so a source must return every record that exists, whoever asks and without an HTTP request; hide the title of one the reader may not see, don't leave it out.
 
 Pausing, resuming and canceling are safe inside any save: they add a request to the caller's session, which is applied after the commit and before the next step is sent, so the queue can't fail the caller's save with a concurrency error. The follow-up you hold is not changed. Never load a `FollowUp` and save it yourself.
@@ -52,19 +52,22 @@ Notes and reasons are shown to people who may view follow-ups: no secrets, no ex
 
 Tell people with `IFollowUpNoticeSender` (a notification for a site user, an e-mail for anyone else), not with `IEmailService`. It returns `false` when the recipient can't be reached; decide between `Retry` and `Skipped`.
 
+**Opt-outs are your handler's job.** Neither the queue nor `IFollowUpNoticeSender` knows who asked not to be contacted. A kind that contacts people who may opt out (leads, contacts) asks `IContactOptOutResolver` (`CrestApps.OrchardCore.Omnichannel.Core.Services`: `HasOptedOutAsync(contact, channel)`, `HasAddressOptedOutAsync(channel, address)`) before each step and returns `Stop`. A service message about an existing contract, such as a renewal notice, is the kind's own decision; write it down in your module's docs.
+
 ## Sent once, and the one limit
 
 After the handler returns, its session is committed and the step is recorded on the follow-up as stored by then, even if a person paused or canceled it while the step went out. A recorded step is never sent again.
 
 - Send last, after everything that can fail: a handler that throws after sending is asked again.
 - A site that stops, or loses its database, between the send and the record sends the step again. So can a handler that runs over the five-minute lease. Where that would do harm, pass `{FollowUp.ItemId}:{Step.Number}` to the receiving system as an idempotency key. Never claim "exactly once" in docs or UI.
+- Ended follow-ups are removed after the site's retention (365 days by default), so never use them as your own record of what was sent.
 - Never change the `FollowUp` you are handed; use `IFollowUpService`, or return `Stop`.
 
 - When several steps are overdue, only the latest is sent and the earlier ones are recorded as skipped. Don't write a handler that counts on seeing every step. One with failed tries is recorded as failed, with its error.
 
 ## Observers and workflows
 
-`IFollowUpObserver` (`services.AddFollowUpObserver<T>()`) hears `Scheduled`, `StepDue`, `StepSkipped`, `StepFailed`, `Paused`, `Resumed`, `Canceled` and `Completed`. `Scheduled` is told in the caller's unit of work before it is saved; every other change is told after it is saved, each observer in a scope of its own, and a failing one is only logged. For a kind without a handler the observers send the step, so there a failure is retried. A step sent by workflows fails only when every workflow that took it up ended faulted; the retry starts them from the beginning. When one of them worked, the step counts as sent, since a retry would repeat its message, and the faulted ones stay among the workflow instances.
+`IFollowUpObserver` (`services.AddFollowUpObserver<T>()`) hears `Scheduled`, `StepDue`, `StepSkipped`, `StepFailed`, `Paused`, `Resumed`, `Canceled` and `Completed`. `Scheduled` is told in the caller's unit of work before it is saved; every other change is told after it is saved, each observer in a scope of its own, and a failing one is only logged. For a kind without a handler the observers send the step, so there a failure is retried. An observer that sends returns `true` from `SendsStepsOf(kind)`, as the Workflows one does; while none does, the steps wait. A step sent by workflows fails only when every workflow that took it up ended faulted; the retry starts them from the beginning. When one of them worked, the step counts as sent, since a retry would repeat its message, and the faulted ones stay among the workflow instances.
 
 Workflow activities: **Follow-up Due Event** (filter `FollowUpKind`), **Schedule Follow-up Task** (Done, Skipped, Failed) and **Cancel Follow-up Task** (Done, NotFound).
 
@@ -82,6 +85,7 @@ It checks the follow-ups permissions and the record's timeline access itself, an
 
 - A unit test of the handler: `Stop` when the record no longer waits, `Sent`, and what it does when the recipient can't be reached.
 - A test that the record's own change schedules and cancels the follow-up, in one save.
+- For a kind that writes to people who may opt out: `Stop`, and nothing sent, for one who did.
 - A person who may not see the record doesn't see its follow-ups.
 - Deleting the record cancels its follow-ups.
 - To run the queue, model on `tests/CrestApps.OrchardCore.Tests/FollowUps/FollowUpProcessorTests.cs` (a SQLite store with a clock you move) or `tests/CrestApps.OrchardCore.FollowUps.IntegrationTests` (a real site; `FollowUpProcessor.RunDueAsync` in a tenant scope, background tasks off). Give a test kind an always-open window (`new FollowUpSendWindow()`), or the test depends on the time of day.

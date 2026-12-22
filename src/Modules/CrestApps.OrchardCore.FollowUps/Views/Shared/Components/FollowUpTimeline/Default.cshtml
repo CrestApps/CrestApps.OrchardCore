@@ -84,6 +84,13 @@
                         </div>
                     }
                 </div>
+                @if (entry.NothingSends)
+                {
+                    <p class="alert alert-warning py-2 px-3 mt-2 mb-0 follow-up-nothing-sends">
+                        <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+                        @T["Its steps wait: no feature that is turned on sends this kind of follow-up. Turn on the feature it belongs to, or Workflows when a workflow sends it."]
+                    </p>
+                }
                 @if (entry.NeverOpen)
                 {
                     <p class="alert alert-warning py-2 px-3 mt-2 mb-0 follow-up-never-open">

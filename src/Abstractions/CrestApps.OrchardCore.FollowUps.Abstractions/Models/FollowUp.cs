@@ -93,6 +93,12 @@ public sealed class FollowUp : CatalogItem, ILeasedWorkItem, IModifiedUtcAwareMo
     public DateTime? ClosedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets when the personal data of the follow-up was erased at someone's request, in UTC, or
+    /// <see langword="null"/>.
+    /// </summary>
+    public DateTime? ErasedUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets the ids of the last pauses, resumes and cancellations that were applied, so that none is applied
     /// twice. The follow-up service keeps it.
     /// </summary>

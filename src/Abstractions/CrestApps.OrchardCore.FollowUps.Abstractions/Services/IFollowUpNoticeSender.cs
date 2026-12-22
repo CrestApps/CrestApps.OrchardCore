@@ -3,7 +3,8 @@ namespace CrestApps.OrchardCore.FollowUps.Services;
 /// <summary>
 /// Sends a follow-up's recipient a notice the way the site tells people things: a site user through Orchard's
 /// notifications (as the kind's notification type, which each person chooses delivery for), and anyone else by e-mail
-/// to the address their party has.
+/// to the address their party has. It doesn't check whether the recipient asked not to be contacted: a kind whose recipients
+/// may opt out checks that in its handler first (see <see cref="IFollowUpKindHandler"/>).
 /// </summary>
 public interface IFollowUpNoticeSender
 {

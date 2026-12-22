@@ -19,7 +19,7 @@ A follow-up reminds someone about a record on a schedule, such as a customer who
 ## See the follow-ups
 
 1. Open **Content** → **Follow-ups**. The list opens on the open follow-ups, the one whose next step is due first on top.
-2. Narrow it with **Kind**, **State** (**Open**, **Active**, **Paused**, **Completed**, **Canceled** or **All states**) and **Next step due** (**Due now**, **Due today** or **Due this week**).
+2. Narrow it with **Kind**, **State** (**Open**, **Active**, **Paused**, **Completed**, **Canceled** or **All states**) and **Next step due** (**Due now**, **Due today** or **Due this week**), which leaves out paused follow-ups.
 3. Choose **View** to see every follow-up about that record, step by step. Some records also show this card on their own page.
 
 You see only the follow-ups of records you may see yourself. Is one missing? Ask your administrator for access to the record.
@@ -58,7 +58,17 @@ A step that was already on its way when you paused or canceled still goes out, o
 | **Send these follow-ups** | Turns the kind on. When it is off, no new follow-up starts and the steps of open ones are skipped |
 | **Schedule** | When each step is sent, as days after the start separated by commas, such as `2, 5, 10`. Add **h** for hours, such as `4h`. At most 20 steps, each up to a year. Open follow-ups keep the schedule they started with |
 | **Send from** and **Send until** | The time of day steps may be sent, in the site's time zone. A step that comes due outside it waits for the next time it opens |
-| **Business hours** | Only sends while a business hours schedule is open, so weekends and holidays are left out. Shown when the Business Hours feature is on. See [Business hours schedules](./business-hours-schedules.md) |
+| **Business hours** | Only sends while a business hours schedule is open, so weekends and holidays are left out. They are read in the schedule's own time zone. Shown when the Business Hours feature is on. See [Business hours schedules](./business-hours-schedules.md) |
+
+The last card, **Ended follow-ups**, says how many days a follow-up is kept after it was completed or canceled: 365 unless you change it, and 0 keeps it forever. Older ones are removed for good every night.
+
+:::warning[Nothing sends these follow-ups]
+The steps of this kind are sent by workflows, and the Workflows feature is off. They wait, and are sent after your administrator turns it on. A follow-up shows a similar message when the feature its kind belongs to is off.
+:::
+
+:::warning[The saved business hours don't apply]
+The kind has business hours, and the Business Hours feature is off. Steps are still sent between the times you set, on weekends and holidays too. The business hours apply again when the feature is turned on.
+:::
 
 :::warning[The send window is never open]
 You see this on the kind's card, and on the follow-ups that wait, when the times and the business hours of a kind don't overlap, such as sending from 18:00 with business hours that end at 17:00. Nothing is sent until you correct one of them; the steps then go out within a day.

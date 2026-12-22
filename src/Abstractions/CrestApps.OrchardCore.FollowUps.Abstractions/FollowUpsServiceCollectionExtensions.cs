@@ -32,7 +32,8 @@ public static partial class FollowUpsServiceCollectionExtensions
 
     /// <summary>
     /// Registers a kind of follow-up without a handler: its steps only start the Follow-up Due workflow event and the
-    /// observers, so a workflow decides what each step sends.
+    /// observers, so a workflow decides what each step sends. They wait while the Workflows feature is off, unless an observer
+    /// says it sends them (<see cref="IFollowUpObserver.SendsStepsOf"/>).
     /// </summary>
     /// <param name="services">The services.</param>
     /// <param name="name">The kind's stored name; it never changes. Letters, digits, underscores and hyphens.</param>

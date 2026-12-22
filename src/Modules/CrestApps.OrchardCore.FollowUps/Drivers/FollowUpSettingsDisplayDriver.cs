@@ -28,6 +28,7 @@ public sealed class FollowUpSettingsDisplayDriver : SiteDisplayDriver<FollowUpSe
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly FollowUpSendWindowService _sendWindows;
+    private readonly FollowUpSenders _senders;
     private readonly IClock _clock;
     private readonly IStringLocalizerFactory _localizerFactory;
     private readonly FollowUpsUiOptions _uiOptions;
@@ -41,6 +42,7 @@ public sealed class FollowUpSettingsDisplayDriver : SiteDisplayDriver<FollowUpSe
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="sendWindows">Finds when a send window opens.</param>
+    /// <param name="senders">Tells whether something sends the steps of a kind.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="localizerFactory">The localizer factory, for the kinds' names.</param>
     /// <param name="uiOptions">What the pages can offer.</param>
@@ -50,6 +52,7 @@ public sealed class FollowUpSettingsDisplayDriver : SiteDisplayDriver<FollowUpSe
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
         FollowUpSendWindowService sendWindows,
+        FollowUpSenders senders,
         IClock clock,
         IStringLocalizerFactory localizerFactory,
         IOptions<FollowUpsUiOptions> uiOptions,
@@ -59,6 +62,7 @@ public sealed class FollowUpSettingsDisplayDriver : SiteDisplayDriver<FollowUpSe
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
         _sendWindows = sendWindows;
+        _senders = senders;
         _clock = clock;
         _localizerFactory = localizerFactory;
         _uiOptions = uiOptions.Value;
@@ -99,6 +103,8 @@ public sealed class FollowUpSettingsDisplayDriver : SiteDisplayDriver<FollowUpSe
                     model.SendFrom = FormatTime(current.SendWindow?.From);
                     model.SendUntil = FormatTime(current.SendWindow?.To);
                     model.HoursScheduleId = current.SendWindow?.HoursScheduleId;
+                    model.NothingSends = current.Enabled && !_senders.CanSend(kind);
+                    model.BusinessHoursIgnored = !_uiOptions.BusinessHoursEnabled && !string.IsNullOrEmpty(current.SendWindow?.HoursScheduleId);
                     model.NeverOpen = current.Enabled &&
                         await _sendWindows.NextOpenUtcAsync(_clock.UtcNow, current.SendWindow, await _sendWindows.GetTimeZoneIdAsync()) is null;
                 })

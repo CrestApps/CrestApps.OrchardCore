@@ -26,6 +26,11 @@ internal static class FollowUpTransitions
             followUp.AppliedChangeIds.RemoveAt(0);
         }
 
+        if (change.ErasesPersonalData)
+        {
+            Erase(followUp, change.RequestedUtc);
+        }
+
         var changed = change.Kind switch
         {
             FollowUpChangeKind.Paused => Pause(followUp, change.Reason, change.RequestedUtc),
@@ -40,6 +45,23 @@ internal static class FollowUpTransitions
         }
 
         return changed;
+    }
+
+    /// <summary>
+    /// Removes what a follow-up keeps about the person it is for. What was sent and when stays.
+    /// </summary>
+    public static void Erase(FollowUp followUp, DateTime now)
+    {
+        followUp.Recipient = default;
+        followUp.Data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        followUp.StateReason = null;
+        followUp.LastError = null;
+        followUp.ErasedUtc = now;
+
+        foreach (var step in followUp.Steps)
+        {
+            step.Note = null;
+        }
     }
 
     /// <summary>
@@ -140,7 +162,8 @@ internal static class FollowUpTransitions
             _ => FollowUpStepStatus.Sent,
         };
 
-        CloseStep(followUp, step, status, result.Note, now);
+        // The note of a step that was on its way while the person's data was erased would bring some of it back.
+        CloseStep(followUp, step, status, followUp.ErasedUtc is null ? result.Note : null, now);
 
         if (result.Outcome == FollowUpStepOutcome.Stop && followUp.IsOpen)
         {

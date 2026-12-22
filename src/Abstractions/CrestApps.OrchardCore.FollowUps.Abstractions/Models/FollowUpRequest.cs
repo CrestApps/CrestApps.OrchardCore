@@ -25,7 +25,9 @@ public sealed class FollowUpRequest
     public DateTime AnchorUtc { get; set; }
 
     /// <summary>
-    /// Gets or sets who the follow-up is for; optional.
+    /// Gets or sets who the follow-up is for; optional. A request to export or erase a person's data finds their follow-ups by
+    /// it, so set it when the follow-up is about writing to a person. Written as <c>Kind:Id</c> it has at most
+    /// <see cref="FollowUpsConstants.MaxRecipientLength"/> characters.
     /// </summary>
     public PartyRef Recipient { get; set; }
 

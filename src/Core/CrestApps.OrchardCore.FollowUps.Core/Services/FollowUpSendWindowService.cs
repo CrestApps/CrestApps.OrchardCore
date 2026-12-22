@@ -6,8 +6,8 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.FollowUps.Core.Services;
 
 /// <summary>
-/// Finds when a follow-up step may be sent: the site's time zone, the time of day of the kind's send window, and the
-/// open hours of its business hours schedule when the Business Hours feature is on.
+/// Finds when a follow-up step may be sent: the time of day of the kind's send window in the site's time zone, and the open
+/// hours of its business hours schedule, in the schedule's own time zone, when the Business Hours feature is on.
 /// </summary>
 public sealed class FollowUpSendWindowService
 {
@@ -48,7 +48,7 @@ public sealed class FollowUpSendWindowService
     /// </summary>
     /// <param name="utc">The earliest time, in UTC.</param>
     /// <param name="window">The send window; <see langword="null"/> is always open.</param>
-    /// <param name="timeZoneId">The time zone, an IANA id.</param>
+    /// <param name="timeZoneId">The time zone of the window's time of day, an IANA id.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>
     /// The time, in UTC, or <see langword="null"/> when the time of day and the business hours are never open together in
@@ -67,7 +67,8 @@ public sealed class FollowUpSendWindowService
 
         for (var fromUtc = candidate; fromUtc < endUtc; fromUtc += _period)
         {
-            var openWindows = await _openHoursService.GetOpenWindowsAsync(window.HoursScheduleId, fromUtc, fromUtc + _period, timeZoneId, cancellationToken);
+            // A schedule knows its own time zone, and its holidays are dates there.
+            var openWindows = await _openHoursService.GetOpenWindowsAsync(window.HoursScheduleId, fromUtc, fromUtc + _period, timeZoneId: null, cancellationToken);
 
             if (openWindows is null)
             {

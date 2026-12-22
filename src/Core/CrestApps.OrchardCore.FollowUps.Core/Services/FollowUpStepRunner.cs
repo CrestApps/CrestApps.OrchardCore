@@ -33,6 +33,7 @@ public sealed class FollowUpStepRunner
     private readonly FollowUpRecords _records;
     private readonly FollowUpAnnouncer _announcer;
     private readonly IEnumerable<IFollowUpObserver> _observers;
+    private readonly FollowUpSenders _senders;
     private readonly IServiceProvider _serviceProvider;
     private readonly IClock _clock;
     private readonly ILogger _logger;
@@ -50,6 +51,7 @@ public sealed class FollowUpStepRunner
     /// <param name="records">Tells whether the follow-up's record was deleted.</param>
     /// <param name="announcer">Tells the observers what was recorded.</param>
     /// <param name="observers">The observers, which send the steps of a kind without a handler.</param>
+    /// <param name="senders">Tells whether something sends the steps of a kind.</param>
     /// <param name="serviceProvider">The services of the step's unit of work, which the kind's handler is taken from.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
@@ -63,6 +65,7 @@ public sealed class FollowUpStepRunner
         FollowUpRecords records,
         FollowUpAnnouncer announcer,
         IEnumerable<IFollowUpObserver> observers,
+        FollowUpSenders senders,
         IServiceProvider serviceProvider,
         IClock clock,
         ILogger<FollowUpStepRunner> logger,
@@ -76,6 +79,7 @@ public sealed class FollowUpStepRunner
         _records = records;
         _announcer = announcer;
         _observers = observers;
+        _senders = senders;
         _serviceProvider = serviceProvider;
         _clock = clock;
         _logger = logger;
@@ -139,6 +143,12 @@ public sealed class FollowUpStepRunner
         {
             // Nothing goes out, so a follow-up someone paused or canceled just now is left as they made it.
             return await RecordAsync(claimed, step.Number, FollowUpStepResult.Skipped(S["The follow-up kind is turned off."]), onlyWhileHeld: true, announceStep: true);
+        }
+
+        if (!_senders.CanSend(kind))
+        {
+            // Its steps are sent by workflows, and that feature is off: the follow-up waits for it in the same way.
+            return FollowUpStepRun.Retry(S["No feature that is turned on sends this kind of follow-up."], countsAttempt: false);
         }
 
         var timeZoneId = await _sendWindows.GetTimeZoneIdAsync();

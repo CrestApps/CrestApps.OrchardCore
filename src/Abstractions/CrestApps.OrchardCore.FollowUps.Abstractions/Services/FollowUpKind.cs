@@ -31,7 +31,8 @@ public sealed class FollowUpKind
 
     /// <summary>
     /// Gets or sets the handler that sends a step, an <see cref="IFollowUpKindHandler"/> registered as itself; or
-    /// <see langword="null"/> for a kind whose steps only start the Follow-up Due workflow event and the observers.
+    /// <see langword="null"/> for a kind whose steps only start the Follow-up Due workflow event and the observers, and wait
+    /// while no observer sends them, such as while the Workflows feature is off.
     /// </summary>
     [JsonIgnore]
     public Type HandlerType { get; set; }

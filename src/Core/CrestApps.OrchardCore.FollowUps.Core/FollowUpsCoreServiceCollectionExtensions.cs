@@ -26,6 +26,7 @@ public static class FollowUpsCoreServiceCollectionExtensions
         services.AddTemplatedEmails();
         services.AddRecordDirectory();
         services.AddPartyDirectory();
+        services.AddPartyMembership();
         services.TryAddScoped<IFollowUpService, DefaultFollowUpService>();
         services.TryAddScoped<IFollowUpKindCatalog, FollowUpKindCatalog>();
         services.TryAddScoped<IFollowUpNoticeSender, FollowUpNoticeSender>();
@@ -34,6 +35,7 @@ public static class FollowUpsCoreServiceCollectionExtensions
         services.TryAddScoped<FollowUpRequestedChanges>();
         services.TryAddScoped<FollowUpRecords>();
         services.TryAddScoped<FollowUpAccess>();
+        services.TryAddScoped<FollowUpSenders>();
         services.TryAddScoped<FollowUpStepRunner>();
         services.TryAddScoped<FollowUpProcessor>();
         services.TryAddScoped<FollowUpListService>();

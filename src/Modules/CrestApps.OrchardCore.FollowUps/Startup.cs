@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.FollowUps.Core.Indexes;
+using CrestApps.OrchardCore.FollowUps.Core.Services;
 using CrestApps.OrchardCore.FollowUps.Drivers;
 using CrestApps.OrchardCore.FollowUps.Handlers;
 using CrestApps.OrchardCore.FollowUps.Migrations;
@@ -8,6 +9,7 @@ using CrestApps.OrchardCore.FollowUps.Navigation;
 using CrestApps.OrchardCore.FollowUps.Recipes;
 using CrestApps.OrchardCore.FollowUps.Services;
 using CrestApps.OrchardCore.FollowUps.Workflows;
+using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,7 +32,8 @@ using OrchardCore.Workflows.Helpers;
 namespace CrestApps.OrchardCore.FollowUps;
 
 /// <summary>
-/// Registers the follow-ups queue and its background task, the settings, the list, the timeline and the permissions.
+/// Registers the follow-ups queue and its background task, the settings, the list, the timeline, the permissions, how long
+/// ended follow-ups are kept and what a personal data request finds in them.
 /// </summary>
 public sealed class Startup : StartupBase
 {
@@ -48,7 +51,10 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<FollowUpRequestedChangeIndexProvider>()
             .AddDataMigration<FollowUpsMigrations>();
 
+        services.AddRetentionPolicy<FollowUpRetentionPolicy>();
+        services.AddPersonalDataContributor<FollowUpPersonalDataContributor>();
         services.AddSiteDisplayDriver<FollowUpSettingsDisplayDriver>();
+        services.AddSiteDisplayDriver<FollowUpRetentionSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(FollowUpsConstants.SettingsGroupId, FollowUpsPermissions.ManageFollowUpSettings);
         services.AddDisplayDriver<FollowUp, FollowUpDisplayDriver>();
         services.AddNavigationProvider<FollowUpsAdminMenu>();
@@ -140,5 +146,5 @@ public sealed class DeploymentStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
         => services.AddSiteSettingsPropertyDeploymentStep<FollowUpSettings, DeploymentStartup>(
             S => S["Follow-up settings"],
-            S => S["Whether each kind of follow-up is on, its schedule and its send window."]);
+            S => S["Whether each kind of follow-up is on, its schedule and its send window, and how long ended follow-ups are kept."]);
 }

@@ -29,10 +29,12 @@ public sealed class FollowUpIndexProvider : IndexProvider<FollowUp>
                 Kind = followUp.Kind,
                 Subject = followUp.Subject.ToString(),
                 SubjectKind = followUp.Subject.Kind,
+                Recipient = followUp.Recipient.IsEmpty ? null : followUp.Recipient.ToString(),
                 State = followUp.State.ToString(),
                 NextDueUtc = followUp.IsOpen ? followUp.GetNextStep()?.DueUtc : null,
                 CreatedUtc = followUp.CreatedUtc,
                 Sequence = followUp.Sequence,
+                ClosedUtc = followUp.IsOpen ? null : followUp.ClosedUtc ?? followUp.ModifiedUtc ?? followUp.CreatedUtc,
                 ModifiedUtc = followUp.ModifiedUtc ?? followUp.CreatedUtc,
             });
     }

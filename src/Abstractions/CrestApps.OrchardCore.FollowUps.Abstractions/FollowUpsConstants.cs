@@ -21,6 +21,11 @@ public static class FollowUpsConstants
     public const int MaxSubjectKindLength = 100;
 
     /// <summary>
+    /// The longest recipient a follow-up can have, written as <c>Kind:Id</c>.
+    /// </summary>
+    public const int MaxRecipientLength = 255;
+
+    /// <summary>
     /// The group of the follow-up settings on the site settings page.
     /// </summary>
     public const string SettingsGroupId = "followUps";

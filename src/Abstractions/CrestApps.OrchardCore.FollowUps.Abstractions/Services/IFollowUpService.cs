@@ -25,7 +25,7 @@ public interface IFollowUpService
     /// <returns>
     /// The follow-up, or <see langword="null"/> when the kind is turned off or has no step.
     /// </returns>
-    /// <exception cref="ArgumentException">The kind is not registered, or the request names no record, or one that is too long.</exception>
+    /// <exception cref="ArgumentException">The kind is not registered, or the request names no record, or a record or recipient that is too long.</exception>
     Task<FollowUp> ScheduleAsync(FollowUpRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>

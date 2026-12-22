@@ -30,6 +30,9 @@ internal sealed class FollowUpsWorkflowObserver : IFollowUpObserver
         _logger = logger;
     }
 
+    public bool SendsStepsOf(FollowUpKind kind)
+        => true;
+
     public async Task OnChangedAsync(FollowUpChange change, CancellationToken cancellationToken = default)
     {
         if (change.Kind != FollowUpChangeKind.StepDue || change.Step is null)

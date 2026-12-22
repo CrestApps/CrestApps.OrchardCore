@@ -22,6 +22,11 @@ public sealed class FollowUpRequestedChange : CatalogItem
     public FollowUpChangeKind Kind { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the personal data the follow-up keeps is removed with it, for a request to erase a person's data.
+    /// </summary>
+    public bool ErasesPersonalData { get; set; }
+
+    /// <summary>
     /// Gets or sets why, when someone said.
     /// </summary>
     public string Reason { get; set; }

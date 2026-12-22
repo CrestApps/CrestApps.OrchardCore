@@ -23,6 +23,11 @@ public sealed class FollowUpIndex : CatalogItemIndex
     public string SubjectKind { get; set; }
 
     /// <summary>
+    /// Gets or sets who the follow-up is for, as <c>Kind:Id</c>, or <see langword="null"/> when the kind's handler decides.
+    /// </summary>
+    public string Recipient { get; set; }
+
+    /// <summary>
     /// Gets or sets the follow-up's state.
     /// </summary>
     public string State { get; set; }
@@ -41,6 +46,11 @@ public sealed class FollowUpIndex : CatalogItemIndex
     /// Gets or sets the follow-up's place among those of the same kind and record.
     /// </summary>
     public long Sequence { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the follow-up was completed or canceled, in UTC, or <see langword="null"/> while it is open.
+    /// </summary>
+    public DateTime? ClosedUtc { get; set; }
 
     /// <summary>
     /// Gets or sets when the follow-up last changed, in UTC.

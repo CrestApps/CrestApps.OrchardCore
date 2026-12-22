@@ -26,6 +26,7 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
     private readonly FollowUpRecords _records;
     private readonly IFollowUpKindCatalog _kinds;
     private readonly FollowUpSendWindowService _sendWindows;
+    private readonly FollowUpSenders _senders;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
 
@@ -41,6 +42,7 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
         FollowUpRecords records,
         IFollowUpKindCatalog kinds,
         FollowUpSendWindowService sendWindows,
+        FollowUpSenders senders,
         ILocalClock localClock,
         IClock clock)
     {
@@ -52,6 +54,7 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
         _records = records;
         _kinds = kinds;
         _sendWindows = sendWindows;
+        _senders = senders;
         _localClock = localClock;
         _clock = clock;
     }
@@ -88,15 +91,15 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
             ReturnUrl = string.IsNullOrEmpty(returnUrl) ? Request.PathBase + Request.Path + Request.QueryString : returnUrl,
         };
 
-        var neverOpen = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        var held = new Dictionary<string, (bool NothingSends, bool NeverOpen)>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var followUp in followUps)
         {
             var waits = followUp.State == FollowUpState.Active;
 
-            if (waits && !neverOpen.ContainsKey(followUp.Kind))
+            if (waits && !held.ContainsKey(followUp.Kind))
             {
-                neverOpen[followUp.Kind] = await IsNeverOpenAsync(followUp.Kind);
+                held[followUp.Kind] = await WhatHoldsAsync(followUp.Kind);
             }
 
             var next = followUp.IsOpen ? followUp.GetNextStep() : null;
@@ -108,7 +111,8 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
                 Anchor = await ToLocalAsync(followUp.AnchorUtc),
                 ScheduledByName = await _userNames.GetAsync(followUp.CreatedBy, HttpContext.RequestAborted),
                 ChangedByName = await _userNames.GetAsync(followUp.StateChangedBy, HttpContext.RequestAborted),
-                NeverOpen = waits && neverOpen[followUp.Kind],
+                NothingSends = waits && held[followUp.Kind].NothingSends,
+                NeverOpen = waits && held[followUp.Kind].NeverOpen,
                 Paused = followUp.PausedUtc is { } pausedUtc ? await ToLocalAsync(pausedUtc) : null,
                 Closed = followUp.ClosedUtc is { } closedUtc ? await ToLocalAsync(closedUtc) : null,
                 NextTry = followUp.State == FollowUpState.Active && followUp.AttemptCount > 0 ? await ToLocalAsync(followUp.NextAttemptUtc) : null,
@@ -131,9 +135,24 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
         return View(model);
     }
 
-    private async Task<bool> IsNeverOpenAsync(string kind)
-        => await _kinds.GetSettingsAsync(kind, HttpContext.RequestAborted) is { Enabled: true } settings &&
-            await _sendWindows.NextOpenUtcAsync(_clock.UtcNow, settings.SendWindow, await _sendWindows.GetTimeZoneIdAsync(), HttpContext.RequestAborted) is null;
+    // Why the steps of a kind can't go out: nothing sends them, or the send window never opens. The steps of a kind that is
+    // turned off don't wait, they are skipped.
+    private async Task<(bool NothingSends, bool NeverOpen)> WhatHoldsAsync(string kindName)
+    {
+        if (_kinds.Find(kindName) is not { } kind)
+        {
+            return (true, false);
+        }
+
+        if (await _kinds.GetSettingsAsync(kind.Name, HttpContext.RequestAborted) is not { Enabled: true } settings)
+        {
+            return (false, false);
+        }
+
+        return !_senders.CanSend(kind)
+            ? (true, false)
+            : (false, await _sendWindows.NextOpenUtcAsync(_clock.UtcNow, settings.SendWindow, await _sendWindows.GetTimeZoneIdAsync(), HttpContext.RequestAborted) is null);
+    }
 
     private Task<DateTimeOffset> ToLocalAsync(DateTime utc)
         => _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)));

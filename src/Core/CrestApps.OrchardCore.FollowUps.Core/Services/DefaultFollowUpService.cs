@@ -82,14 +82,25 @@ public sealed class DefaultFollowUpService : IFollowUpService
             throw new ArgumentException($"The record of a follow-up is written as 'Kind:Id' in at most {FollowUpsConstants.MaxSubjectLength} characters, {FollowUpsConstants.MaxSubjectKindLength} of them for the kind.", nameof(request));
         }
 
+        if (request.Recipient.ToString().Length > FollowUpsConstants.MaxRecipientLength)
+        {
+            throw new ArgumentException($"The recipient of a follow-up is written as 'Kind:Id' in at most {FollowUpsConstants.MaxRecipientLength} characters.", nameof(request));
+        }
+
         var settings = await _kinds.GetSettingsAsync(kind.Name, cancellationToken);
 
         // Read before anything is added to the session: a query saves what was added first, and the database would stay
         // locked for the queue until the caller saves.
-        var sequence = await GetNextSequenceAsync(kind.Name, request.Subject, cancellationToken);
+        var open = await ListOpenAsync(kind.Name, request.Subject, cancellationToken);
+        var sequence = await GetNextSequenceAsync(kind.Name, request.Subject, open, cancellationToken);
 
-        // Scheduling again starts over: the open follow-up of the same kind and record goes first.
-        await CancelAsync(kind.Name, request.Subject, S["Scheduled again."], cancellationToken);
+        // Scheduling again starts over: the open follow-up of the same kind and record goes first. Only the ones the sequence
+        // was worked out from are canceled. Another request may have saved one since, and if that one has the higher sequence
+        // it replaces this one, so it has to stay.
+        foreach (var earlier in open)
+        {
+            await CancelAsync(earlier, S["Scheduled again."], actor: null, cancellationToken);
+        }
 
         if (settings is null || !settings.Enabled)
         {
@@ -280,14 +291,14 @@ public sealed class DefaultFollowUpService : IFollowUpService
 
     // Later than every follow-up this request can see, whatever the clocks of the nodes that scheduled those said. Only two
     // requests that don't see each other's can get the same number, and then the ids settle it (FollowUpStepRunner).
-    private async Task<long> GetNextSequenceAsync(string kind, RecordRef subject, CancellationToken cancellationToken)
+    private async Task<long> GetNextSequenceAsync(string kind, RecordRef subject, IReadOnlyList<FollowUp> open, CancellationToken cancellationToken)
     {
         var key = subject.ToString();
         var last = await _session.QueryIndex<FollowUpIndex>(index => index.Subject == key && index.Kind == kind, collection: FollowUpsConstants.CollectionName)
             .OrderByDescending(index => index.Sequence)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return Math.Max(_clock.UtcNow.Ticks, (last?.Sequence ?? 0) + 1);
+        return open.Select(followUp => followUp.Sequence).Append(last?.Sequence ?? 0).Select(sequence => sequence + 1).Append(_clock.UtcNow.Ticks).Max();
     }
 
     private async Task<bool> RequestAsync(FollowUp followUp, FollowUpChangeKind kind, string reason, string actor, CancellationToken cancellationToken)

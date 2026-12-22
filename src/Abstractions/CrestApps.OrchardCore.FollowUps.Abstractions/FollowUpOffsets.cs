@@ -103,14 +103,22 @@ public static class FollowUpOffsets
             return false;
         }
 
-        offset = unit switch
+        var ticks = unit switch
         {
-            'd' => TimeSpan.FromDays(amount),
-            'h' => TimeSpan.FromHours(amount),
-            'm' => TimeSpan.FromMinutes(amount),
-            _ => TimeSpan.MinValue,
+            'd' => TimeSpan.TicksPerDay,
+            'h' => TimeSpan.TicksPerHour,
+            'm' => TimeSpan.TicksPerMinute,
+            _ => 0,
         };
 
-        return offset >= TimeSpan.Zero && offset <= MaxOffset;
+        // Checked before it is converted: a large number doesn't fit a TimeSpan.
+        if (ticks == 0 || amount > MaxOffset.Ticks / ticks)
+        {
+            return false;
+        }
+
+        offset = TimeSpan.FromTicks(amount * ticks);
+
+        return true;
     }
 }

@@ -13,6 +13,13 @@ namespace CrestApps.OrchardCore.FollowUps.Services;
 /// still be sent twice when the site stops, or loses its database, after the handler sent and before the step is
 /// recorded, and when a handler takes longer than five minutes, after which another node may take the step over. Where a
 /// second message would do harm, give the receiving system a key made of the follow-up's id and the step's number.
+/// <para>
+/// Follow-ups doesn't know who asked not to be contacted, and neither does <see cref="IFollowUpNoticeSender"/>. A kind that
+/// writes to people who may opt out, such as leads or contacts, has to ask <c>IContactOptOutResolver</c>
+/// (<c>CrestApps.OrchardCore.Omnichannel.Core</c>) in its handler before each step, and return
+/// <see cref="FollowUpStepResult.Stop"/> when they did. Whether a service message about an existing contract, such as a
+/// renewal notice, goes out all the same is the kind's own decision.
+/// </para>
 /// </remarks>
 public interface IFollowUpKindHandler
 {

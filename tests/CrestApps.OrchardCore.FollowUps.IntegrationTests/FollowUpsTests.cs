@@ -4,7 +4,9 @@ using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
 using CrestApps.OrchardCore.FollowUps.Workflows;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Retention;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -112,6 +114,7 @@ public sealed class FollowUpsTests
                 ["name"] = "Settings",
                 ["FollowUpSettings"] = new JsonObject
                 {
+                    ["RetentionDays"] = 90,
                     ["Kinds"] = new JsonObject
                     {
                         // A kind that isn't registered is kept for when its feature is turned on.
@@ -132,6 +135,37 @@ public sealed class FollowUpsTests
         Assert.True(settings.Enabled);
         Assert.Equal([TimeSpan.FromDays(1), TimeSpan.FromDays(300)], settings.Offsets);
         Assert.Equal("weekdays", settings.SendWindow.HoursScheduleId);
+
+        // The nightly task keeps ended follow-ups that long.
+        var nowUtc = DateTime.UtcNow;
+        var cutoffUtc = await _site.InTenantAsync(services => Task.FromResult(
+            services.GetServices<IRetentionPolicy>().Single(policy => policy.Name == "FollowUps").TryGetCutoff(nowUtc, out var cutoff) ? cutoff : default));
+        Assert.Equal(nowUtc.AddDays(-90), cutoffUtc);
+    }
+
+    [Fact]
+    public async Task AnErasureRequest_CancelsThePersonsFollowUps_AndRemovesWhoTheyWereFor()
+    {
+        // Arrange
+        var followUpId = await _site.ScheduleAsync("erased", recipient: new PartyRef(PartyKinds.User, "erased-person"));
+
+        // Act
+        var result = await _site.InTenantAsync(async services =>
+        {
+            var erased = await services.GetRequiredService<IPersonalDataService>().AnonymizeAsync(new PersonalDataSubject("erased-person"), replacementText: null);
+
+            await services.GetRequiredService<ISession>().SaveChangesAsync();
+
+            return erased;
+        });
+        await _site.RunQueueAsync();
+
+        // Assert
+        var followUp = await _site.LoadAsync(followUpId);
+        Assert.Equal(1, result.Records["FollowUp"]);
+        Assert.Equal(FollowUpState.Canceled, followUp.State);
+        Assert.True(followUp.Recipient.IsEmpty);
+        Assert.Equal(0, TestFollowUpHandler.SentAbout("erased"));
     }
 
     [Fact]
@@ -428,6 +462,7 @@ public sealed class FollowUpsTests
         var form = new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(page),
+            ["ISite.FollowUpSettings.RetentionDays"] = "365",
             [prefix + "Schedule"] = "1, 300",
             [prefix + "Enabled"] = "true",
             [prefix + "HoursScheduleId"] = ClosedHoursSource.ScheduleId,

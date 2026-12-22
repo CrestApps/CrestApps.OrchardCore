@@ -27,7 +27,7 @@ services.AddFollowUpKind<ProposalFollowUpHandler>("ProposalFollowUp", kind =>
 });
 ```
 
-The name is stored with every follow-up and never changes; it holds letters, digits, underscores and hyphens, 100 at most. `EnabledByDefault` is `true` and `DefaultSendWindow` is 9:00 to 17:00 in the site's time zone unless you set them. Register the kind in a startup marked `[RequireFeatures("CrestApps.OrchardCore.FollowUps")]` when follow-ups are optional for your feature.
+The name is stored with every follow-up and never changes; it holds letters, digits, underscores and hyphens, 100 at most. `EnabledByDefault` is `true` and `DefaultSendWindow` is 9:00 to 17:00 in the site's time zone unless you set them. Business hours of a send window are read in the time zone of their own schedule, holidays included. Register the kind in a startup marked `[RequireFeatures("CrestApps.OrchardCore.FollowUps")]` when follow-ups are optional for your feature.
 
 The handler sends one step:
 
@@ -71,7 +71,7 @@ public sealed class ProposalFollowUpHandler : IFollowUpKindHandler
 | `Stop(reason)` | The follow-up is no longer needed: this step and the ones after it are canceled |
 | `Retry(error)`, or an exception | The step is tried again after 5 minutes, then after twice as long each time, up to 6 hours, and only while the send window is open. After 10 failed tries it is recorded as failed and the follow-up goes on with its next step |
 
-`AddFollowUpKind(name, configure)` without a handler registers a kind whose steps only start the **Follow-up Due Event** and the observers, so a workflow decides what each step sends. When no workflow starts with the event, the step still counts as sent. When a workflow fails:
+`AddFollowUpKind(name, configure)` without a handler registers a kind whose steps only start the **Follow-up Due Event** and the observers, so a workflow decides what each step sends. While the Workflows feature is off nothing would send them, so the steps wait without using up tries, as they do while the feature that registers their kind is off; the kind's card in the settings and the timeline say so. An observer of your own that sends such steps says so with `SendsStepsOf(kind)`. With Workflows on, a step still counts as sent when no workflow starts with the event. When a workflow fails:
 
 - **Every workflow that took the step up failed**: the step was not sent, and it is tried again like any other. Each try starts those workflows over from the beginning, so put the sending last there too, or set the activity that can fail to retry itself; Follow-ups leaves such a workflow alone.
 - **At least one of them worked**: the step counts as sent and none of them runs again, because a retry would repeat what the working one sent. The log names the ones that failed.
@@ -81,6 +81,10 @@ Either way the failed workflow is kept among the workflow's instances, for an ad
 ### Notices
 
 `IFollowUpNoticeSender` reaches the follow-up's `Recipient`: a site user (`PartyKinds.User`) through Orchard Core notifications, as the notification type `FollowUp.{kind}` that each person chooses delivery for, and any other party by e-mail to the address the party directory gives. It returns `false` when the recipient can't be reached. The e-mails carry the kind `follow-up-{kind}`; no settings page edits their templates yet.
+
+:::warning[People who asked not to be contacted]
+Follow-ups doesn't know who opted out, and `IFollowUpNoticeSender` doesn't check it. A kind that writes to people who may opt out, such as leads or contacts, asks `IContactOptOutResolver` (`CrestApps.OrchardCore.Omnichannel.Core.Services`) in its handler before each step and returns `Stop` when they did: `HasOptedOutAsync(contact, channel)` for a contact, `HasAddressOptedOutAsync(channel, address)` for an address. Whether a service message about an existing contract, such as a renewal notice, goes out all the same is the kind's own decision.
+:::
 
 ## Schedule, pause, resume and cancel
 
@@ -102,19 +106,25 @@ await _followUps.ScheduleAsync(new FollowUpRequest
 await _followUps.CancelAsync("ProposalFollowUp", subject, "Signed.", cancellationToken);
 ```
 
-- `ScheduleAsync` returns `null` when the kind is off or has no steps, and throws `ArgumentException` for a kind nobody registers and for a record that is too long: `Kind:Id` holds 255 characters, 100 of them for the kind. Scheduling the same kind about the same record again cancels the open follow-up and starts over. When two requests schedule it at the same moment, the newer follow-up stays and the other is canceled before it sends anything more, even when the newer one has ended by then. `Offsets` replaces the site's schedule for one follow-up.
+- `ScheduleAsync` returns `null` when the kind is off or has no steps, and throws `ArgumentException` for a kind nobody registers and for a record or recipient that is too long: `Kind:Id` holds 255 characters, for a record 100 of them for the kind. Scheduling the same kind about the same record again cancels the open follow-up and starts over. When two requests schedule it at the same moment, the newer follow-up stays and the other is canceled before it sends anything more, even when the newer one has ended by then. `Offsets` replaces the site's schedule for one follow-up.
 - `CancelAllAsync(subject, reason)` cancels every open follow-up of a record, whatever its kind. See [Deleted records](#deleted-records).
 - `PauseAsync` holds the steps. `ResumeAsync` moves the steps still to come later by the time the follow-up was paused, so they keep their spacing.
 - A pause, resume or cancellation is saved as a request next to your change and applied to the follow-up right after that save. The queue changes follow-ups at any moment, and this way it can never make your save fail. The request is applied before the next step is sent, even when the site stopped in between. Until your save, the follow-up reads as it was, so ask for one change of a follow-up in a unit of work.
 - `CreatedBy` and the `actor` arguments are user **ids** (the `NameIdentifier` claim). The timeline shows the name the user has now.
 - `ListBySubjectAsync` lists a record's follow-ups, newest first, with every step: when it was due, what became of it, when and why.
-- A follow-up that has ended is kept as the record's history. Nothing removes it.
+- A follow-up that has ended is kept as the record's history for a year, or as long as the site says. See [Ended follow-ups](#ended-follow-ups).
 
 Whole days of an offset are counted on the calendar of the site's time zone, so a step keeps the anchor's time of day across a daylight saving change; hours and minutes are elapsed time. A step that comes due outside the send window waits for its next opening. A changed schedule applies to follow-ups scheduled after the change; the send window and whether the kind is on are read when a step is due, and a step that comes due while its kind is off is skipped.
 
 **Overdue steps.** Two steps of a follow-up are never sent right after each other because both are overdue, such as after an outage, with an anchor in the past, or when a later step comes due while the send window is closed or a step is being tried again. Only the latest overdue step is sent; the ones before it are recorded as skipped, with a note on the timeline. One that was already tried and failed is recorded as failed instead, with its error, and `StepFailed` is told, so a broken handler stays visible.
 
 **A window that never opens.** When the time of day and the business hours don't overlap in the next year, the steps wait and are looked at again once a day, so corrected settings or business hours take effect within a day. The kind's card in the settings warns about it, and so does the timeline of each follow-up that waits.
+
+### Ended follow-ups
+
+A follow-up is removed once it was completed or canceled longer ago than **Settings → Follow-ups → Ended follow-ups** says: 365 days by default, 3,650 at most, and 0 keeps them forever. The nightly retention task removes them in batches, and with them they leave the list and the record's timeline of follow-ups. Entries a module wrote on the record's own [timeline](timeline.md) stay.
+
+One is kept longer: an ended follow-up that replaced one of the same kind and record that is still open stays until that one has ended too, because the open one would be sent without it.
 
 ### Deleted records
 
@@ -143,7 +153,7 @@ A handler that fails after it sent, or leaves something in the session that can'
 
 ## Follow what happens
 
-`IFollowUpObserver`, registered with `services.AddFollowUpObserver<T>()`, hears `Scheduled`, `StepDue`, `StepSkipped`, `StepFailed`, `Paused`, `Resumed`, `Canceled` and `Completed`. `Scheduled` is told in the caller's unit of work, before it is saved. Every other change is told after it is saved, to each observer in a unit of work of its own; an observer that fails is logged and is not told again. The steps of a kind without a handler are the exception: the observers are what sends them, so `StepDue` runs before the step is recorded, and a failure is retried. The retry runs every observer again, so an observer that sends should be the only one that can fail.
+`IFollowUpObserver`, registered with `services.AddFollowUpObserver<T>()`, hears `Scheduled`, `StepDue`, `StepSkipped`, `StepFailed`, `Paused`, `Resumed`, `Canceled` and `Completed`. `Scheduled` is told in the caller's unit of work, before it is saved. Every other change is told after it is saved, to each observer in a unit of work of its own; an observer that fails is logged and is not told again. The steps of a kind without a handler are the exception: the observers are what sends them, so `StepDue` runs before the step is recorded, and a failure is retried. The retry runs every observer again, so an observer that sends should be the only one that can fail. It returns `true` from `SendsStepsOf(kind)`; while no observer does, the steps of such a kind wait.
 
 ## Show a record's follow-ups
 
@@ -191,9 +201,15 @@ Nobody can be allowed to see a record that is gone, so people with **Manage foll
 
 The list asks about every record its filters match, 500 follow-ups at a time, so on a site with a very long history **All states** without another filter takes longer than the open ones.
 
+## Personal data
+
+A [personal data request](personal-data.md) finds the follow-ups **for** a person by their recipient: their account, their customer or staff record, and a customer or contact with one of their e-mail addresses. It doesn't find those for an account they belong to, or a follow-up without a recipient, so set `Recipient` when a follow-up is about writing to a person, even when your handler finds the address itself.
+
+The export lists each follow-up with its values, reasons and step notes. An erasure cancels one that is still open, so nothing more is sent, and removes the recipient, the values (`Data`), the reasons, the last error and the step notes. The record, the steps and their times stay until the follow-up is removed. The erasure is applied right after the request is saved, like a cancellation. It doesn't reach what a step already handed on: a workflow instance that a step started keeps the input it was given, and your module erases what its handler stored.
+
 ## Recipes and deployment
 
-The settings are site settings, imported with Orchard Core's `Settings` step. A kind that is left out keeps its defaults.
+The settings are site settings, imported with Orchard Core's `Settings` step. A kind that is left out keeps its defaults, and so does `RetentionDays`.
 
 ```json
 {
@@ -201,6 +217,7 @@ The settings are site settings, imported with Orchard Core's `Settings` step. A 
     {
       "name": "Settings",
       "FollowUpSettings": {
+        "RetentionDays": 365,
         "Kinds": {
           "ProposalFollowUp": {
             "Enabled": true,

@@ -57,6 +57,18 @@ public class FollowUpKindSettingsViewModel
     public bool NeverOpen { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the steps wait because no feature that is turned on sends them.
+    /// </summary>
+    [BindNever]
+    public bool NothingSends { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a business hours schedule is saved that doesn't apply, because the Business Hours feature is off.
+    /// </summary>
+    [BindNever]
+    public bool BusinessHoursIgnored { get; set; }
+
+    /// <summary>
     /// Gets or sets whether a business hours schedule can be chosen.
     /// </summary>
     [BindNever]
