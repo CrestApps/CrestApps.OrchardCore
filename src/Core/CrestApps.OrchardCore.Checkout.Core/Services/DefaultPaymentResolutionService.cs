@@ -407,7 +407,8 @@ public sealed class DefaultPaymentResolutionService : IPaymentResolutionService
     private async Task ReportUnresolvedAsync(PaymentAttempt attempt, CancellationToken cancellationToken)
     {
         var since = attempt.SettlingUtc ?? attempt.CreatedUtc;
-        var limit = attempt.SettlingUtc.HasValue ? _options.SettlingAfter : _options.UnansweredAfter;
+        var settlingAfter = attempt.ProviderKey is { } key && _options.SettlingAfterByProvider.TryGetValue(key, out var ownLimit) ? ownLimit : _options.SettlingAfter;
+        var limit = attempt.SettlingUtc.HasValue ? settlingAfter : _options.UnansweredAfter;
 
         if (since == default || _clock.UtcNow - since < limit)
         {
