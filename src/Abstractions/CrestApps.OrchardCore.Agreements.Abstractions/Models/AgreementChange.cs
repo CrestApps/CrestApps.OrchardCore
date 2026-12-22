@@ -12,7 +12,7 @@ public sealed class AgreementChange
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementChange"/> class.
     /// </summary>
-    /// <param name="before">The agreement as it is stored, or <see langword="null"/> for a new one that renews another.</param>
+    /// <param name="before">The agreement as it is stored, or <see langword="null"/> for one that comes into force.</param>
     /// <param name="after">The agreement as it would be saved.</param>
     /// <param name="effectiveDate">The day someone said the change takes effect.</param>
     /// <param name="user">Who changes it; nobody signed in when it isn't known.</param>
@@ -33,8 +33,8 @@ public sealed class AgreementChange
     }
 
     /// <summary>
-    /// Gets the agreement as it is stored; <see langword="null"/> for a new one that renews another (its
-    /// <see cref="Agreement.ParentAgreementId"/>) and is in force at once.
+    /// Gets the agreement as it is stored; <see langword="null"/> for one that comes into force: a draft that is activated or
+    /// signed, one that is added so, or a renewal (its <see cref="Agreement.ParentAgreementId"/>).
     /// </summary>
     public Agreement Before { get; }
 
@@ -57,8 +57,8 @@ public sealed class AgreementChange
 
     /// <summary>
     /// Gets a value indicating whether the site itself changes it, by what someone who may set it up agreed before: the hourly
-    /// task that renews agreements, and a workflow nobody signed in runs. It needs no permission. That nobody is signed in
-    /// doesn't say so.
+    /// task that renews agreements, and a workflow or a recipe that runs with nobody signed in. It needs no permission. That
+    /// nobody is signed in doesn't say so.
     /// </summary>
     public bool IsBySite { get; }
 
@@ -79,7 +79,7 @@ public sealed class AgreementChange
 public sealed class AgreementChangeOutcome
 {
     /// <summary>
-    /// Gets or sets the agreement without the change; <see langword="null"/> when it is new.
+    /// Gets or sets the agreement without the change; <see langword="null"/> when it wasn't in force.
     /// </summary>
     public Agreement Before { get; set; }
 

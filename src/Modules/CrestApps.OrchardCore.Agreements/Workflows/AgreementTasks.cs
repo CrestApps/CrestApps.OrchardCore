@@ -1,7 +1,6 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Services;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
@@ -20,6 +19,10 @@ namespace CrestApps.OrchardCore.Agreements.Workflows;
 /// in the last result. Nobody signed in, it acts for the site, whose administrator made the workflow; otherwise it may do
 /// what the user may.
 /// </summary>
+/// <remarks>
+/// A workflow that anyone can start, such as from a public URL, therefore changes agreements for them too, and may have a
+/// customer charged: it must check who calls it before this task.
+/// </remarks>
 /// <typeparam name="TActivity">The task.</typeparam>
 public abstract class AgreementTaskActivity<TActivity> : TaskActivity<TActivity>
     where TActivity : ITask
@@ -88,12 +91,7 @@ public abstract class AgreementTaskActivity<TActivity> : TaskActivity<TActivity>
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        if (_services.GetService<IHttpContextAccessor>()?.HttpContext?.User.Identity?.IsAuthenticated == true)
-        {
-            return await command();
-        }
-
-        using var asSite = _services.GetRequiredService<AgreementChanges>().ActAsSite();
+        using var asSite = _services.GetRequiredService<AgreementChanges>().ActAsSiteUnlessSignedIn();
 
         return await command();
     }
@@ -131,7 +129,8 @@ public abstract class AgreementTaskActivity<TActivity> : TaskActivity<TActivity>
 }
 
 /// <summary>
-/// Activates, sends for signature, signs, suspends, resumes or cancels an agreement.
+/// Activates, sends for signature, signs, suspends, resumes or cancels an agreement. With nobody signed in it acts for the
+/// site, so a workflow that anyone can start must check who calls it.
 /// </summary>
 public sealed class ChangeAgreementStatusTask : AgreementTaskActivity<ChangeAgreementStatusTask>
 {
@@ -175,7 +174,8 @@ public sealed class ChangeAgreementStatusTask : AgreementTaskActivity<ChangeAgre
 }
 
 /// <summary>
-/// Renews an agreement with an uplift.
+/// Renews an agreement with an uplift. With nobody signed in it acts for the site, so a workflow that anyone can start must
+/// check who calls it.
 /// </summary>
 public sealed class RenewAgreementTask : AgreementTaskActivity<RenewAgreementTask>
 {
@@ -214,7 +214,8 @@ public sealed class RenewAgreementTask : AgreementTaskActivity<RenewAgreementTas
 }
 
 /// <summary>
-/// Tops up an agreement's entitlement.
+/// Tops up an agreement's entitlement. With nobody signed in it acts for the site, so a workflow that anyone can start must
+/// check who calls it.
 /// </summary>
 public sealed class TopUpAgreementTask : AgreementTaskActivity<TopUpAgreementTask>
 {

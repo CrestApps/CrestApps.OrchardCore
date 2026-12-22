@@ -241,6 +241,8 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
             created.StartDate = new DateOnly(2026, 11, 1);
             configure?.Invoke(created);
 
+            // Whatever its first day: what it takes to have such an agreement is tested where it is activated.
+            using var asSite = services.GetRequiredService<AgreementChanges>().ActAsSite();
             var validation = await manager.ValidateAsync(created);
             Assert.True(validation.Succeeded, string.Join(" ", validation.Errors.Select(error => error.ErrorMessage)));
             await manager.CreateAsync(created);
