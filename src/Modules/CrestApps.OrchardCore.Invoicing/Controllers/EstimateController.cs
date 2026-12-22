@@ -190,8 +190,8 @@ public sealed class EstimateController : Controller
     {
         var id = _links.GetEstimateId(token);
 
-        // A draft has no public page.
-        return string.IsNullOrEmpty(id) || await _estimates.FindByIdAsync(id, HttpContext.RequestAborted) is not { } estimate || estimate.Status == EstimateStatus.Draft
+        // One that was never sent has no public page.
+        return string.IsNullOrEmpty(id) || await _estimates.FindByIdAsync(id, HttpContext.RequestAborted) is not { } estimate || !EstimatePortalService.IsSent(estimate)
             ? null
             : estimate;
     }

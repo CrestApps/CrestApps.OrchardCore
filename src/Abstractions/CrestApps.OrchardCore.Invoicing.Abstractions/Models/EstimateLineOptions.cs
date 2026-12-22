@@ -32,6 +32,12 @@ public sealed class EstimateRecurrence
     /// Gets or sets how many months it runs, or <see langword="null"/> until it is stopped.
     /// </summary>
     public int? TermMonths { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether its quantity is counted for each period, such as the contacts of an account;
+    /// the line's own quantity is what it was when the estimate was made or sent.
+    /// </summary>
+    public bool IsCounted { get; set; }
 }
 
 /// <summary>

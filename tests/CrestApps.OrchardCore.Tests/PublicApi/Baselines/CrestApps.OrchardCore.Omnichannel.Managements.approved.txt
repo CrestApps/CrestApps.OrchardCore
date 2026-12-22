@@ -2588,13 +2588,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.ViewModels
         public bool IsClosed { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public bool IsWon { get; set; }
-        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
-        public decimal? OneTimeAmount { get; set; }
         public int? Probability { get; set; }
-        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
-        public string QuoteCurrency { get; set; }
-        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
-        public decimal? RecurringAmount { get; set; }
         public string StageId { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public string StageName { get; set; }

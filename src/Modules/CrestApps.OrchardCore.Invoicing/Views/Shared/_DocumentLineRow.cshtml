@@ -57,7 +57,7 @@
                         <option value="Quarter" selected="@(line.Frequency == EstimateRecurringFrequency.Quarter)">@T["Quarterly"]</option>
                         <option value="Year" selected="@(line.Frequency == EstimateRecurringFrequency.Year)">@T["Yearly"]</option>
                     </select>
-                    <input type="number" name="Lines[@i].TermMonths" value="@line.TermMonths" min="1" max="600" step="1" class="form-control form-control-sm document-line-number" placeholder="@T["Months"]" aria-label="@T["Term in months"]" title="@T["Term in months; empty runs until stopped"]" />
+                    <input type="number" name="Lines[@i].TermMonths" value="@line.TermMonths" min="1" max="600" step="1" class="form-control form-control-sm document-line-number" placeholder="@T["Months"]" aria-label="@T["Runs for, in months"]" title="@T["Runs for, in months; empty runs until stopped"]" />
                 </div>
                 @if (quote.ConversionTargets.Count > 0)
                 {
@@ -90,7 +90,11 @@
         }
     </td>
     <td data-label="@T["Quantity"]" data-line-amount-cell>
-        <input type="number" name="Lines[@i].Quantity" value="@Invariant(line.Quantity)" step="any" min="0" class="form-control form-control-sm document-line-number" data-line-field="quantity" aria-label="@T["Quantity"]" />
+        <input type="number" name="Lines[@i].Quantity" value="@Invariant(line.Quantity)" step="any" min="0" class="form-control form-control-sm document-line-number" data-line-field="quantity" aria-label="@T["Quantity"]" readonly="@line.IsCounted" />
+        @if (line.IsCounted)
+        {
+            <span class="small text-body-secondary">@T["Counted for each period"]</span>
+        }
     </td>
     <td data-label="@T["Unit"]" data-line-amount-cell>
         @if (editor.CanEditText)

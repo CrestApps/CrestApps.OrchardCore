@@ -42,24 +42,6 @@ public class OpportunityPartViewModel
     public decimal? Amount { get; set; }
 
     /// <summary>
-    /// Gets or sets the one-time total of the primary quote, for the summary.
-    /// </summary>
-    [BindNever]
-    public decimal? OneTimeAmount { get; set; }
-
-    /// <summary>
-    /// Gets or sets what the recurring lines of the primary quote come to each month, for the summary.
-    /// </summary>
-    [BindNever]
-    public decimal? RecurringAmount { get; set; }
-
-    /// <summary>
-    /// Gets or sets the currency of the primary quote's amounts, for the summary.
-    /// </summary>
-    [BindNever]
-    public string QuoteCurrency { get; set; }
-
-    /// <summary>
     /// Gets or sets the expected close date, for the summary.
     /// </summary>
     [BindNever]

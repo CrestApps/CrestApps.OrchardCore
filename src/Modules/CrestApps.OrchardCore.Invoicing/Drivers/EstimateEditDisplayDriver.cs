@@ -41,7 +41,7 @@ internal sealed class EstimateEditDisplayDriver : DisplayDriver<EstimateEditView
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(EstimateEditViewModel model, UpdateEditorContext context)
     {
-        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.BillTo, m => m.ContactName, m => m.ContactEmail, m => m.Lines, m => m.Currency, m => m.ExpiryDate, m => m.DepositPercent, m => m.DepositAmount, m => m.OnAcceptance, m => m.PricesIncludeTax, m => m.PurchaseOrderNumber, m => m.Reference, m => m.Notes, m => m.Terms, m => m.Footer, m => m.InternalNote, m => m.OpportunityId);
+        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.BillTo, m => m.ContactName, m => m.ContactEmail, m => m.Lines, m => m.Currency, m => m.ExpiryDate, m => m.DepositPercent, m => m.DepositAmount, m => m.OnAcceptance, m => m.PricesIncludeTax, m => m.PurchaseOrderNumber, m => m.Reference, m => m.Notes, m => m.Terms, m => m.Footer, m => m.InternalNote);
 
         return Edit(model, context);
     }
@@ -88,7 +88,6 @@ internal sealed class EstimateEditDisplayDriver : DisplayDriver<EstimateEditView
         target.OnAcceptance = source.OnAcceptance;
         target.CanSend = source.CanSend;
         target.QuoteOptions = source.QuoteOptions;
-        target.OpportunityId = source.OpportunityId;
         target.RecurringTotals = source.RecurringTotals;
     }
 }

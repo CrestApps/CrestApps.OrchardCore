@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
+using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Quotes;
@@ -24,6 +25,7 @@ public sealed class OpportunityQuotesStartup : StartupBase
         services.AddScoped<OpportunityQuoteService>();
         services.AddScoped<IEstimateObserver, OpportunityQuoteObserver>();
         services.AddScoped<ICatalogEntryHandler<Estimate>, OpportunityQuoteHandler>();
+        services.AddScoped<IContentHandler, OpportunityQuoteContentHandler>();
         services.AddContentPart<OpportunityPart>().UseDisplayDriver<OpportunityQuotesDisplayDriver>();
     }
 }

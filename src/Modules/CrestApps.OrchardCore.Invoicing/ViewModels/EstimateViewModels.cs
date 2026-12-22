@@ -23,11 +23,6 @@ public class EstimateEditViewModel : InvoiceEditViewModel
     public bool CanSend { get; set; }
 
     /// <summary>
-    /// Gets or sets the content item id of the opportunity the estimate quotes, kept through the editor.
-    /// </summary>
-    public string OpportunityId { get; set; }
-
-    /// <summary>
     /// Gets or sets what the lines editor offers for the estimate's own line options.
     /// </summary>
     public EstimateLinesEditorOptions QuoteOptions { get; set; }

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using CrestApps.OrchardCore.Invoicing.Models;
 
 namespace CrestApps.OrchardCore.Invoicing.ViewModels;
@@ -59,6 +60,12 @@ public class InvoiceLineEditViewModel
     /// Gets or sets, on an estimate's recurring line, how many months it runs; empty until stopped.
     /// </summary>
     public int? TermMonths { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the quantity of a recurring line is counted for each period.
+    /// </summary>
+    [BindNever]
+    public bool IsCounted { get; set; }
 
     /// <summary>
     /// Gets or sets, on an estimate's section heading, what accepting turns the section into.

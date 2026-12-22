@@ -103,7 +103,8 @@ public sealed class OpportunityQuoteService
     }
 
     /// <summary>
-    /// Copies the amounts of an opportunity's primary quote onto the opportunity, or clears them when it has none.
+    /// Copies the amounts of an opportunity's primary quote onto its published version, or clears them when it has none. A
+    /// draft someone is working on is left alone: it gets the amounts once it is published.
     /// </summary>
     /// <param name="opportunityId">The opportunity's content item id.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
@@ -111,7 +112,7 @@ public sealed class OpportunityQuoteService
     public async Task<bool> SyncAsync(string opportunityId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(opportunityId) ||
-            await _contentManager.GetAsync(opportunityId, VersionOptions.Latest) is not { } opportunity ||
+            await _contentManager.GetAsync(opportunityId, VersionOptions.Published) is not { } opportunity ||
             !opportunity.TryGet<OpportunityPart>(out var part))
         {
             return false;
