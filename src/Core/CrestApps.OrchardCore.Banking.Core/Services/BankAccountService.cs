@@ -210,6 +210,24 @@ public sealed class BankAccountService : IBankAccountService
     }
 
     /// <inheritdoc />
+    public bool HasNumbers(BankAccount account, string routingNumber, string accountNumber)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+
+        var country = (account.Country ?? string.Empty).Trim().ToUpperInvariant();
+        var validator = _validators.FirstOrDefault(entry => string.Equals(entry.Country, country, StringComparison.OrdinalIgnoreCase));
+
+        if (!string.IsNullOrWhiteSpace(routingNumber)
+            && !(TryNormalize(validator, routingNumber, isRouting: true, out var routing) && string.Equals(routing, account.RoutingNumber, StringComparison.Ordinal)))
+        {
+            return false;
+        }
+
+        return string.IsNullOrWhiteSpace(accountNumber)
+            || (TryNormalize(validator, accountNumber, isRouting: false, out var number) && IsSameNumber(account.AccountNumber, number));
+    }
+
+    /// <inheritdoc />
     public bool TrySetStatus(BankAccount account, BankAccountStatus status, string reason = null, string verificationMethod = null)
     {
         ArgumentNullException.ThrowIfNull(account);

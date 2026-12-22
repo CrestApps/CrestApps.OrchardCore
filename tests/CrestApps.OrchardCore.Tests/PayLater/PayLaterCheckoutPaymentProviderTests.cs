@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.PayLater.Services;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Tests.Checkout;
+using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -83,7 +84,7 @@ public sealed class PayLaterCheckoutPaymentProviderTests
 
         var store = new InMemoryPaymentAttemptStore(attempt);
         var resolver = new CheckoutPaymentProviderResolver([provider]);
-        var reconciliation = new CheckoutReconciliationService(store, resolver, NullLogger<CheckoutReconciliationService>.Instance);
+        var reconciliation = new CheckoutReconciliationService(store, resolver, new TestClock(DateTime.UtcNow), NullLogger<CheckoutReconciliationService>.Instance);
 
         var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending };
 

@@ -36,6 +36,9 @@ internal sealed class TransactionWebhookEventHandler : TransactionEventHandlerBa
     public override Task ReversedAsync(Transaction transaction, TransactionEvent reversal, TransactionEvent reversed, CancellationToken cancellationToken = default)
         => PublishAsync(TransactionsConstants.WebhookEvents.EntryReversed, transaction, reversal, reversed, $"evt_transaction-reversed_{transaction.ItemId}_{reversal?.Id}", cancellationToken);
 
+    public override Task PaymentReturnedAsync(Transaction transaction, TransactionEvent reversal, TransactionEvent payment, CancellationToken cancellationToken = default)
+        => PublishAsync(TransactionsConstants.WebhookEvents.PaymentReturned, transaction, reversal, payment, $"evt_transaction-payment-returned_{transaction.ItemId}_{reversal?.Id}", cancellationToken);
+
     public Task PaymentRecordedAsync(TransactionPaymentRecordedContext context, CancellationToken cancellationToken = default)
         => PublishAsync(TransactionsConstants.WebhookEvents.PaymentRecorded, context.Transaction, context.Payment, reversed: null, $"evt_transaction-payment_{context.Transaction.ItemId}_{context.Payment.Id}", cancellationToken);
 

@@ -125,11 +125,26 @@ internal sealed class ChargeBookingBalanceTool : BookingsAIToolBase
                     charged = false,
                     amount = balance.Amount,
                     currency = balance.Currency,
-                    message = $"The card wasn't charged: {failure}",
+                    message = $"The balance wasn't charged: {failure}",
                 });
             }
 
             var saveError = await CommitAsync(services, token);
+            var stored = await services.GetRequiredService<IBookingBalanceStore>().FindByIdAsync(balance.ItemId, token);
+
+            if (stored?.Status == BookingBalanceStatus.Scheduled)
+            {
+                return Json(new
+                {
+                    bookingId = booking.ItemId,
+                    orderNumber = balance.OrderNumber,
+                    charged = false,
+                    processing = true,
+                    amount = balance.Amount,
+                    currency = balance.Currency,
+                    message = $"The payment of {Format(balance.Amount, balance.Currency)} for booking '{booking.Title}' is being processed. The balance is recorded as paid when it clears. Do not charge it again.",
+                });
+            }
 
             return Json(new
             {
@@ -140,7 +155,7 @@ internal sealed class ChargeBookingBalanceTool : BookingsAIToolBase
                 currency = balance.Currency,
                 recordSaved = saveError is null,
                 message = saveError is null
-                    ? $"The payment provider accepted the charge of {Format(balance.Amount, balance.Currency)} for booking '{booking.Title}'; it may still be settling. The balance is recorded as paid."
+                    ? $"The payment provider accepted the charge of {Format(balance.Amount, balance.Currency)} for booking '{booking.Title}'. The balance is recorded as paid."
                     : $"The payment provider may have charged {Format(balance.Amount, balance.Currency)}, but the balance's record was not saved because it changed at the same moment. Do not retry; check the booking's page and its order.",
             });
         }, cancellationToken);

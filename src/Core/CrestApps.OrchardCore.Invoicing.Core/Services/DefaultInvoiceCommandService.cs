@@ -1151,8 +1151,13 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         {
             transaction.OwnerId = invoice.ItemId;
             transaction.OwnerKind = CustomerOwnerKind.Guest;
-            transaction.GuestContactName = invoice.BillTo.Contact?.Name;
-            transaction.GuestContactEmail = invoice.BillTo.Contact?.Email;
+
+            // Reached here, they are asked to pay it, so not when they only receive the invoice.
+            if (!invoice.BillTo.ContactOnlyReceives)
+            {
+                transaction.GuestContactName = invoice.BillTo.Contact?.Name;
+                transaction.GuestContactEmail = invoice.BillTo.Contact?.Email;
+            }
         }
 
         transaction.PayerContact = invoice.BillTo.Contact;

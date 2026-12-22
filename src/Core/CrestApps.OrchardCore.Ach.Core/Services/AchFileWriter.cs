@@ -266,7 +266,7 @@ public sealed class AchFileWriter : IAchFileWriter
                 entry.Addenda.Add(new AchAddenda
                 {
                     TypeCode = AchAddenda.PaymentRelatedType,
-                    PaymentRelatedInformation = AchFormat.Clean(entryRequest.PaymentRelatedInformation),
+                    PaymentRelatedInformation = AchFormat.CleanPaymentInformation(entryRequest.PaymentRelatedInformation),
                     SequenceNumber = 1,
                     EntryDetailSequenceNumber = entry.TraceNumber.Substring(8),
                 });

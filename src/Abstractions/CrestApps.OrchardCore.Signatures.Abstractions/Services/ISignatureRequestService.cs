@@ -89,4 +89,15 @@ public interface ISignatureRequestService
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The requests.</returns>
     Task<IReadOnlyList<SignatureRequest>> ListForOwnerAsync(RecordRef owner, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes a closed request with its evidence and its signed copy, for a module that keeps its records a set time and
+    /// whose time is over. Nothing can prove the signature afterwards. The request is deleted in the caller's unit of
+    /// work, which the caller saves. The file of the signed copy goes at once: when the caller doesn't save, a download
+    /// makes it again from the evidence.
+    /// </summary>
+    /// <param name="requestId">The id of the request.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>Whether it was deleted: <see langword="false"/> when it doesn't exist or still waits for a signature.</returns>
+    Task<bool> DeleteAsync(string requestId, CancellationToken cancellationToken = default);
 }

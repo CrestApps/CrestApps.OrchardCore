@@ -101,6 +101,27 @@ public sealed class InvoiceAutoChargeTests
     }
 
     [Fact]
+    public async Task AnAccountsInvoice_WithNobodyToSendItTo_IsReportedToStaff()
+    {
+        // Arrange: nothing to charge, no address on the invoice, and nobody who manages the account's billing.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+
+        // Act
+        var issued = await IssueAsync(harness, draft => draft.BillTo = new DocumentParty
+        {
+            Party = new PartyRef(PartyKinds.Account, "acme"),
+            Contact = new ContactInfo { Name = "Acme Ltd." },
+        });
+
+        // Assert
+        var transaction = await harness.FindTransactionAsync(issued.TransactionId);
+        var issue = Assert.Single(harness.Issues, issue => issue.Kind == PaymentIssueKinds.PayerNotTold);
+        Assert.Empty(harness.Emails);
+        Assert.Equal(issued.TransactionId, issue.ReferenceId);
+        Assert.NotNull(transaction.PayerNotToldUtc);
+    }
+
+    [Fact]
     public async Task AnInvoiceDueLater_IsChargedOnItsDueDate_ByTheSweep()
     {
         // Arrange

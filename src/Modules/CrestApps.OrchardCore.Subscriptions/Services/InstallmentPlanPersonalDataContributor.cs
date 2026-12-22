@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.PersonalData;
@@ -26,6 +27,7 @@ public sealed class InstallmentPlanPersonalDataContributor : ICommercePersonalDa
     private readonly ITransactionManager _transactionManager;
     private readonly ISavedPaymentMethodStore _savedPaymentMethodStore;
     private readonly IPartyMembershipService _membership;
+    private readonly IPaymentMethodOwnerResolver _paymentMethodOwnerResolver;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="InstallmentPlanPersonalDataContributor"/> class.
@@ -34,16 +36,19 @@ public sealed class InstallmentPlanPersonalDataContributor : ICommercePersonalDa
     /// <param name="transactionManager">The transaction manager, which tells who pays a plan.</param>
     /// <param name="savedPaymentMethodStore">The saved payment method store, or <see langword="null"/> when none is registered.</param>
     /// <param name="membership">The party membership service, or <see langword="null"/> when none is registered.</param>
+    /// <param name="paymentMethodOwnerResolver">The resolver that adds the parties paying for a payer, or <see langword="null"/> when none is registered.</param>
     public InstallmentPlanPersonalDataContributor(
         IInstallmentPlanStore planStore,
         ITransactionManager transactionManager,
         ISavedPaymentMethodStore savedPaymentMethodStore = null,
-        IPartyMembershipService membership = null)
+        IPartyMembershipService membership = null,
+        IPaymentMethodOwnerResolver paymentMethodOwnerResolver = null)
     {
         _planStore = planStore;
         _transactionManager = transactionManager;
         _savedPaymentMethodStore = savedPaymentMethodStore;
         _membership = membership;
+        _paymentMethodOwnerResolver = paymentMethodOwnerResolver;
     }
 
     /// <inheritdoc/>
@@ -141,15 +146,25 @@ public sealed class InstallmentPlanPersonalDataContributor : ICommercePersonalDa
             return plan.ChargesDefaultPaymentMethod ? null : plan.PaymentMethod.Describe();
         }
 
-        var method = _savedPaymentMethodStore is null || string.IsNullOrEmpty(plan.SavedPaymentMethodId)
-            ? null
-            : await _savedPaymentMethodStore.FindByIdAsync(plan.SavedPaymentMethodId, cancellationToken);
+        // The payment method the plan's own checkout kept is the buyer's.
+        var keptAtCheckout = string.IsNullOrEmpty(plan.SavedPaymentMethodId) && !string.IsNullOrEmpty(plan.DownPaymentSessionId);
+        CustomerPaymentMethod method = null;
+
+        if (_savedPaymentMethodStore is not null && !keptAtCheckout)
+        {
+            method = plan.ChargesDefaultPaymentMethod
+                ? await TransactionPaymentMethodOwners.GetDefaultAsync(
+                    _savedPaymentMethodStore,
+                    await TransactionPaymentMethodOwners.GetAsync(transaction, _paymentMethodOwnerResolver, cancellationToken),
+                    cancellationToken)
+                : string.IsNullOrEmpty(plan.SavedPaymentMethodId) ? null : await _savedPaymentMethodStore.FindByIdAsync(plan.SavedPaymentMethodId, cancellationToken);
+        }
 
         var buyer = string.IsNullOrEmpty(plan.OwnerId)
             ? null
             : plan.OwnerKind == CustomerOwnerKind.Guest ? CustomerOwner.ForGuest(plan.OwnerId) : CustomerOwner.ForUser(plan.OwnerId);
 
-        return await TransactionPaymentMethodOwners.MayBeNamedToAsync(transaction, method, buyer, _membership, cancellationToken)
+        return await TransactionPaymentMethodOwners.MayBeNamedToAsync(transaction, method, buyer, _membership, _paymentMethodOwnerResolver, keptAtCheckout, cancellationToken)
             ? plan.PaymentMethod.Describe()
             : null;
     }

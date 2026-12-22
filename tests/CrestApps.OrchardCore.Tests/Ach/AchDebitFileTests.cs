@@ -241,6 +241,37 @@ public sealed class AchDebitFileTests
     }
 
     [Fact]
+    public void Write_ATaxPaymentAddenda_KeepsItsSeparators()
+    {
+        // Arrange: the record a CCD+ tax payment carries.
+        var entry = Person("a", "021000021", 4999);
+        entry.PaymentRelatedInformation = "TXP*123456789*94105*261231*T*0000004999*****\\";
+
+        // Act
+        var addenda = Lines(_writer.Write(Request(entry))).Single(line => line[0] == '7');
+
+        // Assert
+        Assert.Equal(entry.PaymentRelatedInformation.PadRight(80), addenda[3..83]);
+    }
+
+    [Fact]
+    public void Write_AnAddendaWithLineBreaksOrOtherAlphabets_StaysOnOneLineOfAscii()
+    {
+        // Arrange
+        var entry = Person("a", "021000021", 4999);
+        entry.PaymentRelatedInformation = "RMR*Caf\u00e9\r\n9\u0085\u2028\u20ac\u0000~";
+
+        // Act
+        var file = _writer.Write(Request(entry));
+        var addenda = Lines(file).Single(line => line[0] == '7');
+
+        // Assert
+        Assert.Equal("RMR*CAFE  9    ~".PadRight(80), addenda[3..83]);
+        Assert.All(Lines(file), line => Assert.Equal(AchFormat.RecordLength, line.Length));
+        Assert.All(file.Text.Replace(AchFormat.LineBreak, string.Empty, StringComparison.Ordinal), character => Assert.InRange(character, ' ', '~'));
+    }
+
+    [Fact]
     public void Write_TheEntryHash_KeepsItsLastTenDigits()
     {
         // Arrange: 2,000 entries to 99999999 hash to 199,999,998,000, which keeps 9,999,998,000.

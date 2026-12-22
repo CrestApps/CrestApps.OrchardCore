@@ -134,7 +134,8 @@ public sealed class ChildTenantsAdminHttpTests
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var entry = await FindBySlugAsync(parent, slug);
         Assert.NotNull(entry);
-        Assert.True(await WaitUntilAsync(() => _fixture.Host.GetSettings(entry.TenantName)?.IsRunning() == true), "The child was not set up.");
+        await WaitForSetupAsync(parent, slug);
+        Assert.True(_fixture.Host.GetSettings(entry.TenantName).IsRunning());
         Assert.Equal("Made by a test.", (await FindBySlugAsync(parent, slug)).Description);
     }
 
@@ -351,7 +352,7 @@ public sealed class ChildTenantsAdminHttpTests
 
         // Assert
         Assert.Equal(HttpStatusCode.Redirect, retry.StatusCode);
-        Assert.True(await WaitUntilAsync(async () => (await FindBySlugAsync(parent, retried.Slug))?.Status == ChildTenantStatus.Ready), "The retried child was not set up.");
+        await WaitForSetupAsync(parent, retried.Slug);
         Assert.Equal(HttpStatusCode.Redirect, discard.StatusCode);
         Assert.Null(await FindBySlugAsync(parent, discarded.Slug));
         Assert.Equal(HttpStatusCode.Redirect, discardRunning.StatusCode);
@@ -420,6 +421,8 @@ public sealed class ChildTenantsAdminHttpTests
             ["create page"] = await browser.GetAsync($"{Address(parent)}/Admin/children/create"),
             ["create"] = await browser.PostAsync($"{Address(parent)}/Admin/children/create", new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["DisplayName"] = "Nope", ["Slug"] = NewSlug("nope"), ["RecipeName"] = "Blank" }),
             ["suspend"] = await browser.PostAsync($"{Address(parent)}/Admin/children/{entry.EntryId}/suspend", fields),
+            ["suspend page"] = await browser.GetAsync($"{Address(parent)}/Admin/children/{entry.EntryId}/suspend"),
+            ["keep suspended"] = await browser.PostAsync($"{Address(parent)}/Admin/children/{entry.EntryId}/keep-suspended", fields),
             ["features"] = await browser.PostAsync($"{Address(parent)}/Admin/children/{entry.EntryId}/features", new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["featureIds"] = "OrchardCore.Apis.GraphQL", ["enable"] = "true" }),
             ["remove"] = await browser.PostAsync($"{Address(parent)}/Admin/children/{entry.EntryId}/remove", new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["ConfirmName"] = "Viewer Target" }),
             ["access"] = await browser.GetAsync($"{Address(parent)}/Admin/children/access"),
@@ -550,22 +553,15 @@ public sealed class ChildTenantsAdminHttpTests
     private static async Task<Dictionary<string, string>> TokenAsync(TestBrowser browser, string parent)
         => new() { ["__RequestVerificationToken"] = await browser.GetAntiforgeryTokenAsync($"{Address(parent)}/Admin/children") };
 
-    private static async Task<bool> WaitUntilAsync(Func<bool> condition)
-        => await WaitUntilAsync(() => Task.FromResult(condition()));
-
-    private static async Task<bool> WaitUntilAsync(Func<Task<bool>> condition)
+    // Waits for the setup that runs after the response: until it ends, or no job is left that could end it.
+    private async Task WaitForSetupAsync(string parent, string slug)
     {
-        for (var attempt = 0; attempt < 120; attempt++)
-        {
-            if (await condition())
-            {
-                return true;
-            }
+        var isIdle = await _fixture.Host.WaitForIdleAsync(TimeSpan.FromMinutes(3), TestContext.Current.CancellationToken);
+        var entry = await FindBySlugAsync(parent, slug);
 
-            await Task.Delay(250, TestContext.Current.CancellationToken);
-        }
-
-        return false;
+        Assert.True(
+            entry?.Status == ChildTenantStatus.Ready,
+            $"The child '{slug}' was not set up. Its last status is {entry?.Status.ToString() ?? "unknown, because it has no entry"}, its error is '{entry?.Error}', and its setup job {(isIdle ? "has ended" : "still runs")}.");
     }
 
     private static string Address(string parent) => $"http://{parent}.localhost";

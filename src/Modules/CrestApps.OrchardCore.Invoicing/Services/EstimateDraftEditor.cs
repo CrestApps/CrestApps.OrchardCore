@@ -70,6 +70,12 @@ internal static class EstimateDraftEditor
 
         estimate.BillTo ??= new DocumentParty();
         estimate.BillTo.Party = PartyRef.TryParse(model.BillTo?.Trim(), out var party) ? party : default;
+        if (!string.Equals(estimate.BillTo.Contact?.Email, Clean(model.ContactEmail), StringComparison.OrdinalIgnoreCase))
+        {
+            // Someone else, whom the store chose to bill.
+            estimate.BillTo.ContactOnlyReceives = false;
+        }
+
         estimate.BillTo.Contact = (estimate.BillTo.Contact ?? new ContactInfo()) with
         {
             Name = Clean(model.ContactName),
