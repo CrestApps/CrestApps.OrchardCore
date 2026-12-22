@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
 using OrchardCore;
-using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Commerce.Stores;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.Services;
@@ -53,7 +52,6 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
     private readonly IFinancialDocumentNumberGenerator _numbers;
     private readonly IDocumentCalculator _calculator;
     private readonly ISiteService _siteService;
-    private readonly ILocalClock _localClock;
     private readonly IDistributedLock _distributedLock;
     private readonly ISession _session;
     private readonly IClock _clock;
@@ -73,7 +71,6 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
     /// <param name="numbers">The generator of invoice numbers.</param>
     /// <param name="calculator">The document calculator.</param>
     /// <param name="siteService">The site service, for the invoicing settings and the store profile.</param>
-    /// <param name="localClock">The clock of the site's time zone, for the issue and due dates.</param>
     /// <param name="distributedLock">The lock each command takes on its invoice.</param>
     /// <param name="session">The session the issue is saved in, with its number and transaction.</param>
     /// <param name="clock">The clock.</param>
@@ -89,7 +86,6 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         IFinancialDocumentNumberGenerator numbers,
         IDocumentCalculator calculator,
         ISiteService siteService,
-        ILocalClock localClock,
         IDistributedLock distributedLock,
         ISession session,
         IClock clock,
@@ -105,7 +101,6 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         _numbers = numbers;
         _calculator = calculator;
         _siteService = siteService;
-        _localClock = localClock;
         _distributedLock = distributedLock;
         _session = session;
         _clock = clock;
@@ -379,7 +374,7 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
 
             // The date chosen on the draft is kept; without one, the invoice is dated today in the site's time zone. It is
             // checked before anything is numbered, so a refused date takes no number.
-            var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+            var today = await SiteDates.GetTodayAsync(_siteService, _clock);
             var issueDate = invoice.IssueDate ?? today;
 
             if (issueDate > today && !settings.AllowFutureIssueDate)
@@ -1192,7 +1187,7 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         // Due at the end of the due date in the site's time zone.
         if (invoice.DueDate is DateOnly due)
         {
-            transaction.DueUtc = await _localClock.ToUtcLenientAsync(due.ToDateTime(new TimeOnly(23, 59, 59)));
+            transaction.DueUtc = await SiteDates.ToUtcAsync(_siteService, _clock, due, new TimeOnly(23, 59, 59));
         }
 
         transaction.Events.Add(new TransactionEvent

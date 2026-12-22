@@ -89,18 +89,17 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
 
     /// <inheritdoc/>
     public Task<CreditNoteCommandResult> CreateDraftAsync(string invoiceId, CancellationToken cancellationToken = default)
-        => DraftAsync(invoiceId, null, null, cancellationToken);
+        => DraftAsync(invoiceId, null, null, null, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<CreditNoteCommandResult> CreateDraftAsync(string invoiceId, IReadOnlyDictionary<string, decimal> amounts, string reason, CancellationToken cancellationToken = default)
+    public Task<CreditNoteCommandResult> CreateDraftAsync(string invoiceId, IReadOnlyDictionary<string, decimal> amounts, string reason, string creditNoteId = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(amounts);
 
-        return DraftAsync(invoiceId, amounts, reason, cancellationToken);
+        return DraftAsync(invoiceId, amounts, reason, creditNoteId, cancellationToken);
     }
 
-
-    private async Task<CreditNoteCommandResult> DraftAsync(string invoiceId, IReadOnlyDictionary<string, decimal> amounts, string reason, CancellationToken cancellationToken)
+    private async Task<CreditNoteCommandResult> DraftAsync(string invoiceId, IReadOnlyDictionary<string, decimal> amounts, string reason, string creditNoteId, CancellationToken cancellationToken)
     {
         var result = new CreditNoteCommandResult();
 
@@ -153,7 +152,7 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
 
         var creditNote = new CreditNote
         {
-            ItemId = IdGenerator.GenerateId(),
+            ItemId = string.IsNullOrEmpty(creditNoteId) ? IdGenerator.GenerateId() : creditNoteId,
             InvoiceId = invoice.ItemId,
             InvoiceNumber = invoice.Number,
             BillTo = invoice.BillTo,
@@ -196,7 +195,8 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
             creditNote.Lines.Add(CreditNoteLines.ForPartOf(line, Math.Min(amount, most), invoice.Currency));
         }
 
-        if (creditNote.Lines.Count == 0)
+        // Without amounts the draft is made anyway: what is left may be a charge of the whole invoice, which no line shows.
+        if (amounts is not null && creditNote.Lines.Count == 0)
         {
             return result.Fail(S["Everything on this invoice has been credited already."]);
         }

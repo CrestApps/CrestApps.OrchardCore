@@ -38,7 +38,9 @@ Don't write a second scheduler. Keep a `RecurringPlan` with your `Source`, and r
 
 Agreements are billed by that module already, their overage included: call `IAgreementBillingService.StartAsync(agreementId)`, listen with `IAgreementBillingObserver`, and leave work an agreement covers out of your own billing. See `src/CrestApps.Docs/docs/modules/agreements-invoicing.md`.
 
-To credit part of an invoice, use `ICreditNoteCommandService.CreateDraftAsync(invoiceId, amounts, reason)`, with an amount before tax per line id.
+To credit part of an invoice, use `ICreditNoteCommandService.CreateDraftAsync(invoiceId, amounts, reason, creditNoteId)`, with an amount before tax per line id. Pass an id of your own to save it on your record in the same transaction.
+
+To keep work that something else pays for off invoices, register an `IBillableCoverage`; don't filter in each billable source. Take days from `SiteDates` (Invoicing.Core), not `ILocalClock`, for what is dated, due or charged.
 
 ## React to what happens
 

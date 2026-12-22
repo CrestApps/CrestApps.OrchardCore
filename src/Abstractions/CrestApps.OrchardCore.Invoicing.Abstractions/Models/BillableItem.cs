@@ -1,5 +1,6 @@
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Records;
 
 namespace CrestApps.OrchardCore.Invoicing.Models;
 
@@ -110,6 +111,12 @@ public sealed class BillableCandidate
     public string Currency { get; set; }
 
     public string TaxCategoryCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the record the work was charged to, such as an agreement whose hours it uses, so a feature that bills
+    /// that record can say it is covered (<see cref="Services.IBillableCoverage"/>); empty when there is none.
+    /// </summary>
+    public RecordRef ChargedTo { get; set; }
 }
 
 /// <summary>

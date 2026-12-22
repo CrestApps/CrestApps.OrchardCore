@@ -23,8 +23,10 @@ public interface ICreditNoteCommandService
     /// <param name="invoiceId">The invoice.</param>
     /// <param name="amounts">The amount to credit of each invoice line, by the line's id.</param>
     /// <param name="reason">Why it is credited, printed on the credit note.</param>
+    /// <param name="creditNoteId">A new id to give the credit note, so the caller can write it down in the same transaction, or
+    /// <see langword="null"/> to have one made.</param>
     /// <param name="cancellationToken">A token to cancel the command.</param>
-    Task<CreditNoteCommandResult> CreateDraftAsync(string invoiceId, IReadOnlyDictionary<string, decimal> amounts, string reason, CancellationToken cancellationToken = default);
+    Task<CreditNoteCommandResult> CreateDraftAsync(string invoiceId, IReadOnlyDictionary<string, decimal> amounts, string reason, string creditNoteId = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Issues a draft credit note. Repeating it once issued returns it with <see cref="CreditNoteCommandResult.AlreadyDone"/>.

@@ -143,6 +143,7 @@ public sealed class TimeTrackerBillableSource : IBillableSource
                 Unit = S["hours"].Value,
                 UnitPrice = query.HourlyRate.Value,
                 Currency = query.Currency,
+                ChargedTo = entry.ChargedTo,
             });
         }
 
