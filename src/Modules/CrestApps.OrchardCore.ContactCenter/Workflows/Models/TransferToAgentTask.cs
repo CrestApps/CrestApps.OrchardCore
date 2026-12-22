@@ -114,11 +114,13 @@ public sealed class TransferToAgentTask : TaskActivity<TransferToAgentTask>
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
     {
+        // A saved workflow stores these names and Orchard Core compares them with the returned one, casing included,
+        // so they stay in Title Case. Renaming one disconnects the branches that use it.
         return
         [
             new Outcome(S["Connected"]),
-            new Outcome(S["Waiting in queue"]),
-            new Outcome(S["Callback scheduled"]),
+            new Outcome(S["Waiting In Queue"]),
+            new Outcome(S["Callback Scheduled"]),
             new Outcome(S["Failed"]),
         ];
     }
