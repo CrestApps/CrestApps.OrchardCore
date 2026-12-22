@@ -20,7 +20,7 @@ user_manual:
 | Record | Holds |
 | --- | --- |
 | `AchOriginatorProfile` | One of the business's own checking or savings accounts, and what the bank gave to send files from it: immediate origin and destination, company name, identification and discretionary data, the originating bank (ODFI), the default entry description, the offset entry, same-day entries (off), the transport, the most a file and a day may send and collect, and the return rates the report alerts on. One profile per account can be on. |
-| `AchOriginatedFile` | A bank file: profile, file name, file id modifier, business day, batches, counts and totals, entry hash, the SHA-256 of its bytes, who made and sent it, and its status. Its content is stored encrypted, outside the database (`App_Data/Sites/{tenant}/AchFiles`). |
+| `AchOriginatedFile` | A bank file: profile, file name, file id modifier, business day, batches, counts and totals, entry hash, the SHA-256 of its bytes, who made, downloaded and sent it, when the bank first sent back something about it, and its status. Its content is stored encrypted, outside the database (`App_Data/Sites/{tenant}/AchFiles`). |
 | `AchOriginatedEntry` | One payment of a file: owner kind and id, name, amount, debit or credit, trace number, the bank account and its last digits. |
 | `AchReturnItem` | One line of a bank's return file: a return, a dishonored or contested return, or a notice of change, with its entry, code, status and who settled it. The corrected data of a notice is a `ProtectedValue`. |
 
@@ -81,15 +81,28 @@ var result = await achFileService.CreateAsync(new AchFileCreateRequest
 
 ### Sending it
 
+Once a file may have left the site, only what the bank sends back or what a person says moves it. Each of these facts is kept on the file:
+
+| Fact | Set when | Effect |
+| --- | --- | --- |
+| `DownloadedUtc`, `DownloadedBy` | Someone downloads the file | The file may be at the bank, so nothing sends it until a person marks it sent or says that it was not uploaded. |
+| `ClaimToken`, `TransmissionStartedUtc` | Something starts to send the file | Only the holder of the token can end it. For 30 minutes (`AchFileStatuses.SendingTime`) nobody can let the file be sent again or reject it. |
+| `ProcessedUtc` | A return or notice of change that fits one payment of the file is imported | The bank processed the file. It counts as sent, and is never sent again, reopened or rejected. |
+
 | Member | Does |
 | --- | --- |
-| `DownloadAsync` | Reads the content. Every download is recorded. A rejected file is not given: its payments may be in another file. |
+| `CheckSendAsync` | Says why the site can't send the file now, or gives `null`: it was downloaded, the bank processed it, it is being sent, or the day its money arrives has passed. `TransmitAsync` and `ClaimAsync` refuse a file for the same reasons. Make the payments of a file that is too late again, once the file is marked not sent. |
+| `ListWaitingAsync` | Lists the files of one owner kind that wait to be sent, however old they are. |
+| `DownloadAsync` | Reads the content. Every download is recorded on the file before the content is given. A rejected file is not given: its payments may be in another file. |
+| `ConfirmNotUploadedAsync` | Records that a downloaded file was not uploaded, so the site may send it. |
 | `TransmitAsync` | Hands the file to the profile's `IAchFileTransport`. `Transmitting` is saved first, so a send that stops half way is never repeated by itself. A transport that waits for a person (`AwaitingManualUpload`) leaves the file `Created`: it was not sent. |
-| `ClaimAsync` | Takes a file for something other than its transport, such as a data pipeline. The file is saved as `Transmitting` before anything leaves the site, and only one caller gets it. |
-| `ReopenAsync` | Lets a `Transmitting` file be sent again, once a person asked the bank and it does not have the file. |
+| `ClaimAsync` | Takes a file for something other than its transport, such as a data pipeline. The file is saved as `Transmitting` before anything leaves the site, and only one caller gets it. Keep the `ClaimToken` of the file it returns. |
+| `CompleteClaimAsync` | Records that the one who took the file delivered it. It fails when the token no longer holds the file, because someone marked it sent, reopened or rejected it meanwhile. The bank may then have the file twice: tell a person. |
+| `ReopenAsync` | Lets a `Transmitting` file be sent again, once a person asked the bank and it does not have the file. It is refused while something is still sending it, and when the bank processed the file. |
 | `MarkTransmittedAsync` | Records that the file reached the bank. A second call changes nothing and raises no event. |
 | `AcknowledgeAsync` | Records that the bank accepted the file. |
-| `RejectAsync` | Records that the bank refused the file, or that it was never sent. It closes the payments through their `IAchEntryHandler`, and they may go in another file. Any file but a waiting one needs `notProcessed`: the person confirmed that the bank did not process it. It is refused when the bank sent back anything about the file, which proves it was processed, and while the feature of the payments is off. |
+| `RegisterAsync` | Records a file that was made before files were recorded, from its content and its payments. Asking again, or at once, gives the same file. |
+| `RejectAsync` | Records that the bank refused the file, or that it was never sent. It closes the payments through their `IAchEntryHandler`, and they may go in another file. Any file but a waiting one that nobody downloaded needs `notProcessed`: the person confirmed that the bank did not process it. It is refused while something is still sending the file, when the bank sent back anything about the file, which proves it was processed, and while the feature of the payments is off. |
 
 A file left `Transmitting` waits for a person, who asks the bank and then marks it sent, lets it be sent again, or rejects it.
 
@@ -108,11 +121,11 @@ The library ships the manual transport. To deliver files another way, implement 
 | A return while the feature of its payment is off | Waits for a person (`CanRetry`). Turn the feature on and choose **Try again** (`RetryAsync`). |
 | A trace number no entry has | Recorded as `Unmatched`. Importing the file again looks once more. |
 
-Each line has a key made of its trace number, code and details, so the same line is recorded and applied once, however often its file is imported, also when two people import it at the same time. The trace number finds the entry; the receiving bank, and for a return the amount, must fit it too. A line that names another bank or amount, a payment that was already returned, and a trace number several entries have (the series starts over after 9,999,999) go to a person.
+Each line has a key made of its trace number, code and details, so the same line is recorded and applied once, however often its file is imported, also when two people import it at the same time. A line that fits one payment also records on its file that the bank processed it (`ProcessedUtc`), also when it changes no payment. The import holds the lock of each file its lines are about, so nobody sends or rejects one meanwhile. The trace number finds the entry; the receiving bank, and for a return the amount, must fit it too. A line that names another bank or amount, a payment that was already returned, and a trace number several entries have (the series starts over after 9,999,999) go to a person.
 
 What a person must look at (a cut file, control counts that do not match, a line that needs review) is in `AchReturnImportResult.Problems`, on the import page, in the log, and in `IAchEntryHandler.ImportedAsync`, also when the file returned no payment. Direct Deposit passes it on to its batch observers, which start **Disbursement returns applied**.
 
-Applying a notice changes the bank account the entry was sent to, only while it still has the numbers the entry was sent with. When the numbers changed since, the notice waits for a person. A corrected account becomes **Unverified**. `AchReturnItem.DueDate` is the banking day to apply it by, counted from the day it was imported.
+Applying a notice changes the bank account the entry was sent to, only while it still has the numbers the entry was sent with. When the numbers changed since, the notice waits for a person. A corrected account becomes **Unverified**, also when only its type (checking or savings) was corrected, and a closed account is not changed. `AchReturnItem.DueDate` is the banking day to apply it by, counted from the day it was imported.
 
 ## Extension points
 
@@ -127,9 +140,9 @@ Applying a notice changes the bank account the entry was sent to, only while it 
 | Permission | Allows |
 | --- | --- |
 | `ManageAchOriginators` | Originators, and **Settings** → **Banking**. |
-| `TransmitAchFiles` | Send a file, mark it sent, accepted or rejected, or let it be sent again. |
-| `DownloadAchFiles` | Download a file, with every account number in it, from its page or from its disbursement batch. Security critical. |
-| `ManageAchReturns` | Import a file of returns and record a line as reviewed. Applying a notice also needs `ManageBankAccounts`. |
+| `TransmitAchFiles` | Send a file, mark it sent, accepted or rejected, say that it was not uploaded, or let it be sent again. Also needed to publish a data pipeline that reads bank files. |
+| `DownloadAchFiles` | Download a file, with every account number in it, from its page or from its disbursement batch. Also needed to publish a data pipeline that reads bank files. Security critical. |
+| `ManageAchReturns` | Import a file of returns, here or from the disbursement batches, and record a line as reviewed. Applying a notice also needs `ManageBankAccounts`. |
 | `ViewAchFiles` | Files, returns and the report. The other four imply it. |
 
 A person who may not see the records of a source (see [who sees which disbursements](./banking.md#who-sees-which-disbursements)) does not see its files and returns either.
@@ -200,6 +213,8 @@ Before this feature, the settings were kept on the bank account (`NachaOriginSet
 - An account not moved yet is moved the first time its originator is needed, and an account an older recipe imports is moved when it is saved.
 
 Payments sent before the upgrade have no recorded file. Their returns are still matched by trace number.
+
+A Direct Deposit batch that was released but not delivered before the upgrade gets its file recorded when a pipeline or a person takes it, and then has the same page, actions and rules as any other. The site can't tell whether someone uploaded such a file by hand. Before you turn on a pipeline that sends bank files, open each of these batches, download its file, and mark the ones the bank already has as sent.
 
 ## Confirm with your bank
 

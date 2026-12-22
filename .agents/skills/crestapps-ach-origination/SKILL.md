@@ -13,7 +13,9 @@ The ACH Origination feature of Banking owns every ACH file the site makes. Read 
 - Set `OwnerKind` to a constant of your module and `GroupId` to the record the file is made for. Calling again returns the same file.
 - Release your own record and create the file in one unit of work. The file, its entries and your changes are saved together.
 - Never treat `AchTransmissionResult.Succeeded` as sent: it is also true for `AwaitingManualUpload`. A file is sent when its status is `Transmitted`.
-- Anything that delivers a file without its transport calls `ClaimAsync` first and `MarkTransmittedAsync` after. Never send a `Transmitting` file by yourself: the bank may have it, so a person decides.
+- Anything that delivers a file without its transport calls `ClaimAsync` first, keeps the `ClaimToken`, and calls `CompleteClaimAsync` with it after. When that fails, tell a person: the bank may have the file twice. Never send a `Transmitting` file by yourself: the bank may have it, so a person decides.
+- Once a file may have left the site, only the bank's answer or a person's statement moves it. Keep every such fact on the file record, never in a log or a watermark alone, and save it with `CancellationToken.None` once the bank has answered.
+- Find files to deliver with `ListWaitingAsync`, not only by date: a person may let an old file go out again.
 - A file may be recorded as paid or settled only after it was sent.
 - Register an `IAchEntryHandler` for your `OwnerKind`. `ReturnAsync` runs once per return and gets plain returns only: dishonored and contested ones wait for a person. Return the reason when your record can't be returned.
 - Do not call `SaveChangesAsync` in a handler or an observer: the import saves everything together.

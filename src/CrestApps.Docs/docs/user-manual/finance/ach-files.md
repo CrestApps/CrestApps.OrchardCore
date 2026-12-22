@@ -46,16 +46,18 @@ A file is made when a [batch of disbursements](./disbursements.md#send-a-batch) 
 
 1. Open **Banking** → **ACH files** and choose **Open** on the file.
 2. Choose **Download**, and upload the file on your bank's site. It holds full account numbers: delete it from your computer afterwards.
-3. Once the bank has it, choose **Mark sent**.
+3. Once the bank has it, choose **Mark sent**. If you did not upload it, choose **Not uploaded, let it be sent**: until you choose one of them, the site does not send the file.
 4. When the bank says it took the file, choose **Mark accepted**.
 
-If the bank refuses the file, or you decide not to send it, choose **Mark rejected or not sent** and say why. For a file that was sent, or may have been, ask your bank first and tick that it did not process it. The payments are closed as failed, and this can't be undone. A file the bank sent returns for was processed, so it can't be marked rejected.
+If the bank refuses the file, or you decide not to send it, choose **Mark rejected or not sent** and say why. For a file that was downloaded or sent, or may have been, ask your bank first and tick that it did not process it. The payments are closed as failed, and this can't be undone. A file the bank sent returns for was processed, so it can't be marked rejected.
 
 | Status | Means |
 | --- | --- |
 | **Not sent** | The file is made and waits for you. |
+| **Downloaded, not marked sent** | Someone downloaded the file, so the bank may have it. The page shows who and when. Choose **Mark sent**, or **Not uploaded, let it be sent**. |
+| **Being sent** | The site is sending the file. Wait until the time shown before you do anything. |
 | **Being sent: check with the bank** | The site started to send it and did not hear back. Ask the bank whether it has the file. If it does, choose **Mark sent**. If it does not, choose **Let it be sent again**, or **Mark rejected or not sent** when you don't want to send it. |
-| **Sent** | The bank has the file. |
+| **Sent** | The bank has the file. The site also records this by itself when you import a return or a correction for one of its payments. |
 | **Accepted by the bank** | The bank said it took the file. |
 | **Rejected or not sent** | No money moved for it. It can't be downloaded any more. |
 
@@ -98,4 +100,7 @@ Banks follow how many of a business's debits come back, and can stop a business 
 | The day is not a banking day | Banks don't move money on weekends and bank holidays. Choose the day the message names. |
 | The payment would arrive today | Choose the next banking day, or ask your bank about same-day entries. |
 | The file is over a limit | Send fewer payments in the batch, or change the originator's limit. |
+| The day the money of the file arrives has passed | Choose **Mark rejected or not sent**, then make the payments again with a later day. |
+| The file is being sent now | Wait until the time shown. If it is still not marked sent then, ask your bank. |
+| The bank sent back returns or notices of change for this file | The bank processed the file, so it can't be sent again or rejected. |
 | No ACH originator sends files from the account | Add an originator for the bank account, or turn its originator on. |
