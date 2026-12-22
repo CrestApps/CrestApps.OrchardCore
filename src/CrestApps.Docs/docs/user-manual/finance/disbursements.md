@@ -38,7 +38,7 @@ Recording the same payment twice gives the same disbursement, so a feature that 
 
 <YouTube video="banking-disbursements" title="Video of batching payments" start={173} end={212} />
 
-1. In **Banking** → **Disbursements**, tick the pending payments. Leave **Arrives** empty to keep their own date, such as a pay run's pay date, or set the date the money should reach the payees. A batch arrives on one day: payments due on different days arrive on the last of them, so batch them apart to keep each day.
+1. In **Banking** → **Disbursements**, tick the pending payments. Leave **Arrives** empty to keep their own date, such as a pay run's pay date (payments without one arrive tomorrow, or on the next banking day when they are sent by ACH), or set the date the money should reach the payees. A batch arrives on one day: payments due on different days arrive on the last of them, so batch them apart to keep each day.
 2. Choose **Batch to send by** and how they are sent. Payments sent another way, or from another account, stay pending.
 3. Open **Banking** → **Disbursement batches**, and in the batch's menu choose **Release**.
 
@@ -48,7 +48,7 @@ For a bank file, choose **Show its ACH file** in the batch's menu, then **Downlo
 
 <YouTube video="banking-direct-deposit" title="Video of importing the bank return file" start={306} end={357} />
 
-- After the bank's return window, choose **Mark paid** in the batch's menu (a batch paid by bank file must be marked sent first, and the daily task counts its days from the latest of the arrival day, the release and the day it was sent), or have your administrator run the **Settle Disbursement Batches** workflow task every day. Workflows can also start when a batch is made, released, reopened, cancelled or settled, and when a returns file is applied.
+- After the bank's return window, choose **Mark paid** in the batch's menu (a batch paid by bank file must be marked sent first, and the daily task counts its days from the latest of the arrival day, the release and the day it was sent; a payment that a return waiting for you names stays unpaid until you [settle the return](./ach-files.md#import-what-the-bank-sends-back)), or have your administrator run the **Settle Disbursement Batches** workflow task every day. Workflows can also start when a batch is made, released, reopened, cancelled or settled, and when a returns file is applied.
 - When the bank sends a return file, choose **Import a return file** in **Disbursement batches**. You need the **Import and settle ACH returns** permission. Returned payments are marked **Returned** with the bank's reason. A notice of change corrects the payee's bank account, which must then be verified again before money goes to it. Read the messages the page shows: a **dishonored** or **contested** return changes nothing here, so ask your bank where that payment stands, and a file whose controls are missing or don't match may be cut, so ask the bank to send it again. [ACH files and returns](./ach-files.md#import-what-the-bank-sends-back) shows each line the bank sent and what became of it.
 
 ## Check a payee's bank account with a test entry
