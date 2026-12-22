@@ -14,6 +14,8 @@ The Bank Debits feature of Banking owns every debit of a customer's account. Rea
 - Never loosen `BankDebitRules`. It runs when a debit is made, when its file is made and before the file is sent: owner, verified account, active authorization, the last digits the payer signed for, numbers unchanged since, no stopping return, and the amount still owed.
 - Register an `IBankDebitSource` for every kind of record you make debits for. Without one its debits wait forever. Answer `null` when you can't tell, never the full amount.
 - Return the right `BankDebitVerdictKind`: `Ends` only for what can never be made, `Waits` for what another day can solve, `NeedsNewFile` when only the file is wrong. A sent debit is marked for a person only for `Ends`.
+- `NoLongerOwed` is no decline. Ask for the rest with a new key, and only when nothing was returned before.
+- Ask `BankAccount.CanReceivePayments()` before money goes to an account, never `Status == Verified`: a number corrected by a hand import must be checked first. Debits ask for the status.
 - `ApplyNumbers` is a person's change and `ApplyCorrection` the bank's. Ask `BankAccountNumberHistory`, and never compare `NumberChangedUtc` yourself.
 - Fill an authorization's reference, label and last digits from the kept account, never from typed text.
 - `AuthorizationMismatch` is for staff: tell them which authorization, and don't send the payer to sign again.

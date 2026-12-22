@@ -68,6 +68,8 @@ var result = await achFileService.CreateAsync(new AchFileCreateRequest
 });
 ```
 
+The module also registers an `IAchEntryHandler` for its `OwnerKind`, with `AddAchEntryHandler<T>()`. Without one the file is made but can't be sent: a file goes out only while something can answer for its payments, say that they may still go, and close the ones the bank returns.
+
 `result.File` is the recorded file and `result.TraceNumbers` the trace number of each entry by its `OwnerId`. When `Succeeded` is `false`, `Errors` says why and nothing was recorded. The file, its entries and your own changes are saved in the same unit of work.
 
 | Rule | How `IAchFileService` keeps it |
@@ -132,13 +134,17 @@ A return, dishonored or contested ones included, holds the payments with its tra
 
 What a person must look at (a cut file, control counts that do not match, a line that needs review) is in `AchReturnImportResult.Problems`, on the import page, in the log, and in `IAchEntryHandler.ImportedAsync`, also when the file returned no payment. Each of them gets the first 100, and `MoreProblems` counts the rest. Direct Deposit passes it on to its batch observers, which start **Disbursement returns applied**.
 
-Applying a notice changes the bank account the entry was sent to, only while it still has the numbers the entry was sent with. When the numbers changed since, the notice waits for a person. A closed account is not changed. An account the business collects from, or that small deposits check, keeps its status, because its bank answers for the correction. See [When an account's numbers change](bank-debits.md#when-an-accounts-numbers-change). Any other corrected account becomes **Unverified**, also when only its type (checking or savings) was corrected. `AchReturnItem.DueDate` is the banking day to apply it by, counted from the day it was imported.
+Applying a notice changes the bank account the entry was sent to, only while it still has the numbers the entry was sent with. When the numbers changed since, the notice waits for a person. A closed account is not changed. An account the business collects from, or that small deposits check, keeps its status, because its bank answers for the correction. See [When an account's numbers change](bank-debits.md#when-an-accounts-numbers-change). Any other corrected account becomes **Unverified**, also when only its type (checking or savings) was corrected. The item keeps the status the account has afterwards (`AccountStatus`) and whether it must be checked before money goes to it (`NeedsAccountCheck`), and the pages say so.
+
+A file someone imports by hand is not proof that the bank wrote it. When such a notice corrects a number, the account gets `NeedsCheckBeforePayout`: it keeps its status, but `CanReceivePayments()` is `false`, so no refund or deposit goes there. A notice `ReceiveAsync` fetched from the bank does not set it, also when a person applies it later. To lift it, set the account to **Unverified** and verify it again.
+
+ `AchReturnItem.DueDate` is the banking day to apply it by, counted from the day it was imported.
 
 ## Extension points
 
 | Contract | For |
 | --- | --- |
-| `IAchEntryHandler` (`AddAchEntryHandler<T>()`) | The module whose payments are in the files: `ReturnAsync` closes a returned payment, `RejectAsync` the payments of a rejected file, `FindUnregisteredAsync` finds a payment sent before files were recorded. It runs in the unit of work of the import. |
+| `IAchEntryHandler` (`AddAchEntryHandler<T>()`) | Required for each kind of payment in the files, or they can't be sent. The module whose payments they are: `ReturnAsync` closes a returned payment, `RejectAsync` the payments of a rejected file, `FindUnregisteredAsync` finds a payment sent before files were recorded. It runs in the unit of work of the import. |
 | `IAchOriginationObserver` (`AddAchOriginationObserver<T>()`) | Anything that follows files and returns. It runs in the unit of work of the change: start outside work, such as a workflow, after it commits. |
 | `IAchFileTransport` (`AddAchFileTransport<T>()`) | A way to deliver files and fetch return files. |
 

@@ -65,6 +65,14 @@ Write in **Reason** how you checked it, such as "Called the bank". When a featur
 
 Changing the routing number or the account number always takes the account back to **Unverified**.
 
+### Check a corrected account
+
+A **Verified** account can also show **Check before paying**. Its number was corrected by a bank file that someone imported by hand. Debits go on, but no refund or deposit goes to the account.
+
+1. Ask the account holder for the new number, by a phone number you already have, and compare the last digits.
+2. Open the account, set it to **Unverified** and save.
+3. [Verify it](#check-an-account) again.
+
 ## Link the bank instead
 
 <YouTube video="banking-plaid" title="Video of where linking appears and what it does" start={189} end={243} />

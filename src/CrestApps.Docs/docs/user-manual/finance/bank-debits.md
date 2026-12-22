@@ -36,7 +36,7 @@ A bank debit takes what a customer owes from their bank account, after they sign
 ## Send debits to your bank
 
 1. Open **Banking** → **Bank debits** and choose **Make a bank file**.
-2. Choose the originator and the day, then **Make the file**. Each account and authorization is checked again. The page says what was left out and why. A payment that was settled another way meanwhile, such as by check, is left out for good.
+2. Choose the originator and the day, then **Make the file**. Each account and authorization is checked again. The page says what was left out and why. A payment that was settled another way meanwhile, such as by check, is left out for good. A payment that only waits shows the last reason on its page and in the list.
 3. [Send the file](ach-files.md#send-a-file-to-the-bank) like any other ACH file, and choose **Mark sent** once the bank has it.
 4. Import the bank's returns under **Banking** → **ACH returns** every banking day.
 
@@ -48,7 +48,7 @@ Select **Needs a person** in the filter to see debits someone must look at. Open
 
 - **The customer did not allow it.** The authorization is revoked already. Talk to the customer, and keep the authorization: the bank may ask for it.
 - **It was returned after it counted as paid.** The invoice is owed again.
-- **The balance was settled another way**, or less is owed than the debit takes. Nothing was collected. If something is still owed, ask the customer to pay the rest.
+- **The balance was settled another way**, or less is owed than the debit takes. Nothing was collected. If the invoice is collected automatically and something is still owed, the site asks for a new debit of the rest, when the customer's authorization covers it. Otherwise ask the customer to pay the rest.
 - **The bank may have the debit already.** Ask your bank to stop it, or give the money back once it arrived.
 - **The authorization names another bank account.** The last digits the customer signed for are not those of the account it is linked to. Revoke the authorization and request a new one for the right account.
 

@@ -82,14 +82,23 @@ Register it with `AddBankDebitSource<MyRecordDebitSource>()`. **Pay by Bank Acco
 | Answer | What happens |
 | --- | --- |
 | The amount of the debit or more | The debit goes on. |
-| Less, or nothing | The debit ends with `BankDebitFailure.NoLongerOwed` and is marked for a person. The rest is never collected by itself. |
+| Less, or nothing | The debit ends with `BankDebitFailure.NoLongerOwed` and is marked for a person. A debit is never made smaller. |
 | `null`, or no source is registered | The debit waits, and a file that holds it is not sent. |
+
+Whoever asked for the debit decides about the rest. With **Pay by Bank Account**, a [scheduled charge](transactions.md#charging-on-a-schedule-with-retries) goes on:
+
+- Nothing counts as declined. The payer keeps their payment method and automatic collection.
+- The next run, an hour later or on the day the charge was planned for, asks for a new debit of what the invoice says it owes then. When nothing is owed, the charge ends.
+- The new debit needs an active authorization that covers it, like any other. When there is none, the balance is left to the payer, and a payment issue tells staff why.
+- When the bank had already returned the debit once, no new one is made: the payer is asked to pay, and a payment issue says so.
+
+A payer who authorized a fixed amount may have to be told before another amount is taken. Ask your bank or attorney whether your authorization text covers it.
 
 A debit the bank returned for missing funds is asked again before it is presented again. A debit the bank already has can't be stopped this way: Checkout records a payment issue when both payments arrive.
 
 ### When a debit waits
 
-These keep a debit waiting instead of ending it: the authorization's charges for this period are used up, the authorization doesn't cover the day of the file but covers today, or nobody can say what is owed. **Make a bank file** lists each with its reason. A debit that is presented again takes no further charge of the period. A file is made for a day within the next 30 days.
+These keep a debit waiting instead of ending it: the authorization's charges for this period are used up, the authorization doesn't cover the day of the file but covers today, nobody can say what is owed, or the bank corrected the account and it has to be checked again. A debit the last file had no room for waits too. **Make a bank file** lists each with its reason. The last reason is kept in `BankDebit.WaitingReason` and shown on the debit and in the list, until the debit is in a file or ends. A debit that is presented again takes no further charge of the period. A file is made for a day within the next 30 days.
 
 ### When an account's numbers change
 
@@ -100,7 +109,9 @@ These keep a debit waiting instead of ending it: the authorization's charges for
 
 The payer's bank warrants that a corrected number is the same account, and Nacha's [account validation FAQ](https://www.nacha.org/system/files/2023-04/Account-Validation-FAQs-Oct-19-2020.pdf) says it need not be validated again. We found no rule that says whether the authorization goes on, so that setting is off. A file that was not sent yet is given up after a correction, and its debits go in a new one with the corrected numbers. When only the kind of account was corrected, the authorization stays.
 
-An account that receives direct deposit becomes **Unverified** after a correction about such a deposit, as before.
+The site knows that a notice comes from the bank only when it fetched the file itself, with an `IAchFileTransport`. Anyone who imports a file by hand could have written it. So after a number was corrected by a hand import the account stays **Verified** for debits, but no refund, deposit or other credit goes to it (`BankAccount.NeedsCheckBeforePayout`) until it is checked again. See [Returns and notices of change](ach-origination.md#returns-and-notices-of-change).
+
+An account that receives direct deposit becomes **Unverified** after a correction about such a deposit. Debits of the same account wait until it is verified again, and a file that was not sent yet is given up. When the authorization has to be renewed because of the correction, they end instead, so that the payer is asked at once.
 
 ### An authorization for another account
 
