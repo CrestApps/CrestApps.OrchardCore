@@ -12,7 +12,7 @@
 </div>
 
 <div class="ocat-wrapper" asp-validation-class-for="SignerParty">
-    <span class="ocat-label">@T["Signed by"]</span>
+    <label asp-for="SignerParty" class="ocat-label">@T["Signed by"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("PartyPicker", new
         {
