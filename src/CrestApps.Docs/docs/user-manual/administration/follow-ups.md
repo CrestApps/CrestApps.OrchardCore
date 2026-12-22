@@ -1,7 +1,7 @@
 ---
 sidebar_label: Follow-ups
 title: Follow-ups
-description: See which follow-ups are on their way about your records, pause, resume or cancel one, and set when each kind of follow-up is sent.
+description: See which follow-ups about your records are on their way, pause, resume or cancel one, and set when each kind is sent.
 technical_manual:
   - modules/follow-ups
 ---

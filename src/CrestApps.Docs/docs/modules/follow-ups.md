@@ -1,7 +1,7 @@
 ---
 sidebar_label: Follow-ups
 title: Follow-ups
-description: "Follow-ups is a building block any module extends: register a kind of follow-up with its default schedule and the handler that sends a step, schedule it about any record, and pause, resume or cancel it from code, a workflow or the admin."
+description: "Follow up on any record on a schedule: register a kind, schedule, pause and cancel it, decide who sees it, and send each step inside a send window."
 user_manual:
   - user-manual/administration/follow-ups
 ---
