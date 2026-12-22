@@ -36,7 +36,7 @@ Model it on `InvoicingWorkOrderBilling` (Invoicing module, `Services/`):
 
 Don't write a second scheduler. Keep a `RecurringPlan` with your `Source`, and register an `IRecurringPlanSource` that writes each run's lines (`PrepareAsync`) and saves your own records in the invoice's transaction (`InvoicingAsync`). Model it on `AgreementRecurringPlanSource` (`CrestApps.OrchardCore.Agreements.Invoicing`), which keeps one charge per billed thing under a stable key, saved with its invoice under optimistic concurrency. A plan whose source is off waits.
 
-Agreements are billed by that module already, their overage included: call `IAgreementBillingService.StartAsync(agreementId)`, listen with `IAgreementBillingObserver`, and leave work an agreement covers out of your own billing. See `src/CrestApps.Docs/docs/modules/agreements-invoicing.md`.
+Agreements are billed by that module already, their overage included: call `IAgreementBillingService.StartAsync(agreementId)`, listen with `IAgreementBillingObserver`, and leave work an agreement covers out of your own billing. A change of an agreement (`IAgreementAmendmentService.AmendAsync`) takes effect today or earlier; make a later one on that day, or put it in the renewal. See `src/CrestApps.Docs/docs/modules/agreements-invoicing.md`.
 
 To credit part of an invoice, use `ICreditNoteCommandService.CreateDraftAsync(invoiceId, amounts, reason, creditNoteId)`, with an amount before tax per line id. Pass an id of your own to save it on your record in the same transaction.
 

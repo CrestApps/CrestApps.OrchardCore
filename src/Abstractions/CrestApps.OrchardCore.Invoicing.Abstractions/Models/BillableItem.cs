@@ -110,8 +110,8 @@ public sealed class BillableCandidate
     public string OriginId { get; set; }
 
     /// <summary>
-    /// Gets or sets when the work was logged, in UTC, for whoever counts work only for so long after it was done;
-    /// <see langword="null"/> when it isn't known.
+    /// Gets or sets when the work was logged, or when an invoice that billed it last let it go, in UTC, for whoever counts
+    /// work only for so long after it was done; <see langword="null"/> when it isn't known.
     /// </summary>
     public DateTime? LoggedUtc { get; set; }
 

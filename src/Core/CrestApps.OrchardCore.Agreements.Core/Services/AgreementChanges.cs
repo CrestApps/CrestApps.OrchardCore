@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -71,6 +72,7 @@ internal sealed class AgreementChanges
     private readonly IStringLocalizer S;
 
     private (string Reason, DateOnly? EffectiveDate)? _stated;
+    private ClaimsPrincipal _user;
 
     public AgreementChanges(
         ICatalogManager<AgreementAmendment> amendments,
@@ -103,10 +105,99 @@ internal sealed class AgreementChanges
         => _stated = (reason, effectiveDate);
 
     /// <summary>
-    /// Gets the day <see cref="State"/> said the next save takes effect on; <see langword="null"/> when it said none.
+    /// Says who the changes are made for when no request does, as an import that runs in the background.
     /// </summary>
-    public DateOnly? StatedDate
-        => _stated?.EffectiveDate;
+    /// <param name="user">The user.</param>
+    public void ActFor(ClaimsPrincipal user)
+        => _user = user;
+
+    /// <summary>
+    /// Describes a change for the modules that check it, before it is saved.
+    /// </summary>
+    /// <param name="before">The agreement as it was read, or <see langword="null"/> for a renewal that is new.</param>
+    /// <param name="agreement">The agreement as it would be saved.</param>
+    /// <returns>The change.</returns>
+    public AgreementChange Of(Agreement before, Agreement agreement)
+        => new(before, agreement, _stated?.EffectiveDate, _user ?? _httpContextAccessor.HttpContext?.User, cancellationToken => LookAheadAsync(before, agreement, cancellationToken));
+
+    // Copies of the agreement without and with the change, both closed until today: what KeepAsync would keep, and then what
+    // the hourly task would close.
+    private async Task<AgreementChangeOutcome> LookAheadAsync(Agreement before, Agreement agreement, CancellationToken cancellationToken)
+    {
+        var outcome = new AgreementChangeOutcome { After = CopyOf(agreement) };
+        var today = AgreementPeriods.DayOf(agreement, _clock.UtcNow);
+
+        if (before is not null)
+        {
+            outcome.Before = CopyOf(before);
+
+            if (_stated is not null || !ChangesOnlyNotes(Compare(before, agreement).Changed))
+            {
+                await CloseAsync(CopyOf(before), outcome.After, cancellationToken);
+                GoOnUntilItsEnd(before, outcome.After, today);
+                outcome.Amendment = new AgreementAmendment
+                {
+                    AgreementId = agreement.ItemId,
+                    Sequence = int.MaxValue,
+                    EffectiveDate = _stated?.EffectiveDate ?? today,
+                    Before = TermsOf(before).ToJsonString(),
+                    After = TermsOf(agreement).ToJsonString(),
+                };
+            }
+
+            await _closer.CloseUntilAsync(outcome.Before, today, null, cancellationToken);
+        }
+
+        await _closer.CloseUntilAsync(outcome.After, today, outcome.Amendment, cancellationToken);
+
+        return outcome;
+    }
+
+    // Another end: its last period may be another one now, and one that expired and runs longer is in force again, which is
+    // what is told.
+    private static bool GoOnUntilItsEnd(Agreement before, Agreement agreement, DateOnly today)
+    {
+        if (before.EndDate == agreement.EndDate)
+        {
+            return false;
+        }
+
+        agreement.PeriodsSettled = false;
+        agreement.LateWorkUntil = null;
+
+        if (agreement.Status != AgreementStatus.Expired || !string.IsNullOrEmpty(agreement.RenewedById) || agreement.EndDate < today)
+        {
+            return false;
+        }
+
+        agreement.Status = AgreementStatus.Active;
+
+        return true;
+    }
+
+    /// <summary>
+    /// Checks what <see cref="State"/> said, by the names of <see cref="AgreementAmendment"/>.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <returns>What is wrong, or nothing.</returns>
+    public IEnumerable<ValidationResult> ValidateStated(Agreement agreement)
+    {
+        if (_stated is not { } stated)
+        {
+            yield break;
+        }
+
+        // The terms are the agreement's from the save on, so none can wait for a later day.
+        if (stated.EffectiveDate > AgreementPeriods.DayOf(agreement, _clock.UtcNow))
+        {
+            yield return new ValidationResult(S["A change takes effect today or earlier. Make one that takes effect later on that day."], [nameof(AgreementAmendment.EffectiveDate)]);
+        }
+
+        if (string.IsNullOrWhiteSpace(stated.Reason))
+        {
+            yield return new ValidationResult(S["Say why the agreement changes."], [nameof(AgreementAmendment.Reason)]);
+        }
+    }
 
     /// <summary>
     /// Says that the next save turns off the agreement's automatic renewal, because its renewal was canceled.
@@ -194,18 +285,9 @@ internal sealed class AgreementChanges
 
         await _notices.AddClosedAsync(agreement, await CloseAsync(before, agreement, cancellationToken), cancellationToken);
 
-        if (before.EndDate != agreement.EndDate)
+        if (GoOnUntilItsEnd(before, agreement, AgreementPeriods.DayOf(agreement, _clock.UtcNow)))
         {
-            // Its last period may be another one now.
-            agreement.PeriodsSettled = false;
-            agreement.LateWorkUntil = null;
-
-            // One that expired and runs longer is in force again.
-            if (agreement.Status == AgreementStatus.Expired && string.IsNullOrEmpty(agreement.RenewedById) && !(agreement.EndDate < AgreementPeriods.DayOf(agreement, _clock.UtcNow)))
-            {
-                agreement.Status = AgreementStatus.Active;
-                await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.StatusChanged, AgreementId = agreement.ItemId, From = AgreementStatus.Expired, To = AgreementStatus.Active }, cancellationToken);
-            }
+            await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.StatusChanged, AgreementId = agreement.ItemId, From = AgreementStatus.Expired, To = AgreementStatus.Active }, cancellationToken);
         }
 
         var user = _httpContextAccessor.HttpContext?.User;
@@ -428,7 +510,8 @@ internal sealed class AgreementChanges
         }
     }
 
-    // What a node says without what is empty, so a save that writes an empty value where there was none changes nothing.
+    // What a node says without what is empty, so a save that writes an empty value where there was none changes nothing. An
+    // overage rate of zero is kept: those hours are free, and without a rate they aren't.
     private static JsonNode Filled(JsonNode node)
     {
         switch (node)
@@ -438,7 +521,7 @@ internal sealed class AgreementChanges
 
                 foreach (var (name, value) in item)
                 {
-                    if (Filled(value) is { } filled)
+                    if ((Filled(value) ?? (name == nameof(AgreementEntitlement.OverageRate) ? value?.DeepClone() : null)) is { } filled)
                     {
                         kept[name] = filled;
                     }

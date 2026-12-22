@@ -6,13 +6,11 @@ using CrestApps.OrchardCore.Records;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
-using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Agreements.Drivers;
 
@@ -22,7 +20,10 @@ namespace CrestApps.OrchardCore.Agreements.Drivers;
 /// </summary>
 internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
 {
-    private static readonly LocalizationSource _lifecycleSource = LocalizationSource.Create<AgreementLifecycleDisplayDriver>("Lifecycle");
+    /// <summary>
+    /// The card, which the reason of a change shares (<see cref="AgreementAmendmentDisplayDriver"/>).
+    /// </summary>
+    internal static readonly LocalizationSource LifecycleSource = LocalizationSource.Create<AgreementLifecycleDisplayDriver>("Lifecycle");
 
     private readonly IAgreementAmendmentService _amendments;
     private readonly IAuthorizationService _authorizationService;
@@ -32,8 +33,6 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
     private readonly IClock _clock;
     private readonly AgreementBillingOptions _billing;
     private readonly AgreementRenewalOptions _renewals;
-
-    internal readonly IStringLocalizer S;
 
     /// <summary>
     /// The record kind of project tasks, whose milestones an agreement milestone can wait for.
@@ -48,8 +47,7 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
         IAgreementManager agreements,
         IClock clock,
         IOptions<AgreementBillingOptions> billing,
-        IOptions<AgreementRenewalOptions> renewals,
-        IStringLocalizer<AgreementLifecycleDisplayDriver> stringLocalizer)
+        IOptions<AgreementRenewalOptions> renewals)
     {
         _services = services;
         _agreements = agreements;
@@ -59,7 +57,6 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
         _amendments = amendments;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
-        S = stringLocalizer;
     }
 
     /// <summary>
@@ -129,12 +126,8 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
             }
 
             model.AmendmentChanges = changes;
-
-            // A change of an agreement in force is an amendment (AgreementChanges); a draft's terms are still being written.
-            model.CanAmend = !context.IsNew && CanAmend(agreement);
-            model.Today = AgreementPeriods.DayOf(agreement, _clock.UtcNow);
             model.CanPickProjectMilestones = _services.GetService<IRecordDirectory>()?.GetSource(ProjectTaskKind) is not null;
-        }).Location(l => l.Zone("Content", "5").Card(_lifecycleSource, "50"));
+        }).Location(l => l.Zone("Content", "5").Card(LifecycleSource, "50"));
 
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)
     {
@@ -165,36 +158,6 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
                 return milestone;
             })];
 
-        if (!context.IsNew && CanAmend(agreement))
-        {
-            StateChange(agreement, model, context);
-        }
-
         return BuildEditor(agreement, context, keys);
-    }
-
-    private static bool CanAmend(Agreement agreement)
-        => agreement.Status is AgreementStatus.Active or AgreementStatus.Paused or AgreementStatus.Expired;
-
-    // Why the agreement changes and from when, for the amendment the save leaves.
-    private void StateChange(Agreement agreement, AgreementLifecycleViewModel model, UpdateEditorContext context)
-    {
-        var reason = model.AmendmentReason?.Trim();
-
-        if (model.AmendmentDate > AgreementPeriods.DayOf(agreement, _clock.UtcNow))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AmendmentDate), S["A change takes effect today or earlier. Make one that takes effect later on that day."]);
-        }
-        else if (string.IsNullOrEmpty(reason))
-        {
-            if (model.AmendmentDate is not null)
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.AmendmentReason), S["Say why the agreement changes from that day."]);
-            }
-        }
-        else
-        {
-            _services.GetRequiredService<AgreementChanges>().State(reason, model.AmendmentDate);
-        }
     }
 }

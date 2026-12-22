@@ -312,6 +312,35 @@ public sealed class AgreementInvoiceLineTests
         Assert.Equal(expected ? 1200 : 0, (await kit.FindAgreementAsync(agreement.ItemId)).ClosedPeriods.SelectMany(period => period.LateUsage ?? []).Sum(late => late.Amount));
     }
 
+    // What the agreement did count is never offered, however long after its period it is logged.
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("entry", true)]
+    [InlineData("other", false)]
+    public async Task TimeAClosedPeriodCounted_StaysCovered(string counted, bool expected)
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var start = new DateTime(2026, 11, 20, 14, 0, 0, DateTimeKind.Utc);
+        var agreement = await kit.CreateAgreementAsync(item => item.Entitlements = [new() { Id = "h", Name = "Support hours", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }]);
+
+        for (var day = new DateOnly(2026, 12, 5); day <= new DateOnly(2028, 1, 20); day = day.AddMonths(1))
+        {
+            kit.Now = day.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+            await kit.RunLifecycleAsync();
+        }
+
+        await kit.ChangeAsync(agreement.ItemId, item => item.ClosedPeriods.MinBy(period => period.Start).Counted = counted is null
+            ? null
+            : [new AgreementCountedUsage { Source = "Test", EntryId = counted, StartUtc = start, Amount = 60 }]);
+
+        // Act
+        var covered = await IsCoveredAsync(kit, agreement.ItemId, start, new DateTime(2028, 1, 20, 12, 0, 0, DateTimeKind.Utc));
+
+        // Assert
+        Assert.Equal(expected, covered);
+    }
+
     private static Task<bool> IsCoveredAsync(AgreementBillingKit kit, string agreementId, DateTime startUtc, DateTime? loggedUtc = null)
         => kit.RunAsync(services => services.GetServices<IBillableCoverage>().Single().IsCoveredAsync(
             new BillableCandidate

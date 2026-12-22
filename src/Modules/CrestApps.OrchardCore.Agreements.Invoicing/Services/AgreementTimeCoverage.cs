@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 /// <summary>
 /// Keeps time charged to an agreement's hours off other invoices: the agreement pays for it, and what goes past its hours
 /// is billed once its period closes, or shown as not billed while they have no rate. Only time the agreement counts is
-/// kept: done on a day of its term, while it has hours, and logged while the agreement still looks for it. Time done on the
+/// kept: done on a day of its term, while it has hours, and logged, or let go by an invoice, while the agreement still looks for it. Time done on the
 /// days of a renewal that isn't active yet is kept too: the renewal counts it once it is.
 /// </summary>
 internal sealed class AgreementTimeCoverage : IBillableCoverage
@@ -54,6 +54,13 @@ internal sealed class AgreementTimeCoverage : IBillableCoverage
         }
 
         var later = await ListLaterAsync(agreement, cancellationToken);
+
+        // What was counted stays the agreement's. The rest is while it is still looked for: time an invoice let go of too
+        // late for that is offered again, or it would be in neither.
+        if (IsCounted([agreement, .. later], candidate))
+        {
+            return true;
+        }
 
         return counting.Exists(hours => IsLookedFor(hours, agreement, later, day, loggedUtc, candidate));
     }
@@ -107,11 +114,17 @@ internal sealed class AgreementTimeCoverage : IBillableCoverage
 
         // On the last day it depends on whether the agreement was still looked at after it was logged.
         return logged < until
-            || logged == until && (!last.PeriodsSettled || last.LateWorkUntil is not null || IsCounted(last, candidate));
+            || logged == until && (!last.PeriodsSettled || last.LateWorkUntil is not null);
     }
 
-    private static bool IsCounted(Agreement agreement, BillableCandidate candidate)
-        => (agreement.LateAdjustments ?? []).Exists(adjustment => (adjustment.Counted ?? []).Exists(entry => string.Equals(entry.EntryId, candidate.OriginId ?? candidate.Id, StringComparison.Ordinal)));
+    // Whether a closed period or a late adjustment counts it. A negative amount took back what one before it counted.
+    private static bool IsCounted(IEnumerable<Agreement> versions, BillableCandidate candidate)
+        => versions
+            .SelectMany(version => (version.ClosedPeriods ?? []).SelectMany(period => period.Counted ?? [])
+                .Concat((version.LateAdjustments ?? []).SelectMany(adjustment => adjustment.Counted ?? [])))
+            .Where(entry => string.Equals(entry.EntryId, candidate.OriginId ?? candidate.Id, StringComparison.Ordinal))
+            .GroupBy(entry => entry.Source, StringComparer.Ordinal)
+            .Any(source => source.Sum(entry => entry.Amount) > 0);
 
     private async Task<List<Agreement>> ListLaterAsync(Agreement agreement, CancellationToken cancellationToken)
     {

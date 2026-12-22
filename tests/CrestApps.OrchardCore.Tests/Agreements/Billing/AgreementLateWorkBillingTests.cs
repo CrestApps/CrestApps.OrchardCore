@@ -305,6 +305,61 @@ public sealed class AgreementLateWorkBillingTests
         Assert.All(left, skipped => Assert.Equal(AgreementBillingSkipReason.NoOverageRate, skipped.Reason));
     }
 
+    // The month that runs keeps the rate it had on its first day, however it is changed; the next one has the new rate.
+    [Theory]
+    [InlineData(-1, 120, null, 0, 120)]
+    [InlineData(-1, 120, "2026-11-01", 180, 120)]
+    [InlineData(-1, 0, null, 0, 0)]
+    [InlineData(120, 200, null, 180, 200)]
+    [InlineData(120, 200, "2026-11-02", 180, 200)]
+    [InlineData(120, 200, "2026-11-01", 300, 200)]
+    [InlineData(120, -1, null, 180, 0)]
+    [InlineData(120, -1, "2026-11-01", 0, 0)]
+    [InlineData(120, 0, null, 180, 0)]
+    [InlineData(0, 120, null, 0, 120)]
+    public async Task ARateChangedDuringAMonth_GoesForTheNextOne_UnlessItIsBackdated(int was, int becomes, string from, int november, int december)
+    {
+        // Arrange (today is the 13th; an hour and a half too many in November, and one in December; -1 is no rate)
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.Entitlements = [Hours()];
+            item.Entitlements[0].OverageRate = was < 0 ? null : was;
+        });
+        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc), 690));
+        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc), 660));
+
+        // Act
+        await kit.AmendAsync(
+            agreement.ItemId,
+            item => item.Entitlements[0].OverageRate = becomes < 0 ? null : becomes,
+            from is null ? null : DateOnly.Parse(from, System.Globalization.CultureInfo.InvariantCulture));
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 4));
+        var first = (await kit.InvoicesAsync()).Sum(invoice => invoice.Totals.Total);
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2027, 1, 4));
+
+        // Assert
+        Assert.Equal(november, first);
+        Assert.Equal(november + december, (await kit.InvoicesAsync()).Sum(invoice => invoice.Totals.Total));
+    }
+
+    // Hours that are new have the rate they came with from their first day, in the month they are added too.
+    [Fact]
+    public async Task HoursAddedDuringAMonth_HaveTheirRateFromTheStart()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync();
+        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc), 690));
+
+        // Act
+        await kit.AmendAsync(agreement.ItemId, item => item.Entitlements = [Hours()]);
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 4));
+
+        // Assert
+        Assert.Equal(180m, Assert.Single(await kit.InvoicesAsync()).Totals.Total);
+    }
+
     // The rate was entered first, from that day on; a change that only says from when has it go for the periods before.
     [Fact]
     public async Task ARateThatIsSaidToGoFromAnEarlierDay_BillsThePeriodsSince()

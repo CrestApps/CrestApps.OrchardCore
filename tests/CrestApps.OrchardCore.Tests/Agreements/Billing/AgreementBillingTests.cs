@@ -351,9 +351,9 @@ public sealed class AgreementBillingTests
         var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line(price: 30m, quantity: 10)]);
 
         // Act
-        await kit.AmendAsync(agreement.ItemId, item => item.Additions[0].Quantity = 12, new DateOnly(2026, 11, 16));
+        kit.Now = new DateTime(2026, 11, 18, 9, 0, 0, DateTimeKind.Utc);
         var before = await kit.InvoicesAsync();
-        kit.Now = new DateTime(2026, 11, 16, 9, 0, 0, DateTimeKind.Utc);
+        await kit.AmendAsync(agreement.ItemId, item => item.Additions[0].Quantity = 12, new DateOnly(2026, 11, 16));
         await kit.SyncAsync(agreement.ItemId);
         await kit.SyncAsync(agreement.ItemId);
         var after = await kit.InvoicesAsync();

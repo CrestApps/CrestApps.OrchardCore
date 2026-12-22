@@ -76,6 +76,12 @@ public class AgreementBillingStatusViewModel
     public IReadOnlyList<AgreementBillingSkipped> Skipped { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets whether the agreement's terms can still change, so an overage rate can still be given to it. They can't
+    /// once it was renewed or canceled.
+    /// </summary>
+    public bool CanAmend { get; set; }
+
+    /// <summary>
     /// Gets or sets whether an invoice is overdue.
     /// </summary>
     public bool IsOverdue { get; set; }

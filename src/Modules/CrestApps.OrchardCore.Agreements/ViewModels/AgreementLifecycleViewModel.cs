@@ -12,22 +12,6 @@ public class AgreementLifecycleViewModel : AgreementRenewalViewModel
     /// <summary>Gets or sets the milestones; the editor adds new ones from a template row.</summary>
     public List<MilestoneRowViewModel> Milestones { get; set; } = [];
 
-    /// <summary>Gets or sets why the agreement is changed; empty when nothing is said.</summary>
-    public string AmendmentReason { get; set; }
-
-    /// <summary>Gets or sets the day the change takes effect, today or before; empty for today.</summary>
-    public DateOnly? AmendmentDate { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether a change of the agreement is an amendment: it was active.
-    /// </summary>
-    [BindNever]
-    public bool CanAmend { get; set; }
-
-    /// <summary>Gets or sets the agreement's day, the last one a change may take effect on.</summary>
-    [BindNever]
-    public DateOnly Today { get; set; }
-
     /// <summary>
     /// Gets or sets the keys the milestones were posted under, when the page comes back after a refused save, so each
     /// is drawn under its own key (<see cref="AgreementRepeaterRows.KeyOf"/>).

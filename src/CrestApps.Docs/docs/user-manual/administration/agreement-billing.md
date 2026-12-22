@@ -25,7 +25,7 @@ Set what new agreements do under **Settings** → **Agreements** → **Billing**
 
 When you change an agreement to **By hand**, the charges that were planned are taken off, also for invoices that aren't issued yet. When you change an agreement to **Automatically**, its unpaid invoices are charged too: at once when they are due, else on their due date. That includes invoices issued while it was collected by hand. A charge you took off an invoice yourself stays off.
 
-An invoice whose payment reminders are paused, because the customer disputes it or arranged to pay later, isn't charged. The card lists it under **Reminders paused**. Resume its reminders, and it is charged within the hour.
+An invoice whose payment reminders are paused, because the customer disputes it or arranged to pay later, isn't charged, also when its charge was planned already. The same goes for every invoice of a customer whose reminders are paused. The card lists it under **Reminders paused**. Resume the reminders, and it is charged within about two hours. The wait isn't a failed charge: the customer gets no message about it.
 
 When an agreement gets another account, it goes to **By hand**, and the card says so. Nothing of it is charged automatically any more, neither to the new account nor to the one before. To charge the new account, someone with **Issue invoices** chooses **Automatically** again, or chooses it in the same save as the account. Open invoices of the account before stay open, are listed under **Owed by another account**, and are never charged automatically: collect them by hand.
 
@@ -47,7 +47,7 @@ An agreement that starts, changes or ends inside a period is billed by the day f
 
 ## Extra hours without a rate
 
-Hours past what the agreement gives, when it has no **Overage rate**, are listed on the card under **Not billed**. They still belong to the agreement, so you don't find them when you bill time on another invoice. An overage rate you enter now bills the periods from now on. Those of earlier periods stay listed. To bill them too, open the **Lifecycle** card and, under **What you change now**, enter a **Reason** and the first day of the earliest period to bill under **In effect from**, and save. **Billed from** still limits how far back it goes. When the agreement is collected automatically, this charges the customer, so you need **Issue invoices**.
+Hours past what the agreement gives, when it has no **Overage rate**, are listed on the card under **Not billed**. They still belong to the agreement, so you don't find them when you bill time on another invoice. An overage rate you enter now bills the periods that start from now on: the period that runs keeps the rate it started with, or none. Hours of earlier periods stay listed. To bill them too, open the **Lifecycle** card and, under **What you change now**, enter a **Reason** and the first day of the earliest period to bill under **In effect from**, and save. **Billed from** still limits how far back it goes. When the agreement is collected automatically, this charges the customer, so you need **Issue invoices**. You need it for every other change that bills days before today, such as a later end for an agreement that ended or a milestone that was due.
 
 Enter **0** as the rate when extra hours are free: they are then neither billed nor listed.
 

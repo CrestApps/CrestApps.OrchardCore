@@ -171,6 +171,12 @@ module that owns a schedule sets it as the charge's inputs: installment plans th
 | `ChargeDueAsync(utcNow)` | Charges up to 100 transactions whose next attempt is due (`TransactionIndex.AutoChargeNextAttemptUtc`), each in a unit of work of its own. The **Saved card charges** background task calls it every hour, at half past. |
 | `CancelAsync(id)` | Removes the scheduled charge; the owner pays themselves. The transaction page's **Cancel the charge** button calls it. |
 
+A module can have a charge of its debts wait with an `ITransactionChargeHold`, registered with `TryAddEnumerable`:
+`GetReasonAsync(transaction)` says why it must not be charged now, or `null`. It is asked right before the payment method is
+charged. A charge that is held stays scheduled and is looked at again an hour later; nothing failed, no retry is used up and no
+handler is told. The caller finds the reason in `SavedPaymentMethodChargeResult.HeldReason`. It only reads: the transaction
+is locked. [Agreement Billing](agreements-invoicing.md) holds the charges of agreements this way.
+
 Each command takes the lock `Transactions:AutoCharge:{id}`. The ledger's charge commands
 (`ChargeSavedPaymentMethodAsync`, `ChargeKeptPaymentMethodAsync`) first apply any succeeded payment attempt for the
 transaction that is not on it yet (`ITransactionSettlementService`), so money a provider took whose recording was

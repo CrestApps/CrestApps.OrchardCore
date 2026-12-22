@@ -121,27 +121,6 @@
     </div>
     <partial name="_AgreementRepeaterScript" />
 }
-@if (Model.CanAmend)
-{
-    <hr />
-    <p class="fw-semibold mb-2">@T["What you change now"]</p>
-    <div class="ocat-wrapper">
-        <label asp-for="AmendmentReason" class="ocat-label">@T["Reason"]</label>
-        <div class="ocat-end">
-            <input asp-for="AmendmentReason" type="text" class="form-control" autocomplete="off" />
-            <span asp-validation-for="AmendmentReason" class="text-danger"></span>
-            <span class="hint">@T["Kept with the amendment. Needed when the change takes effect before today."]</span>
-        </div>
-    </div>
-    <div class="ocat-limited-wrapper">
-        <label asp-for="AmendmentDate" class="ocat-label">@T["In effect from"]</label>
-        <div class="ocat-limited">
-            <input asp-for="AmendmentDate" type="date" class="form-control" max="@Model.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
-            <span asp-validation-for="AmendmentDate" class="text-danger"></span>
-            <span class="hint">@T["Empty is today. From an earlier day on, a billing feature works out again what the agreement comes to and bills the difference; an overage rate goes for the periods that start on this day or later."]</span>
-        </div>
-    </div>
-}
 @if (Model.Amendments.Count > 0)
 {
     <hr />
