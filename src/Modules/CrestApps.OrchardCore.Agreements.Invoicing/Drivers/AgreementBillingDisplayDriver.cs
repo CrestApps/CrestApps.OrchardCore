@@ -10,9 +10,11 @@ using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
@@ -45,8 +47,10 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
     private readonly IClock _clock;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly INotifier _notifier;
     private readonly IServiceProvider _services;
 
+    internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
 
     public AgreementBillingDisplayDriver(
@@ -58,7 +62,9 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
         IClock clock,
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
+        INotifier notifier,
         IServiceProvider services,
+        IHtmlLocalizer<AgreementBillingDisplayDriver> htmlLocalizer,
         IStringLocalizer<AgreementBillingDisplayDriver> stringLocalizer)
     {
         _billing = billing;
@@ -69,7 +75,9 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
         _clock = clock;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
+        _notifier = notifier;
         _services = services;
+        H = htmlLocalizer;
         S = stringLocalizer;
     }
 
@@ -113,14 +121,10 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
 
         if (!await MayChangeAsync())
         {
-            if (model.CollectionMode != terms.CollectionMode)
+            // The fields are read only then, so only a permission taken away meanwhile, or a made-up form, posts a change.
+            if (model.CollectionMode != terms.CollectionMode || model.BillFrom != (record?.BillFrom ?? terms.BillFrom))
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.CollectionMode), S["You need permission to issue invoices to change how the agreement is collected."]);
-            }
-
-            if (model.BillFrom != (record?.BillFrom ?? terms.BillFrom))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.BillFrom), S["You need permission to issue invoices to change the day the agreement is billed from."]);
+                await _notifier.WarningAsync(H["How the agreement is collected and from when stay as they were: you need permission to issue invoices to change them."]);
             }
 
             return await EditAsync(agreement, context);

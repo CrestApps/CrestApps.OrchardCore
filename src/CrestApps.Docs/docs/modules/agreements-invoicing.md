@@ -47,7 +47,7 @@ Amounts are `decimal`, rounded to the currency's own precision, halves away from
 - **Quantities** from a quantity source are read when the period is first billed and kept. While one can't be read, the line waits and the agreement's page says so.
 - **Taxes** follow the product a line sells: its tax category, or not taxable (`TaxationPart`). A top-up is a service.
 - **Lines below zero** come off an invoice whose sum is above zero. An invoice of zero or less is never made: the discount waits for the next one.
-- **Currency** is the agreement's, and is fixed by its first charge. Changing it afterwards stops the billing with a message.
+- **Currency** is the agreement's own, and is fixed by its first charge. An older agreement with prices and no currency isn't billed, and its card says so: Invoicing's default currency is never taken for it. Changing it afterwards stops the billing with a message.
 
 ### From when
 
@@ -97,7 +97,7 @@ A charge that waited for a payment method, or was given up for want of one, is m
 
 ## Pages
 
-- **The agreement's Billing card** (`AgreementBillingDisplayDriver`): how it is collected and from when, and, with **View invoices**, the next invoice, the plans, the last five invoices, the void ones with **Bill again**, what isn't billed because it was due too early, what is missing or overdue, and **Bill now**. **Bill now** and **Bill again** need **Manage agreements** and **Issue invoices**. So does changing how the agreement is collected or from when: without **Issue invoices** both are read only, and a posted change is refused.
+- **The agreement's Billing card** (`AgreementBillingDisplayDriver`): how it is collected and from when, and, with **View invoices**, the next invoice, the plans, the last five invoices, the void ones with **Bill again**, what isn't billed because it was due too early, what is missing or overdue, and **Bill now**. **Bill now** and **Bill again** need **Manage agreements** and **Issue invoices**. So does changing how the agreement is collected or from when: without **Issue invoices** both are read only, and a posted change is left out with a warning. A copy of an agreement keeps neither: it starts on the site's default, as any new agreement does. A renewal keeps both.
   What a plan comes to is a price of the agreement, so it shows only with **View agreement prices, costs and profitability**; without it the card gives the day alone. Invoice totals show to whoever may view invoices.
 - **Amendments** say what changed of the billing in words, such as "Collected: by hand → automatically" (`AgreementBillingPartDescriber`). None of it is an amount.
 - **Settings → Agreements → Billing** (`AgreementBillingSettings`; **Manage the agreement billing settings**): the default collection, the payment term, whether invoices collected by hand are e-mailed, and whether unused days are credited.

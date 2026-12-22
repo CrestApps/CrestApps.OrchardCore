@@ -24,6 +24,14 @@ internal sealed class AgreementBillingPartDescriber : IAgreementPartDescriber
         => nameof(AgreementBillingTerms);
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// Collecting automatically is chosen by someone who may issue invoices, for one agreement of one account. A copy
+    /// starts as any new agreement does, on the site's default.
+    /// </remarks>
+    public bool IsCopied
+        => false;
+
+    /// <inheritdoc/>
     public Task<IReadOnlyList<AgreementPartChange>> DescribeAsync(Agreement before, Agreement after, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(before);

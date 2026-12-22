@@ -193,24 +193,20 @@ public sealed class AgreementBillingTests
         using var billed = await clerk.PostAsync($"Admin/agreements/bill/{id}", content, TestContext.Current.CancellationToken);
         using var settings = await clerk.GetAsync($"Admin/Settings/{AgreementInvoicingConstants.SettingsGroupId}", TestContext.Current.CancellationToken);
 
-        // What the clerk saves as it is drawn goes through; a collection mode or first day added to it doesn't.
+        // What the clerk saves goes through; a collection mode or first day added to it changes nothing.
         var (action, fields) = TestForm.Read(page, "/agreements/edit/");
         await PostAsync(clerk, action, fields);
-        var refused = new List<HttpStatusCode>();
 
         foreach (var added in new KeyValuePair<string, string>[] { new("AgreementBilling.CollectionMode", nameof(AgreementCollectionMode.AutoPay)), new("AgreementBilling.BillFrom", "2020-01-01") })
         {
             (action, fields) = TestForm.Read(await GetAsync(clerk, $"Admin/agreements/edit/{id}"), "/agreements/edit/");
-            using var changed = new FormUrlEncodedContent([.. fields, added]);
-            using var answer = await clerk.PostAsync(action, changed, TestContext.Current.CancellationToken);
-            refused.Add(answer.StatusCode);
+            await PostAsync(clerk, action, [.. fields, added]);
         }
 
         // Assert
         Assert.Contains("AgreementBilling_CollectionMode", page, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"AgreementBilling.CollectionMode\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"AgreementBilling.BillFrom\"", page, StringComparison.Ordinal);
-        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK], refused);
         Assert.True((await ReadAsync(tenant, id)).TryGet<AgreementBillingTerms>(out var terms));
         Assert.Equal((AgreementCollectionMode.Manual, null), (terms.CollectionMode, terms.BillFrom));
         Assert.DoesNotContain("data-agreement-billing", page, StringComparison.Ordinal);
@@ -219,6 +215,25 @@ public sealed class AgreementBillingTests
         Assert.NotEqual(HttpStatusCode.OK, settings.StatusCode);
         Assert.Contains("data-agreement-billing", await GetAsync(admin, $"Admin/agreements/edit/{id}"), StringComparison.Ordinal);
         Assert.Contains("DefaultCollectionMode", await GetAsync(admin, $"Admin/Settings/{AgreementInvoicingConstants.SettingsGroupId}"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ACopy_IsntCollectedAutomatically_BecauseItsSourceIs()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync(_features);
+        var id = await CreateAgreementAsync(tenant, await CreateAccountAsync(tenant), AgreementCollectionMode.AutoPay);
+        using var client = await _host.CreateAdminClientAsync(tenant);
+        var token = OrchardTestHost.AntiforgeryToken(await GetAsync(client, $"Admin/agreements/edit/{id}"));
+
+        // Act
+        await PostAsync(client, $"Admin/agreements/clone/{id}", [new("__RequestVerificationToken", token)]);
+
+        // Assert
+        var copy = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IAgreementManager>().GetAllAsync(TestContext.Current.CancellationToken)).Single(agreement => agreement.ItemId != id));
+        Assert.Equal(300m, Assert.Single(copy.Additions).UnitPrice);
+        Assert.False(copy.TryGet<AgreementBillingTerms>(out _));
+        Assert.True((await ReadAsync(tenant, id)).TryGet<AgreementBillingTerms>(out _));
     }
 
     [Fact]

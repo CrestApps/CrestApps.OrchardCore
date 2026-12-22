@@ -17,6 +17,13 @@ public interface IAgreementPartDescriber
     string PartName { get; }
 
     /// <summary>
+    /// Gets whether an agreement copied as a new draft gets the part too, as it does unless this says otherwise. A renewal
+    /// always keeps it.
+    /// </summary>
+    bool IsCopied
+        => true;
+
+    /// <summary>
     /// Describes what changed of the part. It is called only when something did.
     /// </summary>
     /// <param name="before">A copy of the agreement before the change; it may not have the part.</param>

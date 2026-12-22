@@ -21,7 +21,7 @@ technical_manual:
 - **By hand**: invoices are issued, and the account pays them itself. Nothing is ever charged.
 - **Automatically**: invoices are issued and charged to the account's default payment method on the day they are due.
 
-Set what new agreements do under **Settings** → **Agreements** → **Billing**. To do otherwise for one agreement, open it, choose **Collected** on its **Billing** card, and save. Changing the settings later doesn't change agreements that are already billed. You need **Issue invoices** to change it; without it the fields are read only.
+Set what new agreements do under **Settings** → **Agreements** → **Billing**. To do otherwise for one agreement, open it, choose **Collected** on its **Billing** card, and save. Changing the settings later doesn't change agreements that are already billed. You need **Issue invoices** to change it; without it the fields are read only. A copy of an agreement starts with the settings, whatever the original does.
 
 When you change an agreement to **By hand**, the charges that were planned are taken off, also for invoices that aren't issued yet. When you change it back to **Automatically**, they are put back, and unpaid invoices that are due are charged. A charge you took off an invoice yourself stays off.
 

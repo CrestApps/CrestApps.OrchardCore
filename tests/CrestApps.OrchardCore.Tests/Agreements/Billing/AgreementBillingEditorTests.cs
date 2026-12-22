@@ -5,13 +5,18 @@ using CrestApps.OrchardCore.Agreements.Invoicing.Drivers;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Invoicing.ViewModels;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Core;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Security;
 using static CrestApps.OrchardCore.Tests.Agreements.Billing.AgreementBillingKit;
 
@@ -19,7 +24,7 @@ namespace CrestApps.OrchardCore.Tests.Agreements.Billing;
 
 /// <summary>
 /// The Billing card of the agreement editor: how an agreement is collected and from when are changed only by those who may
-/// issue invoices, whatever is posted.
+/// issue invoices, whatever is posted, and a copy of an agreement chooses neither.
 /// </summary>
 public sealed class AgreementBillingEditorTests
 {
@@ -28,11 +33,13 @@ public sealed class AgreementBillingEditorTests
     [InlineData(false, AgreementCollectionMode.Manual, "2020-01-01", 1)]
     [InlineData(false, AgreementCollectionMode.Manual, "2026-11-13", 0)]
     [InlineData(true, AgreementCollectionMode.AutoPay, "2020-01-01", 0)]
-    public async Task TheCollectionAndTheFirstDay_AreChangedOnlyByWhoMayIssueInvoices(bool mayIssue, AgreementCollectionMode mode, string from, int errors)
+    public async Task TheCollectionAndTheFirstDay_AreChangedOnlyByWhoMayIssueInvoices(bool mayIssue, AgreementCollectionMode mode, string from, int warnings)
     {
         // Arrange (billed from 13 November, by hand; nothing is billed yet)
+        var notifier = new RecordingNotifier();
         await using var kit = await CreateAsync(configure: services =>
         {
+            AddPage(services, notifier);
             services.AddSingleton(Allowing(mayIssue ? InvoicingPermissions.IssueInvoices.Name : InvoicingPermissions.ViewInvoices.Name));
             services.AddSingleton(Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == new DefaultHttpContext()));
         });
@@ -50,7 +57,8 @@ public sealed class AgreementBillingEditorTests
 
         // Assert
         Assert.True(agreement.TryGet<AgreementBillingTerms>(out var terms));
-        Assert.Equal(errors, updater.ModelState.ErrorCount);
+        Assert.Equal(0, updater.ModelState.ErrorCount);
+        Assert.Equal(warnings, notifier.Entries.Count(entry => entry.Type == NotifyType.Warning));
         Assert.Equal(
             mayIssue ? (mode, day) : (AgreementCollectionMode.Manual, new DateOnly(2026, 11, 13)),
             (terms.CollectionMode.Value, terms.BillFrom.Value));
@@ -64,6 +72,7 @@ public sealed class AgreementBillingEditorTests
         // Arrange
         await using var kit = await CreateAsync(configure: services =>
         {
+            AddPage(services, new RecordingNotifier());
             services.AddSingleton(Allowing(maySeePrices ? AgreementsPermissions.ViewAgreementFinancials.Name : InvoicingPermissions.ViewInvoices.Name));
             services.AddSingleton(Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == new DefaultHttpContext()));
         });
@@ -83,6 +92,35 @@ public sealed class AgreementBillingEditorTests
         var plan = Assert.Single(model.Plans);
         Assert.Equal(maySeePrices ? 300m : null, plan.Total);
         Assert.Equal(new DateOnly(2026, 12, 1), plan.NextRunDate);
+    }
+
+    // The copy made by the list's action never opens the editor, so the editor's permission can't guard it.
+    [Fact]
+    public async Task ACopy_StartsOnTheSitesDefault_AndARenewalGoesOnAsItWas()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.Put(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.AutoPay });
+        });
+
+        // Act
+        var parts = await kit.RunAsync(services => Task.FromResult(services.GetServices<IAgreementPartDescriber>().Where(part => !part.IsCopied).Select(part => part.PartName).ToList()));
+        var renewed = await kit.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId, cancellationToken: TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal([nameof(AgreementBillingTerms)], parts);
+        Assert.True(renewed.Succeeded, string.Join(" ", renewed.Errors));
+        Assert.True((await kit.FindAgreementAsync(renewed.Created.ItemId)).TryGet<AgreementBillingTerms>(out var terms));
+        Assert.Equal(AgreementCollectionMode.AutoPay, terms.CollectionMode);
+    }
+
+    private static void AddPage(IServiceCollection services, INotifier notifier)
+    {
+        services.AddSingleton(notifier);
+        services.AddSingleton(typeof(IHtmlLocalizer<>), typeof(PassThroughHtmlLocalizer<>));
     }
 
     private static IAuthorizationService Allowing(string permission)
