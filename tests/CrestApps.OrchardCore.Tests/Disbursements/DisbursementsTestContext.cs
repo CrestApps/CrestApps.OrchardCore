@@ -66,7 +66,7 @@ internal sealed class DisbursementsTestContext
         Providers = new List<IDisbursementProvider>
         {
             new ManualDisbursementProvider(RecipeRoundTrip.Localizer<ManualDisbursementProvider>()),
-            new NachaDisbursementProvider(Banking.Manager, Batches, Ach.ProfileService, Ach.FileService, Checks.LocalClock, clock.Object, RecipeRoundTrip.Localizer<NachaDisbursementProvider>()),
+            new NachaDisbursementProvider(Banking.Manager, Batches, Ach.ProfileService, Ach.FileService, Ach.Items, Checks.LocalClock, clock.Object, RecipeRoundTrip.Localizer<NachaDisbursementProvider>()),
             new CheckDisbursementProvider(Checks.Service, RecipeRoundTrip.Localizer<CheckDisbursementProvider>()),
         };
         Providers.AddRange(extraProviders);
@@ -196,16 +196,23 @@ internal sealed class DisbursementsTestContext
 
     /// <summary>
     /// Imports a bank's file that returns the payment with a trace number, and a notice of change when the test gives
-    /// the corrected data.
+    /// the corrected data. The payment's file is recorded as sent first, as a bank answers only what it got.
     /// </summary>
-    public Task<AchReturnImportResult> ReturnAsync(Disbursement disbursement, string code, string correctedData = null, SourceAccessFilter access = null, bool applyNotices = true)
-        => Ach.ReturnService.ImportAsync(new AchReturnImportRequest
+    public async Task<AchReturnImportResult> ReturnAsync(Disbursement disbursement, string code, string correctedData = null, SourceAccessFilter access = null, bool applyNotices = true, bool markSent = true)
+    {
+        foreach (var file in Ach.Files.Entries.Where(entry => markSent && entry.GroupId == disbursement.BatchId && entry.Status == AchFileStatus.Created).ToList())
+        {
+            await Ach.FileService.MarkTransmittedAsync(file.ItemId, "pat");
+        }
+
+        return await Ach.ReturnService.ImportAsync(new AchReturnImportRequest
         {
             Content = AchReturnFiles.Build(new AchReturnFiles.Line(disbursement.TraceNumber, code, (long)(disbursement.Amount * 100), CorrectedData: correctedData)),
             FileName = "returns.txt",
             ApplyNotices = applyNotices,
             Access = access,
         }, TestContext.Current.CancellationToken);
+    }
 
     public async Task<Disbursement> AchAsync(BankAccount origin, BankAccount payee, decimal amount = 1250.50m, string sourceId = "statement-1", string scope = null)
     {

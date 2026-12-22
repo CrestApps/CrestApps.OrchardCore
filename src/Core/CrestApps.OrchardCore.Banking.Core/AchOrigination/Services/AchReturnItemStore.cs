@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.SourceAccess;
 using CrestApps.OrchardCore.YesSql.Core.Services;
 using CrestApps.OrchardCore.YesSql.Core.SourceAccess;
 using YesSql;
+using YesSql.Services;
 
 namespace CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
 
@@ -12,6 +13,9 @@ namespace CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
 /// </summary>
 public sealed class AchReturnItemStore : DocumentCatalog<AchReturnItem, AchReturnItemIndex>, IAchReturnItemStore
 {
+    // Databases limit how many values one query takes.
+    private const int QueryBatchSize = 500;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="AchReturnItemStore"/> class.
     /// </summary>
@@ -50,6 +54,21 @@ public sealed class AchReturnItemStore : DocumentCatalog<AchReturnItem, AchRetur
         var kindName = kind.ToString();
 
         return (await Session.Query<AchReturnItem, AchReturnItemIndex>(index => index.TraceNumber == traceNumber && index.Code == code && index.Kind == kindName, collection: CollectionName).ListAsync(cancellationToken)).ToList();
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<AchReturnItem>> ListByTraceNumbersAsync(IReadOnlyCollection<string> traceNumbers, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(traceNumbers);
+
+        var found = new List<AchReturnItem>();
+
+        foreach (var numbers in traceNumbers.Where(number => !string.IsNullOrEmpty(number)).Distinct(StringComparer.Ordinal).Chunk(QueryBatchSize))
+        {
+            found.AddRange(await Session.Query<AchReturnItem, AchReturnItemIndex>(index => index.TraceNumber.IsIn(numbers), collection: CollectionName).ListAsync(cancellationToken));
+        }
+
+        return found;
     }
 
     /// <inheritdoc />

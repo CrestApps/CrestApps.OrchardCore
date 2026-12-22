@@ -17,7 +17,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_TheSameReturnsFileTwice_AppliesEachReturnOnce()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var file = AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R01"));
 
         // Act
@@ -38,7 +38,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_AReturnThatIsTwiceInOneFile_AppliesItOnce()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var line = AchReturnFiles.Return(test.First, "R01");
 
         // Act
@@ -53,7 +53,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_ASecondReturnWithAnotherCode_WaitsForAPerson()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         await test.ImportAsync(AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R01")));
 
         // Act
@@ -69,7 +69,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_AReturnThatNamesAnotherBankOrAmount_ChangesNoPayment()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var otherBank = new AchReturnFiles.Line(test.First.TraceNumber, "R01", 1000, "01100001");
         var otherAmount = new AchReturnFiles.Line(test.Second.TraceNumber, "R01", 9999);
 
@@ -88,7 +88,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_ATraceNumberTwoPaymentsHave_WaitsForAPerson()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         test.Second.TraceNumber = test.First.TraceNumber;
 
         // Act
@@ -109,7 +109,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_ADishonoredOrContestedReturn_IsForAPersonAndClosesNoPayment(string code, AchReturnItemKind kind)
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
 
         // Act
         var result = await test.ImportAsync(AchReturnFiles.Build(AchReturnFiles.Return(test.First, code)));
@@ -127,7 +127,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_AnUnknownTraceNumber_IsKept_AndAppliedWhenItMatchesLater()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var file = AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R03"));
         test.First.TraceNumber = "021000029999999";
 
@@ -148,7 +148,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_AReturnOfAPaymentThePersonMayNotActOn_ReadsAsUnknown()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         test.First.SourceKind = "PayStatement";
 
         // Act
@@ -164,7 +164,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_AReturnForAFileMarkedNotSent_WaitsForAPerson()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync(sent: false);
         await test.Context.FileService.RejectAsync(test.First.FileId, "Never sent", cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -179,7 +179,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_AReturnedDebit_ReachesItsOwner()
     {
         // Arrange
-        var test = await CreateAsync(debit: true);
+        var test = await AchReturnTest.CreateAsync(debit: true);
 
         // Act
         var result = await test.ImportAsync(AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R10")));
@@ -196,7 +196,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_AnEntryThatGoesTheOtherWayThanThePayment_ChangesNothing_AndSaysSo(bool debit)
     {
         // Arrange: the same trace number, bank and amount, but the bank sends back a debit of a credit, or the reverse.
-        var test = await CreateAsync(debit);
+        var test = await AchReturnTest.CreateAsync(debit);
         var line = AchReturnFiles.Return(test.First, "R01") with { IsDebit = !debit };
         var notice = AchReturnFiles.Notice(test.First, "C01", "999888777") with { IsDebit = !debit };
 
@@ -219,7 +219,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_ABrokenFile_KeepsTheFirstHundredProblems_AndCountsTheRestEverywhere()
     {
         // Arrange: 250 lines too short to read, then a return this site did not send and one of a payment it did.
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var broken = string.Join("\r\n", Enumerable.Repeat("799R01900000000000001", 250)) + "\r\n";
         var file = broken + AchReturnFiles.Build(
             new AchReturnFiles.Line("021000029999999", "R01", 1000),
@@ -243,7 +243,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_ManyProblemsOfOneFeature_DoNotHideThoseOfAnother()
     {
         // Arrange: 120 disputes of a payment of another feature come before one of this feature.
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var other = new RecordingAchEntryHandler { OwnerKind = "OtherPayment" };
         test.Context.Handlers.Add(other);
         test.Second.OwnerKind = other.OwnerKind;
@@ -276,7 +276,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_ATextWithoutReturns_SaysSo()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
 
         // Act
         var result = await test.ImportAsync("Not a bank file");
@@ -290,7 +290,7 @@ public sealed class AchReturnServiceTests
     public async Task Notice_WaitsWithItsDueDate_ThenCorrectsOnlyTheAccountItIsFor_Once()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var file = AchReturnFiles.Build(AchReturnFiles.Notice(test.First, "C01", "987654321"));
 
         // Act
@@ -319,7 +319,7 @@ public sealed class AchReturnServiceTests
     public async Task Notice_ForAnAccountWhoseNumbersChangedSince_ChangesNothing()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var file = AchReturnFiles.Build(AchReturnFiles.Notice(test.First, "C01", "987654321"));
         test.Context.Banking.Now = test.Context.Banking.Now.AddDays(1);
         Assert.Empty(test.Context.Banking.Service.ApplyNumbers(test.FirstAccount, "011000015", "777000777"));
@@ -337,7 +337,7 @@ public sealed class AchReturnServiceTests
     public async Task Notice_ThatNamesAnotherBank_OrThatTheSiteDoesNotApply_WaitsForAPerson()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var otherBank = new AchReturnFiles.Line(test.First.TraceNumber, "C01", 0, "01100001", "987654321");
         var name = AchReturnFiles.Notice(test.Second, "C04", "LEE DOE");
 
@@ -353,7 +353,7 @@ public sealed class AchReturnServiceTests
     public async Task Notice_NeverShowsTheCorrectedNumber_InTheRecordTheProblemsOrTheEvents()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
 
         // Act
         var result = await test.ImportAsync(AchReturnFiles.Build(AchReturnFiles.Notice(test.First, "C01", "987654321")));
@@ -368,7 +368,7 @@ public sealed class AchReturnServiceTests
     public async Task ApplyPendingNoticesAsync_AppliesThoseThatWait()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         await test.ImportAsync(AchReturnFiles.Build(AchReturnFiles.Notice(test.First, "C01", "987654321"), AchReturnFiles.Notice(test.Second, "C05", "37")));
 
         // Act
@@ -384,7 +384,7 @@ public sealed class AchReturnServiceTests
     public async Task Notice_ThatCorrectsTheKindOfAClosedAccount_WaitsForAPerson()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         await test.Context.Banking.Service.ChangeStatusAsync(test.SecondAccount, BankAccountStatus.Closed, "Closed", cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -399,7 +399,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_WaitsForWhatIsChangingTheFile()
     {
         // Arrange: a person is rejecting or sending the file the return is for.
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var other = await test.Context.Locks.AcquireLockAsync("AchOrigination:File:" + test.First.FileId);
 
         // Act
@@ -419,11 +419,11 @@ public sealed class AchReturnServiceTests
     public async Task ReviewAsync_ClosesTheItem_AndNothingElse()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var item = Assert.Single((await test.ImportAsync(AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R61")))).Items);
 
         // Act
-        var hidden = await test.Context.ReturnService.ReviewAsync(item.ItemId, "Seen", new SourceAccessFilter([RecordingSource], []), TestContext.Current.CancellationToken);
+        var hidden = await test.Context.ReturnService.ReviewAsync(item.ItemId, "Seen", new SourceAccessFilter([AchReturnTest.Source], []), TestContext.Current.CancellationToken);
         var reviewed = await test.Context.ReturnService.ReviewAsync(item.ItemId, "The bank kept the money", SourceAccessFilter.Unrestricted, TestContext.Current.CancellationToken);
         var again = await test.Context.ReturnService.ReviewAsync(item.ItemId, "Again", SourceAccessFilter.Unrestricted, TestContext.Current.CancellationToken);
 
@@ -440,7 +440,7 @@ public sealed class AchReturnServiceTests
     {
         // Arrange
         var transport = new StubAchFileTransport();
-        var test = await CreateAsync(transport: transport);
+        var test = await AchReturnTest.CreateAsync(transport: transport);
         transport.Waiting.Add(new AchIncomingFile { Key = "in/1", FileName = "ret.txt", Content = Encoding.ASCII.GetBytes(AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R01"))) });
 
         // Act
@@ -459,7 +459,7 @@ public sealed class AchReturnServiceTests
     {
         // Arrange
         var transport = new StubAchFileTransport();
-        var test = await CreateAsync(transport: transport);
+        var test = await AchReturnTest.CreateAsync(transport: transport);
         transport.Waiting.Add(new AchIncomingFile { Key = "in/1", FileName = "ret.txt", Content = Encoding.ASCII.GetBytes(AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R01"))) });
         var other = await test.Context.Locks.AcquireLockAsync("AchOrigination:Returns");
 
@@ -481,7 +481,7 @@ public sealed class AchReturnServiceTests
     {
         // Arrange
         var transport = new StubAchFileTransport();
-        var test = await CreateAsync(transport: transport);
+        var test = await AchReturnTest.CreateAsync(transport: transport);
         transport.Failure = new TaskCanceledException("The request timed out.", new TimeoutException());
 
         // Act
@@ -499,7 +499,7 @@ public sealed class AchReturnServiceTests
     public async Task AReturnThatCameWhileTheFeatureOfItsPaymentWasOff_IsAppliedOnceItIsOn(bool importAgain)
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var file = AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R01"));
         test.Context.Handlers.Clear();
         var item = Assert.Single((await test.ImportAsync(file)).Items);
@@ -535,12 +535,12 @@ public sealed class AchReturnServiceTests
     public async Task RetryAsync_AReturnThatNeedsAPersonForAnotherReason_ChangesNothing()
     {
         // Arrange
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var item = Assert.Single((await test.ImportAsync(AchReturnFiles.Build(new AchReturnFiles.Line(test.First.TraceNumber, "R01", 9999)))).Items);
 
         // Act
         var retried = await test.Context.ReturnService.RetryAsync(item.ItemId, SourceAccessFilter.Unrestricted, TestContext.Current.CancellationToken);
-        var hidden = await test.Context.ReturnService.RetryAsync(item.ItemId, new SourceAccessFilter([RecordingSource], []), TestContext.Current.CancellationToken);
+        var hidden = await test.Context.ReturnService.RetryAsync(item.ItemId, new SourceAccessFilter([AchReturnTest.Source], []), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal((AchReturnItemStatus.NeedsReview, false), (retried.Status, retried.CanRetry));
@@ -552,7 +552,7 @@ public sealed class AchReturnServiceTests
     public async Task ImportAsync_TellsEachFeatureOnlyOfItsOwnPayments_AndOfTheFile()
     {
         // Arrange: the second payment belongs to another feature.
-        var test = await CreateAsync();
+        var test = await AchReturnTest.CreateAsync();
         var other = new RecordingAchEntryHandler { OwnerKind = "OtherPayment" };
         test.Context.Handlers.Add(other);
         test.Second.OwnerKind = other.OwnerKind;
@@ -572,48 +572,5 @@ public sealed class AchReturnServiceTests
         Assert.Contains(others.Problems, problem => problem.Contains("R61", StringComparison.Ordinal));
         Assert.Equal((1, 0), (own.Returned, others.Returned));
         Assert.DoesNotContain(others.Items, item => item.OwnerKind == RecordingAchEntryHandler.Kind);
-    }
-
-    private const string RecordingSource = "Payroll";
-
-    private static async Task<ReturnTest> CreateAsync(bool debit = false, StubAchFileTransport transport = null)
-    {
-        var context = new AchOriginationTestContext();
-        var handler = new RecordingAchEntryHandler();
-
-        context.Handlers.Add(handler);
-
-        if (transport is not null)
-        {
-            context.Transports.Add(transport);
-        }
-
-        var profile = await context.OriginatorAsync(change: profile => profile.TransportName = transport?.Name);
-        var first = await context.AccountAsync("123456789", "pat");
-        var second = await context.AccountAsync("5550001112222", "lee");
-        var request = AchOriginationTestContext.Request(profile, "group-1", AchOriginationTestContext.Entry(first, "p1", 10m, debit), AchOriginationTestContext.Entry(second, "p2", 20m, debit));
-
-        request.SourceKind = RecordingSource;
-
-        var result = await context.FileService.CreateAsync(request, TestContext.Current.CancellationToken);
-
-        Assert.True(result.Succeeded, string.Join(" ", result.Errors));
-
-        return new ReturnTest(context, handler, first, second, context.Entries.Entries[0], context.Entries.Entries[1]);
-    }
-
-    private sealed record ReturnTest(
-        AchOriginationTestContext Context,
-        RecordingAchEntryHandler Handler,
-        BankAccount FirstAccount,
-        BankAccount SecondAccount,
-        AchOriginatedEntry First,
-        AchOriginatedEntry Second)
-    {
-        public Task<AchReturnImportResult> ImportAsync(string content, bool applyNotices = false, SourceAccessFilter access = null)
-            => Context.ReturnService.ImportAsync(new AchReturnImportRequest { Content = content, FileName = "returns.txt", ApplyNotices = applyNotices, Access = access }, TestContext.Current.CancellationToken);
-
-        public async Task<string> NumberOfAsync(BankAccount account)
-            => await Context.Banking.Service.RevealAccountNumberAsync(account, "test", TestContext.Current.CancellationToken);
     }
 }

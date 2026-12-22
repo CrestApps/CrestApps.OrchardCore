@@ -15,6 +15,9 @@ internal sealed class InMemoryAchOriginatedFileStore : InMemoryCatalog<AchOrigin
     public Task<AchOriginatedFile> FindByGroupAsync(string ownerKind, string groupId, CancellationToken cancellationToken = default)
         => Task.FromResult(Entries.LastOrDefault(file => file.OwnerKind == ownerKind && file.GroupId == groupId && file.Status != AchFileStatus.Rejected));
 
+    public Task<AchOriginatedFile> FindRejectedByGroupAsync(string ownerKind, string groupId, CancellationToken cancellationToken = default)
+        => Task.FromResult(Entries.LastOrDefault(file => file.OwnerKind == ownerKind && file.GroupId == groupId && file.Status == AchFileStatus.Rejected));
+
     public Task<IReadOnlyList<AchOriginatedFile>> ListByDayAsync(string originKey, DateOnly creationDate, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<AchOriginatedFile>>(Entries.Where(file => file.OriginKey == originKey && file.CreationDate == creationDate).ToList());
 

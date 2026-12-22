@@ -23,6 +23,9 @@ public sealed class DisbursementBatchStore : DocumentCatalog<DisbursementBatch, 
     }
 
     /// <inheritdoc />
+    protected override bool CheckConcurrency => true;
+
+    /// <inheritdoc />
     public async Task<DisbursementBatch> ReloadAsync(string id, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);

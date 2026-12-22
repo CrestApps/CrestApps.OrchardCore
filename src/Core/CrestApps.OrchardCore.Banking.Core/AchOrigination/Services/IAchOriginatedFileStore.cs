@@ -27,6 +27,15 @@ public interface IAchOriginatedFileStore : ICatalog<AchOriginatedFile>
     Task<AchOriginatedFile> FindByGroupAsync(string ownerKind, string groupId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Finds the last file made for a record that was rejected or not sent.
+    /// </summary>
+    /// <param name="ownerKind">The kind of record the entries belong to.</param>
+    /// <param name="groupId">The id of the record the file was made for.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The file, or <see langword="null"/>.</returns>
+    Task<AchOriginatedFile> FindRejectedByGroupAsync(string ownerKind, string groupId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lists the files of a day between an origin and a bank, rejected ones included: a modifier is never used twice.
     /// </summary>
     /// <param name="originKey">The origin and bank.</param>

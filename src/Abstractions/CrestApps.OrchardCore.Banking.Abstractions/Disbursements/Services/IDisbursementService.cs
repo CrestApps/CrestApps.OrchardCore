@@ -61,8 +61,11 @@ public interface IDisbursementService
     Task<bool> CancelBatchAsync(DisbursementBatch batch, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Records that the submitted disbursements of a released batch settled. The batch stays released, and nothing settles,
-    /// while <see cref="CheckSettleAsync"/> gives a reason.
+    /// Records that the submitted disbursements of a released batch settled, and saves it with what the caller changed
+    /// before: records the caller read before the call must be read again to change them. Nothing settles while
+    /// the provider has a reason (<see cref="IDisbursementProvider.CheckSettleAsync"/>) or something else is changing the
+    /// batch or its bank file. Disbursements the provider holds back (<see cref="IDisbursementProvider.ListHeldAsync"/>)
+    /// stay submitted, and the batch stays released until they are settled.
     /// </summary>
     /// <param name="batch">The batch.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>

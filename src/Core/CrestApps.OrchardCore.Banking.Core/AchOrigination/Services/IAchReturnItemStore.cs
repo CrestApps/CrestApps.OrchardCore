@@ -27,7 +27,15 @@ public interface IAchReturnItemStore : ICatalog<AchReturnItem>
     Task<IReadOnlyList<AchReturnItem>> ListAboutAsync(AchReturnItemKind kind, string traceNumber, string code, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Returns whether the bank sent back anything about a file, whatever a person did with it since.
+    /// Lists what the bank sent back with any of some trace numbers.
+    /// </summary>
+    /// <param name="traceNumbers">The trace numbers.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The returns and notices.</returns>
+    Task<IReadOnlyList<AchReturnItem>> ListByTraceNumbersAsync(IReadOnlyCollection<string> traceNumbers, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns whether the bank sent back anything that proves it processed a file, whatever a person did with it since.
     /// </summary>
     /// <param name="fileId">The file's id.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>

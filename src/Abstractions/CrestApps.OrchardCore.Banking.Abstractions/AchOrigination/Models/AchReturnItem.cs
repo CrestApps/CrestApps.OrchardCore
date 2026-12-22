@@ -54,7 +54,8 @@ public sealed class AchReturnItem : CatalogItem
     public string EntryId { get; set; }
 
     /// <summary>
-    /// Gets or sets the id of the file the entry was sent in, or <see langword="null"/>.
+    /// Gets or sets the id of the file the entry was sent in, or <see langword="null"/> when the line does not prove that
+    /// the bank processed that file (<see cref="IsAnswer"/>).
     /// </summary>
     public string FileId { get; set; }
 
@@ -99,6 +100,35 @@ public sealed class AchReturnItem : CatalogItem
     public string Name { get; set; }
 
     /// <summary>
+    /// Gets or sets the bank the line names, the first eight digits of its routing number, or <see langword="null"/>.
+    /// </summary>
+    public string LineBank { get; set; }
+
+    /// <summary>
+    /// Gets or sets the amount the line carries, in United States dollars, or <see langword="null"/>.
+    /// </summary>
+    public decimal? LineAmount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last digits of the account number the line carries, or <see langword="null"/> when the bank left
+    /// it out.
+    /// </summary>
+    public string LineAccountLastFour { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the entry the line sends back collected money, or <see langword="null"/>
+    /// when the line does not say.
+    /// </summary>
+    public bool? LineIsDebit { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the line is about the payment beyond doubt: its bank, amount and account
+    /// number are those of the only payment with the trace number, or a person said so. Only such a line proves that the
+    /// bank processed the payment's file.
+    /// </summary>
+    public bool IsAnswer { get; set; }
+
+    /// <summary>
     /// Gets or sets the name of the bank's file it was read from.
     /// </summary>
     public string ImportFileName { get; set; }
@@ -134,8 +164,8 @@ public sealed class AchReturnItem : CatalogItem
     public string Note { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the return waits only because the feature its payment belongs to is off,
-    /// so it can be applied once the feature is on.
+    /// Gets or sets a value indicating whether it waits only because the feature its payment belongs to is off, or because
+    /// its file is not recorded as sent, so it can be tried again once that changed.
     /// </summary>
     public bool CanRetry { get; set; }
 }

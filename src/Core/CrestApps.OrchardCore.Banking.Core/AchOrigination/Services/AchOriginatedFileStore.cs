@@ -62,6 +62,19 @@ public sealed class AchOriginatedFileStore : DocumentCatalog<AchOriginatedFile, 
     }
 
     /// <inheritdoc />
+    public Task<AchOriginatedFile> FindRejectedByGroupAsync(string ownerKind, string groupId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(ownerKind);
+        ArgumentException.ThrowIfNullOrEmpty(groupId);
+
+        var rejected = nameof(AchFileStatus.Rejected);
+
+        return Session.Query<AchOriginatedFile, AchOriginatedFileIndex>(index => index.OwnerKind == ownerKind && index.GroupId == groupId && index.Status == rejected, collection: CollectionName)
+            .OrderByDescending(index => index.CreatedUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<AchOriginatedFile>> ListByDayAsync(string originKey, DateOnly creationDate, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(originKey);

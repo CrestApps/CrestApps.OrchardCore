@@ -6,6 +6,12 @@ namespace CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
 internal static class AchFileLockKeys
 {
     /// <summary>
+    /// The lock returns and notices of change are taken in and changed under, one at a time. It is always taken before
+    /// the locks of files.
+    /// </summary>
+    public const string Returns = "AchOrigination:Returns";
+
+    /// <summary>
     /// Returns the lock every change of a file is made under, what the bank sent back about it included.
     /// </summary>
     /// <param name="fileId">The file's id.</param>

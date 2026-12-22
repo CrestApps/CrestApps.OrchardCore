@@ -28,11 +28,11 @@ namespace CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
 
 /// <summary>
 /// Takes in returns and notices of change. One import runs at a time and is saved as a whole, and each return or notice
-/// is known by the entry it is about and its code, so importing a file twice changes nothing.
+/// is known by the entry it is about, its code and what else its line says, so importing a file twice changes nothing. A
+/// line counts as the bank's answer about a file only when everything in it fits one payment of the file.
 /// </summary>
 public sealed class AchReturnService : IAchReturnService
 {
-    private const string LockKey = "AchOrigination:Returns";
     private const int ReceivingDfiLength = 8;
 
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
@@ -159,7 +159,7 @@ public sealed class AchReturnService : IAchReturnService
             return result;
         }
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync(LockKey, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _locks.TryAcquireLockAsync(AchFileLockKeys.Returns, _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
@@ -328,26 +328,107 @@ public sealed class AchReturnService : IAchReturnService
     {
         var (_, item) = await ChangeAsync(id, access, async (waiting, token) =>
         {
-            // The bank and the amount were checked when it was imported; only its owner was missing.
-            if (!WaitsForFeature(waiting) || !_handlers.Any(handler => handler.OwnerKind == waiting.OwnerKind))
+            if (!WaitsToRetry(waiting))
             {
                 return false;
             }
 
-            if (await FindEntryAsync(waiting, token) is { } entry)
+            // The bank, the amount and the account were checked when it was imported.
+            if (await FindEntryAsync(waiting, token) is not { } entry)
+            {
+                waiting.CanRetry = false;
+                Review(waiting, S["The payment no longer exists."]);
+
+                return true;
+            }
+
+            if (await FindUnsentFileAsync(entry, token) is not null || (waiting.Kind == AchReturnItemKind.Return && !_handlers.Any(handler => handler.OwnerKind == entry.OwnerKind)))
+            {
+                return false;
+            }
+
+            await AcceptAsync(waiting, entry, [], token);
+
+            if (waiting.Kind == AchReturnItemKind.Return)
             {
                 await CloseReturnedAsync(waiting, entry, token);
             }
             else
             {
-                waiting.CanRetry = false;
-                Review(waiting, S["The payment no longer exists."]);
+                await HoldNoticeAsync(waiting, entry, apply: false, token);
             }
 
             return true;
         }, cancellationToken);
 
         return item;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<AchOriginatedEntry>> ListPaymentsAsync(string id, SourceAccessFilter access, CancellationToken cancellationToken = default)
+    {
+        access ??= SourceAccessFilter.Unrestricted;
+
+        return !string.IsNullOrEmpty(id) && await _items.FindByIdAsync(id, cancellationToken) is { } item && access.Allows(item.SourceKind, item.AccessScope)
+            ? await FindPaymentsAsync(item, access, cancellationToken)
+            : [];
+    }
+
+    /// <inheritdoc />
+    public async Task<AchReturnActionResult> ApplyToPaymentAsync(string id, string ownerId, SourceAccessFilter access, CancellationToken cancellationToken = default)
+    {
+        access ??= SourceAccessFilter.Unrestricted;
+
+        string problem = null;
+        var (changed, item) = await ChangeAsync(id, access, async (waiting, token) =>
+        {
+            if ((await FindPaymentsAsync(waiting, access, token)).FirstOrDefault(payment => payment.OwnerId == ownerId) is not { } entry)
+            {
+                problem = S["The return can't be applied to this payment any more. It may be settled, or the payment returned."];
+
+                return false;
+            }
+
+            if (await FindUnsentFileAsync(entry, token) is { } unsent)
+            {
+                problem = S["The bank file {0} of the payment is not recorded as sent. Mark the file sent first.", unsent.FileName];
+
+                return false;
+            }
+
+            if (_handlers.FirstOrDefault(handler => handler.OwnerKind == entry.OwnerKind) is null)
+            {
+                problem = S["The feature the payment belongs to is off. Turn it on, then try the return again."];
+
+                return false;
+            }
+
+            Describe(waiting, entry);
+            await AcceptAsync(waiting, entry, [], token);
+            await CloseReturnedAsync(waiting, entry, token);
+
+            return true;
+        }, cancellationToken);
+
+        return item switch
+        {
+            null => new AchReturnActionResult(false, null, S["The return no longer exists."]),
+            { Status: AchReturnItemStatus.Applied } when changed => new AchReturnActionResult(true, item),
+            _ => new AchReturnActionResult(false, item, problem ?? (changed ? item.Note : S["Someone else is changing it. Try again in a moment."])),
+        };
+    }
+
+    // The bank returns a payment once, and only while its file counts: those are the ones a person can choose from. A
+    // dishonored or contested return never changes a payment.
+    private async Task<IReadOnlyList<AchOriginatedEntry>> FindPaymentsAsync(AchReturnItem item, SourceAccessFilter access, CancellationToken cancellationToken)
+    {
+        if (item.Kind != AchReturnItemKind.Return || item.Status is not (AchReturnItemStatus.NeedsReview or AchReturnItemStatus.Unmatched))
+        {
+            return [];
+        }
+
+        return [.. (await FindByTraceNumberAsync(item.TraceNumber, cancellationToken))
+            .Where(entry => access.Allows(entry.SourceKind, entry.AccessScope) && (item.LineIsDebit is null || entry.IsDebit == item.LineIsDebit) && IsOpen(entry))];
     }
 
     /// <inheritdoc />
@@ -378,7 +459,7 @@ public sealed class AchReturnService : IAchReturnService
             return (false, null);
         }
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync(LockKey, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _locks.TryAcquireLockAsync(AchFileLockKeys.Returns, _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
@@ -396,7 +477,8 @@ public sealed class AchReturnService : IAchReturnService
                 return (false, null);
             }
 
-            await using var fileLock = await LockFilesAsync([item.FileId]);
+            // Every file with a payment the item can be about, whether or not it is known to be the one the bank means.
+            await using var fileLock = await LockFilesAsync([item.FileId, .. await _entries.ListFileIdsAsync([item.TraceNumber], cancellationToken)]);
 
             if (fileLock is null)
             {
@@ -419,11 +501,17 @@ public sealed class AchReturnService : IAchReturnService
     private Task<ILocker> LockFilesAsync(IEnumerable<string> fileIds)
         => _locks.LockAllAsync(fileIds.Where(id => !string.IsNullOrEmpty(id)).Select(AchFileLockKeys.File), _lockTimeout, _lockExpiration);
 
-    // Whatever the bank sends back about a payment, it processed the file the payment is in: the file counts as sent, and
-    // is never sent again or rejected.
-    private async Task RecordAnswerAsync(string fileId, Import import, CancellationToken cancellationToken)
+    // The line is about the payment. Whatever the bank sends back about one, it processed the file the payment is in: the
+    // file counts as sent, and is never sent again or rejected.
+    private async Task AcceptAsync(AchReturnItem item, AchOriginatedEntry entry, HashSet<string> answeredFileIds, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(fileId) || !import.AnsweredFileIds.Add(fileId) || await _files.ReloadAsync(fileId, cancellationToken) is not { ProcessedUtc: null } file)
+        item.IsAnswer = true;
+        item.FileId = entry.FileId;
+        item.CanRetry = false;
+
+        var fileId = entry.FileId;
+
+        if (string.IsNullOrEmpty(fileId) || !answeredFileIds.Add(fileId) || await _files.ReloadAsync(fileId, cancellationToken) is not { ProcessedUtc: null } file)
         {
             return;
         }
@@ -494,34 +582,42 @@ public sealed class AchReturnService : IAchReturnService
             return;
         }
 
-        var imported = await _items.ListAboutAsync(kind, entry.OriginalTraceNumber, entry.ReturnCode, cancellationToken);
-        var known = imported.Count > 0 ? imported[0] : null;
+        var line = Line.Of(entry.OriginalReceivingDfi, entry.Entry);
+        var known = (await _items.ListAboutAsync(kind, entry.OriginalTraceNumber, entry.ReturnCode, cancellationToken)).FirstOrDefault(line.IsLineOf);
 
-        if (known is not null && known.Status != AchReturnItemStatus.Unmatched && !WaitsForFeature(known))
+        if (known is not null && !CanMatchAgain(known))
         {
             import.Result.AlreadyImported++;
 
             return;
         }
 
-        var waited = known is not null && WaitsForFeature(known);
-        var item = known ?? NewItem(kind, entry.OriginalTraceNumber, entry.ReturnCode, import);
-        var classification = _classifier.Classify(entry.ReturnCode);
+        var (match, several, otherDirection) = await MatchAsync(entry.OriginalTraceNumber, line.IsDebit, import.Access, cancellationToken);
 
-        item.CanRetry = false;
-        item.BankTraceNumber = entry.AddendaTraceNumber;
-        item.Action = classification.Action.ToString();
-        item.Information = string.IsNullOrWhiteSpace(entry.AddendaInformation) ? null : entry.AddendaInformation.Trim();
+        if (match is null && known is { Status: AchReturnItemStatus.Reviewed })
+        {
+            import.Result.AlreadyImported++;
 
-        var (match, several, otherDirection) = await MatchAsync(entry.OriginalTraceNumber, IsDebit(entry.Entry), import.Access, cancellationToken);
+            return;
+        }
+
+        var misfit = match is null ? null : await FindMisfitAsync(line, match, several, checkAmount: true, cancellationToken);
 
         // Returned before returns were recorded one by one.
-        if (known is null && !several && kind == AchReturnItemKind.Return && match is not null && match.ReturnCode == entry.ReturnCode)
+        if (known is null && match is not null && misfit is null && kind == AchReturnItemKind.Return && match.ReturnCode == entry.ReturnCode)
         {
             import.Result.AlreadyImported++;
 
             return;
         }
+
+        var waited = known is not null && WaitsToRetry(known);
+        var item = known ?? NewItem(kind, entry.OriginalTraceNumber, entry.ReturnCode, line, import);
+
+        Reopen(item);
+        item.BankTraceNumber = entry.AddendaTraceNumber;
+        item.Action = _classifier.Classify(entry.ReturnCode).Action.ToString();
+        item.Information = string.IsNullOrWhiteSpace(entry.AddendaInformation) ? null : entry.AddendaInformation.Trim();
 
         if (match is null)
         {
@@ -531,56 +627,112 @@ public sealed class AchReturnService : IAchReturnService
         {
             Describe(item, match);
 
-            // Which of several files the bank means is not known, so none of them is recorded as sent.
-            if (!several)
+            if (misfit is not null)
             {
-                await RecordAnswerAsync(match.FileId, import, cancellationToken);
+                Review(item, misfit);
             }
-
-            if (several)
+            else if (await FindUnsentFileAsync(match, cancellationToken) is { } unsent)
             {
-                Review(item, S["More than one payment has the trace number."]);
-            }
-            else if (kind != AchReturnItemKind.Return)
-            {
-                // The banks disagree about a return, so whether the money is back is for a person to find out.
-                Review(item, kind == AchReturnItemKind.DishonoredReturn
-                    ? S["A dishonored return changes no payment. Ask the bank where the money is."]
-                    : S["A contested return changes no payment. Ask the bank where the money is."]);
+                HoldUntilSent(item, unsent);
             }
             else
             {
-                await ReturnAsync(item, match, entry, cancellationToken);
+                await AcceptAsync(item, match, import.AnsweredFileIds, cancellationToken);
+
+                if (kind == AchReturnItemKind.Return)
+                {
+                    await CloseReturnedAsync(item, match, cancellationToken);
+                }
+                else
+                {
+                    // The banks disagree about a return, so whether the money is back is for a person to find out.
+                    Review(item, kind == AchReturnItemKind.DishonoredReturn
+                        ? S["A dishonored return changes no payment. Ask the bank where the money is."]
+                        : S["A contested return changes no payment. Ask the bank where the money is."]);
+                }
             }
         }
 
         await SaveItemAsync(item, known is null, waited, import, cancellationToken);
     }
 
-    private async Task ReturnAsync(AchReturnItem item, AchOriginatedEntry match, AchReturn entry, CancellationToken cancellationToken)
+    // The trace number found the payment; what else the line says tells whether it is the one the bank means. Until that is
+    // sure, the line proves nothing about the payment's file.
+    private async Task<string> FindMisfitAsync(Line line, AchOriginatedEntry match, bool several, bool checkAmount, CancellationToken cancellationToken)
     {
-        // The trace number found the entry; the bank and the amount say whether it is the one the bank means.
-        if (IsOpen(match) && !IsSameBank(entry.OriginalReceivingDfi, match.RoutingNumber))
+        if (several)
         {
-            Review(item, S["The return names another bank than the payment went to."]);
-
-            return;
+            return S["More than one payment has the trace number."];
         }
 
-        if (IsOpen(match) && entry.Entry is { } detail && detail.AmountCents != CurrencyScale.ToMinorUnits(match.Amount, "USD"))
-        {
-            Review(item, S["The return carries another amount than the payment."]);
+        // The account, when it still has the numbers the payment went to.
+        var account = string.IsNullOrEmpty(match.BankAccountId) ? null : await _bankAccounts.FindByIdAsync(match.BankAccountId, cancellationToken);
 
-            return;
+        if (account is not null && (account.NumberChangedUtc > match.CreatedUtc || !WentTo(match, account)))
+        {
+            account = null;
         }
 
-        await CloseReturnedAsync(item, match, cancellationToken);
+        if (!IsSameBank(line.Bank, string.IsNullOrEmpty(match.RoutingNumber) ? account?.RoutingNumber : match.RoutingNumber))
+        {
+            return S["The bank names another bank than the payment went to."];
+        }
+
+        if (checkAmount && line.Amount is { } amount && amount != match.Amount)
+        {
+            return S["The bank names another amount than the payment's."];
+        }
+
+        return IsSameAccount(line, match, account)
+            ? null
+            : S["The bank names another account number than the payment went to."];
     }
+
+    // A bank that leaves the number out, or sends only its last digits, is believed as far as it goes.
+    private bool IsSameAccount(Line line, AchOriginatedEntry match, Banking.Models.BankAccount account)
+    {
+        if (line.AccountDigits is not { } digits)
+        {
+            return true;
+        }
+
+        if (line.HasWholeAccountNumber && account is not null)
+        {
+            return _bankAccountService.HasNumbers(account, null, digits);
+        }
+
+        // The account has other numbers now, or is gone: the last digits of those the payment went to are all that is kept.
+        var known = match.AccountNumberLastFour ?? string.Empty;
+        var length = Math.Min(digits.Length, known.Length);
+
+        return length == 0 || string.CompareOrdinal(digits, digits.Length - length, known, known.Length - length, length) == 0;
+    }
+
+    // A file nobody sent, claimed or downloaded can't be at the bank, so what the bank sent back is about something else, or
+    // someone forgot to record that the file went out. A person says which.
+    private async Task<AchOriginatedFile> FindUnsentFileAsync(AchOriginatedEntry entry, CancellationToken cancellationToken)
+        => !string.IsNullOrEmpty(entry.FileId)
+            && await _files.FindByIdAsync(entry.FileId, cancellationToken) is { Status: AchFileStatus.Created, DownloadedUtc: null, ClaimToken: null, ProcessedUtc: null } file
+                ? file
+                : null;
+
+    private void HoldUntilSent(AchReturnItem item, AchOriginatedFile file)
+    {
+        Review(item, S["The bank file {0} of the payment is not recorded as sent or downloaded. If it is at the bank, mark the file sent, then try this again.", file.FileName]);
+        item.CanRetry = true;
+    }
+
+    // One nobody found a payment for, whatever a person noted about it, is looked at again: the person may not have been
+    // allowed to see the payment.
+    private static bool CanMatchAgain(AchReturnItem item)
+        => item.Status == AchReturnItemStatus.Unmatched
+            || WaitsToRetry(item)
+            || (item.Status == AchReturnItemStatus.Reviewed && string.IsNullOrEmpty(item.OwnerId));
 
     private static bool IsOpen(AchOriginatedEntry entry)
         => !entry.IsRejected && string.IsNullOrEmpty(entry.ReturnCode);
 
-    private static bool WaitsForFeature(AchReturnItem item)
+    private static bool WaitsToRetry(AchReturnItem item)
         => item.Status == AchReturnItemStatus.NeedsReview && item.CanRetry;
 
     private async Task CloseReturnedAsync(AchReturnItem item, AchOriginatedEntry match, CancellationToken cancellationToken)
@@ -644,18 +796,30 @@ public sealed class AchReturnService : IAchReturnService
 
         // The corrected data can be an account number, so two notices are told apart by reading it, never by a stored
         // hash of it.
+        var line = Line.Of(notice.OriginalReceivingDfi, notice.Entry);
         var known = (await _items.ListAboutAsync(AchReturnItemKind.NoticeOfChange, notice.OriginalTraceNumber, notice.ChangeCode, cancellationToken))
-            .FirstOrDefault(item => string.Equals(ReadCorrectedData(item), Trimmed(notice.CorrectedData), StringComparison.Ordinal));
+            .FirstOrDefault(item => line.IsLineOf(item) && string.Equals(ReadCorrectedData(item), Trimmed(notice.CorrectedData), StringComparison.Ordinal));
 
-        if (known is not null && known.Status != AchReturnItemStatus.Unmatched)
+        if (known is not null && !CanMatchAgain(known))
         {
             import.Result.AlreadyImported++;
 
             return;
         }
 
-        var item = known ?? NewItem(AchReturnItemKind.NoticeOfChange, notice.OriginalTraceNumber, notice.ChangeCode, import);
+        var (match, several, otherDirection) = await MatchAsync(notice.OriginalTraceNumber, line.IsDebit, import.Access, cancellationToken);
 
+        if (match is null && known is { Status: AchReturnItemStatus.Reviewed })
+        {
+            import.Result.AlreadyImported++;
+
+            return;
+        }
+
+        var waited = known is not null && WaitsToRetry(known);
+        var item = known ?? NewItem(AchReturnItemKind.NoticeOfChange, notice.OriginalTraceNumber, notice.ChangeCode, line, import);
+
+        Reopen(item);
         item.BankTraceNumber = notice.AddendaTraceNumber;
         item.DueDate = import.NoticeDueDate;
 
@@ -663,8 +827,6 @@ public sealed class AchReturnService : IAchReturnService
         {
             item.CorrectedData = _protector.Protect(AchOriginationConstants.CorrectedDataPurpose, data);
         }
-
-        var (match, several, otherDirection) = await MatchAsync(notice.OriginalTraceNumber, IsDebit(notice.Entry), import.Access, cancellationToken);
 
         if (match is null)
         {
@@ -674,34 +836,40 @@ public sealed class AchReturnService : IAchReturnService
         {
             Describe(item, match);
 
-            if (!several)
+            if (await FindMisfitAsync(line, match, several, checkAmount: false, cancellationToken) is { } misfit)
             {
-                await RecordAnswerAsync(match.FileId, import, cancellationToken);
+                Review(item, misfit);
             }
-
-            if (several)
+            else if (await FindUnsentFileAsync(match, cancellationToken) is { } unsent)
             {
-                Review(item, S["More than one payment has the trace number."]);
-            }
-            else if (!IsSameBank(notice.OriginalReceivingDfi, match.RoutingNumber))
-            {
-                Review(item, S["The notice names another bank than the payment went to."]);
-            }
-            else if (_reader.ReadCorrection(notice.ChangeCode, notice.CorrectedData) is not { ChangesAccount: true })
-            {
-                Review(item, S["This site does not apply the notice of change {0}. Change the bank account by hand.", notice.ChangeCode]);
-            }
-            else if (import.ApplyNotices)
-            {
-                await ApplyAsync(item, match, cancellationToken);
+                HoldUntilSent(item, unsent);
             }
             else
             {
-                item.Status = AchReturnItemStatus.Pending;
+                await AcceptAsync(item, match, import.AnsweredFileIds, cancellationToken);
+                await HoldNoticeAsync(item, match, import.ApplyNotices, cancellationToken);
             }
         }
 
-        await SaveItemAsync(item, known is null, wasHeard: false, import, cancellationToken);
+        await SaveItemAsync(item, known is null, waited, import, cancellationToken);
+    }
+
+    // A notice about the payment it names waits to be applied, or is applied at once.
+    private async Task HoldNoticeAsync(AchReturnItem item, AchOriginatedEntry entry, bool apply, CancellationToken cancellationToken)
+    {
+        if (_reader.ReadCorrection(item.Code, ReadCorrectedData(item)) is not { ChangesAccount: true })
+        {
+            Review(item, S["This site does not apply the notice of change {0}. Change the bank account by hand.", item.Code]);
+        }
+        else if (apply)
+        {
+            await ApplyAsync(item, entry, cancellationToken);
+        }
+        else
+        {
+            item.Status = AchReturnItemStatus.Pending;
+            item.Note = null;
+        }
     }
 
     private async Task ApplyAsync(AchReturnItem item, AchOriginatedEntry entry, CancellationToken cancellationToken)
@@ -782,6 +950,15 @@ public sealed class AchReturnService : IAchReturnService
     // other way than the one the bank sends back is never the one it means.
     private async Task<(AchOriginatedEntry Entry, bool Several, bool OtherDirection)> MatchAsync(string traceNumber, bool? isDebit, SourceAccessFilter access, CancellationToken cancellationToken)
     {
+        var allowed = (await FindByTraceNumberAsync(traceNumber, cancellationToken)).Where(entry => access.Allows(entry.SourceKind, entry.AccessScope)).ToList();
+        var matching = allowed.Where(entry => isDebit is null || entry.IsDebit == isDebit).ToList();
+        var live = matching.Where(entry => !entry.IsRejected).ToList();
+
+        return (live.FirstOrDefault() ?? matching.FirstOrDefault(), live.Count > 1, matching.Count == 0 && allowed.Count > 0);
+    }
+
+    private async Task<List<AchOriginatedEntry>> FindByTraceNumberAsync(string traceNumber, CancellationToken cancellationToken)
+    {
         var found = (await _entries.ListByTraceNumberAsync(traceNumber, cancellationToken)).ToList();
 
         if (found.Count == 0)
@@ -795,11 +972,7 @@ public sealed class AchReturnService : IAchReturnService
             }
         }
 
-        var allowed = found.Where(entry => access.Allows(entry.SourceKind, entry.AccessScope)).ToList();
-        var matching = allowed.Where(entry => isDebit is null || entry.IsDebit == isDebit).ToList();
-        var live = matching.Where(entry => !entry.IsRejected).ToList();
-
-        return (live.FirstOrDefault() ?? matching.FirstOrDefault(), live.Count > 1, matching.Count == 0 && allowed.Count > 0);
+        return found;
     }
 
     private async Task<AchOriginatedEntry> FindEntryAsync(AchReturnItem item, CancellationToken cancellationToken)
@@ -815,9 +988,13 @@ public sealed class AchReturnService : IAchReturnService
         return several ? null : entry;
     }
 
-    private AchReturnItem NewItem(AchReturnItemKind kind, string traceNumber, string code, Import import)
+    private AchReturnItem NewItem(AchReturnItemKind kind, string traceNumber, string code, Line line, Import import)
         => new()
         {
+            LineBank = line.Bank,
+            LineAmount = line.Amount,
+            LineAccountLastFour = line.AccountLastFour,
+            LineIsDebit = line.IsDebit,
             ItemId = UniqueId.GenerateId(),
             Kind = kind,
             TraceNumber = traceNumber,
@@ -827,10 +1004,19 @@ public sealed class AchReturnService : IAchReturnService
             ReceivedUtc = _clock.UtcNow,
         };
 
+    private static void Reopen(AchReturnItem item)
+    {
+        item.CanRetry = false;
+        item.ClosedUtc = null;
+        item.ClosedBy = null;
+    }
+
+    // The file is named only once the line is known to be about the payment.
     private static void Describe(AchReturnItem item, AchOriginatedEntry entry)
     {
         item.EntryId = entry.ItemId;
-        item.FileId = entry.FileId;
+        item.FileId = null;
+        item.IsAnswer = false;
         item.ProfileId = entry.ProfileId;
         item.SourceKind = entry.SourceKind;
         item.AccessScope = entry.AccessScope;
@@ -936,14 +1122,11 @@ public sealed class AchReturnService : IAchReturnService
     private static string Trimmed(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.TrimEnd();
 
-    private static bool IsSameBank(string receivingDfi, string routingNumber)
-    {
-        var digits = (receivingDfi ?? string.Empty).Trim();
-
-        return digits.Length < ReceivingDfiLength
+    // An entry sent before files were recorded has no bank until its file is.
+    internal static bool IsSameBank(string lineBank, string routingNumber)
+        => string.IsNullOrEmpty(lineBank)
             || string.IsNullOrEmpty(routingNumber)
-            || string.CompareOrdinal(digits, 0, routingNumber, 0, ReceivingDfiLength) == 0;
-    }
+            || routingNumber.StartsWith(lineBank, StringComparison.Ordinal);
 
     private async Task<DateOnly> NoticeDueDateAsync()
     {
@@ -951,6 +1134,37 @@ public sealed class AchReturnService : IAchReturnService
         var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
 
         return _calendar.AddBusinessDays(today, Math.Max(1, settings.NoticeWindowDays));
+    }
+
+    // What a line says about the entry it sends back, besides its trace number. The whole account number stays in here: it
+    // is compared, never kept or shown.
+    private sealed record Line(string Bank, decimal? Amount, bool? IsDebit, string AccountDigits, bool HasWholeAccountNumber)
+    {
+        private const int LastDigits = 4;
+
+        public string AccountLastFour => AccountDigits is { Length: > LastDigits } digits ? digits.Substring(digits.Length - LastDigits) : AccountDigits;
+
+        public static Line Of(string receivingDfi, AchEntryDetail entry)
+        {
+            var bank = (receivingDfi ?? string.Empty).Trim();
+            var number = (entry?.AccountNumber ?? string.Empty).Trim();
+            var masked = number.LastIndexOfAny(['X', 'x', '*', '#']) + 1;
+            var digits = number.Substring(masked).Trim();
+
+            return new Line(
+                bank.Length < ReceivingDfiLength ? null : bank.Substring(0, ReceivingDfiLength),
+                entry is null ? null : entry.AmountCents / 100m,
+                AchReturnService.IsDebit(entry),
+                digits.Length == 0 ? null : digits,
+                masked == 0);
+        }
+
+        // Two lines with the same trace number and code are one only when they say the same about the entry.
+        public bool IsLineOf(AchReturnItem item)
+            => string.Equals(item.LineBank, Bank, StringComparison.Ordinal)
+                && item.LineAmount == Amount
+                && item.LineIsDebit == IsDebit
+                && string.Equals(item.LineAccountLastFour, AccountLastFour, StringComparison.Ordinal);
     }
 
     private sealed class Import

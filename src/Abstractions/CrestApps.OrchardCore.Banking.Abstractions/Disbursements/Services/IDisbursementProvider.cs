@@ -56,4 +56,15 @@ public interface IDisbursementProvider
     /// <returns>What the provider knows.</returns>
     Task<DisbursementSettleCheck> CheckSettleAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
         => Task.FromResult(new DisbursementSettleCheck());
+
+    /// <summary>
+    /// Finds the submitted disbursements of a batch that must not be recorded as paid yet, though the rest of the batch
+    /// may be, such as those a return that waits for a person names.
+    /// </summary>
+    /// <param name="batch">The batch.</param>
+    /// <param name="disbursements">The batch's submitted disbursements.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The ids of the disbursements to leave as they are.</returns>
+    Task<IReadOnlyCollection<string>> ListHeldAsync(DisbursementBatch batch, IReadOnlyList<Disbursement> disbursements, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyCollection<string>>([]);
 }

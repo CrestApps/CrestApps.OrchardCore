@@ -7,6 +7,9 @@ namespace CrestApps.OrchardCore.Banking.AchOrigination.Indexes;
 
 internal sealed class AchReturnItemIndexProvider : IndexProvider<AchReturnItem>
 {
+    // The width of the column. The list searches the first part of a longer name; the record keeps it whole.
+    private const int MaxNameLength = 255;
+
     public AchReturnItemIndexProvider()
     {
         CollectionName = AchOriginationConstants.CollectionName;
@@ -25,7 +28,7 @@ internal sealed class AchReturnItemIndexProvider : IndexProvider<AchReturnItem>
                 Status = item.Status.ToString(),
                 TraceNumber = item.TraceNumber,
                 Code = item.Code,
-                Name = item.Name,
+                Name = item.Name is { Length: > MaxNameLength } name ? name.Substring(0, MaxNameLength) : item.Name,
                 FileId = item.FileId,
                 SourceKind = item.SourceKind,
                 AccessKey = SourceAccessFilter.KeyOf(item.SourceKind, item.AccessScope),

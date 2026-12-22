@@ -44,14 +44,36 @@ public interface IAchReturnService
     Task<int> ApplyPendingNoticesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Applies a return that waits only because the feature its payment belongs to was off
-    /// (<see cref="AchReturnItem.CanRetry"/>).
+    /// Tries again what waits only because the feature its payment belongs to was off, or because its file was not
+    /// recorded as sent (<see cref="AchReturnItem.CanRetry"/>). A return is applied; a notice of change waits to be applied.
+    /// </summary>
+    /// <param name="id">The id of the return or notice.</param>
+    /// <param name="access">The sources the person may act on.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The return or notice as it stands, or <see langword="null"/> when there is none.</returns>
+    Task<AchReturnItem> RetryAsync(string id, SourceAccessFilter access, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the payments a return that waits for a person can be applied to: those with its trace number that were not
+    /// returned or rejected.
     /// </summary>
     /// <param name="id">The return's id.</param>
     /// <param name="access">The sources the person may act on.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The return as it stands, or <see langword="null"/> when there is none.</returns>
-    Task<AchReturnItem> RetryAsync(string id, SourceAccessFilter access, CancellationToken cancellationToken = default);
+    /// <returns>The payments; empty when the return is not one a person applies.</returns>
+    Task<IReadOnlyList<AchOriginatedEntry>> ListPaymentsAsync(string id, SourceAccessFilter access, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Applies a return that waits for a person to the payment the person says it is about, though its bank, amount or
+    /// account number differ or other payments have its trace number.
+    /// </summary>
+    /// <param name="id">The return's id.</param>
+    /// <param name="ownerId">The payment, the <see cref="AchOriginatedEntry.OwnerId"/> of one of
+    /// <see cref="ListPaymentsAsync"/>.</param>
+    /// <param name="access">The sources the person may act on.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>What happened.</returns>
+    Task<AchReturnActionResult> ApplyToPaymentAsync(string id, string ownerId, SourceAccessFilter access, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Records that a person settled a return or notice by hand. It changes no payment and no bank account.

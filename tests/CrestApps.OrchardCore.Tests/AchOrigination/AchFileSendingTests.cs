@@ -17,9 +17,10 @@ public sealed class AchFileSendingTests
     [InlineData("R61", null)]
     public async Task AFileTheBankAnswered_CountsAsSent_AndIsNeverSentReopenedOrRejected(string code, string correctedData)
     {
-        // Arrange: uploaded by hand, and nobody marked it sent.
+        // Arrange: downloaded and uploaded by hand, and nobody marked it sent.
         var transport = new StubAchFileTransport();
         var (context, file) = await CreateAsync(transport);
+        await context.FileService.DownloadAsync(file.ItemId, TestContext.Current.CancellationToken);
 
         // Act
         await AnswerAsync(context, code, correctedData);
@@ -61,9 +62,9 @@ public sealed class AchFileSendingTests
     }
 
     [Fact]
-    public async Task AnAnswerThatFitsTwoPayments_KeepsTheFileFromBeingSent_AlsoAfterAPersonReviewedIt()
+    public async Task AnAnswerThatFitsTwoPayments_ProvesNothingAboutTheFile_AlsoAfterAPersonReviewedIt()
     {
-        // Arrange: which payment the bank means is not known, so the file is not recorded as sent.
+        // Arrange: which payment the bank means is not known, so it says nothing about either one's file.
         var (context, file) = await CreateAsync(payments: 2);
         context.Entries.Entries[1].TraceNumber = context.Entries.Entries[0].TraceNumber;
         await AnswerAsync(context, "R01");
@@ -72,14 +73,12 @@ public sealed class AchFileSendingTests
         // Act
         await context.ReturnService.ReviewAsync(Assert.Single(context.Items.Entries).ItemId, "Asked the bank", SourceAccessFilter.Unrestricted, TestContext.Current.CancellationToken);
         var claimed = await context.FileService.ClaimAsync(file.ItemId, "Nightly", TestContext.Current.CancellationToken);
-        var rejected = await context.FileService.RejectAsync(file.ItemId, "Not processed", notProcessed: true, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal((AchFileStatus.Created, null), (status, file.ProcessedUtc));
-        Assert.Equal(AchReturnItemStatus.Reviewed, context.Items.Entries[0].Status);
-        Assert.False(claimed.Succeeded);
-        Assert.False(rejected.Succeeded);
-        Assert.Contains("processed the file", claimed.Message, StringComparison.Ordinal);
+        Assert.Equal((AchReturnItemStatus.Reviewed, null), (context.Items.Entries[0].Status, context.Items.Entries[0].FileId));
+        Assert.True(claimed.Succeeded, claimed.Message);
+        Assert.Equal(AchFileStatus.Transmitting, file.Status);
     }
 
     [Fact]

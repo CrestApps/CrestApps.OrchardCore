@@ -347,6 +347,23 @@ public sealed class AchFileService : IAchFileService
             return Refused([S["The file is not a bank file this site can read."]]);
         }
 
+        // What the bank sent back before the file had a record can prove that somebody uploaded it, so nothing is taken in
+        // between reading that and recording the file.
+        var (locker, locked) = await _locks.TryAcquireLockAsync(AchFileLockKeys.Returns, _lockTimeout, _lockExpiration);
+
+        if (!locked)
+        {
+            return Refused([S["The bank's returns are being imported. Try again in a moment."]]);
+        }
+
+        await using (locker)
+        {
+            return await RegisterLockedAsync(request, text, read, cancellationToken);
+        }
+    }
+
+    private async Task<AchFileCreateResult> RegisterLockedAsync(AchFileRegisterRequest request, string text, AchFile read, CancellationToken cancellationToken)
+    {
         var originKey = string.Join(':', DigitsOf(read.Header.ImmediateDestination), read.Header.ImmediateOrigin.Trim());
         long number;
 
@@ -404,7 +421,8 @@ public sealed class AchFileService : IAchFileService
             CreatedUtc = request.CreatedUtc,
             CreatedBy = request.CreatedBy,
         };
-        var isAnswered = request.Entries.Any(entry => !string.IsNullOrEmpty(entry.ReturnCode)) && AchFileAnswer.Record(file, _clock.UtcNow);
+        var answers = await FindAnswersAsync(request, read, cancellationToken);
+        var isAnswered = (answers.Count > 0 || request.Entries.Any(entry => !string.IsNullOrEmpty(entry.ReturnCode))) && AchFileAnswer.Record(file, _clock.UtcNow);
 
         await _contents.WriteAsync(file.ItemId, request.Content);
         await _files.CreateAsync(file, cancellationToken);
@@ -412,6 +430,12 @@ public sealed class AchFileService : IAchFileService
         foreach (var entry in request.Entries)
         {
             await RegisterEntryAsync(file, recorded.GetValueOrDefault(entry.OwnerId) ?? entry, read.Batches, cancellationToken);
+        }
+
+        foreach (var answer in answers)
+        {
+            answer.FileId = file.ItemId;
+            await _returnItems.UpdateAsync(answer, cancellationToken);
         }
 
         await NotifyAsync(file, AchFileChangeKind.Created, null, cancellationToken);
@@ -1171,6 +1195,31 @@ public sealed class AchFileService : IAchFileService
                 }, cancellationToken);
             }
         }
+    }
+
+    // The returns and notices of change about the payments of a file that had no record. The bank and the account number
+    // are checked again: the file says what the payments' own records did not.
+    private async Task<List<AchReturnItem>> FindAnswersAsync(AchFileRegisterRequest request, AchFile read, CancellationToken cancellationToken)
+    {
+        var owners = request.Entries.ToDictionary(entry => entry.OwnerId, StringComparer.Ordinal);
+        var written = read.Batches.SelectMany(batch => batch.Entries).ToLookup(entry => entry.TraceNumber, StringComparer.Ordinal);
+        var answers = new List<AchReturnItem>();
+
+        foreach (var item in await _returnItems.ListByTraceNumbersAsync([.. owners.Values.Select(entry => entry.TraceNumber)], cancellationToken))
+        {
+            if (item.IsAnswer
+                && item.OwnerKind == request.OwnerKind
+                && !string.IsNullOrEmpty(item.OwnerId)
+                && owners.TryGetValue(item.OwnerId, out var owner)
+                && owner.TraceNumber == item.TraceNumber
+                && written[item.TraceNumber].Any(entry => AchReturnService.IsSameBank(item.LineBank, entry.RoutingNumber)
+                    && (string.IsNullOrEmpty(item.LineAccountLastFour) || (entry.AccountNumber ?? string.Empty).Trim().EndsWith(item.LineAccountLastFour, StringComparison.Ordinal))))
+            {
+                answers.Add(item);
+            }
+        }
+
+        return answers;
     }
 
     private async Task RegisterEntryAsync(AchOriginatedFile file, AchOriginatedEntry entry, IList<AchBatch> batches, CancellationToken cancellationToken)

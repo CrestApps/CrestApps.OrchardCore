@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Ach;
+using CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.Disbursements;
@@ -22,6 +23,7 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
     private readonly IDisbursementBatchManager _batches;
     private readonly IAchOriginatorProfileService _profiles;
     private readonly IAchFileService _files;
+    private readonly IAchReturnItemStore _returns;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
 
@@ -34,6 +36,7 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
     /// <param name="batches">The batches, for the letter that tells the files of a day apart.</param>
     /// <param name="profiles">The originator profiles.</param>
     /// <param name="files">Makes and records the bank files.</param>
+    /// <param name="returns">The returns the bank sent, which hold back the payments a person has to look at.</param>
     /// <param name="localClock">The site's local time, which the file is stamped with.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
@@ -42,6 +45,7 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
         IDisbursementBatchManager batches,
         IAchOriginatorProfileService profiles,
         IAchFileService files,
+        IAchReturnItemStore returns,
         ILocalClock localClock,
         IClock clock,
         IStringLocalizer<NachaDisbursementProvider> stringLocalizer)
@@ -50,6 +54,7 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
         _batches = batches;
         _profiles = profiles;
         _files = files;
+        _returns = returns;
         _localClock = localClock;
         _clock = clock;
         S = stringLocalizer;
@@ -88,8 +93,23 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
         {
             null => new DisbursementSettleCheck(SentUtc: batch.DeliveredUtc),
             { Status: AchFileStatus.Created or AchFileStatus.Transmitting } => new DisbursementSettleCheck(S["The bank file of the batch is not recorded as sent. Mark the file sent first."]),
-            { } sent => new DisbursementSettleCheck(SentUtc: sent.TransmittedUtc),
+            { } sent => new DisbursementSettleCheck(SentUtc: sent.TransmittedUtc, LockKey: AchFileLockKeys.File(sent.ItemId)),
         };
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyCollection<string>> ListHeldAsync(DisbursementBatch batch, IReadOnlyList<Disbursement> disbursements, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(disbursements);
+
+        // A return that waits for a person may mean that the money came back, whichever payment with its trace number it is
+        // about. One that sends back a collection never means a deposit.
+        var named = (await _returns.ListByTraceNumbersAsync([.. disbursements.Select(disbursement => disbursement.TraceNumber)], cancellationToken))
+            .Where(item => item.Kind != AchReturnItemKind.NoticeOfChange && item.Status is (AchReturnItemStatus.NeedsReview or AchReturnItemStatus.Unmatched) && item.LineIsDebit is not true)
+            .Select(item => item.TraceNumber)
+            .ToHashSet(StringComparer.Ordinal);
+
+        return [.. disbursements.Where(disbursement => !string.IsNullOrEmpty(disbursement.TraceNumber) && named.Contains(disbursement.TraceNumber)).Select(disbursement => disbursement.ItemId)];
     }
 
     /// <inheritdoc />

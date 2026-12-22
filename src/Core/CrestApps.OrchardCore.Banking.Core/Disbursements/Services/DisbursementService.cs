@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
+using CrestApps.OrchardCore.Locking;
 using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
@@ -23,6 +24,9 @@ public sealed class DisbursementService : IDisbursementService
 
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
+
+    // The width of the index columns the name is stored in.
+    private const int MaxPayeeNameLength = 255;
 
     private readonly IDisbursementManager _manager;
     private readonly IDisbursementBatchManager _batches;
@@ -170,6 +174,10 @@ public sealed class DisbursementService : IDisbursementService
         if (string.IsNullOrWhiteSpace(request.PayeeName))
         {
             errors.Add(S["Enter who is paid."]);
+        }
+        else if (request.PayeeName.Trim().Length > MaxPayeeNameLength)
+        {
+            errors.Add(S["The name of who is paid can have {0} characters at most.", MaxPayeeNameLength]);
         }
 
         if (request.IsPrenote)
@@ -423,7 +431,7 @@ public sealed class DisbursementService : IDisbursementService
         ArgumentNullException.ThrowIfNull(batch);
 
         // One release at a time per batch: two clicks, or two people, send once.
-        var (locker, locked) = await _locks.TryAcquireLockAsync("Disbursements:Batch:" + batch.ItemId, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _locks.TryAcquireLockAsync(BatchLockKey(batch.ItemId), _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
@@ -555,7 +563,7 @@ public sealed class DisbursementService : IDisbursementService
     {
         ArgumentNullException.ThrowIfNull(batch);
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync("Disbursements:Batch:" + batch.ItemId, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _locks.TryAcquireLockAsync(BatchLockKey(batch.ItemId), _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
@@ -622,34 +630,106 @@ public sealed class DisbursementService : IDisbursementService
         }
 
         // A bank file that was never sent moved no money, however long ago the batch was released.
-        if (await CheckSettleAsync(batch, cancellationToken) is not null)
+        var check = await FindSettleProblemAsync(batch, cancellationToken);
+
+        if (check.Problem is not null)
         {
             return 0;
         }
 
+        await using var locker = await _locks.LockAllAsync([check.LockKey, BatchLockKey(batch.ItemId)], _lockTimeout, _lockExpiration);
+
+        // Something is changing the batch or its file: the next time finds what became of it.
+        if (locker is null)
+        {
+            return 0;
+        }
+
+        // Saves what the caller changed and makes the session forget what it read before the locks, so everything below is
+        // as the database has it now.
+        await _committer.CommitAsync(cancellationToken);
+
+        if (await _batches.FindByIdAsync(batch.ItemId, cancellationToken) is not { } current)
+        {
+            return 0;
+        }
+
+        var count = current.Status == DisbursementBatchStatus.Released ? await SettleLockedAsync(current, check.LockKey, cancellationToken) : 0;
+
+        batch.Status = current.Status;
+
+        return count;
+    }
+
+    private async Task<int> SettleLockedAsync(DisbursementBatch batch, string lockKey, CancellationToken cancellationToken)
+    {
+        // The file was let go, rejected or recorded since the first look: another lock guards it, or a reason.
+        if (await FindSettleProblemAsync(batch, cancellationToken) is not { Problem: null } check || !string.Equals(check.LockKey, lockKey, StringComparison.Ordinal))
+        {
+            return 0;
+        }
+
+        var submitted = await SubmittedAsync(batch, cancellationToken);
+        var held = await ListHeldAsync(batch, submitted, cancellationToken);
         var count = 0;
 
-        foreach (var disbursement in await _manager.ListAsync(batch.DisbursementIds, cancellationToken))
+        foreach (var disbursement in submitted)
         {
-            if (disbursement.BatchId == batch.ItemId && disbursement.Status == DisbursementStatus.Submitted && await MarkSettledAsync(disbursement, cancellationToken))
+            if (!held.Contains(disbursement.ItemId) && await MarkSettledAsync(disbursement, cancellationToken))
             {
                 count++;
             }
         }
 
-        batch.Status = DisbursementBatchStatus.Settled;
-        await _batches.UpdateAsync(batch, cancellationToken: cancellationToken);
-        await NotifyBatchAsync(batch, DisbursementBatchChangeKind.Settled, DisbursementBatchStatus.Released, null, count, cancellationToken);
+        if (held.Count > 0)
+        {
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("{Count} disbursements of batch {BatchId} were not recorded as paid: a return that waits for a person names them.", held.Count, batch.ItemId);
+            }
+        }
+        else
+        {
+            batch.Status = DisbursementBatchStatus.Settled;
+            await _batches.UpdateAsync(batch, cancellationToken: cancellationToken);
+            await NotifyBatchAsync(batch, DisbursementBatchChangeKind.Settled, DisbursementBatchStatus.Released, null, count, cancellationToken);
+        }
+
+        await _committer.CommitAsync(cancellationToken);
 
         return count;
     }
+
+    private async Task<List<Disbursement>> SubmittedAsync(DisbursementBatch batch, CancellationToken cancellationToken)
+        => [.. (await _manager.ListAsync(batch.DisbursementIds, cancellationToken))
+            .Where(entry => entry.BatchId == batch.ItemId && entry.Status == DisbursementStatus.Submitted)];
+
+    private async Task<IReadOnlyCollection<string>> ListHeldAsync(DisbursementBatch batch, List<Disbursement> submitted, CancellationToken cancellationToken)
+        => submitted.Count > 0 && Providers.FirstOrDefault(entry => entry.Name == batch.Provider) is { } provider
+            ? await provider.ListHeldAsync(batch, submitted, cancellationToken)
+            : [];
+
+    private static string BatchLockKey(string batchId)
+        => "Disbursements:Batch:" + batchId;
 
     /// <inheritdoc />
     public async Task<string> CheckSettleAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
 
-        return (await FindSettleProblemAsync(batch, cancellationToken)).Problem;
+        if ((await FindSettleProblemAsync(batch, cancellationToken)).Problem is { } problem)
+        {
+            return problem;
+        }
+
+        var held = await ListHeldAsync(batch, await SubmittedAsync(batch, cancellationToken), cancellationToken);
+
+        return held.Count == 0
+            ? null
+            : S.Plural(
+                held.Count,
+                "A return from the bank that waits for a person names 1 disbursement of the batch. Settle it under ACH returns first.",
+                "Returns from the bank that wait for a person name {0} disbursements of the batch. Settle them under ACH returns first.").Value;
     }
 
     private async Task<DisbursementSettleCheck> FindSettleProblemAsync(DisbursementBatch batch, CancellationToken cancellationToken)
