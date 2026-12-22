@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.AI;
@@ -247,6 +248,7 @@ public sealed class EditWorkflowDraftTool : AIFunction
             services.GetRequiredService<IActivityIdGenerator>());
 
         await store.SaveAsync(workflowType);
+        await AIWorkflowTaskAccessChanges.RecordNewWorkflowAsync(services, workflowType, cancellationToken);
 
         return AgentToolResults.Json(new
         {

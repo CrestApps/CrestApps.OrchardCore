@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.A2A.Drivers;
 using CrestApps.OrchardCore.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.A2A.ViewModels;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent;
@@ -15,6 +16,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Entities;
 using OrchardCore.Settings;
 
@@ -88,6 +91,27 @@ public sealed class A2AExposedAgentsTests
 
         // Assert
         Assert.Equal(["billing", "research"], settings.Agents.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// Verifies that posting the settings page back as it was built keeps the exposed agents, for code that reads the
+    /// editor's model instead of the page's checkboxes.
+    /// </summary>
+    [Fact]
+    public async Task TheSettingsPage_PostedBackAsItWasBuilt_KeepsTheExposedAgents()
+    {
+        // Arrange
+        var settings = new A2AHostSettings { Agents = ["billing"] };
+        var site = new SiteSettings();
+        var driver = CreateDriver(_ => true);
+        var result = await driver.EditAsync(site, settings, new BuildEditorContext(Mock.Of<IShape>(), AIConstants.AISettingsGroupId, isNew: false, string.Empty, Mock.Of<IShapeFactory>(), null, new PostedFormUpdateModel(new object())));
+        var model = Assert.Single(await DisplayResultModels.BuildAsync<A2AHostSettingsViewModel>(result));
+
+        // Act
+        await driver.UpdateAsync(site, settings, PostedFormUpdateModel.CreateContext(new A2AHostSettingsViewModel { ExposeAllAgents = model.ExposeAllAgents, SelectedAgentNames = model.SelectedAgentNames }));
+
+        // Assert
+        Assert.Equal(["billing"], settings.Agents);
     }
 
     [Fact]

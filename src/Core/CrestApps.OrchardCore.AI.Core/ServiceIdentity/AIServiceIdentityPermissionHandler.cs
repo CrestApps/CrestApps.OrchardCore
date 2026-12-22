@@ -90,6 +90,13 @@ public sealed class AIServiceIdentityPermissionHandler : AuthorizationHandler<Pe
             return;
         }
 
+        // A browser key chats with the profiles it names, which the key's own handler grants. That permission covers every
+        // profile, so the Authenticated role may hold it, and the refusal below would then keep the key out of its own.
+        if (AIApiKeys.BrowserKeyGrants(context.User, requirement.Permission.Name, context.Resource))
+        {
+            return;
+        }
+
         // Refused even when another handler, such as the one for the Authenticated role, would grant it.
         context.Fail();
     }

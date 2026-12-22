@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Recipes.Events;
 
 namespace CrestApps.OrchardCore.AI.Core.AccessChanges;
@@ -59,8 +60,7 @@ public static class AIToolAccessSettingsChanges
             return Task.CompletedTask;
         }
 
-        var httpContext = httpContextAccessor?.HttpContext;
-        var recorder = httpContext?.RequestServices?.GetService<AIToolAccessChangeRecorder>();
+        var recorder = GetRecorder(httpContextAccessor?.HttpContext);
 
         // Another editor of the same form may still report an error, and then nothing is saved: the changes are written
         // once the action has run, only if the form is still valid.
@@ -68,6 +68,23 @@ public static class AIToolAccessSettingsChanges
 
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// Writes the changes kept by <see cref="RecordAsync"/> once the settings are saved, or drops them when they are not.
+    /// A controller's action needs no call: <see cref="AIToolAccessChangeFlushFilter"/> does this after it. Code that
+    /// saves an editor outside an action, such as an AI tool in a chat, calls it after its own save.
+    /// </summary>
+    /// <param name="httpContext">The HTTP context.</param>
+    /// <param name="saved">Whether the settings were saved.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task.</returns>
+    public static Task FlushAsync(HttpContext httpContext, bool saved, CancellationToken cancellationToken = default)
+        => GetRecorder(httpContext)?.FlushAsync(saved, cancellationToken) ?? Task.CompletedTask;
+
+    // The scope the code runs in, whose database session is committed when it ends. In a chat over a WebSocket that is
+    // the scope of the message, while the request's own lives as long as the connection.
+    private static AIToolAccessChangeRecorder GetRecorder(HttpContext httpContext)
+        => (ShellScope.Services ?? httpContext?.RequestServices)?.GetService<AIToolAccessChangeRecorder>();
 
     /// <summary>
     /// Records the access changes a recipe's Settings step makes to a group of site settings, as the settings editor

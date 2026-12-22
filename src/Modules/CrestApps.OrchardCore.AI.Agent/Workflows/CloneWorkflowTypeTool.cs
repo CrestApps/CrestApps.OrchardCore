@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -116,6 +117,7 @@ public sealed class CloneWorkflowTypeTool : AIFunction
         }
 
         await store.SaveAsync(copy);
+        await AIWorkflowTaskAccessChanges.RecordNewWorkflowAsync(services, copy, cancellationToken);
 
         return AgentToolResults.Json(new
         {

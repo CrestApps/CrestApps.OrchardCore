@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.AI.AuditTrail;
 using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
 using CrestApps.OrchardCore.AI.WebMcp.Drivers;
@@ -270,18 +271,20 @@ public sealed class AIToolAccessChangeTests
 
     /// <summary>
     /// Verifies that the action filter writes the changes a form's editors kept once the action has run and the form is
-    /// valid, and none when the action failed or the form is not valid.
+    /// valid, and none when the action failed, answered with an error, or the form is not valid.
     /// </summary>
     [Theory]
-    [InlineData(false, true, 1)]
-    [InlineData(true, true, 0)]
-    [InlineData(false, false, 0)]
-    public async Task TheFlushFilter_WritesTheKeptChanges_OnlyWhenTheActionSavedTheForm(bool actionThrows, bool formIsValid, int expected)
+    [InlineData(false, true, null, 1)]
+    [InlineData(false, true, 200, 1)]
+    [InlineData(false, true, 409, 0)]
+    [InlineData(true, true, null, 0)]
+    [InlineData(false, false, null, 0)]
+    public async Task TheFlushFilter_WritesTheKeptChanges_OnlyWhenTheActionSavedTheForm(bool actionThrows, bool formIsValid, int? statusCode, int expected)
     {
         // Arrange
         var sink = new CapturingSink();
         var httpContext = new DefaultHttpContext { User = _editor };
-        var recorder = new AIToolAccessChangeRecorder(sink, new HttpContextAccessor { HttpContext = httpContext }, NullLogger<AIToolAccessChangeRecorder>.Instance);
+        var recorder = new AIToolAccessChangeRecorder(sink, new HttpContextAccessor { HttpContext = httpContext }, new ServiceCollection().BuildServiceProvider(), NullLogger<AIToolAccessChangeRecorder>.Instance);
         using var services = new ServiceCollection().AddSingleton(recorder).BuildServiceProvider();
         httpContext.RequestServices = services;
         var actionContext = new ActionContext(httpContext, new RouteData(), new ActionDescriptor());
@@ -300,6 +303,7 @@ public sealed class AIToolAccessChangeTests
             return Task.FromResult(new ActionExecutedContext(actionContext, [], controller: null)
             {
                 Exception = actionThrows ? new InvalidOperationException("The settings could not be saved.") : null,
+                Result = statusCode is null ? null : new ObjectResult("answer") { StatusCode = statusCode },
             });
         });
 
@@ -418,6 +422,32 @@ public sealed class AIToolAccessChangeTests
     }
 
     /// <summary>
+    /// Verifies that moving a rule from signed-in users to a permission is recorded as letting more in when visitors hold
+    /// the permission, and not when they don't.
+    /// </summary>
+    [Theory]
+    [InlineData("ViewTestPages", true)]
+    [InlineData("ManageTestOrders", false)]
+    public async Task ARuleMovedToAPermission_LetsMoreIn_WhenVisitorsHoldIt(string permission, bool loosened)
+    {
+        // Arrange
+        var (recorder, sink) = CreateRecorder();
+
+        static Dictionary<string, AIToolAccessSnapshot> Rule(AIToolCallers callers, params string[] permissions)
+        {
+            var level = new AIToolAccessLevel(callers, AIToolKind.Read, false, permissions);
+
+            return new() { [AIToolAccessSnapshots.Rule] = new AIToolAccessSnapshot { Value = level.Callers.ToString(), Level = level } };
+        }
+
+        // Act
+        await recorder.ChangedAsync("ToolInstance", "i1", "refunds", Rule(AIToolCallers.SignedInUsers), Rule(AIToolCallers.Permissions, permission), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(loosened, Assert.Single(sink.Changes).Loosened);
+    }
+
+    /// <summary>
     /// Verifies that a sink that fails does not fail the save.
     /// </summary>
     [Fact]
@@ -426,7 +456,7 @@ public sealed class AIToolAccessChangeTests
         // Arrange
         var sink = new Mock<IAIToolAccessChangeSink>();
         sink.Setup(s => s.RecordAsync(It.IsAny<AIToolAccessChangeRecord>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("down"));
-        var recorder = new AIToolAccessChangeRecorder(sink.Object, new HttpContextAccessor(), NullLogger<AIToolAccessChangeRecorder>.Instance);
+        var recorder = new AIToolAccessChangeRecorder(sink.Object, new HttpContextAccessor(), new ServiceCollection().BuildServiceProvider(), NullLogger<AIToolAccessChangeRecorder>.Instance);
 
         // Act
         var exception = await Record.ExceptionAsync(() => recorder.RecordAsync(new AIToolAccessChangeRecord { ResourceType = "ToolInstance" }, TestContext.Current.CancellationToken));
@@ -534,9 +564,12 @@ public sealed class AIToolAccessChangeTests
     private static (AIToolAccessChangeRecorder Recorder, CapturingSink Sink) CreateRecorder()
     {
         var sink = new CapturingSink();
+
+        // Every HttpContextAccessor shares one current request, so the editor's own is set first.
+        var services = new ServiceCollection().AddSingleton(AIToolAccessRuleEditorTestFactory.Create()).BuildServiceProvider();
         var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = _editor } };
 
-        return (new AIToolAccessChangeRecorder(sink, accessor, NullLogger<AIToolAccessChangeRecorder>.Instance), sink);
+        return (new AIToolAccessChangeRecorder(sink, accessor, services, NullLogger<AIToolAccessChangeRecorder>.Instance), sink);
     }
 
     private sealed class CapturingSink : IAIToolAccessChangeSink

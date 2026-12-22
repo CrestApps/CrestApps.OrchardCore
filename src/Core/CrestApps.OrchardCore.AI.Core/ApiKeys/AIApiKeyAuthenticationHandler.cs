@@ -115,10 +115,7 @@ public sealed class AIApiKeyProfileAuthorizationHandler : AuthorizationHandler<P
     /// <inheritdoc/>
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
     {
-        if (context.Resource is AIProfile profile &&
-            requirement.Permission.Name == AIPermissions.QueryAnyAIProfile.Name &&
-            AIApiKeys.BrowserKeyAllowsProfile(context.User, profile.ItemId) &&
-            AIApiKeys.AllowsScope(context.User, AIApiKeys.Scopes.Chat))
+        if (AIApiKeys.BrowserKeyGrants(context.User, requirement.Permission.Name, context.Resource))
         {
             context.Succeed(requirement);
         }

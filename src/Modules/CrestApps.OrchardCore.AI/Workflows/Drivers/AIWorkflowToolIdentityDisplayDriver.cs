@@ -53,7 +53,7 @@ public sealed class AICompletionFromProfileToolIdentityDisplayDriver : DisplayDr
         var workChanged = _snapshots.HasChanged(activity, AIServiceIdentityWork.GetTaskWork(activity.Properties, nameof(activity.RunToolsAsRoleName)));
         var savedRole = activity.RunToolsAsRoleName;
         activity.RunToolsAsRoleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, _httpContextAccessor.HttpContext?.User, activity.RunToolsAsRoleName, S, workChanged);
-        await AIToolAccessSettingsChanges.RecordAsync(_httpContextAccessor, "WorkflowTask", activity.Name, activity.Name, AIToolAccessSettingsChanges.Build(("tool role", AIToolAccessSnapshots.ForValue(savedRole))), AIToolAccessSettingsChanges.Build(("tool role", AIToolAccessSnapshots.ForValue(activity.RunToolsAsRoleName))), context.Updater.ModelState);
+        await AIWorkflowTaskAccessChanges.RecordEditAsync(_httpContextAccessor, activity.Name, savedRole, activity.RunToolsAsRoleName, context.Updater.ModelState);
 
         return Edit(activity, context);
     }
@@ -102,7 +102,7 @@ public sealed class AICompletionWithConfigToolIdentityDisplayDriver : DisplayDri
         var workChanged = _snapshots.HasChanged(activity, AIServiceIdentityWork.GetTaskWork(activity.Properties, nameof(activity.RunToolsAsRoleName)));
         var savedRole = activity.RunToolsAsRoleName;
         activity.RunToolsAsRoleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, _httpContextAccessor.HttpContext?.User, activity.RunToolsAsRoleName, S, workChanged);
-        await AIToolAccessSettingsChanges.RecordAsync(_httpContextAccessor, "WorkflowTask", activity.Name, activity.Name, AIToolAccessSettingsChanges.Build(("tool role", AIToolAccessSnapshots.ForValue(savedRole))), AIToolAccessSettingsChanges.Build(("tool role", AIToolAccessSnapshots.ForValue(activity.RunToolsAsRoleName))), context.Updater.ModelState);
+        await AIWorkflowTaskAccessChanges.RecordEditAsync(_httpContextAccessor, activity.Name, savedRole, activity.RunToolsAsRoleName, context.Updater.ModelState);
 
         return Edit(activity, context);
     }

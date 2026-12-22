@@ -401,7 +401,9 @@ public sealed class AIToolAccessRuleEditor
     /// <summary>
     /// Tells whether a rule lets visitors in: anyone, or a permission the Anonymous role holds.
     /// </summary>
-    private async Task<bool> AdmitsVisitorsAsync(AIToolAccessLevel level)
+    /// <param name="level">The rule.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    internal async Task<bool> AdmitsVisitorsAsync(AIToolAccessLevel level)
     {
         if (level.Callers == AIToolCallers.Anyone)
         {

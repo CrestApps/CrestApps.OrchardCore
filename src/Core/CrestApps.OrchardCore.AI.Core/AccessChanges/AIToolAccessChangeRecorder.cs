@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.AI.Core.AccessChanges;
@@ -32,6 +33,7 @@ public sealed class AIToolAccessChangeRecorder
     private readonly List<(Func<CancellationToken, Task> Record, ModelStateDictionary ModelState)> _pending = [];
     private readonly IAIToolAccessChangeSink _sink;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IServiceProvider _services;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -39,14 +41,18 @@ public sealed class AIToolAccessChangeRecorder
     /// </summary>
     /// <param name="sink">The sink.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor, which gives the person making the change.</param>
+    /// <param name="services">The services, for <see cref="AIToolAccessRuleEditor"/> only when a rule changed: the
+    /// permissions it reads come from the records whose handlers use this recorder.</param>
     /// <param name="logger">The logger.</param>
     public AIToolAccessChangeRecorder(
         IAIToolAccessChangeSink sink,
         IHttpContextAccessor httpContextAccessor,
+        IServiceProvider services,
         ILogger<AIToolAccessChangeRecorder> logger)
     {
         _sink = sink;
         _httpContextAccessor = httpContextAccessor;
+        _services = services;
         _logger = logger;
     }
 
@@ -87,14 +93,7 @@ public sealed class AIToolAccessChangeRecorder
         // A later save in the same scope compares with this one.
         _read[key] = settings;
 
-        foreach (var change in Compare(before, settings, unknownBefore: !created && before is null))
-        {
-            change.ResourceType = resourceType;
-            change.ResourceId = id;
-            change.ResourceName = name;
-
-            await RecordAsync(change, cancellationToken);
-        }
+        await RecordDifferencesAsync(resourceType, id, name, Compare(before, settings, unknownBefore: !created && before is null), cancellationToken);
     }
 
     /// <summary>
@@ -109,14 +108,7 @@ public sealed class AIToolAccessChangeRecorder
     /// <param name="cancellationToken">The cancellation token.</param>
     public async Task ChangedAsync(string resourceType, string id, string name, IReadOnlyDictionary<string, AIToolAccessSnapshot> before, IReadOnlyDictionary<string, AIToolAccessSnapshot> after, CancellationToken cancellationToken = default)
     {
-        foreach (var change in Compare(before ?? new Dictionary<string, AIToolAccessSnapshot>(), after ?? new Dictionary<string, AIToolAccessSnapshot>(), unknownBefore: false))
-        {
-            change.ResourceType = resourceType;
-            change.ResourceId = id;
-            change.ResourceName = name;
-
-            await RecordAsync(change, cancellationToken);
-        }
+        await RecordDifferencesAsync(resourceType, id, name, Compare(before ?? new Dictionary<string, AIToolAccessSnapshot>(), after ?? new Dictionary<string, AIToolAccessSnapshot>(), unknownBefore: false), cancellationToken);
     }
 
     /// <summary>
@@ -150,11 +142,6 @@ public sealed class AIToolAccessChangeRecorder
         }
     }
 
-    /// <summary>
-    /// Records a change, with the person making it when the change does not name one.
-    /// </summary>
-    /// <param name="change">The change.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
     /// <summary>
     /// Keeps changes until the request's form is known to be saved: a form whose editors each save a part, such as a
     /// group of site settings, is saved only when no editor reports an error, and an editor that runs later may. The
@@ -200,6 +187,12 @@ public sealed class AIToolAccessChangeRecorder
         }
     }
 
+    /// <summary>
+    /// Records a change, with the person making it when the change does not name one.
+    /// </summary>
+    /// <param name="change">The change.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task.</returns>
     public async Task RecordAsync(AIToolAccessChangeRecord change, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(change);
@@ -225,6 +218,44 @@ public sealed class AIToolAccessChangeRecorder
         }
     }
 
+    private async Task RecordDifferencesAsync(string resourceType, string id, string name, IEnumerable<AccessDifference> differences, CancellationToken cancellationToken)
+    {
+        foreach (var difference in differences)
+        {
+            var change = difference.Change;
+            change.ResourceType = resourceType;
+            change.ResourceId = id;
+            change.ResourceName = name;
+            change.Loosened = change.Loosened || await LetsVisitorsInAsync(difference);
+
+            await RecordAsync(change, cancellationToken);
+        }
+    }
+
+    // A rule moved to a permission that visitors hold opens the record to everyone, even from signed-in users, which
+    // otherwise rank above a permission.
+    private async Task<bool> LetsVisitorsInAsync(AccessDifference difference)
+    {
+        if (difference.Stored is not { } stored || difference.Posted is not { } posted)
+        {
+            return false;
+        }
+
+        try
+        {
+            return _services.GetService<AIToolAccessRuleEditor>() is { } editor &&
+                await editor.AdmitsVisitorsAsync(posted) &&
+                !await editor.AdmitsVisitorsAsync(stored);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The change is still recorded, as one that may have let visitors in.
+            _logger.LogError(ex, "Whether a change to AI tool access lets visitors in could not be checked: {ResourceType} '{ResourceId}', {Setting}.", difference.Change.ResourceType, difference.Change.ResourceId, difference.Change.Setting);
+
+            return true;
+        }
+    }
+
     /// <summary>
     /// Writes a setting as JSON for a snapshot.
     /// </summary>
@@ -246,7 +277,7 @@ public sealed class AIToolAccessChangeRecorder
         return ReadEntries(after).Any(entry => !old.Contains(entry));
     }
 
-    internal static IEnumerable<AIToolAccessChangeRecord> Compare(
+    private static IEnumerable<AccessDifference> Compare(
         IReadOnlyDictionary<string, AIToolAccessSnapshot> before,
         IReadOnlyDictionary<string, AIToolAccessSnapshot> after,
         bool unknownBefore)
@@ -275,22 +306,29 @@ public sealed class AIToolAccessChangeRecorder
                 continue;
             }
 
-            yield return new AIToolAccessChangeRecord
-            {
-                Setting = name,
-                Change = unknownBefore ? AIToolAccessChangeTypes.Changed : !hadBefore ? AIToolAccessChangeTypes.Added : !hasAfter ? AIToolAccessChangeTypes.Removed : AIToolAccessChangeTypes.Changed,
-                Before = hadBefore ? old.Value : null,
-                After = hasAfter ? current.Value : null,
-                Loosened = IsLoosened(hadBefore ? old : null, hasAfter ? current : null),
-            };
+            var (stored, posted) = GetLevels(hadBefore ? old : null, hasAfter ? current : null);
+
+            yield return new AccessDifference(
+                new AIToolAccessChangeRecord
+                {
+                    Setting = name,
+                    Change = unknownBefore ? AIToolAccessChangeTypes.Changed : !hadBefore ? AIToolAccessChangeTypes.Added : !hasAfter ? AIToolAccessChangeTypes.Removed : AIToolAccessChangeTypes.Changed,
+                    Before = hadBefore ? old.Value : null,
+                    After = hasAfter ? current.Value : null,
+                    Loosened = IsLoosened(hadBefore ? old : null, hasAfter ? current : null),
+                },
+                stored,
+                posted);
         }
     }
 
     // A change with nothing known before compares with the setting's baseline: what applies when it is not set.
+    private static (AIToolAccessLevel? Stored, AIToolAccessLevel? Posted) GetLevels(AIToolAccessSnapshot? before, AIToolAccessSnapshot? after)
+        => (before?.Level ?? after?.Baseline, after?.Level ?? before?.Baseline);
+
     private static bool IsLoosened(AIToolAccessSnapshot? before, AIToolAccessSnapshot? after)
     {
-        var storedLevel = before?.Level ?? after?.Baseline;
-        var postedLevel = after?.Level ?? before?.Baseline;
+        var (storedLevel, postedLevel) = GetLevels(before, after);
 
         if (storedLevel is { } stored && postedLevel is { } posted)
         {
@@ -339,4 +377,7 @@ public sealed class AIToolAccessChangeRecorder
 
     private static string GetKey(string resourceType, string id)
         => resourceType + "/" + id;
+
+    // A changed setting, with the rules it compares when the setting is one.
+    private readonly record struct AccessDifference(AIToolAccessChangeRecord Change, AIToolAccessLevel? Stored, AIToolAccessLevel? Posted);
 }

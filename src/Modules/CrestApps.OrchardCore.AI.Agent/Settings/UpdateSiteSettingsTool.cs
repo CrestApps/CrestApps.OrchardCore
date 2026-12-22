@@ -1,6 +1,8 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Editors;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,12 +35,13 @@ public sealed class UpdateSiteSettingsTool : AIFunction
         "ReverseProxy",
     };
 
-    // The settings sections a chat never changes on any page: the admin chat widget, the MCP server, WebMCP, and the AI
+    // The settings sections a chat never changes on any page: the admin chat widget, the MCP server, the A2A host, WebMCP, and the AI
     // profile that replies to and triages tickets on every desk that names none (Settings › Service Desk).
     private static readonly HashSet<string> _deniedSections = new(StringComparer.OrdinalIgnoreCase)
     {
         "AIChatAdminWidgetSettings",
         "McpServerSettings",
+        "A2AHostSettings",
         "WebMcpSettings",
         "TicketAISettings",
     };
@@ -135,8 +138,8 @@ public sealed class UpdateSiteSettingsTool : AIFunction
             return $"Nothing was saved: {string.Join(" ", problems)}";
         }
 
-        // The settings that decide which assistant the admin widget runs and what outside clients reach through MCP and
-        // WebMCP: changing them from the chat would let the assistant rewire itself (review of pull request 1334, F4).
+        // The settings that decide which assistant the admin widget runs and what outside clients reach through MCP, A2A
+        // and WebMCP: changing them from the chat would let the assistant rewire itself (review of pull request 1334, F4).
         var denied = normalized.Keys.Where(IsDeniedSection).ToList();
 
         if (denied.Count > 0)
@@ -144,6 +147,26 @@ public sealed class UpdateSiteSettingsTool : AIFunction
             return $"Nothing was saved: the settings {string.Join(", ", denied)} decide which assistant runs and what outside clients can reach, so they are not changed from the chat. A person changes them on the settings page.";
         }
 
+        // The settings editors keep what they changed about who may use a tool until the save is known, as the settings page
+        // does: SaveAsync records it as soon as the settings are saved, and what it did not record is dropped here.
+        try
+        {
+            return await SaveAsync(services, httpContext, siteService, groupId, before, normalized);
+        }
+        finally
+        {
+            await AIToolAccessSettingsChanges.FlushAsync(httpContext, saved: false, CancellationToken.None);
+        }
+    }
+
+    private static async Task<object> SaveAsync(
+        IServiceProvider services,
+        HttpContext httpContext,
+        ISiteService siteService,
+        string groupId,
+        SettingsEditor before,
+        Dictionary<string, JsonObject> normalized)
+    {
         var formValues = SiteSettingsEditor.BuildFormValues(before, normalized);
         var site = await siteService.LoadSiteSettingsAsync();
         var protectedValues = ReadProtectedValues(site);
@@ -208,11 +231,12 @@ public sealed class UpdateSiteSettingsTool : AIFunction
         }
 
         await siteService.UpdateSiteSettingsAsync(site);
+        await AIToolAccessSettingsChanges.FlushAsync(httpContext, saved: true, CancellationToken.None);
 
         // Read the page back from the saved settings, as reopening it would: the editor shapes the update returned can
         // still hold the values from before the save, which made the tool answer "changed: []" with the old values.
-        after = await SiteSettingsEditor.BuildAsync(services, httpContext, site, groupId) is { Sections.Count: > 0 } saved
-            ? saved
+        after = await SiteSettingsEditor.BuildAsync(services, httpContext, site, groupId) is { Sections.Count: > 0 } reopened
+            ? reopened
             : after;
 
         return AgentToolResults.Json(new

@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.AspNetCore.Authorization;
@@ -358,6 +359,41 @@ public sealed class AIServiceIdentityTests
         Assert.False(forRecord.Succeeded);
         Assert.False(withoutRecord);
         Assert.True(person.Succeeded);
+    }
+
+    /// <summary>
+    /// Verifies that a browser key chats with the profile it names, and with no other, when the Authenticated role holds
+    /// the permission to query every profile.
+    /// </summary>
+    [Theory]
+    [InlineData("p1", true)]
+    [InlineData("p2", false)]
+    public async Task ABrowserKey_ReachesOnlyItsOwnProfile_WhenSignedInUsersMayQueryEveryProfile(string profileId, bool expected)
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAuthorizationCore();
+        services.AddSingleton<IPermissionGrantingService, DefaultPermissionGrantingService>();
+        services.AddScoped<IAuthorizationHandler, PermissionHandler>();
+        services.AddScoped<IAuthorizationHandler, AIApiKeyProfileAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();
+        services.AddOptions<AIServiceIdentityOptions>();
+        services.Configure<AIServiceIdentityOptions>(options => options.RecordPermissions.Add(AIPermissions.QueryAnyAIProfile.Name));
+        var roles = new Mock<IRoleService>();
+        roles.Setup(service => service.GetRoleClaimsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string role, CancellationToken _) => role == "Authenticated" ? [new Claim(Permission.ClaimType, AIPermissions.QueryAnyAIProfile.Name)] : []);
+        services.AddSingleton(roles.Object);
+
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var key = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "k1", Kind = AIApiKeyKind.Browser, AllowedProfileIds = ["p1"] }, []);
+
+        // Act
+        var result = await scope.ServiceProvider.GetRequiredService<IAuthorizationService>().AuthorizeAsync(key, new AIProfile { ItemId = profileId }, new PermissionRequirement(AIPermissions.QueryAnyAIProfile));
+
+        // Assert
+        Assert.Equal(expected, result.Succeeded);
     }
 
     private sealed class SignedInHandler : AuthorizationHandler<PermissionRequirement>

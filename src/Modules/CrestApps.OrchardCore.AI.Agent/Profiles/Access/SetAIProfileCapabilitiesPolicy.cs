@@ -49,8 +49,12 @@ internal sealed class SetAIProfileCapabilitiesPolicy : AIProfileCapabilityChange
             return (null, null);
         }
 
+        // The whole change is checked: an agent made always available is offered to work that runs as a role.
+        bool? alwaysAvailable = context.Arguments.TryGetFirst<bool>("alwaysAvailable", out var available) ? available : null;
+        bool? allowToolInvocation = context.Arguments.TryGetFirst<bool>("allowToolInvocation", out var allow) ? allow : null;
+
         var changed = profile.Clone();
-        SetAIProfileCapabilitiesTool.Apply(changed, toolNames, instanceNames, agentNames, alwaysAvailable: null, allowToolInvocation: null);
+        SetAIProfileCapabilitiesTool.Apply(changed, toolNames, instanceNames, agentNames, alwaysAvailable, allowToolInvocation);
 
         return (profile, changed);
     }

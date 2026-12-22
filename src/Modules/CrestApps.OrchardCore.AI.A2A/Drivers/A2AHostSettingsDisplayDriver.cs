@@ -60,6 +60,9 @@ public sealed class A2AHostSettingsDisplayDriver : SiteDisplayDriver<A2AHostSett
         {
             model.ExposeAllAgents = settings.ExposeAllAgents;
             model.CanExposeAllAgents = canExposeAllAgents;
+
+            // Whoever posts the editor back as it is, such as a tool that changes another field, keeps the exposed agents.
+            model.SelectedAgentNames = [.. settings.Agents ?? []];
             model.Agents = (agents ?? [])
                 .Where(agent => !string.IsNullOrEmpty(agent.Name))
                 .Select(agent => new A2AHostAgentEntry

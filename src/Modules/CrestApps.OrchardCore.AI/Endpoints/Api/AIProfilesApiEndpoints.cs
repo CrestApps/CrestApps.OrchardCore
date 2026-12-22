@@ -193,6 +193,10 @@ internal static class AIProfilesApiEndpoints
         body.Remove(nameof(AIProfile.ItemId));
         body.Remove(nameof(AIProfile.Name));
 
+        // The copy below holds the deployments under their current names, so an older name sent for one must be renamed, or
+        // the save would apply a deployment the checks never saw.
+        UseCurrentDeploymentNames(body);
+
         // Validate a copy first: the manager saves as it updates.
         var copy = await profileManager.NewAsync(JsonSerializer.SerializeToNode(profile) is JsonObject current ? AISourceCatalogApi.Merge(current, body) : body, httpContext.RequestAborted);
         copy.ItemId = profile.ItemId;
@@ -322,6 +326,33 @@ internal static class AIProfilesApiEndpoints
         await AIProfileCapabilityAccess.CheckOwnedCapabilitiesAsync(httpContext.RequestServices, current, changed, httpContext.User, errors, httpContext.RequestAborted);
 
         return errors.Count == 0 ? null : TypedResults.ValidationProblem(errors);
+    }
+
+    // In the order the profile handler reads them; the current name wins over an older one.
+    private static void UseCurrentDeploymentNames(JsonObject body)
+    {
+        Rename(body, nameof(AIProfile.ChatDeploymentName), "ChatDeploymentId", "DeploymentId");
+        Rename(body, nameof(AIProfile.UtilityDeploymentName), "UtilityDeploymentId");
+
+        static void Rename(JsonObject body, string currentName, params string[] olderNames)
+        {
+            var sent = body.Any(property => string.Equals(property.Key, currentName, StringComparison.OrdinalIgnoreCase));
+
+            foreach (var olderName in olderNames)
+            {
+                foreach (var key in body.Select(property => property.Key).Where(key => string.Equals(key, olderName, StringComparison.OrdinalIgnoreCase)).ToList())
+                {
+                    var value = body[key];
+                    body.Remove(key);
+
+                    if (!sent)
+                    {
+                        body[currentName] = value;
+                        sent = true;
+                    }
+                }
+            }
+        }
     }
 
     private static ProblemHttpResult Forbidden()

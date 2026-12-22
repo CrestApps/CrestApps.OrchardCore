@@ -51,17 +51,24 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (context.Current is null ||
+        // A new profile is checked too: a new always-available agent is offered to every AI run at once, and a new agent
+        // may take a name that a profile already lists.
+        if (context.Current is not null &&
             string.Equals(AIServiceIdentityWork.GetProfileWork(context.Current), AIServiceIdentityWork.GetProfileWork(context.Changed), StringComparison.Ordinal))
         {
             return;
         }
 
-        var locking = await GetLockingWorkAsync(context.Current, IsAlwaysAvailable(context.Current) || IsAlwaysAvailable(context.Changed), context.User, cancellationToken);
+        var locking = await GetLockingWorkAsync(
+            context.Changed,
+            IsAgent(context.Current) || IsAgent(context.Changed),
+            IsAlwaysAvailable(context.Current) || IsAlwaysAvailable(context.Changed),
+            context.User,
+            cancellationToken);
 
         if (locking.Count > 0)
         {
-            context.Errors[ErrorKey] = [GetMessage(locking)];
+            context.Errors[ErrorKey] = [context.Current is null ? GetNewProfileMessage(locking) : GetMessage(locking)];
         }
     }
 
@@ -70,12 +77,13 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
     /// that run a profile invoking it as an agent; and, for an always-available agent, every workflow AI task and
     /// post-session task that runs as such a role.
     /// </summary>
-    /// <param name="profile">The profile as it is saved now.</param>
+    /// <param name="profile">The profile as it is to be saved.</param>
+    /// <param name="isAgent">Whether the profile is, or becomes, an agent.</param>
     /// <param name="alwaysAvailable">Whether the profile is, or becomes, an always-available agent.</param>
     /// <param name="person">The person changing the profile.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Each piece of work with its role, such as "workflow 'Escalate' (Support)".</returns>
-    public async Task<IReadOnlyList<string>> GetLockingWorkAsync(AIProfile profile, bool alwaysAvailable, ClaimsPrincipal person, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<string>> GetLockingWorkAsync(AIProfile profile, bool isAgent, bool alwaysAvailable, ClaimsPrincipal person, CancellationToken cancellationToken = default)
     {
         var roles = _services.GetService<AIServiceIdentityRoles>();
 
@@ -84,7 +92,7 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
             return [];
         }
 
-        var isAgent = profile.Type == AIProfileType.Agent && !string.IsNullOrEmpty(profile.Name);
+        isAgent = isAgent && !string.IsNullOrEmpty(profile.Name);
         var locked = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         var invokers = new Dictionary<string, AIProfile>(StringComparer.Ordinal);
         var profileManager = _services.GetService<IAIProfileManager>();
@@ -128,7 +136,7 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
                 }
 
                 var profileId = isProfileTask ? Read(activity.Properties, ProfileIdProperty) : null;
-                var reaches = string.Equals(profileId, profile.ItemId, StringComparison.Ordinal) ||
+                var reaches = profileId is not null && string.Equals(profileId, profile.ItemId, StringComparison.Ordinal) ||
                     isAgent && alwaysAvailable ||
                     isAgent && profileId is not null && await InvokesAsync(profileId);
 
@@ -173,6 +181,14 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
     }
 
     /// <summary>
+    /// Determines whether a profile is an agent, which other profiles may invoke by its name.
+    /// </summary>
+    /// <param name="profile">The profile.</param>
+    /// <returns><see langword="true"/> when it is.</returns>
+    public static bool IsAgent(AIProfile profile)
+        => profile?.Type == AIProfileType.Agent;
+
+    /// <summary>
     /// Determines whether a profile is an always-available agent, which every AI run is offered.
     /// </summary>
     /// <param name="profile">The profile.</param>
@@ -189,6 +205,14 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
     /// <returns>The message.</returns>
     public static string GetMessage(IEnumerable<string> locking)
         => $"Work that runs as a role you may not choose uses this profile: {string.Join(", ", locking)}. You can't change its tools, agents, connections, instructions or deployments until that work runs as a visitor or as a role you may choose.";
+
+    /// <summary>
+    /// Gets the refusal for a new profile that work running as a role the person may not choose would use.
+    /// </summary>
+    /// <param name="locking">The work, with its role.</param>
+    /// <returns>The message.</returns>
+    public static string GetNewProfileMessage(IEnumerable<string> locking)
+        => $"Work that runs as a role you may not choose would use this new profile: {string.Join(", ", locking)}. You can't create it as an always-available agent, or under a name that work already calls, until that work runs as a visitor or as a role you may choose.";
 
     private static string Read(JsonObject properties, string name)
         => properties?[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text)

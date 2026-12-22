@@ -89,6 +89,46 @@ public sealed class AIProfilesApiStoredCopyTests
         Assert.True(stored.GetSettings<AIProfileSettings>().LockSystemMessage);
     }
 
+    /// <summary>
+    /// Verifies that the older names of the deployments change them, that the current names win, and that no older name
+    /// is left for the profile to keep.
+    /// </summary>
+    [Theory]
+    [InlineData("""{"ChatDeploymentId":"new","UtilityDeploymentId":"small"}""", "new", "small")]
+    [InlineData("""{"DeploymentId":"older","ChatDeploymentId":"new"}""", "new", "stored-utility")]
+    [InlineData("""{"chatDeploymentName":"current","deploymentId":"older"}""", "current", "stored-utility")]
+    public async Task Update_TheOlderDeploymentNames_ChangeTheDeployments(string sent, string chat, string utility)
+    {
+        // Arrange
+        JsonObject saved = null;
+        var manager = new Mock<IAIProfileManager>();
+        manager.Setup(m => m.FindByIdAsync("p1", It.IsAny<CancellationToken>())).ReturnsAsync(new AIProfile
+        {
+            ItemId = "p1",
+            Name = "support",
+            DisplayText = "Support",
+            ChatDeploymentName = "stored-chat",
+            UtilityDeploymentName = "stored-utility",
+        });
+        manager.Setup(m => m.NewAsync(It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()))
+            .Returns((JsonNode data, CancellationToken _) =>
+            {
+                saved = (JsonObject)data.DeepClone();
+
+                return ValueTask.FromResult(CaseSensitiveProfileManager.Build(saved));
+            });
+        manager.Setup(m => m.ValidateAsync(It.IsAny<AIProfile>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ValidationResultDetails());
+
+        // Act
+        await AIProfilesApiEndpoints.UpdateAsync("p1", JsonNode.Parse(sent).AsObject(), CreateContext(), Authorization(), manager.Object, Mock.Of<IAIToolAccessEvaluator>(), Instances(), Microsoft.Extensions.Options.Options.Create(new AIToolDefinitionOptions()));
+
+        // Assert
+        var stored = saved.ToDictionary(property => property.Key, property => property.Value?.ToString(), StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(chat, stored[nameof(AIProfile.ChatDeploymentName)]);
+        Assert.Equal(utility, stored[nameof(AIProfile.UtilityDeploymentName)]);
+        Assert.DoesNotContain(stored.Keys, key => key.EndsWith("DeploymentId", StringComparison.OrdinalIgnoreCase));
+    }
+
     private static DefaultHttpContext CreateContext()
         => new()
         {

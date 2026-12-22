@@ -1,9 +1,15 @@
 using System.Text.Json.Nodes;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.Tests.AI.ServiceIdentity;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using OrchardCore.Workflows.Models;
+using OrchardCore.Workflows.Services;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Workflows;
 
@@ -20,7 +26,8 @@ public sealed class WorkflowToolRoleTests
     public async Task EditWorkflowDraft_SavesAnAITaskRole_OnlyWhenTheUserMayChooseIt(string roleName, bool saved)
     {
         // Arrange
-        var harness = CreateHarness();
+        var changes = new List<AIToolAccessChangeRecord>();
+        var harness = CreateHarness(changes);
         using var services = harness.Build();
         var count = harness.Types.Count;
         var properties = new JsonObject { ["ProfileId"] = "p1" };
@@ -49,13 +56,17 @@ public sealed class WorkflowToolRoleTests
         {
             Assert.Contains("'Support'", result, StringComparison.Ordinal);
         }
+
+        // A role the user may choose is recorded, as the workflow designer records it.
+        Assert.Equal(saved && roleName is not null ? [$"\"{roleName}\""] : [], changes.Select(change => change.After));
     }
 
     [Fact]
     public async Task CloneWorkflowType_KeepsOnlyTheRolesTheUserMayChoose_AndSaysWhichNowRunAsAVisitor()
     {
         // Arrange
-        var harness = CreateHarness();
+        var changes = new List<AIToolAccessChangeRecord>();
+        var harness = CreateHarness(changes);
         harness.AddWorkflowType(new WorkflowType
         {
             WorkflowTypeId = "ai-follow-up",
@@ -82,9 +93,66 @@ public sealed class WorkflowToolRoleTests
         Assert.Equal("Notifier", copy.Activities.Single(activity => activity.ActivityId == "open").Properties[AIServiceIdentityWorkflows.RoleNameProperty]?.GetValue<string>());
         Assert.Equal("Support", original.Activities.Single(activity => activity.ActivityId == "locked").Properties[AIServiceIdentityWorkflows.RoleNameProperty]?.GetValue<string>());
         Assert.Contains("'Support'", json.GetProperty("aiTasksNowRunAsVisitor").GetString(), StringComparison.Ordinal);
+
+        var change = Assert.Single(changes);
+        Assert.Equal(AIWorkflowTaskAccessChanges.ResourceType, change.ResourceType);
+        Assert.Equal($"{copy.WorkflowTypeId}/open", change.ResourceId);
+        Assert.Equal($"{copy.Name}: AICompletionFromProfileTask", change.ResourceName);
+        Assert.Equal(AIWorkflowTaskAccessChanges.ToolRole, change.Setting);
+        Assert.Equal("\"Notifier\"", change.After);
     }
 
-    private static WorkflowToolHarness CreateHarness()
+    /// <summary>
+    /// Verifies that a role changed in the workflow designer is recorded with the workflow and the task its address names,
+    /// once the save is known, and that saving the same role records nothing.
+    /// </summary>
+    [Theory]
+    [InlineData("Notifier", 1)]
+    [InlineData("Support", 0)]
+    public async Task TheDesigner_RecordsAChangedRole_WithItsWorkflowAndTask(string roleName, int expected)
+    {
+        // Arrange
+        var changes = new List<AIToolAccessChangeRecord>();
+        var store = new Mock<IWorkflowTypeStore>();
+        store.Setup(s => s.GetAsync(7)).ReturnsAsync(new WorkflowType { WorkflowTypeId = "ai-follow-up", Name = "AI follow-up" });
+        var accessor = new HttpContextAccessor();
+        using var services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton<IHttpContextAccessor>(accessor)
+            .AddSingleton(CreateSink(changes))
+            .AddScoped<AIToolAccessChangeRecorder>()
+            .AddSingleton(store.Object)
+            .BuildServiceProvider();
+        accessor.HttpContext = new DefaultHttpContext { RequestServices = services };
+        accessor.HttpContext.Request.QueryString = new QueryString("?workflowTypeId=7&activityId=summarize");
+
+        // Act
+        await AIWorkflowTaskAccessChanges.RecordEditAsync(accessor, "AICompletionFromProfileTask", "Support", roleName, new ModelStateDictionary());
+        await AIToolAccessSettingsChanges.FlushAsync(accessor.HttpContext, saved: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, changes.Count);
+
+        if (expected == 1)
+        {
+            Assert.Equal("ai-follow-up/summarize", changes[0].ResourceId);
+            Assert.Equal("AI follow-up: AICompletionFromProfileTask", changes[0].ResourceName);
+            Assert.Equal("\"Support\"", changes[0].Before);
+            Assert.Equal("\"Notifier\"", changes[0].After);
+        }
+    }
+
+    private static IAIToolAccessChangeSink CreateSink(List<AIToolAccessChangeRecord> changes)
+    {
+        var sink = new Mock<IAIToolAccessChangeSink>();
+        sink.Setup(s => s.RecordAsync(It.IsAny<AIToolAccessChangeRecord>(), It.IsAny<CancellationToken>()))
+            .Callback((AIToolAccessChangeRecord change, CancellationToken _) => changes.Add(change))
+            .Returns(Task.CompletedTask);
+
+        return sink.Object;
+    }
+
+    private static WorkflowToolHarness CreateHarness(List<AIToolAccessChangeRecord> changes)
         => new()
         {
             IncludeAITask = true,
@@ -92,7 +160,9 @@ public sealed class WorkflowToolRoleTests
             ConfigureServices = services => services
                 .AddSingleton(AIServiceIdentityTests.CreateRoleService())
                 .AddSingleton(AIServiceIdentityTests.CreatePermissionService())
-                .AddScoped<AIServiceIdentityRoles>(),
+                .AddScoped<AIServiceIdentityRoles>()
+                .AddSingleton(CreateSink(changes))
+                .AddScoped<AIToolAccessChangeRecorder>(),
         };
 
     private static ActivityRecord AITask(string activityId, string roleName)

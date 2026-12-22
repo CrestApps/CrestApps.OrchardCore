@@ -201,7 +201,48 @@ public sealed class AIServiceIdentityRoleChoiceTests
         Assert.Empty(await CheckAsync(locked, current, renamed));
         Assert.Empty(await CheckAsync(choosable, current, rewritten));
         Assert.Empty(await CheckAsync(otherProfile, current, rewritten));
-        Assert.Empty(await CheckAsync(locked, null, rewritten));
+    }
+
+    /// <summary>
+    /// Verifies that a new always-available agent is refused while a workflow AI task or a post-session task runs as a role
+    /// the editor may not choose, because it is offered to that work at once.
+    /// </summary>
+    [Fact]
+    public async Task ANewAlwaysAvailableAgent_IsLockedByWorkThatRunsAsALockedRole()
+    {
+        var postSession = Profile("Support");
+        postSession.ItemId = "p9";
+        postSession.Name = "intake";
+
+        var byWorkflow = new AIServiceIdentityWorkflowProfileAccessCheck(Services(AIServiceIdentityTests.CreateServices(), workflows: [Workflow("Escalate", "p1", "Support")]));
+        var byPostSession = new AIServiceIdentityWorkflowProfileAccessCheck(Services(AIServiceIdentityTests.CreateServices(postSession), workflows: []));
+        var choosable = new AIServiceIdentityWorkflowProfileAccessCheck(Services(AIServiceIdentityTests.CreateServices(), workflows: [Workflow("Notify", "p1", "Notifier")]));
+        var agent = Agent("new", "helper", AgentAvailability.AlwaysAvailable);
+        var onDemand = Agent("new", "helper", AgentAvailability.OnDemand);
+
+        Assert.Contains("'Escalate' (Support)", Assert.Single(await CheckAsync(byWorkflow, null, agent)), StringComparison.Ordinal);
+        Assert.Contains("post-session tasks of 'intake' (Support)", Assert.Single(await CheckAsync(byPostSession, null, agent)), StringComparison.Ordinal);
+        Assert.Empty(await CheckAsync(byWorkflow, null, onDemand));
+        Assert.Empty(await CheckAsync(choosable, null, agent));
+    }
+
+    /// <summary>
+    /// Verifies that a new agent, and a chat profile made an agent, are refused when they take the name of an agent that a
+    /// locked workflow's profile already invokes.
+    /// </summary>
+    [Fact]
+    public async Task AnAgentThatTakesANameALockedWorkflowsProfileInvokes_IsLocked()
+    {
+        var invoker = Profile(null);
+        invoker.Put(new AgentInvocationMetadata { Names = ["researcher"] });
+        var check = new AIServiceIdentityWorkflowProfileAccessCheck(Services(AIServiceIdentityTests.CreateServices(invoker), workflows: [Workflow("Escalate", "p1", "Support")]));
+
+        var chat = new AIProfile { ItemId = "a1", Name = "researcher", Type = AIProfileType.Chat };
+        var asAgent = Agent("a1", "researcher", AgentAvailability.OnDemand);
+
+        Assert.Single(await CheckAsync(check, null, Agent("new", "researcher", AgentAvailability.OnDemand)));
+        Assert.Empty(await CheckAsync(check, null, Agent("new", "writer", AgentAvailability.OnDemand)));
+        Assert.Single(await CheckAsync(check, chat, asAgent));
     }
 
     [Fact]
@@ -276,6 +317,22 @@ public sealed class AIServiceIdentityRoleChoiceTests
         Assert.Equal(AIServiceIdentityWork.GetProfileWork(loaded), AIServiceIdentityWork.GetProfileWork(saved));
     }
 
+    /// <summary>
+    /// Verifies that the admin editor refuses a new always-available agent while a workflow runs as a role the editor may
+    /// not choose, and accepts one that is not always available.
+    /// </summary>
+    [Fact]
+    public async Task TheAdminEditor_RefusesANewAlwaysAvailableAgent_WhileWorkRunsAsALockedRole()
+    {
+        var services = Services(AIServiceIdentityTests.CreateServices(), AIServiceIdentityTests.Editor(), workflows: [Workflow("Escalate", "p1", "Support")]);
+
+        var alwaysAvailable = await SaveInTheAdminEditorAsync(services, agent => agent.Put(new AgentMetadata { Availability = AgentAvailability.AlwaysAvailable }), Agent("new", "helper", AgentAvailability.OnDemand));
+        var onDemand = await SaveInTheAdminEditorAsync(services, agent => agent.PromptTemplate = "Help.", Agent("new", "helper", AgentAvailability.OnDemand));
+
+        Assert.False(alwaysAvailable.IsValid);
+        Assert.True(onDemand.IsValid);
+    }
+
     [Fact]
     public async Task TheAdminEditor_SavingWithoutChanges_IsAllowed_ForAUserWhoCantChooseTheRole()
     {
@@ -289,16 +346,16 @@ public sealed class AIServiceIdentityRoleChoiceTests
         Assert.False(rewritten.IsValid);
     }
 
-    private static async Task<ModelStateDictionary> SaveInTheAdminEditorAsync(IServiceProvider services, Action<AIProfile> editor)
+    private static async Task<ModelStateDictionary> SaveInTheAdminEditorAsync(IServiceProvider services, Action<AIProfile> editor, AIProfile created = null)
     {
-        var original = Profile(null);
+        var original = created ?? Profile(null);
         original.Put(new FunctionInvocationMetadata { Names = ["searchContent"] });
         var profile = JsonSerializer.Deserialize<AIProfile>(JsonSerializer.Serialize(original, ExtensibleEntityExtensions.JsonSerializerOptions), ExtensibleEntityExtensions.JsonSerializerOptions);
 
         var modelState = new ModelStateDictionary();
         var updater = new Mock<IUpdateModel>();
         updater.Setup(u => u.ModelState).Returns(modelState);
-        var context = new UpdateEditorContext(Mock.Of<IShape>(), string.Empty, false, string.Empty, Mock.Of<IShapeFactory>(), null, updater.Object);
+        var context = new UpdateEditorContext(Mock.Of<IShape>(), string.Empty, created is not null, string.Empty, Mock.Of<IShapeFactory>(), null, updater.Object);
 
         var localizer = new Mock<IStringLocalizer<AIProfileWorkflowWorkCheckDisplayDriver>>();
         localizer.Setup(l => l[It.IsAny<string>(), It.IsAny<object[]>()]).Returns((string name, object[] arguments) => new LocalizedString(name, string.Format(System.Globalization.CultureInfo.InvariantCulture, name, arguments)));

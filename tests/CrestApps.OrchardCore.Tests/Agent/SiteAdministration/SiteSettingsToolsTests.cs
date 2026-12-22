@@ -1,8 +1,21 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.A2A.Drivers;
 using CrestApps.OrchardCore.AI.Agent.Settings;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.ModelBinding;
+using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Environment.Shell.Builders;
+using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Settings;
 using static CrestApps.OrchardCore.Tests.Agent.SiteAdministration.SiteAdministrationToolHarness;
 
 namespace CrestApps.OrchardCore.Tests.Agent.SiteAdministration;
@@ -157,6 +170,86 @@ public sealed class SiteSettingsToolsTests
         Assert.Equal(0, harness.SiteSaves);
     }
 
+    /// <summary>
+    /// Verifies that the chat never changes which agents the A2A host exposes.
+    /// </summary>
+    [Fact]
+    public async Task UpdateSiteSettings_ForTheAgentsTheA2AHostExposes_SavesNothing()
+    {
+        // Arrange
+        var harness = new SiteAdministrationToolHarness
+        {
+            Configure = services => services
+                .AddSingleton(Mock.Of<IAIProfileManager>())
+                .AddScoped<IDisplayDriver<ISite>, A2AHostSettingsDisplayDriver>(),
+        };
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new UpdateSiteSettingsTool(), services, new()
+        {
+            ["groupId"] = AIConstants.AISettingsGroupId,
+            ["changes"] = JsonNode.Parse("""{ "ISite.A2AHostSettings": { "ExposeAllAgents": true } }"""),
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved:", result, StringComparison.Ordinal);
+        Assert.Contains("A2AHostSettings", result, StringComparison.Ordinal);
+        Assert.Equal(0, harness.SiteSaves);
+    }
+
+    /// <summary>
+    /// Verifies that a change to who may use a tool, kept by a settings editor, is recorded when the chat saves the
+    /// settings, in the scope of the call rather than the connection's, also when the page can't be read back after the
+    /// save, and dropped when the save is refused.
+    /// </summary>
+    [Theory]
+    [InlineData(5, false, 1)]
+    [InlineData(5, true, 1)]
+    [InlineData(0, false, 0)]
+    public async Task UpdateSiteSettings_RecordsAnAccessChange_OnlyWhenItSaves(int pageSize, bool readingBackFails, int expected)
+    {
+        // Arrange
+        var changes = new List<AIToolAccessChangeRecord>();
+        var sink = new Mock<IAIToolAccessChangeSink>();
+        sink.Setup(s => s.RecordAsync(It.IsAny<AIToolAccessChangeRecord>(), It.IsAny<CancellationToken>()))
+            .Callback((AIToolAccessChangeRecord change, CancellationToken _) => changes.Add(change))
+            .Returns(Task.CompletedTask);
+        SiteAdministrationToolHarness harness = null;
+        harness = new SiteAdministrationToolHarness
+        {
+            Configure = services => services
+                .AddSingleton(sink.Object)
+                .AddScoped<AIToolAccessChangeRecorder>()
+                .AddScoped<IDisplayDriver<ISite>, AccessChangingDisplayDriver>()
+                .AddScoped<IDisplayManager<ISite>>(provider => new FailingDisplayManager(
+                    ActivatorUtilities.CreateInstance<DisplayManager<ISite>>(provider),
+                    () => readingBackFails && harness.SiteSaves > 0)),
+        };
+        using var services = harness.Build();
+
+        // The connection's own services hold a recorder that is never flushed.
+        var connection = new Mock<IAIToolAccessChangeSink>(MockBehavior.Strict);
+        using var connectionServices = new ServiceCollection()
+            .AddLogging()
+            .AddHttpContextAccessor()
+            .AddSingleton(connection.Object)
+            .AddScoped<AIToolAccessChangeRecorder>()
+            .BuildServiceProvider();
+        services.GetRequiredService<IHttpContextAccessor>().HttpContext.RequestServices = connectionServices;
+
+        // Act
+        await Record.ExceptionAsync(() => new ShellScope(new ShellContext { ServiceProvider = services }).UsingServiceScopeAsync(scope => AgentToolTestContext.InvokeAsync(new UpdateSiteSettingsTool(), scope.ServiceProvider, new()
+        {
+            ["groupId"] = GroupId,
+            ["changes"] = JsonNode.Parse($$"""{ "{{Section}}": { "PageSize": {{pageSize}} } }"""),
+        })));
+
+        // Assert
+        Assert.Equal(expected, harness.SiteSaves);
+        Assert.Equal(expected, changes.Count);
+    }
+
     [Fact]
     public async Task UpdateSiteSettings_WhenTheDriverRejectsAValue_ReturnsItsErrorAndSavesNothing()
     {
@@ -275,5 +368,51 @@ public sealed class SiteSettingsToolsTests
         Assert.StartsWith("Nothing was saved: the '", result, StringComparison.Ordinal);
         Assert.Contains("are not changed from the chat", result, StringComparison.Ordinal);
         Assert.Equal(0, harness.SiteSaves);
+    }
+
+    // A settings editor on the test page that changes who may use a tool.
+    private sealed class FailingDisplayManager : IDisplayManager<ISite>
+    {
+        private readonly IDisplayManager<ISite> _inner;
+        private readonly Func<bool> _fails;
+
+        public FailingDisplayManager(IDisplayManager<ISite> inner, Func<bool> fails)
+        {
+            _inner = inner;
+            _fails = fails;
+        }
+
+        public Task<IShape> BuildDisplayAsync(ISite model, IUpdateModel updater, string displayType = "", string groupId = "")
+            => _inner.BuildDisplayAsync(model, updater, displayType, groupId);
+
+        public Task<IShape> BuildEditorAsync(ISite model, IUpdateModel updater, bool isNew, string groupId = "", string htmlPrefix = "")
+            => _fails() ? throw new InvalidOperationException("The page could not be read.") : _inner.BuildEditorAsync(model, updater, isNew, groupId, htmlPrefix);
+
+        public Task<IShape> UpdateEditorAsync(ISite model, IUpdateModel updater, bool isNew, string groupId = "", string htmlPrefix = "")
+            => _inner.UpdateEditorAsync(model, updater, isNew, groupId, htmlPrefix);
+    }
+
+    private sealed class AccessChangingDisplayDriver : DisplayDriver<ISite>
+    {
+        private readonly IHttpContextAccessor _httpContextAccessor;
+
+        public AccessChangingDisplayDriver(IHttpContextAccessor httpContextAccessor)
+        {
+            _httpContextAccessor = httpContextAccessor;
+        }
+
+        public override async Task<IDisplayResult> UpdateAsync(ISite site, UpdateEditorContext context)
+        {
+            await AIToolAccessSettingsChanges.RecordAsync(
+                _httpContextAccessor,
+                AIToolAccessSettingsChanges.SettingsResourceType,
+                "test",
+                "Test",
+                AIToolAccessSettingsChanges.Build(("expose all", AIToolAccessSettingsChanges.ForSwitch(false))),
+                AIToolAccessSettingsChanges.Build(("expose all", AIToolAccessSettingsChanges.ForSwitch(true))),
+                context.Updater.ModelState);
+
+            return null;
+        }
     }
 }

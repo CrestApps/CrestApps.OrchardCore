@@ -1,0 +1,32 @@
+@using CrestApps.Core.AI.Tooling
+@using CrestApps.OrchardCore.AI.ViewModels
+
+@model AIProfileToolApprovalViewModel
+
+@{
+    var kindLabels = new Dictionary<AIToolKind, string>
+    {
+        [AIToolKind.External] = T["Reaches outside the site"].Value,
+        [AIToolKind.Destructive] = T["Deletes data"].Value,
+        [AIToolKind.Security] = T["Changes security settings"].Value,
+    };
+}
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="alert alert-warning mb-2" role="alert">
+            <p class="mb-1">@T["This profile runs these kinds of tools without asking the person in the chat first:"]</p>
+            <ul class="mb-0">
+                @foreach (var kind in Model.Kinds)
+                {
+                    <li>@(kindLabels.TryGetValue(kind, out var label) ? label : kind.ToString())</li>
+                }
+            </ul>
+        </div>
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="AskAgain" />
+            <label class="form-check-label" asp-for="AskAgain">@T["Ask before each call again"]</label>
+            <span class="hint dashed">@T["Tick it and save to have every call of these tools wait for an approval. It can't be turned back off on this page."]</span>
+        </div>
+    </div>
+</div>

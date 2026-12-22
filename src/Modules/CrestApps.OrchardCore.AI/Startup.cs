@@ -160,6 +160,7 @@ public sealed class Startup : StartupBase
         // Add tools core functionality.
         services
             .AddDisplayDriver<AIProfile, AIProfileToolsDisplayDriver>()
+            .AddDisplayDriver<AIProfile, AIProfileToolApprovalDisplayDriver>()
             .AddDisplayDriver<AIProfile, AIProfileAgentsDisplayDriver>()
             .AddDisplayDriver<AIProfile, AIProfileAgentAccessDisplayDriver>()
             .AddScoped<IAIToolAccessEvaluator, OrchardCoreAIToolAccessEvaluator>()

@@ -2,12 +2,13 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
+using CrestApps.OrchardCore.AI.Core.Services;
 
 namespace CrestApps.OrchardCore.AI.Core.AccessChanges;
 
 /// <summary>
-/// Records changes to who may use an agent, whether it is always available, and the role a profile's post-session
-/// work runs as.
+/// Records changes to who may use an agent, whether it is always available, the role a profile's post-session work runs
+/// as, and the kinds of tools a profile runs without asking.
 /// </summary>
 public sealed class AIProfileAccessChangeHandler : AIToolAccessChangeHandler<AIProfile>
 {
@@ -20,6 +21,11 @@ public sealed class AIProfileAccessChangeHandler : AIToolAccessChangeHandler<AIP
     /// The name of the role a profile's post-session work runs as.
     /// </summary>
     public const string PostSessionRole = "post-session role";
+
+    /// <summary>
+    /// The name of the kinds of tools a profile runs without asking.
+    /// </summary>
+    public const string RunsWithoutAsking = "tools run without asking";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIProfileAccessChangeHandler"/> class.
@@ -58,6 +64,8 @@ public sealed class AIProfileAccessChangeHandler : AIToolAccessChangeHandler<AIP
         }
 
         AIToolAccessSnapshots.Add(settings, PostSessionRole, AIToolAccessSnapshots.ForValue(entry.GetSettings<AIServiceIdentitySettings>()?.RoleName));
+
+        AIToolAccessSnapshots.Add(settings, RunsWithoutAsking, AIToolAccessSnapshots.ForEntries(AIToolApprovalProfileAccessCheck.GetKindsRunWithoutAsking(entry).Select(kind => kind.ToString()).ToList()));
 
         return settings;
     }

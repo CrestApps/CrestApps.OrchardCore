@@ -280,9 +280,16 @@ public sealed class AIApiKeysController : Controller
 
         if (key is not null)
         {
-            await _store.DeleteAsync(key);
-            await _changes.RemovedAsync(AIApiKeyAccessSettings.ResourceType, key.ItemId, key.Name, AIApiKeyAccessSettings.Get(key));
-            await _notifier.SuccessAsync(H["The API key was deleted."]);
+            if (await _store.DeleteAsync(key))
+            {
+                await _changes.RemovedAsync(AIApiKeyAccessSettings.ResourceType, key.ItemId, key.Name, AIApiKeyAccessSettings.Get(key));
+                await _notifier.SuccessAsync(H["The API key was deleted."]);
+            }
+            else
+            {
+                // The key still works, so nothing says it is gone.
+                await _notifier.ErrorAsync(H["The API key could not be deleted, so it still works."]);
+            }
         }
 
         return RedirectToAction(nameof(Index));

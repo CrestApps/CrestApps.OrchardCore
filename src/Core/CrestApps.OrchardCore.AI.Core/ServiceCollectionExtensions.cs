@@ -69,6 +69,7 @@ public static class ServiceCollectionExtensions
             .AddScoped<IAIProfileCapabilityAccessCheck, AIServiceIdentityProfileAccessCheck>()
             .AddScoped<IAIProfileCapabilityAccessCheck, AIServiceIdentityWorkflowProfileAccessCheck>()
             .AddScoped<IAIProfileCapabilityAccessCheck, AIAgentAccessProfileAccessCheck>()
+            .AddScoped<IAIProfileCapabilityAccessCheck, AIToolApprovalProfileAccessCheck>()
             .AddScoped<IAIServiceIdentityRoleSource, AIProfilePostSessionRoleSource>()
             .AddScoped<ICatalogEntryHandler<AIProfile>, AIServiceIdentityProfileHandler>()
             .AddScoped<ICatalogEntryHandler<AIProfile>, AIProfileAccessChangeHandler>()

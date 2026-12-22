@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
@@ -309,6 +310,20 @@ public static class AIApiKeys
     public static bool BrowserKeyAllowsProfile(ClaimsPrincipal user, string profileId)
         => !string.IsNullOrEmpty(profileId) &&
             user?.HasClaim(ProfileClaimType, profileId) == true;
+
+    /// <summary>
+    /// Whether a check asks if a browser key may chat with a profile the key names, which the key itself decides: it names
+    /// the profiles it may chat with, whatever its roles hold.
+    /// </summary>
+    /// <param name="user">The caller.</param>
+    /// <param name="permissionName">The name of the permission checked.</param>
+    /// <param name="resource">The record it is checked for.</param>
+    /// <returns><see langword="true"/> when the key grants it.</returns>
+    public static bool BrowserKeyGrants(ClaimsPrincipal user, string permissionName, object resource)
+        => resource is AIProfile profile &&
+            permissionName == AIPermissions.QueryAnyAIProfile.Name &&
+            BrowserKeyAllowsProfile(user, profile.ItemId) &&
+            AllowsScope(user, Scopes.Chat);
 
     private static string Base64Url(byte[] bytes)
         => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');

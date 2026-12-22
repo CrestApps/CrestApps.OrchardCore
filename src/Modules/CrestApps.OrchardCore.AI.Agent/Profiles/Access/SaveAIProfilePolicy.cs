@@ -12,8 +12,10 @@ using Microsoft.Extensions.Options;
 namespace CrestApps.OrchardCore.AI.Agent.Profiles.Access;
 
 /// <summary>
-/// The access rule of saveAIProfile. Only a profile made from a profile template gets tools, tool instances and agents
-/// (the template's), so the caller may make it only when they may pick each of those.
+/// The access rule of saveAIProfile: the profile the call would save is checked as every other way of changing a profile
+/// is. One made from a profile template gets the template's tools, tool instances and agents, so the caller may make it
+/// only when they may pick each of those, and a change of what a profile does is refused while work that runs as a role
+/// the caller may not choose uses it.
 /// </summary>
 internal sealed class SaveAIProfilePolicy : AIProfileCapabilityChangePolicy
 {
@@ -45,7 +47,7 @@ internal sealed class SaveAIProfilePolicy : AIProfileCapabilityChangePolicy
     {
         if (!context.Arguments.TryGetFirstString("templateId", out var templateId) || string.IsNullOrWhiteSpace(templateId))
         {
-            return (null, null);
+            return await SaveAIProfileTool.PreviewAsync(_serviceProvider, context.Arguments, cancellationToken);
         }
 
         var templateManager = _serviceProvider.GetService<IAIProfileTemplateManager>();
@@ -61,6 +63,9 @@ internal sealed class SaveAIProfilePolicy : AIProfileCapabilityChangePolicy
 
         if (profile is not null)
         {
+            // The name is the call's: a profile may already list an agent of that name.
+            profile.Name = context.Arguments.TryGetFirstString("name", out var name) ? name?.Trim() : null;
+
             await AIServiceIdentityTemplates.KeepOnlyChoosableRoleAsync(_serviceProvider, profile, context.User);
         }
 
