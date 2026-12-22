@@ -143,10 +143,13 @@ public sealed class BankDebitRules
             return new BankDebitVerdict(S["The payer's bank corrected the bank account after the file was made."], BankDebitFailure.None) { Kind = BankDebitVerdictKind.NeedsNewFile };
         }
 
-        // What the bank has already goes on.
-        return needsCheck && debit.Status == BankDebitStatus.Created
-            ? Waits(S["The bank corrected the bank account, and it has to be checked again before anything is collected from it."])
-            : verdict;
+        // What the bank has already goes on. What is still here waits, out of the file it is in.
+        return (needsCheck, debit.Status) switch
+        {
+            (true, BankDebitStatus.Created) => Waits(S["The bank corrected the bank account, and it has to be checked again before anything is collected from it."]),
+            (true, BankDebitStatus.Batched) => new BankDebitVerdict(S["The bank account has to be checked again before anything is collected from it."], BankDebitFailure.None) { Kind = BankDebitVerdictKind.NeedsNewFile },
+            _ => verdict,
+        };
     }
 
     /// <summary>
