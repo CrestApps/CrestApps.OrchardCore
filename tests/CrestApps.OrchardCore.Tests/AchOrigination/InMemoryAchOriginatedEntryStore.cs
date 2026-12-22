@@ -12,6 +12,9 @@ internal sealed class InMemoryAchOriginatedEntryStore : InMemoryCatalog<AchOrigi
     public Task<IReadOnlyList<AchOriginatedEntry>> ListByTraceNumberAsync(string traceNumber, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<AchOriginatedEntry>>(Entries.Where(entry => entry.TraceNumber == traceNumber).OrderByDescending(entry => entry.CreatedUtc).ToList());
 
+    public Task<IReadOnlyList<string>> ListFileIdsAsync(IReadOnlyCollection<string> traceNumbers, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<string>>(Entries.Where(entry => traceNumbers.Contains(entry.TraceNumber) && !string.IsNullOrEmpty(entry.FileId)).Select(entry => entry.FileId).Distinct().ToList());
+
     public Task<IReadOnlyList<AchOriginatedEntry>> ListByFileAsync(string fileId, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<AchOriginatedEntry>>(Entries.Where(entry => entry.FileId == fileId).ToList());
 

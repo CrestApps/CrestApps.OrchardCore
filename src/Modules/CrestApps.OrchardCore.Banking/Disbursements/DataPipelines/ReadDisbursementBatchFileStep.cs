@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Banking.AchOrigination;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
+using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.SourceAccess;
@@ -9,16 +11,16 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DataPipelines.Models;
 using OrchardCore.DataPipelines.Steps;
 using OrchardCore.Localization;
-using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Banking.Disbursements.DataPipelines;
 
 /// <summary>
-/// A data pipeline source of files: the bank files (Nacha) of the batches released since the last successful run, so
-/// Orchard's SFTP, FTP, web API or e-mail steps deliver them to the bank. The run's user (who published the pipeline)
-/// needs <see cref="DisbursementsPermissions.ManageDisbursements"/>, since a bank file holds account numbers, and must
-/// be allowed to act on every disbursement of a batch for its file to be read. Each file is taken before it is handed
-/// over, so a run that fails after the bank has it never sends it again: a person settles it.
+/// A data pipeline source of files: the bank files (Nacha) of released batches that wait to be sent, so Orchard's SFTP,
+/// FTP, web API or e-mail steps deliver them to the bank. The run's user (who published the pipeline) needs
+/// <see cref="DisbursementsPermissions.ManageDisbursements"/>, and, since a bank file holds account numbers and is sent,
+/// <see cref="AchOriginationPermissions.DownloadAchFiles"/> and <see cref="AchOriginationPermissions.TransmitAchFiles"/>,
+/// and must be allowed to act on every disbursement of a batch for its file to be read. Each file is taken before it is
+/// handed over, so a run that fails after the bank has it never sends it again: a person settles it.
 /// </summary>
 public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDisbursementBatchFileStep>, IDataPipelineStepType
 {
@@ -39,7 +41,7 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
     public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ReadDisbursementBatchFileStep>("Read a disbursement batch file");
 
     /// <inheritdoc />
-    public static LocalizationSource Description { get; } = LocalizationSource.Create<ReadDisbursementBatchFileStep>("Reads the bank files (ACH) of the disbursement batches released since the last successful run, to send to the bank.");
+    public static LocalizationSource Description { get; } = LocalizationSource.Create<ReadDisbursementBatchFileStep>("Reads the bank files (ACH) of released disbursement batches that wait to be sent, to send them to the bank.");
 
     /// <inheritdoc />
     public static DataPipelineStepCategory Category => DataPipelineStepCategory.Source;
@@ -56,31 +58,35 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
         var output = context.GetOutput(DataPipelinePort.Output);
         var services = context.Services;
 
-        if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(context.Run.User, DisbursementsPermissions.ManageDisbursements))
+        var authorization = services.GetRequiredService<IAuthorizationService>();
+
+        foreach (var permission in new[] { DisbursementsPermissions.ManageDisbursements, AchOriginationPermissions.TransmitAchFiles, AchOriginationPermissions.DownloadAchFiles })
         {
-            throw new InvalidOperationException("The user who published the pipeline may not manage disbursements, so bank files are not read.");
+            if (!await authorization.AuthorizeAsync(context.Run.User, permission))
+            {
+                throw new InvalidOperationException($"The user who published the pipeline does not have the permission '{permission.Name}', so bank files are not read.");
+            }
         }
 
-        var batches = services.GetRequiredService<IDisbursementBatchManager>();
         var files = services.GetRequiredService<IDisbursementFileStore>();
         var achFiles = services.GetRequiredService<IAchFileService>();
-        var disbursements = services.GetRequiredService<IDisbursementService>();
+        var registrar = services.GetRequiredService<DisbursementBatchFileRegistrar>();
         var access = await services.GetRequiredService<ISourceAccessService>().GetFilterAsync(context.Run.User, SourceAccessLevel.Manage, context.CancellationToken);
         var since = context.GetState<DateTime?>(WatermarkKey) ?? DateTime.MinValue;
         var last = since;
         var isHeld = false;
-        var delivered = new List<(string BatchId, string FileId)>();
+        var delivered = new List<(string BatchId, string FileId, string ClaimToken)>();
 
         void Advance(DisbursementBatch batch)
         {
-            // Later runs look again at a batch whose file nobody settled, and at every batch after it.
+            // Later runs look again at a batch nobody settled, and at every batch after it.
             if (!isHeld && batch.ReleasedUtc is { } released && released > last)
             {
                 last = released;
             }
         }
 
-        foreach (var batch in await batches.ListReleasedAsync(DisbursementsConstants.Providers.Nacha, since, context.CancellationToken))
+        foreach (var batch in await ListBatchesAsync(services.GetRequiredService<IDisbursementBatchManager>(), achFiles, since, context.CancellationToken))
         {
             context.CancellationToken.ThrowIfCancellationRequested();
 
@@ -89,30 +95,27 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
                 break;
             }
 
+            if (batch.Status == DisbursementBatchStatus.Canceled)
+            {
+                context.LogWarning($"The file of batch {batch.ItemId} was skipped: it was rejected or not sent.");
+                Advance(batch);
+
+                continue;
+            }
+
             if (!batch.HasFile || !Allows(access, batch))
             {
                 context.LogWarning($"The batch {batch.ItemId} was skipped: it has no file, or the publisher may not act on all its disbursements.");
+                isHeld = true;
 
                 continue;
             }
 
             var recorded = await achFiles.FindByGroupAsync(DisbursementsConstants.AchOwnerKind, batch.ItemId, context.CancellationToken);
 
-            if (recorded is { Status: AchFileStatus.Transmitting })
+            if (recorded is null && !DisbursementBatchFileRegistrar.CanRegister(batch))
             {
-                context.LogWarning($"The file of batch {batch.ItemId} was skipped: it was being sent when something failed. Check with the bank whether it arrived, then settle it under ACH files.");
-                isHeld = true;
-
-                continue;
-            }
-
-            // A person sent it, or the bank refused it, which cancels the batch. One made before files were recorded was
-            // taken by an earlier run.
-            if (batch.Status == DisbursementBatchStatus.Canceled
-                || recorded is { Status: not AchFileStatus.Created }
-                || (recorded is null && (batch.DeliveredUtc is not null || batch.DeliveryStartedUtc is not null)))
-            {
-                context.LogWarning($"The file of batch {batch.ItemId} was skipped: it was sent or rejected already, or an earlier run took it.");
+                context.LogWarning($"The file of batch {batch.ItemId} was skipped: it was sent or settled before bank files were recorded.");
                 Advance(batch);
 
                 continue;
@@ -120,9 +123,41 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
 
             var content = await files.ReadAsync(batch.ItemId, context.CancellationToken);
 
-            if (content is null)
+            // A batch released before files were recorded gets its record first, so it has a page where a person settles it.
+            if (recorded is null && content is not null && !context.Run.IsPreview)
             {
-                context.LogWarning($"The file of batch {batch.ItemId} can't be read.");
+                recorded = await registrar.FindOrRegisterAsync(batch, context.CancellationToken);
+            }
+
+            if (content is null || (recorded is null && !context.Run.IsPreview))
+            {
+                context.LogWarning($"The file of batch {batch.ItemId} can't be read or recorded. The next run tries it again.");
+                isHeld = true;
+
+                continue;
+            }
+
+            if (recorded is { Status: AchFileStatus.Transmitted or AchFileStatus.Acknowledged })
+            {
+                context.LogWarning($"The file of batch {batch.ItemId} was skipped: it was sent already.");
+                Advance(batch);
+
+                continue;
+            }
+
+            if (recorded is not null && await achFiles.CheckSendAsync(recorded, context.CancellationToken) is { } refusal)
+            {
+                context.LogWarning($"The file of batch {batch.ItemId} was skipped. {refusal}");
+
+                // One that waits is read again whatever the last run read. One being sent is looked at again.
+                if (recorded.Status == AchFileStatus.Created)
+                {
+                    Advance(batch);
+                }
+                else
+                {
+                    isHeld = true;
+                }
 
                 continue;
             }
@@ -134,20 +169,19 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
             // Saved before the file is handed over. Whatever fails after this, no run sends it again by itself.
             if (!context.Run.IsPreview)
             {
-                var claimed = recorded is null
-                    ? await disbursements.ClaimFileAsync(batch.ItemId, context.Run.PipelineName, context.CancellationToken)
-                    : (await achFiles.ClaimAsync(recorded.ItemId, context.Run.PipelineName, context.CancellationToken)).Succeeded;
+                var claim = await achFiles.ClaimAsync(recorded.ItemId, context.Run.PipelineName, context.CancellationToken);
 
-                if (!claimed)
+                if (!claim.Succeeded)
                 {
-                    context.LogWarning($"The file of batch {batch.ItemId} was skipped: someone else is sending or changing it.");
+                    context.LogWarning($"The file of batch {batch.ItemId} was skipped. {claim.Message}");
                     isHeld = true;
 
                     continue;
                 }
+
+                delivered.Add((batch.ItemId, recorded.ItemId, claim.File.ClaimToken));
             }
 
-            delivered.Add((batch.ItemId, recorded?.ItemId));
             await output.WriteFileAsync(file, context.CancellationToken);
             Advance(batch);
         }
@@ -163,7 +197,7 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
             return;
         }
 
-        // Once the run succeeds, each batch shows when and by which pipeline its file went out, and it is recorded.
+        // Once the run succeeds, each file is recorded as sent, which stamps its batch, and the delivery is recorded.
         var pipeline = context.Run.PipelineName;
         var publisherId = context.Run.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
@@ -172,44 +206,47 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
             var manager = scope.GetRequiredService<IDisbursementBatchManager>();
             var recorder = scope.GetRequiredService<DisbursementFileRecorder>();
             var registry = scope.GetRequiredService<IAchFileService>();
-            var now = scope.GetRequiredService<IClock>().UtcNow;
 
-            foreach (var (batchId, fileId) in delivered)
+            foreach (var (batchId, fileId, claimToken) in delivered)
             {
-                if (fileId is not null)
+                await MarkSentAsync(scope, registry, fileId, claimToken, pipeline, publisherId);
+
+                if (await manager.FindByIdAsync(batchId, cancellationToken) is { } batch)
                 {
-                    await MarkSentAsync(scope, registry, fileId, pipeline, publisherId, cancellationToken);
-
-                    if (await manager.FindByIdAsync(batchId, cancellationToken) is { } recorded)
-                    {
-                        await recorder.RecordAsync(recorded, "delivered by a data pipeline", null, pipeline);
-                    }
-
-                    continue;
-                }
-
-                // The recorded file stamps the batch too; a batch made before files were recorded is stamped here.
-                if (await manager.FindByIdAsync(batchId, cancellationToken) is { } stamped)
-                {
-                    stamped.DeliveredUtc = now;
-                    stamped.DeliveredBy = pipeline;
-                    await manager.UpdateAsync(stamped, cancellationToken: cancellationToken);
-                    await recorder.RecordAsync(stamped, "delivered by a data pipeline", null, pipeline);
+                    await recorder.RecordAsync(batch, "delivered by a data pipeline", null, pipeline);
                 }
             }
         });
     }
 
-    // The bank has the file now. When the site can't record that, a person is told: the file waits as being sent, and no
-    // run takes it again.
-    private static async Task MarkSentAsync(IServiceProvider services, IAchFileService registry, string fileId, string pipeline, string publisherId, CancellationToken cancellationToken)
+    // The batches released since the last run, and those whose recorded file still waits, however long ago they were
+    // released: one that was let go out again, or that no run could send before.
+    private static async Task<IReadOnlyList<DisbursementBatch>> ListBatchesAsync(IDisbursementBatchManager batches, IAchFileService achFiles, DateTime since, CancellationToken cancellationToken)
+    {
+        var found = (await batches.ListReleasedAsync(DisbursementsConstants.Providers.Nacha, since, cancellationToken)).ToList();
+        var known = found.Select(batch => batch.ItemId).ToHashSet(StringComparer.Ordinal);
+
+        foreach (var file in await achFiles.ListWaitingAsync(DisbursementsConstants.AchOwnerKind, cancellationToken))
+        {
+            if (!string.IsNullOrEmpty(file.GroupId) && known.Add(file.GroupId) && await batches.FindByIdAsync(file.GroupId, cancellationToken) is { ReleasedUtc: not null } batch)
+            {
+                found.Add(batch);
+            }
+        }
+
+        return [.. found.OrderBy(batch => batch.ReleasedUtc)];
+    }
+
+    // The bank has the file now, so nothing cancels this. When the site can't record it, or somebody else said something
+    // about the file meanwhile, a person is told.
+    private static async Task MarkSentAsync(IServiceProvider services, IAchFileService registry, string fileId, string claimToken, string pipeline, string publisherId)
     {
         var notifier = services.GetRequiredService<UnconfirmedAchFileNotifier>();
         AchFileActionResult marked;
 
         try
         {
-            marked = await registry.MarkTransmittedAsync(fileId, pipeline, cancellationToken);
+            marked = await registry.CompleteClaimAsync(fileId, claimToken, CancellationToken.None);
         }
         catch (Exception exception)
         {
@@ -218,8 +255,7 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
             return;
         }
 
-        // Someone who marked it sent meanwhile said the same.
-        if (!marked.Succeeded && marked.File is not { Status: AchFileStatus.Transmitted or AchFileStatus.Acknowledged })
+        if (!marked.Succeeded)
         {
             notifier.Report(fileId, marked.File?.FileName, pipeline, publisherId, marked.Message);
         }

@@ -15,6 +15,7 @@ using CrestApps.OrchardCore.Tests.AchOrigination;
 using CrestApps.OrchardCore.Tests.Banking;
 using CrestApps.OrchardCore.Tests.Checks;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -83,8 +84,11 @@ internal sealed class DisbursementsTestContext
             new NoopDisbursementCommitter(),
             Checks.LocalClock,
             clock.Object,
+            Logger,
             RecipeRoundTrip.Localizer<DisbursementService>(),
             [BatchObserver]);
+
+        Registrar = new DisbursementBatchFileRegistrar(Ach.FileService, Ach.ProfileService, Manager, Files, Banking.Manager);
 
         Banking.Usages.Add(new DisbursementBankAccountUsage(Store, RecipeRoundTrip.Localizer<DisbursementBankAccountUsage>()));
         Checks.Observers.Add(new CheckDisbursementObserver(Services));
@@ -130,10 +134,27 @@ internal sealed class DisbursementsTestContext
 
     public DisbursementService Service { get; }
 
+    public RecordingLogger<DisbursementService> Logger { get; } = new();
+
+    /// <summary>
+    /// Gets what records the file of a batch released before files were recorded.
+    /// </summary>
+    public DisbursementBatchFileRegistrar Registrar { get; }
+
     public IServiceProvider Services { get; }
 
     public NachaPrenoteVerifier PrenoteVerifier()
         => new(Services, RecipeRoundTrip.Localizer<NachaPrenoteVerifier>());
+
+    /// <summary>
+    /// Forgets the recorded files, as if every batch was released before files were recorded.
+    /// </summary>
+    public void ForgetFiles()
+    {
+        Ach.Files.Entries.Clear();
+        Ach.Entries.Entries.Clear();
+        Ach.Contents.Contents.Clear();
+    }
 
     /// <summary>
     /// Records that a person uploaded the bank file of a released batch.

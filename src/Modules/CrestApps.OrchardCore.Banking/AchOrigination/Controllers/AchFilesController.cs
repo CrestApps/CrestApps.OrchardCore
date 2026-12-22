@@ -42,6 +42,7 @@ public sealed class AchFilesController : Controller
     private readonly IDisplayManager<AchOriginatedFile> _displayManager;
     private readonly IDisplayManager<AchFileRejectViewModel> _rejectDisplayManager;
     private readonly INotifier _notifier;
+    private readonly IClock _clock;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -58,6 +59,7 @@ public sealed class AchFilesController : Controller
         IDisplayManager<AchOriginatedFile> displayManager,
         IDisplayManager<AchFileRejectViewModel> rejectDisplayManager,
         INotifier notifier,
+        IClock clock,
         IHtmlLocalizer<AchFilesController> htmlLocalizer,
         IStringLocalizer<AchFilesController> stringLocalizer)
     {
@@ -72,6 +74,7 @@ public sealed class AchFilesController : Controller
         _displayManager = displayManager;
         _rejectDisplayManager = rejectDisplayManager;
         _notifier = notifier;
+        _clock = clock;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -184,6 +187,8 @@ public sealed class AchFilesController : Controller
             },
             CanDownload = canManage && await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles),
             CanTransmit = canTransmit,
+            IsBeingSent = AchFileStatuses.SendingUntilUtc(file) is { } until && until > _clock.UtcNow,
+            CannotSendReason = file.Status == AchFileStatus.Created ? await _files.CheckSendAsync(file, HttpContext.RequestAborted) : null,
             TransportName = FindTransport(profile)?.DisplayName,
         });
     }
@@ -233,7 +238,9 @@ public sealed class AchFilesController : Controller
 
         if (await _files.DownloadAsync(file.ItemId, HttpContext.RequestAborted) is not { } content)
         {
-            return NotFound();
+            await _notifier.WarningAsync(H["The file can't be read, or it is being sent or changed. Try again in a moment."]);
+
+            return RedirectToAction(nameof(Details), new { id = file.ItemId });
         }
 
         // The file holds full account numbers: it is never cached, and each download is recorded.
@@ -246,6 +253,11 @@ public sealed class AchFilesController : Controller
     [Admin("banking/ach-files/send/{id}", "AchFilesSend")]
     public Task<IActionResult> Send(string id)
         => ChangeAsync(id, AchOriginationPermissions.TransmitAchFiles, file => _files.TransmitAsync(file.ItemId, HttpContext.RequestAborted), H["The file was sent to the bank."]);
+
+    [HttpPost]
+    [Admin("banking/ach-files/not-uploaded/{id}", "AchFilesNotUploaded")]
+    public Task<IActionResult> NotUploaded(string id)
+        => ChangeAsync(id, AchOriginationPermissions.TransmitAchFiles, file => _files.ConfirmNotUploadedAsync(file.ItemId, HttpContext.RequestAborted), H["The file is recorded as not uploaded and waits to be sent."]);
 
     [HttpPost]
     [Admin("banking/ach-files/mark-sent/{id}", "AchFilesMarkSent")]
@@ -298,7 +310,7 @@ public sealed class AchFilesController : Controller
             ModelState.AddModelError(nameof(model.Reason), S["Enter why the file was rejected or not sent."]);
         }
 
-        if (file.Status != AchFileStatus.Created && !model.NotProcessed)
+        if ((file.Status != AchFileStatus.Created || file.DownloadedUtc is not null) && !model.NotProcessed)
         {
             ModelState.AddModelError(nameof(model.NotProcessed), S["Ask the bank first, then confirm that it did not process the file."]);
         }

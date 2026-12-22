@@ -19,10 +19,6 @@
     {
         <span> · @(string.IsNullOrEmpty(batch.ReleasedBy) ? T["released {0}", released] : T["released {0} by {1}", released, batch.ReleasedBy])</span>
     }
-    @if (delivered is null && batch.DeliveryStartedUtc is not null)
-    {
-        <span class="text-danger"> · @T["{0} started to deliver the file: check with the bank whether it arrived", batch.DeliveredBy]</span>
-    }
     @if (delivered is not null)
     {
         <span> · @(string.IsNullOrEmpty(batch.DeliveredBy) ? T["file delivered {0}", delivered] : T["file delivered {0} by {1}", delivered, batch.DeliveredBy])</span>

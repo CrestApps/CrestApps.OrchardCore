@@ -1,19 +1,21 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Banking.AchOrigination;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
-using CrestApps.OrchardCore.Core.SourceAccess;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Controllers;
 using CrestApps.OrchardCore.Banking.Disbursements.Deployments;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Recipes;
 using CrestApps.OrchardCore.Banking.Disbursements.ViewModels;
+using CrestApps.OrchardCore.Core.SourceAccess;
 using CrestApps.OrchardCore.SourceAccess;
 using CrestApps.OrchardCore.Tests.AchOrigination;
 using CrestApps.OrchardCore.Tests.Checks;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -62,6 +64,41 @@ public sealed class DisbursementsAuthorizationTests
         // Assert
         Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(DisbursementStatus.Canceled, groupA.Status);
+    }
+
+    [Fact]
+    public async Task Returns_WithoutManageAchReturns_IsForbidden()
+    {
+        // Arrange: a return closes payments, so managing disbursements alone is not enough.
+        var context = new DisbursementsTestContext();
+        var batches = BatchesController(context, "pat", DisbursementsPermissions.ManageDisbursements, DisbursementsConstants.Features.DirectDeposit);
+
+        // Act + Assert
+        Assert.IsType<ForbidResult>(await batches.Returns());
+        Assert.IsType<ForbidResult>(await batches.ReturnsPost(new FormFile(new MemoryStream([1]), 0, 1, "file", "returns.ach")));
+    }
+
+    [Fact]
+    public async Task ReturnsPost_TheSameFileTwice_SaysHowManyLinesWereThereBefore()
+    {
+        // Arrange
+        var context = new DisbursementsTestContext();
+        var origin = await context.OriginAsync();
+        var payee = await context.PayeeAsync();
+        var first = await context.AchAsync(origin, payee, 10m, "statement-a", "groupA");
+        var second = await context.AchAsync(origin, payee, 20m, "statement-b", "groupA");
+        var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [first.ItemId, second.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
+        await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
+        var batches = BatchesController(context, "pat", enabledFeatures: DisbursementsConstants.Features.DirectDeposit);
+        var content = Encoding.ASCII.GetBytes(AchReturnFiles.Build(new AchReturnFiles.Line(first.TraceNumber, "R01", 1000), new AchReturnFiles.Line(second.TraceNumber, "R01", 2000)));
+        Task<IActionResult> PostAsync() => batches.ReturnsPost(new FormFile(new MemoryStream(content), 0, content.Length, "file", "returns.ach"));
+
+        // Act
+        await PostAsync();
+        var view = Assert.IsType<ViewResult>(await PostAsync());
+
+        // Assert
+        Assert.StartsWith("2 lines", Assert.Single(Assert.IsType<DisbursementReturnsViewModel>(view.Model).Result.Problems), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -125,6 +162,27 @@ public sealed class DisbursementsAuthorizationTests
         // Assert
         Assert.IsType<FileContentResult>(result);
         Assert.Equal("no-store", batches.Response.Headers.CacheControl.ToString());
+    }
+
+    [Fact]
+    public async Task Download_OfABankFile_NeedsDownloadAchFiles_AndARecordedOneOpensItsOwnPage()
+    {
+        // Arrange
+        var (context, _, groupA) = await SeedAsync();
+        var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [groupA.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
+        await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
+        var withoutGrant = BatchesController(context, "pat", DisbursementsPermissions.ManageDisbursements);
+        var batches = BatchesController(context, "pat");
+        batches.HttpContext.RequestServices = new ServiceCollection().AddSingleton(context.Registrar).BuildServiceProvider();
+
+        // Act
+        var refused = await withoutGrant.Download(batch.ItemId);
+        var redirect = Assert.IsType<RedirectToActionResult>(await batches.Download(batch.ItemId));
+
+        // Assert
+        Assert.IsType<ForbidResult>(refused);
+        Assert.Equal(("Download", "AchFiles"), (redirect.ActionName, redirect.ControllerName));
+        Assert.Equal(Assert.Single(context.Ach.Files.Entries).ItemId, redirect.RouteValues!["id"]);
     }
 
     [Fact]
@@ -274,13 +332,14 @@ public sealed class DisbursementsAuthorizationTests
             context.Service,
             context.Files,
             Access(),
-            grant is null ? TestSecurity.Granting(DisbursementsPermissions.ManageDisbursements, DisbursementsPermissions.ViewDisbursements) : TestSecurity.Granting(grant),
+            grant is null ? TestSecurity.Granting(DisbursementsPermissions.ManageDisbursements, DisbursementsPermissions.ViewDisbursements, AchOriginationPermissions.ManageAchReturns, AchOriginationPermissions.DownloadAchFiles) : TestSecurity.Granting(grant),
             features.Object,
             new RecordingNotifier(),
             new global::CrestApps.OrchardCore.Banking.Disbursements.Services.DisbursementFileRecorder(new ServiceCollection().BuildServiceProvider(), Microsoft.Extensions.Logging.Abstractions.NullLogger<global::CrestApps.OrchardCore.Banking.Disbursements.Services.DisbursementFileRecorder>.Instance),
             Mock.Of<IDisplayManager<DisbursementReturnsViewModel>>(),
             Mock.Of<IUpdateModelAccessor>(),
-            new EchoHtmlLocalizer<DisbursementBatchesController>());
+            new EchoHtmlLocalizer<DisbursementBatchesController>(),
+            RecipeRoundTrip.Localizer<DisbursementBatchesController>());
 
         controller.ControllerContext = new ControllerContext
         {
@@ -290,6 +349,8 @@ public sealed class DisbursementsAuthorizationTests
                 RequestServices = new ServiceCollection().AddSingleton<IAchReturnService>(context.Ach.ReturnService).BuildServiceProvider(),
             },
         };
+        controller.TempData = new TempDataDictionary(controller.HttpContext, Mock.Of<ITempDataProvider>());
+        controller.Url = Mock.Of<IUrlHelper>();
 
         return controller;
     }

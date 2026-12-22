@@ -21,6 +21,7 @@ using OrchardCore.DataSources;
 using OrchardCore.Modules;
 using OrchardCore.Notifications;
 using OrchardCore.Notifications.Models;
+using OrchardCore.Security.Permissions;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
@@ -28,10 +29,17 @@ namespace CrestApps.OrchardCore.Tests.Disbursements;
 
 /// <summary>
 /// The Read a disbursement batch file step hands the bank files of released batches to the pipeline, once each, and
-/// only to a publisher who may manage disbursements.
+/// only to a publisher who may manage disbursements and download and send bank files.
 /// </summary>
 public sealed class ReadDisbursementBatchFileStepTests
 {
+    private static readonly Permission[] _permissions =
+    [
+        DisbursementsPermissions.ManageDisbursements,
+        AchOriginationPermissions.TransmitAchFiles,
+        AchOriginationPermissions.DownloadAchFiles,
+    ];
+
     [Fact]
     public async Task ExecuteAsync_WritesTheFilesOfReleasedBatches_AndNextTimeOnlyNewOnes()
     {
@@ -88,14 +96,24 @@ public sealed class ReadDisbursementBatchFileStepTests
         Assert.Empty(files);
     }
 
-    [Fact]
-    public async Task ExecuteAsync_ForAPublisherWhoMayNotManageDisbursements_Fails()
+    [Theory]
+    [InlineData(nameof(DisbursementsPermissions.ManageDisbursements))]
+    [InlineData(nameof(AchOriginationPermissions.TransmitAchFiles))]
+    [InlineData(nameof(AchOriginationPermissions.DownloadAchFiles))]
+    public async Task ExecuteAsync_ForAPublisherWithoutOneOfThePermissions_ReadsNoFile(string missing)
     {
         // Arrange
+        using var folder = new TemporaryFolder();
         var context = new DisbursementsTestContext();
+        await ReleaseAsync(context, "statement-1");
 
-        // Act + Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(context, new DataPipelineState(), Path.GetTempPath(), grant: DisbursementsPermissions.ViewDisbursements));
+        // Act
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(context, new DataPipelineState(), folder.Path, grants: _permissions.Where(permission => permission.Name != missing).ToArray()));
+
+        // Assert
+        Assert.Contains(missing, exception.Message, StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(folder.Path));
+        Assert.Equal(AchFileStatus.Created, context.Ach.Files.Entries[0].Status);
     }
 
     [Theory]
@@ -111,28 +129,145 @@ public sealed class ReadDisbursementBatchFileStepTests
 
         if (beforeFilesWereRecorded)
         {
-            context.Ach.Files.Entries.Clear();
+            context.ForgetFiles();
         }
 
-        // Act: the upload worked, then another step failed. The next runs find it taken.
+        // Act: the upload worked, then another step failed. The next runs find it taken, and time does not pay it.
         var failed = await RunAsync(context, state, folder.Path, succeeds: false);
         var next = await RunAsync(context, state, folder.Path);
-        var sentByAPerson = beforeFilesWereRecorded ? null : await context.Ach.FileService.TransmitAsync(context.Ach.Files.Entries[0].ItemId, TestContext.Current.CancellationToken);
+        var file = Assert.Single(context.Ach.Files.Entries);
+        var sentByAPerson = await context.Ach.FileService.TransmitAsync(file.ItemId, TestContext.Current.CancellationToken);
+        context.Banking.Now = context.Banking.Now.AddDays(30);
+        var settled = await context.Service.SettleReleasedBatchesAsync(3, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Single(failed.Files);
         Assert.Empty(next.Files);
         Assert.Null(batch.DeliveredUtc);
+        Assert.Equal((AchFileStatus.Transmitting, "Nightly", batch.ItemId), (file.Status, file.TransmittedBy, file.GroupId));
+        Assert.False(sentByAPerson.Succeeded);
+        Assert.Equal((0, DisbursementBatchStatus.Released), (settled, batch.Status));
+    }
+
+    [Fact]
+    public async Task ADownloadedFile_IsHeld_AndDeliveredOnceAPersonSaysItWasNotUploaded_ThoughLaterOnesWereDelivered()
+    {
+        // Arrange
+        using var folder = new TemporaryFolder();
+        var context = new DisbursementsTestContext();
+        var state = new DataPipelineState();
+        var first = await ReleaseAsync(context, "statement-1");
+        var file = context.Ach.Files.Entries[0];
+        await context.Ach.FileService.DownloadAsync(file.ItemId, TestContext.Current.CancellationToken);
+        context.Banking.Now = context.Banking.Now.AddMinutes(5);
+        var second = await ReleaseAsync(context, "statement-2", isAnother: true);
+
+        // Act
+        var held = await RunAsync(context, state, folder.Path);
+        var stillHeld = await RunAsync(context, state, folder.Path);
+        await context.Ach.FileService.ConfirmNotUploadedAsync(file.ItemId, TestContext.Current.CancellationToken);
+        var delivered = await RunAsync(context, state, folder.Path);
+
+        // Assert
+        Assert.Equal(second.FileName, Assert.Single(held.Files).FileName);
+        Assert.Empty(stillHeld.Files);
+        Assert.Equal(first.FileName, Assert.Single(delivered.Files).FileName);
+        Assert.Equal(AchFileStatus.Transmitted, file.Status);
+    }
+
+    [Fact]
+    public async Task AFileTheBankAnswered_IsNotDelivered_ThoughNobodyMarkedItSent()
+    {
+        // Arrange
+        using var folder = new TemporaryFolder();
+        var context = new DisbursementsTestContext();
+        await ReleaseAsync(context, "statement-1");
+        await context.ReturnAsync(context.Store.Entries[0], "R01");
+
+        // Act
+        var run = await RunAsync(context, new DataPipelineState(), folder.Path);
+
+        // Assert
+        Assert.Empty(run.Files);
+        Assert.Equal(AchFileStatus.Transmitted, context.Ach.Files.Entries[0].Status);
+    }
+
+    [Fact]
+    public async Task AFileWhoseArrivalDayHasPassed_IsNotDelivered()
+    {
+        // Arrange
+        using var folder = new TemporaryFolder();
+        var context = new DisbursementsTestContext();
+        await ReleaseAsync(context, "statement-1");
+        context.Banking.Now = context.Banking.Now.AddDays(10);
+
+        // Act
+        var run = await RunAsync(context, new DataPipelineState(), folder.Path);
+
+        // Assert
+        Assert.Empty(run.Files);
+        Assert.Equal(AchFileStatus.Created, context.Ach.Files.Entries[0].Status);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFileThatCouldNotBeRead_IsDeliveredByALaterRun_ThoughLaterOnesWereDelivered(bool beforeFilesWereRecorded)
+    {
+        // Arrange
+        using var folder = new TemporaryFolder();
+        var context = new DisbursementsTestContext();
+        var state = new DataPipelineState();
+        var first = await ReleaseAsync(context, "statement-1");
+        var content = context.Files.Files[first.ItemId];
 
         if (beforeFilesWereRecorded)
         {
-            Assert.Equal((context.Banking.Now, "Nightly"), (batch.DeliveryStartedUtc, batch.DeliveredBy));
+            context.ForgetFiles();
         }
-        else
+
+        context.Files.Files.Remove(first.ItemId);
+        context.Banking.Now = context.Banking.Now.AddMinutes(5);
+        var second = await ReleaseAsync(context, "statement-2", isAnother: true);
+
+        // Act
+        var without = await RunAsync(context, state, folder.Path);
+        context.Files.Files[first.ItemId] = content;
+        var with = await RunAsync(context, state, folder.Path);
+        var last = await RunAsync(context, state, folder.Path);
+
+        // Assert
+        Assert.Equal(second.FileName, Assert.Single(without.Files).FileName);
+        Assert.Equal(first.FileName, Assert.Single(with.Files).FileName);
+        Assert.Empty(last.Files);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARunThatLostTheFileBeforeItEnded_IsReported(bool markedSent)
+    {
+        // Arrange
+        using var folder = new TemporaryFolder();
+        var context = new DisbursementsTestContext();
+        await ReleaseAsync(context, "statement-1");
+        var file = context.Ach.Files.Entries[0];
+
+        // Act: the upload takes long, and a person settles the file meanwhile.
+        var run = await RunAsync(context, new DataPipelineState(), folder.Path, beforeItSucceeds: async () =>
         {
-            Assert.Equal(AchFileStatus.Transmitting, context.Ach.Files.Entries[0].Status);
-            Assert.False(sentByAPerson.Succeeded);
-        }
+            context.Banking.Now = context.Banking.Now.AddMinutes(31);
+            var changed = markedSent
+                ? await context.Ach.FileService.MarkTransmittedAsync(file.ItemId, "pat", TestContext.Current.CancellationToken)
+                : await context.Ach.FileService.ReopenAsync(file.ItemId, TestContext.Current.CancellationToken);
+
+            Assert.True(changed.Succeeded, changed.Message);
+        });
+
+        // Assert
+        Assert.Single(run.Files);
+        Assert.Equal(markedSent ? AchFileStatus.Transmitted : AchFileStatus.Created, file.Status);
+        Assert.Contains(file.ItemId, Assert.Single(run.Log.At(LogLevel.Error)), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -149,6 +284,7 @@ public sealed class ReadDisbursementBatchFileStepTests
         var between = await RunAsync(context, state, folder.Path);
 
         // Act
+        context.Banking.Now = context.Banking.Now.AddMinutes(30);
         var reopened = await context.Ach.FileService.ReopenAsync(context.Ach.Files.Entries.Single(file => file.GroupId == first.ItemId).ItemId, TestContext.Current.CancellationToken);
         var after = await RunAsync(context, state, folder.Path);
         var last = await RunAsync(context, state, folder.Path);
@@ -182,6 +318,7 @@ public sealed class ReadDisbursementBatchFileStepTests
 
             if (rejected)
             {
+                context.Banking.Now = context.Banking.Now.AddMinutes(31);
                 Assert.True((await context.Ach.FileService.RejectAsync(file.ItemId, "Not sent", notProcessed: true, TestContext.Current.CancellationToken)).Succeeded);
             }
         });
@@ -264,7 +401,7 @@ public sealed class ReadDisbursementBatchFileStepTests
         DisbursementsTestContext context,
         DataPipelineState state,
         string temporary,
-        global::OrchardCore.Security.Permissions.Permission grant = null,
+        Permission[] grants = null,
         bool succeeds = true,
         bool isPreview = false,
         Func<Task> beforeItSucceeds = null)
@@ -275,11 +412,12 @@ public sealed class ReadDisbursementBatchFileStepTests
         clock.SetupGet(entry => entry.UtcNow).Returns(() => context.Banking.Now);
 
         var services = new ServiceCollection()
-            .AddSingleton(TestSecurity.Granting(grant ?? DisbursementsPermissions.ManageDisbursements))
+            .AddSingleton(TestSecurity.Granting(grants ?? _permissions))
             .AddSingleton<IDisbursementBatchManager>(context.Batches)
             .AddSingleton<IDisbursementFileStore>(context.Files)
             .AddSingleton<IDisbursementService>(context.Service)
             .AddSingleton<IAchFileService>(context.Ach.FileService)
+            .AddSingleton(context.Registrar)
             .AddSingleton<ISourceAccessService>(new SourceAccessService([]))
             .AddSingleton(clock.Object)
             .AddSingleton(new UnconfirmedAchFileNotifier(log, RecipeRoundTrip.Localizer<UnconfirmedAchFileNotifier>()))

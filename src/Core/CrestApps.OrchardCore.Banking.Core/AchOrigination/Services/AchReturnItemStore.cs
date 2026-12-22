@@ -57,9 +57,7 @@ public sealed class AchReturnItemStore : DocumentCatalog<AchReturnItem, AchRetur
     {
         ArgumentException.ThrowIfNullOrEmpty(fileId);
 
-        var reviewed = nameof(AchReturnItemStatus.Reviewed);
-
-        return await Session.QueryIndex<AchReturnItemIndex>(index => index.FileId == fileId && index.Status != reviewed, collection: CollectionName).CountAsync(cancellationToken) > 0;
+        return await Session.QueryIndex<AchReturnItemIndex>(index => index.FileId == fileId, collection: CollectionName).CountAsync(cancellationToken) > 0;
     }
 
     /// <inheritdoc />

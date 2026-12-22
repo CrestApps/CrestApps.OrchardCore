@@ -130,6 +130,30 @@ public sealed class AchOriginatedFile : CatalogItem
     public DateTime? TransmissionStartedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets what tells the sender that took the file from any other: only it may say what became of the file. It
+    /// is <see langword="null"/> once the sending ended, whatever its outcome.
+    /// </summary>
+    public string ClaimToken { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the file was last downloaded, or <see langword="null"/> when it was not, or when a person
+    /// said since that it was not uploaded. The site can't know what became of a downloaded file, so it never sends one by
+    /// itself.
+    /// </summary>
+    public DateTime? DownloadedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets who downloaded the file last.
+    /// </summary>
+    public string DownloadedBy { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the bank first sent back something about the file, which proves that it processed the file.
+    /// Such a file is never sent, sent again or rejected.
+    /// </summary>
+    public DateTime? ProcessedUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets the reference the transport gave for the file.
     /// </summary>
     public string TransportReference { get; set; }

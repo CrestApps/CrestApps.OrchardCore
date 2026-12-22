@@ -27,7 +27,7 @@ public interface IAchReturnItemStore : ICatalog<AchReturnItem>
     Task<IReadOnlyList<AchReturnItem>> ListAboutAsync(AchReturnItemKind kind, string traceNumber, string code, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Returns whether the bank sent back anything about a file, leaving out what a person already reviewed.
+    /// Returns whether the bank sent back anything about a file, whatever a person did with it since.
     /// </summary>
     /// <param name="fileId">The file's id.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>

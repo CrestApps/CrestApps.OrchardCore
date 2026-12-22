@@ -186,6 +186,7 @@ public sealed class DisbursementStoreTests : IAsyncLifetime
                 new SessionCommitter(session),
                 context.Checks.LocalClock,
                 clock.Object,
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<DisbursementService>.Instance,
                 RecipeRoundTrip.Localizer<DisbursementService>());
 
             // Act

@@ -16,7 +16,7 @@ public class AchFileRejectViewModel
 
     /// <summary>
     /// Gets or sets a value indicating whether the person asked the bank and it did not process the file. Asked of every
-    /// file but a waiting one.
+    /// file but a waiting one that nobody downloaded.
     /// </summary>
     public bool NotProcessed { get; set; }
 

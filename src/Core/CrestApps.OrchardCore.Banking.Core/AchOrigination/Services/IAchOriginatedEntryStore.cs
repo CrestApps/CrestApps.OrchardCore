@@ -25,6 +25,15 @@ public interface IAchOriginatedEntryStore : ICatalog<AchOriginatedEntry>
     Task<IReadOnlyList<AchOriginatedEntry>> ListByFileAsync(string fileId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lists the ids of the files that hold entries with some trace numbers. It reads the index only, so the entries are
+    /// read fresh once the files are locked.
+    /// </summary>
+    /// <param name="traceNumbers">The trace numbers.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The ids, each once.</returns>
+    Task<IReadOnlyList<string>> ListFileIdsAsync(IReadOnlyCollection<string> traceNumbers, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lists the entries of records that are in a file that was not rejected.
     /// </summary>
     /// <param name="ownerKind">The kind of record.</param>

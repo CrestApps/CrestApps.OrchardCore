@@ -41,13 +41,22 @@ public sealed class DisbursementAchEntryHandler : IAchEntryHandler
             return null;
         }
 
-        return new AchOriginatedEntry
+        return Describe(disbursement);
+    }
+
+    /// <summary>
+    /// Describes a disbursement sent before bank files were recorded as an entry of its file.
+    /// </summary>
+    /// <param name="disbursement">The disbursement.</param>
+    /// <returns>The entry, without its file.</returns>
+    internal static AchOriginatedEntry Describe(Disbursement disbursement)
+        => new()
         {
-            OwnerKind = OwnerKind,
+            OwnerKind = DisbursementsConstants.AchOwnerKind,
             OwnerId = disbursement.ItemId,
             SourceKind = disbursement.SourceKind,
             AccessScope = disbursement.AccessScope,
-            TraceNumber = traceNumber,
+            TraceNumber = disbursement.TraceNumber,
             IsPrenote = disbursement.IsPrenote,
             Amount = disbursement.Amount,
             Name = disbursement.PayeeName,
@@ -56,7 +65,6 @@ public sealed class DisbursementAchEntryHandler : IAchEntryHandler
             CreatedUtc = disbursement.SubmittedUtc ?? disbursement.CreatedUtc,
             ReturnCode = disbursement.Status == DisbursementStatus.Returned ? disbursement.FailureCode : null,
         };
-    }
 
     /// <inheritdoc />
     public async Task<string> ReturnAsync(AchOriginatedEntry entry, AchReturnItem item, CancellationToken cancellationToken = default)

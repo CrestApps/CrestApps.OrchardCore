@@ -17,6 +17,24 @@ public static class AchFileStatuses
     });
 
     /// <summary>
+    /// How long a sender that took a file has it to itself. Until then nobody can say that the file did not reach the bank:
+    /// it may be on its way.
+    /// </summary>
+    public static readonly TimeSpan SendingTime = TimeSpan.FromMinutes(30);
+
+    /// <summary>
+    /// Returns until when the sender that took a file has it to itself.
+    /// </summary>
+    /// <param name="file">The file.</param>
+    /// <returns>The time, or <see langword="null"/> when nothing is sending the file.</returns>
+    public static DateTime? SendingUntilUtc(AchOriginatedFile file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+
+        return file.Status == AchFileStatus.Transmitting && !string.IsNullOrEmpty(file.ClaimToken) ? file.TransmissionStartedUtc?.Add(SendingTime) : null;
+    }
+
+    /// <summary>
     /// Gets the allowed moves. Rejected is final.
     /// </summary>
     public static TransitionTable<AchFileStatus> Transitions

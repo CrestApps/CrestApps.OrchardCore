@@ -95,6 +95,18 @@ public sealed class AchOriginatedFileStore : DocumentCatalog<AchOriginatedFile, 
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<AchOriginatedFile>> ListWaitingAsync(string ownerKind, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(ownerKind);
+
+        var created = nameof(AchFileStatus.Created);
+
+        return (await Session.Query<AchOriginatedFile, AchOriginatedFileIndex>(index => index.OwnerKind == ownerKind && index.Status == created, collection: CollectionName)
+            .OrderBy(index => index.CreatedUtc)
+            .ListAsync(cancellationToken)).ToList();
+    }
+
+    /// <inheritdoc />
     public async Task<bool> UsesProfileAsync(string profileId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(profileId);

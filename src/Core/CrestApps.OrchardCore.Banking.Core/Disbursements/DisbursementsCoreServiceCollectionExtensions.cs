@@ -62,6 +62,7 @@ public static class DisbursementsCoreServiceCollectionExtensions
 
         services.AddAchEntryHandler<DisbursementAchEntryHandler>();
         services.AddDisbursementProvider<NachaDisbursementProvider>();
+        services.TryAddScoped<DisbursementBatchFileRegistrar>();
         services.AddBankAccountVerifier<NachaPrenoteVerifier>();
         services.AddDisbursementObserver<NachaPrenoteObserver>();
 

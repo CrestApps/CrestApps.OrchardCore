@@ -35,6 +35,17 @@ public class AchFileDetailsViewModel
     public bool CanTransmit { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether something is sending the file now, so nobody can say yet that it did not
+    /// arrive.
+    /// </summary>
+    public bool IsBeingSent { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the site can't send a file that waits, or <see langword="null"/>.
+    /// </summary>
+    public string CannotSendReason { get; set; }
+
+    /// <summary>
     /// Gets or sets the name of the way the site sends the file by itself, if any.
     /// </summary>
     public string TransportName { get; set; }

@@ -2,6 +2,7 @@ using System.Text;
 using CrestApps.OrchardCore.Banking.AchOrigination;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
+using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
@@ -13,6 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
@@ -47,6 +49,7 @@ public sealed class DisbursementBatchesController : Controller
     private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
+    internal readonly IStringLocalizer S;
 
     public DisbursementBatchesController(
         IDisbursementBatchManager batches,
@@ -60,7 +63,8 @@ public sealed class DisbursementBatchesController : Controller
         DisbursementFileRecorder fileRecorder,
         IDisplayManager<DisbursementReturnsViewModel> returnsDisplayManager,
         IUpdateModelAccessor updateModelAccessor,
-        IHtmlLocalizer<DisbursementBatchesController> htmlLocalizer)
+        IHtmlLocalizer<DisbursementBatchesController> htmlLocalizer,
+        IStringLocalizer<DisbursementBatchesController> stringLocalizer)
     {
         _fileRecorder = fileRecorder;
         _returnsDisplayManager = returnsDisplayManager;
@@ -74,6 +78,7 @@ public sealed class DisbursementBatchesController : Controller
         _shellFeaturesManager = shellFeaturesManager;
         _notifier = notifier;
         H = htmlLocalizer;
+        S = stringLocalizer;
     }
 
     [Admin("banking/disbursement-batches", "DisbursementBatchesIndex")]
@@ -111,7 +116,7 @@ public sealed class DisbursementBatchesController : Controller
             Source = batches.Where(access.Allows).ToList(),
             Pager = (IShape)await shapeFactory.PagerAsync(pager, count, routeData),
         };
-        filter.CanImportReturns = await IsNachaEnabledAsync();
+        filter.CanImportReturns = await CanImportReturnsAsync();
 
         return View(filter);
     }
@@ -178,11 +183,12 @@ public sealed class DisbursementBatchesController : Controller
                 return Forbid();
             }
 
-            // A recorded file has its own history. Its page warns before one the bank may have is downloaded.
-            if (HttpContext.RequestServices.GetService<IAchFileService>() is { } achFiles
-                && await achFiles.FindByGroupAsync(DisbursementsConstants.AchOwnerKind, batch.ItemId, HttpContext.RequestAborted) is { } recorded)
+            // A recorded file has its own history. Its page warns before one the bank may have is downloaded. A batch that
+            // waits without a record gets one, so no pipeline sends the file after this download.
+            if (HttpContext.RequestServices.GetService<DisbursementBatchFileRegistrar>() is { } registrar
+                && await registrar.FindOrRegisterAsync(batch, HttpContext.RequestAborted) is { } recorded)
             {
-                return RedirectToAction(recorded.Status == AchFileStatus.Created ? "Download" : "Details", "AchFiles", new { id = recorded.ItemId });
+                return RedirectToAction(recorded is { Status: AchFileStatus.Created, DownloadedUtc: null } ? "Download" : "Details", "AchFiles", new { id = recorded.ItemId });
             }
         }
 
@@ -216,12 +222,12 @@ public sealed class DisbursementBatchesController : Controller
 
         if (batch.Status == DisbursementBatchStatus.Released)
         {
-            await _notifier.WarningAsync(H["The batch can't be marked paid yet: its bank file is not recorded as sent. Mark the file sent first."]);
+            await _notifier.WarningAsync(H["The batch can't be marked paid yet. {0}", await _disbursementService.CheckSettleAsync(batch, HttpContext.RequestAborted) ?? string.Empty]);
 
             return RedirectToAction(nameof(Index));
         }
 
-        await _notifier.SuccessAsync(H["{0} disbursements of the batch are recorded as paid.", count]);
+        await _notifier.SuccessAsync(H.Plural(count, "1 disbursement of the batch is recorded as paid.", "{0} disbursements of the batch are recorded as paid."));
 
         return RedirectToAction(nameof(Index));
     }
@@ -255,7 +261,7 @@ public sealed class DisbursementBatchesController : Controller
     [Admin("banking/disbursement-batches/returns", "DisbursementBatchesReturns")]
     public async Task<IActionResult> Returns()
     {
-        if (!await _authorizationService.AuthorizeAsync(User, DisbursementsPermissions.ManageDisbursements) || !await IsNachaEnabledAsync())
+        if (!await _authorizationService.AuthorizeAsync(User, DisbursementsPermissions.ManageDisbursements) || !await CanImportReturnsAsync())
         {
             return Forbid();
         }
@@ -268,14 +274,14 @@ public sealed class DisbursementBatchesController : Controller
     [Admin("banking/disbursement-batches/returns", "DisbursementBatchesReturns")]
     public async Task<IActionResult> ReturnsPost(IFormFile file)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, DisbursementsPermissions.ManageDisbursements) || !await IsNachaEnabledAsync())
+        if (!await _authorizationService.AuthorizeAsync(User, DisbursementsPermissions.ManageDisbursements) || !await CanImportReturnsAsync())
         {
             return Forbid();
         }
 
         if (file is null || file.Length == 0 || file.Length > MaxReturnFileBytes)
         {
-            ModelState.AddModelError(nameof(file), H["Choose the bank's return file, 5 MB at most."].Value);
+            ModelState.AddModelError(nameof(file), S["Choose the bank's return file, 5 MB at most."]);
 
             return View(await ReturnsEditorAsync(new DisbursementReturnsViewModel()));
         }
@@ -302,12 +308,18 @@ public sealed class DisbursementBatchesController : Controller
 
         if (imported.Pending > 0)
         {
-            result.Problems.Add(H["{0} notices of change wait in 'ACH returns' for someone who may manage bank accounts.", imported.Pending].Value);
+            result.Problems.Add(S.Plural(
+                imported.Pending,
+                "1 notice of change waits in 'ACH returns' for someone who may manage bank accounts.",
+                "{0} notices of change wait in 'ACH returns' for someone who may manage bank accounts."));
         }
 
         if (imported.AlreadyImported > 0)
         {
-            result.Problems.Add(H["{0} lines of the file were imported before and changed nothing.", imported.AlreadyImported].Value);
+            result.Problems.Add(S.Plural(
+                imported.AlreadyImported,
+                "1 line of the file was imported before and changed nothing.",
+                "{0} lines of the file were imported before and changed nothing."));
         }
 
         result.Problems.AddRange(imported.Problems);
@@ -336,7 +348,7 @@ public sealed class DisbursementBatchesController : Controller
             return NotFound();
         }
 
-        if (await _disbursementService.ReopenReleasingBatchAsync(batch, string.IsNullOrWhiteSpace(reason) ? H["Checked with the provider: nothing was sent."].Value : reason, HttpContext.RequestAborted))
+        if (await _disbursementService.ReopenReleasingBatchAsync(batch, string.IsNullOrWhiteSpace(reason) ? S["Checked with the provider: nothing was sent."].Value : reason, HttpContext.RequestAborted))
         {
             await _notifier.SuccessAsync(H["The batch is open again. Release it to send it."]);
         }
@@ -358,6 +370,8 @@ public sealed class DisbursementBatchesController : Controller
         return (await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted)).Allows(batch) ? batch : null;
     }
 
-    private async Task<bool> IsNachaEnabledAsync()
-        => (await _shellFeaturesManager.GetEnabledFeaturesAsync()).Any(feature => feature.Id == DisbursementsConstants.Features.DirectDeposit);
+    // A return closes a payment, so it needs the permission it needs under ACH returns.
+    private async Task<bool> CanImportReturnsAsync()
+        => await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.ManageAchReturns)
+            && (await _shellFeaturesManager.GetEnabledFeaturesAsync()).Any(feature => feature.Id == DisbursementsConstants.Features.DirectDeposit);
 }

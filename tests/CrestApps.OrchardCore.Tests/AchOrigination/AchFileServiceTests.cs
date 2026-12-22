@@ -165,7 +165,7 @@ public sealed class AchFileServiceTests
         // Act
         var first = await MakeAsync("p1", isDay ? 60m : 100m);
         var over = await MakeAsync("p2", isDay ? 40.01m : 100.01m);
-        await context.FileService.RejectAsync(first.File.ItemId, "Not sent", TestContext.Current.CancellationToken);
+        await context.FileService.RejectAsync(first.File.ItemId, "Not sent", cancellationToken: TestContext.Current.CancellationToken);
         var afterReject = await MakeAsync("p3", 100m);
 
         // Assert

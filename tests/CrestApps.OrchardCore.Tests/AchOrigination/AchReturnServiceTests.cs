@@ -294,8 +294,43 @@ public sealed class AchReturnServiceTests
 
         // Assert
         Assert.Equal(2, count);
-        Assert.Equal(BankAccountKind.Savings, test.SecondAccount.Kind);
+        Assert.Equal((BankAccountKind.Savings, BankAccountStatus.Unverified), (test.SecondAccount.Kind, test.SecondAccount.Status));
         Assert.Equal("987654321", await test.NumberOfAsync(test.FirstAccount));
+    }
+
+    [Fact]
+    public async Task Notice_ThatCorrectsTheKindOfAClosedAccount_WaitsForAPerson()
+    {
+        // Arrange
+        var test = await CreateAsync();
+        await test.Context.Banking.Service.ChangeStatusAsync(test.SecondAccount, BankAccountStatus.Closed, "Closed", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await test.ImportAsync(AchReturnFiles.Build(AchReturnFiles.Notice(test.Second, "C05", "37")), applyNotices: true);
+
+        // Assert
+        Assert.Equal((0, 1), (result.Corrected, result.NeedsReview));
+        Assert.Equal((BankAccountKind.Checking, BankAccountStatus.Closed), (test.SecondAccount.Kind, test.SecondAccount.Status));
+    }
+
+    [Fact]
+    public async Task ImportAsync_WaitsForWhatIsChangingTheFile()
+    {
+        // Arrange: a person is rejecting or sending the file the return is for.
+        var test = await CreateAsync();
+        var other = await test.Context.Locks.AcquireLockAsync("AchOrigination:File:" + test.First.FileId);
+
+        // Act
+        var import = test.ImportAsync(AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R01")));
+        var finishedFirst = await Task.WhenAny(import, Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken)) == import;
+        var before = test.First.ReturnCode;
+        await other.DisposeAsync();
+        var result = await import;
+
+        // Assert
+        Assert.False(finishedFirst);
+        Assert.Null(before);
+        Assert.Equal((1, "R01"), (result.Returned, test.First.ReturnCode));
     }
 
     [Fact]

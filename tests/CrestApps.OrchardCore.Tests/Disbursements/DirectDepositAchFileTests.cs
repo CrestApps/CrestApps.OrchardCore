@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Models;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Tests.Disbursements;
 
@@ -148,10 +149,17 @@ public sealed class DirectDepositAchFileTests
         var byPerson = await context.Service.SettleBatchAsync(batch, TestContext.Current.CancellationToken);
         var (statusBefore, batchBefore) = (ach.Status, batch.Status);
         await context.Ach.FileService.MarkTransmittedAsync(file.ItemId, "pat", TestContext.Current.CancellationToken);
+        var onTheDayItWasSent = await context.Service.SettleReleasedBatchesAsync(3, TestContext.Current.CancellationToken);
+        context.Banking.Now = context.Banking.Now.AddDays(2);
+        var twoDaysLater = await context.Service.SettleReleasedBatchesAsync(3, TestContext.Current.CancellationToken);
+        context.Banking.Now = context.Banking.Now.AddDays(1);
         var once = await context.Service.SettleReleasedBatchesAsync(3, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal((0, 0), (byTask, byPerson));
+
+        // The payments had three days to come back only after the file was sent, however old the batch is.
+        Assert.Equal((0, 0), (onTheDayItWasSent, twoDaysLater));
         Assert.Equal((DisbursementStatus.Submitted, DisbursementBatchStatus.Released), (statusBefore, batchBefore));
         Assert.Equal((1, DisbursementStatus.Settled), (once, ach.Status));
     }
@@ -162,8 +170,7 @@ public sealed class DirectDepositAchFileTests
         // Arrange
         var context = new DisbursementsTestContext();
         var (_, ach) = await ReleaseAsync(context);
-        context.Ach.Files.Entries.Clear();
-        context.Ach.Entries.Entries.Clear();
+        context.ForgetFiles();
         context.Banking.Now = context.Banking.Now.AddDays(30);
 
         // Act
@@ -245,20 +252,94 @@ public sealed class DirectDepositAchFileTests
     }
 
     [Fact]
-    public async Task ABatchMadeBeforeFilesWereRecorded_IsClaimedOnce()
+    public async Task ABatchMadeBeforeFilesWereRecorded_GetsOneFile_AndIsSettledAsAnyOther()
+    {
+        // Arrange
+        var context = new DisbursementsTestContext();
+        var (batch, ach) = await ReleaseAsync(context);
+        var original = Assert.Single(context.Ach.Files.Entries);
+        context.ForgetFiles();
+
+        // Act
+        var first = await context.Registrar.FindOrRegisterAsync(batch, TestContext.Current.CancellationToken);
+        var second = await context.Registrar.FindOrRegisterAsync(batch, TestContext.Current.CancellationToken);
+        await context.Ach.FileService.ClaimAsync(first.ItemId, "Nightly", TestContext.Current.CancellationToken);
+        context.Banking.Now = context.Banking.Now.AddDays(30);
+        var settled = await context.Service.SettleReleasedBatchesAsync(3, TestContext.Current.CancellationToken);
+        var rejected = await context.Ach.FileService.RejectAsync(first.ItemId, "The bank has not got it", notProcessed: true, TestContext.Current.CancellationToken);
+
+        // Assert: the record says what it would have said when the file was made.
+        Assert.Same(first, second);
+        Assert.Single(context.Ach.Files.Entries);
+        Assert.Equal(
+            (original.OriginKey, original.ContentHash, original.EntryCount, original.TotalCredits, original.CreationDate, original.ProfileId, original.FileName),
+            (first.OriginKey, first.ContentHash, first.EntryCount, first.TotalCredits, first.CreationDate, first.ProfileId, first.FileName));
+        Assert.Equal((first.ItemId, ach.TraceNumber, ach.ItemId), (context.Ach.Entries.Entries[0].FileId, context.Ach.Entries.Entries[0].TraceNumber, context.Ach.Entries.Entries[0].OwnerId));
+        Assert.Equal(context.Files.Files[batch.ItemId], context.Ach.Contents.Contents[first.ItemId]);
+        Assert.Equal(0, settled);
+        Assert.True(rejected.Succeeded, rejected.Message);
+        Assert.Equal((DisbursementStatus.Failed, DisbursementBatchStatus.Canceled), (ach.Status, batch.Status));
+    }
+
+    [Fact]
+    public async Task ABatchMadeBeforeFilesWereRecorded_WithAReturnedPayment_IsRecordedAsSent()
+    {
+        // Arrange: someone uploaded the file, and the bank returned a payment of it.
+        var context = new DisbursementsTestContext();
+        var (batch, ach) = await ReleaseAsync(context);
+        context.ForgetFiles();
+        await context.ReturnAsync(ach, "R02");
+
+        // Act
+        var file = await context.Registrar.FindOrRegisterAsync(batch, TestContext.Current.CancellationToken);
+        var claimed = await context.Ach.FileService.ClaimAsync(file.ItemId, "Nightly", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((AchFileStatus.Transmitted, context.Banking.Now), (file.Status, file.ProcessedUtc));
+        Assert.False(claimed.Succeeded);
+        Assert.Equal((file.ItemId, "R02"), (Assert.Single(context.Ach.Entries.Entries).FileId, context.Ach.Entries.Entries[0].ReturnCode));
+    }
+
+    [Fact]
+    public async Task ABatchDeliveredOrSettledBeforeFilesWereRecorded_GetsNoFile()
     {
         // Arrange
         var context = new DisbursementsTestContext();
         var (batch, _) = await ReleaseAsync(context);
+        context.ForgetFiles();
+        batch.DeliveredUtc = context.Banking.Now;
 
         // Act
-        var claims = await Task.WhenAll(
-            context.Service.ClaimFileAsync(batch.ItemId, "Nightly", TestContext.Current.CancellationToken),
-            context.Service.ClaimFileAsync(batch.ItemId, "Hourly", TestContext.Current.CancellationToken));
+        var delivered = await context.Registrar.FindOrRegisterAsync(batch, TestContext.Current.CancellationToken);
+        batch.DeliveredUtc = null;
+        batch.Status = DisbursementBatchStatus.Settled;
+        var settled = await context.Registrar.FindOrRegisterAsync(batch, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Single(claims, claimed => claimed);
-        Assert.Equal((context.Banking.Now, null), (batch.DeliveryStartedUtc, batch.DeliveredUtc));
+        Assert.Null(delivered);
+        Assert.Null(settled);
+        Assert.Empty(context.Ach.Files.Entries);
+    }
+
+    [Fact]
+    public async Task ABatchWhoseProviderIsGone_IsNeverSettled_AndSaysWhy()
+    {
+        // Arrange
+        var context = new DisbursementsTestContext();
+        var (batch, ach) = await ReleaseAsync(context);
+        batch.Provider = "Gone";
+        context.Banking.Now = context.Banking.Now.AddDays(30);
+
+        // Act
+        var byTask = await context.Service.SettleReleasedBatchesAsync(3, TestContext.Current.CancellationToken);
+        var byPerson = await context.Service.SettleBatchAsync(batch, TestContext.Current.CancellationToken);
+        var reason = await context.Service.CheckSettleAsync(batch, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((0, 0), (byTask, byPerson));
+        Assert.Equal((DisbursementStatus.Submitted, DisbursementBatchStatus.Released), (ach.Status, batch.Status));
+        Assert.Contains("is off", reason, StringComparison.Ordinal);
+        Assert.Contains(batch.ItemId, Assert.Single(context.Logger.At(LogLevel.Warning)), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -9,13 +9,16 @@ using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.DirectDeposit;
+using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Currencies;
+using CrestApps.OrchardCore.Locking;
 using CrestApps.OrchardCore.SensitiveData;
 using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
@@ -36,6 +39,7 @@ public sealed class AchReturnService : IAchReturnService
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(5);
 
     private readonly IAchReturnItemStore _items;
+    private readonly IAchOriginatedFileStore _files;
     private readonly IAchOriginatedEntryStore _entries;
     private readonly INamedCatalog<AchOriginatorProfile> _profiles;
     private readonly IBankAccountManager _bankAccounts;
@@ -61,6 +65,7 @@ public sealed class AchReturnService : IAchReturnService
     /// Initializes a new instance of the <see cref="AchReturnService"/> class.
     /// </summary>
     /// <param name="items">The returns and notices.</param>
+    /// <param name="files">The files sent.</param>
     /// <param name="entries">The entries sent.</param>
     /// <param name="profiles">The originator profiles.</param>
     /// <param name="bankAccounts">The bank accounts.</param>
@@ -81,6 +86,7 @@ public sealed class AchReturnService : IAchReturnService
     /// <param name="stringLocalizer">The string localizer.</param>
     public AchReturnService(
         IAchReturnItemStore items,
+        IAchOriginatedFileStore files,
         IAchOriginatedEntryStore entries,
         INamedCatalog<AchOriginatorProfile> profiles,
         IBankAccountManager bankAccounts,
@@ -102,6 +108,7 @@ public sealed class AchReturnService : IAchReturnService
         IStringLocalizer<AchReturnService> stringLocalizer)
     {
         _items = items;
+        _files = files;
         _entries = entries;
         _profiles = profiles;
         _bankAccounts = bankAccounts;
@@ -161,6 +168,23 @@ public sealed class AchReturnService : IAchReturnService
 
         await using (locker)
         {
+            // Nobody sends, reopens or rejects a file while what the bank sent back about it is recorded. The entries are
+            // read only once their files are locked.
+            var traceNumbers = file.Returns.Select(entry => entry.OriginalTraceNumber)
+                .Concat(file.Notices.Select(notice => notice.OriginalTraceNumber))
+                .Where(traceNumber => !string.IsNullOrEmpty(traceNumber))
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            await using var fileLocks = await LockFilesAsync(await _entries.ListFileIdsAsync(traceNumbers, cancellationToken));
+
+            if (fileLocks is null)
+            {
+                import.Add(S["A bank file these lines are about is being sent or changed. Try again in a moment."]);
+
+                return result;
+            }
+
             import.Hash = AchContentHash.Compute(request.Content);
             import.NoticeDueDate = await NoticeDueDateAsync();
 
@@ -364,6 +388,13 @@ public sealed class AchReturnService : IAchReturnService
                 return (false, null);
             }
 
+            await using var fileLock = await LockFilesAsync([item.FileId]);
+
+            if (fileLock is null)
+            {
+                return (false, item);
+            }
+
             if (!await change(item, cancellationToken))
             {
                 return (false, item);
@@ -374,6 +405,42 @@ public sealed class AchReturnService : IAchReturnService
             await _session.SaveChangesAsync(cancellationToken);
 
             return (true, item);
+        }
+    }
+
+    private Task<ILocker> LockFilesAsync(IEnumerable<string> fileIds)
+        => _locks.LockAllAsync(fileIds.Where(id => !string.IsNullOrEmpty(id)).Select(AchFileLockKeys.File), _lockTimeout, _lockExpiration);
+
+    // Whatever the bank sends back about a payment, it processed the file the payment is in: the file counts as sent, and
+    // is never sent again or rejected.
+    private async Task RecordAnswerAsync(string fileId, Import import, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(fileId) || !import.AnsweredFileIds.Add(fileId) || await _files.ReloadAsync(fileId, cancellationToken) is not { ProcessedUtc: null } file)
+        {
+            return;
+        }
+
+        var becameSent = AchFileAnswer.Record(file, _clock.UtcNow);
+
+        await _files.UpdateAsync(file, cancellationToken);
+
+        if (!becameSent)
+        {
+            return;
+        }
+
+        var (name, id) = AchOriginationActor.Of(_httpContextAccessor);
+        var change = new AchFileChange
+        {
+            File = file,
+            Kind = AchFileChangeKind.Transmitted,
+            Actor = name,
+            ActorId = id,
+        };
+
+        foreach (var observer in _observers)
+        {
+            await observer.OnFileChangedAsync(change, cancellationToken);
         }
     }
 
@@ -455,6 +522,12 @@ public sealed class AchReturnService : IAchReturnService
         else
         {
             Describe(item, match);
+
+            // Which of several files the bank means is not known, so none of them is recorded as sent.
+            if (!several)
+            {
+                await RecordAnswerAsync(match.FileId, import, cancellationToken);
+            }
 
             if (several)
             {
@@ -593,6 +666,11 @@ public sealed class AchReturnService : IAchReturnService
         {
             Describe(item, match);
 
+            if (!several)
+            {
+                await RecordAnswerAsync(match.FileId, import, cancellationToken);
+            }
+
             if (several)
             {
                 Review(item, S["More than one payment has the trace number."]);
@@ -661,8 +739,16 @@ public sealed class AchReturnService : IAchReturnService
             return;
         }
 
-        if (kind is { } corrected)
+        if (kind is { } corrected && corrected != account.Kind)
         {
+            // Like a changed number: nobody checked the account as it is now, so no money goes to it until someone does.
+            if (!_bankAccountService.TrySetStatus(account, BankAccountStatus.Unverified, S["The bank corrected the kind of account."]))
+            {
+                Review(item, S["The bank account is closed, so it was not changed."]);
+
+                return;
+            }
+
             account.Kind = corrected;
         }
 
@@ -855,6 +941,8 @@ public sealed class AchReturnService : IAchReturnService
         public bool ApplyNotices { get; init; }
 
         public string FileName { get; init; }
+
+        public HashSet<string> AnsweredFileIds { get; } = new(StringComparer.Ordinal);
 
         public string Hash { get; set; }
 

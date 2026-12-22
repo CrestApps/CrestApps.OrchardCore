@@ -78,14 +78,18 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
     }
 
     /// <inheritdoc />
-    public async Task<string> CheckSettleAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
+    public async Task<DisbursementSettleCheck> CheckSettleAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
 
-        // A batch made before bank files were recorded has none, and settles by its age alone.
-        return await _files.FindByGroupAsync(DisbursementsConstants.AchOwnerKind, batch.ItemId, cancellationToken) is { Status: AchFileStatus.Created or AchFileStatus.Transmitting }
-            ? S["The bank file of the batch is not recorded as sent."]
-            : null;
+        // A batch made before bank files were recorded has none until a pipeline or a person takes its file. It counts from
+        // the day a pipeline delivered it, if one did.
+        return await _files.FindByGroupAsync(DisbursementsConstants.AchOwnerKind, batch.ItemId, cancellationToken) switch
+        {
+            null => new DisbursementSettleCheck(SentUtc: batch.DeliveredUtc),
+            { Status: AchFileStatus.Created or AchFileStatus.Transmitting } => new DisbursementSettleCheck(S["The bank file of the batch is not recorded as sent. Mark the file sent first."]),
+            { } sent => new DisbursementSettleCheck(SentUtc: sent.TransmittedUtc),
+        };
     }
 
     /// <inheritdoc />

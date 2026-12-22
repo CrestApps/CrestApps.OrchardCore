@@ -62,7 +62,7 @@ public interface IDisbursementService
 
     /// <summary>
     /// Records that the submitted disbursements of a released batch settled. The batch stays released, and nothing settles,
-    /// while its provider says that the money can't have moved (<see cref="IDisbursementProvider.CheckSettleAsync"/>).
+    /// while <see cref="CheckSettleAsync"/> gives a reason.
     /// </summary>
     /// <param name="batch">The batch.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
@@ -70,23 +70,24 @@ public interface IDisbursementService
     Task<int> SettleBatchAsync(DisbursementBatch batch, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Settles every released batch released more than a number of days ago, such as from a workflow on a timer once
-    /// the bank's return window has passed. A batch whose provider says that the money can't have moved is left as it is.
+    /// Checks whether a released batch may be recorded as paid. It may not while its provider says that the money can't
+    /// have moved (<see cref="IDisbursementProvider.CheckSettleAsync"/>), or while the feature that sends it is off, since
+    /// then nobody knows.
     /// </summary>
-    /// <param name="ageInDays">How many days ago a batch must have been released, 1 or more.</param>
+    /// <param name="batch">The batch.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Why the batch can't be recorded as paid, or <see langword="null"/>.</returns>
+    Task<string> CheckSettleAsync(DisbursementBatch batch, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Settles every released batch whose money had a number of days to come back, such as from a workflow on a timer once
+    /// the bank's return window has passed. The days count from the latest of the day the money arrives, the release and
+    /// the day the batch went to the bank. A batch for which <see cref="CheckSettleAsync"/> gives a reason is left as it is.
+    /// </summary>
+    /// <param name="ageInDays">How many days must have passed, 1 or more.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>How many disbursements settled.</returns>
     Task<int> SettleReleasedBatchesAsync(int ageInDays, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Takes the bank file of a batch made before bank files were recorded, so it is delivered once: the batch is saved
-    /// before anything leaves the site, and a delivery that fails is never repeated by itself.
-    /// </summary>
-    /// <param name="batchId">The batch's id.</param>
-    /// <param name="claimedBy">What delivers it, such as the pipeline's name.</param>
-    /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns><see langword="false"/> when the file was taken before, or the batch no longer waits for it.</returns>
-    Task<bool> ClaimFileAsync(string batchId, string claimedBy, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Records that a disbursement settled.

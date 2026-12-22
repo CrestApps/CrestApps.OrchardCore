@@ -23,6 +23,11 @@ internal sealed class StubAchFileTransport : IAchFileTransport
 
     public Exception Failure { get; set; }
 
+    /// <summary>
+    /// Gets or sets what happens once the bank has the file, before the transport says so.
+    /// </summary>
+    public Func<Task> OnSent { get; set; }
+
     public AchTransmissionResult Answer { get; set; } = new() { Status = AchTransmissionStatus.Transmitted, Reference = "REF-1" };
 
     public List<AchIncomingFile> Waiting { get; } = [];
@@ -43,6 +48,11 @@ internal sealed class StubAchFileTransport : IAchFileTransport
         if (Delay > TimeSpan.Zero)
         {
             await Task.Delay(Delay, cancellationToken);
+        }
+
+        if (OnSent is not null)
+        {
+            await OnSent();
         }
 
         return Failure is null ? Answer : throw Failure;

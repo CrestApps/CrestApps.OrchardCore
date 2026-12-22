@@ -24,6 +24,9 @@ internal sealed class InMemoryAchOriginatedFileStore : InMemoryCatalog<AchOrigin
     public Task<IReadOnlyList<string>> ListUnsentIdsAsync(string profileId, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<string>>(Entries.Where(file => file.ProfileId == profileId && file.Status is (AchFileStatus.Created or AchFileStatus.Transmitting)).Select(file => file.ItemId).ToList());
 
+    public Task<IReadOnlyList<AchOriginatedFile>> ListWaitingAsync(string ownerKind, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<AchOriginatedFile>>(Entries.Where(file => file.OwnerKind == ownerKind && file.Status == AchFileStatus.Created).OrderBy(file => file.CreatedUtc).ToList());
+
     public Task<bool> UsesProfileAsync(string profileId, CancellationToken cancellationToken = default)
         => Task.FromResult(Entries.Any(file => file.ProfileId == profileId));
 

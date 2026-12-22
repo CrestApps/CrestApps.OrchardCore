@@ -48,6 +48,24 @@ public sealed class AchOriginatedEntryStore : DocumentCatalog<AchOriginatedEntry
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> ListFileIdsAsync(IReadOnlyCollection<string> traceNumbers, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(traceNumbers);
+
+        var found = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var numbers in traceNumbers.Chunk(QueryBatchSize))
+        {
+            var entries = await Session.QueryIndex<AchOriginatedEntryIndex>(index => index.TraceNumber.IsIn(numbers) && index.FileId != null, collection: CollectionName)
+                .ListAsync(cancellationToken);
+
+            found.UnionWith(entries.Select(entry => entry.FileId));
+        }
+
+        return [.. found];
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<AchOriginatedEntry>> ListSentAsync(string ownerKind, IReadOnlyCollection<string> ownerIds, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(ownerKind);

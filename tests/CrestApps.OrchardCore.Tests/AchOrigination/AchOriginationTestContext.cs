@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Tests.Banking;
 using CrestApps.OrchardCore.Tests.Checks;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Entities;
@@ -50,8 +51,9 @@ internal sealed class AchOriginationTestContext
 
             return site;
         });
-        session.Setup(entry => entry.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(() =>
+        session.Setup(entry => entry.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns((CancellationToken token) =>
         {
+            token.ThrowIfCancellationRequested();
             Commits++;
 
             return Task.CompletedTask;
@@ -78,6 +80,7 @@ internal sealed class AchOriginationTestContext
             validators,
             Numbers,
             new AchFileWriter(),
+            new AchFileReader(),
             new FederalReserveBankingCalendar(),
             Transports,
             Handlers,
@@ -92,6 +95,7 @@ internal sealed class AchOriginationTestContext
             RecipeRoundTrip.Localizer<AchFileService>());
         ReturnService = new AchReturnService(
             Items,
+            Files,
             Entries,
             Profiles,
             Banking.Manager,

@@ -49,11 +49,11 @@ public interface IDisbursementProvider
 
     /// <summary>
     /// Checks whether a released batch may be recorded as paid. A provider that knows the money can't have moved, such as
-    /// one whose bank file was not sent yet, says why.
+    /// one whose bank file was not sent yet, says why, and one that sends later than the release says when it did.
     /// </summary>
     /// <param name="batch">The batch.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>Why the batch can't be recorded as paid, or <see langword="null"/>.</returns>
-    Task<string> CheckSettleAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
-        => Task.FromResult<string>(null);
+    /// <returns>What the provider knows.</returns>
+    Task<DisbursementSettleCheck> CheckSettleAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
+        => Task.FromResult(new DisbursementSettleCheck());
 }

@@ -9,7 +9,7 @@
     var canDownload = batch.HasFile
         && batch.Status != DisbursementBatchStatus.Canceled
         && (batch.Provider != DisbursementsConstants.Providers.Nacha || await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles));
-    var wasTaken = batch.DeliveredUtc is not null || batch.DeliveryStartedUtc is not null;
+    var wasTaken = batch.DeliveredUtc is not null;
 }
 
 <a asp-controller="Disbursements" asp-action="Index" asp-route-BatchId="@batch.ItemId" class="dropdown-item">@T["Show its disbursements"]</a>

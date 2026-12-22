@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 
@@ -35,6 +36,7 @@ public sealed class DisbursementService : IDisbursementService
     private readonly IDisbursementCommitter _committer;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -50,6 +52,7 @@ public sealed class DisbursementService : IDisbursementService
     /// <param name="observers">The observers of changes.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor, for who made a change.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="batchObservers">The observers of batch changes.</param>
     public DisbursementService(
@@ -65,6 +68,7 @@ public sealed class DisbursementService : IDisbursementService
         IDisbursementCommitter committer,
         ILocalClock localClock,
         IClock clock,
+        ILogger<DisbursementService> logger,
         IStringLocalizer<DisbursementService> stringLocalizer,
         IEnumerable<IDisbursementBatchObserver> batchObservers = null)
     {
@@ -81,6 +85,7 @@ public sealed class DisbursementService : IDisbursementService
         _committer = committer;
         _localClock = localClock;
         _clock = clock;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -617,7 +622,7 @@ public sealed class DisbursementService : IDisbursementService
         }
 
         // A bank file that was never sent moved no money, however long ago the batch was released.
-        if (Providers.FirstOrDefault(entry => entry.Name == batch.Provider) is { } provider && await provider.CheckSettleAsync(batch, cancellationToken) is not null)
+        if (await CheckSettleAsync(batch, cancellationToken) is not null)
         {
             return 0;
         }
@@ -640,6 +645,19 @@ public sealed class DisbursementService : IDisbursementService
     }
 
     /// <inheritdoc />
+    public async Task<string> CheckSettleAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+
+        return (await FindSettleProblemAsync(batch, cancellationToken)).Problem;
+    }
+
+    private async Task<DisbursementSettleCheck> FindSettleProblemAsync(DisbursementBatch batch, CancellationToken cancellationToken)
+        => Providers.FirstOrDefault(entry => entry.Name == batch.Provider) is { } provider
+            ? await provider.CheckSettleAsync(batch, cancellationToken)
+            : new DisbursementSettleCheck(S["The feature that sends this batch is off, so nothing says whether it was sent. Turn it on first."]);
+
+    /// <inheritdoc />
     public async Task<int> SettleReleasedBatchesAsync(int ageInDays, CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(ageInDays, 1);
@@ -657,11 +675,31 @@ public sealed class DisbursementService : IDisbursementService
 
             foreach (var batch in window)
             {
-                // Counted from the later of the arrival day and the release day: money released early has not moved yet.
-                var released = batch.ReleasedUtc is { } releasedUtc
-                    ? DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(releasedUtc, DateTimeKind.Utc)))).DateTime)
-                    : batch.EffectiveDate;
-                var from = batch.EffectiveDate > released ? batch.EffectiveDate : released;
+                var check = await FindSettleProblemAsync(batch, cancellationToken);
+
+                if (check.Problem is not null)
+                {
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                    {
+                        _logger.LogWarning("The disbursement batch {BatchId} was not recorded as paid: {Reason}", batch.ItemId, check.Problem);
+                    }
+
+                    skip++;
+
+                    continue;
+                }
+
+                // Counted from the latest of the arrival day, the release day and the day the batch went to the bank: money
+                // released early, or sent late, has not had its days to come back yet.
+                var from = batch.EffectiveDate;
+
+                foreach (var utc in new[] { batch.ReleasedUtc, check.SentUtc })
+                {
+                    if (utc is { } moment && await LocalDayAsync(moment) is var day && day > from)
+                    {
+                        from = day;
+                    }
+                }
 
                 if (from.AddDays(ageInDays) > today)
                 {
@@ -685,33 +723,8 @@ public sealed class DisbursementService : IDisbursementService
         }
     }
 
-    /// <inheritdoc />
-    public async Task<bool> ClaimFileAsync(string batchId, string claimedBy, CancellationToken cancellationToken = default)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(batchId);
-
-        var (locker, locked) = await _locks.TryAcquireLockAsync("Disbursements:Batch:" + batchId, _lockTimeout, _lockExpiration);
-
-        if (!locked)
-        {
-            return false;
-        }
-
-        await using (locker)
-        {
-            if (await _batchStore.ReloadAsync(batchId, cancellationToken) is not { HasFile: true, DeliveredUtc: null, DeliveryStartedUtc: null, Status: DisbursementBatchStatus.Released or DisbursementBatchStatus.Settled } batch)
-            {
-                return false;
-            }
-
-            batch.DeliveryStartedUtc = _clock.UtcNow;
-            batch.DeliveredBy = claimedBy;
-            await _batches.UpdateAsync(batch, cancellationToken: cancellationToken);
-            await _committer.CommitAsync(cancellationToken);
-
-            return true;
-        }
-    }
+    private async Task<DateOnly> LocalDayAsync(DateTime utc)
+        => DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)))).DateTime);
 
     /// <inheritdoc />
     public Task<bool> MarkSettledAsync(Disbursement disbursement, CancellationToken cancellationToken = default)

@@ -52,6 +52,14 @@ public interface IAchOriginatedFileStore : ICatalog<AchOriginatedFile>
     Task<IReadOnlyList<string>> ListUnsentIdsAsync(string profileId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lists the files of a kind of record that wait to be sent, oldest first.
+    /// </summary>
+    /// <param name="ownerKind">The kind of record the entries belong to.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The files.</returns>
+    Task<IReadOnlyList<AchOriginatedFile>> ListWaitingAsync(string ownerKind, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Returns whether files were made with a profile.
     /// </summary>
     /// <param name="profileId">The profile.</param>
