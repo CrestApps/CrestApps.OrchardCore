@@ -484,12 +484,9 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
 
         if (IsSubscriptionReference(attempt.ProviderReference))
         {
-            if (context.VoidOnly && (await VerifySubscriptionAsync(attempt)).Status is not (PaymentStatus.Unknown or PaymentStatus.Failed))
-            {
-                return PaymentCancelResult.Pending();
-            }
-
-            return await CancelSubscriptionAsync(attempt);
+            return context.VoidOnly
+                ? await VoidSubscriptionAsync(attempt)
+                : await CancelSubscriptionAsync(attempt);
         }
 
         try
@@ -872,19 +869,19 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
         {
             _logger.LogError(exception, "Failed to retrieve Stripe subscription '{SubscriptionId}' for checkout attempt '{AttemptId}'.", attempt.ProviderReference, attempt.ItemId);
 
-                CouldNotCheck = true,
             return new PaymentVerificationResult
             {
                 Status = PaymentStatus.Unknown,
+                CouldNotCheck = true,
             };
         }
 
         if (subscription is null)
         {
-                CouldNotCheck = true,
             return new PaymentVerificationResult
             {
                 Status = PaymentStatus.Unknown,
+                CouldNotCheck = true,
             };
         }
 
@@ -940,6 +937,40 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
                     GatewayMode = gatewayMode,
                 };
         }
+    }
+
+    // Ends an agreement whose first payment was never made. Any other, such as an active one with an unpaid invoice, or one
+    // Stripe can't be asked about, may have taken money or be about to, so it is left alone.
+    private async Task<PaymentCancelResult> VoidSubscriptionAsync(PaymentAttempt attempt)
+    {
+        SubscriptionDetails subscription;
+
+        try
+        {
+            subscription = await _subscriptionService.GetAsync(attempt.ProviderReference);
+
+            if (subscription is null || subscription.LatestInvoicePaid || subscription.Status is not ("incomplete" or "incomplete_expired"))
+            {
+                return PaymentCancelResult.Pending();
+            }
+
+            if (IsPaymentIntentReference(subscription.LatestPaymentId) &&
+                (await _paymentIntentService.RetrieveAsync(new RetrievePaymentIntentRequest { PaymentIntentId = subscription.LatestPaymentId }))?.Status is null or "succeeded" or "processing" or "requires_capture")
+            {
+                return PaymentCancelResult.Pending();
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Failed to check Stripe subscription '{SubscriptionId}' of checkout attempt '{AttemptId}', so it isn't canceled yet.", attempt.ProviderReference, attempt.ItemId);
+
+            return PaymentCancelResult.Pending();
+        }
+
+        // Stripe ended an expired one itself, and voided its invoice.
+        return subscription.Status == "incomplete_expired"
+            ? PaymentCancelResult.Success()
+            : await CancelSubscriptionAsync(attempt);
     }
 
     // Rolls back a recurring agreement. Unlike a single charge there is nothing to void, so the agreement is

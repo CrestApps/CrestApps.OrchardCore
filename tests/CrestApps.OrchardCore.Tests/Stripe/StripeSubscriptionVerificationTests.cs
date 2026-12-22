@@ -185,6 +185,42 @@ public sealed class StripeSubscriptionVerificationTests
         Assert.Equal("cancel_attempt-1", captured.IdempotencyKey);
     }
 
+    /// <summary>
+    /// A checkout nobody finished is closed only when nothing was paid and nothing is on its way, so an agreement that may
+    /// have taken money, or can't be read, is left alone.
+    /// </summary>
+    [Theory]
+    [InlineData("incomplete", "requires_payment_method", true, true)]
+    [InlineData("incomplete", null, true, true)]
+    [InlineData("incomplete_expired", "canceled", true, false)]
+    [InlineData("incomplete", "processing", false, false)]
+    [InlineData("incomplete", "succeeded", false, false)]
+    [InlineData("active", "requires_payment_method", false, false)]
+    [InlineData("past_due", "requires_payment_method", false, false)]
+    [InlineData("trialing", null, false, false)]
+    [InlineData(null, null, false, false)]
+    public async Task CancelAsync_WhenOnlyAnUnpaidAgreementMayBeCanceled_LeavesAnyOtherAlone(string status, string payment, bool closes, bool cancels)
+    {
+        // Arrange: no status stands for a Stripe that can't be reached.
+        var subscriptions = new Mock<IStripeSubscriptionService>();
+        subscriptions
+            .Setup(service => service.GetAsync("sub_1"))
+            .Returns(() => status is null
+                ? Task.FromException<SubscriptionDetails>(new HttpRequestException("Stripe is unreachable."))
+                : Task.FromResult(new SubscriptionDetails { Id = "sub_1", Status = status, Currency = "USD", LatestPaymentId = payment is null ? "in_1" : "pi_1" }));
+        subscriptions.Setup(service => service.CancelAsync(It.IsAny<CancelSubscriptionRequest>())).ReturnsAsync(new SubscriptionDetails { Id = "sub_1" });
+
+        var payments = new Mock<IStripePaymentIntentService>();
+        payments.Setup(service => service.RetrieveAsync(It.IsAny<RetrievePaymentIntentRequest>())).ReturnsAsync(new PaymentIntentDetails { Id = "pi_1", Status = payment });
+
+        // Act
+        var result = await CreateProvider(subscriptions.Object, payments.Object).CancelAsync(new CancelPaymentContext { Attempt = CreateAttempt(), VoidOnly = true }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(closes, result.Succeeded);
+        subscriptions.Verify(service => service.CancelAsync(It.IsAny<CancelSubscriptionRequest>()), cancels ? Times.Once() : Times.Never());
+    }
+
     private static PaymentAttempt CreateAttempt()
         => new()
         {
@@ -211,9 +247,9 @@ public sealed class StripeSubscriptionVerificationTests
         return CreateProvider(subscriptionService.Object);
     }
 
-    private static StripeCheckoutPaymentProvider CreateProvider(IStripeSubscriptionService subscriptionService)
+    private static StripeCheckoutPaymentProvider CreateProvider(IStripeSubscriptionService subscriptionService, IStripePaymentIntentService paymentIntentService = null)
         => new(
-            Mock.Of<IStripePaymentIntentService>(),
+            paymentIntentService ?? Mock.Of<IStripePaymentIntentService>(),
             Mock.Of<IStripePaymentMethodService>(),
             subscriptionService,
             Mock.Of<IStripeRefundService>(),
