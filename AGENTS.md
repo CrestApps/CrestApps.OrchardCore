@@ -385,6 +385,7 @@ tests/
 ├── CrestApps.OrchardCore.PlaywrightTests/                # Site browser journeys, one folder per feature
 ├── CrestApps.OrchardCore.Banking.IntegrationTests/
 ├── CrestApps.OrchardCore.Commerce.IntegrationTests/
+├── CrestApps.OrchardCore.FollowUps.IntegrationTests/
 ├── CrestApps.OrchardCore.ContactCenter.DistributedTests/ # Need Redis/PostgreSQL environment variables
 ├── CrestApps.OrchardCore.ContactCenter.FeatureActivationTests/
 ├── CrestApps.OrchardCore.Learning.IntegrationTests/
@@ -487,6 +488,9 @@ runtime MCP skills shipped by the `CrestApps.OrchardCore.AI.Mcp` module (which c
 - **Example**: `.agents/skills/crestapps-invoicing` — how to bill a module's work as an invoice and build on Invoicing:
   drafts, the issue/void/credit commands, `IInvoiceObserver`, document contributors, tax providers, visibility, the
   ledger rules, recipes and personal data.
+- **Example**: `.agents/skills/crestapps-follow-ups` — how a module follows up on its records on a schedule with the
+  Follow-ups module: `AddFollowUpKind` and its handler, scheduling, pausing and canceling with `IFollowUpService`,
+  notices, observers, the record's timeline, the send-once rule and its limit, and the tests to add.
 - **Example**: `.agents/skills/crestapps-report-data-source` — how to add a data source (connector) to the Report
   Designer (a database, a search index, an API, or a module's own records) by implementing `IReportDataSource`, and
   how to extend the content items source for custom content fields and parts: the security boundary, value types, safe filter
