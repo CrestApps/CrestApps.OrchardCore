@@ -35,7 +35,7 @@ internal static class SignerNames
             if (Rune.GetUnicodeCategory(runes[index]) != UnicodeCategory.Format
                 || (runes[index].Value is ZeroWidthNonJoiner or ZeroWidthJoiner && index > 0 && index < runes.Length - 1 && IsLetter(runes[index - 1]) && IsLetter(runes[index + 1])))
             {
-                builder.Append(runes[index].ToString());
+                builder.Append(runes[index]);
             }
         }
 
