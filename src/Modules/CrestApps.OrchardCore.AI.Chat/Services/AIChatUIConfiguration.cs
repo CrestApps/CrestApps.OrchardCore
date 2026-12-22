@@ -6,8 +6,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Services;
 
 /// <summary>
 /// Serializes the configuration of a chat surface for <c>ai-chat.js</c> with the AG-UI texts in the user's language: the
-/// approval buttons, what a call changes, the tool states, the page context labels, and a friendly name for every tool,
-/// so the tool cards show "Delete content item" rather than <c>deleteContent</c>.
+/// approval prompt, the tool cards, and a friendly name for every page tool. The page names no other tool; the chat hub
+/// sends the title of one with its call, when the caller may use it.
 /// </summary>
 public sealed class AIChatUIConfiguration
 {
