@@ -28,6 +28,7 @@ public sealed class ProposalFingerprintTests
         ["renews"] = (_, offer) => offer.RenewsAgreementId = "other",
         ["waiver"] = (_, offer) => offer.WaiverDocumentId = null,
         ["issue"] = (_, offer) => offer.IssueFirstInvoice = true,
+        ["charges"] = (_, offer) => offer.Charges[0].Last = 700m,
         ["first invoice"] = (_, offer) => offer.FirstInvoiceTotal = 400m,
     };
 
@@ -62,6 +63,31 @@ public sealed class ProposalFingerprintTests
     }
 
     [Theory]
+    [InlineData("Pat Doe services", "Erased services", true)]
+    [InlineData("For Pat", "", true)]
+    [InlineData("Pat's desk", "A desk", true)]
+    [InlineData("Pat's hours", "Hours", true)]
+    [InlineData("\"Name\":\"Pat Doe\"", "\"Name\":\"Erased\"", true)]
+    [InlineData("750", "749", false)]
+    [InlineData("600", "60", false)]
+    [InlineData("USD", "CAD", false)]
+    [InlineData("\"CollectionMode\":1", "\"CollectionMode\":0", false)]
+    public void OnceAPersonWasErased_NamesMayDiffer_AndNothingThatWasAgreed(string from, string to, bool matches)
+    {
+        // Arrange
+        var (estimate, offer) = Create();
+
+        // Act
+        offer.AgreementJson = offer.AgreementJson.Replace(from, to, StringComparison.Ordinal);
+        var unmarked = ProposalFingerprint.Matches(estimate, offer);
+        offer.AgreementErasedUtc = new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc);
+
+        // Assert
+        Assert.False(unmarked);
+        Assert.Equal(matches, ProposalFingerprint.Matches(estimate, offer));
+    }
+
+    [Theory]
     [InlineData(0, 2)]
     [InlineData(1, 2)]
     [InlineData(3, 8)]
@@ -76,7 +102,9 @@ public sealed class ProposalFingerprintTests
         var (estimate, offer, _) = ProposalTermsRendererTests.Create();
         estimate.Terms = "Fabrikam pays.";
         offer.WaiverDocumentId = "msa";
-        offer.Fingerprint = ProposalFingerprint.Compute(estimate, offer);
+        offer.AgreementJson = """{"Name":"Pat Doe services","Notes":"For Pat","Currency":"USD","Additions":[{"Id":"a","Description":"Pat's desk","UnitPrice":750}],"Entitlements":[{"Id":"h","Name":"Pat's hours","Amount":600}],"Properties":{"AgreementBillingTerms":{"CollectionMode":1},"PayerPart":{"Name":"Pat Doe"}}}""";
+        offer.Charges = [new ProposalCharge { LineId = "a", Count = 13, First = 411.29m, Last = 338.71m, Total = 9000m }];
+        ProposalFingerprint.Seal(estimate, offer);
 
         return (estimate, offer);
     }

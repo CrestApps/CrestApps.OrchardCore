@@ -5,7 +5,9 @@ using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.FollowUps;
 using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
@@ -16,6 +18,7 @@ using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Proposals;
+using CrestApps.OrchardCore.Proposals.FollowUps;
 using CrestApps.OrchardCore.Proposals.Models;
 using CrestApps.OrchardCore.Proposals.Services;
 using CrestApps.OrchardCore.Signatures.Core.Services;
@@ -25,10 +28,12 @@ using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Waivers.Core.Services;
 using CrestApps.OrchardCore.Waivers.Models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Entities;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
@@ -97,7 +102,8 @@ public sealed class ProposalTests
 
         // Assert: one first invoice of the one-time work, which waits for someone, and the first month from the agreement.
         var invoices = await ListInvoicesAsync(tenant);
-        Assert.Equal([500m, 750m], invoices.Select(invoice => invoice.Totals.Total).Order());
+        var signed = Assert.Single((await FindAsync(tenant, estimateId)).GetProposalOffer().Charges);
+        Assert.Equal(new[] { 500m, signed.First }.Order(), invoices.Select(invoice => invoice.Totals.Total).Order());
         var first = Assert.Single(invoices, invoice => invoice.ItemId == again.Conversion.InvoiceId);
         Assert.Equal((500m, InvoiceStatus.Draft), (first.Totals.Total, first.Status));
         Assert.Null(again.Conversion.InvoiceProblem);
@@ -138,6 +144,231 @@ public sealed class ProposalTests
         var stored = (await FindAsync(tenant, estimateId)).GetProposalConversion();
         Assert.True(stored.IsDone());
         Assert.NotNull(stored.InvoiceId);
+    }
+
+    [Fact]
+    public async Task ASignedProposalThatCanNotBecomeItsAgreement_IsClosedByStaff_WithAReason()
+    {
+        // Arrange: signed, and the master agreement never is.
+        var tenant = await CreateTenantAsync();
+        await UseMasterAgreementAsync(tenant);
+        var accountId = await CreateAccountAsync(tenant);
+        var auditId = await PayAuditAsync(tenant, accountId, 200m);
+        var estimateId = await CreateProposalAsync(tenant, accountId);
+        await SendAsync(tenant, estimateId);
+        await GetPageAsync(tenant, estimateId);
+        var signing = (await FindAsync(tenant, estimateId)).GetProposalSigning();
+        await SignRequestAsync(tenant, signing.RequestId);
+        await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "clerk", "Clerk"));
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var role = new Role { RoleName = "Clerk" };
+            role.RoleClaims.Add(new RoleClaim { ClaimType = Permission.ClaimType, ClaimValue = "AccessAdminPanel" });
+            role.RoleClaims.Add(new RoleClaim { ClaimType = Permission.ClaimType, ClaimValue = InvoicingPermissions.ManageEstimates.Name });
+            Assert.True((await services.GetRequiredService<RoleManager<IRole>>().CreateAsync(role)).Succeeded);
+        });
+        using var clerk = await _host.Host.CreateClientAsync(tenant.BaseAddress, "clerk", cancellationToken: TestContext.Current.CancellationToken);
+        using var admin = await _host.CreateAdminClientAsync(tenant);
+        var detail = $"Admin/estimates/Detail/{estimateId}";
+
+        // Act 1: someone who may not manage agreements, and an administrator without a reason.
+        var clerkPage = await GetAsync(clerk, detail);
+        using (var refused = await clerk.PostAsync($"Admin/proposals/close/{estimateId}", new FormUrlEncodedContent([new("__RequestVerificationToken", OrchardTestHost.AntiforgeryToken(clerkPage)), new("reason", "Because")]), TestContext.Current.CancellationToken))
+        {
+            Assert.NotEqual(HttpStatusCode.OK, refused.StatusCode);
+        }
+
+        var form = TestForm.Read(await GetAsync(admin, detail), "/proposals/close/");
+        await PostAsync(admin, form);
+        var open = await FindAsync(tenant, estimateId);
+
+        // Act 2: with a reason, twice.
+        (string, List<KeyValuePair<string, string>>) filled = (form.Action, [.. form.Fields.Where(field => field.Key != "reason"), new("reason", "The master agreement was never signed.")]);
+        await PostAsync(admin, filled);
+        await PostAsync(admin, filled);
+        await ConvertAsync(tenant, estimateId);
+
+        // Assert
+        Assert.DoesNotContain("data-proposal-close", clerkPage, StringComparison.Ordinal);
+        Assert.Null(open.GetProposalConversion().ClosedUtc);
+        var estimate = await FindAsync(tenant, estimateId);
+        var conversion = estimate.GetProposalConversion();
+        Assert.Equal((EstimateStatus.Canceled, "The master agreement was never signed.", true), (estimate.Status, conversion.ClosedReason, conversion.IsDone()));
+        Assert.NotNull(conversion.ClosedByUserId);
+        Assert.Contains(estimate.History, entry => entry.Message?.Contains("never signed", StringComparison.Ordinal) == true);
+        Assert.Empty(await ListAgreementsAsync(tenant));
+        Assert.Equal(auditId, Assert.Single(await ListInvoicesAsync(tenant)).ItemId);
+
+        // Assert: the signature stays, and the master agreement can't be signed for nothing.
+        var (proposal, waiver) = await _host.InTenantAsync(tenant, async services =>
+        {
+            var requests = services.GetRequiredService<ISignatureRequestService>();
+
+            return (await requests.FindAsync(signing.RequestId, TestContext.Current.CancellationToken), await requests.FindAsync(signing.WaiverRequestId, TestContext.Current.CancellationToken));
+        });
+        Assert.Equal(SignatureRequestStatus.Signed, proposal.Status);
+        Assert.NotEqual(SignatureRequestStatus.Pending, waiver.Status);
+
+        // Assert: the client reads it and still has their copy; the payment is free for the next proposal.
+        var page = await GetPageAsync(tenant, estimateId);
+        Assert.Contains("data-proposal-page=\"Closed\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-signed-copy", page, StringComparison.Ordinal);
+        Assert.Contains("data-proposal-closed", await GetAsync(admin, detail), StringComparison.Ordinal);
+        var next = await CreateProposalAsync(tenant, accountId);
+        await SendAsync(tenant, next);
+        Assert.Equal(auditId, Assert.Single((await FindAsync(tenant, next)).PrepaymentCredits).InvoiceId);
+    }
+
+    [Fact]
+    public async Task ClosedAndConvertedAtOnce_OnlyOneOfThemHappens()
+    {
+        // Arrange: signed, waiting for the master agreement, which is signed the moment staff give up on it.
+        var tenant = await CreateTenantAsync();
+        await UseMasterAgreementAsync(tenant);
+        var estimateId = await CreateProposalAsync(tenant, await CreateAccountAsync(tenant));
+        await SendAsync(tenant, estimateId);
+        await GetPageAsync(tenant, estimateId);
+        var signing = (await FindAsync(tenant, estimateId)).GetProposalSigning();
+        await SignRequestAsync(tenant, signing.RequestId);
+
+        // Act
+        await Task.WhenAll(
+            SignRequestAsync(tenant, signing.WaiverRequestId),
+            CloseAsync(tenant, estimateId),
+            ConvertAsync(tenant, estimateId));
+        await ConvertAsync(tenant, estimateId);
+        var late = await CloseAsync(tenant, estimateId);
+
+        // Assert
+        var conversion = (await FindAsync(tenant, estimateId)).GetProposalConversion();
+        Assert.NotEqual(conversion.ConvertedUtc is null, conversion.ClosedUtc is null);
+        Assert.Equal(conversion.ConvertedUtc is null ? 0 : 1, (await ListAgreementsAsync(tenant)).Length);
+        Assert.Equal(conversion.ConvertedUtc is null ? 0 : 2, (await ListInvoicesAsync(tenant)).Length);
+        Assert.Equal(conversion.ConvertedUtc is null, late.Error is null);
+
+        // Assert: what became an agreement doesn't offer to close it.
+        if (conversion.ConvertedUtc is not null)
+        {
+            using var admin = await _host.CreateAdminClientAsync(tenant);
+            Assert.DoesNotContain("data-proposal-close", await GetAsync(admin, $"Admin/estimates/Detail/{estimateId}"), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task TheClientIsTold_WhenWhatTheySignedIsClosed()
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync();
+        await UseMasterAgreementAsync(tenant);
+        var estimateId = await CreateProposalAsync(tenant, await CreateAccountAsync(tenant));
+        await SendAsync(tenant, estimateId);
+        await GetPageAsync(tenant, estimateId);
+        await SignRequestAsync(tenant, (await FindAsync(tenant, estimateId)).GetProposalSigning().RequestId);
+        await CloseAsync(tenant, estimateId, "We <can't> start in time.");
+        var sender = new RecordingSender();
+
+        // Act
+        await _host.InTenantAsync(tenant, async services => await ActivatorUtilities.CreateInstance<ProposalClosedEmail>(services, sender)
+            .SendAsync(await services.GetRequiredService<IEstimateStore>().FindByIdAsync(estimateId, TestContext.Current.CancellationToken)));
+
+        // Assert
+        var (email, content) = Assert.Single(sender.Sent);
+        Assert.Equal((ProposalsConstants.ClosedEmailKind, "pat@example.com"), (email.Kind, email.To));
+        Assert.Contains("We <can't> start in time.", content.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("<can", content.Html, StringComparison.Ordinal);
+        Assert.Contains("/estimates/view/", content.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AProposalThatCanNotEvenBeBegun_KeepsNoOtherWaiting()
+    {
+        // Arrange: two signed proposals whose conversion is due; one of them can't be read.
+        var tenant = await CreateTenantAsync();
+        await UseMasterAgreementAsync(tenant);
+        var accountId = await CreateAccountAsync(tenant);
+        var broken = await CreateProposalAsync(tenant, accountId);
+        var good = await CreateProposalAsync(tenant, accountId);
+
+        foreach (var estimateId in new[] { broken, good })
+        {
+            await SendAsync(tenant, estimateId);
+            await GetPageAsync(tenant, estimateId);
+            await SignRequestAsync(tenant, (await FindAsync(tenant, estimateId)).GetProposalSigning().RequestId);
+        }
+
+        // The master agreement was signed on its own page, which nobody told the proposals.
+        await UseMasterAgreementAsync(tenant, null);
+        await ChangeAsync(tenant, good, estimate => MakeDue(estimate, offer => offer.WaiverDocumentId = null));
+        await ChangeAsync(tenant, broken, estimate => MakeDue(estimate, offer =>
+        {
+            offer.AgreementErasedUtc = DateTime.UtcNow;
+            offer.AgreementJson = "{broken";
+        }));
+        var attempts = (await FindAsync(tenant, broken)).GetProposalConversion().Attempts;
+
+        // Act
+        await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProposalConversionService>().ConvertDueAsync(TestContext.Current.CancellationToken));
+
+        // Assert: the good one was looked at, and the broken one waits its turn.
+        var (brokenAfter, goodAfter) = ((await FindAsync(tenant, broken)).GetProposalConversion(), (await FindAsync(tenant, good)).GetProposalConversion());
+        Assert.True(goodAfter.NextAttemptUtc > DateTime.UtcNow || goodAfter.IsDone());
+        Assert.Equal(attempts + 1, brokenAfter.Attempts);
+        Assert.True(brokenAfter.NextAttemptUtc > DateTime.UtcNow);
+        Assert.NotNull(brokenAfter.Error);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AfterAPersonIsErased_TheProposalHoldsNothingOfThem_AndASignedOneStillConverts(bool isSigned)
+    {
+        // Arrange: their name is in the agreement as well.
+        var tenant = await CreateTenantAsync();
+        await UseMasterAgreementAsync(tenant);
+        var estimateId = await CreateProposalAsync(tenant, await CreateAccountAsync(tenant), (_, terms) => terms.AgreementName = "Services for Pat Doe");
+        await SendAsync(tenant, estimateId);
+        await GetPageAsync(tenant, estimateId);
+        var signing = (await FindAsync(tenant, estimateId)).GetProposalSigning();
+
+        if (isSigned)
+        {
+            // Everything is signed, and nothing was made of it yet.
+            await using (await HoldAsync(tenant, estimateId))
+            {
+                await SignRequestAsync(tenant, signing.WaiverRequestId);
+                await SignRequestAsync(tenant, signing.RequestId);
+            }
+        }
+
+        var subject = new PersonalDataSubject(email: "pat@example.com");
+        subject.AddName("Pat Doe");
+
+        // Act
+        await _host.InTenantAsync(tenant, services => services.GetRequiredService<IPersonalDataService>().AnonymizeAsync(subject, "erased", TestContext.Current.CancellationToken));
+        var offer = (await FindAsync(tenant, estimateId)).GetProposalOffer();
+
+        // Assert
+        Assert.DoesNotContain(offer.Summary ?? [], line => line.Contains("Pat Doe", StringComparison.Ordinal));
+
+        if (!isSigned)
+        {
+            Assert.Null(offer.AgreementJson);
+            Assert.Empty(offer.Summary);
+            var request = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ISignatureRequestService>().FindAsync(signing.RequestId, TestContext.Current.CancellationToken));
+            Assert.True(request is null || request.Status != SignatureRequestStatus.Pending && request.Signer?.Email != "pat@example.com");
+
+            return;
+        }
+
+        Assert.DoesNotContain("Pat Doe", offer.AgreementJson, StringComparison.Ordinal);
+        Assert.NotNull(offer.AgreementErasedUtc);
+
+        // Assert: the conversion still makes what they signed.
+        var result = await ConvertAsync(tenant, estimateId);
+        Assert.True(result.IsConverted, result.Error);
+        var agreement = Assert.Single(await ListAgreementsAsync(tenant));
+        Assert.Equal((750m, 120m), (agreement.Additions[0].UnitPrice, agreement.Entitlements[0].OverageRate));
+        Assert.DoesNotContain("Pat Doe", agreement.Name, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -546,6 +777,80 @@ public sealed class ProposalTests
     }
 
     [Fact]
+    public async Task ARenewalConvertedInTheBackground_DaysAfterItsStart_IsMade_ThoughNobodyIsSignedIn()
+    {
+        // Arrange: collected automatically, and ended three days ago; its renewal was signed, and nobody converted it.
+        var tenant = await CreateTenantAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var agreementId = await CreateEndingAgreementAsync(tenant, await CreateAccountAsync(tenant), today.AddDays(-3), AgreementCollectionMode.AutoPay);
+        var created = await RenewAsync(tenant, agreementId);
+        Assert.True(created.Succeeded, string.Join(" ", created.Errors));
+        var estimateId = created.Estimate.ItemId;
+        await SetSignerAsync(tenant, estimateId);
+        await SendAsync(tenant, estimateId);
+        await UseMasterAgreementAsync(tenant);
+        await GetPageAsync(tenant, estimateId);
+        await ChangeAsync(tenant, estimateId, estimate => MakeDue(estimate));
+
+        await using (await HoldAsync(tenant, estimateId))
+        {
+            // Signed while the proposal can't be changed, so the request that signs converts nothing.
+            await SignRequestAsync(tenant, (await FindAsync(tenant, estimateId)).GetProposalSigning().RequestId);
+        }
+
+        // Act: as Orchard Core runs a background task, whose user is anonymous.
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var accessor = services.GetRequiredService<IHttpContextAccessor>();
+            var before = accessor.HttpContext;
+            accessor.HttpContext = new DefaultHttpContext { RequestServices = services };
+
+            try
+            {
+                await services.GetRequiredService<IProposalConversionService>().ConvertDueAsync(TestContext.Current.CancellationToken);
+            }
+            finally
+            {
+                accessor.HttpContext = before;
+            }
+        });
+
+        // Assert
+        var conversion = (await FindAsync(tenant, estimateId)).GetProposalConversion();
+        Assert.True(conversion.ConvertedUtc is not null, conversion.Error);
+        var renewal = Assert.Single(await ListAgreementsAsync(tenant), agreement => agreement.ItemId != agreementId);
+        Assert.Equal((today.AddDays(-2), AgreementStatus.Active), (renewal.StartDate, renewal.Status));
+        Assert.Equal(AgreementCollectionMode.AutoPay, renewal.TryGet<AgreementBillingTerms>(out var billing) ? billing.CollectionMode : null);
+    }
+
+    [Fact]
+    public async Task ARenewalWhoseAgreementWasCanceled_CanBeClosed()
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync();
+        var agreementId = await CreateEndingAgreementAsync(tenant, await CreateAccountAsync(tenant), DateOnly.FromDateTime(DateTime.UtcNow).AddDays(10), AgreementCollectionMode.Manual);
+        await UseMasterAgreementAsync(tenant);
+        var estimateId = (await RenewAsync(tenant, agreementId)).Estimate.ItemId;
+        await SetSignerAsync(tenant, estimateId);
+        await SendAsync(tenant, estimateId);
+        await GetPageAsync(tenant, estimateId);
+        var signing = (await FindAsync(tenant, estimateId)).GetProposalSigning();
+        await SignRequestAsync(tenant, signing.RequestId);
+        await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreementId, AgreementAction.Cancel));
+        await SignRequestAsync(tenant, signing.WaiverRequestId);
+
+        // Act
+        var stuck = await ConvertAsync(tenant, estimateId);
+        var closed = await CloseAsync(tenant, estimateId);
+
+        // Assert
+        Assert.NotNull(stuck.Error);
+        Assert.True(closed.Error is null, closed.Error);
+        Assert.Equal(agreementId, Assert.Single(await ListAgreementsAsync(tenant)).ItemId);
+        Assert.Equal(EstimateStatus.Canceled, (await FindAsync(tenant, estimateId)).Status);
+    }
+
+    [Fact]
     public async Task TheSettings_AreSavedFromTheAdminAndFromARecipe()
     {
         // Arrange
@@ -599,6 +904,34 @@ public sealed class ProposalTests
     }
 
     [Fact]
+    public async Task OnceTheProposalIsSigned_TheReminderIsForTheMasterAgreement_AndStopsWithIt()
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync(FollowUpsConstants.Features.FollowUps);
+        await UseMasterAgreementAsync(tenant);
+        var estimateId = await CreateProposalAsync(tenant, await CreateAccountAsync(tenant));
+        await SendAsync(tenant, estimateId);
+        await GetPageAsync(tenant, estimateId);
+        var signing = (await FindAsync(tenant, estimateId)).GetProposalSigning();
+        var followUp = Assert.Single(await ListFollowUpsAsync(tenant, estimateId));
+
+        // Act: a reminder before anything is signed, with the proposal signed, and with both.
+        var unsigned = await RemindAsync(tenant, followUp);
+        await SignRequestAsync(tenant, signing.RequestId);
+        var waiting = await RemindAsync(tenant, followUp);
+        await SignRequestAsync(tenant, signing.WaiverRequestId);
+        var done = await RemindAsync(tenant, followUp);
+
+        // Assert
+        Assert.Contains("Proposal", unsigned.Content.Subject, StringComparison.Ordinal);
+        Assert.Contains("is waiting for your signature", unsigned.Content.Text, StringComparison.Ordinal);
+        Assert.Contains("Master services agreement", waiting.Content.Subject, StringComparison.Ordinal);
+        Assert.DoesNotContain("is waiting for your signature", waiting.Content.Text, StringComparison.Ordinal);
+        Assert.Null(done.Content);
+        Assert.Equal(FollowUpState.Canceled, Assert.Single(await ListFollowUpsAsync(tenant, estimateId)).State);
+    }
+
+    [Fact]
     public async Task APrivacyRequestForAContact_FindsTheProposalSentToAnotherAddressOfTheirs()
     {
         // Arrange: sent to pat@example.com for a CRM contact whose own e-mail is another one.
@@ -629,6 +962,72 @@ public sealed class ProposalTests
 
         // Assert: the link shows nothing to sign, since what it offered is gone.
         Assert.DoesNotContain("data-proposal-form", await GetPageAsync(tenant, estimateId), StringComparison.Ordinal);
+    }
+
+    private async Task<(FollowUpStepResult Result, TemplatedEmailContent Content)> RemindAsync(TestTenant tenant, FollowUp followUp)
+    {
+        var sender = new RecordingSender();
+        var result = await _host.InTenantAsync(tenant, services => ActivatorUtilities.CreateInstance<ProposalFollowUpHandler>(services, sender)
+            .SendAsync(new FollowUpStepContext { FollowUp = followUp, Step = followUp.Steps[0] }, TestContext.Current.CancellationToken));
+
+        return (result, sender.Sent.FirstOrDefault().Content);
+    }
+
+    // Keeps the conversion of a proposal waiting, as another request that changes it does.
+    private Task<IAsyncDisposable> HoldAsync(TestTenant tenant, string estimateId)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var (locker, locked) = await services.GetRequiredService<IDistributedLock>().TryAcquireLockAsync("Proposals:Convert:" + estimateId, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(2));
+            Assert.True(locked);
+
+            return (IAsyncDisposable)locker;
+        });
+
+    private static void MakeDue(Estimate estimate, Action<ProposalOffer> change = null)
+    {
+        var (conversion, offer) = (estimate.GetProposalConversion() ?? new ProposalConversion { RequestedUtc = DateTime.UtcNow.AddDays(-3) }, estimate.GetProposalOffer());
+        conversion.NextAttemptUtc = DateTime.UtcNow.AddMinutes(-1);
+        estimate.Put(conversion);
+        change?.Invoke(offer);
+        estimate.Put(offer);
+    }
+
+    private Task<ProposalConversionResult> CloseAsync(TestTenant tenant, string estimateId, string reason = "The client changed their mind.")
+        => _host.InTenantAsync(tenant, services => services.GetRequiredService<IProposalConversionService>().CloseAsync(estimateId, reason, "staff-1", TestContext.Current.CancellationToken));
+
+    private Task SetSignerAsync(TestTenant tenant, string estimateId)
+        => ChangeAsync(tenant, estimateId, estimate =>
+        {
+            var terms = estimate.GetProposalTerms();
+            terms.SignerName = "Pat Doe";
+            terms.SignerEmail = "pat@example.com";
+            estimate.Put(terms);
+        });
+
+    private async Task<string> CreateEndingAgreementAsync(TestTenant tenant, string accountId, DateOnly end, AgreementCollectionMode mode)
+    {
+        var agreementId = await _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var agreement = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            agreement.Name = "Managed services";
+            agreement.AccountId = accountId;
+            agreement.Currency = "USD";
+            agreement.TimeZoneId = "UTC";
+            agreement.Status = AgreementStatus.Active;
+            agreement.EndDate = end;
+            agreement.StartDate = end.AddDays(1).AddMonths(-12);
+            agreement.RenewalPolicy = new AgreementRenewalPolicy { ByProposal = true };
+            agreement.Additions = [new AgreementAddition { Id = "support", Description = "Support", Quantity = 1m, UnitPrice = 300m, ProRata = AdditionProRata.Daily }];
+            agreement.Put(new AgreementBillingTerms { CollectionMode = mode, CollectionAccountId = accountId });
+            await manager.CreateAsync(agreement, TestContext.Current.CancellationToken);
+
+            return agreement.ItemId;
+        });
+        await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementBillingService>().StartAsync(agreementId));
+
+        return agreementId;
     }
 
     private Task<IReadOnlyList<FollowUp>> ListFollowUpsAsync(TestTenant tenant, string estimateId)
@@ -780,8 +1179,10 @@ public sealed class ProposalTests
         });
 
     private async Task<string> UseMasterAgreementAsync(TestTenant tenant)
+        => await UseMasterAgreementAsync(tenant, await AddDocumentAsync(tenant));
+
+    private async Task<string> UseMasterAgreementAsync(TestTenant tenant, string documentId)
     {
-        var documentId = await AddDocumentAsync(tenant);
         await _host.InTenantAsync(tenant, async services =>
         {
             var siteService = services.GetRequiredService<ISiteService>();
@@ -862,5 +1263,20 @@ public sealed class ProposalTests
         using var content = new FormUrlEncodedContent(form.Fields);
         using var response = await client.PostAsync(form.Action, content, TestContext.Current.CancellationToken);
         Assert.True(response.StatusCode == HttpStatusCode.Redirect, $"{form.Action} answered {response.StatusCode}: {await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)}");
+    }
+
+    // Keeps the e-mails instead of sending them.
+    private sealed class RecordingSender : ITemplatedEmailSender
+    {
+        public List<(TemplatedEmail Email, TemplatedEmailContent Content)> Sent { get; } = [];
+
+        public bool CanSend => true;
+
+        public async Task<bool> SendAsync(TemplatedEmail email, Func<CancellationToken, Task<TemplatedEmailContent>> buildAsync, CancellationToken cancellationToken = default)
+        {
+            Sent.Add((email, await buildAsync(cancellationToken)));
+
+            return true;
+        }
     }
 }

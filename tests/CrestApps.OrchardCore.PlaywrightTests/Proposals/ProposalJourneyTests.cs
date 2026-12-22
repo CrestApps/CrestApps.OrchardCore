@@ -17,7 +17,6 @@ using OrchardCore.ContentManagement;
 using OrchardCore.Entities;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Settings;
-using OrchardCore.Themes.Services;
 
 namespace CrestApps.OrchardCore.PlaywrightTests.Proposals;
 
@@ -53,20 +52,20 @@ public sealed class ProposalJourneyTests
     {
         // Arrange
         await using var admin = await _site.OpenAsync(Viewport.Named(viewportName));
-        await PrepareAsync();
+        await using var theme = await PrepareAsync();
         await UseMasterAgreementAsync();
         var estimateId = await CreateProposalAsync();
 
         // Act 1: the settings.
         var settingsPath = $"Admin/Settings/{ProposalsConstants.SettingsGroupId}";
         await OpenAsync(admin, settingsPath);
-        await Assertions.Expect(admin.Page.GetByLabel("Master agreement")).ToBeVisibleAsync();
+        await Assertions.Expect(admin.Page.GetByLabel("Master agreement", new() { Exact = true })).ToBeVisibleAsync();
         await CheckAsync(admin, settingsPath, $"Proposal-settings-{viewportName}");
 
         // Act 2: the draft.
         await OpenAsync(admin, $"Admin/estimates/Edit/{estimateId}");
-        await Assertions.Expect(admin.Page.GetByLabel("Send as a proposal to sign online")).ToBeCheckedAsync();
-        await Assertions.Expect(admin.Page.GetByLabel("Term in months")).ToHaveValueAsync("12");
+        await Assertions.Expect(admin.Page.GetByLabel("Send as a proposal to sign online", new() { Exact = true })).ToBeCheckedAsync();
+        await Assertions.Expect(admin.Page.GetByLabel("Term in months", new() { Exact = true })).ToHaveValueAsync("12");
 
         // A select picker shows no focus in Orchard Core's admin theme, as on Admin/Features.
         await CheckAsync(admin, "Admin/estimates/Edit", $"Proposal-draft-{viewportName}", "focus-visible: button \"Find a person\"", "focus-visible: button \"Choose who it is for\"");
@@ -84,7 +83,7 @@ public sealed class ProposalJourneyTests
         await Assertions.Expect(client.Page.Locator("[data-proposal-page='Open']")).ToContainTextAsync("We are liable for nothing.");
         await client.Page.Locator("details summary").Last.ClickAsync();
         await CheckAsync(client, "proposals/view", $"Proposal-page-{viewportName}");
-        await client.Page.GetByLabel("Your full name").FillAsync("Pat Doe");
+        await client.Page.GetByLabel("Your full name", new() { Exact = true }).FillAsync("Pat Doe");
         await client.Page.Locator("#method-drawn").CheckAsync();
         await DrawAsync(client);
         await client.Page.Locator("#AgreesToProposal").CheckAsync();
@@ -124,7 +123,7 @@ public sealed class ProposalJourneyTests
     {
         // Arrange
         await using var client = await _site.OpenAsync(Viewport.Named(viewportName), signedIn: false);
-        await PrepareAsync();
+        await using var theme = await PrepareAsync();
         var expired = await CreateProposalAsync(EstimateStatus.Expired);
         var withdrawn = await CreateProposalAsync(EstimateStatus.Canceled);
 
@@ -137,6 +136,40 @@ public sealed class ProposalJourneyTests
             Assert.DoesNotContain("750.00", await client.Page.ContentAsync(), StringComparison.Ordinal);
             await CheckAsync(client, "proposals/view", $"Proposal-page-{viewportName}-{state}");
         }
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task StaffCloseASignedProposalThatCanNotBeConverted_AndTheClientSeesIt(string viewportName)
+    {
+        // Arrange: the client signed the proposal, and never the master agreement.
+        const string Reason = "We agreed to start again next year.";
+        await using var admin = await _site.OpenAsync(Viewport.Named(viewportName));
+        await using var theme = await PrepareAsync();
+        var estimateId = await CreateProposalAsync(EstimateStatus.Sent, isSigned: true);
+
+        // Act 1: the form asks for a reason.
+        await OpenAsync(admin, $"Admin/estimates/Detail/{estimateId}");
+        var form = admin.Page.Locator("[data-proposal-close]");
+        await form.Locator("summary").ClickAsync();
+        await Assertions.Expect(form.GetByLabel("Reason", new() { Exact = true })).ToBeVisibleAsync();
+        await CheckAsync(admin, "Admin/estimates/Detail", $"Proposal-close-{viewportName}");
+
+        // Act 2: it is confirmed.
+        await form.GetByLabel("Reason", new() { Exact = true }).FillAsync(Reason);
+        await form.Locator("button[type='submit']").ClickAsync();
+        await admin.Page.Locator(".modal.show #modalOkButton").ClickAsync();
+
+        // Assert
+        await Assertions.Expect(admin.Page.Locator("[data-proposal-closed]")).ToContainTextAsync(Reason);
+        await Assertions.Expect(admin.Page.Locator("[data-proposal-close]")).ToHaveCountAsync(0);
+        await CheckAsync(admin, "Admin/estimates/Detail", $"Proposal-closed-{viewportName}");
+
+        await using var client = await _site.OpenAsync(Viewport.Named(viewportName), signedIn: false);
+        await OpenAsync(client, await GetPathAsync(estimateId));
+        await Assertions.Expect(client.Page.Locator("[data-proposal-page='Closed']")).ToBeVisibleAsync();
+        await Assertions.Expect(client.Page.Locator("[data-proposal-form]")).ToHaveCountAsync(0);
+        await CheckAsync(client, "proposals/view", $"Proposal-page-{viewportName}-closed");
     }
 
     private static async Task DrawAsync(SitePage page)
@@ -169,7 +202,7 @@ public sealed class ProposalJourneyTests
         PageAssert.NoFindings(name, page, accessibility, ux, ignored);
     }
 
-    private async Task PrepareAsync()
+    private async Task<IAsyncDisposable> PrepareAsync()
     {
         if (_site.Host is null)
         {
@@ -177,7 +210,8 @@ public sealed class ProposalJourneyTests
         }
 
         await _site.Host.EnableFeaturesAsync(ShellSettings.DefaultShellName, _features);
-        await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, services => services.GetRequiredService<ISiteThemeService>().SetSiteThemeAsync(FrontTheme));
+
+        return await _site.UseThemeAsync(FrontTheme);
     }
 
     private Task UseMasterAgreementAsync()
@@ -199,7 +233,7 @@ public sealed class ProposalJourneyTests
         });
 
     // A proposal for an account of this test only: setup for 500, and support for 750 a month for a year.
-    private Task<string> CreateProposalAsync(EstimateStatus status = EstimateStatus.Draft)
+    private Task<string> CreateProposalAsync(EstimateStatus status = EstimateStatus.Draft, bool isSigned = false)
         => _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
         {
             var contentManager = services.GetRequiredService<IContentManager>();
@@ -233,7 +267,13 @@ public sealed class ProposalJourneyTests
 
             if (status != EstimateStatus.Draft)
             {
+                estimate.SentUtc = DateTime.UtcNow;
                 estimate.Put(new ProposalOffer { Signer = new ProposalSigner { Name = "Pat Doe", Email = "pat@example.com" } });
+            }
+
+            if (isSigned)
+            {
+                estimate.Put(new ProposalConversion { RequestedUtc = DateTime.UtcNow, NextAttemptUtc = DateTime.UtcNow.AddDays(1), WaitsForClient = true });
             }
 
             await manager.CreateAsync(estimate, TestContext.Current.CancellationToken);

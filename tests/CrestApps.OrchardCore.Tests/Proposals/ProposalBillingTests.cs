@@ -1,0 +1,292 @@
+using CrestApps.Core;
+using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Proposals;
+using CrestApps.OrchardCore.Proposals.Models;
+using CrestApps.OrchardCore.Proposals.Services;
+using CrestApps.OrchardCore.Taxation.Models;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Entities;
+using static CrestApps.OrchardCore.Tests.Proposals.ProposalBillingKit;
+
+namespace CrestApps.OrchardCore.Tests.Proposals;
+
+/// <summary>
+/// What the client signs is what all later invoices come to: every case is signed and then billed to the end of its term.
+/// </summary>
+public sealed class ProposalBillingTests
+{
+    private static readonly DateOnly _midJuly = new(2027, 7, 15);
+
+    private static readonly Dictionary<string, (Func<DocumentLine[]> Lines, int? Months, DateOnly? Start)> _cases = new(StringComparer.Ordinal)
+    {
+        ["a year from the middle of a month"] = (() => [Line()], 12, null),
+        ["a year from the first of a month"] = (() => [Line()], 12, new DateOnly(2027, 8, 1)),
+        ["one month"] = (() => [Line()], 1, null),
+        ["yearly"] = (() => [Line(price: 1200m, frequency: EstimateRecurringFrequency.Year)], 12, null),
+        ["quarterly"] = (() => [Line(price: 1000m, frequency: EstimateRecurringFrequency.Quarter)], 6, null),
+        ["every frequency"] = (() => [Line(price: 99.99m, quantity: 3m), Line("Backup", 333.33m, frequency: EstimateRecurringFrequency.Quarter), Line("License", 1000m, frequency: EstimateRecurringFrequency.Year)], 12, null),
+        ["a line with months of its own"] = (() => [Line(), Line("Onboarding", 200m, months: 3)], 12, null),
+        ["a percentage off"] = (() => [Line(quantity: 3m, price: 33.33m, configure: line => line.DiscountPercent = 10m)], 12, null),
+        ["an amount off"] = (() => [Line(quantity: 2m, configure: line => line.DiscountAmount = 50m)], 12, null),
+        ["a category of its own"] = (() => [Line(configure: line => line.TaxCategoryCode = "REDUCED")], 12, null),
+        ["the category of its product"] = (() => [Line(configure: line => line.ProductId = ReducedProduct)], 12, null),
+        ["no tax"] = (() => [Line(configure: line => (line.TaxTreatment, line.TaxTreatmentReason) = (TaxTreatment.Exempt, "Resale")), Line("Backup", 80m)], 12, null),
+    };
+
+    public static TheoryData<string, bool, bool> Cases
+    {
+        get
+        {
+            var data = new TheoryData<string, bool, bool>();
+
+            foreach (var name in _cases.Keys)
+            {
+                data.Add(name, false, false);
+                data.Add(name, true, false);
+                data.Add(name, true, true);
+            }
+
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task WhatIsSigned_IsWhatIsBilled_OverTheWholeTerm(string name, bool isTaxed, bool pricesIncludeTax)
+    {
+        // Arrange
+        var (lines, months, start) = _cases[name];
+        await using var kit = await CreateAsync(isTaxed, pricesIncludeTax);
+        kit.GoTo(_midJuly);
+
+        // Act
+        var estimate = await kit.SendAsync(Terms(months, start), lines());
+        await kit.SignAsync(estimate);
+        await kit.BillUntilAsync((start ?? _midJuly).AddMonths(months.Value + 1));
+
+        // Assert
+        await kit.AssertBilledAsSignedAsync(estimate);
+    }
+
+    [Fact]
+    public async Task AYearFromTheMiddleOfJuly_IsTwelveMonths_NotThirteen()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        kit.GoTo(_midJuly);
+
+        // Act
+        var estimate = await kit.SendAsync(Terms(12), Line(), Line("License", 1200m, frequency: EstimateRecurringFrequency.Year));
+        await kit.SignAsync(estimate);
+        await kit.BillUntilAsync(_midJuly.AddMonths(13));
+
+        // Assert: 17 of the 31 days of the first July and 14 of the last, and 11 whole months.
+        var charges = estimate.GetProposalOffer().Charges;
+        Assert.Equal((13, 411.29m, 338.71m, 9000m), (charges[0].Count, charges[0].First, charges[0].Last, charges[0].Total));
+
+        // The rest of 2027 and the start of 2028, which has a day more.
+        Assert.Equal((2, 558.90m), (charges[1].Count, charges[1].First));
+        Assert.InRange(charges[1].Total.Value, 1195m, 1205m);
+        await kit.AssertBilledAsSignedAsync(estimate);
+    }
+
+    [Fact]
+    public async Task WithoutAnEnd_TheFirstPart_AndThenEachMonth_AreWhatIsSigned()
+    {
+        // Arrange
+        await using var kit = await CreateAsync(isTaxed: true);
+        kit.GoTo(_midJuly);
+
+        // Act
+        var estimate = await kit.SendAsync(new ProposalTerms { RequiresSignature = true, SignerName = "Pat Doe", SignerEmail = "pat@example.com", RunsUntilCanceled = true }, Line());
+        await kit.SignAsync(estimate);
+        await kit.BillUntilAsync(_midJuly.AddMonths(3));
+
+        // Assert
+        var offer = estimate.GetProposalOffer();
+        var signed = Assert.Single(offer.Charges);
+        var billed = (await kit.BilledAsync(offer.AgreementId))[signed.LineId].ToList();
+        Assert.Null(signed.Total);
+        Assert.Equal([signed.First, signed.Last, signed.Last, signed.Last], billed.Select(line => line.Total));
+        Assert.Equal(signed.Last, estimate.RecurringTotals[0].Total);
+        Assert.Equal(signed.Last, estimate.Lines[0].Total);
+    }
+
+    [Theory]
+    [InlineData(EstimateRecurringFrequency.Month, AdditionTiming.Advance, AdditionProRata.Daily)]
+    [InlineData(EstimateRecurringFrequency.Month, AdditionTiming.Arrears, AdditionProRata.Daily)]
+    [InlineData(EstimateRecurringFrequency.Year, AdditionTiming.Advance, AdditionProRata.Daily)]
+    [InlineData(EstimateRecurringFrequency.Year, AdditionTiming.Arrears, AdditionProRata.Daily)]
+    [InlineData(EstimateRecurringFrequency.Month, AdditionTiming.Advance, AdditionProRata.None)]
+    [InlineData(EstimateRecurringFrequency.Month, AdditionTiming.Arrears, AdditionProRata.None)]
+    [InlineData(EstimateRecurringFrequency.Year, AdditionTiming.Advance, AdditionProRata.None)]
+    [InlineData(EstimateRecurringFrequency.Year, AdditionTiming.Arrears, AdditionProRata.None)]
+    public async Task ARenewal_BillsThePeriodWhereTheTermsMeetOnce(EstimateRecurringFrequency frequency, AdditionTiming timing, AdditionProRata proRata)
+    {
+        // Arrange: an agreement that ends inside a month, and its renewal at the same price, signed two weeks before.
+        await using var kit = await CreateAsync();
+        var (first, last) = (new DateOnly(2027, 3, 10), new DateOnly(2028, 3, 9));
+        kit.GoTo(first);
+        var old = await kit.Billing.CreateAgreementAsync(agreement =>
+        {
+            agreement.StartDate = first;
+            agreement.EndDate = last;
+            agreement.RenewalPolicy = new AgreementRenewalPolicy { ByProposal = true };
+            agreement.Additions = [new AgreementAddition { Id = "support", Description = "Support", Quantity = 1m, UnitPrice = 366m, Frequency = frequency == EstimateRecurringFrequency.Year ? AdditionFrequency.Year : AdditionFrequency.Month, Timing = timing, ProRata = proRata }];
+        });
+        Estimate renewal = null;
+
+        // Act
+        await kit.BillUntilAsync(new DateOnly(2028, 2, 24));
+        renewal = await kit.SendRenewalAsync(old.ItemId);
+        await kit.SignAsync(renewal);
+        await kit.BillUntilAsync(new DateOnly(2029, 4, 1));
+
+        // Assert: one line, over both agreements, and no day twice.
+        var offer = renewal.GetProposalOffer();
+        var billed = (await kit.BilledAsync(old.ItemId, offer.AgreementId))["support"].ToList();
+        Assert.Equal("support", Assert.Single(offer.Charges).LineId);
+
+        if (proRata == AdditionProRata.Daily)
+        {
+            await kit.AssertBilledAsSignedAsync(renewal);
+            var days = billed.SelectMany(line => Enumerable.Range(0, line.ServiceEnd.Value.DayNumber - line.ServiceStart.Value.DayNumber + 1).Select(line.ServiceStart.Value.AddDays)).ToList();
+            Assert.Equal(days.Count, days.Distinct().Count());
+            Assert.Equal(new DateOnly(2029, 3, 9).DayNumber - first.DayNumber + 1, days.Count);
+        }
+        else
+        {
+            // A whole month or year is billed by one of the two.
+            var periods = frequency == EstimateRecurringFrequency.Year ? 3 : 25;
+            Assert.Equal(periods * 366m, billed.Sum(line => line.Total));
+            Assert.Contains(offer.Summary, text => text.Contains("isn't billed again", StringComparison.Ordinal));
+        }
+    }
+
+    [Theory]
+    [InlineData(50)]
+    [InlineData(0)]
+    public async Task ARenewedLineThatIsCounted_ShowsTodaysCount_AndGoesOnBeingCounted(int count)
+    {
+        // Arrange
+        await using var kit = await CreateAsync(isTaxed: true);
+        kit.GoTo(new DateOnly(2027, 1, 1));
+        kit.Billing.Quantity = count;
+        var old = await kit.Billing.CreateAgreementAsync(agreement =>
+        {
+            agreement.StartDate = new DateOnly(2027, 1, 1);
+            agreement.EndDate = new DateOnly(2027, 12, 31);
+            agreement.Additions =
+            [
+                new AgreementAddition { Id = "devices", Description = "Devices", Quantity = 1m, UnitPrice = 10m, QuantitySource = "Test", ProRata = AdditionProRata.Daily, UnitCost = 3m },
+                new AgreementAddition { Id = "support", Description = "Support", Quantity = 1m, UnitPrice = 100m, ProRata = AdditionProRata.Daily, Start = new DateOnly(2028, 2, 1), End = new DateOnly(2028, 6, 30) },
+            ];
+        });
+        kit.GoTo(new DateOnly(2027, 12, 15));
+
+        // Act
+        var renewal = await kit.SendRenewalAsync(old.ItemId);
+        await kit.SignAsync(renewal);
+        var offer = renewal.GetProposalOffer();
+        var agreement = await kit.Billing.FindAgreementAsync(offer.AgreementId);
+
+        // Assert
+        var devices = agreement.Additions.Single(addition => addition.Id == "devices");
+        var support = agreement.Additions.Single(addition => addition.Id == "support");
+        Assert.Equal(("Test", 3m, AdditionProRata.Daily), (devices.QuantitySource, devices.UnitCost, devices.ProRata));
+        Assert.Equal((new DateOnly(2028, 2, 1), new DateOnly(2028, 6, 30)), (support.Start, support.End));
+        Assert.Equal(count, renewal.Lines[0].Quantity);
+        Assert.Contains(offer.Summary, text => text.Contains($"Today it is {count}", StringComparison.Ordinal));
+
+        // While the count stays, it is billed as signed; another one is billed as counted.
+        if (count > 0)
+        {
+            await kit.BillUntilAsync(new DateOnly(2029, 1, 31));
+            await kit.AssertBilledAsSignedAsync(renewal);
+        }
+        else
+        {
+            kit.Billing.Quantity = 7;
+            await kit.BillUntilAsync(new DateOnly(2028, 1, 31));
+            Assert.Equal(70m, (await kit.BilledAsync(offer.AgreementId))["devices"].First().Net);
+        }
+    }
+
+    [Fact]
+    public async Task ACopyOfARenewedLine_IsALineOfItsOwn()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        kit.GoTo(new DateOnly(2027, 1, 1));
+        var old = await kit.Billing.CreateAgreementAsync(agreement =>
+        {
+            agreement.StartDate = new DateOnly(2027, 1, 1);
+            agreement.EndDate = new DateOnly(2027, 12, 31);
+            agreement.Additions = [new AgreementAddition { Id = "support", Description = "Support", Quantity = 1m, UnitPrice = 100m, ProRata = AdditionProRata.Daily }];
+        });
+
+        // Act
+        var renewal = await kit.SendRenewalAsync(old.ItemId, estimate => estimate.Lines.Add(Line("Copy", 40m, configure: line => (line.SourceType, line.SourceId) = (ProposalsConstants.AgreementLineSource, "support"))));
+
+        // Assert
+        var ids = renewal.GetProposalOffer().Charges.Select(charge => charge.LineId).ToList();
+        Assert.Equal("support", ids[0]);
+        Assert.NotEqual("support", ids[1]);
+    }
+
+    [Theory]
+    [InlineData("quantity")]
+    [InlineData("discount")]
+    [InlineData("rounding")]
+    public async Task WhatCanNotBeBilledAsShown_IsNotSent(string problem)
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+
+        // Act
+        var (errors, estimate) = await kit.TrySendAsync(Terms(12), Line(configure: line =>
+        {
+            if (problem == "quantity")
+            {
+                line.Quantity = 0m;
+            }
+            else if (problem == "rounding")
+            {
+                // A third of a cent less for each of ten million.
+                (line.Quantity, line.UnitPrice, line.DiscountAmount) = (30_000_000m, 1m, 10m);
+            }
+            else
+            {
+                (line.Quantity, line.DiscountAmount) = (0m, 5m);
+            }
+        }));
+
+        // Assert
+        Assert.NotEmpty(errors);
+        Assert.Null(estimate.GetProposalOffer());
+    }
+
+    [Fact]
+    public async Task TheAccountAutomaticCollectionWasChosenFor_IsWrittenOnTheAgreement()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var terms = Terms(12);
+        terms.CollectionMode = AgreementCollectionMode.AutoPay;
+
+        // Act
+        var estimate = await kit.SendAsync(terms, Line());
+        var id = await kit.SignAsync(estimate);
+        var agreement = await kit.Billing.FindAgreementAsync(id);
+
+        // Assert: billing charges automatically only while the agreement is of the account this was chosen for.
+        Assert.True(agreement.TryGet<AgreementBillingTerms>(out var billing));
+        Assert.Equal((AgreementCollectionMode.AutoPay, agreement.AccountId), (billing.CollectionMode, billing.CollectionAccountId));
+        Assert.Equal(AgreementCollectionMode.AutoPay, (await kit.Billing.FindAsync(id)).CollectionMode);
+    }
+
+    private static ProposalTerms Terms(int? months, DateOnly? start = null)
+        => new() { RequiresSignature = true, AgreementName = "Managed services", TermMonths = months, StartDate = start, SignerName = "Pat Doe", SignerEmail = "pat@example.com" };
+}

@@ -84,7 +84,7 @@ public sealed class ProposalTermsRendererTests
         agreement.RenewalPolicy = new AgreementRenewalPolicy { AutoRenew = autoRenew, ByProposal = byProposal, UpliftPercent = uplift };
 
         // Act
-        var lines = _summary.Describe(agreement, offer, AgreementCollectionMode.AutoPay, "Master services agreement");
+        var lines = _summary.Describe(agreement, offer, new AgreementBillingForecast(), new DateOnly(2026, 12, 1), AgreementCollectionMode.AutoPay, "Master services agreement");
 
         // Assert
         Assert.Contains(lines, line => line.Contains(expected, StringComparison.Ordinal));
