@@ -422,7 +422,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         if (await recorder.RecordAsync(new PaymentIssue
         {
             Kind = PaymentIssueKinds.PaymentUnresolved,
-            Message = S["An earlier payment of {0} can't be checked or closed at the payment provider, so the saved payment method hasn't been charged. Look the payment up in the provider's dashboard and cancel it there. If no money was taken, choose 'Not taken' on the transaction, and the charge goes on.", transaction.Title].Value,
+            Message = S["An earlier payment of {0} can't be checked or closed at the payment provider, so the saved payment method hasn't been charged. Look the payment up in the provider's dashboard and cancel it there, and the charge goes on by itself. If the provider can't be asked about it and no money was taken, choose 'Not taken' on the transaction.", transaction.Title].Value,
             Error = blocking.FailureReason,
             ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
             ReferenceId = transaction.ItemId,

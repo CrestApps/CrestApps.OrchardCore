@@ -150,6 +150,7 @@ public sealed class StripeSubscriptionVerificationTests
 
         // Assert
         Assert.Equal(PaymentStatus.Unknown, result.Status);
+        Assert.True(result.CouldNotCheck);
     }
 
     /// <summary>

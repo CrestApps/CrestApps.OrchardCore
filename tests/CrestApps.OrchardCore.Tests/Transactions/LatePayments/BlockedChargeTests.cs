@@ -80,10 +80,11 @@ public sealed class BlockedChargeTests
         // Arrange
         var harness = new LatePaymentHarness();
         harness.Provider.CannotClose = true;
+        harness.Provider.CannotLookUp = true;
         await harness.PayByLinkAsync();
         await harness.RunDueChargeAsync();
 
-        // Act 1: a day and a half later it still can't be closed.
+        // Act 1: a day and a half later it still can't be checked or closed.
         await harness.PassAsync(TimeSpan.FromHours(36));
 
         // Assert 1: nothing was charged, and someone was told what to do.
@@ -95,12 +96,81 @@ public sealed class BlockedChargeTests
 
         // Act 2
         var confirmed = await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
+        harness.Provider.CannotLookUp = false;
         await harness.PassAsync(TimeSpan.FromHours(1));
 
         // Assert 2
         Assert.True(confirmed.Succeeded, string.Join(" ", confirmed.Errors));
         Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
         Assert.Single(harness.Provider.Requests);
+    }
+
+    [Theory]
+    [InlineData("is processing it")]
+    [InlineData("won't cancel it")]
+    public async Task NotTaken_IsRefused_WhileTheProviderSaysThePaymentCanStillBeTaken(string provider)
+    {
+        // Arrange: the payer's payment has kept the charge waiting for over a day, so a person was asked to look at it.
+        var harness = new LatePaymentHarness();
+        harness.Provider.CannotClose = true;
+        await harness.PayByLinkAsync();
+        await harness.RunDueChargeAsync();
+        await harness.PassAsync(TimeSpan.FromHours(36));
+        Assert.Single(harness.Issues);
+
+        if (provider == "is processing it")
+        {
+            harness.Provider.PayInBrowser(harness.Attempt);
+            harness.Provider.Only.State = ChargeState.Settling;
+        }
+
+        // Act
+        var confirmed = await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
+        await harness.PassAsync(TimeSpan.FromHours(3));
+
+        // Assert: it stays open, so the saved payment method isn't charged beside it.
+        Assert.False(confirmed.Succeeded);
+        Assert.Contains("can't be closed as not taken", Assert.Single(confirmed.Errors), StringComparison.Ordinal);
+        Assert.True(harness.Attempt.IsOpen());
+        Assert.Empty(harness.Provider.Requests);
+    }
+
+    [Fact]
+    public async Task NotTaken_ForAChargeAnEarlierVersionForgot_RecordsThePayment_WhenTheProviderHasIt()
+    {
+        // Arrange: it couldn't be looked up for over a day, and now it can.
+        var harness = await ForgetChargeAsync();
+        harness.Provider.CannotLookUp = true;
+        await harness.PassAsync(TimeSpan.FromHours(36));
+        Assert.Single(harness.Issues);
+        harness.Provider.CannotLookUp = false;
+        harness.Provider.SearchFinds = true;
+
+        // Act
+        var confirmed = await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
+        await harness.PassAsync(TimeSpan.FromHours(3));
+
+        // Assert
+        Assert.False(confirmed.Succeeded);
+        Assert.Contains("was taken", Assert.Single(confirmed.Errors), StringComparison.Ordinal);
+        Assert.Single(harness.Provider.Charges);
+        Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
+    }
+
+    [Fact]
+    public async Task AForgottenChargeTheProviderIsStillProcessing_IsNotReplacedByAnother()
+    {
+        // Arrange
+        var harness = await ForgetChargeAsync();
+        harness.Provider.SearchFinds = true;
+        harness.Provider.Only.State = ChargeState.Settling;
+
+        // Act
+        await harness.PassAsync(TimeSpan.FromHours(3));
+
+        // Assert
+        Assert.Single(harness.Provider.Requests);
+        Assert.Equal(TransactionStatus.Outstanding, harness.Transaction.Status);
     }
 
     [Theory]
@@ -216,22 +286,7 @@ public sealed class BlockedChargeTests
     {
         // Arrange: a version before this one recorded a charge whose answer was lost as canceled, and the provider's search
         // is down now.
-        var harness = new LatePaymentHarness();
-        harness.Provider.Connection = Connection.LostAfterTheCharge;
-        await harness.RunDueChargeAsync();
-
-        var attempt = harness.Attempt;
-        attempt.State = PaymentAttemptState.Canceled;
-        attempt.IsOffSession = false;
-        attempt.IsUnanswered = false;
-        attempt.FailureReason = "The charge of a saved card was not accepted.";
-        (await harness.Get<ICheckoutSessionStore>().GetAsync(attempt.SessionId, TestContext.Current.CancellationToken)).Status = CheckoutSessionStatus.Canceled;
-        harness.Transaction.AutoCharge = new TransactionAutoCharge
-        {
-            SavedPaymentMethodId = LatePaymentHarness.CardId,
-            NextAttemptUtc = LatePaymentHarness.Start.AddHours(1),
-        };
-        harness.Provider.Connection = Connection.Works;
+        var harness = await ForgetChargeAsync();
         harness.Provider.CannotLookUp = true;
 
         // Act 1
@@ -276,5 +331,28 @@ public sealed class BlockedChargeTests
         // Assert
         Assert.False(begun.Succeeded);
         Assert.DoesNotContain(harness.AllAttempts, attempt => attempt.SessionId == opened);
+    }
+
+    // Before this version, a charge whose answer was lost was recorded as canceled although the money was taken.
+    private static async Task<LatePaymentHarness> ForgetChargeAsync()
+    {
+        var harness = new LatePaymentHarness();
+        harness.Provider.Connection = Connection.LostAfterTheCharge;
+        await harness.RunDueChargeAsync();
+        harness.Provider.Connection = Connection.Works;
+
+        var attempt = harness.Attempt;
+        attempt.State = PaymentAttemptState.Canceled;
+        attempt.IsOffSession = false;
+        attempt.IsUnanswered = false;
+        attempt.FailureReason = "The charge of a saved card was not accepted.";
+        (await harness.Get<ICheckoutSessionStore>().GetAsync(attempt.SessionId, TestContext.Current.CancellationToken)).Status = CheckoutSessionStatus.Canceled;
+        harness.Transaction.AutoCharge = new TransactionAutoCharge
+        {
+            SavedPaymentMethodId = LatePaymentHarness.CardId,
+            NextAttemptUtc = LatePaymentHarness.Start.AddHours(1),
+        };
+
+        return harness;
     }
 }

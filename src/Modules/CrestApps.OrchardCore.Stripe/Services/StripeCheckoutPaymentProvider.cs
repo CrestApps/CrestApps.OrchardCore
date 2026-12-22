@@ -872,6 +872,7 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
         {
             _logger.LogError(exception, "Failed to retrieve Stripe subscription '{SubscriptionId}' for checkout attempt '{AttemptId}'.", attempt.ProviderReference, attempt.ItemId);
 
+                CouldNotCheck = true,
             return new PaymentVerificationResult
             {
                 Status = PaymentStatus.Unknown,
@@ -880,6 +881,7 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
 
         if (subscription is null)
         {
+                CouldNotCheck = true,
             return new PaymentVerificationResult
             {
                 Status = PaymentStatus.Unknown,
