@@ -38,11 +38,11 @@
         {
             <div class="alert alert-info" role="status">@T["The client signed the proposal. It is converted once they sign {0} as well.", Model.WaiverName]</div>
         }
-        else if (conversion is not null)
+        else if (Model.IsSigned)
         {
             <div class="alert alert-warning" role="status" data-proposal-problem>
                 <p class="mb-1">@T["The client signed, and the proposal isn't converted yet. It is tried again by itself."]</p>
-                @if (!string.IsNullOrEmpty(conversion.Error))
+                @if (!string.IsNullOrEmpty(conversion?.Error))
                 {
                     <p class="mb-0 text-break">@conversion.Error</p>
                 }
@@ -97,7 +97,7 @@
             </details>
         }
 
-        @if (Model.CanConvert && conversion is { ConvertedUtc: null, ClosedUtc: null })
+        @if (Model.CanConvert && Model.IsSigned && conversion is null or { ConvertedUtc: null, ClosedUtc: null })
         {
             <form action="@Url.Action("Convert", "ProposalsAdmin", new { area = ProposalsConstants.Features.Area, id = Model.Estimate.ItemId })" method="post" asp-antiforgery="true" class="d-grid mt-3 no-multisubmit">
                 <button type="submit" class="btn btn-outline-primary">@T["Try again now"]</button>

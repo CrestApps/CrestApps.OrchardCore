@@ -74,7 +74,7 @@ internal sealed class ProposalFollowUpHandler : IFollowUpKindHandler
 
         var signing = estimate.GetProposalSigning();
         var isSigned = estimate.GetProposalConversion() is not null
-            || (await _requests.FindAsync(signing?.RequestId, cancellationToken))?.Status == SignatureRequestStatus.Signed;
+            || await ProposalSignatures.FindSignedAsync(estimate, _requests, cancellationToken) is not null;
         string waiverName = null;
 
         if (isSigned)

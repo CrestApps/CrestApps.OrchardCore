@@ -24,6 +24,11 @@ public class ProposalStatusViewModel
     public ProposalConversion Conversion { get; set; }
 
     /// <summary>
+    /// Whether the client signed the proposal, also when its conversion hasn't begun.
+    /// </summary>
+    public bool IsSigned { get; set; }
+
+    /// <summary>
     /// The master agreement the client is asked to sign.
     /// </summary>
     public string WaiverName { get; set; }

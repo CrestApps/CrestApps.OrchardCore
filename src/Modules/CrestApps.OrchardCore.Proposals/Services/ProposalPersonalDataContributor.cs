@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Proposals.Indexes;
 using CrestApps.OrchardCore.Proposals.Models;
+using CrestApps.OrchardCore.Signatures.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
 using YesSql;
@@ -29,6 +30,7 @@ internal sealed class ProposalPersonalDataContributor : IPersonalDataContributor
     private readonly ISession _session;
     private readonly IEstimateStore _estimates;
     private readonly AgreementPersonalDataEraser _agreements;
+    private readonly ISignatureRequestService _requests;
     private readonly IClock _clock;
     internal readonly IStringLocalizer S;
 
@@ -36,12 +38,14 @@ internal sealed class ProposalPersonalDataContributor : IPersonalDataContributor
         ISession session,
         IEstimateStore estimates,
         AgreementPersonalDataEraser agreements,
+        ISignatureRequestService requests,
         IClock clock,
         IStringLocalizer<ProposalPersonalDataContributor> stringLocalizer)
     {
         _session = session;
         _estimates = estimates;
         _agreements = agreements;
+        _requests = requests;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -83,8 +87,10 @@ internal sealed class ProposalPersonalDataContributor : IPersonalDataContributor
 
         foreach (var estimate in await FindAsync(context.Subject, cancellationToken))
         {
-            // Also one whose conversion isn't finished: it still checks what was signed.
-            var isSigned = estimate.HasAcceptance() || estimate.GetProposalConversion() is not null;
+            // Also one whose conversion isn't finished, or not even begun as after a crash: it still checks what was signed.
+            var isSigned = estimate.HasAcceptance()
+                || estimate.GetProposalConversion() is not null
+                || await ProposalSignatures.FindSignedAsync(estimate, _requests, cancellationToken) is not null;
 
             if (estimate.GetProposalTerms() is { } terms)
             {

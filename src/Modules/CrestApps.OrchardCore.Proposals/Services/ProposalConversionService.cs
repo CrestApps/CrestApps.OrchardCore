@@ -111,7 +111,7 @@ internal sealed class ProposalConversionService : IProposalConversionService
     /// Whether nothing was made of a signed proposal yet, as far as the proposal itself tells.
     /// </summary>
     public static bool CanClose(Estimate estimate)
-        => estimate.GetProposalConversion() is { ConvertedUtc: null, ClosedUtc: null, AgreementId: null }
+        => estimate.GetProposalConversion() is null or { ConvertedUtc: null, ClosedUtc: null, AgreementId: null }
             && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted
             && estimate.InvoiceIds.Count == 0
             && !estimate.Conversions.Any(conversion => conversion.Status == EstimateConversionStatus.Done);
@@ -176,6 +176,15 @@ internal sealed class ProposalConversionService : IProposalConversionService
         => ChangeAsync(estimateId, async (services, estimate) =>
         {
             var conversion = estimate?.GetProposalConversion();
+
+            // Signed, and the conversion didn't begin yet, as after a crash.
+            if (conversion is null
+                && estimate?.GetProposalOffer() is not null
+                && await ProposalSignatures.FindSignedAsync(estimate, ProposalScopes.Get<ISignatureRequestService>(services), cancellationToken) is not null)
+            {
+                conversion = new ProposalConversion { RequestedUtc = _clock.UtcNow };
+            }
+
             var result = new ProposalConversionResult { Estimate = estimate, Conversion = conversion };
 
             if (conversion is null)
@@ -319,11 +328,9 @@ internal sealed class ProposalConversionService : IProposalConversionService
 
             var requests = ProposalScopes.Get<ISignatureRequestService>(services);
             var signing = estimate.GetProposalSigning();
-            var request = await requests.FindAsync(signing?.RequestId, cancellationToken)
-                // Signed on a request whose ID was never kept here.
-                ?? (await requests.ListForOwnerAsync(ProposalSignatures.OwnerOf(estimateId), cancellationToken)).FirstOrDefault(candidate => candidate.Status == SignatureRequestStatus.Signed);
+            var request = await ProposalSignatures.FindSignedAsync(estimate, requests, cancellationToken);
 
-            if (request?.Status != SignatureRequestStatus.Signed && conversion is not { ConvertedUtc: not null } and not { ClosedUtc: not null })
+            if (request is null && conversion is not { ConvertedUtc: not null } and not { ClosedUtc: not null })
             {
                 return (new Begun(result, null, false), false);
             }

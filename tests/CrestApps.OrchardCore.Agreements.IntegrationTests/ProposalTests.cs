@@ -220,6 +220,40 @@ public sealed class ProposalTests
     }
 
     [Fact]
+    public async Task ASignedProposalWhoseConversionNeverBegan_IsShownAsSigned_AndCanBeClosed()
+    {
+        // Arrange: signed while the proposal could not be changed, as when the site stops right after the signature.
+        var tenant = await CreateTenantAsync();
+        await UseMasterAgreementAsync(tenant);
+        var estimateId = await CreateProposalAsync(tenant, await CreateAccountAsync(tenant));
+        await SendAsync(tenant, estimateId);
+        await GetPageAsync(tenant, estimateId);
+        using var admin = await _host.CreateAdminClientAsync(tenant);
+        var unsigned = await GetAsync(admin, $"Admin/estimates/Detail/{estimateId}");
+        var refused = await CloseAsync(tenant, estimateId);
+
+        await using (await HoldAsync(tenant, estimateId))
+        {
+            await SignRequestAsync(tenant, (await FindAsync(tenant, estimateId)).GetProposalSigning().RequestId);
+        }
+
+        var begun = (await FindAsync(tenant, estimateId)).GetProposalConversion();
+
+        // Act
+        var signed = await GetAsync(admin, $"Admin/estimates/Detail/{estimateId}");
+        var closed = await CloseAsync(tenant, estimateId);
+
+        // Assert
+        Assert.NotNull(refused.Error);
+        Assert.DoesNotContain("data-proposal-close", unsigned, StringComparison.Ordinal);
+        Assert.Null(begun);
+        Assert.Contains("data-proposal-problem", signed, StringComparison.Ordinal);
+        Assert.Contains("data-proposal-close", signed, StringComparison.Ordinal);
+        Assert.True(closed.Error is null, closed.Error);
+        Assert.Equal(EstimateStatus.Canceled, (await FindAsync(tenant, estimateId)).Status);
+    }
+
+    [Fact]
     public async Task ClosedAndConvertedAtOnce_OnlyOneOfThemHappens()
     {
         // Arrange: signed, waiting for the master agreement, which is signed the moment staff give up on it.

@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Proposals.Models;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Signatures.Core.Services;
 using CrestApps.OrchardCore.Signatures.Models;
+using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Waivers.Services;
 
 namespace CrestApps.OrchardCore.Proposals.Services;
@@ -22,6 +23,17 @@ internal static class ProposalSignatures
     /// </summary>
     public static PartyRef ClientOf(Estimate estimate)
         => estimate.BillTo?.Party ?? default;
+
+    /// <summary>
+    /// Finds the request the client signed the proposal with. Only this tells whether it is signed: the acceptance and the
+    /// conversion follow the signature, and after a crash in between neither is there yet.
+    /// </summary>
+    public static async Task<SignatureRequest> FindSignedAsync(Estimate estimate, ISignatureRequestService requests, CancellationToken cancellationToken)
+        => await requests.FindAsync(estimate.GetProposalSigning()?.RequestId, cancellationToken) is { Status: SignatureRequestStatus.Signed } request
+            ? request
+
+            // Signed on a request whose ID was never kept here.
+            : (await requests.ListForOwnerAsync(OwnerOf(estimate.ItemId), cancellationToken)).FirstOrDefault(candidate => candidate.Status == SignatureRequestStatus.Signed);
 
     /// <summary>
     /// Whether a signed request is the signature of exactly this offer: the text it kept is the text that was signed, that

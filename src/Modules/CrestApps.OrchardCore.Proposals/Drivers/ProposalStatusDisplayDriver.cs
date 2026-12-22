@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Proposals.Services;
 using CrestApps.OrchardCore.Proposals.ViewModels;
+using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Waivers.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -23,6 +24,7 @@ internal sealed class ProposalStatusDisplayDriver : DisplayDriver<Estimate>
     private readonly IAgreementManager _agreements;
     private readonly IInvoiceManager _invoices;
     private readonly ICatalog<WaiverDocument> _waivers;
+    private readonly ISignatureRequestService _requests;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
@@ -30,12 +32,14 @@ internal sealed class ProposalStatusDisplayDriver : DisplayDriver<Estimate>
         IAgreementManager agreements,
         IInvoiceManager invoices,
         ICatalog<WaiverDocument> waivers,
+        ISignatureRequestService requests,
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor)
     {
         _agreements = agreements;
         _invoices = invoices;
         _waivers = waivers;
+        _requests = requests;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
     }
@@ -54,11 +58,13 @@ internal sealed class ProposalStatusDisplayDriver : DisplayDriver<Estimate>
             model.Estimate = estimate;
             model.Offer = offer;
             model.Conversion = estimate.GetProposalConversion();
+            model.IsSigned = model.Conversion is not null || await ProposalSignatures.FindSignedAsync(estimate, _requests, CancellationToken.None) is not null;
             model.WaiverName = string.IsNullOrEmpty(offer.WaiverDocumentId) ? null : (await _waivers.FindByIdAsync(offer.WaiverDocumentId))?.Name;
             model.CanConvert = await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ManageEstimates);
 
             // A renewal is saved before the proposal says so, so its agreement is looked for as well.
             model.CanClose = model.CanConvert
+                && model.IsSigned
                 && ProposalConversionService.CanClose(estimate)
                 && await _authorizationService.AuthorizeAsync(user, AgreementsPermissions.ManageAgreements)
                 && (string.IsNullOrEmpty(offer.AgreementId) || await _agreements.FindByIdAsync(offer.AgreementId) is null);
