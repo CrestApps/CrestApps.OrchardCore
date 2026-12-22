@@ -213,19 +213,40 @@ internal sealed class TicketPartDisplayDriver : ContentPartDisplayDriver<TicketP
         model.PreviousTotal = Math.Max(0, total - 1);
     }
 
-    private async ValueTask BuildLinksAsync(TicketLinksViewModel model, ContentItem ticket, TicketPart part)
+    /// <summary>
+    /// Describes the links of a ticket. A record the user may not see is neither named nor linked to.
+    /// </summary>
+    /// <param name="part">The ticket part.</param>
+    internal async Task<List<TicketLinkView>> BuildLinkViewsAsync(TicketPart part)
     {
-        var summaries = await _records.GetSummariesAsync(part.Links.Select(link => link.Record), CancellationToken);
+        var visibleRecords = new HashSet<RecordRef>();
 
-        model.Ticket = ticket;
-        model.CanEdit = !TicketLifecycle.IsReadOnly(part) && await _access.CanAsync(User, ticket, TicketOperation.Edit, CancellationToken);
-        model.Links = [.. part.Links.Select(link => new TicketLinkView
+        foreach (var record in part.Links.Select(link => link.Record).Distinct())
+        {
+            if (_records.GetSource(record.Kind) is { } source && await source.CanViewAsync(User, record.Id, CancellationToken))
+            {
+                visibleRecords.Add(record);
+            }
+        }
+
+        var summaries = await _records.GetSummariesAsync(visibleRecords, CancellationToken);
+
+        return [.. part.Links.Select(link => new TicketLinkView
         {
             Link = link,
-            Name = summaries.TryGetValue(link.Record, out var summary) ? summary.Title : link.Record.Id,
-            Url = summary?.AdminUrl,
+            Name = visibleRecords.Contains(link.Record)
+                ? summaries.GetValueOrDefault(link.Record)?.Title ?? link.Record.Id
+                : S["A record you can't see"],
+            Url = summaries.GetValueOrDefault(link.Record)?.AdminUrl,
             KindName = _records.GetSource(link.Record.Kind)?.DisplayName is { } displayName ? _localizerFactory.Localize(displayName).Value : link.Record.Kind,
         })];
+    }
+
+    private async ValueTask BuildLinksAsync(TicketLinksViewModel model, ContentItem ticket, TicketPart part)
+    {
+        model.Ticket = ticket;
+        model.CanEdit = !TicketLifecycle.IsReadOnly(part) && await _access.CanAsync(User, ticket, TicketOperation.Edit, CancellationToken);
+        model.Links = await BuildLinkViewsAsync(part);
 
         // The tickets that name this one as their problem: solving it solves them.
         var session = _serviceProvider.GetRequiredService<global::YesSql.ISession>();
