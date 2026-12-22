@@ -37,6 +37,8 @@ public class AgentFeedSettingsViewModel
     /// </summary>
     public SecretInputViewModel SftpPrivateKeyPassphrase { get; set; }
 
+    public bool RemoveSftpPrivateKeyPassphrase { get; set; }
+
     public string SftpHostKeyFingerprint { get; set; }
 
     public string SftpRemoteFolder { get; set; } = "/";

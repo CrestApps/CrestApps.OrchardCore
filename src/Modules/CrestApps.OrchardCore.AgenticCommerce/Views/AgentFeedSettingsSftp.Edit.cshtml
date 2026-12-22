@@ -71,6 +71,13 @@
     <div class="ocat-end">
         <secret-input asp-for="SftpPrivateKeyPassphrase" secret-name="AgentFeeds.SftpPrivateKeyPassphrase" />
         <span asp-validation-for="SftpPrivateKeyPassphrase" class="text-danger"></span>
+        @if (Model.HasSftpPrivateKeyPassphrase)
+        {
+            <div class="form-check mt-1">
+                <input asp-for="RemoveSftpPrivateKeyPassphrase" type="checkbox" class="form-check-input" />
+                <label asp-for="RemoveSftpPrivateKeyPassphrase" class="form-check-label">@T["Remove the saved passphrase"]</label>
+            </div>
+        }
     </div>
 </div>
 

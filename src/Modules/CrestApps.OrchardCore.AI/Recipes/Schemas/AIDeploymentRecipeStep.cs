@@ -63,7 +63,7 @@ public sealed class AIDeploymentRecipeStep : IRecipeStep
         var modelCapabilitiesSchema = BuildModelCapabilitiesSchema();
         var pricingSchema = BuildPricingSchema();
 
-        const string ContainedApiKeyDescription = "Contained-connection API key (AzureSpeech, ElevenLabs and Cartesia deployments), stored protected with the 'AIProviderConnection' data protection purpose. The value is read as a protected value when the deployment is used, so a key in clear text does not work: keep the protected value an exported plan carries (it only decrypts on a site that shares the exporting site's data protection keys), or leave it out and name a secret in SecretReferences, or enter the key on the deployment in the admin.";
+        const string ContainedApiKeyDescription = "Contained-connection API key (AzureSpeech, ElevenLabs and Cartesia deployments), stored protected with the 'AIProviderConnection' data protection purpose. The value is read as a protected value when the deployment is used, so a key in clear text does not work. An exported plan has no key: name a secret in SecretReferences, or enter the key on the deployment in the admin. Leaving it out keeps the key, or the secret, of a deployment the site already has.";
 
         var containedConnectionPropertiesSchema = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)

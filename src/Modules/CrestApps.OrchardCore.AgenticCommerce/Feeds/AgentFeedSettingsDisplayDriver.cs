@@ -189,7 +189,11 @@ public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeed
         sftp.Username = Clean(model.SftpUsername);
         (sftp.Password, sftp.PasswordSecretName) = await _serviceProvider.ApplySecretAsync(AgentFeedSettings.ProtectionPurpose, sftp.StoredPassword, model.SftpPassword, context.Updater.ModelState, $"{Prefix}.{nameof(model.SftpPassword)}", model.RemoveSftpPassword);
         sftp.PrivateKey = _dataProtectionProvider.ApplySecret(AgentFeedSettings.ProtectionPurpose, sftp.PrivateKey, model.SftpPrivateKey, model.RemoveSftpPrivateKey);
-        (sftp.PrivateKeyPassphrase, sftp.PrivateKeyPassphraseSecretName) = await _serviceProvider.ApplySecretAsync(AgentFeedSettings.ProtectionPurpose, sftp.StoredPrivateKeyPassphrase, model.SftpPrivateKeyPassphrase, context.Updater.ModelState, $"{Prefix}.{nameof(model.SftpPrivateKeyPassphrase)}", model.RemoveSftpPrivateKey);
+
+        // The passphrase opens the key, so it goes when the key does.
+        var removePassphrase = model.RemoveSftpPrivateKey || model.RemoveSftpPrivateKeyPassphrase;
+
+        (sftp.PrivateKeyPassphrase, sftp.PrivateKeyPassphraseSecretName) = await _serviceProvider.ApplySecretAsync(AgentFeedSettings.ProtectionPurpose, sftp.StoredPrivateKeyPassphrase, model.SftpPrivateKeyPassphrase, context.Updater.ModelState, $"{Prefix}.{nameof(model.SftpPrivateKeyPassphrase)}", removePassphrase);
         sftp.HostKeyFingerprint = Clean(model.SftpHostKeyFingerprint);
         sftp.RemoteFolder = Clean(model.SftpRemoteFolder) ?? "/";
         sftp.Format = model.SftpFormat is OpenAIProductFeedFormats.CsvGzip ? OpenAIProductFeedFormats.CsvGzip : OpenAIProductFeedFormats.JsonLinesGzip;

@@ -70,11 +70,13 @@ The Twilio SMS webhook and picture messages also read the auth token of Orchard 
 
 ## Recipes and deployment
 
-A secret's name is not a secret: deployment plans export it, and never the value. In a recipe, create the secret with the `Secrets` step and set the name. In the provider steps (`StripeSettings`, `TelnyxSettings`, `TelnyxSmsSettings`, `AsteriskSettings`), a clear-text value replaces the reference, a name replaces the value the site stored, and a step with neither keeps what the site has. Create the secret on the other site before you import a plan that names it. Orchard Core's `Settings` step replaces the whole settings object, so list the name there with the other settings. For a record that keeps `SecretReferences`, a step that brings a value for a credential and names no secret for it replaces the reference, a step that names a secret removes the value the record stored, and a step that leaves the credential out or empty keeps it. Naming a secret for one credential keeps the secrets of the others.
+A secret's name is not a secret: deployment plans export it, and never the value. In a recipe, create the secret with the `Secrets` step and set the name. In the provider steps (`StripeSettings`, `TelnyxSettings`, `TelnyxSmsSettings`, `AsteriskSettings`), a clear-text value replaces the reference, a name replaces the value the site stored, and a step with neither keeps what the site has. Create the secret on the other site before you import a plan that names it. Orchard Core's `Settings` step replaces the whole settings object, so list the name there with the other settings. For a record that keeps `SecretReferences`, a step that brings a value for a credential and names no secret for it replaces the reference, and a step that names a secret removes the value the record stored. Naming a secret for one credential keeps the secrets of the others. A step that does neither keeps what the site has, except for these records:
 
-AI data sources are the exception: a step or an API call that sends their `Properties` replaces all of them, `SecretReferences` and stored credentials included. List the names of their secrets each time, or leave `Properties` out.
+- **AI provider connections, MCP connections, and HTTP API and Algolia tools:** an empty value erases a credential that was entered on the site. Their deployment plans write it empty, so enter the credential again after you import one. A credential the site keeps in a secret stays.
+- **MCP and A2A connections:** a step replaces each settings object it sends, such as `SseMcpConnectionMetadata`, so a credential left out of the object is erased too.
+- **AI data sources:** a step or an API call that sends their `Properties` replaces all of them, `SecretReferences` and stored credentials included. List the names of their secrets each time, or leave `Properties` out.
 
-A plan never carries a credential itself, not even encrypted, because another site couldn't read it.
+The deployment steps leave credentials out of the plan, because another site couldn't read them. AI data sources are the exception: the plan carries the encrypted credentials of one that doesn't use a data connection. They work only on a site that shares the data protection keys of the first one, so keep them in a secret, or enter them again after the import.
 
 ```json
 {
