@@ -21,6 +21,12 @@ public sealed class DocumentParty
     public ContactInfo Contact { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the contact only receives the document and doesn't answer for paying it, such
+    /// as who asked for a job an account pays for. The payer's own billing contacts are asked to pay it.
+    /// </summary>
+    public bool ContactOnlyReceives { get; set; }
+
+    /// <summary>
     /// Gets or sets where goods are delivered, when it differs from the billing address.
     /// </summary>
     public Address ShippingAddress { get; set; }

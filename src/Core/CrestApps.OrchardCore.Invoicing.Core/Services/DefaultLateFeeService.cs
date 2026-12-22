@@ -257,6 +257,7 @@ public sealed class DefaultLateFeeService : ILateFeeService
         {
             Party = invoice.BillTo?.Party ?? default,
             Contact = invoice.BillTo?.Contact,
+            ContactOnlyReceives = invoice.BillTo?.ContactOnlyReceives ?? false,
             ShippingAddress = invoice.BillTo?.ShippingAddress,
             TaxId = invoice.BillTo?.TaxId,
             TaxTreatment = invoice.BillTo?.TaxTreatment ?? default,

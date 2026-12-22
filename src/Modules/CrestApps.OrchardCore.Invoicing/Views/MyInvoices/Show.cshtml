@@ -3,8 +3,16 @@
 @inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
 @inject OrchardCore.Modules.ILocalClock LocalClock
 
+@{
+    var title = Model.Source is Invoice { Kind: InvoiceKind.DebitNote }
+        ? T["Debit note {0}", Model.Source.Number]
+        : Model.Source is Invoice { Kind: InvoiceKind.Prepayment }
+            ? T["Deposit invoice {0}", Model.Source.Number]
+            : T["Invoice {0}", Model.Source.Number];
+}
+
 <zone Name="Title">
-    <breadcrumb name="InvoicingMyInvoice" title="@(Model.Source is Invoice { Kind: InvoiceKind.DebitNote } ? T["Debit note {0}", Model.Source.Number] : Model.Source is Invoice { Kind: InvoiceKind.Prepayment } ? T["Deposit invoice {0}", Model.Source.Number] : T["Invoice {0}", Model.Source.Number])">
+    <breadcrumb name="InvoicingMyInvoice" title="@title">
         <breadcrumb-item id="CommerceAccount" url="@Url.RouteUrl(CrestApps.OrchardCore.Commerce.CommerceConstants.Account.HomeRouteName)">@T["Your account"]</breadcrumb-item>
         <breadcrumb-item id="InvoicingMyInvoices" url="@Model.BackUrl">@T["Invoices"]</breadcrumb-item>
     </breadcrumb>
@@ -41,6 +49,8 @@
         }
     }
 </style>
+
+<h1 class="h3 mb-3 no-print">@title</h1>
 
 @if (inFlight is not null)
 {

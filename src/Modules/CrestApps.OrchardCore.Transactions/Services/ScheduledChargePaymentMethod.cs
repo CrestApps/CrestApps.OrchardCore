@@ -52,8 +52,24 @@ internal static class ScheduledChargePaymentMethod
                 : string.IsNullOrEmpty(charge.SavedPaymentMethodId) ? null : await paymentMethods.FindByIdAsync(charge.SavedPaymentMethodId, cancellationToken);
         }
 
-        return await TransactionPaymentMethodOwners.MayBeNamedToAsync(transaction, method, person, services.GetService<IPartyMembershipService>(), cancellationToken);
+        return await TransactionPaymentMethodOwners.MayBeNamedToAsync(
+            transaction,
+            method,
+            person,
+            services.GetService<IPartyMembershipService>(),
+            services.GetService<IPaymentMethodOwnerResolver>(),
+            IsKeptAtCheckout(transaction),
+            cancellationToken);
     }
+
+    /// <summary>
+    /// Gets whether the transaction is charged, or was, to the payment method the buyer's own checkout kept.
+    /// </summary>
+    /// <param name="transaction">The transaction.</param>
+    public static bool IsKeptAtCheckout(Transaction transaction)
+        => transaction.AutoCharge is { } charge
+            ? string.IsNullOrEmpty(charge.SavedPaymentMethodId) && !string.IsNullOrEmpty(charge.SourceSessionId)
+            : transaction.AutoCollection is { KeptAtCheckout: true };
 
     private static async Task<CustomerPaymentMethod> GetDefaultAsync(IServiceProvider services, ISavedPaymentMethodStore paymentMethods, Transaction transaction, CancellationToken cancellationToken)
     {
