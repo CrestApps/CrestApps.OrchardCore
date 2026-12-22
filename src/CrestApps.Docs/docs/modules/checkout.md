@@ -135,7 +135,9 @@ Some payments are not decided when the provider is asked: a bank debit clears, f
 | It was refused | `PaymentBeginResult.Decline(...)`, or `PaymentStatus.Failed` from `VerifyAsync`, with a `FailureKind` | The attempt is `Failed`. |
 | A payment that had cleared was taken back by the payer's bank | `IPaymentResolutionService.ReturnedAsync` | The attempt is `Returned`, and what it paid is owed again. |
 
-Return `PaymentBeginResult.Failure(...)` only when the provider is certain that nothing was taken. A time-out, a server error or a lost connection is `Unresolved`, and so is an answer the provider gives before it looks at the charge, such as a wrong or restricted API key, a conflict with another request, or a rate limit.
+Return `PaymentBeginResult.Failure(...)` only when the provider is certain that nothing was taken. A time-out, a server error or a lost connection is `Unresolved`, and so is an answer the provider gives before it looks at the charge, such as a wrong or restricted API key, a conflict with another request, or a rate limit. A charge made without the payer that ends in `Failure` has its attempt closed as `Failed` in the same save, because nobody comes back to it.
+
+Return `PaymentStatus.Processing` from `VerifyAsync` only when nobody can still be paying in a browser, which `PaymentAttempt.IsOffSession` tells you. Charges made before the site recorded that don't have it set: read it from the provider's own record, as Stripe's provider does from the charge's metadata, and set it on the attempt.
 
 When an unanswered charge is repeated, only an answer about the money ends it: a decline of the payment method. A provider sets `RefusedBeforeCharging` on a decline that is about the request itself, such as a parameter it doesn't accept, because it may answer that without looking at the first request. The attempt then stays unanswered, as it does when a repeat is refused before the provider is asked: its checkout is locked, the provider is turned off, or an `ICheckoutPaymentGate` refuses it.
 

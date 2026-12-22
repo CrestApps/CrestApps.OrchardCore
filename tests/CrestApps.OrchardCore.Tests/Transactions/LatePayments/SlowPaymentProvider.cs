@@ -147,6 +147,13 @@ internal sealed class SlowPaymentProvider : ICheckoutPaymentProvider
             return Task.FromResult(new PaymentVerificationResult { Status = PaymentStatus.Unknown, CouldNotCheck = CannotLookUp });
         }
 
+        // As Stripe: a payment made in a browser may still be finished there, whatever it looks like now, so only a charge the
+        // site made by itself is said to be settling or refused.
+        if (!context.Attempt.IsOffSession && charge.State is (ChargeState.Settling or ChargeState.Declined or ChargeState.Failed))
+        {
+            return Task.FromResult(new PaymentVerificationResult { Status = PaymentStatus.Unknown });
+        }
+
         return Task.FromResult(charge.ToVerification());
     }
 

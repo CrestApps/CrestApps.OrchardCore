@@ -145,6 +145,11 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         // that into failures no real site sees.
         builder.Configuration["OrchardCore:OrchardCore_Documents:CheckConcurrency"] = bool.FalseString;
 
+        // A pooled SQLite connection remembers the tables it saw when it was last used. One from before a feature's tables
+        // were created reports "no such table" when it is used again while another connection writes, instead of waiting,
+        // because SQLite cannot read the new list of tables from a locked file. A new connection waits for the lock.
+        builder.Configuration["OrchardCore:OrchardCore_Data_Sqlite:UseConnectionPooling"] = bool.FalseString;
+
         foreach (var entry in options.Configuration)
         {
             builder.Configuration[entry.Key] = entry.Value;

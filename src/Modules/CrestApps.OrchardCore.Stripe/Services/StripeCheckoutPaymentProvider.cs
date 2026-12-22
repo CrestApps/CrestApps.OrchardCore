@@ -25,6 +25,9 @@ namespace CrestApps.OrchardCore.Stripe.Services;
 /// </summary>
 public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, ICheckoutPaymentRefundProvider, ICheckoutSavedPaymentMethodProvider
 {
+    // Tells a charge of a saved payment method, made without the payer, from a payment made in a browser.
+    internal const string OffSessionMetadataKey = "off_session";
+
     // Stripe's search can run behind what Stripe did, so "nothing found" only counts once the charge is this old.
     private static readonly TimeSpan _searchLag = TimeSpan.FromHours(1);
 
@@ -377,6 +380,9 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
                 CouldNotCheck = true,
             };
         }
+
+        // A version that didn't record it on the attempt yet had Stripe keep it with the charge.
+        attempt.IsOffSession |= intent.IsOffSessionCharge;
 
         var gatewayMode = intent.LiveMode ? GatewayMode.Live : GatewayMode.Testing;
 
@@ -802,7 +808,7 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
                 {
                     ["checkout_attempt_id"] = attempt.ItemId,
                     ["checkout_session_id"] = attempt.SessionId,
-                    ["off_session"] = "true",
+                    [OffSessionMetadataKey] = "true",
                 },
             });
         }
