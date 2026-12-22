@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Themes.Services;
 
 [assembly: AssemblyFixture(typeof(SiteFixture))]
 
@@ -190,6 +191,21 @@ public sealed class SiteFixture : IAsyncLifetime
         return await SitePage.OpenAsync(_browsers.Next(), address, viewport);
     }
 
+    /// <summary>
+    /// Shows the hosted site in another theme until the result is disposed, which brings back the theme it had: the
+    /// journeys share the site, so one that leaves its theme behind changes what the next one sees.
+    /// </summary>
+    /// <param name="themeId">The theme, whose feature is enabled.</param>
+    /// <returns>What brings the site's own theme back.</returns>
+    public async Task<IAsyncDisposable> UseThemeAsync(string themeId)
+    {
+        var previous = await Host.InTenantAsync(ShellSettings.DefaultShellName, services => services.GetRequiredService<ISiteThemeService>().GetSiteThemeNameAsync());
+
+        await SetThemeAsync(themeId);
+
+        return new ThemeInUse(this, previous);
+    }
+
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
@@ -202,5 +218,23 @@ public sealed class SiteFixture : IAsyncLifetime
         {
             await Host.DisposeAsync();
         }
+    }
+
+    private Task SetThemeAsync(string themeId)
+        => Host.InTenantAsync(ShellSettings.DefaultShellName, services => services.GetRequiredService<ISiteThemeService>().SetSiteThemeAsync(themeId));
+
+    private sealed class ThemeInUse : IAsyncDisposable
+    {
+        private readonly SiteFixture _site;
+        private readonly string _previous;
+
+        public ThemeInUse(SiteFixture site, string previous)
+        {
+            _site = site;
+            _previous = previous;
+        }
+
+        public async ValueTask DisposeAsync()
+            => await _site.SetThemeAsync(_previous);
     }
 }
