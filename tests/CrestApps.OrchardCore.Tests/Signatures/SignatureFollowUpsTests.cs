@@ -258,6 +258,57 @@ public sealed class SignatureFollowUpsTests
     }
 
     [Fact]
+    public async Task ANameWithAnEmoji_IsRefusedBesideItsField_AndTheLinkStillSigns()
+    {
+        // Arrange
+        await using var kit = await Kit.CreateAsync();
+        var requestId = await kit.CreateRequestAsync();
+
+        // Act
+        var refused = await kit.SignThroughLinkAsync(requestId, Typed("Pat Doe \U0001F600"));
+        var waiting = await kit.FindAsync(requestId);
+        var signed = await kit.SignThroughLinkAsync(requestId, Typed("Jos\u00E9 O'Brien"));
+
+        // Assert
+        Assert.Equal(nameof(SignatureSubmission.SignerName), refused.GetMemberName(Assert.Single(refused.Errors)));
+        Assert.Equal((SignatureRequestStatus.Pending, null), (waiting.Status, waiting.Evidence));
+        Assert.True(signed.Succeeded, string.Join(" ", signed.Errors));
+
+        static SignatureSubmission Typed(string name)
+            => new() { Method = AssentMethod.Typed, SignerName = name, TypedName = name, Agreed = true };
+    }
+
+    [Fact]
+    public async Task APastedName_IsSignedWithoutTheInvisibleCharactersThatCameWithIt()
+    {
+        // Arrange
+        await using var kit = await Kit.CreateAsync();
+        var requestId = await kit.CreateRequestAsync();
+
+        // Act
+        var result = await kit.SignThroughLinkAsync(requestId, new SignatureSubmission { Method = AssentMethod.Typed, SignerName = "\u200EPat Doe\u200F", TypedName = "\u200FPat Doe", Agreed = true });
+        var signed = await kit.FindAsync(requestId);
+
+        // Assert
+        Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+        Assert.Equal(("Pat Doe", "Pat Doe"), (signed.Evidence.SignerName, signed.Evidence.TypedName));
+    }
+
+    [Fact]
+    public async Task ARequestForAUserNamedAsItsParty_IsFoundAmongTheirData()
+    {
+        // Arrange: a member's own waiver, sent as a copied link: without an e-mail address, and naming them as the party.
+        await using var kit = await Kit.CreateAsync();
+        var requestId = await kit.CreateRequestAsync(new SignatureSigner { Name = "Ann Doe", Party = new PartyRef(PartyKinds.User, "member1") });
+
+        // Act
+        var found = await kit.Harness.RunAsync(services => services.GetRequiredService<SignatureRequestStore>().ListBySignerAsync([], ["member1"], TestContext.Current.CancellationToken), commit: false);
+
+        // Assert
+        Assert.Equal(requestId, Assert.Single(found).ItemId);
+    }
+
+    [Fact]
     public async Task ErasingASigner_ClearsTheTextTheTitleAndTheWaiverOfARequestNeverSigned_AndKeepsASignedOneWhole()
     {
         // Arrange: a waiver sent to a parent for their child, and a document they signed.

@@ -24,10 +24,10 @@ public sealed class PdfTextCoverage
         (0x0590, 0x08FF), (0xFB1D, 0xFDFF), (0xFE70, 0xFEFC),
     ];
 
-    // The scripts of South and South East Asia, Tibetan and Mongolian, whose letters are reordered, stacked or joined.
+    // The scripts of South and South East Asia, Thai and Lao included, Tibetan and Mongolian, whose letters are reordered, stacked or joined.
     private static readonly (int From, int To)[] _shaped =
     [
-        (0x0900, 0x0DFF), (0x0F00, 0x109F), (0x1780, 0x18AF), (0x1900, 0x194F), (0x1A00, 0x1AAF), (0x1B00, 0x1C4F), (0x1CD0, 0x1CFF), (0xA800, 0xA82F), (0xA840, 0xA95F), (0xA980, 0xAA7F), (0xAAE0, 0xAAFF), (0xABC0, 0xABFF),
+        (0x0900, 0x109F), (0x1700, 0x18AF), (0x1900, 0x1AAF), (0x1B00, 0x1C4F), (0x1CD0, 0x1CFF), (0xA800, 0xA82F), (0xA840, 0xA95F), (0xA980, 0xAA7F), (0xAAE0, 0xAAFF), (0xABC0, 0xABFF),
     ];
 
     private readonly HashSet<char> _characters = [];
@@ -76,7 +76,7 @@ public sealed class PdfTextCoverage
                 continue;
             }
 
-            HasUnsupportedText |= char.IsSurrogate(character) || TurnsRightToLeft(character) || IsIn(_rightToLeft, character) || IsIn(_shaped, character);
+            HasUnsupportedText |= char.IsSurrogate(character) || TurnsRightToLeft(character) || IsIn(_rightToLeft, character) || IsShaped(character);
             _characters.Add(character);
         }
     }
@@ -118,6 +118,10 @@ public sealed class PdfTextCoverage
     // The marks that make the text after them run from right to left, or say that a letter does.
     private static bool TurnsRightToLeft(char character)
         => character is '\u061C' or '\u200F' or '\u202B' or '\u202E' or '\u2067';
+
+    // A currency sign among them, such as the baht or the riel, stands alone beside an amount in any language.
+    private static bool IsShaped(char character)
+        => IsIn(_shaped, character) && char.GetUnicodeCategory(character) != UnicodeCategory.CurrencySymbol;
 
     private static bool IsIn((int From, int To)[] ranges, char character)
     {

@@ -89,7 +89,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
 
         var result = new SignatureRequestResult();
         var signer = request.Signer ?? new SignatureSigner();
-        var name = CleanName(signer.Name);
+        var name = SignerNames.Clean(signer.Name);
         var email = Clean(signer.Email);
         var title = Clean(request.DocumentTitle);
 
@@ -121,6 +121,10 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
         if (string.IsNullOrEmpty(name) || name.Length > SignaturesConstants.MaxNameLength)
         {
             result.Fail(S["Enter the full name of the person who signs."]);
+        }
+        else if (!SignerNames.IsValid(name))
+        {
+            result.Fail(S["The name of the person who signs can't have emoji or other symbols."]);
         }
 
         if (email is not null && (!email.Contains('@', StringComparison.Ordinal) || email.Length > 254))
@@ -271,7 +275,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
                 return result.Fail(S["This document can't be signed now. Ask the sender for a new link."]);
             }
 
-            var signerName = CleanName(submission.SignerName) ?? request.Signer.Name;
+            var signerName = SignerNames.Clean(submission.SignerName) ?? request.Signer.Name;
 
             Validate(request, submission, signerName, result);
 
@@ -297,7 +301,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
                 DocumentSha256 = request.DocumentSha256,
                 ConsentText = request.ConsentText,
                 ConsentTextVersion = request.ConsentTextVersion,
-                TypedName = submission.TypedName,
+                TypedName = SignerNames.Clean(submission.TypedName),
                 DrawnImage = submission.DrawnImage,
                 RemoteAddress = submission.RemoteAddress,
                 UserAgent = submission.UserAgent,
@@ -560,8 +564,8 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
     }
 
     /// <summary>
-    /// Gets whether the signed-in user is not the person the request is for: another user, or a user with another
-    /// e-mail address when the request names no user.
+    /// Gets whether the signed-in user is not the person the request is for: another user than the one it names, as its user
+    /// or as its party, or a user with another e-mail address when it names none.
     /// </summary>
     /// <param name="request">The request.</param>
     /// <param name="submission">Who uses the link.</param>
@@ -573,9 +577,9 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
             return false;
         }
 
-        if (!string.IsNullOrEmpty(request.Signer.UserId))
+        if (request.Signer.GetUserId() is { } named)
         {
-            return !string.Equals(request.Signer.UserId, submission.UserId, StringComparison.Ordinal);
+            return !string.Equals(named, submission.UserId.Trim(), StringComparison.Ordinal);
         }
 
         return !string.IsNullOrEmpty(request.Signer.Email)
@@ -584,8 +588,8 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
     }
 
     /// <summary>
-    /// Gets whether the signed-in user is the person the request is for: the user it names or, when it names none, a user
-    /// with the e-mail address it was sent to.
+    /// Gets whether the signed-in user is the person the request is for: the user it names, as its user or as its party, or,
+    /// when it names none, a user with the e-mail address it was sent to.
     /// </summary>
     /// <param name="request">The request.</param>
     /// <param name="submission">Who uses the link.</param>
@@ -597,9 +601,9 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
             return false;
         }
 
-        if (!string.IsNullOrEmpty(request.Signer.UserId))
+        if (request.Signer.GetUserId() is { } named)
         {
-            return string.Equals(request.Signer.UserId, submission.UserId.Trim(), StringComparison.Ordinal);
+            return string.Equals(named, submission.UserId.Trim(), StringComparison.Ordinal);
         }
 
         return !string.IsNullOrEmpty(request.Signer.Email)
@@ -610,7 +614,11 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
     {
         if (string.IsNullOrEmpty(signerName) || signerName.Length > SignaturesConstants.MaxNameLength)
         {
-            result.Fail(S["Enter your full name."]);
+            result.Fail(S["Enter your full name."], nameof(SignatureSubmission.SignerName));
+        }
+        else if (!SignerNames.IsValid(signerName))
+        {
+            result.Fail(S["Your name can't have emoji or other symbols."], nameof(SignatureSubmission.SignerName));
         }
 
         if (submission.Method is not (AssentMethod.Typed or AssentMethod.Drawn or AssentMethod.Click) || !request.Methods.HasFlag(submission.Method))
@@ -619,7 +627,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
         }
         else if (submission.Method == AssentMethod.Typed)
         {
-            var typed = CleanName(submission.TypedName);
+            var typed = SignerNames.Clean(submission.TypedName);
 
             if (string.IsNullOrEmpty(typed) || !string.Equals(typed, signerName, StringComparison.OrdinalIgnoreCase))
             {
@@ -723,9 +731,4 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
 
     private static string Clean(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    private static string CleanName(string value)
-        => string.IsNullOrWhiteSpace(value)
-            ? null
-            : string.Join(' ', value.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
 }

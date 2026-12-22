@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 using CrestApps.Core;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Attachments.Models;
@@ -12,6 +14,7 @@ using CrestApps.OrchardCore.Signatures.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 
@@ -26,6 +29,9 @@ namespace CrestApps.OrchardCore.Signatures.Core.Services;
 /// </summary>
 public sealed class DefaultSignatureCertificateService : ISignatureCertificateService
 {
+    // The labels are written in the code in English, whose letters every font has.
+    private const string PlainCulture = "en";
+
     private readonly IAssentEvidenceFactory _evidence;
     private readonly ISiteService _siteService;
     private readonly ILocalClock _localClock;
@@ -79,9 +85,35 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
             return null;
         }
 
-        var document = await BuildAsync(request, cancellationToken);
+        var culture = await GetSiteCultureAsync();
+        var result = await renderer.RenderExactAsync(await BuildAsync(request, culture, canShow: null, cancellationToken), cancellationToken);
 
-        return await renderer.RenderExactAsync(document, cancellationToken);
+        if (result.Content is not null)
+        {
+            return result;
+        }
+
+        // Only the text that was signed, the names and the evidence can keep the copy from being made. When they can't be
+        // written, the problem names their characters and no others.
+        var bare = await renderer.RenderExactAsync(await BuildAsync(request, PlainCulture, _ => false, cancellationToken), cancellationToken);
+
+        if (bare.Content is null)
+        {
+            return bare;
+        }
+
+        // Something else stood in the way: only that is left out, and the labels stay in the site's language when they can.
+        foreach (var labels in new[] { culture, PlainCulture }.Distinct())
+        {
+            result = await renderer.RenderExactAsync(await BuildAsync(request, labels, renderer.CanWrite, cancellationToken), cancellationToken);
+
+            if (result.Content is not null)
+            {
+                return result;
+            }
+        }
+
+        return bare;
     }
 
     /// <inheritdoc/>
@@ -221,9 +253,18 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The document.</returns>
     internal async Task<BusinessDocument> BuildAsync(SignatureRequest request, CancellationToken cancellationToken)
+        => await BuildAsync(request, await GetSiteCultureAsync(), canShow: null, cancellationToken);
+
+    // Built in one culture whoever or whatever asks for it: a signer, staff who try again, or the background task. Without
+    // canShow everything is on it; with it, what it refuses is left out, unless it was signed, is a name or is evidence.
+    private async Task<BusinessDocument> BuildAsync(SignatureRequest request, string cultureName, Func<string, bool> canShow, CancellationToken cancellationToken)
     {
+        using var culture = UseCulture(cultureName);
+
         var evidence = request.Evidence;
         var site = await _siteService.GetSiteSettingsAsync();
+        var siteName = Shows(site.SiteName) ? site.SiteName : null;
+        var leftOut = !Shows(site.SiteName);
         var signed = await _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(evidence.SignedUtc, DateTimeKind.Utc)));
         var zone = await _localClock.GetLocalTimeZoneAsync();
         var signedText = S["{0:f} ({1})", signed.DateTime, zone.TimeZoneId].Value;
@@ -236,12 +277,13 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
         var document = new BusinessDocument
         {
             Kind = SignaturesConstants.CertificateDocumentKind,
+            Culture = cultureName,
             Title = S["Signed document"],
             Number = request.DocumentTitle,
             Status = new BusinessDocumentStatus(S["Signed"], BusinessDocumentTone.Success),
             Issuer = new BusinessDocumentParty
             {
-                Name = site.SiteName,
+                Name = siteName,
             },
             RecipientTitle = S["Signed by"],
             Recipient = new BusinessDocumentParty
@@ -254,7 +296,7 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
                 new BusinessDocumentField(S["Document"], request.DocumentTitle),
                 new BusinessDocumentField(S["Version"], request.DocumentVersion ?? S["Not versioned"].Value),
                 new BusinessDocumentField(S["Signed"], signedText),
-                new BusinessDocumentField(S["Signed by"], method),
+                new BusinessDocumentField(S["How"], method),
             ],
             Sections =
             [
@@ -271,17 +313,21 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
                     evidence.Method == AssentMethod.Drawn ? S["Drawn signature: kept with the evidence"].Value : null,
                     S["Document SHA-256: {0}", evidence.DocumentSha256].Value,
                     S["Network address: {0}", addressText].Value,
-                    evidence.UserAgent is null ? null : S["Browser: {0}", evidence.UserAgent].Value,
+                    evidence.UserAgent is null ? null : S["Browser: {0}", ToAscii(evidence.UserAgent)].Value,
                     evidence.OtherSignedInUserId is null ? null : S["Another account was signed in on that browser"].Value,
                     S["Signature request: {0}", request.ItemId].Value,
                 }.Where(line => line is not null))),
             ],
-            Footer = S["The SHA-256 above proves the exact text that was signed. Certificate made by {0}.", site.SiteName ?? string.Empty],
+            Footer = string.IsNullOrEmpty(siteName)
+                ? S["The SHA-256 above proves the exact text that was signed."]
+                : S["The SHA-256 above proves the exact text that was signed. Certificate made by {0}.", siteName],
         };
 
         if (!string.IsNullOrEmpty(request.Message))
         {
-            document.Sections.Insert(document.Sections.Count - 1, new BusinessDocumentSection(S["Note from the sender (not part of the document signed)"], request.Message));
+            document.Sections.Insert(document.Sections.Count - 1, new BusinessDocumentSection(S["Note from the sender (not part of the document signed)"], Shows(request.Message)
+                ? request.Message
+                : S["The sender's note has characters this PDF can't show. It is kept with the signature request."].Value));
         }
 
         if (evidence.Method == AssentMethod.Drawn && DrawnSignatureImage.TryRead(evidence.DrawnImage, out var drawing))
@@ -301,6 +347,9 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
             document.Sections.RemoveAt(1);
         }
 
+        var certificate = document.Sections[^1];
+        var extras = new CertificateExtras(document);
+
         if (_services.GetService<IBusinessDocumentTemplateManager>() is { } templates)
         {
             await templates.ApplyAsync(document, cancellationToken: cancellationToken);
@@ -317,7 +366,75 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
             await contributor.ContributeAsync(context, cancellationToken);
         }
 
+        if (canShow is not null)
+        {
+            leftOut |= extras.LeaveOut(canShow, S["This part has characters this PDF can't show."].Value);
+        }
+
+        if (leftOut)
+        {
+            certificate.Text += "\n" + S["Left out: text with characters this PDF can't show. It is not part of the document signed, a name or evidence."].Value;
+        }
+
         return document;
+
+        bool Shows(string text)
+            => canShow is null || string.IsNullOrEmpty(text) || canShow(text);
+    }
+
+    // The culture every certificate of the site is written in, or null when the site has no localization and so only one.
+    private async Task<string> GetSiteCultureAsync()
+    {
+        var localization = _services.GetService<ILocalizationService>();
+        var name = localization is null ? null : await localization.GetDefaultCultureAsync();
+
+        return string.IsNullOrWhiteSpace(name) ? null : name;
+    }
+
+    // Not async, so the culture stays set for the caller.
+    private static CultureScope UseCulture(string name)
+    {
+        if (name is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var culture = CultureInfo.GetCultureInfo(name);
+
+            return CultureScope.Create(culture, culture);
+        }
+        catch (CultureNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    // What a browser calls itself is ASCII. Another character, which only a made-up browser sends, is written as an escape,
+    // so nothing is lost and it can't keep the copy from being made.
+    private static string ToAscii(string value)
+    {
+        if (value.All(char.IsAscii))
+        {
+            return value;
+        }
+
+        var builder = new StringBuilder(value.Length * 2);
+
+        foreach (var character in value)
+        {
+            if (char.IsAscii(character))
+            {
+                builder.Append(character);
+            }
+            else
+            {
+                builder.Append(CultureInfo.InvariantCulture, $"\\u{(int)character:X4}");
+            }
+        }
+
+        return builder.ToString();
     }
 
     private string GetMethodText(AssentMethod method)

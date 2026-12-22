@@ -44,6 +44,8 @@ public sealed class PdfFontFaceTests
     [InlineData("\u0645\u0631\u062D\u0628\u0627", false)]
     [InlineData("Pay \u202E005$", false)]
     [InlineData("\u0928\u092E\u0938\u094D\u0924\u0947", false)]
+    [InlineData("\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35", false)]
+    [InlineData("\u0EAA\u0EB0\u0E9A\u0EB2\u0E8D", false)]
     [InlineData("\U0001F600", false)]
     public void CanWrite_WhenTheTextRunsFromRightToLeftOrMustBeShaped_ShouldBeFalse(string text, bool expected)
     {
@@ -56,6 +58,44 @@ public sealed class PdfFontFaceTests
 
         // Assert
         Assert.Equal(expected, canWrite);
+    }
+
+    [Theory]
+    [InlineData("\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35")]
+    [InlineData("\u0EAA\u0EB0\u0E9A\u0EB2\u0E8D")]
+    [InlineData("\u1797\u17B6\u179F\u17B6")]
+    public void Coverage_ShouldSayThatNoFontHelps_WhenLettersAreStacked(string text)
+    {
+        // Arrange: Thai, Lao and Khmer.
+        using var builder = new PdfDocumentBuilder();
+        var font = PdfFontFace.FromStandard(builder, Standard14Font.Helvetica);
+        font.Coverage = new PdfTextCoverage();
+
+        // Act
+        font.Prepare(text);
+
+        // Assert
+        Assert.True(font.Coverage.HasUnsupportedText);
+    }
+
+    [Theory]
+    [InlineData("\u0E3F")]
+    [InlineData("\u17DB")]
+    [InlineData("\u09F3")]
+    [InlineData("\u0BF9")]
+    public void Coverage_ShouldAskForAFont_WhenACurrencySignIsMissing(string sign)
+    {
+        // Arrange: the baht, the riel, the taka and the Tamil rupee beside an amount in English.
+        using var builder = new PdfDocumentBuilder();
+        var font = PdfFontFace.FromStandard(builder, Standard14Font.Helvetica);
+        font.Coverage = new PdfTextCoverage();
+
+        // Act
+        font.Prepare($"Pay {sign}500");
+
+        // Assert
+        Assert.False(font.Coverage.HasUnsupportedText);
+        Assert.Equal([sign], font.Coverage.Missing);
     }
 
     [Fact]

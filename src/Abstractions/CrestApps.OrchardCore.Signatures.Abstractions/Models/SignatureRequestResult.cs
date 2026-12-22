@@ -6,6 +6,7 @@ namespace CrestApps.OrchardCore.Signatures.Models;
 public sealed class SignatureRequestResult
 {
     private readonly List<string> _errors = [];
+    private readonly Dictionary<string, string> _errorMembers = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Gets or sets the request.
@@ -53,4 +54,25 @@ public sealed class SignatureRequestResult
 
         return this;
     }
+
+    /// <summary>
+    /// Records why the command failed, and which value it is about.
+    /// </summary>
+    /// <param name="error">The reason.</param>
+    /// <param name="memberName">The name of the property with the value, such as the one of a <see cref="SignatureSubmission"/>.</param>
+    /// <returns>The result.</returns>
+    public SignatureRequestResult Fail(string error, string memberName)
+    {
+        _errorMembers[error] = memberName;
+
+        return Fail(error);
+    }
+
+    /// <summary>
+    /// Gets the name of the property an error is about, so a form can show it beside the field.
+    /// </summary>
+    /// <param name="error">One of the <see cref="Errors"/>.</param>
+    /// <returns>The name, or an empty string for an error about no single value.</returns>
+    public string GetMemberName(string error)
+        => _errorMembers.GetValueOrDefault(error, string.Empty);
 }

@@ -321,6 +321,48 @@ public sealed class WaiverServicesTests
         Assert.Equal(AssentHashing.Sha256(document.GetCurrentVersion().Body), stored.Evidence.DocumentSha256);
     }
 
+    [Theory]
+    [InlineData(WaiverSignerRelationship.Self, true)]
+    [InlineData(WaiverSignerRelationship.Parent, false)]
+    public async Task AnErasure_RemovesTheSigner_OfAWaiverAUserSignedForThemselfThroughALink_WithoutBeingSignedIn(WaiverSignerRelationship relationship, bool isTheirs)
+    {
+        // Arrange: no user was signed in, so the signature says only whom it is for.
+        await using var kit = await Kit.CreateAsync();
+        var document = await kit.CreateDocumentAsync("Liability waiver", onBehalf: true);
+        var signed = await kit.SignAsync(document, new PartyRef(PartyKinds.User, Guardian), "Jane Doe");
+        await kit.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<ICatalogManager<WaiverSignature>>();
+            var signature = await manager.FindByIdAsync(signed.Signature.ItemId);
+            signature.SignerUserId = null;
+            signature.Relationship = relationship;
+            signature.SignerName = "Jane Doe";
+            signature.TypedSignature = "Jane Doe";
+            signature.DrawnSignature = "data:image/png;base64,AAAA";
+            await manager.UpdateAsync(signature);
+        });
+
+        // Act
+        var exported = await kit.Harness.RunAsync(async services =>
+        {
+            var export = new PersonalDataExport();
+            await services.GetRequiredService<IEnumerable<IPersonalDataContributor>>().OfType<WaiverPersonalDataContributor>().Single()
+                .ExportAsync(new PersonalDataExportContext(new PersonalDataSubject(Guardian), export));
+
+            return export.Records;
+        }, commit: false);
+        await kit.Harness.RunAsync(services => services.GetRequiredService<IEnumerable<IPersonalDataContributor>>().OfType<WaiverPersonalDataContributor>().Single()
+            .AnonymizeAsync(new PersonalDataAnonymizeContext(new PersonalDataSubject(Guardian), "[erased]", new PersonalDataAnonymizeResult())));
+        var stored = await kit.Harness.RunAsync(async services => (await services.GetRequiredService<ICatalogManager<WaiverSignature>>().GetAllAsync()).Single(), commit: false);
+
+        // Assert: another person who signed for the user keeps their name.
+        Assert.Equal(isTheirs, Assert.Single(exported).Fields.ContainsKey(nameof(WaiverSignature.DrawnSignature)));
+        Assert.Equal(
+            isTheirs ? ("[erased]", null, null) : ("Jane Doe", "Jane Doe", "data:image/png;base64,AAAA"),
+            (stored.SignerName, stored.TypedSignature, stored.DrawnSignature));
+        Assert.Equal("[erased]", stored.SignedForName);
+    }
+
     [Fact]
     public async Task TheSchemaOfTheSignaturesStep_AcceptsWhatTheSiteExports()
     {

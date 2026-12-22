@@ -30,7 +30,7 @@ public sealed class SignatureRequestIndexProvider : IndexProvider<SignatureReque
                 DocumentTitle = SignaturesIndexSchema.Fit(request.DocumentTitle, SignaturesIndexSchema.TextLength),
                 SignerName = SignaturesIndexSchema.Fit(request.Signer?.Name, SignaturesIndexSchema.TextLength),
                 SignerEmail = SignaturesIndexSchema.Fit(request.Signer?.Email?.ToLowerInvariant(), SignaturesIndexSchema.TextLength),
-                SignerUserId = SignaturesIndexSchema.Fit(request.Evidence?.SignerUserId ?? request.Signer?.UserId, SignaturesIndexSchema.IdLength),
+                SignerUserId = SignaturesIndexSchema.Fit(request.Evidence?.SignerUserId ?? request.Signer?.GetUserId(), SignaturesIndexSchema.IdLength),
                 CreatedUtc = request.CreatedUtc,
                 ExpiresUtc = request.ExpiresUtc,
             });

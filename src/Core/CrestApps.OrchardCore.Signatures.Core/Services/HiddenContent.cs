@@ -1,3 +1,4 @@
+using System.Globalization;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
 
@@ -12,7 +13,7 @@ internal static class HiddenContent
 {
     // Bootstrap's classes that hide an element, which both the site and the admin themes load. One that hides it on some
     // screens only counts too, or two people would read two documents with one hash.
-    private static readonly string[] _hidingClasses = ["d-none", "d-sm-none", "d-md-none", "d-lg-none", "d-xl-none", "d-xxl-none", "invisible", "visually-hidden", "visually-hidden-focusable"];
+    private static readonly string[] _hidingClasses = ["d-none", "d-sm-none", "d-md-none", "d-lg-none", "d-xl-none", "d-xxl-none", "invisible", "opacity-0", "visually-hidden", "visually-hidden-focusable", "valid-feedback", "invalid-feedback", "valid-tooltip", "invalid-tooltip"];
 
     // Bootstrap's components whose content is out of sight until someone opens it or a script shows it. The document has no
     // such script, so the signer would never see the content, or not know that it is there. The content is part of the
@@ -24,7 +25,7 @@ internal static class HiddenContent
     ];
 
     /// <summary>
-    /// Removes the elements that are hidden by <c>display: none</c>, by <c>visibility: hidden</c>, by the <c>hidden</c>
+    /// Removes the elements that are hidden by <c>display: none</c>, by <c>visibility: hidden</c>, by <c>opacity: 0</c>, by the <c>hidden</c>
     /// attribute or by one of Bootstrap's classes for it, with everything in them, and opens the ones that a page shows
     /// closed: a <c>details</c> or <c>dialog</c> element, and Bootstrap's components such as a collapsed section or a tab.
     /// </summary>
@@ -83,6 +84,7 @@ internal static class HiddenContent
         => element.LocalName is "datalist" or "template"
             || element.HasAttribute("hidden")
             || InlineStyle.Get(element, "display").Contains("none")
-            || InlineStyle.Get(element, "visibility").Any(value => value is "hidden" or "collapse")
+            || InlineStyle.Get(element, "visibility").Any(word => word is "hidden" or "collapse")
+            || InlineStyle.Get(element, "opacity") is [var opacity] && double.TryParse(opacity.TrimEnd('%'), CultureInfo.InvariantCulture, out var value) && value <= 0
             || _hidingClasses.Any(element.ClassList.Contains);
 }

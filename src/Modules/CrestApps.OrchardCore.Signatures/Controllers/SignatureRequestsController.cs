@@ -345,7 +345,7 @@ public sealed class SignatureRequestsController : Controller
             return Forbid();
         }
 
-        var certificate = await _certificates.GetAsync(request, HttpContext.RequestAborted);
+        var certificate = request.HasSignedCopy() ? await _certificates.GetAsync(request, HttpContext.RequestAborted) : null;
 
         if (certificate is null)
         {
