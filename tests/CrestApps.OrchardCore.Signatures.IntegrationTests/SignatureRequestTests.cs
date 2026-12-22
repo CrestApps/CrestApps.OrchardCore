@@ -365,6 +365,66 @@ public sealed partial class SignatureRequestTests : IClassFixture<SignaturesSite
     }
 
     [Fact]
+    public async Task AnErasure_FindsAPersonByTheirRecord_AlsoWhenSomeoneElseSignsForThem()
+    {
+        // Arrange: a contact who signs without an address, and two documents someone else signs for them.
+        const string Email = "robin.helper@example.com";
+        var contact = new PartyRef(PartyKinds.Contact, "contact-by-record");
+        var own = await CreateAsync(new RecordRef("TestRecord", "party-own"), "Nora Record", party: contact);
+        var forThem = await CreateAsync(new RecordRef("TestRecord", "party-for-them"), "Robin Helper", Email, contact);
+        var signed = await CreateAsync(new RecordRef("TestRecord", "party-signed"), "Robin Helper", Email, contact);
+        var other = await CreateAsync(new RecordRef("TestRecord", "party-other"), "Nora Record", party: new PartyRef(PartyKinds.Contact, "another-contact"));
+        await _site.InTenantAsync(services => SignInScopeAsync(services, signed.Token, "Robin Helper"));
+
+        // Act
+        var (exported, result) = await _site.InTenantAsync(async services =>
+        {
+            var personalData = services.GetRequiredService<IPersonalDataService>();
+
+            return (await personalData.ExportAsync(Subject(), TestContext.Current.CancellationToken), await personalData.AnonymizeAsync(Subject(), "[erased]", TestContext.Current.CancellationToken));
+        });
+
+        // Assert: what someone else signed with isn't handed to the person.
+        var records = exported.Records.Where(record => record.Kind == SignaturesConstants.RecordKind).ToList();
+        var signedRecord = Assert.Single(records, record => record.Id == signed.Request.ItemId);
+        Assert.Equal(3, records.Count);
+        Assert.Equal("Robin Helper", signedRecord.Fields[nameof(AssentEvidence.SignerName)]);
+        Assert.DoesNotContain(nameof(AssentEvidence.Address), signedRecord.Fields.Keys);
+        Assert.DoesNotContain(nameof(SignatureSigner.Email), signedRecord.Fields.Keys);
+
+        Assert.Equal(2, result.Records[SignaturesConstants.RecordKind]);
+        Assert.True((await FindAsync(own.Request.ItemId)).IsErased());
+        Assert.True((await FindAsync(forThem.Request.ItemId)).IsErased());
+        Assert.Equal(SignatureRequestStatus.Signed, (await FindAsync(signed.Request.ItemId)).Status);
+        Assert.Equal((SignatureRequestStatus.Pending, "Nora Record"), ((await FindAsync(other.Request.ItemId)).Status, (await FindAsync(other.Request.ItemId)).Signer.Name));
+        Assert.DoesNotContain("Nora Record", await TimelineTextAsync(own.Request.Owner), StringComparison.Ordinal);
+        Assert.Contains("Robin Helper", await TimelineTextAsync(forThem.Request.Owner), StringComparison.Ordinal);
+
+        PersonalDataSubject Subject()
+        {
+            var subject = new PersonalDataSubject(phoneNumber: "+17025550188");
+            subject.AddParty(contact);
+
+            return subject;
+        }
+    }
+
+    [Fact]
+    public async Task AnErasure_OfAMemberNamedOnlyAsTheParty_ClearsTheirNameFromTheTimeline()
+    {
+        // Arrange: the request names neither an address nor a user, only the party.
+        const string UserId = "member-party-only";
+        var created = await CreateAsync(new RecordRef("TestRecord", "party-member"), "Mel Member", party: new PartyRef(PartyKinds.User, UserId));
+
+        // Act
+        await _site.InTenantAsync(services => services.GetRequiredService<IPersonalDataService>().AnonymizeAsync(new PersonalDataSubject(UserId), "[erased]", TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True((await FindAsync(created.Request.ItemId)).IsErased());
+        Assert.DoesNotContain("Mel Member", await TimelineTextAsync(created.Request.Owner), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AdminPages_ListTheRequests_AndShowTheEvidence()
     {
         // Arrange
@@ -533,7 +593,7 @@ public sealed partial class SignatureRequestTests : IClassFixture<SignaturesSite
         Assert.DoesNotContain("data-waiver-evidence", html, StringComparison.Ordinal);
     }
 
-    private Task<SignatureRequestResult> CreateAsync(RecordRef owner, string signerName, string email = null)
+    private Task<SignatureRequestResult> CreateAsync(RecordRef owner, string signerName, string email = null, PartyRef party = default)
         => _site.InTenantAsync(async services =>
         {
             var result = await services.GetRequiredService<ISignatureRequestService>().CreateAsync(new SignatureRequestCreate
@@ -547,6 +607,7 @@ public sealed partial class SignatureRequestTests : IClassFixture<SignaturesSite
                 {
                     Name = signerName,
                     Email = email,
+                    Party = party,
                 },
             }, TestContext.Current.CancellationToken);
 

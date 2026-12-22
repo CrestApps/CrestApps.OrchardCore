@@ -49,12 +49,11 @@ internal sealed class SignaturePersonalDataContributor : IPersonalDataContributo
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        foreach (var request in await _store.ListBySignerAsync(context.Subject.Emails, context.Subject.UserIds, cancellationToken))
+        foreach (var request in await _store.ListBySignerAsync(context.Subject.Emails, context.Subject.UserIds, context.Subject.Parties, cancellationToken))
         {
             var record = context.Add(RequestKind, request.ItemId, request.DocumentTitle, request.CreatedUtc);
             record.Fields[nameof(SignatureRequest.Status)] = request.GetStatus(_clock.UtcNow).ToString();
             record.Fields[nameof(SignatureSigner.Name)] = request.Signer.Name;
-            record.Fields[nameof(SignatureSigner.Email)] = request.Signer.Email;
             record.Fields[nameof(SignatureRequest.Message)] = request.Message;
             record.Fields[nameof(SignatureRequest.DeclineReason)] = request.DeclineReason;
 
@@ -62,12 +61,24 @@ internal sealed class SignaturePersonalDataContributor : IPersonalDataContributo
             {
                 record.Fields[nameof(AssentEvidence.SignerName)] = evidence.SignerName;
                 record.Fields[nameof(AssentEvidence.SignedUtc)] = evidence.SignedUtc.ToString("O", CultureInfo.InvariantCulture);
-                record.Fields[nameof(AssentEvidence.Method)] = evidence.Method.ToString();
-                record.Fields[nameof(AssentEvidence.TypedName)] = evidence.TypedName;
-                record.Fields[nameof(AssentEvidence.DrawnImage)] = evidence.DrawnImage;
-                record.Fields[nameof(AssentEvidence.Address)] = _evidence.RevealAddress(evidence);
-                record.Fields[nameof(AssentEvidence.UserAgent)] = evidence.UserAgent;
                 record.Fields[nameof(AssentEvidence.DocumentSha256)] = evidence.DocumentSha256;
+            }
+
+            // Someone else can have signed for the person. Their address, browser and drawn signature aren't the person's.
+            if (!SignatureRequestSubjects.IsSigner(request, context.Subject))
+            {
+                continue;
+            }
+
+            record.Fields[nameof(SignatureSigner.Email)] = request.Signer.Email;
+
+            if (request.Evidence is { } signature)
+            {
+                record.Fields[nameof(AssentEvidence.Method)] = signature.Method.ToString();
+                record.Fields[nameof(AssentEvidence.TypedName)] = signature.TypedName;
+                record.Fields[nameof(AssentEvidence.DrawnImage)] = signature.DrawnImage;
+                record.Fields[nameof(AssentEvidence.Address)] = _evidence.RevealAddress(signature);
+                record.Fields[nameof(AssentEvidence.UserAgent)] = signature.UserAgent;
             }
         }
     }
@@ -79,7 +90,7 @@ internal sealed class SignaturePersonalDataContributor : IPersonalDataContributo
 
         var kept = 0;
 
-        foreach (var request in await _store.ListBySignerAsync(context.Subject.Emails, context.Subject.UserIds, cancellationToken))
+        foreach (var request in await _store.ListBySignerAsync(context.Subject.Emails, context.Subject.UserIds, context.Subject.Parties, cancellationToken))
         {
             if (request.Status == SignatureRequestStatus.Signed)
             {

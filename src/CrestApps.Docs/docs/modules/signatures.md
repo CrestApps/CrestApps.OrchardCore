@@ -192,9 +192,9 @@ With **Timeline** on, the record signed gets one entry when a signature is reque
 
 ## Personal data and what an erasure keeps
 
-`SignaturePersonalDataContributor` finds a person's requests by the e-mail address they were sent to and by the user they were made for or signed by.
+`SignaturePersonalDataContributor` finds a person's requests by the e-mail address they were sent to, by the user they were made for or signed by, and by the records that are the person (`PersonalDataSubject.Parties`, such as their contact) when `Signer.Party` is one of them.
 
-- **Export** lists every request with its evidence, and the address when it can be read back.
+- **Export** lists every request with its evidence, and the address when it can be read back. When someone else signed for the person, it says who and when, without that person's e-mail address, network address, browser or drawn signature.
 - **Erasure keeps signed requests whole**: the text, its SHA-256, the evidence of who signed it and the signed copy. They prove an agreement, and a proof that no longer says who signed proves little. The erasure's result has a warning with how many were kept.
 - **Erasure clears requests that were never signed**: the name, e-mail address, user and note are removed, and so are the document's title, text and SHA-256, because a text made for one person can name them in every line. One that still waits is revoked, so its link can't be signed.
 - **What your module keeps on the request** (`request.Put(...)`) is yours to clear. Implement `ISignatureRequestEraser` and register it with `AddSignatureRequestEraser<T>()`, in a feature that is on whenever your data is; Waivers clears who the waiver was for this way. It is called only for requests that were never signed.

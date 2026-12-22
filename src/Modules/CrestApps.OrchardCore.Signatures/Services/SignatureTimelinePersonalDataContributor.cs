@@ -42,7 +42,7 @@ internal sealed class SignatureTimelinePersonalDataContributor : IPersonalDataCo
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var requests = await _store.ListBySignerAsync(context.Subject.Emails, context.Subject.UserIds, cancellationToken);
+        var requests = await _store.ListBySignerAsync(context.Subject.Emails, context.Subject.UserIds, context.Subject.Parties, cancellationToken);
         var kept = 0;
 
         foreach (var record in requests.Where(request => !request.Owner.IsEmpty).GroupBy(request => request.Owner))
@@ -54,8 +54,8 @@ internal sealed class SignatureTimelinePersonalDataContributor : IPersonalDataCo
                 continue;
             }
 
-            var signer = ReadSigner(record);
-            var changed = await _timeline.ScrubAsync(record.Key, text => context.Scrub(signer.Scrub(text, context.ReplacementText)), cancellationToken);
+            var signer = ReadSigner(record, context.Subject);
+            var changed = await _timeline.ScrubAsync(record.Key, text => context.Scrub(signer is null ? text : signer.Scrub(text, context.ReplacementText)), cancellationToken);
 
             for (var entry = 0; entry < changed; entry++)
             {
@@ -70,14 +70,23 @@ internal sealed class SignatureTimelinePersonalDataContributor : IPersonalDataCo
     }
 
     // The subject may know the person by their e-mail address alone, while the entries hold the name they were asked as.
-    private static PersonalDataSubject ReadSigner(IEnumerable<SignatureRequest> requests)
+    private static PersonalDataSubject ReadSigner(IEnumerable<SignatureRequest> requests, PersonalDataSubject subject)
     {
         PersonalDataSubject signer = null;
 
         foreach (var request in requests)
         {
-            // Found by one of the two, so each request has at least one.
-            signer ??= new PersonalDataSubject(request.Signer.UserId, request.Signer.Email);
+            var hasOnlyParty = string.IsNullOrWhiteSpace(request.Signer.UserId) && string.IsNullOrWhiteSpace(request.Signer.Email);
+
+            // Someone else who signs for the person keeps their name. Without an address or a user, the party is all that
+            // says who signs.
+            if (!hasOnlyParty && !SignatureRequestSubjects.IsSigner(request, subject))
+            {
+                continue;
+            }
+
+            // It is only used to scrub, which looks at addresses and names, so the party's id can stand in for a user's.
+            signer ??= new PersonalDataSubject(hasOnlyParty ? request.Signer.Party.Id : request.Signer.UserId, request.Signer.Email);
             signer.AddEmail(request.Signer.Email);
             signer.AddName(request.Signer.Name);
         }

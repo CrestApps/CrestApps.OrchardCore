@@ -182,7 +182,7 @@ public sealed class PersonalDataSubject
     /// <returns><see langword="true"/> when the record was new.</returns>
     public bool AddParty(PartyRef party)
     {
-        if (party.IsEmpty || _parties.Any(known => string.Equals(known.Kind, party.Kind, StringComparison.OrdinalIgnoreCase) && string.Equals(known.Id, party.Id, StringComparison.Ordinal)))
+        if (party.IsEmpty || IsParty(party))
         {
             return false;
         }
@@ -207,6 +207,14 @@ public sealed class PersonalDataSubject
     /// <returns><see langword="true"/> when it is one of the person's emails.</returns>
     public bool IsEmail(string email)
         => !string.IsNullOrWhiteSpace(email) && _emails.Contains(email.Trim(), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Returns whether a record is the person, ignoring the case of its kind.
+    /// </summary>
+    /// <param name="party">The record.</param>
+    /// <returns><see langword="true"/> when it is one of <see cref="Parties"/>.</returns>
+    public bool IsParty(PartyRef party)
+        => !party.IsEmpty && _parties.Any(known => string.Equals(known.Kind, party.Kind, StringComparison.OrdinalIgnoreCase) && string.Equals(known.Id, party.Id, StringComparison.Ordinal));
 
     /// <summary>
     /// Returns whether a phone number is the person's, comparing digits only, so <c>+1 (702) 555-0100</c> matches
