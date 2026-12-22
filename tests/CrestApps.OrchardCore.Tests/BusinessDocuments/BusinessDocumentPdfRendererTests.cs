@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.BusinessDocuments.Models;
 using CrestApps.OrchardCore.BusinessDocuments.Services;
 using CrestApps.OrchardCore.Pdf;
+using CrestApps.OrchardCore.Tests.Signatures;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using UglyToad.PdfPig;
@@ -159,6 +160,43 @@ public sealed class BusinessDocumentPdfRendererTests
         using var pdf = PdfDocument.Open(content);
 
         Assert.Single(pdf.GetPage(1).GetImages());
+    }
+
+    [Fact]
+    public async Task RenderAsync_DrawsThePictureOfASection_AndKeepsItSeeThrough()
+    {
+        // Arrange: a signature is dark ink on a see-through background, which must not print as a black box.
+        var document = BusinessDocumentSamples.CreateInvoice();
+        document.Sections.Add(new BusinessDocumentSection { Title = "Signature", Image = SignaturePng.Create() });
+
+        // Act
+        var content = await CreateRenderer().RenderAsync(document, TestContext.Current.CancellationToken);
+
+        // Assert
+        using var pdf = PdfDocument.Open(content);
+        var image = Assert.Single(pdf.GetPages().SelectMany(page => page.GetImages()));
+
+        Assert.True(image.ImageDictionary.ContainsKey(UglyToad.PdfPig.Tokens.NameToken.Smask));
+        Assert.Equal(240, image.BoundingBox.Width, 0);
+        Assert.Equal(80, image.BoundingBox.Height, 0);
+    }
+
+    [Fact]
+    public async Task RenderAsync_LeavesOutAPictureItCantRead()
+    {
+        // Arrange
+        var document = BusinessDocumentSamples.CreateInvoice();
+        document.Sections.Add(new BusinessDocumentSection { Title = "Signature", Text = "Drawn by Pat", Image = SignaturePng.Create()[..40] });
+        document.Sections.Add(new BusinessDocumentSection { Title = "Notes", Image = [1, 2, 3] });
+
+        // Act
+        var content = await CreateRenderer().RenderAsync(document, TestContext.Current.CancellationToken);
+
+        // Assert
+        using var pdf = PdfDocument.Open(content);
+
+        Assert.Empty(pdf.GetPages().SelectMany(page => page.GetImages()));
+        Assert.Contains("Drawn by Pat", string.Join(' ', pdf.GetPages().Select(GetText)), StringComparison.Ordinal);
     }
 
     [Fact]

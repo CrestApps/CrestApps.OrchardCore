@@ -10,7 +10,8 @@ namespace CrestApps.OrchardCore.Waivers.SigningLinks;
 
 /// <summary>
 /// Revokes the signing links of a deleted waiver, however it is deleted, so no one signs a waiver whose signature could no
-/// longer be recorded.
+/// longer be recorded. Waivers registers it, like every handler of its documents; without the signing links feature it
+/// does nothing.
 /// </summary>
 internal sealed class WaiverDocumentSigningLinkHandler : CatalogEntryHandlerBase<WaiverDocument>
 {
@@ -28,7 +29,9 @@ internal sealed class WaiverDocumentSigningLinkHandler : CatalogEntryHandlerBase
         var reason = S["The waiver was deleted."].Value;
 
         // Once the deletion is saved, and in a scope of its own: revoking a request saves the session.
-        ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<IWaiverSigningLinkService>().RevokeOpenAsync(documentId, userId: null, reason));
+        ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetService<IWaiverSigningLinkService>() is { } links
+            ? links.RevokeOpenAsync(documentId, userId: null, reason)
+            : Task.CompletedTask);
 
         return Task.CompletedTask;
     }

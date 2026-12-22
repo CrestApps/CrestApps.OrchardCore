@@ -247,6 +247,17 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
             Footer = S["The SHA-256 above proves the exact text that was signed. Certificate made by {0}.", site.SiteName ?? string.Empty],
         };
 
+        if (evidence.Method == AssentMethod.Drawn && DrawnSignatureImage.TryRead(evidence.DrawnImage, out var drawing))
+        {
+            // Just above the certificate that explains it.
+            document.Sections.Insert(document.Sections.Count - 1, new BusinessDocumentSection
+            {
+                Title = S["Signature of {0}", evidence.SignerName],
+                Image = drawing,
+                ImageDescription = S["The signature {0} drew", evidence.SignerName],
+            });
+        }
+
         if (string.IsNullOrEmpty(evidence.ConsentText))
         {
             // The signer was shown no consent text, so the certificate has no heading for one.

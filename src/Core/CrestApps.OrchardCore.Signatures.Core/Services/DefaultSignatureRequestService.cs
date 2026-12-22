@@ -93,9 +93,10 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
         var email = Clean(signer.Email);
         var title = Clean(request.DocumentTitle);
 
-        // The HTML kept is the HTML shown and hashed, so what the person sees is exactly what the hash proves.
+        // The HTML kept is the HTML shown and hashed, so what the person sees is exactly what the hash proves. What a page
+        // would hide goes first, or the person would sign, and the certificate print, words nobody showed them.
         var documentText = request.DocumentIsHtml && request.DocumentText is not null
-            ? _sanitizer.Sanitize(request.DocumentText).Trim()
+            ? HiddenContent.Remove(_sanitizer.Sanitize(request.DocumentText)).Trim()
             : request.DocumentText;
 
         if (request.Owner.IsEmpty)

@@ -92,7 +92,8 @@ public enum SignatureRequestEvent
 }
 
 /// <summary>
-/// The ids of the work added for a signature request, kept on the request so its page finds what is left of it.
+/// What a signature request keeps of the work that follows its changes: who has to be told, and the ids of the work added,
+/// so its page finds what is left of it.
 /// </summary>
 internal sealed class SignatureWorkMetadata
 {
@@ -100,4 +101,10 @@ internal sealed class SignatureWorkMetadata
     /// Gets or sets the ids, oldest first.
     /// </summary>
     public IList<string> Ids { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the full type names of the observers this request needs, noted when it is made. Each is told of every
+    /// later change, even one made while its feature is off.
+    /// </summary>
+    public IList<string> Observers { get; set; } = [];
 }

@@ -1,4 +1,6 @@
+using System.Text.Json;
 using CrestApps.Core.Handlers;
+using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
@@ -6,16 +8,21 @@ using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Signatures.Core.Services;
 using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.MailingLists;
 using CrestApps.OrchardCore.Waivers;
 using CrestApps.OrchardCore.Waivers.Core.Indexes;
 using CrestApps.OrchardCore.Waivers.Core.Services;
+using CrestApps.OrchardCore.Waivers.Deployments;
 using CrestApps.OrchardCore.Waivers.Models;
+using CrestApps.OrchardCore.Waivers.Recipes;
 using CrestApps.OrchardCore.Waivers.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
+using OrchardCore.Deployment;
 using OrchardCore.Infrastructure.Html;
 using OrchardCore.Modules;
+using OrchardCore.Recipes.Models;
 
 namespace CrestApps.OrchardCore.Tests.Waivers;
 
@@ -314,6 +321,34 @@ public sealed class WaiverServicesTests
         Assert.Equal(AssentHashing.Sha256(document.GetCurrentVersion().Body), stored.Evidence.DocumentSha256);
     }
 
+    [Fact]
+    public async Task TheSchemaOfTheSignaturesStep_AcceptsWhatTheSiteExports()
+    {
+        // Arrange: a signature with evidence and an address, exported by the deployment step.
+        await using var kit = await Kit.CreateAsync();
+        var document = await kit.CreateDocumentAsync("Liability waiver");
+        var signed = await kit.SignAsync(document, new PartyRef(PartyKinds.User, Guardian), "Jane Doe", configure: request =>
+        {
+            request.RemoteAddress = "203.0.113.7";
+            request.UserAgent = "Browser/1.0";
+        });
+        var plan = new DeploymentPlanResult(Mock.Of<IFileBuilder>(), new RecipeDescriptor());
+
+        await kit.Harness.RunAsync(
+            services => new WaiverSignaturesDeploymentSource(services.GetRequiredService<ICatalogManager<WaiverSignature>>()).ProcessDeploymentStepAsync(new WaiverSignaturesDeploymentStep(), plan),
+            commit: false);
+        var schema = await new WaiverSignaturesRecipeStepSchema().GetSchemaAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var step = Assert.Single(plan.Steps);
+        var result = schema.Evaluate(JsonSerializer.SerializeToElement(step), new Json.Schema.EvaluationOptions { OutputFormat = Json.Schema.OutputFormat.List });
+
+        // Assert
+        Assert.True(signed.Succeeded);
+        Assert.False(string.IsNullOrEmpty(step[WaiverSignaturesRecipeStep.EntriesName]?[0]?["Evidence"]?["Address"]?["Value"]?.GetValue<string>()), "The export has no address, so this proves nothing.");
+        Assert.True(result.IsValid, step.ToJsonString() + Environment.NewLine + JsonSerializer.Serialize(result));
+    }
+
     private sealed class Kit : IAsyncDisposable
     {
         public CalendarTestHarness Harness { get; private set; }
@@ -333,6 +368,9 @@ public sealed class WaiverServicesTests
                     services.AddSingleton(clock.Object);
                     services.AddSingleton<IHtmlSanitizerService, HtmlSanitizerService>();
                     services.AddWaiversCore();
+
+                    // The site's key for hashed addresses is in the tenant's database, which this harness has none of.
+                    services.Replace(ServiceDescriptor.Singleton<IRemoteAddressProtector>(ConsentAddressesDoubles.Protector()));
                     services.AddScoped<ICatalogEntryHandler<WaiverDocument>, WaiverDocumentHandler>();
                     services.AddScoped<ICatalogEntryHandler<WaiverSignature>, WaiverSignatureHandler>();
                 },

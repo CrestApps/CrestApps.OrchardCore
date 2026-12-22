@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Signatures.Core.FollowUps;
 using CrestApps.OrchardCore.Signatures.Core.Services;
@@ -28,7 +29,8 @@ namespace CrestApps.OrchardCore.Signatures.Controllers;
 
 /// <summary>
 /// The admin pages of signature requests: the list, one request with its evidence, revoking one, sending a new link,
-/// trying again what failed after an answer, and downloading the signed copy.
+/// trying again what failed after an answer, and downloading the signed copy. A request holds a document of a record, so
+/// all but the list also need the right to read that record's files.
 /// </summary>
 [Admin]
 public sealed class SignatureRequestsController : Controller
@@ -39,6 +41,7 @@ public sealed class SignatureRequestsController : Controller
     private readonly ISignatureCertificateService _certificates;
     private readonly SignatureFollowUps _followUps;
     private readonly IAuthorizationService _authorizationService;
+    private readonly IAttachmentAccessService _access;
     private readonly IClock _clock;
     private readonly INotifier _notifier;
 
@@ -55,6 +58,7 @@ public sealed class SignatureRequestsController : Controller
         ISignatureCertificateService certificates,
         SignatureFollowUps followUps,
         IAuthorizationService authorizationService,
+        IAttachmentAccessService access,
         IClock clock,
         INotifier notifier,
         IHtmlLocalizer<SignatureRequestsController> htmlLocalizer,
@@ -66,6 +70,7 @@ public sealed class SignatureRequestsController : Controller
         _certificates = certificates;
         _followUps = followUps;
         _authorizationService = authorizationService;
+        _access = access;
         _clock = clock;
         _notifier = notifier;
         H = htmlLocalizer;
@@ -165,9 +170,19 @@ public sealed class SignatureRequestsController : Controller
             return Forbid();
         }
 
-        var model = await BuildDetailsAsync(id);
+        var request = await FindAsync(id);
 
-        return model is null ? NotFound() : View(model);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        if (!await CanReadAsync(request))
+        {
+            return Forbid();
+        }
+
+        return View(await BuildDetailsAsync(request));
     }
 
     /// <summary>
@@ -178,6 +193,18 @@ public sealed class SignatureRequestsController : Controller
     public async Task<IActionResult> Revoke(string id, string reason)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SignaturesPermissions.ManageSignatureRequests))
+        {
+            return Forbid();
+        }
+
+        var request = await FindAsync(id);
+
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        if (!await CanReadAsync(request))
         {
             return Forbid();
         }
@@ -217,11 +244,16 @@ public sealed class SignatureRequestsController : Controller
             return Forbid();
         }
 
-        var request = string.IsNullOrWhiteSpace(id) ? null : await _requests.FindAsync(id, HttpContext.RequestAborted);
+        var request = await FindAsync(id);
 
         if (request is null)
         {
             return NotFound();
+        }
+
+        if (!await CanReadAsync(request))
+        {
+            return Forbid();
         }
 
         var result = await _requests.RenewLinkAsync(id, sendEmail: !string.IsNullOrEmpty(request.Signer.Email), HttpContext.RequestAborted);
@@ -240,7 +272,7 @@ public sealed class SignatureRequestsController : Controller
             ? H["A new link was sent to {0}. The old link no longer works.", result.Request.Signer.Email]
             : H["A new link was made. The old link no longer works. Copy the link below and send it to the signer."]);
 
-        var model = await BuildDetailsAsync(id);
+        var model = await BuildDetailsAsync(result.Request);
         model.NewSignUrl = result.EmailSent ? null : result.SignUrl;
 
         return View(nameof(Details), model);
@@ -258,11 +290,16 @@ public sealed class SignatureRequestsController : Controller
             return Forbid();
         }
 
-        var request = string.IsNullOrWhiteSpace(id) ? null : await _requests.FindAsync(id, HttpContext.RequestAborted);
+        var request = await FindAsync(id);
 
         if (request is null)
         {
             return NotFound();
+        }
+
+        if (!await CanReadAsync(request))
+        {
+            return Forbid();
         }
 
         if (await _followUps.RetryAsync(request, HttpContext.RequestAborted) == 0)
@@ -271,7 +308,7 @@ public sealed class SignatureRequestsController : Controller
         }
         else
         {
-            await _notifier.WarningAsync(H["It still didn't work. The page says why."]);
+            await _notifier.WarningAsync(H["Not everything is done yet. The page says what is left and why."]);
         }
 
         return RedirectToAction(nameof(Details), new { id });
@@ -288,11 +325,16 @@ public sealed class SignatureRequestsController : Controller
             return Forbid();
         }
 
-        var request = await _requests.FindAsync(id, HttpContext.RequestAborted);
+        var request = await FindAsync(id);
 
         if (request?.Evidence is null)
         {
             return NotFound();
+        }
+
+        if (!await CanReadAsync(request))
+        {
+            return Forbid();
         }
 
         var certificate = await _certificates.GetAsync(request, HttpContext.RequestAborted);
@@ -307,15 +349,15 @@ public sealed class SignatureRequestsController : Controller
         return File(certificate.Content, "application/pdf", certificate.FileName);
     }
 
-    private async Task<SignatureRequestDetailsViewModel> BuildDetailsAsync(string id)
+    private async Task<SignatureRequest> FindAsync(string id)
+        => string.IsNullOrWhiteSpace(id) ? null : await _requests.FindAsync(id, HttpContext.RequestAborted);
+
+    // The same rule as for the file of the signed copy: the page shows the same document and evidence.
+    private Task<bool> CanReadAsync(SignatureRequest request)
+        => _access.CanViewAsync(User, new RecordRef(SignaturesConstants.RecordKind, request.ItemId), HttpContext.RequestAborted);
+
+    private async Task<SignatureRequestDetailsViewModel> BuildDetailsAsync(SignatureRequest request)
     {
-        var request = string.IsNullOrWhiteSpace(id) ? null : await _requests.FindAsync(id, HttpContext.RequestAborted);
-
-        if (request is null)
-        {
-            return null;
-        }
-
         var status = request.GetStatus(_clock.UtcNow);
         string addressText = null;
 

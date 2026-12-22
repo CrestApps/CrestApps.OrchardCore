@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Waivers;
@@ -48,6 +49,7 @@ public sealed class SignaturesSiteFixture : IAsyncLifetime
             {
                 services.AddSingleton(Faults);
                 services.AddScoped<ISignatureObserver, FaultyObserver>();
+                services.AddScoped<IAttachmentAccessProvider, LockedRecordAccess>();
                 services.Replace(ServiceDescriptor.Scoped<ISignatureCertificateService, FaultyCertificates>());
             }),
         });
@@ -70,6 +72,20 @@ public sealed class SignaturesSiteFixture : IAsyncLifetime
                 }),
         }));
     }
+
+    /// <summary>
+    /// Turns a feature of the Default tenant on or off.
+    /// </summary>
+    public Task SetFeatureAsync(string featureId, bool enabled)
+        => InTenantAsync(services => OrchardTestHost.RunRecipeAsync(services, new JsonObject
+        {
+            ["name"] = "SignaturesTestFeature",
+            ["steps"] = new JsonArray(new JsonObject
+            {
+                ["name"] = "feature",
+                [enabled ? "enable" : "disable"] = new JsonArray(featureId),
+            }),
+        }));
 
     /// <summary>
     /// Runs an operation in a scope of the Default tenant.
