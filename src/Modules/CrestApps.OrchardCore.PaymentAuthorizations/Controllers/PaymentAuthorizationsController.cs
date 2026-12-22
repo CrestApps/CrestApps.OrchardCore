@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
@@ -21,6 +22,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Admin;
@@ -28,6 +30,7 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Localization;
+using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
 using OrchardCore.Users;
@@ -55,6 +58,7 @@ public sealed class PaymentAuthorizationsController : Controller
     private readonly IRecordDirectory _records;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
+    private readonly ILogger _logger;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -72,6 +76,7 @@ public sealed class PaymentAuthorizationsController : Controller
         IRecordDirectory records,
         IAuthorizationService authorizationService,
         INotifier notifier,
+        ILogger<PaymentAuthorizationsController> logger,
         IHtmlLocalizer<PaymentAuthorizationsController> htmlLocalizer,
         IStringLocalizer<PaymentAuthorizationsController> stringLocalizer)
     {
@@ -85,6 +90,7 @@ public sealed class PaymentAuthorizationsController : Controller
         _records = records;
         _authorizationService = authorizationService;
         _notifier = notifier;
+        _logger = logger;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -467,8 +473,10 @@ public sealed class PaymentAuthorizationsController : Controller
             // Whoever sees the link can sign, so the authorization says who saw it, before they do.
             await _authorizations.RecordLinkShownAsync(authorization.ItemId, UserId, HttpContext.RequestAborted);
         }
-        catch (InvalidOperationException)
+        catch (Exception exception) when (!exception.IsFatal() && !HttpContext.RequestAborted.IsCancellationRequested)
         {
+            // Also when another server changed the authorization at the same moment.
+            _logger.LogWarning(exception, "The signing link of the payment authorization '{AuthorizationId}' could not be written down as shown, so it was not shown.", authorization.ItemId.SanitizeLogValue());
             await _notifier.WarningAsync(H["The signing link can't be shown right now. Make a new link in a moment."]);
 
             return RedirectToAction(nameof(Details), new { id = authorization.ItemId });

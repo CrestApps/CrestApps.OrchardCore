@@ -93,7 +93,7 @@ internal sealed class ContractSignatureOwner : ISignatureOwnerProvider
 services.AddSignatureOwnerProvider<ContractSignatureOwner>();
 ```
 
-It is asked on top of the permission of Signatures, never instead of it. `LinkShownAsync` tells you that a new link is about to be shown to a member of staff because it wasn't e-mailed; the link isn't shown when it throws. [Payment Authorizations](payment-authorizations.md) uses both.
+It is asked on top of the permission of Signatures, never instead of it. `LinkShownAsync` tells you that a new link is about to be shown to a member of staff because it wasn't e-mailed; when it throws, the link isn't shown and staff are asked to make a new one in a moment. [Payment Authorizations](payment-authorizations.md) uses both.
 
 ## What makes the evidence hold up
 

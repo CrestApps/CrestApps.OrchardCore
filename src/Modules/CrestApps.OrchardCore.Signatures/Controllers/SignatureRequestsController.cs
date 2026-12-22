@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Signatures.Core.FollowUps;
@@ -15,6 +16,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Admin;
@@ -44,6 +46,7 @@ public sealed class SignatureRequestsController : Controller
     private readonly IAttachmentAccessService _access;
     private readonly IClock _clock;
     private readonly INotifier _notifier;
+    private readonly ILogger _logger;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -61,6 +64,7 @@ public sealed class SignatureRequestsController : Controller
         IAttachmentAccessService access,
         IClock clock,
         INotifier notifier,
+        ILogger<SignatureRequestsController> logger,
         IHtmlLocalizer<SignatureRequestsController> htmlLocalizer,
         IStringLocalizer<SignatureRequestsController> stringLocalizer)
     {
@@ -73,6 +77,7 @@ public sealed class SignatureRequestsController : Controller
         _access = access;
         _clock = clock;
         _notifier = notifier;
+        _logger = logger;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -270,9 +275,19 @@ public sealed class SignatureRequestsController : Controller
 
         if (!result.EmailSent)
         {
-            foreach (var owner in GetOwnerProviders(result.Request))
+            try
             {
-                await owner.LinkShownAsync(result.Request, User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
+                foreach (var owner in GetOwnerProviders(result.Request))
+                {
+                    await owner.LinkShownAsync(result.Request, User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
+                }
+            }
+            catch (Exception exception) when (!exception.IsFatal() && !HttpContext.RequestAborted.IsCancellationRequested)
+            {
+                _logger.LogWarning(exception, "The new link of the signature request '{RequestId}' could not be written down as shown, so it was not shown.", id.SanitizeLogValue());
+                await _notifier.WarningAsync(H["The signing link can't be shown right now. Make a new link in a moment."]);
+
+                return RedirectToAction(nameof(Details), new { id });
             }
         }
 
