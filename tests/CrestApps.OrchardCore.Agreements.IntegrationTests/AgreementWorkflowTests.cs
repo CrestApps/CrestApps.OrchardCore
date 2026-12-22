@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.AuditTrail.Indexes;
 using OrchardCore.AuditTrail.Models;
 using OrchardCore.Modules;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Agreements.IntegrationTests;
 
