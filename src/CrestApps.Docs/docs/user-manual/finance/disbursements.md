@@ -53,7 +53,7 @@ For a bank file, choose **Download the bank file** and send it to your bank, or 
 <YouTube video="banking-direct-deposit" title="Video of importing the bank return file" start={306} end={357} />
 
 - After the bank's return window, choose **Mark paid** in the batch's menu, or have your administrator run the **Settle Disbursement Batches** workflow task every day. Workflows can also start when a batch is made, released, reopened, cancelled or settled, and when a returns file is applied.
-- When the bank sends a return file, choose **Import a return file** in **Disbursement batches**. Returned payments are marked **Returned** with the bank's reason. A notice of change corrects the payee's bank account, which must then be verified again before money goes to it.
+- When the bank sends a return file, choose **Import a return file** in **Disbursement batches**. Returned payments are marked **Returned** with the bank's reason. A notice of change corrects the payee's bank account, which must then be verified again before money goes to it. Read the messages the page shows: a **dishonored** or **contested** return changes nothing here, so ask your bank where that payment stands, and a file whose controls are missing or don't match may be cut, so ask the bank to send it again.
 
 ## Check a payee's bank account with a test entry
 

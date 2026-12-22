@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Currencies;
@@ -8,6 +10,7 @@ using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 
@@ -28,6 +31,7 @@ public sealed class DisbursementService : IDisbursementService
     private readonly IDisbursementBatchStore _batchStore;
     private readonly IDisbursementFileStore _files;
     private readonly IBankAccountManager _bankAccounts;
+    private readonly IAchFileReader _achFileReader;
     private readonly IBankAccountService _bankAccountService;
     private readonly IEnumerable<IDisbursementObserver> _observers;
     private readonly IEnumerable<IDisbursementBatchObserver> _batchObservers;
@@ -36,6 +40,7 @@ public sealed class DisbursementService : IDisbursementService
     private readonly IDisbursementCommitter _committer;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -48,11 +53,13 @@ public sealed class DisbursementService : IDisbursementService
     /// <param name="files">The batch files.</param>
     /// <param name="bankAccounts">The bank accounts.</param>
     /// <param name="bankAccountService">The bank account rules.</param>
+    /// <param name="achFileReader">The ACH file reader, which reads the corrected data of a notice of change.</param>
     /// <param name="providers">The providers.</param>
     /// <param name="observers">The observers of changes.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor, for who made a change.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="batchObservers">The observers of batch changes.</param>
     public DisbursementService(
         IDisbursementManager manager,
@@ -61,6 +68,7 @@ public sealed class DisbursementService : IDisbursementService
         IDisbursementFileStore files,
         IBankAccountManager bankAccounts,
         IBankAccountService bankAccountService,
+        IAchFileReader achFileReader,
         IEnumerable<IDisbursementProvider> providers,
         IEnumerable<IDisbursementObserver> observers,
         IHttpContextAccessor httpContextAccessor,
@@ -69,6 +77,7 @@ public sealed class DisbursementService : IDisbursementService
         ILocalClock localClock,
         IClock clock,
         IStringLocalizer<DisbursementService> stringLocalizer,
+        ILogger<DisbursementService> logger,
         IEnumerable<IDisbursementBatchObserver> batchObservers = null)
     {
         _manager = manager;
@@ -77,6 +86,7 @@ public sealed class DisbursementService : IDisbursementService
         _files = files;
         _bankAccounts = bankAccounts;
         _bankAccountService = bankAccountService;
+        _achFileReader = achFileReader;
         Providers = providers.ToArray();
         _observers = observers;
         _batchObservers = batchObservers ?? [];
@@ -85,6 +95,7 @@ public sealed class DisbursementService : IDisbursementService
         _committer = committer;
         _localClock = localClock;
         _clock = clock;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -702,13 +713,18 @@ public sealed class DisbursementService : IDisbursementService
         => ApplyReturnsAsync(returns, SourceAccessFilter.Unrestricted, cancellationToken);
 
     /// <inheritdoc />
-    public async Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, SourceAccessFilter access, CancellationToken cancellationToken = default)
+    public Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, SourceAccessFilter access, CancellationToken cancellationToken = default)
+        => ApplyReturnsAsync(returns, access, [], cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, SourceAccessFilter access, IEnumerable<string> fileProblems, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(returns);
+        ArgumentNullException.ThrowIfNull(fileProblems);
 
         access ??= SourceAccessFilter.Unrestricted;
 
-        var result = new DisbursementImportResult();
+        var result = new DisbursementImportResult { Problems = [.. fileProblems] };
 
         foreach (var entry in returns)
         {
@@ -732,6 +748,12 @@ public sealed class DisbursementService : IDisbursementService
         if (result.Returned > 0 || result.Problems.Count > 0)
         {
             var actor = Actor().Name;
+
+            // The page shows the problems once; the log keeps them. They name trace numbers and codes, never an account.
+            foreach (var problem in result.Problems)
+            {
+                _logger.LogWarning("Importing a bank return file reported: {Problem}", problem.SanitizeLogValue());
+            }
 
             foreach (var observer in _batchObservers)
             {
@@ -778,9 +800,10 @@ public sealed class DisbursementService : IDisbursementService
                 continue;
             }
 
-            var correction = NachaChangeCorrection.Parse(notice.Code, notice.CorrectedData);
+            var correction = _achFileReader.ReadCorrection(notice.Code, notice.CorrectedData);
 
-            if (correction is null)
+            // This site applies the corrections of the account's numbers and kind (C01, C02, C03, C05, C06, C07).
+            if (correction is not { ChangesAccount: true })
             {
                 result.Problems.Add(S["The notice of change {0} for trace number {1} is not one this site applies: change the bank account by hand.", notice.Code, notice.TraceNumber]);
 
@@ -796,7 +819,7 @@ public sealed class DisbursementService : IDisbursementService
                 continue;
             }
 
-            if (correction.Kind is { } kind)
+            if (AchBankAccountKinds.FromAchAccountType(correction.AccountType) is { } kind)
             {
                 account.Kind = kind;
             }

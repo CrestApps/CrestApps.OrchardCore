@@ -1,5 +1,6 @@
 using CrestApps.Core;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Handlers;
@@ -54,7 +55,7 @@ internal sealed class DisbursementsTestContext
         Providers = new List<IDisbursementProvider>
         {
             new ManualDisbursementProvider(RecipeRoundTrip.Localizer<ManualDisbursementProvider>()),
-            new NachaDisbursementProvider(Banking.Manager, Banking.Service, Batches, new InMemoryNumberSequence(), Checks.LocalClock, clock.Object, RecipeRoundTrip.Localizer<NachaDisbursementProvider>()),
+            new NachaDisbursementProvider(Banking.Manager, Banking.Service, Batches, Numbers, new AchFileWriter(), Checks.LocalClock, clock.Object, RecipeRoundTrip.Localizer<NachaDisbursementProvider>()),
             new CheckDisbursementProvider(Checks.Service, RecipeRoundTrip.Localizer<CheckDisbursementProvider>()),
         };
         Providers.AddRange(extraProviders);
@@ -66,6 +67,7 @@ internal sealed class DisbursementsTestContext
             Files,
             Banking.Manager,
             Banking.Service,
+            new AchFileReader(),
             Providers,
             [Observer, new NachaPrenoteObserver(Banking.Manager, Banking.Service)],
             Banking.HttpContextAccessor,
@@ -74,6 +76,7 @@ internal sealed class DisbursementsTestContext
             Checks.LocalClock,
             clock.Object,
             RecipeRoundTrip.Localizer<DisbursementService>(),
+            Logger,
             [BatchObserver]);
 
         Banking.Usages.Add(new DisbursementBankAccountUsage(Store, RecipeRoundTrip.Localizer<DisbursementBankAccountUsage>()));
@@ -81,6 +84,16 @@ internal sealed class DisbursementsTestContext
     }
 
     public ChecksTestContext Checks { get; }
+
+    /// <summary>
+    /// Gets the number sequences the bank file provider takes its trace numbers from.
+    /// </summary>
+    public InMemoryNumberSequence Numbers { get; } = new();
+
+    /// <summary>
+    /// Gets the log of the disbursement service.
+    /// </summary>
+    public RecordingLogger<DisbursementService> Logger { get; } = new();
 
     /// <summary>
     /// Gets the locks of keys and batches, held in memory.
