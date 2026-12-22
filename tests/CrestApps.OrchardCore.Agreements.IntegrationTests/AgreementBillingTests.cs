@@ -335,7 +335,7 @@ public sealed class AgreementBillingTests
             return account.ContentItemId;
         });
 
-    private Task KeepCardAsync(TestTenant tenant, string accountId)
+    private Task<CustomerPaymentMethod> KeepCardAsync(TestTenant tenant, string accountId)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<ISavedPaymentMethodStore>().SaveAsync(
             new PartyRef(PartyKinds.Account, accountId),
             new SavedPaymentMethod { ProviderKey = "test", CustomerReference = "test_cus_1", PaymentMethodReference = "test_pm_1", Brand = "visa", Last4 = "4242", ExpirationMonth = 12, ExpirationYear = 2040 },

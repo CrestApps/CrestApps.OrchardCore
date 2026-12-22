@@ -274,7 +274,7 @@ public sealed class AgreementLateWorkBillingTests
 
     private sealed class BusyMilestones : IAgreementMilestoneService
     {
-        public IAgreementMilestoneService Inner { get; set; }
+        public AgreementCommandService Inner { get; set; }
 
         public bool IsBusy { get; set; }
 

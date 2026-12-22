@@ -356,7 +356,7 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
     public ValueTask DisposeAsync()
         => Harness.DisposeAsync();
 
-    private Task CreateSchemaAsync()
+    private Task<bool> CreateSchemaAsync()
         => RunAsync(async services =>
         {
             var store = services.GetRequiredService<IStore>();
