@@ -154,7 +154,7 @@ internal sealed record EntitlementLateUsage(AgreementClosedPeriod Period, decima
 
 /// <summary>
 /// Computes an entitlement's balance from usage (plan M09 C; decision D-06): calendar periods in the agreement's time
-/// zone, each entry rounded and drawn in start order from carried amounts (oldest first), then the period's allowance,
+/// zone, each entry rounded (the pieces of a split one together) and drawn in start order from carried amounts (oldest first), then the period's allowance,
 /// then purchases valid on its day (earliest end first), then overage; unused allowance carried, capped and expired as
 /// the rollover says. A closed period is given back as it closed; what was logged for it since is drawn first in the first
 /// open period. An entry a closed period counted counts again only by what it gained since, wherever it was moved. Pure:
@@ -259,8 +259,6 @@ public static class EntitlementCalculator
         var late = new List<EntitlementLateUsage>();
         var takenOver = new List<AgreementCountedUsage>();
 
-        decimal CountedOf(decimal raw, int roundingMinutes) => timed ? Round(raw, roundingMinutes) : raw;
-
         // What the period counted, and what a later one already counts for it, isn't late. Usage removed since changes
         // nothing: the period is closed.
         void AddLate(AgreementClosedPeriod period, IEnumerable<AgreementUsage> own)
@@ -294,7 +292,9 @@ public static class EntitlementCalculator
         {
             var own = entries.Where(entry => entry.Raw > 0 && AgreementPeriods.Holds(period, zone, entry.Start)).OrderBy(entry => entry.Start).ThenBy(entry => entry.Index).ToList();
 
-            rows.Add(BalanceOf(period, [.. own.Select(entry => new EntitlementEntryBalance { Usage = entry.Usage, Counted = CountedOf(entry.Raw, period.RoundingMinutes) })]));
+            var pieces = new PieceRounding();
+
+            rows.Add(BalanceOf(period, [.. own.Select(entry => new EntitlementEntryBalance { Usage = entry.Usage, Counted = timed ? pieces.Count(entry.Usage, period.RoundingMinutes) : entry.Raw })]));
 
             if (calculation.UsageFrom is not { } usageFrom || period.Start >= usageFrom)
             {
@@ -644,7 +644,7 @@ public static class EntitlementCalculator
 
     private static CountedUsageLedger LedgerOf(EntitlementCalculation calculation, List<AgreementClosedPeriod> closed, IEnumerable<AgreementUsage> usage, DateTimeZone zone)
     {
-        var ledger = new CountedUsageLedger(calculation.CountedIn ?? closed, calculation.LateAdjustments ?? []);
+        var ledger = new CountedUsageLedger(calculation.CountedIn ?? closed, calculation.LateAdjustments ?? [], zone);
         ledger.Read(usage, calculation.UsageFrom is { } from ? StartOfDayUtc(zone, from) : DateTime.MinValue, DateTime.MaxValue);
 
         if (calculation.Earlier is { Count: > 0 } earlier)

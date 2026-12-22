@@ -1,13 +1,14 @@
 using CrestApps.OrchardCore.Agreements.Models;
+using NodaTime;
 
 namespace CrestApps.OrchardCore.Agreements.Core.Services;
 
 /// <summary>
 /// What closed periods and late adjustments counted already, by entry of usage, so nothing counts twice. The pieces of an
-/// entry that was split are one entry. An entry that is gone, or is shorter than what was counted for it, gives the
-/// difference to entries logged since for the same work (<see cref="AgreementUsage.SourceRef"/>): deleted and typed in
-/// again, time counts only by what is beyond it. One calculation of an agreement shares one ledger between its
-/// entitlements.
+/// entry that was split are one entry, rounded together. An entry that is gone, or is shorter than what was counted for it,
+/// gives the difference to another entry of the same person for the same work (<see cref="AgreementUsage.SourceRef"/>) on
+/// the same day: deleted and typed in again, time counts only by what is beyond it. What else was removed stays counted.
+/// One calculation of an agreement shares one ledger between its entitlements.
 /// </summary>
 internal sealed class CountedUsageLedger
 {
@@ -15,11 +16,13 @@ internal sealed class CountedUsageLedger
     private readonly Dictionary<string, decimal> _late = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<DateTime, decimal>> _found = new(StringComparer.Ordinal);
     private readonly List<(DateTime From, DateTime To)> _read = [];
+    private readonly DateTimeZone _zone;
 
-    private ILookup<(AgreementUsageUnit, string, string), Entry> _spare;
+    private ILookup<(AgreementUsageUnit, string, string, string, LocalDate), Entry> _spare;
 
-    public CountedUsageLedger(IEnumerable<AgreementClosedPeriod> periods, IEnumerable<AgreementLateAdjustment> adjustments)
+    public CountedUsageLedger(IEnumerable<AgreementClosedPeriod> periods, IEnumerable<AgreementLateAdjustment> adjustments, DateTimeZone zone)
     {
+        _zone = zone;
         var roundings = new Dictionary<string, int>(StringComparer.Ordinal);
 
         foreach (var period in periods)
@@ -67,15 +70,21 @@ internal sealed class CountedUsageLedger
     /// </summary>
     /// <param name="usage">The entry, or a piece of it.</param>
     /// <param name="roundingMinutes">What an entry of time is rounded up to.</param>
-    /// <param name="takesSpare">Whether it uses up what was counted for time on the same work that is gone.</param>
+    /// <param name="takesSpare">Whether it uses up what was counted for time of the same person, work and day that is
+    /// gone.</param>
     /// <returns>The amount, and the records to keep of it: together they are the amount. When the entry took over what was
     /// counted for another one, that one has a negative record.</returns>
     public (decimal Amount, List<AgreementCountedUsage> Records) Take(AgreementUsage usage, int roundingMinutes, bool takesSpare = true)
     {
         var own = CountedOf(usage.Unit, usage.Amount, roundingMinutes);
-        _entries.TryGetValue(KeyOf(usage), out var entry);
+        var key = KeyOf(usage);
 
-        // The pieces of an entry that was counted are rounded together, as the entry was.
+        // The pieces of an entry are rounded together, as the entry was before it was split.
+        if (!_entries.TryGetValue(key, out var entry) && !string.IsNullOrEmpty(usage.EntryId))
+        {
+            _entries[key] = entry = new Entry { Unit = usage.Unit, Source = usage.Source, EntryId = usage.EntryId };
+        }
+
         if (entry is not null)
         {
             entry.Taken += usage.Amount;
@@ -89,13 +98,13 @@ internal sealed class CountedUsageLedger
         }
 
         var left = own;
-        List<AgreementCountedUsage> records = [RecordOf(usage.Source, usage.EntryId, usage.SourceRef, usage.StartUtc, own)];
+        List<AgreementCountedUsage> records = [RecordOf(usage.Source, usage.EntryId, usage.SourceRef, usage.UserId, usage.StartUtc, own)];
 
-        if (takesSpare && !string.IsNullOrEmpty(usage.SourceRef))
+        if (takesSpare && !string.IsNullOrEmpty(usage.SourceRef) && !string.IsNullOrEmpty(usage.UserId))
         {
             _spare ??= FindSpare();
 
-            foreach (var other in _spare[(usage.Unit, usage.Source, usage.SourceRef)].Where(other => other.Spare > 0 && !ReferenceEquals(other, entry)))
+            foreach (var other in _spare[(usage.Unit, usage.Source, usage.SourceRef, usage.UserId, DayOf(usage.StartUtc))].Where(other => other.Spare > 0 && !ReferenceEquals(other, entry)))
             {
                 if (left <= 0)
                 {
@@ -105,7 +114,7 @@ internal sealed class CountedUsageLedger
                 var taken = Math.Min(left, other.Spare);
                 other.Spare -= taken;
                 left -= taken;
-                records.Add(RecordOf(other.Source, other.EntryId, other.SourceRef, other.StartUtc, -taken));
+                records.Add(RecordOf(other.Source, other.EntryId, other.SourceRef, other.UserId, other.StartUtc, -taken));
             }
         }
 
@@ -129,26 +138,26 @@ internal sealed class CountedUsageLedger
     public IEnumerable<DateTime> StartsOf(EntitlementKind kind, AgreementCountedUsage counted)
         => _found.TryGetValue(KeyOf(EntitlementCalculator.UnitOf(kind), counted), out var pieces) ? pieces.Keys : [];
 
-    // What was counted for more than there is now, by the work it was for. An entry outside of what was read may still be
-    // there. What each piece rounds to by itself is never spare.
-    private ILookup<(AgreementUsageUnit, string, string), Entry> FindSpare()
+    // What was counted for more than there is now, by the work it was for, who did it and on which day. An entry outside of
+    // what was read may still be there. One counted before the person was kept gives nothing.
+    private ILookup<(AgreementUsageUnit, string, string, string, LocalDate), Entry> FindSpare()
     {
         foreach (var (key, entry) in _entries.Where(pair => _read.Exists(range => pair.Value.StartUtc >= range.From && pair.Value.StartUtc < range.To)))
         {
-            var pieces = _found.TryGetValue(key, out var found) ? found.Values.ToList() : [];
-            var there = Math.Max(
-                CountedOf(entry.Unit, pieces.Sum(), entry.RoundingMinutes),
-                pieces.Sum(piece => CountedOf(entry.Unit, piece, entry.RoundingMinutes)));
-            entry.Spare = Math.Max(0, entry.Counted - there);
+            var there = _found.TryGetValue(key, out var pieces) ? pieces.Values.Sum() : 0;
+            entry.Spare = Math.Max(0, entry.Counted - CountedOf(entry.Unit, there, entry.RoundingMinutes));
         }
 
         return _entries
-            .Where(pair => pair.Value.Spare > 0 && !string.IsNullOrEmpty(pair.Value.SourceRef))
+            .Where(pair => pair.Value.Spare > 0 && !string.IsNullOrEmpty(pair.Value.SourceRef) && !string.IsNullOrEmpty(pair.Value.UserId))
             .OrderBy(pair => pair.Value.StartUtc)
             .ThenBy(pair => pair.Key, StringComparer.Ordinal)
             .Select(pair => pair.Value)
-            .ToLookup(entry => (entry.Unit, entry.Source, entry.SourceRef));
+            .ToLookup(entry => (entry.Unit, entry.Source, entry.SourceRef, entry.UserId, DayOf(entry.StartUtc)));
     }
+
+    private LocalDate DayOf(DateTime startUtc)
+        => Instant.FromDateTimeUtc(DateTime.SpecifyKind(startUtc, DateTimeKind.Utc)).InZone(_zone).Date;
 
     private void Add(AgreementUsageUnit unit, List<AgreementCountedUsage> counted, int roundingMinutes)
     {
@@ -164,10 +173,11 @@ internal sealed class CountedUsageLedger
             entry.Counted += item.Amount;
             entry.RoundingMinutes = Math.Max(entry.RoundingMinutes, roundingMinutes);
 
-            // It is known by where it was last.
+            // It is known by where, whose and when it was last.
             if (entry.SourceRef is null || item.StartUtc >= entry.StartUtc)
             {
                 entry.SourceRef = item.SourceRef;
+                entry.UserId = item.UserId;
                 entry.StartUtc = item.StartUtc;
             }
         }
@@ -185,12 +195,13 @@ internal sealed class CountedUsageLedger
     private static string KeyOf(AgreementUsageUnit unit, AgreementCountedUsage counted)
         => EntitlementCalculator.KeyOf(unit, counted.Source, counted.EntryId, counted.SourceRef, counted.StartUtc);
 
-    private static AgreementCountedUsage RecordOf(string source, string entryId, string sourceRef, DateTime startUtc, decimal amount)
+    private static AgreementCountedUsage RecordOf(string source, string entryId, string sourceRef, string userId, DateTime startUtc, decimal amount)
         => new()
         {
             Source = source,
             EntryId = entryId,
             SourceRef = sourceRef,
+            UserId = userId,
             StartUtc = startUtc,
             Amount = amount,
         };
@@ -204,6 +215,8 @@ internal sealed class CountedUsageLedger
         public string EntryId { get; init; }
 
         public string SourceRef { get; set; }
+
+        public string UserId { get; set; }
 
         public DateTime StartUtc { get; set; }
 

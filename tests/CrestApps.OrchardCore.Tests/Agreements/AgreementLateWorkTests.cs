@@ -1,8 +1,11 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using YesSql;
 using ISession = YesSql.ISession;
@@ -178,23 +181,54 @@ public sealed class AgreementLateWorkTests
     }
 
     [Theory]
-    [InlineData("Ticket:t1", 11, 120, 0)]
-    [InlineData("Ticket:t1", 11, 150, 30)]
-    [InlineData("Ticket:t1", 12, 120, 0)]
-    [InlineData("Ticket:t2", 11, 120, 120)]
-    public async Task AnEntryDeletedAndTypedInAgain_CountsOnlyWhatIsBeyondIt(string sourceRef, int month, double minutes, double expected)
+    [InlineData("ana", "ana", "Ticket:t1", "2026-11-10", 120, 0)]
+    [InlineData("ana", "ana", "Ticket:t1", "2026-11-10", 150, 30)]
+    [InlineData("ana", "ana", "Ticket:t1", "2026-11-10", 60, 0)]
+    [InlineData("ana", "ben", "Ticket:t1", "2026-11-10", 120, 120)]
+    [InlineData("ana", "ana", "Ticket:t1", "2026-11-11", 120, 120)]
+    [InlineData("ana", "ana", "Ticket:t1", "2026-12-03", 120, 120)]
+    [InlineData("ana", "ana", "Ticket:t2", "2026-11-10", 120, 120)]
+    [InlineData(null, "ana", "Ticket:t1", "2026-11-10", 120, 120)]
+    [InlineData("ana", null, "Ticket:t1", "2026-11-10", 120, 120)]
+    public async Task AnEntryDeletedAndTypedInAgain_TakesOverWhatWasCounted_OnlyForTheSamePersonAndDay(string by, string againBy, string sourceRef, string day, double minutes, double expected)
     {
         // Arrange: two hours on 10 November, closed.
         var log = new TicketLog();
         await using var kit = await log.CreateKitAsync();
         var agreement = await CreateMonthlyAsync(kit);
-        log.Add(agreement.ItemId, "e1", "Ticket:t1", At(11, 10), 120);
+        log.Add(agreement.ItemId, "e1", "Ticket:t1", At(11, 10), 120, by);
         kit.Now = At(12, 4);
         await kit.RunLifecycleAsync();
 
         // Act
         log.Entries.Clear();
-        log.Add(agreement.ItemId, "e2", sourceRef, At(month, 3), minutes);
+        log.Add(agreement.ItemId, "e2", sourceRef, DateTime.SpecifyKind(DateTime.Parse(day, CultureInfo.InvariantCulture).AddHours(9), DateTimeKind.Utc), minutes, againBy);
+        var december = await PeriodAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 9));
+
+        // Assert
+        Assert.Equal((decimal)expected, december.Used);
+    }
+
+    [Theory]
+    [InlineData(20, 0)]
+    [InlineData(29, 120)]
+    public async Task TheDayOfWorkTypedInAgain_IsTheAgreementsOwn(int hoursAfter, double expected)
+    {
+        // Arrange: two hours that start at 20:00 on 10 November in New York, which is 11 November in UTC.
+        var log = new TicketLog();
+        await using var kit = await log.CreateKitAsync();
+        var agreement = await kit.CreateAsync(item =>
+        {
+            Fill(item);
+            item.TimeZoneId = "America/New_York";
+        });
+        log.Add(agreement.ItemId, "e1", "Ticket:t1", new DateTime(2026, 11, 11, 1, 0, 0, DateTimeKind.Utc), 120);
+        kit.Now = At(12, 4);
+        await kit.RunLifecycleAsync();
+
+        // Act: typed in again from 15:00 of that day, or from midnight after it.
+        log.Entries.Clear();
+        log.Add(agreement.ItemId, "e2", "Ticket:t1", new DateTime(2026, 11, 10, 0, 0, 0, DateTimeKind.Utc).AddHours(hoursAfter), 120);
         var december = await PeriodAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 9));
 
         // Assert
@@ -202,9 +236,53 @@ public sealed class AgreementLateWorkTests
     }
 
     [Fact]
+    public async Task APieceSplitBeforeItsPeriodCloses_AddsNothing()
+    {
+        // Arrange: an hour on 10 November, rounded to a quarter, that a break split into 31 and 29 minutes.
+        var log = new TicketLog();
+        await using var kit = await log.CreateKitAsync();
+        var agreement = await CreateMonthlyAsync(kit, roundingMinutes: 15);
+        log.Add(agreement.ItemId, "e1", "Ticket:t1", At(11, 10), 31);
+        log.Add(agreement.ItemId, "e1", "Ticket:t1", At(11, 10).AddMinutes(41), 29);
+        log.Add(agreement.ItemId, "e2", "Ticket:t1", At(11, 12), 31);
+
+        // Act
+        var open = await PeriodAsync(kit, agreement.ItemId, new DateOnly(2026, 11, 30));
+        kit.Now = At(12, 4);
+        await kit.RunLifecycleAsync();
+        var closed = await PeriodAsync(kit, agreement.ItemId, new DateOnly(2026, 11, 30));
+        var december = await PeriodAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 9));
+
+        // Assert: another entry is rounded by itself.
+        Assert.Equal((105m, 105m, 0m), (open.Used, closed.Used, december.Used));
+        Assert.Equal([45m, 15m, 45m], open.Entries.Select(entry => entry.Counted));
+        Assert.Equal([45m, 15m, 45m], closed.Entries.Select(entry => entry.Counted));
+    }
+
+    [Fact]
+    public async Task HoursWithoutEntitlements_RoundThePiecesOfAnEntryTogetherToo()
+    {
+        // Arrange
+        var provider = new Mock<IAgreementUsageProvider>();
+        provider.SetupGet(value => value.Name).Returns("Tickets");
+        provider.Setup(value => value.ListAsync(It.IsAny<Agreement>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(
+        [
+            new AgreementUsage { Source = "Tickets", EntryId = "e1", StartUtc = At(11, 10).AddMinutes(41), Minutes = 29 },
+            new AgreementUsage { Source = "Tickets", EntryId = "e1", StartUtc = At(11, 10), Minutes = 31 },
+        ]);
+        var agreement = new Agreement { ItemId = "a1", Status = AgreementStatus.Active, StartDate = new DateOnly(2026, 11, 1), Hours = new AgreementHours { Kind = AgreementHoursKind.MonthlyAllowance, Hours = 10, RoundingMinutes = 15 } };
+
+        // Act
+        var balance = await AgreementBalanceService.ComputeHoursAsync(agreement, new DateOnly(2026, 11, 20), At(11, 20), [provider.Object], NullLogger.Instance, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(60d, balance.UsedMinutes);
+    }
+
+    [Fact]
     public async Task WhatADeletedEntryCounted_IsUsedUpOnce_AcrossPeriods()
     {
-        // Arrange: two hours of November, deleted after it closed and typed in again in December, which closes too.
+        // Arrange: two hours of November, deleted after it closed and typed in again before December closes too.
         var log = new TicketLog();
         await using var kit = await log.CreateKitAsync();
         var agreement = await CreateMonthlyAsync(kit);
@@ -212,13 +290,13 @@ public sealed class AgreementLateWorkTests
         kit.Now = At(12, 4);
         await kit.RunLifecycleAsync();
         log.Entries.Clear();
-        log.Add(agreement.ItemId, "e2", "Ticket:t1", At(12, 3), 120);
+        log.Add(agreement.ItemId, "e2", "Ticket:t1", At(11, 10).AddHours(3), 120);
         log.Add(agreement.ItemId, "e3", "Ticket:t2", At(12, 3), 30);
         kit.Now = At(1, 4, 2027);
         await kit.RunLifecycleAsync();
 
-        // Act: more work on the same ticket.
-        log.Add(agreement.ItemId, "e4", "Ticket:t1", At(1, 3, 2027), 60);
+        // Act: more work of the same person on the same ticket and day.
+        log.Add(agreement.ItemId, "e4", "Ticket:t1", At(11, 10).AddHours(6), 60);
         var december = await PeriodAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 31));
         var january = await PeriodAsync(kit, agreement.ItemId, new DateOnly(2027, 1, 4));
         var closed = (await FindAsync(kit, agreement.ItemId)).ClosedPeriods.Single(period => period.Start == new DateOnly(2026, 12, 1));
@@ -395,8 +473,8 @@ public sealed class AgreementLateWorkTests
     {
         public List<(string AgreementId, AgreementUsage Usage)> Entries { get; } = [];
 
-        public void Add(string agreementId, string entryId, string sourceRef, DateTime startUtc, double minutes)
-            => Entries.Add((agreementId, new AgreementUsage { Source = "Tickets", EntryId = entryId, SourceRef = sourceRef, StartUtc = startUtc, Minutes = minutes }));
+        public void Add(string agreementId, string entryId, string sourceRef, DateTime startUtc, double minutes, string userId = "ana")
+            => Entries.Add((agreementId, new AgreementUsage { Source = "Tickets", EntryId = entryId, SourceRef = sourceRef, UserId = userId, StartUtc = startUtc, Minutes = minutes }));
 
         public Task<AgreementsTests.Kit> CreateKitAsync()
         {
@@ -405,7 +483,7 @@ public sealed class AgreementLateWorkTests
             provider.Setup(value => value.ListAsync(It.IsAny<Agreement>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((Agreement agreement, DateTime from, DateTime to, CancellationToken _) =>
                     Entries.Where(entry => entry.AgreementId == agreement.ItemId && entry.Usage.StartUtc >= from && entry.Usage.StartUtc < to)
-                        .Select(entry => new AgreementUsage { Source = entry.Usage.Source, EntryId = entry.Usage.EntryId, SourceRef = entry.Usage.SourceRef, StartUtc = entry.Usage.StartUtc, Minutes = entry.Usage.Minutes })
+                        .Select(entry => new AgreementUsage { Source = entry.Usage.Source, EntryId = entry.Usage.EntryId, SourceRef = entry.Usage.SourceRef, UserId = entry.Usage.UserId, StartUtc = entry.Usage.StartUtc, Minutes = entry.Usage.Minutes })
                         .ToList());
 
             return AgreementsTests.Kit.CreateAsync(services => services.AddSingleton(provider.Object));

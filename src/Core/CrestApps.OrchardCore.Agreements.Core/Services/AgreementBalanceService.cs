@@ -122,7 +122,8 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
 
     /// <summary>
     /// Computes an agreement's earlier hours as they always were: the period that holds a day (the whole agreement for
-    /// a block, the calendar month for an allowance), every provider's time in it rounded up per entry.
+    /// a block, the calendar month for an allowance), every provider's time in it rounded up per entry, the pieces
+    /// of a split one together.
     /// </summary>
     /// <param name="agreement">The agreement.</param>
     /// <param name="date">A day of the period.</param>
@@ -150,11 +151,13 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
         var toUtc = end is { } last ? AgreementPeriods.StartOfDayUtc(agreement, last.AddDays(1)) : now.AddMinutes(1);
         var entries = new List<(AgreementUsage, double)>();
 
-        foreach (var entry in await ListUsageAsync(agreement, fromUtc, toUtc, now, providers, logger, strict: false, cancellationToken))
+        var pieces = new PieceRounding();
+
+        foreach (var entry in (await ListUsageAsync(agreement, fromUtc, toUtc, now, providers, logger, strict: false, cancellationToken)).OrderBy(entry => entry.StartUtc))
         {
             if (entry.Unit == AgreementUsageUnit.Minutes && entry.Minutes > 0)
             {
-                entries.Add((entry, AgreementPeriods.Round(entry.Minutes, hours.RoundingMinutes)));
+                entries.Add((entry, (double)pieces.Count(entry, hours.RoundingMinutes)));
             }
         }
 
@@ -164,7 +167,7 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
             PeriodEnd = end,
             CoveredMinutes = (double)(hours.Hours * 60),
             UsedMinutes = entries.Sum(entry => entry.Item2),
-            Entries = [.. entries.OrderBy(entry => entry.Item1.StartUtc)],
+            Entries = [.. entries],
         };
     }
 
@@ -346,7 +349,7 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
         // Once its last period closed, work charged to a renewal for a day of this version is late work of this one.
         var over = plans.Count > 0 && plans.TrueForAll(plan => plan.Closed.Count > 0 && lastDay <= plan.Closed[^1].End);
         List<Agreement> all = [agreement, .. versions.Earlier, .. versions.Later];
-        var ledger = new CountedUsageLedger(all.SelectMany(version => version.ClosedPeriods ?? []), all.SelectMany(version => version.LateAdjustments ?? []));
+        var ledger = new CountedUsageLedger(all.SelectMany(version => version.ClosedPeriods ?? []), all.SelectMany(version => version.LateAdjustments ?? []), zone);
         var (usageFromUtc, usageToUtc) = plans.Count == 0 ? default : (plans.Min(plan => plan.FromUtc), plans.Max(plan => plan.ToUtc));
         var usage = plans.Count == 0
             ? []
