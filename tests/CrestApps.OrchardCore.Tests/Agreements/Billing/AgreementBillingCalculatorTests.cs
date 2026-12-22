@@ -10,15 +10,15 @@ namespace CrestApps.OrchardCore.Tests.Agreements.Billing;
 public sealed class AgreementBillingCalculatorTests
 {
     [Theory]
-    [InlineData(100)]
-    [InlineData(99.99)]
-    [InlineData(0.05)]
-    [InlineData(1234.57)]
-    [InlineData(-100)]
-    public void HoweverAMonthIsCut_ItsPartsAddUpToTheWhole(double price)
+    [InlineData(10000)]
+    [InlineData(9999)]
+    [InlineData(5)]
+    [InlineData(123457)]
+    [InlineData(-10000)]
+    public void HoweverAMonthIsCut_ItsPartsAddUpToTheWhole(int cents)
     {
         // Arrange
-        var whole = (decimal)price;
+        var whole = cents / 100m;
         var agreement = Active(new DateOnly(2026, 11, 1), Line(price: whole));
 
         for (var cut = 2; cut <= 30; cut++)

@@ -138,6 +138,7 @@ public sealed class AgreementBillingTests
         await PostAsync(client, action, fields);
         Assert.False((await ReadAsync(tenant, id)).TryGet<AgreementBillingTerms>(out _));
 
+        (action, fields) = TestForm.Read(await GetAsync(client, $"Admin/agreements/edit/{id}"), "/agreements/edit/");
         fields = [.. fields.Where(field => field.Key != "AgreementBilling.CollectionMode"), new("AgreementBilling.CollectionMode", nameof(AgreementCollectionMode.AutoPay))];
         await PostAsync(client, action, fields);
         Assert.True((await ReadAsync(tenant, id)).TryGet<AgreementBillingTerms>(out var terms));
