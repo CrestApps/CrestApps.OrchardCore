@@ -99,4 +99,17 @@ internal static class AgreementsRecipeSchemas
                     ("End", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The line's last day.")))
                 .AdditionalProperties(true))
             .Description("The recurring lines billed each period.");
+
+    /// <summary>
+    /// The schema of how an agreement renews.
+    /// </summary>
+    public static JsonSchemaBuilder RenewalPolicy()
+        => new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object | SchemaValueType.Null)
+            .Properties(
+                ("AutoRenew", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Renews on its own at its end.")),
+                ("ByProposal", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Renews when the client signs a renewal proposal; needs the Proposals feature, and never together with AutoRenew.")),
+                ("UpliftPercent", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("What the recurring lines' prices are raised by, in percent.")),
+                ("TermMonths", new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Minimum(1).Description("How many months the renewal runs; empty repeats the agreement's own length.")))
+            .Description("How it renews.");
 }

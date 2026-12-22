@@ -290,59 +290,122 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
     public Task<AgreementCommandResult> RenewAsync(string agreementId, decimal? upliftPercent = null, CancellationToken cancellationToken = default)
         => RunAsync(agreementId, async (agreement, result) =>
         {
-            if (!AgreementStates.Moves.CanMove(agreement.Status, AgreementStatus.Renewed))
-            {
-                result.Fail($"An agreement that is {agreement.Status} can't be renewed.");
-
-                return;
-            }
-
-            if (agreement.EndDate is not { } end)
-            {
-                result.Fail("An agreement without an end date runs on; it can't be renewed.");
-
-                return;
-            }
-
-            if (!string.IsNullOrEmpty(agreement.RenewedById))
-            {
-                result.Fail("The agreement was renewed already.");
-
-                return;
-            }
-
-            if (upliftPercent is { } asked && Math.Abs(asked) > AgreementsConstants.MaxUpliftPercent)
-            {
-                result.Fail($"The uplift is between -{AgreementsConstants.MaxUpliftPercent}% and {AgreementsConstants.MaxUpliftPercent}%.");
-
-                return;
-            }
-
-            var renewal = await NewRenewalAsync(agreement, end, upliftPercent ?? agreement.RenewalPolicy?.UpliftPercent ?? 0, cancellationToken);
-
-            if (!await ValidateAsync(renewal, result, cancellationToken))
+            if (!CanRenew(agreement, upliftPercent, result))
             {
                 return;
             }
 
-            await _agreements.CreateAsync(renewal, cancellationToken);
-
-            // Renewed before its end, the agreement stays in force until then: the lifecycle marks it Renewed the day after
-            // its end, when the renewal starts, so the account is never without an agreement in between.
-            var from = agreement.Status;
-
-            if (from != AgreementStatus.Active || AgreementPeriods.DayOf(agreement, _clock.UtcNow) > end)
-            {
-                agreement.Status = AgreementStatus.Renewed;
-                await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.StatusChanged, AgreementId = agreement.ItemId, From = from, To = agreement.Status }, cancellationToken);
-            }
-
-            agreement.RenewedById = renewal.ItemId;
-            await _agreements.UpdateAsync(agreement, null, cancellationToken);
-            await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.Renewed, AgreementId = agreement.ItemId, RelatedId = renewal.ItemId }, cancellationToken);
-
-            result.Created = renewal;
+            var renewal = await NewRenewalAsync(agreement, agreement.EndDate.Value, UpliftOf(agreement, upliftPercent), cancellationToken);
+            await RenewAsync(agreement, renewal, result, cancellationToken);
         }, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<AgreementCommandResult> PrepareRenewalAsync(string agreementId, decimal? upliftPercent = null, CancellationToken cancellationToken = default)
+    {
+        var result = new AgreementCommandResult();
+
+        if (string.IsNullOrEmpty(agreementId) || await _agreements.FindByIdAsync(agreementId, cancellationToken) is not { } agreement)
+        {
+            return result.Fail("The agreement doesn't exist.");
+        }
+
+        result.Agreement = agreement;
+
+        if (CanRenew(agreement, upliftPercent, result))
+        {
+            result.Created = await NewRenewalAsync(agreement, agreement.EndDate.Value, UpliftOf(agreement, upliftPercent), cancellationToken);
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc/>
+    public Task<AgreementCommandResult> RenewWithAsync(string agreementId, Agreement renewal, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(renewal);
+        ArgumentException.ThrowIfNullOrEmpty(renewal.ItemId);
+
+        return RunAsync(agreementId, async (agreement, result) =>
+        {
+            // Asked again, as after a crash: the renewal is there.
+            if (string.Equals(agreement.RenewedById, renewal.ItemId, StringComparison.Ordinal))
+            {
+                result.Created = await _agreements.FindByIdAsync(renewal.ItemId, cancellationToken);
+
+                return;
+            }
+
+            if (!CanRenew(agreement, null, result))
+            {
+                return;
+            }
+
+            if (!string.Equals(agreement.AccountId, renewal.AccountId, StringComparison.Ordinal))
+            {
+                result.Fail("A renewal is for the account of the agreement it renews.");
+
+                return;
+            }
+
+            renewal.ParentAgreementId = agreement.ItemId;
+            renewal.VersionNumber = agreement.VersionNumber + 1;
+            renewal.Status = AgreementStatus.Active;
+            await RenewAsync(agreement, renewal, result, cancellationToken);
+        }, cancellationToken);
+    }
+
+    // Whether an agreement can be renewed now. What is in the way is on the result.
+    private static bool CanRenew(Agreement agreement, decimal? upliftPercent, AgreementCommandResult result)
+    {
+        if (!AgreementStates.Moves.CanMove(agreement.Status, AgreementStatus.Renewed))
+        {
+            result.Fail($"An agreement that is {agreement.Status} can't be renewed.");
+        }
+        else if (agreement.EndDate is null)
+        {
+            result.Fail("An agreement without an end date runs on; it can't be renewed.");
+        }
+        else if (!string.IsNullOrEmpty(agreement.RenewedById))
+        {
+            result.Fail("The agreement was renewed already.");
+        }
+        else if (upliftPercent is { } asked && Math.Abs(asked) > AgreementsConstants.MaxUpliftPercent)
+        {
+            result.Fail($"The uplift is between -{AgreementsConstants.MaxUpliftPercent}% and {AgreementsConstants.MaxUpliftPercent}%.");
+        }
+
+        return result.Succeeded;
+    }
+
+    private static decimal UpliftOf(Agreement agreement, decimal? upliftPercent)
+        => upliftPercent ?? agreement.RenewalPolicy?.UpliftPercent ?? 0;
+
+    // Saves the renewal and links the agreement to it, under the agreement's lock.
+    private async Task RenewAsync(Agreement agreement, Agreement renewal, AgreementCommandResult result, CancellationToken cancellationToken)
+    {
+        if (!await ValidateAsync(renewal, result, cancellationToken))
+        {
+            return;
+        }
+
+        await _agreements.CreateAsync(renewal, cancellationToken);
+
+        // Renewed before its end, the agreement stays in force until then: the lifecycle marks it Renewed the day after
+        // its end, when the renewal starts, so the account is never without an agreement in between.
+        var from = agreement.Status;
+
+        if (from != AgreementStatus.Active || AgreementPeriods.DayOf(agreement, _clock.UtcNow) > agreement.EndDate)
+        {
+            agreement.Status = AgreementStatus.Renewed;
+            await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.StatusChanged, AgreementId = agreement.ItemId, From = from, To = agreement.Status }, cancellationToken);
+        }
+
+        agreement.RenewedById = renewal.ItemId;
+        await _agreements.UpdateAsync(agreement, null, cancellationToken);
+        await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.Renewed, AgreementId = agreement.ItemId, RelatedId = renewal.ItemId }, cancellationToken);
+
+        result.Created = renewal;
+    }
 
     /// <inheritdoc/>
     public async Task<int> RenewDueAsync(CancellationToken cancellationToken = default)

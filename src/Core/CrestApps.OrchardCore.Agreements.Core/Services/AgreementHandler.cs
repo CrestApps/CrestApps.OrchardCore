@@ -203,6 +203,11 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             context.Result.Fail(new ValidationResult(S["The renewal uplift is between -{0}% and {0}%.", AgreementsConstants.MaxUpliftPercent], [nameof(Agreement.RenewalPolicy)]));
         }
 
+        if (agreement.RenewalPolicy is { AutoRenew: true, ByProposal: true })
+        {
+            context.Result.Fail(new ValidationResult(S["The agreement renews on its own or by a proposal, not both."], [nameof(Agreement.RenewalPolicy)]));
+        }
+
         if (agreement.ExpiringNoticeDays is < 0 or > 365)
         {
             context.Result.Fail(new ValidationResult(S["The notice before the end is between 0 and 365 days."], [nameof(Agreement.ExpiringNoticeDays)]));

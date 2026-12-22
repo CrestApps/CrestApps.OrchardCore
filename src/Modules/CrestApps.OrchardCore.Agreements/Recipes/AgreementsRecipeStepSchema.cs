@@ -41,10 +41,7 @@ internal sealed class AgreementsRecipeStepSchema : RecipeStepSchemaBase
                             ("Additions", AgreementsRecipeSchemas.Additions()),
                             ("VersionNumber", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Description("The version: 1, then one more for each renewal.")),
                             ("ParentAgreementId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The earlier version it renewed.")),
-                            ("RenewalPolicy", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Properties(
-                                ("AutoRenew", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
-                                ("UpliftPercent", new JsonSchemaBuilder().Type(SchemaValueType.Number)),
-                                ("TermMonths", new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Minimum(1))).Description("How it renews.")),
+                            ("RenewalPolicy", AgreementsRecipeSchemas.RenewalPolicy()),
                             ("Milestones", new JsonSchemaBuilder().Type(SchemaValueType.Array | SchemaValueType.Null).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
                                 ("Id", new JsonSchemaBuilder().Type(SchemaValueType.String)),
                                 ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String)),
