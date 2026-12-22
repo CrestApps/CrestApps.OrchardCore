@@ -91,7 +91,7 @@ For each one, choose what happens to an unused amount at the end of a period: it
 
 Three days after a period ends it is closed: how much it gave and used is kept, and changing the agreement later doesn't change it. Raising an allowance changes the current period and the ones to come. Time logged for a period that is already closed counts in the current one, and the entry says so.
 
-For hours, **Overage rate** is the price of an hour past what a period gives. Agreements keeps it with the agreement; billing it needs a billing feature for agreements, which isn't part of Agreements.
+For hours, **Overage rate** is the price of an hour past what a period gives. Agreements keeps it with the agreement; [Agreement Billing](agreement-billing.md) bills it.
 
 To buy more, fill in **Add a purchase** with an amount and the days it can be used. To top up automatically, tick **Top up automatically** and set the share used that triggers it, the amount, and how many months it stays valid. Its price is offered once a feature that bills agreements is on; without one, a top-up adds the hours without a charge. A top-up is bought at most once per period. A top-up whose price can't be charged adds nothing; an automatic one is not tried again that period, and the account manager is told.
 
@@ -109,7 +109,7 @@ Agreements made before coverage rules keep covering tickets by their ticket term
 
 People who may see agreement money see the **Recurring lines** card: what is billed each month, quarter or year (with Products on, choose the product with **Choose a product**), its quantity (fixed, or the number of contacts of the account on the billing day), its unit price and cost, whether it is billed at the start or the end of the period, and whether a part period is billed whole or by its share of days.
 
-Agreements keeps the recurring lines with the agreement and copies them, with their prices raised by the uplift, when it is renewed. Invoicing them needs a billing feature for agreements, which isn't part of Agreements.
+Agreements keeps the recurring lines with the agreement and copies them, with their prices raised by the uplift, when it is renewed. [Agreement Billing](agreement-billing.md) invoices them.
 
 ## Life cycle and renewals
 

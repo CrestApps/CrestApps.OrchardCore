@@ -120,7 +120,7 @@ An `AgreementType` (**Content > Agreements > Types**, permission `ManageAgreemen
 | `Rollover` | `Mode` `None`, `Carry` or `CarryCapped` (at most `CapPercent` of the allowance, rounded down to the unit), and `ExpiresAfterPeriods` (empty: a carried amount never expires while the agreement runs). Ignored for `Term` and `Unlimited` |
 | `Purchases` | Top-ups, each valid from `From` to `To`; they never roll over |
 | `TopUp` | The automatic top-up: a purchase of `Amount` valid `ValidMonths`, bought once per threshold and period when the share used passes `ThresholdPercent`, billed at `Price` |
-| `OverageRate` | The price of an hour past what an Hours entitlement gives. Agreements keeps it as data and bills nothing: a billing feature for agreements reads it |
+| `OverageRate` | The price of an hour past what an Hours entitlement gives. Agreements keeps it as data and bills nothing: [Agreement Billing](agreements-invoicing.md) reads it |
 
 An entitlement added to an agreement in force counts from the start of the period it is added in (`From`, **Counts from** in the editor); empty counts from the agreement's start.
 
@@ -151,7 +151,7 @@ Tickets' `ITicketAgreementResolver` is an adapter of the coverage service for ne
 
 ## Recurring lines and quantity sources
 
-`Agreement.Additions` lists recurring lines (`AgreementAddition`): description, product, a fixed `Quantity` or a `QuantitySource`, `UnitPrice`, `UnitCost`, `Frequency` (`Month`, `Quarter`, `Year`), `Timing` (`Advance`, `Arrears`), `ProRata` (`None`, `Daily`) and optional `Start` and `End`. Quantity sources are registered with `AddAdditionQuantitySource` (`IAdditionQuantitySource`); Accounts registers `AccountContacts`, the number of the account's members, when Account Members is on. `AgreementAdditionCalculator` reads a quantity on the run day and computes a period's charge, whole or by its share of days; a line stops on the day the agreement is canceled. A line or entitlement imported without an `Id` gets one made from the agreement, its place and what it is, the same on each run of the recipe. The Recurring Lines card shows only to users with `ViewAgreementFinancials`. Agreements keeps the lines and computes their charges; it invoices nothing. A billing feature for agreements turns them into invoices.
+`Agreement.Additions` lists recurring lines (`AgreementAddition`): description, product, a fixed `Quantity` or a `QuantitySource`, `UnitPrice`, `UnitCost`, `Frequency` (`Month`, `Quarter`, `Year`), `Timing` (`Advance`, `Arrears`), `ProRata` (`None`, `Daily`) and optional `Start` and `End`. Quantity sources are registered with `AddAdditionQuantitySource` (`IAdditionQuantitySource`); Accounts registers `AccountContacts`, the number of the account's members, when Account Members is on. `AgreementAdditionCalculator` reads a quantity on the run day and computes a period's charge, whole or by its share of days; a line stops on the day the agreement is canceled. A line or entitlement imported without an `Id` gets one made from the agreement, its place and what it is, the same on each run of the recipe. The Recurring Lines card shows only to users with `ViewAgreementFinancials`. Agreements keeps the lines and computes their charges; it invoices nothing. [Agreement Billing](agreements-invoicing.md) turns them into invoices.
 
 ## Life cycle, renewals, amendments and top-ups
 
@@ -167,7 +167,7 @@ A notice (`AgreementNotice`) is saved in the change's own transaction and told r
 
 ## Extension points for billing
 
-Agreements doesn't reference Invoicing, Transactions or any billing module. A billing feature for agreements connects through:
+Agreements doesn't reference Invoicing, Transactions or any billing module. [Agreement Billing](agreements-invoicing.md) connects through these, as another billing feature can:
 
 - `AddAgreementBilling(options => ...)`: says what it bills (`AgreementBillingOptions`). Until a feature sets `PricedTopUps`, `MoneyEntitlements` or `Milestones`, the editors hide those terms (a top-up's price; money amounts and retainers; milestones and fixed-price agreements), and an agreement or type that gains one, by a recipe too, is refused. What an agreement had already stays.
 - `IAgreementObserver`: `OnCreatedAsync` (an agreement added, also one imported already active), `OnUpdatedAsync` (every save, by the editor, a recipe or a service), `OnStatusChangedAsync`, `OnRenewedAsync`, `OnAmendedAsync`, `OnPeriodClosedAsync`, `OnToppedUpAsync`, `OnTopUpFailedAsync` and `OnMilestoneBillableAsync`.
@@ -176,7 +176,8 @@ Agreements doesn't reference Invoicing, Transactions or any billing module. A bi
 - `IAgreementTopUpCharger`: charges a top-up before it is granted.
 - `IAgreementProfitabilitySource`: the revenue of an agreement's period.
 - `IAdditionQuantitySource` and `AgreementAdditionCalculator`: the recurring lines' quantities and charges.
-- The agreement's `Properties`, for the billing state it keeps.
+- `IAgreementMilestoneService.MarkAsync`: marks a milestone billable or billed, with the item that billed it. It leaves no amendment.
+- The agreement's `Properties`, for the billing terms it keeps.
 
 ## Customer portal
 
