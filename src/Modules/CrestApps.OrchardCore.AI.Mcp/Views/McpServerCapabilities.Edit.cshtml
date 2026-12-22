@@ -12,7 +12,7 @@
         <div class="form-check">
             @if (Model.CanExposeAll)
             {
-                <input type="checkbox" class="form-check-input" asp-for="ExposeAllPrompts" data-mcp-expose-all="prompts" />
+                <input type="checkbox" class="form-check-input" id="@exposeAllPromptsId" asp-for="ExposeAllPrompts" data-mcp-expose-all="prompts" />
             }
             else
             {
@@ -70,7 +70,7 @@
         <div class="form-check">
             @if (Model.CanExposeAll)
             {
-                <input type="checkbox" class="form-check-input" asp-for="ExposeAllResources" data-mcp-expose-all="resources" />
+                <input type="checkbox" class="form-check-input" id="@exposeAllResourcesId" asp-for="ExposeAllResources" data-mcp-expose-all="resources" />
             }
             else
             {
