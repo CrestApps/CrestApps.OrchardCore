@@ -293,6 +293,10 @@ public sealed class BankAccountService : IBankAccountService
 
         if (result.Succeeded)
         {
+            // Starting a check can save the unit of work, such as when it records a payment to the account. The session has
+            // forgotten the account then, and saving the old copy would store it a second time.
+            account = await _manager.FindByIdAsync(account.ItemId, cancellationToken) ?? account;
+
             if (!TrySetStatus(account, result.Status, result.Message, verifier.Name))
             {
                 return BankAccountVerificationResult.Refused(S["The account can't move to {0}.", result.Status.ToString()]);
