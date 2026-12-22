@@ -60,7 +60,7 @@
         }
         @if (Model.HasSignedCopy)
         {
-            <a class="btn btn-outline-primary mt-3" asp-area="@area" asp-controller="MyPaymentAuthorizations" asp-action="SignedCopy" asp-route-id="@authorization.ItemId">@T["Download signed copy"]</a>
+            <a class="btn btn-primary mt-3" asp-area="@area" asp-controller="MyPaymentAuthorizations" asp-action="SignedCopy" asp-route-id="@authorization.ItemId">@T["Download signed copy"]</a>
         }
         else if (Model.IsSigned)
         {
@@ -75,7 +75,10 @@
         <div class="card-header"><h2 class="h5 mb-0" id="authorization-revoke">@(isWaiting ? T["Refuse this authorization"] : T["Revoke this authorization"])</h2></div>
         <div class="card-body">
             <form method="post" asp-area="@area" asp-controller="MyPaymentAuthorizations" asp-action="Revoke" asp-route-id="@authorization.ItemId" class="no-multisubmit" data-payment-authorization-revoke>
-                @Html.ValidationSummary(true, string.Empty, new { @class = "alert alert-danger" })
+                @if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                {
+                    @Html.ValidationSummary(true, string.Empty, new { @class = "alert alert-danger" })
+                }
                 <p>
                     @(isWaiting
                         ? T["The request is closed and its signing link stops working."]
@@ -90,7 +93,7 @@
                         <input asp-for="Confirm" class="form-check-input" />
                         <label asp-for="Confirm" class="form-check-label">@(isWaiting ? T["I don't want to sign this authorization"] : T["I want to revoke this authorization"])</label>
                     </div>
-                    <span asp-validation-for="Confirm" class="text-danger"></span>
+                    <span asp-validation-for="Confirm" class="text-danger-emphasis"></span>
                 </div>
                 <button type="submit" class="btn btn-danger">@(isWaiting ? T["Refuse"] : T["Revoke"])</button>
             </form>
