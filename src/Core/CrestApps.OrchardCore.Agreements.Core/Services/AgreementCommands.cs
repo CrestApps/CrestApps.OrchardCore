@@ -83,7 +83,7 @@ public sealed class AgreementTopUpState
 /// lock, such as one saved in the editor, makes it fail instead of being overwritten. The observers are told once the
 /// change is saved and the lock is free.
 /// </summary>
-internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgreementRenewalService, IAgreementAmendmentService, IAgreementTopUpService
+internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgreementRenewalService, IAgreementAmendmentService, IAgreementTopUpService, IAgreementMilestoneService
 {
     private const string ChangedMeanwhile = "Someone else changed the agreement at the same time, so nothing was saved. Try again.";
 
@@ -487,6 +487,32 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
 
         return renewal;
     }
+
+    /// <inheritdoc/>
+    public Task<AgreementCommandResult> MarkAsync(string agreementId, string milestoneId, MilestoneStatus status, string billableItemId = null, CancellationToken cancellationToken = default)
+        => RunAsync(agreementId, async (agreement, result) =>
+        {
+            if (agreement.Milestones?.Find(milestone => string.Equals(milestone.Id, milestoneId, StringComparison.Ordinal)) is not { } milestone)
+            {
+                result.Fail("The agreement has no such milestone.");
+
+                return;
+            }
+
+            if (milestone.Status >= status)
+            {
+                return;
+            }
+
+            milestone.Status = status;
+            milestone.BillableItemId = billableItemId ?? milestone.BillableItemId;
+            await _agreements.UpdateAsync(agreement, null, cancellationToken);
+
+            if (status == MilestoneStatus.Billable)
+            {
+                await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.MilestoneBillable, AgreementId = agreement.ItemId, RelatedId = milestone.Id }, cancellationToken);
+            }
+        }, cancellationToken);
 
     private async Task<bool> ValidateAsync(Agreement agreement, AgreementCommandResult result, CancellationToken cancellationToken)
     {

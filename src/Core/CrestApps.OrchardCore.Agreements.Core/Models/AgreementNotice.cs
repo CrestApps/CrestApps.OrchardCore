@@ -63,6 +63,11 @@ public enum AgreementNoticeKind
     /// A period of an entitlement closed.
     /// </summary>
     PeriodClosed,
+
+    /// <summary>
+    /// A milestone became billable.
+    /// </summary>
+    MilestoneBillable,
 }
 
 /// <summary>

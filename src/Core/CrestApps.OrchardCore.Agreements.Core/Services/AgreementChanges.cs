@@ -259,6 +259,13 @@ internal sealed class AgreementChanges
             (entitlement as JsonObject)?.Remove(nameof(AgreementEntitlement.Purchases));
         }
 
+        // How far a milestone is billed isn't a term, what it asks and when is.
+        foreach (var milestone in node[nameof(Agreement.Milestones)] as JsonArray ?? [])
+        {
+            (milestone as JsonObject)?.Remove(nameof(AgreementMilestone.Status));
+            (milestone as JsonObject)?.Remove(nameof(AgreementMilestone.BillableItemId));
+        }
+
         if (node[nameof(ExtensibleEntity.Properties)] is JsonObject properties)
         {
             properties.Remove(nameof(AgreementTopUpState));
