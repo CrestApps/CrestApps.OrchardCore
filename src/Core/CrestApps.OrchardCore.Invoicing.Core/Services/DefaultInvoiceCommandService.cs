@@ -1031,6 +1031,21 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
             return false;
         }
 
+        var billTo = invoice.BillTo?.Party ?? default;
+        var payer = transaction.GetPayer();
+        var hasPayer = !payer.IsEmpty && !string.Equals(payer.Kind, PartyKinds.Guest, StringComparison.OrdinalIgnoreCase);
+
+        // Issuing never moves a debt to someone else. The party that owes it decides who sees it, whose credit it uses, whose
+        // earlier payments count and whose payment methods are charged, so an invoice that bills another party is refused.
+        if (hasPayer && !await IsSamePayerAsync(payer, billTo, cancellationToken))
+        {
+            result.Fail(billTo.IsEmpty
+                ? S["The balance this invoice takes over is owed by {0}, but the invoice is billed to no one on file. Bill it to {0} before issuing it.", await DescribePartyAsync(payer, cancellationToken)]
+                : S["The balance this invoice takes over is owed by {0}, but the invoice is billed to {1}. Bill it to {0}, or cancel that balance and invoice {1} for a new one.", await DescribePartyAsync(payer, cancellationToken), await DescribePartyAsync(billTo, cancellationToken)]);
+
+            return false;
+        }
+
         transaction.Events.Add(new TransactionEvent
         {
             Id = IdGenerator.GenerateId(),
@@ -1043,9 +1058,9 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         });
         transaction.UpdatedUtc = now;
 
-        // The invoice's bill-to party owes the debt from now on, when the entry it takes over named none, so the party's
-        // members see it and its saved payment methods pay it.
-        if (string.IsNullOrEmpty(transaction.PayerKind) && invoice.BillTo?.Party is { IsEmpty: false } billTo)
+        // The invoice's bill-to party owes the debt from now on, when the entry it takes over names nobody the store knows (a
+        // guest), so the party's members see it and its saved payment methods pay it.
+        if (!hasPayer && !billTo.IsEmpty)
         {
             transaction.SetPayer(billTo);
         }
@@ -1071,6 +1086,34 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
 
         return true;
     }
+
+    // The same party, or a customer record and the user it belongs to, who pays with the same payment methods.
+    private async Task<bool> IsSamePayerAsync(PartyRef payer, PartyRef billTo, CancellationToken cancellationToken)
+    {
+        if (billTo.IsEmpty)
+        {
+            return false;
+        }
+
+        if (AreEqual(payer, billTo))
+        {
+            return true;
+        }
+
+        return _serviceProvider.GetService<IPartyBillingProfileService>() is { } profiles &&
+            (await IsPaidByAsync(profiles, payer, billTo, cancellationToken) || await IsPaidByAsync(profiles, billTo, payer, cancellationToken));
+    }
+
+    private static async Task<bool> IsPaidByAsync(IPartyBillingProfileService profiles, PartyRef party, PartyRef owner, CancellationToken cancellationToken)
+        => await profiles.GetAsync(party, cancellationToken) is { PaymentMethodOwner.IsEmpty: false } profile && AreEqual(profile.PaymentMethodOwner, owner);
+
+    private static bool AreEqual(PartyRef first, PartyRef second)
+        => string.Equals(first.Kind, second.Kind, StringComparison.OrdinalIgnoreCase) && string.Equals(first.Id, second.Id, StringComparison.Ordinal);
+
+    private async Task<string> DescribePartyAsync(PartyRef party, CancellationToken cancellationToken)
+        => _serviceProvider.GetService<IPartyDirectory>() is { } directory && await directory.GetNameAsync(party, cancellationToken) is { Length: > 0 } name
+            ? name
+            : party.ToString();
 
     private async Task<string> PostTransactionAsync(Invoice invoice, DateTime now, CancellationToken cancellationToken)
     {
