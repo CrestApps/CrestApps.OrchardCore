@@ -1,0 +1,345 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using CrestApps.Core;
+using CrestApps.OrchardCore.Accounts;
+using CrestApps.OrchardCore.Accounts.Models;
+using CrestApps.OrchardCore.Agreements.Deployments;
+using CrestApps.OrchardCore.Agreements.Invoicing;
+using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Invoicing.Services;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Users;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement;
+using OrchardCore.Deployment;
+using OrchardCore.Deployment.Services;
+using OrchardCore.Recipes.Models;
+using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
+using OrchardCore.Settings;
+using OrchardCore.Settings.Deployment;
+
+namespace CrestApps.OrchardCore.Agreements.IntegrationTests;
+
+/// <summary>
+/// Agreements billed on a real tenant, with real accounts, invoices, plans, transactions and the test payment provider:
+/// collected automatically or by hand, with the overage of closed periods, from the editor and from recipes.
+/// </summary>
+[Collection(AgreementsCollection.Name)]
+public sealed class AgreementBillingTests
+{
+    private static readonly string[] _features =
+    [
+        UsersConstants.Feature.Account,
+        AccountsConstants.MembersFeature,
+        CheckoutConstants.Features.TestProvider,
+        AgreementInvoicingConstants.Features.Area,
+    ];
+
+    private readonly AgreementsTestHost _host;
+
+    public AgreementBillingTests(AgreementsTestHost host)
+    {
+        _host = host;
+    }
+
+    [Fact]
+    public async Task CollectedAutomatically_TheFirstInvoiceIsIssuedAndCharged_Once()
+    {
+        // Arrange: an account that keeps a card.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var accountId = await CreateAccountAsync(tenant);
+        await KeepCardAsync(tenant, accountId);
+
+        // Act: activated, then brought up to date again.
+        var id = await CreateAgreementAsync(tenant, accountId, AgreementCollectionMode.AutoPay);
+        var activated = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(id, AgreementAction.Activate, TestContext.Current.CancellationToken));
+        Assert.True(activated.Succeeded, string.Join(" ", activated.Errors));
+        await BillAsync(tenant, id);
+        await BillAsync(tenant, id);
+
+        // Assert
+        var invoice = Assert.Single(await ListInvoicesAsync(tenant));
+        Assert.Equal(new PartyRef(PartyKinds.Account, accountId), invoice.BillTo.Party);
+        Assert.Equal((InvoiceStatus.Open, InvoiceSettlement.Paid, 300m), (invoice.Status, invoice.Settlement, invoice.Totals.Total));
+
+        var record = await FindAsync(tenant, id);
+        var plan = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IRecurringPlanManager>().FindByIdAsync(Assert.Single(record.Plans).Value, TestContext.Current.CancellationToken).AsTask());
+        Assert.Equal((RecurringPlanMode.IssueAndCharge, RecurringPlanStatus.Active), (plan.Mode, plan.Status));
+        Assert.Equal(new PartyRef(PartyKinds.Account, accountId), plan.BillTo.Party);
+        Assert.Null(record.PaymentSetupMissingSinceUtc);
+    }
+
+    [Fact]
+    public async Task CollectedByHand_TheInvoiceIsIssued_NotCharged_AndAClosedPeriodsOverageIsBilledOnce()
+    {
+        // Arrange: the account keeps a card, which nothing may touch.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var accountId = await CreateAccountAsync(tenant);
+        await KeepCardAsync(tenant, accountId);
+        var id = await CreateAgreementAsync(tenant, accountId, AgreementCollectionMode.Manual, AgreementStatus.Active);
+        await BillAsync(tenant, id);
+
+        // Act: last month closed 30 minutes over its hours, at 120 an hour; two runs at once, then another.
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var agreement = await manager.FindByIdAsync(id, TestContext.Current.CancellationToken);
+            agreement.ClosedPeriods =
+            [
+                new AgreementClosedPeriod
+                {
+                    Id = $"{id}:h:{agreement.StartDate:yyyy-MM-dd}",
+                    EntitlementId = "h",
+                    EntitlementName = "Support hours",
+                    Kind = EntitlementKind.Hours,
+                    Start = agreement.StartDate,
+                    End = agreement.StartDate.AddDays(1),
+                    Allowance = 600,
+                    Used = 630,
+                    Overage = 30,
+                    OverageRate = 120m,
+                    Currency = "USD",
+                    ClosedUtc = DateTime.UtcNow,
+                },
+            ];
+            await manager.UpdateAsync(agreement, cancellationToken: TestContext.Current.CancellationToken);
+        });
+        await Task.WhenAll(BillAsync(tenant, id), BillAsync(tenant, id));
+        await BillAsync(tenant, id);
+
+        // Assert
+        var invoices = await ListInvoicesAsync(tenant);
+        Assert.Equal([60m, 300m], invoices.Select(invoice => invoice.Totals.Total).Order());
+        Assert.All(invoices, invoice => Assert.Equal((InvoiceSettlement.Unpaid, false), (invoice.Settlement, invoice.AutoCharge)));
+        Assert.Null(Assert.Single(await _host.InTenantAsync(tenant, services => services.GetRequiredService<ISavedPaymentMethodStore>().ListAsync(new PartyRef(PartyKinds.Account, accountId), TestContext.Current.CancellationToken))).LastChargedUtc);
+    }
+
+    [Fact]
+    public async Task TheEditor_SetsHowItIsCollected_ShowsWhatIsMissing_AndBillsNow()
+    {
+        // Arrange: an account without a payment method.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var accountId = await CreateAccountAsync(tenant);
+        var id = await CreateAgreementAsync(tenant, accountId, mode: null, AgreementStatus.Active);
+        using var client = await _host.CreateAdminClientAsync(tenant);
+
+        // Act 1: saved as drawn, then as collected automatically.
+        var (action, fields) = TestForm.Read(await GetAsync(client, $"Admin/agreements/edit/{id}"), "/agreements/edit/");
+        await PostAsync(client, action, fields);
+        Assert.False((await ReadAsync(tenant, id)).TryGet<AgreementBillingTerms>(out _));
+
+        fields = [.. fields.Where(field => field.Key != "AgreementBilling.CollectionMode"), new("AgreementBilling.CollectionMode", nameof(AgreementCollectionMode.AutoPay))];
+        await PostAsync(client, action, fields);
+        Assert.True((await ReadAsync(tenant, id)).TryGet<AgreementBillingTerms>(out var terms));
+        Assert.Equal(AgreementCollectionMode.AutoPay, terms.CollectionMode);
+
+        // Act 2: "Bill now".
+        await PostAsync(client, $"Admin/agreements/bill/{id}", [new("__RequestVerificationToken", fields.First(field => field.Key == "__RequestVerificationToken").Value)]);
+        var missing = await GetAsync(client, $"Admin/agreements/edit/{id}");
+
+        // Assert: the invoice waits, and the page says why and where a payment method is added.
+        Assert.Equal(InvoiceSettlement.Unpaid, Assert.Single(await ListInvoicesAsync(tenant)).Settlement);
+        Assert.NotNull((await FindAsync(tenant, id)).PaymentSetupMissingSinceUtc);
+        Assert.Contains("data-agreement-payment-missing", missing, StringComparison.Ordinal);
+        Assert.Contains($"/account/billing/{PartyKinds.Account}/{accountId}/payment-methods", missing, StringComparison.Ordinal);
+        Assert.Contains("data-agreement-next-invoice", missing, StringComparison.Ordinal);
+
+        // Act 3: the account keeps one, and the next run charges what is open.
+        await KeepCardAsync(tenant, accountId);
+        Assert.DoesNotContain("data-agreement-payment-missing", await GetAsync(client, $"Admin/agreements/edit/{id}"), StringComparison.Ordinal);
+        await BillAsync(tenant, id);
+        await BillAsync(tenant, id);
+
+        // Assert
+        Assert.Equal(InvoiceSettlement.Paid, Assert.Single(await ListInvoicesAsync(tenant)).Settlement);
+        Assert.Null((await FindAsync(tenant, id)).PaymentSetupMissingSinceUtc);
+    }
+
+    [Fact]
+    public async Task WhoManagesAgreementsButNotInvoices_SeesNoBilling_AndBillsNothing()
+    {
+        // Arrange: an agreement that is billed, and a clerk who may manage agreements only.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var id = await CreateAgreementAsync(tenant, await CreateAccountAsync(tenant), AgreementCollectionMode.Manual, AgreementStatus.Active);
+        await BillAsync(tenant, id);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var role = new Role { RoleName = "Clerk" };
+            role.RoleClaims.Add(new RoleClaim { ClaimType = Permission.ClaimType, ClaimValue = "AccessAdminPanel" });
+            role.RoleClaims.Add(new RoleClaim { ClaimType = Permission.ClaimType, ClaimValue = AgreementsPermissions.ManageAgreements.Name });
+            Assert.True((await services.GetRequiredService<RoleManager<IRole>>().CreateAsync(role)).Succeeded);
+        });
+
+        // The role is saved when its scope ends, so the user is added in a scope of its own.
+        await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "clerk", "Clerk"));
+        using var admin = await _host.CreateAdminClientAsync(tenant);
+        using var clerk = await _host.Host.CreateClientAsync(tenant.BaseAddress, "clerk", cancellationToken: TestContext.Current.CancellationToken);
+        var token = OrchardTestHost.AntiforgeryToken(await clerk.GetStringAsync("ChangePassword", TestContext.Current.CancellationToken));
+
+        // Act
+        var page = await GetAsync(clerk, $"Admin/agreements/edit/{id}");
+        using var content = new FormUrlEncodedContent([new("__RequestVerificationToken", token)]);
+        using var billed = await clerk.PostAsync($"Admin/agreements/bill/{id}", content, TestContext.Current.CancellationToken);
+        using var settings = await clerk.GetAsync($"Admin/Settings/{AgreementInvoicingConstants.SettingsGroupId}", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("AgreementBilling.CollectionMode", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-agreement-billing", page, StringComparison.Ordinal);
+        Assert.Contains(billed.StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.Redirect, HttpStatusCode.NotFound });
+        Assert.DoesNotContain("/agreements/edit/", billed.Headers.Location?.ToString() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        Assert.NotEqual(HttpStatusCode.OK, settings.StatusCode);
+        Assert.Contains("data-agreement-billing", await GetAsync(admin, $"Admin/agreements/edit/{id}"), StringComparison.Ordinal);
+        Assert.Contains("DefaultCollectionMode", await GetAsync(admin, $"Admin/Settings/{AgreementInvoicingConstants.SettingsGroupId}"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RecipesAndDeployment_CarryTheSettings_AndHowAnAgreementIsCollected()
+    {
+        // Arrange: a site set up from a recipe, and another to take it to.
+        string[] features = [.. _features, "CrestApps.OrchardCore.Recipes", "OrchardCore.Deployment"];
+        var tenant = await _host.CreateTenantAsync(features);
+        var other = await _host.CreateTenantAsync(features);
+
+        // Act
+        await _host.Host.RunRecipeAsync(tenant.Name, new JsonObject
+        {
+            ["name"] = "AgreementBilling",
+            ["steps"] = new JsonArray(
+                new JsonObject
+                {
+                    ["name"] = "Settings",
+                    [nameof(AgreementBillingSettings)] = new JsonObject { ["DefaultCollectionMode"] = "AutoPay", ["SendInvoices"] = true, ["CreditUnusedDays"] = false },
+                },
+                new JsonObject
+                {
+                    ["name"] = AgreementsConstants.RecipeStepName,
+                    ["Agreements"] = new JsonArray(new JsonObject
+                    {
+                        ["Name"] = "Imported",
+                        ["StartDate"] = "2026-01-01",
+                        ["Currency"] = "USD",
+                        ["Properties"] = new JsonObject { [nameof(AgreementBillingTerms)] = new JsonObject { ["CollectionMode"] = "Manual", ["BillFrom"] = "2027-01-01" } },
+                    }),
+                }),
+        });
+
+        var exported = await _host.InTenantAsync(tenant, async services =>
+        {
+            var plan = new DeploymentPlan
+            {
+                Name = "Agreement billing",
+                DeploymentSteps = [new SiteSettingsPropertyDeploymentStep<AgreementBillingSettings>(), new AgreementsDeploymentStep()],
+            };
+            var result = new DeploymentPlanResult(new NoFiles(), new RecipeDescriptor { Name = "AgreementBilling" });
+
+            await services.GetRequiredService<IDeploymentManager>().ExecuteDeploymentPlanAsync(plan, result);
+            await result.FinalizeAsync();
+
+            return result.Recipe;
+        });
+        await _host.Host.RunRecipeAsync(other.Name, exported);
+
+        // Assert
+        foreach (var site in new[] { tenant, other })
+        {
+            var (settings, agreement) = await _host.InTenantAsync(site, async services => (
+                await services.GetRequiredService<ISiteService>().GetSettingsAsync<AgreementBillingSettings>(),
+                (await services.GetRequiredService<IAgreementManager>().GetAllAsync(TestContext.Current.CancellationToken)).Single()));
+
+            Assert.Equal((AgreementCollectionMode.AutoPay, true, false), (settings.DefaultCollectionMode, settings.SendInvoices, settings.CreditUnusedDays));
+            Assert.True(agreement.TryGet<AgreementBillingTerms>(out var terms));
+            Assert.Equal((AgreementCollectionMode.Manual, new DateOnly(2027, 1, 1)), (terms.CollectionMode, terms.BillFrom));
+        }
+    }
+
+    private Task<string> CreateAccountAsync(TestTenant tenant)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+            var account = await contentManager.NewAsync(AccountsConstants.ContentTypes.Account);
+            account.DisplayText = "Fabrikam";
+            await contentManager.CreateAsync(account, VersionOptions.Published);
+
+            return account.ContentItemId;
+        });
+
+    private Task KeepCardAsync(TestTenant tenant, string accountId)
+        => _host.InTenantAsync(tenant, services => services.GetRequiredService<ISavedPaymentMethodStore>().SaveAsync(
+            new PartyRef(PartyKinds.Account, accountId),
+            new SavedPaymentMethod { ProviderKey = "test", CustomerReference = "test_cus_1", PaymentMethodReference = "test_pm_1", Brand = "visa", Last4 = "4242", ExpirationMonth = 12, ExpirationYear = 2040 },
+            cancellationToken: TestContext.Current.CancellationToken));
+
+    // An agreement in force since the first of this month, at 300 a month in advance.
+    private Task<string> CreateAgreementAsync(TestTenant tenant, string accountId, AgreementCollectionMode? mode, AgreementStatus status = AgreementStatus.Draft)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var agreement = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            var today = DateTime.UtcNow;
+
+            agreement.Name = "Managed services";
+            agreement.AccountId = accountId;
+            agreement.Currency = "USD";
+            agreement.TimeZoneId = "UTC";
+            agreement.Status = status;
+            agreement.StartDate = new DateOnly(today.Year, today.Month, 1);
+            agreement.Additions = [new AgreementAddition { Id = "support", Description = "Support", Quantity = 1, UnitPrice = 300m, ProRata = AdditionProRata.Daily }];
+
+            if (mode is { } value)
+            {
+                agreement.Put(new AgreementBillingTerms { CollectionMode = value });
+            }
+
+            var validation = await manager.ValidateAsync(agreement, TestContext.Current.CancellationToken);
+            Assert.True(validation.Succeeded, string.Join(" ", validation.Errors.Select(error => error.ErrorMessage)));
+            await manager.CreateAsync(agreement, TestContext.Current.CancellationToken);
+
+            return agreement.ItemId;
+        });
+
+    // As the hourly task does it. What a payment settles is written once the scope ends, so a second call sees it.
+    private Task<AgreementBillingResult> BillAsync(TestTenant tenant, string id)
+        => _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementBillingService>().StartAsync(id, cancellationToken: TestContext.Current.CancellationToken));
+
+    private Task<AgreementBillingRecord> FindAsync(TestTenant tenant, string id)
+        => _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementBillingService>().FindAsync(id, TestContext.Current.CancellationToken));
+
+    private Task<Agreement> ReadAsync(TestTenant tenant, string id)
+        => _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementManager>().FindByIdAsync(id, TestContext.Current.CancellationToken).AsTask());
+
+    private Task<Invoice[]> ListInvoicesAsync(TestTenant tenant)
+        => _host.InTenantAsync(tenant, async services =>
+            (await services.GetRequiredService<IInvoiceManager>().PageAsync(1, 50, new InvoiceQuery(), TestContext.Current.CancellationToken)).Entries.ToArray());
+
+    private static async Task<string> GetAsync(HttpClient client, string path)
+    {
+        using var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, $"{path} answered {response.StatusCode}.");
+
+        return await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+    }
+
+    // Posts a form that is expected to be accepted, which answers with a redirect.
+    private static async Task PostAsync(HttpClient client, string path, IEnumerable<KeyValuePair<string, string>> fields)
+    {
+        using var content = new FormUrlEncodedContent(fields);
+        using var response = await client.PostAsync(path, content, TestContext.Current.CancellationToken);
+        Assert.True(response.StatusCode == HttpStatusCode.Redirect, $"{path} answered {response.StatusCode}.");
+    }
+
+    private sealed class NoFiles : IFileBuilder
+    {
+        public Task SetFileAsync(string subpath, Stream stream)
+            => Task.CompletedTask;
+    }
+}
