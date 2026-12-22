@@ -84,6 +84,16 @@ if (!reservation.Succeeded)
 - **`ReleaseAsync`** gives back a charge that was certainly never sent. One that was refused, returned or refunded, or whose result you don't know, still counts.
 - **`GetActiveForAsync`** only looks: use it to show whether a charge would be allowed, never to decide to charge.
 
+### Use it with a saved payment method
+
+A payment method kept by [Checkout](checkout.md) belongs to a `PartyRef`, like the payer of an authorization, and its `ItemId` can be the `MethodReference`. Three things are yours to check, because the reference is opaque here:
+
+- **The payer is the party you bill**, not always the party that keeps the method. A customer's invoice can be paid with a method their user keeps: the payer is then the customer, in the authorization and in the charge.
+- **The method may pay for that payer.** Get the owners from `IPaymentMethodOwnerResolver.GetOwnersAsync(payer)` and find the method with `ISavedPaymentMethodStore.FindAsync(owner, id)` for one of them, when you ask for the authorization and again before each charge.
+- **You name the rail.** A saved method doesn't say whether it is a card or a bank account that is debited.
+
+The same card kept by a user and by an account is two saved methods. An authorization for one doesn't allow a charge to the other.
+
 Periods follow the calendar in the site's time zone: a week runs from Monday to Sunday, two weeks are fixed blocks that count from the week of the first day, and months, quarters and years are calendar ones. `Once` allows one charge ever. `AsNeeded` has no limit on the number, only on the amount of each.
 
 ## When it changes
@@ -157,7 +167,7 @@ There is no HTTP API and no workflow task: other modules use the service.
 
 When an authorization ends, it gets the date it is kept until: two years later, unless **Years to keep an authorization** says otherwise. A later change of the setting doesn't move that date. After it, the retention task deletes the authorization, its signature request with the signed copy, its timeline, and its counted charges. An audit row stays with the payer's reference, the rail, the version and SHA-256 of the text, the dates and the number of charges. An authorization that waits or is in force is never deleted.
 
-An erasure of personal data keeps authorizations that were signed, for the same reason signed documents are kept, and says how many in its result. One that waits is withdrawn and its link stops working. One that was never granted loses the names, addresses and text of the person, and its signature request and timeline are deleted. The payer's name goes too when the payer is the user erased or has the same name as the signer erased; the name of a payer who is someone else stays.
+An erasure of personal data finds what a person signed, and what they pay for as a user or as a contact or customer record of theirs, also when someone else signed. It keeps authorizations that were signed, for the same reason signed documents are kept, and says how many in its result. One that waits is withdrawn and its link stops working. One that was never granted loses the names, addresses and text of the person, and its signature request and timeline are deleted. The payer's name goes too when the payer is the person erased or has the same name as the signer erased; the name of a payer who is someone else stays.
 
 ## Recipes and deployment
 
