@@ -316,7 +316,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
 
             if (record.Charges.Count == 0)
             {
-                var currency = await AgreementBillingWork.CurrencyOfAsync(services, agreement);
+                var currency = AgreementBillingWork.CurrencyOf(agreement);
 
                 if (record.Currency != currency)
                 {
@@ -391,7 +391,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
         {
             ItemId = agreement.ItemId,
             AccountId = agreement.AccountId,
-            Currency = await AgreementBillingWork.CurrencyOfAsync(services, agreement),
+            Currency = AgreementBillingWork.CurrencyOf(agreement),
             DefaultCollectionMode = mode,
             CollectionMode = terms.CollectionMode ?? mode,
             BillFrom = terms.BillFrom ?? start?.BillFrom ?? from,

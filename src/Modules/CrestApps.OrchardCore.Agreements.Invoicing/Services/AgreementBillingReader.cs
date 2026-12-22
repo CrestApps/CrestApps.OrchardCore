@@ -105,7 +105,10 @@ internal sealed class AgreementBillingReader
 
         if (string.IsNullOrEmpty(record.Currency))
         {
-            due.Problems.Add(S["The agreement has no currency, and Invoicing has no default one, so nothing is billed."]);
+            if (HasMoney(agreement))
+            {
+                due.Problems.Add(S["The agreement has prices and no currency, so nothing is billed. Enter its currency and save it."]);
+            }
 
             return due;
         }
@@ -141,6 +144,11 @@ internal sealed class AgreementBillingReader
     /// <returns>Whether it is.</returns>
     public static bool IsLimited(Agreement agreement, AgreementBillingRecord record)
         => record.BillFrom > agreement.StartDate;
+
+    private static bool HasMoney(Agreement agreement)
+        => agreement.Additions is { Count: > 0 }
+            || agreement.Milestones is { Count: > 0 }
+            || (agreement.Entitlements ?? []).Exists(entitlement => entitlement.OverageRate > 0 || entitlement.TopUp is { Price: > 0 });
 
     private async Task AddLinesAsync(AgreementBillingDue due, Agreement agreement, AgreementBillingRecord record, DateOnly today, CancellationToken cancellationToken)
     {

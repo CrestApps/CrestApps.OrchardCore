@@ -164,6 +164,45 @@ public sealed class AgreementCorrectionTests
         Assert.Equal([300m, 75m], (await kit.InvoicesAsync()).Select(item => item.Totals.Total));
     }
 
+    // An older agreement may have prices and no currency: the site's default would be a guess on an invoice.
+    [Fact]
+    public async Task WithoutACurrency_NothingIsBilled_UntilTheAgreementNamesOne()
+    {
+        // Arrange (Invoicing's default is USD)
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()], tell: false);
+        await kit.ChangeAsync(agreement.ItemId, item => item.Currency = null);
+        await kit.TellAsync();
+        await kit.SyncAsync(agreement.ItemId);
+        var before = await kit.InvoicesAsync();
+        var problem = (await kit.FindAsync(agreement.ItemId)).Problem;
+
+        // Act
+        await kit.ChangeAsync(agreement.ItemId, item => item.Currency = "EUR");
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        Assert.Empty(before);
+        Assert.NotNull(problem);
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        Assert.Equal(("EUR", 300m), (invoice.Currency, invoice.Totals.Total));
+        Assert.Null((await kit.FindAsync(agreement.ItemId)).Problem);
+    }
+
+    [Fact]
+    public async Task WithoutPrices_TheMissingCurrencyIsNoProblem()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+
+        // Act
+        var agreement = await kit.CreateAgreementAsync(item => item.Currency = null);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        Assert.Null((await kit.FindAsync(agreement.ItemId)).Problem);
+    }
+
     // Whichever of the two comes first: 17 days of 30 are left of a, at 300, and of b, at 60.
     [Theory]
     [InlineData("a", 170, "b", 34)]

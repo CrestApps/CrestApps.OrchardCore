@@ -48,14 +48,10 @@ internal sealed class AgreementBillingWork
     public static async Task<AgreementBillingSettings> SettingsAsync(IServiceProvider services)
         => await services.GetRequiredService<ISiteService>().GetSettingsAsync<AgreementBillingSettings>();
 
-    public static async Task<string> CurrencyOfAsync(IServiceProvider services, Agreement agreement)
-    {
-        var currency = string.IsNullOrWhiteSpace(agreement.Currency)
-            ? (await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>()).DefaultCurrency
-            : agreement.Currency;
-
-        return string.IsNullOrWhiteSpace(currency) ? null : currency.Trim().ToUpperInvariant();
-    }
+    // The agreement's own, never the site's default: an older agreement may have prices and not say in which currency, and
+    // a guess would be on an invoice.
+    public static string CurrencyOf(Agreement agreement)
+        => string.IsNullOrWhiteSpace(agreement.Currency) ? null : agreement.Currency.Trim().ToUpperInvariant();
 
     // The invoice that stands for one that was billed: the one that replaced it when it was revised.
     public static async Task<Invoice> StandingInvoiceAsync(IServiceProvider services, string invoiceId, CancellationToken cancellationToken)
