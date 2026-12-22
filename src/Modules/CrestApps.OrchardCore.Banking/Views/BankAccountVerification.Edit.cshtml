@@ -3,6 +3,7 @@
 @if (!Model.IsOwnAccount)
 {
     <input type="hidden" asp-for="ShownStatus" />
+    <input type="hidden" asp-for="ShownNumbersVersion" />
     <div class="ocat-wrapper" asp-validation-class-for="Status">
         <label asp-for="Status" class="ocat-label">@T["Status"]</label>
         <div class="ocat-end">

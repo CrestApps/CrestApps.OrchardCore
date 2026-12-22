@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using CrestApps.OrchardCore.Banking.Core.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Banking.ViewModels;
@@ -69,7 +71,10 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
             View("BankAccount_ActionsMenu_SummaryAdmin", account).Location("ActionsMenu:10"));
     }
 
-    public override async Task<IDisplayResult> EditAsync(BankAccount account, BuildEditorContext context)
+    public override Task<IDisplayResult> EditAsync(BankAccount account, BuildEditorContext context)
+        => EditAsync(account, MaskedNumber(account), context);
+
+    private async Task<IDisplayResult> EditAsync(BankAccount account, string maskedNumber, BuildEditorContext context)
     {
         var isOwn = context.GroupId == BankAccountEditorGroups.Own;
         var ownOptions = isOwn ? await GetOwnOwnerOptionsAsync(account.Owner) : [];
@@ -96,10 +101,12 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
             model.Currency = account.Currency;
             model.BankName = account.BankName;
             model.RoutingNumber = account.RoutingNumber;
-            model.MaskedAccountNumber = account.AccountNumber is { HasValue: true } ? BankAccountNumbers.Masked(account) : null;
+            model.MaskedAccountNumber = maskedNumber;
             model.AccountNumberLastFour = account.AccountNumberLastFour;
             model.Status = account.Status;
             model.ShownStatus = account.Status;
+            model.ShownNumbersVersion = NumbersVersion(account);
+            model.ShownRoutingNumber = account.RoutingNumber;
             model.StatusReason = account.StatusReason;
             model.KindOptions =
             [
@@ -154,7 +161,12 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
         var status = account.Status;
         var routingNumber = account.RoutingNumber;
         var accountNumber = account.AccountNumber;
-        var numberErrors = _bankAccountService.ApplyNumbers(account, model.RoutingNumber, model.AccountNumber);
+        var maskedNumber = MaskedNumber(account);
+        var numbersVersion = NumbersVersion(account);
+
+        // The page posts the routing number it showed. The bank may have corrected it since, and nobody changed it back.
+        var typedRoutingNumber = string.Equals(Clean(model.RoutingNumber), Clean(model.ShownRoutingNumber), StringComparison.Ordinal) ? null : model.RoutingNumber;
+        var numberErrors = _bankAccountService.ApplyNumbers(account, typedRoutingNumber, model.AccountNumber);
 
         foreach (var error in numberErrors)
         {
@@ -188,18 +200,49 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
         // have failed or been corrected since, and other numbers make it unverified.
         if (!isOwn && !context.IsNew && model.Status != status && model.Status != model.ShownStatus)
         {
-            var hasNewNumbers = !string.Equals(routingNumber, account.RoutingNumber, StringComparison.Ordinal) || !ReferenceEquals(accountNumber, account.AccountNumber);
+            var hasNewNumbers = numberErrors.Count > 0 || !string.Equals(routingNumber, account.RoutingNumber, StringComparison.Ordinal) || !ReferenceEquals(accountNumber, account.AccountNumber);
 
-            if (model.ShownStatus != status)
+            // Whoever verifies the account checked the numbers they saw.
+            var sawOtherNumbers = model.Status == BankAccountStatus.Verified && model.ShownNumbersVersion != numbersVersion;
+            string refusal = null;
+
+            if (sawOtherNumbers)
             {
-                context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.Status), S["The status changed to {0} since you opened this page. Check whether your choice is still right, then save again.", StatusText(status)]);
-
-                // The page is shown again with what was typed. Whoever read this may save their choice.
-                context.Updater.ModelState.SetModelValue(Prefix + "." + nameof(model.ShownStatus), status.ToString(), status.ToString());
+                refusal = S["The account's numbers changed since you opened this page. Check the account with the numbers it has now, then set it to verified."];
+            }
+            else if (model.ShownStatus != status)
+            {
+                refusal = S["The status changed to {0} since you opened this page. Check whether your choice is still right, then save again.", StatusText(status)];
             }
             else if (hasNewNumbers && model.Status == BankAccountStatus.Verified)
             {
-                context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.Status), S["Save the new numbers first. Then check the account and set it to verified."]);
+                refusal = S["Save the new numbers first. Then check the account and set it to verified."];
+            }
+
+            if (refusal is not null)
+            {
+                context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.Status), refusal);
+
+                // The page is shown again with what was typed, but with what the account is now. Whoever read the message may
+                // save their choice, unless the list doesn't offer it any more or it was made for other numbers.
+                Show(nameof(model.ShownStatus), status.ToString());
+                Show(nameof(model.ShownNumbersVersion), numbersVersion.ToString(CultureInfo.InvariantCulture));
+                Show(nameof(model.ShownRoutingNumber), routingNumber);
+
+                if (typedRoutingNumber is null)
+                {
+                    Show(nameof(model.RoutingNumber), routingNumber);
+                }
+
+                if (sawOtherNumbers || hasNewNumbers || !BankAccountStatuses.Transitions.CanMove(status, model.Status))
+                {
+                    Show(nameof(model.Status), status.ToString());
+                }
+
+                if (numberErrors.Count == 0 && !ReferenceEquals(accountNumber, account.AccountNumber))
+                {
+                    context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.AccountNumber), S["Enter the account number again. The page never shows it."]);
+                }
             }
             else if (!_bankAccountService.TrySetStatus(account, model.Status, Clean(model.StatusReason)))
             {
@@ -207,8 +250,18 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
             }
         }
 
-        return await EditAsync(account, context);
+        return await EditAsync(account, maskedNumber, context);
+
+        void Show(string field, string value)
+            => context.Updater.ModelState.SetModelValue(Prefix + "." + field, value, value);
     }
+
+    // The first numbers of an account don't count as changed ones, but nobody saw them before.
+    private static long NumbersVersion(BankAccount account)
+        => BankAccountNumbers.HasNumbers(account) ? BankAccountNumberHistory.VersionOf(account) : 0;
+
+    private static string MaskedNumber(BankAccount account)
+        => account.AccountNumber is { HasValue: true } ? BankAccountNumbers.Masked(account) : null;
 
     private async Task UpdateOwnerAsync(BankAccount account, BankAccountViewModel model, UpdateEditorContext context)
     {

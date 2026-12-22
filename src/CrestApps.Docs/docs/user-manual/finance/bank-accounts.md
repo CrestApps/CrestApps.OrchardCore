@@ -67,6 +67,8 @@ Changing the routing number or the account number always takes the account back 
 
 If the status changed while you had the account open, for example because a payment came back, saving the page leaves the new status alone. If you chose a status yourself, the page tells you what the status is now and saves nothing. Check whether your choice is still right, and save again.
 
+The same happens when the numbers changed meanwhile, for example because the bank corrected them, and you chose **Verified**: check the account with the numbers it has now, then choose **Verified** again. A new account number you typed is not shown again after such a message, so type it again.
+
 ### Check a corrected account
 
 A **Verified** account can also show **Check before paying**. Its number was corrected by a bank file that someone imported by hand. Debits go on, but no refund or deposit goes to the account.

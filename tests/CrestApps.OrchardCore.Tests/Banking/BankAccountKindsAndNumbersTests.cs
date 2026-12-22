@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Banking;
+using CrestApps.OrchardCore.Banking.Core.Services;
 using CrestApps.OrchardCore.Banking.Deployments;
 using CrestApps.OrchardCore.Banking.Drivers;
 using CrestApps.OrchardCore.Banking.Models;
@@ -412,17 +414,139 @@ public sealed class BankAccountKindsAndNumbersTests
 
         // Assert
         var state = posted.Updater.ModelState;
-        var error = Assert.Single(state.Values.SelectMany(entry => entry.Errors)).ErrorMessage;
 
-        Assert.Contains("since you opened this page", error, StringComparison.Ordinal);
+        Assert.Contains("since you opened this page", Assert.Single(ErrorsOf(posted, nameof(BankAccountViewModel.Status))), StringComparison.Ordinal);
         Assert.NotEqual(BankAccountStatus.Verified, account.Status);
         Assert.True(account.NeedsCheckBeforePayout);
 
-        // The page is shown again with the status the account has, so what was chosen can be saved.
-        var field = state.Single(entry => entry.Key.EndsWith("." + nameof(BankAccountViewModel.ShownStatus), StringComparison.Ordinal)).Value;
+        // The page is shown again with the status the account has, so what was chosen can be saved. With a number that has to be
+        // typed again, saving at once would verify the stored one.
+        Assert.Equal(status.ToString(), Shown(posted, nameof(BankAccountViewModel.ShownStatus)));
+        Assert.Equal(number is null ? null : status.ToString(), Shown(posted, nameof(BankAccountViewModel.Status)));
+        Assert.Equal(number is null ? 0 : 1, ErrorsOf(posted, nameof(BankAccountViewModel.AccountNumber)).Count);
+        Assert.Equal(number is null ? 1 : 2, state.ErrorCount);
+    }
 
-        Assert.Equal(status.ToString(), field.AttemptedValue);
-        Assert.Equal(status.ToString(), field.RawValue);
+    // The list doesn't offer it any more, and would fall back to its first entry.
+    [Theory]
+    [InlineData(BankAccountStatus.Failed, BankAccountStatus.VerificationSent, BankAccountStatus.Verified)]
+    [InlineData(BankAccountStatus.Verified, BankAccountStatus.Unverified, BankAccountStatus.Closed)]
+    public async Task AdminEditor_AStatusTheAccountCantMoveToAnyMore_IsNotShownAgain(BankAccountStatus shown, BankAccountStatus chosen, BankAccountStatus status)
+    {
+        // Arrange
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, status);
+        var posted = Post(account, chosen, shown: shown);
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        Assert.False(posted.Updater.ModelState.IsValid);
+        Assert.Equal((status.ToString(), status.ToString()), (Shown(posted, nameof(BankAccountViewModel.Status)), Shown(posted, nameof(BankAccountViewModel.ShownStatus))));
+    }
+
+    // The number typed is never sent back, so saving the page again would verify the stored one.
+    [Theory]
+    [InlineData("987654321", null)]
+    [InlineData(null, BankingTestContext.OtherValidRoutingNumber)]
+    public async Task AdminEditor_NewNumbersThatWereRefused_LeaveNoVerifiedStatusOnThePage(string number, string routingNumber)
+    {
+        // Arrange
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, BankAccountStatus.Unverified);
+        var posted = Post(account, BankAccountStatus.Verified, routingNumber, number);
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        Assert.False(posted.Updater.ModelState.IsValid);
+        Assert.Equal(nameof(BankAccountStatus.Unverified), Shown(posted, nameof(BankAccountViewModel.Status)));
+        Assert.Equal(number is null ? 0 : 1, ErrorsOf(posted, nameof(BankAccountViewModel.AccountNumber)).Count);
+    }
+
+    // Staff checked the number the page showed, and somebody imported a correction by hand meanwhile. The last page doesn't say
+    // what it showed.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task AdminEditor_VerifyingNumbersThePageDidNotShow_IsRefused(bool isCorrected, bool saysWhatItShowed)
+    {
+        // Arrange
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, BankAccountStatus.Unverified);
+        var posted = Post(account, BankAccountStatus.Verified, BankingTestContext.ValidRoutingNumber);
+
+        context.Now = context.Now.AddHours(1);
+
+        if (isCorrected)
+        {
+            Assert.Empty(context.Service.ApplyCorrection(account, BankingTestContext.OtherValidRoutingNumber, "987654321", null));
+        }
+        else
+        {
+            Assert.Empty(context.Service.ApplyNumbers(account, null, "987654321"));
+        }
+
+        account.NeedsCheckBeforePayout = true;
+
+        if (!saysWhatItShowed)
+        {
+            posted = Post(account, BankAccountStatus.Verified, version: null);
+        }
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        Assert.Contains("numbers changed since you opened this page", Assert.Single(ErrorsOf(posted, nameof(BankAccountViewModel.Status))), StringComparison.Ordinal);
+        Assert.Equal((BankAccountStatus.Unverified, true, "4321"), (account.Status, account.NeedsCheckBeforePayout, BankAccountNumbers.LastDigits(account)));
+
+        // The page shows the numbers of now, and somebody has to choose the status again.
+        Assert.Equal(nameof(BankAccountStatus.Unverified), Shown(posted, nameof(BankAccountViewModel.Status)));
+        Assert.Equal(account.RoutingNumber, Shown(posted, nameof(BankAccountViewModel.RoutingNumber)));
+        Assert.Equal(account.RoutingNumber, Shown(posted, nameof(BankAccountViewModel.ShownRoutingNumber)));
+        Assert.Equal(BankAccountNumberHistory.VersionOf(account).ToString(CultureInfo.InvariantCulture), Shown(posted, nameof(BankAccountViewModel.ShownNumbersVersion)));
+    }
+
+    [Fact]
+    public async Task AdminEditor_VerifyingNumbersSomebodyElseJustEntered_IsRefused()
+    {
+        // Arrange: the page showed an account without numbers.
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, BankAccountStatus.Unverified);
+        var posted = Post(account, BankAccountStatus.Verified, version: 0);
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        Assert.False(posted.Updater.ModelState.IsValid);
+        Assert.Equal(BankAccountStatus.Unverified, account.Status);
+    }
+
+    [Theory]
+    [InlineData(BankAccountStatus.Verified, false)]
+    [InlineData(BankAccountStatus.Unverified, false)]
+    [InlineData(BankAccountStatus.Verified, true)]
+    public async Task AdminEditor_TheRoutingNumberThePageShowed_DoesNotUndoACorrection(BankAccountStatus status, bool isOwn)
+    {
+        // Arrange
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, status);
+        var posted = Post(account, status, BankingTestContext.ValidRoutingNumber, isOwn: isOwn);
+
+        context.Now = context.Now.AddHours(1);
+        Assert.Empty(context.Service.ApplyCorrection(account, BankingTestContext.OtherValidRoutingNumber, null, null));
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        Assert.Equal((BankingTestContext.OtherValidRoutingNumber, status), (account.RoutingNumber, account.Status));
+        Assert.Single(account.Corrections);
     }
 
     [Fact]
@@ -441,10 +565,29 @@ public sealed class BankAccountKindsAndNumbersTests
         Assert.Equal(BankAccountStatus.Failed, account.Status);
     }
 
-    private static UpdateEditorContext Post(BankAccount account, BankAccountStatus status, string routingNumber = null, string accountNumber = null)
-        => Post(account, status, account.Status, routingNumber, accountNumber);
+    private static IReadOnlyList<string> ErrorsOf(UpdateEditorContext posted, string field)
+        => [.. posted.Updater.ModelState.Where(entry => entry.Key.EndsWith("." + field, StringComparison.Ordinal)).SelectMany(entry => entry.Value.Errors).Select(error => error.ErrorMessage)];
 
-    private static UpdateEditorContext Post(BankAccount account, BankAccountStatus status, BankAccountStatus? shown, string routingNumber = null, string accountNumber = null)
+    // What the page shows in a field instead of what was posted, or null.
+    private static string Shown(UpdateEditorContext posted, string field)
+    {
+        var entry = posted.Updater.ModelState.SingleOrDefault(entry => entry.Key.EndsWith("." + field, StringComparison.Ordinal)).Value;
+
+        Assert.Equal(entry?.AttemptedValue, entry?.RawValue);
+
+        return entry?.AttemptedValue;
+    }
+
+    private static UpdateEditorContext Post(BankAccount account, BankAccountStatus status, string routingNumber = null, string accountNumber = null, bool isOwn = false)
+        => Post(account, status, account.Status, BankAccountNumberHistory.VersionOf(account), routingNumber, accountNumber, isOwn);
+
+    private static UpdateEditorContext Post(BankAccount account, BankAccountStatus status, long? version)
+        => Post(account, status, account.Status, version);
+
+    private static UpdateEditorContext Post(BankAccount account, BankAccountStatus status, BankAccountStatus? shown, string accountNumber = null)
+        => Post(account, status, shown, BankAccountNumberHistory.VersionOf(account), accountNumber: accountNumber);
+
+    private static UpdateEditorContext Post(BankAccount account, BankAccountStatus status, BankAccountStatus? shown, long? version, string routingNumber = null, string accountNumber = null, bool isOwn = false)
         => PostedFormUpdateModel.CreateContext(
             new BankAccountViewModel
             {
@@ -457,8 +600,11 @@ public sealed class BankAccountKindsAndNumbersTests
                 AccountNumber = accountNumber,
                 Status = status,
                 ShownStatus = shown,
+                ShownNumbersVersion = version,
+                ShownRoutingNumber = account.RoutingNumber,
             },
-            isNew: false);
+            isNew: false,
+            isOwn ? BankAccountEditorGroups.Own : string.Empty);
 
     private static BankAccountDisplayDriver Driver(BankingTestContext context)
     {
@@ -468,6 +614,9 @@ public sealed class BankAccountKindsAndNumbersTests
         directory
             .Setup(entry => entry.GetNameAsync(It.IsAny<PartyRef>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((PartyRef party, CancellationToken _) => party == new PartyRef("Staff", "1") ? "Pat Doe" : null);
+        directory
+            .Setup(entry => entry.GetNamesAsync(It.IsAny<IEnumerable<PartyRef>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<PartyRef, string>());
 
         return new BankAccountDisplayDriver(
             context.Service,
