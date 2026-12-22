@@ -154,6 +154,8 @@ public sealed class DisbursementBatchesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // A download is recorded, and keeps the site from sending the file: it is never a plain link.
+    [HttpPost]
     [Admin("banking/disbursement-batches/download/{id}", "DisbursementBatchesDownload")]
     public async Task<IActionResult> Download(string id)
     {
@@ -188,7 +190,10 @@ public sealed class DisbursementBatchesController : Controller
             if (HttpContext.RequestServices.GetService<DisbursementBatchFileRegistrar>() is { } registrar
                 && await registrar.FindOrRegisterAsync(batch, HttpContext.RequestAborted) is { } recorded)
             {
-                return RedirectToAction(recorded is { Status: AchFileStatus.Created, DownloadedUtc: null } ? "Download" : "Details", "AchFiles", new { id = recorded.ItemId });
+                // The recorded file's own download is a post too, so the browser posts again, with the same token.
+                return recorded is { Status: AchFileStatus.Created, DownloadedUtc: null }
+                    ? RedirectToActionPreserveMethod("Download", "AchFiles", new { id = recorded.ItemId })
+                    : RedirectToAction("Details", "AchFiles", new { id = recorded.ItemId });
             }
         }
 
@@ -222,7 +227,11 @@ public sealed class DisbursementBatchesController : Controller
 
         if (batch.Status == DisbursementBatchStatus.Released)
         {
-            await _notifier.WarningAsync(H["The batch can't be marked paid yet. {0}", await _disbursementService.CheckSettleAsync(batch, HttpContext.RequestAborted) ?? string.Empty]);
+            var reason = await _disbursementService.CheckSettleAsync(batch, HttpContext.RequestAborted) ?? S["Something else is changing it. Try again in a moment."].Value;
+
+            await _notifier.WarningAsync(count > 0
+                ? H.Plural(count, "1 disbursement of the batch is recorded as paid, and the batch stays open. {1}", "{0} disbursements of the batch are recorded as paid, and the batch stays open. {1}", reason)
+                : H["The batch can't be marked paid yet. {0}", reason]);
 
             return RedirectToAction(nameof(Index));
         }

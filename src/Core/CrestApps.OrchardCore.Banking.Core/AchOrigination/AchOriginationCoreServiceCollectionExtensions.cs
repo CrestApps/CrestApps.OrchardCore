@@ -31,7 +31,6 @@ public static class AchOriginationCoreServiceCollectionExtensions
         services.AddAchCore();
         services.AddNumberSequence();
         services.AddSourceAccessService();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AchOriginatorProfile>, AchOriginatorProfileHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<BankAccount>, NachaOriginSettingsUpgradeHandler>());
         services.TryAddScoped<NachaOriginSettingsUpgrade>();
         services.AddResumableStep<NachaOriginSettingsUpgradeStep>();

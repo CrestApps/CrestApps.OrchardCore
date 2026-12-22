@@ -52,7 +52,7 @@ public sealed class AchOriginationJourneyTests
         // The bank account points to its originator, which it does not have yet.
         await OpenAsync(page, $"Admin/banking/accounts/edit/{seeded.OriginId}");
         await Assertions.Expect(page.Page.GetByText("No ACH originator sends files from this account")).ToBeVisibleAsync();
-        await page.Page.GetByRole(AriaRole.Link, new() { Name = "Add ACH originator" }).ClickAsync();
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Add ACH originator" }).ClickAsync();
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Assertions.Expect(page.Page.Locator("select[name$='BankAccountId']")).ToHaveValueAsync(seeded.OriginId);
         await CheckAsync(page, "ach-originator-create");
@@ -83,7 +83,7 @@ public sealed class AchOriginationJourneyTests
         await OpenAsync(page, $"Admin/banking/ach-files?ProfileId={file.File.ProfileId}");
         await Assertions.Expect(page.Page.GetByText(file.File.FileName).First).ToBeVisibleAsync();
         await CheckAsync(page, "ach-files");
-        await page.Page.GetByRole(AriaRole.Link, new() { Name = "Open" }).First.ClickAsync();
+        await page.Page.Locator($"a[href*='ach-files/details/{file.File.ItemId}']").First.ClickAsync();
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Assertions.Expect(page.Page.GetByText("Not sent").First).ToBeVisibleAsync();
         Assert.DoesNotContain(seeded.FirstNumber, await page.Page.ContentAsync(), StringComparison.Ordinal);
@@ -132,8 +132,8 @@ public sealed class AchOriginationJourneyTests
         await Assertions.Expect(page.Page.Locator(".field-validation-error").Filter(new() { HasText = "Ask the bank first" })).ToBeVisibleAsync();
         await CheckAsync(page, "ach-file-reject-unconfirmed");
 
-        // The bank's file: the first payment came back, the second payee's account has another number, and a contested
-        // return is for a person.
+        // The bank's file: the first payment came back, the second payee's account has another number, a contested return is
+        // for a person, and so is a return of the second payment with another amount.
         await OpenAsync(page, "Admin/banking/ach-returns/import");
         await CheckAsync(page, "ach-returns-import");
         await page.Page.Locator("input[type='file']").SetInputFilesAsync(new FilePayload
@@ -143,7 +143,8 @@ public sealed class AchOriginationJourneyTests
             Buffer = Encoding.ASCII.GetBytes(AchReturnFiles.Build(
                 AchReturnFiles.Return(file.Entries[0], "R03"),
                 AchReturnFiles.Notice(file.Entries[1], "C01", "987654321"),
-                AchReturnFiles.Return(file.Entries[0], "R73"))),
+                AchReturnFiles.Return(file.Entries[0], "R73"),
+                AchReturnFiles.Return(file.Entries[1], "R01") with { AmountCents = 100 })),
         });
         await SubmitAsync(page);
         await Assertions.Expect(page.Page.GetByText("1 payment marked returned.")).ToBeVisibleAsync();
@@ -162,6 +163,17 @@ public sealed class AchOriginationJourneyTests
         await CheckAsync(page, "ach-return-review");
         await SubmitAsync(page);
         await Assertions.Expect(page.Page.Locator(".badge", new() { HasText = "Reviewed" }).First).ToBeVisibleAsync();
+
+        // The return with another amount waits: a person says which payment it is about, after a question.
+        await OpenAsync(page, $"Admin/banking/ach-returns?Search={file.Entries[1].TraceNumber}");
+        await ActAsync(page, "a[href*='ach-returns/apply-to-payment/']", confirm: false);
+        await Assertions.Expect(page.Page.GetByText("The bank names another amount than the payment's.")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Page.Locator("input[name$='OwnerId']")).ToBeCheckedAsync();
+        await CheckAsync(page, "ach-return-apply-to-payment");
+        await page.Page.Locator(".action-bar-bottom button[type='submit']").First.ClickAsync();
+        await page.Page.Locator(".modal.show #modalOkButton").ClickAsync();
+        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Assertions.Expect(page.Page.GetByText("The payment is marked returned.")).ToBeVisibleAsync();
 
         // The rates of the originator, and the settings.
         await OpenAsync(page, "Admin/Reports/view/ach-return-rates");

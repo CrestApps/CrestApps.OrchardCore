@@ -208,6 +208,16 @@ public sealed class AchFilesController : Controller
 
         if (await _files.FindByGroupAsync(ownerKind, groupId, HttpContext.RequestAborted) is not { } file)
         {
+            if (!string.IsNullOrEmpty(ownerKind) && !string.IsNullOrEmpty(groupId) && await _store.FindRejectedByGroupAsync(ownerKind, groupId, HttpContext.RequestAborted) is { } rejected)
+            {
+                if ((await _access.GetFilterAsync(User, SourceAccessLevel.View, HttpContext.RequestAborted)).Allows(rejected.SourceKind, rejected.AccessScope))
+                {
+                    await _notifier.WarningAsync(H["The file was rejected or not sent. {0}", rejected.RejectionReason ?? string.Empty]);
+                }
+
+                return RedirectToAction(nameof(Details), new { id = rejected.ItemId });
+            }
+
             await _notifier.WarningAsync(H["No ACH file is recorded for it: its bank file was made before files were recorded."]);
 
             return RedirectToAction(nameof(Index));
@@ -216,6 +226,8 @@ public sealed class AchFilesController : Controller
         return RedirectToAction(nameof(Details), new { id = file.ItemId });
     }
 
+    // A download is recorded, and keeps the site from sending the file: it is never a plain link.
+    [HttpPost]
     [Admin("banking/ach-files/download/{id}", "AchFilesDownload")]
     public async Task<IActionResult> Download(string id)
     {

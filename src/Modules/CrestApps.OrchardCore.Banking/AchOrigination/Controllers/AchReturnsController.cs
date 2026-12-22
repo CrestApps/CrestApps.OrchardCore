@@ -37,6 +37,7 @@ public sealed class AchReturnsController : Controller
     private readonly IUpdateModelAccessor _updateModelAccessor;
     private readonly IDisplayManager<AchReturnsImportViewModel> _importDisplayManager;
     private readonly IDisplayManager<AchReturnReviewViewModel> _reviewDisplayManager;
+    private readonly IDisplayManager<AchReturnPaymentViewModel> _paymentDisplayManager;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
@@ -50,6 +51,7 @@ public sealed class AchReturnsController : Controller
         IUpdateModelAccessor updateModelAccessor,
         IDisplayManager<AchReturnsImportViewModel> importDisplayManager,
         IDisplayManager<AchReturnReviewViewModel> reviewDisplayManager,
+        IDisplayManager<AchReturnPaymentViewModel> paymentDisplayManager,
         INotifier notifier,
         IHtmlLocalizer<AchReturnsController> htmlLocalizer,
         IStringLocalizer<AchReturnsController> stringLocalizer)
@@ -61,6 +63,7 @@ public sealed class AchReturnsController : Controller
         _updateModelAccessor = updateModelAccessor;
         _importDisplayManager = importDisplayManager;
         _reviewDisplayManager = reviewDisplayManager;
+        _paymentDisplayManager = paymentDisplayManager;
         _notifier = notifier;
         H = htmlLocalizer;
         S = stringLocalizer;
@@ -253,12 +256,88 @@ public sealed class AchReturnsController : Controller
         {
             await _notifier.SuccessAsync(H["The payment is marked returned."]);
         }
+        else if (item.Status == AchReturnItemStatus.Pending)
+        {
+            await _notifier.SuccessAsync(H["The notice of change is matched to its payment and waits to be applied."]);
+        }
         else
         {
-            await _notifier.WarningAsync(H["The payment was not changed. {0}", item.Note ?? string.Empty]);
+            await _notifier.WarningAsync(H["Nothing was changed. {0}", item.Note ?? string.Empty]);
         }
 
         return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>
+    /// Shows what the bank's return says next to the payments with its trace number, for a person to say which it is about.
+    /// </summary>
+    /// <param name="id">The return.</param>
+    [Admin("banking/ach-returns/apply-to-payment/{id}", "AchReturnsApplyToPayment")]
+    public async Task<IActionResult> ApplyToPayment(string id)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.ManageAchReturns))
+        {
+            return Forbid();
+        }
+
+        if (await FindManagedAsync(id) is not { } item)
+        {
+            return NotFound();
+        }
+
+        var model = new AchReturnPaymentViewModel { Item = item, Payments = await ListPaymentsAsync(id) };
+
+        if (model.Payments.Count == 0)
+        {
+            await _notifier.WarningAsync(H["No payment you may act on is left for this return. Record it as reviewed once you know what it is about."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // The person chooses among several; the only one is chosen already.
+        model.OwnerId = model.Payments.Count == 1 ? model.Payments[0].OwnerId : null;
+
+        return View(await PaymentEditorAsync(model));
+    }
+
+    [HttpPost]
+    [ActionName(nameof(ApplyToPayment))]
+    [Admin("banking/ach-returns/apply-to-payment/{id}", "AchReturnsApplyToPayment")]
+    public async Task<IActionResult> ApplyToPaymentPost(string id, AchReturnPaymentViewModel model)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.ManageAchReturns))
+        {
+            return Forbid();
+        }
+
+        if (await FindManagedAsync(id) is not { } item)
+        {
+            return NotFound();
+        }
+
+        if (string.IsNullOrEmpty(model.OwnerId))
+        {
+            ModelState.AddModelError(nameof(model.OwnerId), S["Choose the payment that came back."]);
+        }
+        else
+        {
+            var result = await _returns.ApplyToPaymentAsync(id, model.OwnerId, await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted), HttpContext.RequestAborted);
+
+            if (result.Succeeded)
+            {
+                await _notifier.SuccessAsync(H["The payment is marked returned."]);
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            item = result.Item ?? item;
+            ModelState.AddModelError(string.Empty, result.Message);
+        }
+
+        model.Item = item;
+        model.Payments = await ListPaymentsAsync(id);
+
+        return View(await PaymentEditorAsync(model));
     }
 
     [Admin("banking/ach-returns/review/{id}", "AchReturnsReview")]
@@ -342,6 +421,16 @@ public sealed class AchReturnsController : Controller
     {
         model.CanApplyNotices = await _authorizationService.AuthorizeAsync(User, BankingPermissions.ManageBankAccounts);
         model.Editor = await _importDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
+        return model;
+    }
+
+    private async Task<IReadOnlyList<AchOriginatedEntry>> ListPaymentsAsync(string id)
+        => await _returns.ListPaymentsAsync(id, await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted), HttpContext.RequestAborted);
+
+    private async Task<AchReturnPaymentViewModel> PaymentEditorAsync(AchReturnPaymentViewModel model)
+    {
+        model.Editor = await _paymentDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
 
         return model;
     }

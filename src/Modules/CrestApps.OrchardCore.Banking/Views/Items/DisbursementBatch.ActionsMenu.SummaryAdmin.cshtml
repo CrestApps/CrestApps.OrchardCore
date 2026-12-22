@@ -24,11 +24,11 @@
 }
 @if (canDownload && wasTaken)
 {
-    <a asp-action="Download" asp-route-id="@batch.ItemId" class="dropdown-item" data-title="@T["Download the bank file"]" data-message="@T["The bank has this file already, or may have it. Download it only to look at it: uploading it again pays everything twice."]" data-url-af="RemoveUrl">@T["Download the bank file"]</a>
+    <a asp-action="Download" asp-route-id="@batch.ItemId" class="dropdown-item" data-title="@T["Download the bank file"]" data-message="@T["The bank has this file already, or may have it. Download it only to look at it: uploading it again pays everything twice."]" data-url-af="RemoveUrl UnsafeUrl">@T["Download the bank file"]</a>
 }
 else if (canDownload)
 {
-    <a asp-action="Download" asp-route-id="@batch.ItemId" class="dropdown-item">@T["Download the bank file"]</a>
+    <a asp-action="Download" asp-route-id="@batch.ItemId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Download the bank file"]</a>
 }
 @if (batch.Status == DisbursementBatchStatus.Released)
 {

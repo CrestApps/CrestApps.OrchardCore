@@ -34,19 +34,19 @@
     <div class="action-bar-bottom">
         @if (Model.CanTransmit && file.Status == AchFileStatus.Created && string.IsNullOrEmpty(Model.CannotSendReason) && !string.IsNullOrEmpty(Model.TransportName))
         {
-            <button class="btn btn-primary" type="submit" asp-action="Send" asp-route-id="@file.ItemId" data-title="@T["Send to the bank"]" data-message="@T["Send the file to the bank through {0} now? A file is sent only once.", Model.TransportName]" data-url-af="RemoveUrl">@T["Send to the bank"]</button>
+            <button class="btn btn-primary" type="submit" asp-action="Send" asp-route-id="@file.ItemId" data-title="@T["Send to the bank"]" data-message="@T["Send the file to the bank through {0} now? A file is sent only once.", Html.Encode(Model.TransportName)]" data-url-af="RemoveUrl">@T["Send to the bank"]</button>
         }
         @if (Model.CanDownload && file.Status is not (AchFileStatus.Created or AchFileStatus.Rejected))
         {
-            <a class="btn btn-secondary" role="button" asp-action="Download" asp-route-id="@file.ItemId" data-title="@T["Download"]" data-message="@T["The bank has this file already, or may have it. Download it only to look at it: uploading it again pays or collects everything twice."]" data-url-af="RemoveUrl">@T["Download"]</a>
+            <a class="btn btn-secondary" role="button" asp-action="Download" asp-route-id="@file.ItemId" data-title="@T["Download"]" data-message="@T["The bank has this file already, or may have it. Download it only to look at it: uploading it again pays or collects everything twice."]" data-url-af="RemoveUrl UnsafeUrl">@T["Download"]</a>
         }
         else if (Model.CanDownload && file.Status == AchFileStatus.Created && file.DownloadedUtc is not null)
         {
-            <a class="btn btn-secondary" role="button" asp-action="Download" asp-route-id="@file.ItemId" data-title="@T["Download"]" data-message="@T["The file was downloaded before, so the bank may have it already. Upload it only once: uploading it again pays or collects everything twice."]" data-url-af="RemoveUrl">@T["Download again"]</a>
+            <a class="btn btn-secondary" role="button" asp-action="Download" asp-route-id="@file.ItemId" data-title="@T["Download"]" data-message="@T["The file was downloaded before, so the bank may have it already. Upload it only once: uploading it again pays or collects everything twice."]" data-url-af="RemoveUrl UnsafeUrl">@T["Download again"]</a>
         }
         else if (Model.CanDownload && file.Status == AchFileStatus.Created)
         {
-            <a class="btn @(string.IsNullOrEmpty(Model.TransportName) ? "btn-primary" : "btn-secondary")" role="button" asp-action="Download" asp-route-id="@file.ItemId">@T["Download"]</a>
+            <a class="btn @(string.IsNullOrEmpty(Model.TransportName) ? "btn-primary" : "btn-secondary")" role="button" asp-action="Download" asp-route-id="@file.ItemId" data-url-af="UnsafeUrl">@T["Download"]</a>
         }
         @if (Model.CanTransmit && AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Transmitted))
         {

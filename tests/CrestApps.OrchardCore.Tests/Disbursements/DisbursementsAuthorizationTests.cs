@@ -89,6 +89,7 @@ public sealed class DisbursementsAuthorizationTests
         var second = await context.AchAsync(origin, payee, 20m, "statement-b", "groupA");
         var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [first.ItemId, second.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
+        await context.SendFileAsync(batch);
         var batches = BatchesController(context, "pat", enabledFeatures: DisbursementsConstants.Features.DirectDeposit);
         var content = Encoding.ASCII.GetBytes(AchReturnFiles.Build(new AchReturnFiles.Line(first.TraceNumber, "R01", 1000), new AchReturnFiles.Line(second.TraceNumber, "R01", 2000)));
         Task<IActionResult> PostAsync() => batches.ReturnsPost(new FormFile(new MemoryStream(content), 0, content.Length, "file", "returns.ach"));
@@ -109,6 +110,7 @@ public sealed class DisbursementsAuthorizationTests
         var ach = await context.AchAsync(await context.OriginAsync(), await context.PayeeAsync(), 10m, "statement-a", "groupA");
         var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [ach.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
+        await context.SendFileAsync(batch);
         var batches = BatchesController(context, "pat", enabledFeatures: DisbursementsConstants.Features.DirectDeposit);
         var content = Encoding.ASCII.GetBytes(AchReturnFiles.Build(new AchReturnFiles.Line(ach.TraceNumber, "R61", 1000)));
 
@@ -182,7 +184,52 @@ public sealed class DisbursementsAuthorizationTests
         // Assert
         Assert.IsType<ForbidResult>(refused);
         Assert.Equal(("Download", "AchFiles"), (redirect.ActionName, redirect.ControllerName));
+        Assert.True(redirect.PreserveMethod);
         Assert.Equal(Assert.Single(context.Ach.Files.Entries).ItemId, redirect.RouteValues!["id"]);
+    }
+
+    [Theory]
+    [InlineData("Nacha", "2026-11-16")]
+    [InlineData("Manual", "2026-11-14")]
+    public async Task Batching_WithoutADay_ArrivesOnTheNextDayMoneyCanMove(string provider, string expected)
+    {
+        // Arrange: today is a Friday. Banks are closed the day after it.
+        var (context, manual, groupA) = await SeedAsync();
+        var controller = DisbursementsController(context, "pat");
+        var disbursement = provider == "Nacha" ? groupA : manual;
+        disbursement.EffectiveDate = null;
+
+        // Act
+        await controller.IndexBulkPost([disbursement.ItemId], new DisbursementsIndexViewModel { Options = { BulkAction = provider } });
+
+        // Assert
+        Assert.Equal(DateOnly.ParseExact(expected, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), Assert.Single(context.BatchStore.Entries).EffectiveDate);
+    }
+
+    [Fact]
+    public async Task Settle_WhileAReturnWaitsForAPerson_SaysHowManyWerePaid_AndWhatIsLeft()
+    {
+        // Arrange
+        var context = new DisbursementsTestContext();
+        var origin = await context.OriginAsync();
+        var payee = await context.PayeeAsync();
+        var first = await context.AchAsync(origin, payee, 10m, "statement-a", "groupA");
+        var second = await context.AchAsync(origin, payee, 20m, "statement-b", "groupA");
+        var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [first.ItemId, second.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
+        await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
+        await context.SendFileAsync(batch);
+        await DisbursementSettleRaceTests.ImportAsync(context, new AchReturnFiles.Line(first.TraceNumber, "R01", 9999));
+        var notifier = new RecordingNotifier();
+        var batches = BatchesController(context, "pat", notifier: notifier);
+
+        // Act
+        await batches.Settle(batch.ItemId);
+
+        // Assert
+        var notice = Assert.Single(notifier.Entries);
+        Assert.Equal(NotifyType.Warning, notice.Type);
+        Assert.StartsWith("1 disbursement of the batch is recorded as paid", Assert.IsType<global::Microsoft.AspNetCore.Mvc.Localization.LocalizedHtmlString>(notice.Message).Name, StringComparison.Ordinal);
+        Assert.Equal((DisbursementStatus.Submitted, DisbursementStatus.Settled, DisbursementBatchStatus.Released), (first.Status, second.Status, batch.Status));
     }
 
     [Fact]
@@ -312,19 +359,21 @@ public sealed class DisbursementsAuthorizationTests
             Mock.Of<IDisplayManager<Disbursement>>(),
             new RecordingNotifier(),
             context.Checks.LocalClock,
+            new global::CrestApps.OrchardCore.Ach.Services.FederalReserveBankingCalendar(),
             new EchoHtmlLocalizer<DisbursementsController>(),
             RecipeRoundTrip.Localizer<DisbursementsController>());
 
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = TestSecurity.User(userName) } };
+        controller.Url = Mock.Of<IUrlHelper>();
 
         return controller;
     }
 
-    private static DisbursementBatchesController BatchesController(DisbursementsTestContext context, string userName, Permission grant = null, params string[] enabledFeatures)
+    private static DisbursementBatchesController BatchesController(DisbursementsTestContext context, string userName, Permission grant = null, string enabledFeatures = null, RecordingNotifier notifier = null)
     {
         var features = new Mock<IShellFeaturesManager>();
 
-        features.Setup(manager => manager.GetEnabledFeaturesAsync()).ReturnsAsync(enabledFeatures.Select(id => Mock.Of<IFeatureInfo>(feature => feature.Id == id)).ToArray());
+        features.Setup(manager => manager.GetEnabledFeaturesAsync()).ReturnsAsync(new[] { enabledFeatures }.OfType<string>().Select(id => Mock.Of<IFeatureInfo>(feature => feature.Id == id)).ToArray());
 
         var controller = new DisbursementBatchesController(
             context.Batches,
@@ -334,7 +383,7 @@ public sealed class DisbursementsAuthorizationTests
             Access(),
             grant is null ? TestSecurity.Granting(DisbursementsPermissions.ManageDisbursements, DisbursementsPermissions.ViewDisbursements, AchOriginationPermissions.ManageAchReturns, AchOriginationPermissions.DownloadAchFiles) : TestSecurity.Granting(grant),
             features.Object,
-            new RecordingNotifier(),
+            notifier ?? new RecordingNotifier(),
             new global::CrestApps.OrchardCore.Banking.Disbursements.Services.DisbursementFileRecorder(new ServiceCollection().BuildServiceProvider(), Microsoft.Extensions.Logging.Abstractions.NullLogger<global::CrestApps.OrchardCore.Banking.Disbursements.Services.DisbursementFileRecorder>.Instance),
             Mock.Of<IDisplayManager<DisbursementReturnsViewModel>>(),
             Mock.Of<IUpdateModelAccessor>(),

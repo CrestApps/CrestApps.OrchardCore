@@ -10,7 +10,7 @@
 @* A file the bank may have is downloaded from its page, which warns first. *@
 @if (file.Status == AchFileStatus.Created && file.DownloadedUtc is null && await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles))
 {
-    <a asp-action="Download" asp-route-id="@file.ItemId" class="dropdown-item">@T["Download"]</a>
+    <a asp-action="Download" asp-route-id="@file.ItemId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Download"]</a>
 }
 @if (canTransmit && AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Transmitted))
 {

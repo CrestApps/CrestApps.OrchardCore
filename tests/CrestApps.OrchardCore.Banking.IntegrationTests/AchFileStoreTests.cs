@@ -114,11 +114,12 @@ public sealed class AchFileStoreTests
         using var client = await _site.Host.CreateClientAsync(userName: TestSiteLogin.UserName, cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
-        await client.GetByteArrayAsync($"Admin/banking/ach-files/download/{file.ItemId}", TestContext.Current.CancellationToken);
+        var before = await client.GetStringAsync($"Admin/banking/ach-files/details/{file.ItemId}", TestContext.Current.CancellationToken);
+        await DownloadAsync(client, $"Admin/banking/ach-files/download/{file.ItemId}", before);
         var refused = await ClaimAsync(file.ItemId);
         var downloaded = await FileOfAsync(seeded.BatchId);
         var page = await client.GetStringAsync($"Admin/banking/ach-files/details/{file.ItemId}", TestContext.Current.CancellationToken);
-        var fromBatch = await LocationAsync(client, $"Admin/banking/disbursement-batches/download/{seeded.BatchId}");
+        var fromBatch = await LocationAsync(client, $"Admin/banking/disbursement-batches/download/{seeded.BatchId}", page);
         await PostAsync(client, $"Admin/banking/ach-files/not-uploaded/{file.ItemId}", page);
         var claimed = await ClaimAsync(file.ItemId);
 
@@ -221,20 +222,26 @@ public sealed class AchFileStoreTests
         var fromFile = $"Admin/banking/ach-files/download/{file.ItemId}";
         var fromBatch = $"Admin/banking/disbursement-batches/download/{seeded.BatchId}";
 
-        // Act: the batch leads to the recorded file while it waits.
-        var waiting = await LocationAsync(client, fromBatch);
-        using (var download = await client.GetAsync(fromFile, TestContext.Current.CancellationToken))
+        var page = await client.GetStringAsync($"Admin/banking/ach-files/details/{file.ItemId}", TestContext.Current.CancellationToken);
+
+        // Act: a link downloads nothing, and the batch leads to the recorded file while it waits.
+        using (var link = await client.GetAsync(fromFile, TestContext.Current.CancellationToken))
         {
-            Assert.Equal("text/plain", download.Content.Headers.ContentType.MediaType);
+            Assert.False(link.IsSuccessStatusCode);
         }
+
+        var untouched = await FileOfAsync(seeded.BatchId);
+        var waiting = await LocationAsync(client, fromBatch, page, HttpStatusCode.TemporaryRedirect);
+        await DownloadAsync(client, fromFile, page);
 
         var rejected = await _site.InTenantAsync(services => services.GetRequiredService<IAchFileService>().RejectAsync(file.ItemId, "Never sent", notProcessed: true));
 
         // Assert
         Assert.True(rejected.Succeeded, rejected.Message);
         Assert.Contains($"/ach-files/download/{file.ItemId}", waiting, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains($"/ach-files/details/{file.ItemId}", await LocationAsync(client, fromFile), StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("/disbursement-batches", await LocationAsync(client, fromBatch), StringComparison.OrdinalIgnoreCase);
+        Assert.Null(untouched.DownloadedUtc);
+        Assert.Contains($"/ach-files/details/{file.ItemId}", await LocationAsync(client, fromFile, page), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/disbursement-batches", await LocationAsync(client, fromBatch, page), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("/ach-files/download/", await client.GetStringAsync($"Admin/banking/ach-files/details/{file.ItemId}", TestContext.Current.CancellationToken), StringComparison.OrdinalIgnoreCase);
     }
 
@@ -291,14 +298,24 @@ public sealed class AchFileStoreTests
     private Task<DisbursementBatch> BatchAsync(string batchId)
         => _site.InTenantAsync(services => services.GetRequiredService<IDisbursementBatchStore>().ReloadAsync(batchId));
 
-    private static async Task<string> LocationAsync(HttpClient client, string path)
+    private static async Task<string> LocationAsync(HttpClient client, string path, string page, HttpStatusCode expected = HttpStatusCode.Redirect)
     {
-        using var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
+        using var response = await client.PostAsync(path, Token(page), TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(expected, response.StatusCode);
 
         return response.Headers.Location.ToString();
     }
+
+    private static async Task DownloadAsync(HttpClient client, string path, string page)
+    {
+        using var response = await client.PostAsync(path, Token(page), TestContext.Current.CancellationToken);
+
+        Assert.Equal((HttpStatusCode.OK, "text/plain"), (response.StatusCode, response.Content.Headers.ContentType?.MediaType));
+    }
+
+    private static FormUrlEncodedContent Token(string page)
+        => new(new Dictionary<string, string> { ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(page) });
 
     private static async Task PostAsync(HttpClient client, string path, string page)
     {

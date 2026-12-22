@@ -1,4 +1,3 @@
-using System.Globalization;
 using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.ViewModels;
@@ -101,13 +100,13 @@ internal sealed class AchOriginatorProfileDisplayDriver : DisplayDriver<AchOrigi
         profile.IncludeOffset = model.IncludeOffset;
         profile.AllowSameDay = model.AllowSameDay;
         profile.TransportName = Clean(model.TransportName);
-        profile.MaxFileCredits = Amount(model.MaxFileCredits, nameof(model.MaxFileCredits), context);
-        profile.MaxDayCredits = Amount(model.MaxDayCredits, nameof(model.MaxDayCredits), context);
-        profile.MaxFileDebits = Amount(model.MaxFileDebits, nameof(model.MaxFileDebits), context);
-        profile.MaxDayDebits = Amount(model.MaxDayDebits, nameof(model.MaxDayDebits), context);
-        profile.UnauthorizedReturnRateLimit = Rate(model.UnauthorizedReturnRateLimit, profile.UnauthorizedReturnRateLimit, nameof(model.UnauthorizedReturnRateLimit), context);
-        profile.AdministrativeReturnRateLimit = Rate(model.AdministrativeReturnRateLimit, profile.AdministrativeReturnRateLimit, nameof(model.AdministrativeReturnRateLimit), context);
-        profile.OverallReturnRateLimit = Rate(model.OverallReturnRateLimit, profile.OverallReturnRateLimit, nameof(model.OverallReturnRateLimit), context);
+        profile.MaxFileCredits = model.MaxFileCredits;
+        profile.MaxDayCredits = model.MaxDayCredits;
+        profile.MaxFileDebits = model.MaxFileDebits;
+        profile.MaxDayDebits = model.MaxDayDebits;
+        profile.UnauthorizedReturnRateLimit = model.UnauthorizedReturnRateLimit;
+        profile.AdministrativeReturnRateLimit = model.AdministrativeReturnRateLimit;
+        profile.OverallReturnRateLimit = model.OverallReturnRateLimit;
 
         return Edit(profile, context);
     }
@@ -129,13 +128,13 @@ internal sealed class AchOriginatorProfileDisplayDriver : DisplayDriver<AchOrigi
         model.IncludeOffset = profile.IncludeOffset;
         model.AllowSameDay = profile.AllowSameDay;
         model.TransportName = profile.TransportName;
-        model.MaxFileCredits = Text(profile.MaxFileCredits);
-        model.MaxDayCredits = Text(profile.MaxDayCredits);
-        model.MaxFileDebits = Text(profile.MaxFileDebits);
-        model.MaxDayDebits = Text(profile.MaxDayDebits);
-        model.UnauthorizedReturnRateLimit = Text(profile.UnauthorizedReturnRateLimit);
-        model.AdministrativeReturnRateLimit = Text(profile.AdministrativeReturnRateLimit);
-        model.OverallReturnRateLimit = Text(profile.OverallReturnRateLimit);
+        model.MaxFileCredits = profile.MaxFileCredits;
+        model.MaxDayCredits = profile.MaxDayCredits;
+        model.MaxFileDebits = profile.MaxFileDebits;
+        model.MaxDayDebits = profile.MaxDayDebits;
+        model.UnauthorizedReturnRateLimit = profile.UnauthorizedReturnRateLimit;
+        model.AdministrativeReturnRateLimit = profile.AdministrativeReturnRateLimit;
+        model.OverallReturnRateLimit = profile.OverallReturnRateLimit;
     }
 
     private async Task<IList<SelectListItem>> BankAccountOptionsAsync(AchOriginatorProfile profile)
@@ -156,38 +155,6 @@ internal sealed class AchOriginatorProfileDisplayDriver : DisplayDriver<AchOrigi
                 .Where(transport => transport.Name != ManualAchFileTransport.TransportName)
                 .Select(transport => new SelectListItem(transport.DisplayName, transport.Name, transport.Name == profile.TransportName)),
         ];
-
-    private decimal? Amount(string value, string field, UpdateEditorContext context)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
-        if (decimal.TryParse(value.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount))
-        {
-            return amount;
-        }
-
-        context.Updater.ModelState.AddModelError(Prefix + "." + field, S["Enter the amount with digits and a period, such as 50000.00."]);
-
-        return null;
-    }
-
-    private decimal Rate(string value, decimal current, string field, UpdateEditorContext context)
-    {
-        if (decimal.TryParse(value?.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var rate))
-        {
-            return rate;
-        }
-
-        context.Updater.ModelState.AddModelError(Prefix + "." + field, S["Enter the percentage with digits and a period, such as 0.5."]);
-
-        return current;
-    }
-
-    private static string Text(decimal? value)
-        => value?.ToString("0.####", CultureInfo.InvariantCulture);
 
     private static string Clean(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -193,14 +193,15 @@ public sealed class DirectDepositFileLifecycleTests
         Assert.True(await MayOpenAsync("Admin/banking/ach-files"));
         Assert.True(await MayOpenAsync($"Admin/banking/ach-files/details/{file.ItemId}"));
         Assert.True(await MayOpenAsync("Admin/banking/ach-returns"));
-        Assert.False(await MayOpenAsync($"Admin/banking/ach-files/download/{file.ItemId}"));
         Assert.False(await MayOpenAsync($"Admin/banking/ach-files/reject/{file.ItemId}"));
         Assert.False(await MayOpenAsync("Admin/banking/ach-returns/import"));
         Assert.False(await MayOpenAsync("Admin/banking/ach-originators"));
 
         var page = await client.GetStringAsync("Admin/banking/ach-files", TestContext.Current.CancellationToken);
         await PostAsync(client, $"Admin/banking/ach-files/mark-sent/{file.ItemId}", page);
-        Assert.Equal(AchFileStatus.Created, (await FileOfAsync(seeded.BatchId)).File.Status);
+        await PostAsync(client, $"Admin/banking/ach-files/download/{file.ItemId}", page);
+        var untouched = (await FileOfAsync(seeded.BatchId)).File;
+        Assert.Equal((AchFileStatus.Created, null), (untouched.Status, untouched.DownloadedUtc));
     }
 
     private Task<(AchOriginatedFile File, IReadOnlyList<AchOriginatedEntry> Entries)> FileOfAsync(string batchId)

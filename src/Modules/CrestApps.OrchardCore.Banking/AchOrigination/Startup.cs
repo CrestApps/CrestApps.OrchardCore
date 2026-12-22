@@ -1,5 +1,7 @@
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.AuditTrail;
 using CrestApps.OrchardCore.Banking.AchOrigination.Core;
+using CrestApps.OrchardCore.Banking.AchOrigination.Core.Handlers;
 using CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Deployments;
 using CrestApps.OrchardCore.Banking.AchOrigination.Drivers;
@@ -19,6 +21,7 @@ using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Reports;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OrchardCore.AuditTrail.Services.Models;
 using OrchardCore.Data;
@@ -49,6 +52,7 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<AchReturnItemIndexProvider>();
 
         services.AddAchOriginationCore();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AchOriginatorProfile>, AchOriginatorProfileHandler>());
         services.AddHttpContextAccessor();
         services.AddTenantFileStore<IAchFileContentStore>(
             AchOriginationConstants.FileStoreFolder,
@@ -63,6 +67,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<AchFileRejectViewModel, AchFileRejectDisplayDriver>();
         services.AddDisplayDriver<AchReturnsImportViewModel, AchReturnsImportDisplayDriver>();
         services.AddDisplayDriver<AchReturnReviewViewModel, AchReturnReviewDisplayDriver>();
+        services.AddDisplayDriver<AchReturnPaymentViewModel, AchReturnPaymentDisplayDriver>();
         services.AddDisplayDriver<BankAccount, BankAccountOriginatorDisplayDriver>();
         services.AddSiteDisplayDriver<AchOriginationSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(AchOriginationConstants.SettingsGroupId, AchOriginationPermissions.ManageAchOriginators);

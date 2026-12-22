@@ -86,37 +86,37 @@ public class AchOriginatorProfileViewModel
     /// <summary>
     /// Gets or sets the most a file may send out.
     /// </summary>
-    public string MaxFileCredits { get; set; }
+    public decimal? MaxFileCredits { get; set; }
 
     /// <summary>
     /// Gets or sets the most a day's files may send out.
     /// </summary>
-    public string MaxDayCredits { get; set; }
+    public decimal? MaxDayCredits { get; set; }
 
     /// <summary>
     /// Gets or sets the most a file may collect.
     /// </summary>
-    public string MaxFileDebits { get; set; }
+    public decimal? MaxFileDebits { get; set; }
 
     /// <summary>
     /// Gets or sets the most a day's files may collect.
     /// </summary>
-    public string MaxDayDebits { get; set; }
+    public decimal? MaxDayDebits { get; set; }
 
     /// <summary>
     /// Gets or sets the unauthorized return rate that raises an alert, in percent.
     /// </summary>
-    public string UnauthorizedReturnRateLimit { get; set; }
+    public decimal UnauthorizedReturnRateLimit { get; set; }
 
     /// <summary>
     /// Gets or sets the administrative return rate that raises an alert, in percent.
     /// </summary>
-    public string AdministrativeReturnRateLimit { get; set; }
+    public decimal AdministrativeReturnRateLimit { get; set; }
 
     /// <summary>
     /// Gets or sets the overall return rate that raises an alert, in percent.
     /// </summary>
-    public string OverallReturnRateLimit { get; set; }
+    public decimal OverallReturnRateLimit { get; set; }
 
     /// <summary>
     /// Gets or sets the business's bank accounts to choose from.
