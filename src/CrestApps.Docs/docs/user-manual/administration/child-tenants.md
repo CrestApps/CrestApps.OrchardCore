@@ -44,7 +44,7 @@ Open **Child tenants** → **All child tenants**. Each row shows the name, the a
 | **Suspended** | Nobody can use the site, including its own staff, until you resume it. The row says who suspended it, when and why. |
 | **Removal scheduled** | The site is suspended and is removed when its waiting period ends. You can still restore it. |
 | **Removing** | The site and its data are being removed. |
-| **Setup failed** | The site could not be created. Click **Retry**, or **Discard** to give up on it. Its address becomes free again. |
+| **Setup failed** | The site could not be created. Click **Retry**, or **Discard** to give up on it. Its address becomes free again. When the row says that its site exists, see [Troubleshooting](#troubleshooting). |
 | **Changed by platform** | Your platform administrator removed this site or moved it to another organization. Click **Remove from list** to clear it. |
 
 When a child tenant belongs to a record on your site, such as a customer, its row names the record and links to it. A record that you may not see is shown as **Owner not available**.
@@ -132,11 +132,11 @@ When **Workflows** is on, a workflow can do some of this work for you. Add these
 
 For example, suspend a client's site when an invoice is overdue, and resume it when the invoice is paid and no other one is overdue. The [example in the module's documentation](../../modules/tenant-hierarchy.md#example-close-a-site-while-an-invoice-is-overdue) shows how. If a workflow runs twice, nothing happens twice.
 
-A task has three outcomes. Connect **Failed** to something that tells your team, such as a notification: the task writes the reason to its result. **Busy** means that the child tenant is being set up or changed right now, so let the workflow wait a minute and try again.
+A task has three outcomes. Connect **Failed** to something that tells your team, such as a notification: the task writes the reason to its result. **Busy** means that the child tenant is being set up, started for the first time or changed right now, so let the workflow wait a minute and try again.
 
 When more than one child tenant of an owner can be changed, the suspend and resume tasks stop and change none, unless you turn on **Suspend every child tenant of the owner** or **Resume every child tenant of the owner**. One whose setup failed or that is being removed does not count.
 
-A child tenant that someone on your team suspended stays suspended, whatever a workflow finds out. The same goes for child tenants suspended before this was recorded. Turn on **Also resume sites suspended by a person** in the resume task if you want the workflow to resume them too.
+A child tenant that someone on your team suspended stays suspended, whatever a workflow finds out. So does one that someone removed and then restored. The same goes for child tenants suspended before this was recorded. Turn on **Also resume sites suspended by a person** in the resume task if you want the workflow to resume them too.
 
 The [Activity](#see-what-happened) shows the name of the workflow as the one who made the change.
 
@@ -193,6 +193,7 @@ Your platform may host many organizations, each with its own child tenants. They
 | **Add child tenant** is greyed out | You reached the number of child tenants your plan allows. Point at the button to see the limit, and ask your platform administrator to raise it, or remove a child tenant you no longer need. |
 | **This address is already in use** or **This address is reserved** | Another of your child tenants uses the address, or it is kept for the system. Pick another one. |
 | **Setup failed** | The site could not be created. Click **Retry**. If it fails again, click **Discard** and tell your platform administrator. |
+| **Setup failed**, but there is no **Retry** or **Discard** | The site exists and may hold data, so it is not deleted that way. Click **Manage** → **Suspend**, then **Manage** → **Resume** to finish the setup. To delete the site, suspend it and click **Manage** → **Remove**. |
 | **The child tenant is being set up, changed or removed right now** | Someone else, or a workflow, is changing the same child tenant. Try again in a moment. |
 | A paid client's site stays suspended | Someone on your team suspended it, or keeps it suspended. The list says who and why. Click **Manage** → **Resume** when it may open again. |
 | **You cannot open this** | You have no access rule for the child tenant, it is suspended, or it is not one of yours. Ask the person who manages access in your organization. |
