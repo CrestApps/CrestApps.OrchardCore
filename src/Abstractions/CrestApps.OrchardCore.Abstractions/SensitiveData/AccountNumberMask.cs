@@ -6,8 +6,9 @@ namespace CrestApps.OrchardCore.SensitiveData;
 /// <summary>
 /// Finds and masks what looks like a bank account or card number in a text people type, such as a name, a title or a
 /// reason: eight digits in a row, twelve in groups, fewer in groups near a word for an account or a card, or an IBAN. Dates are
-/// left out before the digits are counted. A phone number written in groups or with its country code and a plus sign stays;
-/// one of eight digits or more in a row without the plus sign can't be told from an account number and is masked.
+/// left out before the digits are counted. A phone number written in groups stays, and so does one in a row with a plus sign
+/// and its country code, up to thirteen digits when they aren't a valid card number, unless a word for an account is near.
+/// One of eight digits or more in a row without the plus sign can't be told from an account number and is masked.
 /// </summary>
 public static partial class AccountNumberMask
 {
@@ -25,14 +26,13 @@ public static partial class AccountNumberMask
     private const int MaxFillerWordLength = 7;
 
     // The digits of a phone number with its country code. A longer one than the first must be in groups, like a phone number.
-    private const int MaxPhoneDigitsInARow = 12;
+    private const int MaxPhoneDigitsInARow = 13;
     private const int MaxPhoneDigits = 15;
     private const int MaxPhoneGroupDigits = 7;
     private const int MinCardDigits = 13;
 
-    // The letters and digits of an IBAN.
-    private const int MinIbanLength = 15;
-    private const int MaxIbanLength = 34;
+    // How much of a text that is too long is read past its end: a number at the end and the words that say what it is.
+    private const int ReadPastEnd = 200;
 
     // A bank account can be shorter, but every card number is longer, so no prefix lets one through.
     private const int MaxRecordNumberDigits = 12;
@@ -84,7 +84,7 @@ public static partial class AccountNumberMask
     }
 
     /// <summary>
-    /// Gets whether a text holds what looks like an account or card number: what <see cref="Apply"/> would mask.
+    /// Gets whether a text holds what looks like an account or card number: what <see cref="Apply(string)"/> would mask.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <returns><see langword="true"/> when it may hold one.</returns>
@@ -120,7 +120,26 @@ public static partial class AccountNumberMask
         => string.IsNullOrEmpty(text) ? text : Hide(text, FindDates(text));
 
     /// <summary>
-    /// Does what <see cref="Apply"/> does to the title of a record, and also leaves a record number with its prefix, such
+    /// Does what <see cref="Apply(string)"/> does to a text of which only the start is kept. The rest isn't read, so a very
+    /// long text takes no longer, and a number at the end is masked as a whole before it is cut.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="maxLength">How many characters are kept.</param>
+    /// <returns>The text to keep.</returns>
+    public static string Apply(string text, int maxLength)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(maxLength);
+
+        if (text is null || text.Length <= maxLength)
+        {
+            return Apply(text);
+        }
+
+        return Apply(text[..Math.Min(text.Length, maxLength + ReadPastEnd)])[..maxLength];
+    }
+
+    /// <summary>
+    /// Does what <see cref="Apply(string)"/> does to the title of a record, and also leaves a record number with its prefix, such
     /// as INV-2026120001 or WO#20261222. Only the usual words for a record let a number through. One after a word for an
     /// account or a card, one in the shape of an IBAN and one as long as a card number are masked all the same.
     /// </summary>
@@ -183,6 +202,7 @@ public static partial class AccountNumberMask
     private static IEnumerable<DigitRun> Find(string text, bool[] leftOut)
     {
         var ibans = FindIbans(text, leftOut);
+        var next = 0;
 
         foreach (var iban in ibans)
         {
@@ -191,7 +211,13 @@ public static partial class AccountNumberMask
 
         foreach (var run in FindRuns(text, leftOut))
         {
-            if (ibans.Exists(iban => iban.Start <= run.Start && run.End <= iban.End))
+            // Both are in the order of the text, so each is passed once.
+            while (next < ibans.Count && ibans[next].End <= run.Start)
+            {
+                next++;
+            }
+
+            if (next < ibans.Count && ibans[next].Start <= run.Start && run.End <= ibans[next].End)
             {
                 continue;
             }
@@ -224,31 +250,6 @@ public static partial class AccountNumberMask
                 yield return row;
             }
         }
-    }
-
-    // Finds the IBANs written in groups or without: the digits have the letters of the bank between them.
-    private static List<DigitRun> FindIbans(string text, bool[] leftOut)
-    {
-        var ibans = new List<DigitRun>();
-
-        foreach (var match in Iban().EnumerateMatches(text))
-        {
-            var length = 0;
-            var digits = 0;
-
-            for (var i = match.Index; i < match.Index + match.Length; i++)
-            {
-                length += char.IsLetterOrDigit(text[i]) ? 1 : 0;
-                digits += char.IsDigit(text[i]) && !leftOut[i] ? 1 : 0;
-            }
-
-            if (length is >= MinIbanLength and <= MaxIbanLength && digits >= InGroupsNearAccountWord)
-            {
-                ibans.Add(new DigitRun(match.Index, match.Index + match.Length, digits));
-            }
-        }
-
-        return ibans;
     }
 
     // Finds the digits with only separators between them. Those left out don't count, and don't end a run either.
@@ -352,7 +353,7 @@ public static partial class AccountNumberMask
                 return isRightAfter && !isAmount ? NearbyWord.RightAfterAccount : NearbyWord.Account;
             }
 
-            if (_phoneWords.Contains(word) || (words == 0 && word.Length > 1 && _recordPrefixes.Contains(word)))
+            if (_phoneWords.Contains(word) || (words == 0 && word.Length > 1 && IsJoined(text, at, run.Start) && _recordPrefixes.Contains(word)))
             {
                 return NearbyWord.Other;
             }
@@ -404,6 +405,11 @@ public static partial class AccountNumberMask
 
         return NearbyWord.None;
     }
+
+    // A prefix has a dash or a number sign between it and its number, as in SA-00012. With a space, it may be the end of the
+    // name of a bank.
+    private static bool IsJoined(string text, int end, int start)
+        => end == start - 1 && (IsDash(text[end]) || text[end] == '#');
 
     // "A/C", of which the C stands at the start.
     private static bool IsAccountAbbreviation(string text, int start, int end)
@@ -623,24 +629,51 @@ public static partial class AccountNumberMask
     private static bool IsDayOfMonth(int month, int day)
         => month is >= 1 and <= 12 && day is >= 1 and <= 31;
 
-    // Marks the digits after a prefix of letters and a dash or a number sign.
+    // Marks the digits after a prefix of letters and a dash or a number sign, and the dates right behind them, such as the
+    // name of the agreement in "SA-00012 2026 - 2027".
     private static void LeaveRecordNumbersOut(string title, bool[] leftOut)
     {
+        var dates = new bool[title.Length];
+
+        foreach (var date in DateCandidate().Matches(title).Where(IsDate))
+        {
+            Array.Fill(dates, true, date.Index, date.Length);
+        }
+
         for (var i = 2; i < title.Length; i++)
         {
             if (!char.IsDigit(title[i])
                 || !(IsDash(title[i - 1]) || title[i - 1] == '#')
                 || !char.IsLetter(title[i - 2])
-                || !IsRecordPrefix(title, i - 1)
-                || CountRecordNumberDigits(title, i, leftOut) > MaxRecordNumberDigits)
+                || !IsRecordPrefix(title, i - 1))
             {
                 continue;
             }
 
-            while (i < title.Length && (char.IsDigit(title[i]) || (IsDash(title[i]) && i + 1 < title.Length && char.IsDigit(title[i + 1]))))
+            var end = i;
+
+            while (end < title.Length && (char.IsDigit(title[end]) || (IsDash(title[end]) && end + 1 < title.Length && char.IsDigit(title[end + 1]))))
             {
-                leftOut[i++] = true;
+                end++;
             }
+
+            // All digits up to the next letter count, so the start of a card number written in groups is no record number,
+            // unless only dates follow. One that starts in the number itself is a part of it.
+            var last = end;
+            var isDated = end == title.Length || !dates[end - 1] || !dates[end];
+
+            for (; last < title.Length && (char.IsDigit(title[last]) || IsSeparator(title[last])); last++)
+            {
+                isDated = isDated && (!char.IsDigit(title[last]) || dates[last]);
+            }
+
+            if (CountRecordNumberDigits(title, i, isDated ? end : last, leftOut) > MaxRecordNumberDigits)
+            {
+                continue;
+            }
+
+            Array.Fill(leftOut, true, i, (isDated ? last : end) - i);
+            i = end;
         }
     }
 
@@ -701,16 +734,14 @@ public static partial class AccountNumberMask
             && char.IsLetter(text[^4])
             && (text.Length == 4 || !char.IsLetterOrDigit(text[^5]));
 
-    // Counts all digits up to the next letter, so the start of a card number written in groups is no record number. A day
-    // in front, as in INV-20261222-000123, isn't counted.
-    private static int CountRecordNumberDigits(string title, int start, bool[] leftOut)
+    // A day in front, as in INV-20261222-000123, isn't counted.
+    private static int CountRecordNumberDigits(string title, int start, int end, bool[] leftOut)
     {
         var digits = 0;
-        var end = start;
 
-        for (; end < title.Length && (char.IsDigit(title[end]) || IsSeparator(title[end])); end++)
+        for (var i = start; i < end; i++)
         {
-            digits += char.IsDigit(title[end]) && !leftOut[end] ? 1 : 0;
+            digits += char.IsDigit(title[i]) && !leftOut[i] ? 1 : 0;
         }
 
         return start + 8 < end && !char.IsDigit(title[start + 8]) && IsCompactDate(title.AsSpan(start, 8)) ? digits - 8 : digits;
@@ -736,10 +767,6 @@ public static partial class AccountNumberMask
     // A year of two digits only with slashes or dots: with dashes it is how a sort code is written.
     [GeneratedRegex(@"(?<!\d)(?:(?<year>[0-9]{4})(?<by>[\p{Pd}\u2212/._])(?<month>[0-9]{1,2})\k<by>(?<day>[0-9]{1,2})|(?<one>[0-9]{1,2})(?<by>[\p{Pd}\u2212/._])(?<other>[0-9]{1,2})\k<by>(?<year>[0-9]{4})|(?<one>[0-9]{1,2})(?<by>[/.])(?<other>[0-9]{1,2})\k<by>(?<year>[0-9]{2})|(?<year>[0-9]{4})[ \t\u00A0]?[\p{Pd}\u2212/][ \t\u00A0]?(?<until>[0-9]{4})(?![\p{Pd}\u2212/._]?\d)|(?<month>[0-9]{1,2})[\p{Pd}\u2212/.](?<year>[0-9]{4})|(?<year>[0-9]{4})[\p{Pd}\u2212/.](?<month>[0-9]{1,2}))(?!\d)", RegexOptions.CultureInvariant)]
     private static partial Regex DateCandidate();
-
-    // The country, two digits and groups of four, with the same character between them or none.
-    [GeneratedRegex(@"(?<![\p{L}0-9])[A-Za-z]{2}[0-9]{2}(?<by>[\s\p{Pd}\u2212/._]?)(?:[A-Za-z0-9]{4}\k<by>){2,7}[A-Za-z0-9]{0,4}(?![\p{L}0-9])", RegexOptions.CultureInvariant)]
-    private static partial Regex Iban();
 
     [GeneratedRegex(@"\p{L}+", RegexOptions.CultureInvariant)]
     private static partial Regex Words();

@@ -31,7 +31,8 @@ public sealed class AccountNumberMaskTests
     [InlineData("The accounting office is at 702-555-0100")]
     [InlineData("The account ending in 1234, or card 5678")]
     [InlineData("Charge my card 1500.00 a month")]
-    [InlineData("Invoice 1234-5678 on my card")]
+    [InlineData("Invoice INV-1234-5678 on my card")]
+    [InlineData("Order PO#1234-5678 on my card")]
     [InlineData("Card support 2026 - 2027")]
     [InlineData("Bank fees 2026 \u2013 2027")]
     [InlineData("Credit line 01/2026 - 12/2026")]
@@ -44,6 +45,10 @@ public sealed class AccountNumberMaskTests
     [InlineData("+442079460958")]
     [InlineData("+86 138 1234 1078 2026-12-31")]
     [InlineData("+49 1512 3456789")]
+    [InlineData("+4915123456789")]
+    [InlineData("CS10 Math 2026 2027")]
+    [InlineData("FY26 2027 2028 plan")]
+    [InlineData("CS10 Math 2026 2027 room")]
     [InlineData("Invoice INV-2026-000123")]
     [InlineData("Contoso")]
     [InlineData("")]
@@ -79,6 +84,9 @@ public sealed class AccountNumberMaskTests
     [InlineData("Pay to nl91-abna-0417-1643-00 now", "Pay to nl**-abna-****-**43-00 now")]
     [InlineData("NL91ABNA0417164300", "NL**ABNA******4300")]
     [InlineData("GB29 NWBK 6016 1331 9268 19", "GB** NWBK **** **** **68 19")]
+    [InlineData("BE68 5390 0754 7034 paid from here", "BE** **** **** 7034 paid from here")]
+    [InlineData("FY26 NL91 ABNA 0417 1643 00", "FY26 NL** ABNA **** **43 00")]
+    [InlineData("NL91 ABNA 0417 1643 00 or GB29 NWBK 6016 1331 9268 19", "NL** ABNA **** **43 00 or GB** NWBK **** **** **68 19")]
 
     // What only looks like a date is a part of the number.
     [InlineData("4242-2026-12-31-4242-4242", "****-****-**-**-****-4242")]
@@ -106,6 +114,14 @@ public sealed class AccountNumberMaskTests
     [InlineData("account a 1234 5678", "account a **** 5678")]
     [InlineData("Sort code 12-34-56", "Sort code **-34-56")]
     [InlineData("IBAN: 1234 567", "IBAN: ***4 567")]
+
+    // Mistyped, but the word says what it is.
+    [InlineData("My IBAN is NL91 ABNA 0417 1643 01", "My IBAN is NL** ABNA **** **43 01")]
+
+    // The end of a name is no prefix: only a dash or a number sign makes it one.
+    [InlineData("Account at Santander SA 1234 5678", "Account at Santander SA **** 5678")]
+    [InlineData("Account at Contoso AS, SA 1234-5678", "Account at Contoso AS, SA ****-5678")]
+    [InlineData("Invoice 1234-5678 on my card", "Invoice ****-5678 on my card")]
     [InlineData("My account phone 702-555-0100, account 702-555-0100", "My account phone 702-555-0100, account ***-***-0100")]
     public void DigitsInGroupsNearAWordForAnAccount_AreMasked(string text, string kept)
     {
@@ -116,6 +132,8 @@ public sealed class AccountNumberMaskTests
 
     [Theory]
     [InlineData("account +17025550100", "account +*******0100")]
+    [InlineData("account +4915123456789", "account +*********6789")]
+    [InlineData("+49151234567890", "+**********7890")]
     [InlineData("routing: +021000021", "routing: +*****0021")]
     [InlineData("+4242424242424242", "+************4242")]
     [InlineData("+378282246310005", "+***********0005")]
@@ -123,7 +141,7 @@ public sealed class AccountNumberMaskTests
     [InlineData("X+17025550100", "X+*******0100")]
     [InlineData("Call 7025550100", "Call ******0100")]
     [InlineData("+424242424242,4242", "+************,4242")]
-    [InlineData("+4242424242423", "+*********2423")]
+    [InlineData("+4222222222222", "+*********2222")]
     [InlineData("+4242 4242 4242 423", "+**** **** ***2 423")]
     [InlineData("+378 2822 4631 0005 2026-12-31", "+*** **** **** 0005 2026-12-31")]
     public void APlusSign_LetsOnlyAPhoneNumberThrough(string text, string kept)
@@ -147,6 +165,15 @@ public sealed class AccountNumberMaskTests
     [InlineData("WO#20261222")]
     [InlineData("INV\u20112026120001")]
     [InlineData("CONTOSO-INV-2026120001")]
+
+    // The number and the name of an agreement or a work order, whose name starts with a date.
+    [InlineData("SA-00012 2026 - 2027 Support")]
+    [InlineData("SA-00012 01/2026 - 12/2026")]
+    [InlineData("SA-00012 2026 \u2013 2027, 24/7 support")]
+    [InlineData("WO-000123 2026 - 2027 Roof repair")]
+    [InlineData("WO-2026120001 2026-01-01 - 2026-12-31 Roof repair")]
+    [InlineData("WO-2026120001 2026 - 2027 Roof repair")]
+    [InlineData("WO-2026120001 12/2026")]
     public void ARecordNumberWithItsPrefix_StaysInATitleOnly(string title)
     {
         Assert.Equal(title, AccountNumberMask.ApplyToTitle(title));
@@ -203,9 +230,56 @@ public sealed class AccountNumberMaskTests
     [InlineData("NL91 ABNA-0417164300", "NL91 ABNA-******4300")]
     [InlineData("INV-4242424242424242", "INV-************4242")]
     [InlineData("INV-4242 4242 4242 4242", "INV-**** **** **** 4242")]
+    [InlineData("INV-4242 4242 4242 4242 12/2026", "INV-**** **** **** **** **/2026")]
+    [InlineData("INV-4242-4242-2026 - 2027", "INV-****-****-**** - 2027")]
+    [InlineData("SA-00012 2026 - 2027 4242 4242", "SA-***** **** - **** **** 4242")]
     [InlineData("INV-2026120001 for ACCT-12345678", "INV-2026120001 for ACCT-****5678")]
     public void AnAccountOrCardNumberBehindAPrefix_IsMaskedInATitleToo(string title, string kept)
         => Assert.Equal(kept, AccountNumberMask.ApplyToTitle(title));
+
+    [Theory]
+    [InlineData("Pay to NL91ABNA0417164300", true)]
+    [InlineData("nl91-abna-0417-1643-00", true)]
+    [InlineData("BE68 5390 0754 7034 paid", true)]
+
+    // A wrong check digit, a length its country doesn't use, and a country without IBANs.
+    [InlineData("NL91ABNA0417164301", false)]
+    [InlineData("BE68539007547034BE685390", false)]
+    [InlineData("CS10 Math 2026 2027", false)]
+    [InlineData("INV-2026120001", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void AnIban_IsKnownByItsLengthAndCheckDigits(string text, bool found)
+        => Assert.Equal(found, AccountNumberMask.HasIban(text));
+
+    [Fact]
+    public void ATextThatIsTooLong_IsCutWithoutShowingTheNumberAtTheCut()
+    {
+        var before = new string('a', 1_990);
+
+        var kept = AccountNumberMask.Apply(before + " 4242 4242 4242 4242 " + new string('b', 5_000), maxLength: 2_000);
+
+        Assert.Equal(before + " **** ****", kept);
+        Assert.Equal("4242", AccountNumberMask.Apply("4242", maxLength: 2_000));
+        Assert.Null(AccountNumberMask.Apply(null, maxLength: 2_000));
+    }
+
+    [Theory]
+    [InlineData("NL91ABNA0417164300 a ")]
+    [InlineData("NL91 ABNA 0417 1643 01 a ")]
+    [InlineData("1234 5678 +4915123456789 ")]
+    [InlineData("SA-00012 2026 - 2027 ")]
+    public async Task ALongText_IsReadInReasonableTime(string part)
+    {
+        // Four million characters, the most a form accepts by default. Read once it takes a second; looking through every IBAN
+        // for every number took half a minute.
+        var text = string.Concat(Enumerable.Repeat(part, 4_000_000 / part.Length));
+
+        var kept = await Task.Run(() => AccountNumberMask.ApplyToTitle(text), TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal(text.Length, kept.Length);
+    }
 
     [Fact]
     public void ALongTextOfDates_IsReadOnce()

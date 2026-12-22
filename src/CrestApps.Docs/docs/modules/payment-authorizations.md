@@ -51,7 +51,7 @@ var result = await authorizations.RequestAsync(new PaymentAuthorizationCreate
 
 The text is written once, from the template of the rail, and kept with its version and SHA-256. Signatures sends it, gets it signed and keeps the evidence. The authorization is **Waiting to be signed** until then and allows nothing.
 
-- **`MethodReference`** is an opaque reference to the saved method: the `ItemId` of a payment method [Checkout keeps](#use-it-with-a-saved-payment-method), or the provider's ID of one it doesn't keep. The authorization and the charge must name the same one. Something that looks like an account or card number is refused, also with a prefix in front of it, and the message doesn't repeat it. The same goes for the name of the method, the name of the signer and the description. A number like that in the payer's name or in the title of the record the payments are for is masked down to its last four digits instead, because whoever asks can't always change them. [What counts as such a number](#what-counts-as-an-account-or-card-number) is below.
+- **`MethodReference`** is an opaque reference to the saved method: the `ItemId` of a payment method [Checkout keeps](#use-it-with-a-saved-payment-method), or the provider's ID of one it doesn't keep. The authorization and the charge must name the same one. Something that looks like an account or card number is refused, a whole IBAN included, also with a prefix in front of it, and the message doesn't repeat it. The same goes for the name of the method, the name of the signer and the description. A number like that in the payer's name or in the title of the record the payments are for is masked down to its last four digits instead, because whoever asks can't always change them. [What counts as such a number](#what-counts-as-an-account-or-card-number) is below.
 - **`SourceDescription`** is extra wording for the payer. It never changes what is allowed: the text and every page say what the scope really covers and show the description beside it.
 - **Before you show `SignUrl`** to anyone but the signer, call `RecordLinkShownAsync`. Whoever has the link can sign, so the authorization keeps who saw it and its page shows it.
 - **`RequestAsync` saves your session**, like Signatures does, before the e-mail goes out. So do `ReserveAsync`, `ReleaseAsync`, `RevokeAsync` and `RecordLinkShownAsync`. Make your own changes first, and read a record of yours again before you change it after the call: the session no longer knows what it read before, and saving that would add a second document.
@@ -64,13 +64,16 @@ In a name, a title, a message or a reason, these are masked down to the last fou
 - Eight digits or more in a row, and twelve or more in groups, such as `4242 4242 4242 4242`.
 - Eight to eleven digits in groups near a word for an account or a card, such as `routing 021 000 021`, and five or more right behind one, such as `account 1234 567`. A whole amount right behind **debit** or **credit**, such as `ACH debit 25000`, stays. Without such a word, eight to eleven digits in groups stay on purpose: they are mostly phone numbers and record numbers.
 
-- An IBAN, also in groups, such as `NL91 ABNA 0417 1643 00`.
+- An IBAN, also in groups, such as `NL91 ABNA 0417 1643 00`. One in groups needs the length of its country and the right check digits, or a word for an account near it, so ordinary text such as `FY26 2027 2028 plan` stays.
 
 These stay:
 
 - Dates, such as `2026-12-31` and `12/31/2026`, months such as `12/2026`, and ranges such as `2026 - 2027`. With more digits right beside it, a month or a range with spaces counts as a part of the number.
-- A phone number in groups, such as `702-555-0100`, and one with a plus sign and its country code, such as `+17025550100`, unless a word for an account is near. More than twelve digits behind a plus sign must be in groups, such as `+49 1512 3456789`. One without groups or a plus sign, such as `7025550100`, is masked: nothing tells it from an account number.
-- In the title of a record only, up to twelve digits behind a usual word for a record or the prefix one of our modules gives its numbers, such as `INV-2026120001`, `SA-2026120001` or `WO#20261222`. Behind any other word, eight digits in a row are masked, because it may be the name of a bank.
+- A phone number in groups, such as `702-555-0100`, and one with a plus sign and its country code, such as `+17025550100`, unless a word for an account is near. Up to thirteen digits in a row stay behind a plus sign, such as `+4915123456789`. More than that must be in groups, and thirteen or more that are a valid card number are masked. One without groups or a plus sign, such as `7025550100`, is masked: nothing tells it from an account number.
+- In the title of a record only, up to twelve digits behind a usual word for a record or the prefix one of our modules gives its numbers, such as `INV-2026120001`, `SA-2026120001` or `WO#20261222`. Behind any other word, eight digits in a row are masked, because it may be the name of a bank. Dates right behind the number stay too, as in `SA-00012 2026 - 2027 Support`.
+- Eight to eleven digits in groups near a word for an account, when a prefix is joined to them with a dash or a number sign, such as `INV-1234-5678 on my card`. With a space, as in `Santander SA 1234 5678`, it may be the end of a bank's name, so they are masked.
+
+A reason to revoke is kept up to 500 characters.
 
 The name of the payment method and the name of the signer hold no number at all: five digits in a row, or eight in groups, are refused.
 

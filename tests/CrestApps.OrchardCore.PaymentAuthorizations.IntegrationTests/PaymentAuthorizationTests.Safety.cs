@@ -729,6 +729,35 @@ public sealed partial class PaymentAuthorizationTests
         Assert.Empty(await ListNotificationsAsync(payer));
     }
 
+    [Fact]
+    public async Task AReasonToRevoke_IsCutToItsLength_AndAPageAcceptsNoneOfAnyLength()
+    {
+        // Arrange
+        var payer = await CreatePayerAsync();
+        var requested = await RequestAsync(payer);
+        await SignAsync(requested);
+        var id = requested.Authorization.ItemId;
+        var tooLong = new string('a', 40_000);
+        using var client = await _site.CreateClientAsync(NameOf(payer));
+        using var admin = await _site.CreateClientAsync(TestSiteLogin.UserName);
+        var token = OrchardTestHost.AntiforgeryToken(await client.GetStringAsync($"payment-authorizations/{id}", TestContext.Current.CancellationToken));
+        var adminToken = OrchardTestHost.AntiforgeryToken(await admin.GetStringAsync($"Admin/payment-authorizations/{id}", TestContext.Current.CancellationToken));
+
+        // Act
+        using var refused = await PostAsync(client, $"payment-authorizations/{id}/revoke", token, ("Confirm", "true"), ("Reason", tooLong));
+        using var adminRefused = await PostAsync(admin, $"Admin/payment-authorizations/{id}/revoke", adminToken, ("reason", tooLong));
+        var untouched = await FindAsync(requested);
+
+        using var revoked = await PostAsync(client, $"payment-authorizations/{id}/revoke", token, ("Confirm", "true"), ("Reason", new string('a', 489) + " 4242 4242 4242 4242 " + new string('b', 20_000)));
+        var ended = await FindAsync(requested);
+
+        // Assert: a number at the cut is masked as a whole.
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (refused.StatusCode, adminRefused.StatusCode));
+        Assert.Equal(PaymentAuthorizationStatus.Active, untouched.Status);
+        Assert.Equal(HttpStatusCode.Redirect, revoked.StatusCode);
+        Assert.Equal((PaymentAuthorizationStatus.Revoked, new string('a', 489) + " **** **** "), (ended.Status, ended.EndReason));
+    }
+
     private static async Task MakeWorkDueAsync(ISession session, string authorizationId)
     {
         foreach (var work in await session.Query<PaymentAuthorizationWork>(collection: PaymentAuthorizationWork.CollectionName).ListAsync(TestContext.Current.CancellationToken))
