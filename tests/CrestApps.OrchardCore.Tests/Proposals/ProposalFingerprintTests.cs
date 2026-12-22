@@ -72,12 +72,17 @@ public sealed class ProposalFingerprintTests
     [InlineData("600", "60", false)]
     [InlineData("USD", "CAD", false)]
     [InlineData("\"CollectionMode\":1", "\"CollectionMode\":0", false)]
+    [InlineData("\"PricePerVisit\":95", "\"PricePerVisit\":5", false)]
+    [InlineData("FREQ=MONTHLY", "FREQ=YEARLY", false)]
+    [InlineData("\"Premium\"", "\"Basic\"", false)]
     public void OnceAPersonWasErased_NamesMayDiffer_AndNothingThatWasAgreed(string from, string to, bool matches)
     {
         // Arrange
         var (estimate, offer) = Create();
+        Assert.Contains(from, offer.AgreementJson, StringComparison.Ordinal);
 
         // Act
+        (offer.Signer.Email, offer.Signer.Party) = (null, default);
         offer.AgreementJson = offer.AgreementJson.Replace(from, to, StringComparison.Ordinal);
         var unmarked = ProposalFingerprint.Matches(estimate, offer);
         offer.AgreementErasedUtc = new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc);
@@ -85,6 +90,75 @@ public sealed class ProposalFingerprintTests
         // Assert
         Assert.False(unmarked);
         Assert.Equal(matches, ProposalFingerprint.Matches(estimate, offer));
+    }
+
+    [Fact]
+    public void TheDateOfAnErasure_AloneTurnsNothingOff()
+    {
+        // Arrange: the signer is still in the offer, so nobody was erased from it.
+        var (estimate, offer) = Create();
+
+        // Act
+        offer.AgreementErasedUtc = new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc);
+        var same = ProposalFingerprint.Matches(estimate, offer);
+        offer.AgreementJson = offer.AgreementJson.Replace("Pat Doe services", "Other services", StringComparison.Ordinal);
+
+        // Assert
+        Assert.True(same);
+        Assert.False(ProposalFingerprint.Matches(estimate, offer));
+    }
+
+    [Fact]
+    public void WhereThePersonalDataIs_IsHeldToo()
+    {
+        // Arrange
+        var (estimate, offer) = Create();
+
+        // Act: a price is made to look like personal data.
+        offer.AgreementPersonalPaths = [.. offer.AgreementPersonalPaths, "/WorkOrderAgreementTerms/PricePerVisit"];
+
+        // Assert
+        Assert.False(ProposalFingerprint.Matches(estimate, offer));
+    }
+
+    [Fact]
+    public void AnErasure_TakesThePersonOut_AndLeavesTheTermsAsSigned()
+    {
+        // Arrange: the erasure would also have rewritten a term, as one that finds the name in it does.
+        var (estimate, offer) = Create();
+        var erased = offer.AgreementJson
+            .Replace("Pat Doe services", "Erased services", StringComparison.Ordinal)
+            .Replace("\"Name\":\"Pat Doe\"", "\"Name\":\"Erased\"", StringComparison.Ordinal)
+            .Replace("\"Email\":\"pat@example.com\"", "\"Email\":null", StringComparison.Ordinal)
+            .Replace("\"Premium\"", "\"Erased\"", StringComparison.Ordinal);
+
+        // Act
+        offer.AgreementJson = ProposalFingerprint.KeepTerms(offer, erased);
+        offer.AgreementErasedUtc = new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc);
+        (offer.Signer.Email, offer.Signer.Party) = (null, default);
+
+        // Assert
+        Assert.DoesNotContain("Pat Doe", offer.AgreementJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("pat@example.com", offer.AgreementJson, StringComparison.Ordinal);
+        Assert.Contains("Premium", offer.AgreementJson, StringComparison.Ordinal);
+        Assert.True(ProposalFingerprint.Matches(estimate, offer));
+    }
+
+    [Fact]
+    public void AnOfferFromBeforeThePlacesWereKept_StillMatches()
+    {
+        // Arrange: sealed by the first version, with the text it wrote.
+        var (estimate, offer) = Create();
+        offer.AgreementPersonalPaths = null;
+        ProposalFingerprint.Seal(estimate, offer);
+
+        // Act
+        var same = ProposalFingerprint.Matches(estimate, offer);
+        offer.TermMonths = 24;
+
+        // Assert
+        Assert.True(same);
+        Assert.False(ProposalFingerprint.Matches(estimate, offer));
     }
 
     [Theory]
@@ -102,7 +176,8 @@ public sealed class ProposalFingerprintTests
         var (estimate, offer, _) = ProposalTermsRendererTests.Create();
         estimate.Terms = "Fabrikam pays.";
         offer.WaiverDocumentId = "msa";
-        offer.AgreementJson = """{"Name":"Pat Doe services","Notes":"For Pat","Currency":"USD","Additions":[{"Id":"a","Description":"Pat's desk","UnitPrice":750}],"Entitlements":[{"Id":"h","Name":"Pat's hours","Amount":600}],"Properties":{"AgreementBillingTerms":{"CollectionMode":1},"PayerPart":{"Name":"Pat Doe"}}}""";
+        offer.AgreementJson = """{"Name":"Pat Doe services","Notes":"For Pat","Currency":"USD","Additions":[{"Id":"a","Description":"Pat's desk","UnitPrice":750}],"Entitlements":[{"Id":"h","Name":"Pat's hours","Amount":600}],"Properties":{"AgreementBillingTerms":{"CollectionMode":1},"TicketAgreementTerms":{"Level":"Premium"},"WorkOrderAgreementTerms":{"Contact":{"Name":"Pat Doe","Email":"pat@example.com"},"Schedules":[{"Rule":"FREQ=MONTHLY"}],"PricePerVisit":95}}}""";
+        offer.AgreementPersonalPaths = ["/WorkOrderAgreementTerms/Contact/Email", "/WorkOrderAgreementTerms/Contact/Name"];
         offer.Charges = [new ProposalCharge { LineId = "a", Count = 13, First = 411.29m, Last = 338.71m, Total = 9000m }];
         ProposalFingerprint.Seal(estimate, offer);
 

@@ -76,6 +76,7 @@ internal sealed class ProposalBillingKit : IAsyncDisposable
                 services.AddScoped<ProposalScopes>();
                 services.AddScoped<ProposalSenderAccess>();
                 services.AddScoped<ProposalSummary>();
+                services.AddScoped<AgreementPersonalDataEraser>();
                 services.AddScoped<ProposalTermsRenderer>();
                 services.AddScoped<ProposalDocumentWriter>();
                 services.AddScoped<ProposalOfferBuilder>();

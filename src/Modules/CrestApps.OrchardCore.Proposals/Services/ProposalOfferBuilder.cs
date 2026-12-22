@@ -1,5 +1,6 @@
 using CrestApps.Core;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -38,6 +39,7 @@ internal sealed class ProposalOfferBuilder
     private readonly ProposalSenderAccess _access;
     private readonly ProposalTermsRenderer _terms;
     private readonly IEnumerable<IAgreementPartDescriber> _parts;
+    private readonly AgreementPersonalDataEraser _eraser;
     private readonly ProposalSummary _summary;
     private readonly ProposalDocumentWriter _writer;
     private readonly ISiteService _siteService;
@@ -57,6 +59,7 @@ internal sealed class ProposalOfferBuilder
         ProposalSenderAccess access,
         ProposalTermsRenderer terms,
         IEnumerable<IAgreementPartDescriber> parts,
+        AgreementPersonalDataEraser eraser,
         ProposalSummary summary,
         ProposalDocumentWriter writer,
         ISiteService siteService,
@@ -75,6 +78,7 @@ internal sealed class ProposalOfferBuilder
         _access = access;
         _terms = terms;
         _parts = parts;
+        _eraser = eraser;
         _summary = summary;
         _writer = writer;
         _siteService = siteService;
@@ -159,6 +163,7 @@ internal sealed class ProposalOfferBuilder
         if (agreement is not null)
         {
             offer.Summary = _summary.Describe(agreement, offer, forecast, await SiteDates.GetTodayAsync(_siteService, _clock), mode, waiverName, await DescribePartsAsync(agreement, cancellationToken));
+            offer.AgreementPersonalPaths = [.. _eraser.FindPersonalPaths(ProposalAgreements.ReadFrozen(offer), offer.Signer.Name, offer.Signer.Email)];
         }
         else if (waiverName is not null)
         {

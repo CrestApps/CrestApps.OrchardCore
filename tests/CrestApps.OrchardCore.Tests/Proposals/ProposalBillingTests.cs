@@ -1,11 +1,14 @@
 using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Proposals;
 using CrestApps.OrchardCore.Proposals.Models;
 using CrestApps.OrchardCore.Proposals.Services;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.WorkOrders.Core.Services;
+using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Entities;
 using static CrestApps.OrchardCore.Tests.Proposals.ProposalBillingKit;
@@ -163,6 +166,43 @@ public sealed class ProposalBillingTests
             Assert.Equal(periods * 366m, billed.Sum(line => line.Total));
             Assert.Contains(offer.Summary, text => text.Contains("isn't billed again", StringComparison.Ordinal));
         }
+    }
+
+    [Fact]
+    public async Task ARenewalOfAnAgreementWithVisits_SaysThem_AndHoldsThemInWhatIsSigned()
+    {
+        // Arrange: a visit each half year at 95, and who to meet there.
+        await using var kit = await CreateAsync(configure: services => services
+            .AddAgreementPartDescriber<WorkOrderAgreementPartDescriber>()
+            .AddAgreementPartPersonalData<WorkOrderAgreementPersonalData>());
+        kit.GoTo(new DateOnly(2027, 1, 1));
+        var old = await kit.Billing.CreateAgreementAsync(agreement =>
+        {
+            agreement.StartDate = new DateOnly(2027, 1, 1);
+            agreement.EndDate = new DateOnly(2027, 12, 31);
+            agreement.Additions = [new AgreementAddition { Id = "support", Description = "Support", Quantity = 1m, UnitPrice = 100m }];
+            agreement.Put(new WorkOrderAgreementTerms
+            {
+                Contact = new WorkOrderContact { Name = "Lee Roe", Email = "lee@example.com" },
+                AccessNotes = "Ask Lee Roe for the key",
+                Schedules = [new AgreementSchedule { Id = "s", Name = "Maintenance", Rule = "FREQ=MONTHLY;INTERVAL=6" }],
+                Pricing = AgreementPricing.PerVisit,
+                PricePerVisit = 95m,
+            });
+        });
+        kit.GoTo(new DateOnly(2027, 12, 15));
+
+        // Act
+        var renewal = await kit.SendRenewalAsync(old.ItemId);
+        var offer = renewal.GetProposalOffer();
+
+        // Assert
+        Assert.Contains("Maintenance: a visit every 6 months", offer.Summary);
+        Assert.Contains(offer.Summary, text => text.Contains("Each visit is invoiced at", StringComparison.Ordinal) && text.Contains("95", StringComparison.Ordinal));
+        Assert.Contains("/WorkOrderAgreementTerms/Contact/Name", offer.AgreementPersonalPaths);
+        Assert.Contains("/WorkOrderAgreementTerms/AccessNotes", offer.AgreementPersonalPaths);
+        Assert.DoesNotContain(offer.AgreementPersonalPaths, path => path.Contains("Price", StringComparison.Ordinal) || path.Contains("Schedules", StringComparison.Ordinal) || path.StartsWith("/AgreementBillingTerms", StringComparison.Ordinal));
+        Assert.True(ProposalFingerprint.Matches(renewal, offer));
     }
 
     [Theory]

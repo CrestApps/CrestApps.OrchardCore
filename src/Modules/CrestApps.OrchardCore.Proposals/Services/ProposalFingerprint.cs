@@ -17,8 +17,10 @@ namespace CrestApps.OrchardCore.Proposals.Services;
 /// </summary>
 internal static class ProposalFingerprint
 {
-    // Changes when the text below does, so that an older fingerprint is worked out the old way.
-    private const string Format = "proposal/1";
+    // Changes when the text below does, so that an older fingerprint is worked out the old way: the first one didn't hold
+    // where the agreement has personal data, and left out the parts of modules altogether.
+    private const string Format = "proposal/2";
+    private const string FirstFormat = "proposal/1";
 
     private static readonly JsonSerializerOptions _options = new()
     {
@@ -37,13 +39,41 @@ internal static class ProposalFingerprint
     }
 
     /// <summary>
-    /// Whether an offer still says what it was sealed with. Once a person was erased from its agreement, the names, notes
-    /// and module parts in it are no longer compared; prices, days, lines and terms always are.
+    /// Whether an offer still says what it was sealed with. Once its signer was erased, the agreement's names and notes, and
+    /// the places where its parts held personal data, are no longer compared; everything else always is.
     /// </summary>
     public static bool Matches(Estimate estimate, ProposalOffer offer)
         => offer is not null
-            && (offer.AgreementJson is null || offer.AgreementErasedUtc is not null || AssentHashing.Matches(offer.AgreementJson, offer.AgreementSha256))
+            && (offer.AgreementJson is null || IsErased(offer) || AssentHashing.Matches(offer.AgreementJson, offer.AgreementSha256))
             && AssentHashing.Matches(Write(estimate, offer), offer.Fingerprint);
+
+    // An erasure takes the signer out of the offer as well, so the date alone turns nothing off.
+    private static bool IsErased(ProposalOffer offer)
+        => offer.AgreementErasedUtc is not null && offer.Signer is null or { Email: null or "", Party.IsEmpty: true };
+
+    /// <summary>
+    /// What an erasure leaves of an agreement: the personal data as it was erased, and everything that was agreed as it was
+    /// signed. A name that is also in the terms, such as that of a visit, stays there.
+    /// </summary>
+    /// <param name="offer">The offer, with the agreement as it was signed.</param>
+    /// <param name="erasedJson">The agreement without the person.</param>
+    public static string KeepTerms(ProposalOffer offer, string erasedJson)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
+
+        // An offer of before this was kept leaves all its parts out of the comparison.
+        if (offer.AgreementPersonalPaths is not { } paths || JsonNode.Parse(offer.AgreementJson) is not JsonObject agreement || JsonNode.Parse(erasedJson) is not JsonObject erased)
+        {
+            return erasedJson;
+        }
+
+        foreach (var path in PersonalPathsOf(agreement, paths))
+        {
+            Set(agreement, path, Get(erased, path)?.DeepClone());
+        }
+
+        return agreement.ToJsonString();
+    }
 
     internal static string Write(Estimate estimate, ProposalOffer offer)
     {
@@ -52,7 +82,7 @@ internal static class ProposalFingerprint
 
         var content = new JsonObject
         {
-            ["format"] = Format,
+            ["format"] = offer.AgreementJson is not null && offer.AgreementPersonalPaths is null ? FirstFormat : Format,
             ["id"] = estimate.ItemId,
             ["number"] = estimate.Number,
             ["revision"] = estimate.Revision,
@@ -88,7 +118,7 @@ internal static class ProposalFingerprint
             ["terms"] = estimate.Terms,
             ["section"] = offer.SectionId,
             ["agreementId"] = offer.AgreementId,
-            ["agreement"] = TermsOf(offer.AgreementJson),
+            ["agreement"] = TermsOf(offer),
             ["agreementSha256"] = offer.AgreementSha256,
             ["startDate"] = Date(offer.StartDate),
             ["endDate"] = Date(offer.EndDate),
@@ -137,28 +167,24 @@ internal static class ProposalFingerprint
             ["months"] = line.EstimateOptions?.Recurrence?.TermMonths,
         };
 
-    // The agreement without what an erasure may change.
-    private static JsonObject TermsOf(string agreementJson)
+    // The agreement without what an erasure may change, and where that is.
+    private static JsonObject TermsOf(ProposalOffer offer)
     {
-        if (agreementJson is null || JsonNode.Parse(agreementJson) is not JsonObject agreement)
+        if (offer.AgreementJson is null || JsonNode.Parse(offer.AgreementJson) is not JsonObject agreement)
         {
             return null;
         }
 
-        agreement.Remove(nameof(Agreement.Name));
-        agreement.Remove(nameof(Agreement.Notes));
-
-        foreach (var addition in (agreement[nameof(Agreement.Additions)] as JsonArray ?? []).OfType<JsonObject>())
+        foreach (var path in PersonalPathsOf(agreement, offer.AgreementPersonalPaths ?? []))
         {
-            addition.Remove(nameof(AgreementAddition.Description));
+            Set(agreement, path, null);
         }
 
-        foreach (var entitlement in (agreement[nameof(Agreement.Entitlements)] as JsonArray ?? []).OfType<JsonObject>())
+        if (offer.AgreementPersonalPaths is { } paths)
         {
-            entitlement.Remove(nameof(AgreementEntitlement.Name));
+            agreement["personal"] = new JsonArray([.. paths.Select(path => (JsonNode)path)]);
         }
-
-        if (agreement[nameof(Agreement.Properties)] is JsonObject properties)
+        else if (agreement[nameof(Agreement.Properties)] is JsonObject properties)
         {
             foreach (var part in properties.Select(property => property.Key).Where(name => name != nameof(AgreementBillingTerms)).ToArray())
             {
@@ -167,6 +193,53 @@ internal static class ProposalFingerprint
         }
 
         return agreement;
+    }
+
+    // The names and notes people write on an agreement, and where its parts hold personal data.
+    private static List<string[]> PersonalPathsOf(JsonObject agreement, IEnumerable<string> partPaths)
+    {
+        List<string[]> paths = [[nameof(Agreement.Name)], [nameof(Agreement.Notes)]];
+
+        paths.AddRange(Items(agreement, nameof(Agreement.Additions), nameof(AgreementAddition.Description)));
+        paths.AddRange(Items(agreement, nameof(Agreement.Entitlements), nameof(AgreementEntitlement.Name)));
+        paths.AddRange(partPaths.Select(path => path.Split('/')[1..].Select(name => name.Replace("~1", "/", StringComparison.Ordinal).Replace("~0", "~", StringComparison.Ordinal)).Prepend(nameof(Agreement.Properties)).ToArray()));
+
+        return paths;
+    }
+
+    private static IEnumerable<string[]> Items(JsonObject agreement, string list, string name)
+        => Enumerable.Range(0, (agreement[list] as JsonArray)?.Count ?? 0).Select(i => new[] { list, i.ToString(CultureInfo.InvariantCulture), name });
+
+    private static JsonNode Get(JsonNode node, IEnumerable<string> path)
+    {
+        foreach (var name in path)
+        {
+            node = node switch
+            {
+                JsonObject values => values[name],
+                JsonArray items when int.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out var i) && i < items.Count => items[i],
+                _ => null,
+            };
+        }
+
+        return node;
+    }
+
+    // Without a value the name goes, so that one that is empty and one that isn't there are the same.
+    private static void Set(JsonObject agreement, string[] path, JsonNode value)
+    {
+        switch (Get(agreement, path[..^1]))
+        {
+            case JsonObject values when value is null:
+                values.Remove(path[^1]);
+                break;
+            case JsonObject values:
+                values[path[^1]] = value;
+                break;
+            case JsonArray items when int.TryParse(path[^1], NumberStyles.None, CultureInfo.InvariantCulture, out var i) && i < items.Count:
+                items[i] = value;
+                break;
+        }
     }
 
     // Without the trailing zeros a decimal gains or loses when it is stored: 100.00 and 100 are one amount.

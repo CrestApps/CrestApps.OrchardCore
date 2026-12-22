@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -60,6 +61,59 @@ public sealed class AgreementPersonalDataEraser
         {
             ErasePartsOf(properties, context, isOwn);
             agreement.Properties = JsonSerializer.Deserialize<Dictionary<string, object>>(properties) ?? [];
+        }
+    }
+
+    /// <summary>
+    /// Finds where the parts modules keep on an agreement hold personal data: each value an erasure of the person, or of
+    /// whoever a part names, changes. The rest of the parts is what was agreed.
+    /// </summary>
+    /// <param name="agreement">The agreement; it isn't changed.</param>
+    /// <param name="name">The name of the person, or <see langword="null"/>.</param>
+    /// <param name="email">Their e-mail address, or <see langword="null"/>.</param>
+    /// <returns>The places, as JSON pointers into the agreement's <c>Properties</c>, sorted.</returns>
+    public IReadOnlyList<string> FindPersonalPaths(Agreement agreement, string name, string email)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        if (agreement.Properties is not { Count: > 0 } stored || JsonSerializer.SerializeToNode(stored) is not JsonObject properties)
+        {
+            return [];
+        }
+
+        var subject = new PersonalDataSubject(email: email);
+        subject.AddName(name);
+        ForEachPart(properties, subject, (known, part) => known.Identify(part, subject), isOwn: true);
+
+        var erased = (JsonObject)properties.DeepClone();
+        ErasePartsOf(erased, new PersonalDataAnonymizeContext(subject, "\u0001", new PersonalDataAnonymizeResult()), isOwn: true);
+
+        var paths = new SortedSet<string>(StringComparer.Ordinal);
+        AddDifferences(properties, erased, string.Empty, paths);
+
+        return [.. paths];
+    }
+
+    // A value, or a list that got shorter, differs as a whole. A name that is in only one of the two objects does too.
+    private static void AddDifferences(JsonNode before, JsonNode after, string path, SortedSet<string> paths)
+    {
+        if (before is JsonObject was && after is JsonObject now)
+        {
+            foreach (var name in was.Select(property => property.Key).Union(now.Select(property => property.Key), StringComparer.Ordinal))
+            {
+                AddDifferences(was[name], now[name], path + "/" + name.Replace("~", "~0", StringComparison.Ordinal).Replace("/", "~1", StringComparison.Ordinal), paths);
+            }
+        }
+        else if (before is JsonArray first && after is JsonArray second && first.Count == second.Count)
+        {
+            for (var i = 0; i < first.Count; i++)
+            {
+                AddDifferences(first[i], second[i], path + "/" + i.ToString(CultureInfo.InvariantCulture), paths);
+            }
+        }
+        else if (!JsonNode.DeepEquals(before, after))
+        {
+            paths.Add(path);
         }
     }
 

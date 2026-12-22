@@ -43,8 +43,14 @@ public sealed class ProposalOffer
     public string AgreementSha256 { get; set; }
 
     /// <summary>
-    /// When a person was erased from <see cref="AgreementJson"/>. What was agreed is still that of the fingerprint: only
-    /// names, notes and the parts of modules may differ since.
+    /// Where the parts that modules keep on the agreement hold personal data, as JSON pointers into its properties. Worked out
+    /// when the offer is frozen, and held by the fingerprint: only these can be erased later.
+    /// </summary>
+    public IList<string> AgreementPersonalPaths { get; set; }
+
+    /// <summary>
+    /// When a person was erased from <see cref="AgreementJson"/>. What was agreed is still that of the fingerprint: only the
+    /// names of the agreement and its lines, its notes and <see cref="AgreementPersonalPaths"/> may differ since.
     /// </summary>
     public DateTime? AgreementErasedUtc { get; set; }
 

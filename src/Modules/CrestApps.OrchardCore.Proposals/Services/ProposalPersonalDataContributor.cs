@@ -110,7 +110,7 @@ internal sealed class ProposalPersonalDataContributor : IPersonalDataContributor
                 if (isSigned)
                 {
                     // What was agreed is kept, as the signed copy is. The person goes out of the agreement it holds, which it
-                    // may still become; its terms, and so the fingerprint, stay as they are.
+                    // may still become. Its terms stay as they were signed, and so does the fingerprint.
                     kept = true;
                     offer.Summary = [.. (offer.Summary ?? []).Select(context.Scrub)];
 
@@ -119,7 +119,7 @@ internal sealed class ProposalPersonalDataContributor : IPersonalDataContributor
                         var agreement = ProposalAgreements.ReadFrozen(offer);
 
                         _agreements.Erase(agreement, context);
-                        offer.AgreementJson = ProposalAgreements.Write(agreement);
+                        offer.AgreementJson = ProposalFingerprint.KeepTerms(offer, ProposalAgreements.Write(agreement));
                         offer.AgreementErasedUtc = _clock.UtcNow;
                     }
                 }
