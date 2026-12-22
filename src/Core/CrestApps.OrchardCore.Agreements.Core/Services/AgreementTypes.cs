@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore.Modules;
 using YesSql;
 
@@ -52,13 +53,15 @@ public sealed class AgreementTypeManager : CatalogManager<AgreementType>, IAgree
 internal sealed class AgreementTypeHandler : CatalogEntryHandlerBase<AgreementType>
 {
     private readonly IEnumerable<IAgreementKind> _kinds;
+    private readonly AgreementBillingOptions _billing;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
 
-    public AgreementTypeHandler(IEnumerable<IAgreementKind> kinds, IClock clock, IStringLocalizer<AgreementTypeHandler> stringLocalizer)
+    public AgreementTypeHandler(IEnumerable<IAgreementKind> kinds, IOptions<AgreementBillingOptions> billing, IClock clock, IStringLocalizer<AgreementTypeHandler> stringLocalizer)
     {
         _kinds = kinds;
+        _billing = billing.Value;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -103,6 +106,15 @@ internal sealed class AgreementTypeHandler : CatalogEntryHandlerBase<AgreementTy
         if (!AgreementKindRules.IsKnown(_kinds, type.Kind))
         {
             context.Result.Fail(new ValidationResult(S["Choose a kind of agreement."], [nameof(AgreementType.Kind)]));
+        }
+        else if (!AgreementBillingRules.Offers(_billing, type.Kind))
+        {
+            context.Result.Fail(new ValidationResult(S["This kind of agreement needs a feature that bills it, and none is on."], [nameof(AgreementType.Kind)]));
+        }
+
+        foreach (var error in AgreementBillingRules.Validate(type.Entitlements, null, null, null, _billing, S, nameof(AgreementType.Entitlements), null))
+        {
+            context.Result.Fail(error);
         }
 
         if (!AgreementsConstants.RoundingMinutes.Contains(type.RoundingMinutes))

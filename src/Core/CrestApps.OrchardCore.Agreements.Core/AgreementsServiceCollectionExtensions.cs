@@ -1,9 +1,12 @@
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
+using CrestApps.OrchardCore.Agreements.Core.Models;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Parties;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Localization;
 
@@ -46,13 +49,28 @@ public static class AgreementsServiceCollectionExtensions
             provider.GetRequiredService<AgreementAmendmentStore>(),
             provider.GetServices<ICatalogEntryHandler<AgreementAmendment>>(),
             provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CatalogManager<AgreementAmendment>>>()));
+        services.TryAddScoped<AgreementPeriodCloser>();
+        services.TryAddScoped<AgreementChanges>();
+        services.TryAddScoped<AgreementNotices>();
+        services.TryAddScoped<IAgreementVersionService, AgreementVersionService>();
         services.TryAddScoped<AgreementCommandService>();
+
+        // The notices to agreements' observers, saved with the change they tell of and told once it is committed.
+        services.AddLeasedWorkQueue<AgreementNotice>(options =>
+        {
+            options.CollectionName = AgreementsConstants.CollectionName;
+            options.MaxAttempts = 10;
+            options.RemoveCompletedItems = true;
+        });
         services.TryAddScoped<AgreementProfitabilityService>();
         services.TryAddScoped<IAgreementLifecycleService>(provider => provider.GetRequiredService<AgreementCommandService>());
         services.TryAddScoped<IAgreementRenewalService>(provider => provider.GetRequiredService<AgreementCommandService>());
         services.TryAddScoped<IAgreementAmendmentService>(provider => provider.GetRequiredService<AgreementCommandService>());
         services.TryAddScoped<IAgreementTopUpService>(provider => provider.GetRequiredService<AgreementCommandService>());
         services.AddHttpContextAccessor();
+
+        // The accounts a person belongs to, for the agreements they see on the storefront.
+        services.AddPartyMembership();
 
         if (!services.Any(descriptor => descriptor.ServiceType == typeof(IAgreementKind) && descriptor.ImplementationInstance is AgreementKindDefinition { Name: AgreementKinds.RecurringService }))
         {

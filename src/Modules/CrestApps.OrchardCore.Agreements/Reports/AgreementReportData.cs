@@ -71,7 +71,7 @@ internal sealed class AgreementReportData
         var lastUtc = context.Filter.GetDateRange().ToUtc is { } to && to < now ? to : now;
         var items = new List<AgreementReportItem>();
 
-        foreach (var agreement in agreements.Where(agreement => agreement.Hours is { Kind: not AgreementHoursKind.None }))
+        foreach (var agreement in agreements.Where(AgreementEntitlementMapping.CoversHours))
         {
             var through = AgreementPeriods.DayOf(agreement, lastUtc);
 
@@ -100,7 +100,7 @@ internal sealed class AgreementReportData
 
         foreach (var index in await _session.QueryIndex<AgreementIndex>(collection: AgreementsConstants.CollectionName).OrderBy(index => index.Number).ListAsync(cancellationToken))
         {
-            if (await _agreements.FindByIdAsync(index.ItemId, cancellationToken) is { Hours.Kind: not AgreementHoursKind.None } agreement)
+            if (await _agreements.FindByIdAsync(index.ItemId, cancellationToken) is { } agreement && AgreementEntitlementMapping.CoversHours(agreement))
             {
                 choices.Add((agreement.ItemId, string.IsNullOrEmpty(agreement.Number) ? agreement.Name : agreement.Number + " " + agreement.Name));
             }

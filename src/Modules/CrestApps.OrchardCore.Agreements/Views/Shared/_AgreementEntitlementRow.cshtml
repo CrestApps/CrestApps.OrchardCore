@@ -12,6 +12,7 @@
     var balance = isNew ? null : editor.Balances.FirstOrDefault(item => item.Entitlement.Id == row.Id);
     var prefix = ViewData.TemplateInfo.HtmlFieldPrefix;
     var collapseId = Html.GenerateIdFromName(prefix) + "_fields";
+    var showPrice = editor.Billing.PricedTopUps || row.TopUpPrice > 0;
     var open = AgreementEditorSections.IsOpen(ViewData.ModelState, prefix);
 
     Microsoft.AspNetCore.Html.IHtmlContent Amount(EntitlementKind kind, decimal value)
@@ -64,7 +65,10 @@
                 <select asp-for="Kind" class="form-select">
                     <option value="">@T["Choose what it gives"]</option>
                     <option value="@EntitlementKind.Hours">@T["Hours"]</option>
-                    <option value="@EntitlementKind.Money">@T["Money"]</option>
+                    @if (editor.Billing.MoneyEntitlements || row.Kind is EntitlementKind.Money)
+                    {
+                        <option value="@EntitlementKind.Money">@T["Money"]</option>
+                    }
                     <option value="@EntitlementKind.Incidents">@T["Incidents"]</option>
                     <option value="@EntitlementKind.Unlimited">@T["Unlimited"]</option>
                 </select>
@@ -95,6 +99,16 @@
                 </select>
             </div>
         </div>
+        @if (editor.HasDates)
+        {
+            <div class="ocat-limited-wrapper">
+                <label asp-for="From" class="ocat-label">@T["Counts from"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="From" type="date" class="form-control" />
+                    <span class="hint">@T["Empty counts from the agreement's first day, or, when added to an agreement in force, from the start of the current period."]</span>
+                </div>
+            </div>
+        }
         <div class="ocat-limited-wrapper">
             <label asp-for="RolloverMode" class="ocat-label">@T["Unused amount"]</label>
             <div class="ocat-limited">
@@ -131,7 +145,7 @@
                 <div class="form-check">
                     <input asp-for="TopUpEnabled" type="checkbox" class="form-check-input" />
                     <label asp-for="TopUpEnabled" class="form-check-label">@T["Top up automatically"]</label>
-                    <span class="hint dashed">@T["Buys the amount below once a period when the share used passes the threshold, and bills its price."]</span>
+                    <span class="hint dashed">@(showPrice ? T["Buys the amount below once a period when the share used passes the threshold, and bills its price."] : T["Adds the amount below once a period when the share used passes the threshold."])</span>
                 </div>
             </div>
         </div>
@@ -153,12 +167,15 @@
                 <input asp-for="TopUpValidMonths" type="number" min="1" class="form-control" />
             </div>
         </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="TopUpPrice" class="ocat-label">@T["Top-up price"]</label>
-            <div class="ocat-limited">
-                <input asp-for="TopUpPrice" type="number" step="0.01" min="0" class="form-control" />
+        @if (showPrice)
+        {
+            <div class="ocat-limited-wrapper">
+                <label asp-for="TopUpPrice" class="ocat-label">@T["Top-up price"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="TopUpPrice" type="number" step="0.01" min="0" class="form-control" />
+                </div>
             </div>
-        </div>
+        }
         @if (!isNew)
         {
             @if (row.Purchases.Count > 0)
@@ -227,6 +244,10 @@
                             @if (current.Overage > 0)
                             {
                                 <span class="text-danger ms-2">@T["Over by {0}, billable", Amount(kind, current.Overage)]</span>
+                            }
+                            @if (balance.LateUsage > 0)
+                            {
+                                <span class="text-danger ms-2">@T["{0} logged after the last period closed, not counted", Amount(kind, balance.LateUsage)]</span>
                             }
                         </p>
                     }

@@ -54,6 +54,39 @@ public static class AgreementPeriods
     }
 
     /// <summary>
+    /// Gives the last day an agreement runs: its agreed end, or the day it was canceled when that is earlier.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <returns>The day, or <see langword="null"/> when it runs on.</returns>
+    public static DateOnly? LastDayOf(Agreement agreement)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        if (agreement.Status != AgreementStatus.Canceled || agreement.CanceledUtc is not { } canceledUtc)
+        {
+            return agreement.EndDate;
+        }
+
+        var canceled = DayOf(agreement, canceledUtc);
+
+        return agreement.EndDate is { } end && end < canceled ? end : canceled;
+    }
+
+    /// <summary>
+    /// Gives how many whole months a range of days is, such as 12 for 1 January to 31 December.
+    /// </summary>
+    /// <param name="start">The first day.</param>
+    /// <param name="end">The last day.</param>
+    /// <returns>The months, or <see langword="null"/> when the range isn't whole months.</returns>
+    public static int? WholeMonths(DateOnly start, DateOnly end)
+    {
+        var next = end.AddDays(1);
+        var months = ((next.Year - start.Year) * 12) + next.Month - start.Month;
+
+        return months > 0 && start.AddMonths(months) == next ? months : null;
+    }
+
+    /// <summary>
     /// Gives the moment a day starts in an agreement's time zone, in UTC.
     /// </summary>
     /// <param name="agreement">The agreement.</param>

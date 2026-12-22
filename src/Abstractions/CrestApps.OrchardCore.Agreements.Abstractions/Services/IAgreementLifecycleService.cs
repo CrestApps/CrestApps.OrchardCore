@@ -134,7 +134,8 @@ public interface IAgreementAmendmentService
 
 /// <summary>
 /// Tops up agreements' entitlements (plan M09 C): a purchase valid for some months, bought by hand or automatically once
-/// per threshold and period, and billed when a billing bridge is on.
+/// per threshold and period. One with a price is charged by the billing feature (<see cref="IAgreementTopUpCharger"/>);
+/// without one it fails, so priced hours are never given for free.
 /// </summary>
 public interface IAgreementTopUpService
 {

@@ -1,13 +1,11 @@
-using System.Globalization;
 using System.Text.Json;
 using CrestApps.Core;
-using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
+using CrestApps.OrchardCore.Agreements.Core.Models;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.StateMachines;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
@@ -80,223 +78,149 @@ public sealed class AgreementTopUpState
 }
 
 /// <summary>
-/// Moves agreements through their states, renews, amends and tops them up, each under a lock of the agreement and told to
-/// the observers after the save (recipe R11).
+/// Moves agreements through their states, renews, amends and tops them up (recipe R11). Each command holds a lock of the
+/// agreement and reads it again once it has it, so it works on what the command before it left; a change made without the
+/// lock, such as one saved in the editor, makes it fail instead of being overwritten. The observers are told once the
+/// change is saved and the lock is free.
 /// </summary>
-public sealed class AgreementCommandService : IAgreementLifecycleService, IAgreementRenewalService, IAgreementAmendmentService, IAgreementTopUpService
+internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgreementRenewalService, IAgreementAmendmentService, IAgreementTopUpService
 {
+    private const string ChangedMeanwhile = "Someone else changed the agreement at the same time, so nothing was saved. Try again.";
+
     private static readonly JsonSerializerOptions _json = new();
 
     private readonly IAgreementManager _agreements;
-    private readonly ICatalogManager<AgreementAmendment> _amendments;
+    private readonly AgreementStore _store;
+    private readonly AgreementChanges _changes;
+    private readonly AgreementNotices _notices;
     private readonly ISession _session;
     private readonly IAgreementBalanceService _balances;
-    private readonly IEnumerable<IAgreementObserver> _observers;
     private readonly IEnumerable<IAgreementTopUpCharger> _chargers;
     private readonly IDistributedLock _locks;
     private readonly IClock _clock;
-    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger _logger;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="AgreementCommandService"/> class.
-    /// </summary>
     public AgreementCommandService(
         IAgreementManager agreements,
-        ICatalogManager<AgreementAmendment> amendments,
+        AgreementStore store,
+        AgreementChanges changes,
+        AgreementNotices notices,
         ISession session,
         IAgreementBalanceService balances,
-        IEnumerable<IAgreementObserver> observers,
         IEnumerable<IAgreementTopUpCharger> chargers,
         IDistributedLock locks,
         IClock clock,
-        IHttpContextAccessor httpContextAccessor,
         ILogger<AgreementCommandService> logger)
     {
         _agreements = agreements;
-        _amendments = amendments;
+        _store = store;
+        _changes = changes;
+        _notices = notices;
         _session = session;
         _balances = balances;
-        _observers = observers;
         _chargers = chargers;
         _locks = locks;
         _clock = clock;
-        _httpContextAccessor = httpContextAccessor;
         _logger = logger;
     }
 
     /// <inheritdoc/>
-    public async Task<AgreementCommandResult> ApplyAsync(string agreementId, AgreementAction action, CancellationToken cancellationToken = default)
-    {
-        var result = new AgreementCommandResult();
-
-        await using var locker = await LockAsync(agreementId);
-
-        if (await _agreements.FindByIdAsync(agreementId, cancellationToken) is not { } agreement)
+    public Task<AgreementCommandResult> ApplyAsync(string agreementId, AgreementAction action, CancellationToken cancellationToken = default)
+        => RunAsync(agreementId, async (agreement, result) =>
         {
-            return result.Fail("The agreement doesn't exist.");
-        }
-
-        result.Agreement = agreement;
-
-        if (!AgreementStates.CanApply(agreement.Status, action))
-        {
-            return result.Fail($"An agreement that is {agreement.Status} can't be moved by {action}.");
-        }
-
-        var from = agreement.Status;
-        agreement.Status = AgreementStates.TargetOf(action);
-
-        if (action is AgreementAction.Sign or AgreementAction.Activate && from == AgreementStatus.PendingSignature)
-        {
-            agreement.SignedUtc = _clock.UtcNow;
-        }
-
-        var canceledBefore = agreement.CanceledUtc;
-
-        if (agreement.Status == AgreementStatus.Canceled)
-        {
-            agreement.CanceledUtc = _clock.UtcNow;
-        }
-
-        var validation = await _agreements.ValidateAsync(agreement, cancellationToken);
-
-        if (!validation.Succeeded)
-        {
-            agreement.Status = from;
-            agreement.CanceledUtc = canceledBefore;
-
-            foreach (var error in validation.Errors)
+            if (!AgreementStates.CanApply(agreement.Status, action))
             {
-                result.Fail(error.ErrorMessage);
+                result.Fail($"An agreement that is {agreement.Status} can't be moved by {action}.");
+
+                return;
             }
 
-            return result;
-        }
+            var from = agreement.Status;
+            var now = _clock.UtcNow;
+            agreement.Status = AgreementStates.TargetOf(action);
 
-        await _agreements.UpdateAsync(agreement, null, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
+            if (action is AgreementAction.Sign or AgreementAction.Activate && from == AgreementStatus.PendingSignature)
+            {
+                agreement.SignedUtc = now;
+            }
 
-        foreach (var observer in _observers)
-        {
-            await observer.OnStatusChangedAsync(agreement, from, cancellationToken);
-        }
+            if (agreement.Status == AgreementStatus.Canceled)
+            {
+                agreement.CanceledUtc = now;
+            }
 
-        return result;
-    }
+            // The times it was suspended are kept, for a billing feature to leave out.
+            agreement.Suspensions ??= [];
+
+            if (from == AgreementStatus.Paused && agreement.Suspensions.LastOrDefault(suspension => suspension.ToUtc is null) is { } open)
+            {
+                open.ToUtc = now;
+            }
+
+            if (agreement.Status == AgreementStatus.Paused)
+            {
+                agreement.Suspensions.Add(new AgreementSuspension { FromUtc = now });
+            }
+
+            if (!await ValidateAsync(agreement, result, cancellationToken))
+            {
+                return;
+            }
+
+            await _agreements.UpdateAsync(agreement, null, cancellationToken);
+            await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.StatusChanged, AgreementId = agreement.ItemId, From = from, To = agreement.Status }, cancellationToken);
+        }, cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<AgreementCommandResult> RenewAsync(string agreementId, decimal? upliftPercent = null, CancellationToken cancellationToken = default)
-    {
-        var result = new AgreementCommandResult();
-
-        await using var locker = await LockAsync(agreementId);
-
-        if (await _agreements.FindByIdAsync(agreementId, cancellationToken) is not { } agreement)
+    public Task<AgreementCommandResult> RenewAsync(string agreementId, decimal? upliftPercent = null, CancellationToken cancellationToken = default)
+        => RunAsync(agreementId, async (agreement, result) =>
         {
-            return result.Fail("The agreement doesn't exist.");
-        }
-
-        result.Agreement = agreement;
-
-        if (!AgreementStates.Moves.CanMove(agreement.Status, AgreementStatus.Renewed))
-        {
-            return result.Fail($"An agreement that is {agreement.Status} can't be renewed.");
-        }
-
-        if (agreement.EndDate is not { } end)
-        {
-            return result.Fail("An agreement without an end date runs on; it can't be renewed.");
-        }
-
-        if (!string.IsNullOrEmpty(agreement.RenewedById))
-        {
-            return result.Fail("The agreement was renewed already.");
-        }
-
-        var uplift = upliftPercent ?? agreement.RenewalPolicy?.UpliftPercent ?? 0;
-        var months = agreement.RenewalPolicy?.TermMonths;
-        var renewal = await _agreements.NewAsync(cancellationToken: cancellationToken);
-        var copy = JsonSerializer.Deserialize<Agreement>(JsonSerializer.Serialize(agreement, _json), _json);
-
-        renewal.Name = agreement.Name;
-        renewal.AccountId = agreement.AccountId;
-        renewal.TimeZoneId = agreement.TimeZoneId;
-        renewal.Kind = agreement.Kind;
-        renewal.TypeId = agreement.TypeId;
-        renewal.Currency = agreement.Currency;
-        renewal.Hours = copy.Hours;
-        renewal.HoursWarnings = new AgreementHoursWarnings();
-        renewal.ExpiringNoticeDays = agreement.ExpiringNoticeDays;
-        renewal.Notes = agreement.Notes;
-        renewal.CoverageRules = copy.CoverageRules ?? [];
-        renewal.IsAccountDefault = agreement.IsAccountDefault;
-        renewal.RenewalPolicy = copy.RenewalPolicy;
-        renewal.Entitlements = [.. (copy.Entitlements ?? []).Select(entitlement =>
-        {
-            entitlement.Purchases = [];
-
-            return entitlement;
-        })];
-        renewal.Additions = [.. (copy.Additions ?? []).Select(addition =>
-        {
-            addition.UnitPrice = CurrencyScale.Round(addition.UnitPrice * (1 + (uplift / 100m)), agreement.Currency);
-            addition.Start = null;
-            addition.End = null;
-
-            return addition;
-        })];
-        renewal.Properties = copy.Properties;
-        renewal.StartDate = end.AddDays(1);
-        renewal.EndDate = months is { } termMonths
-            ? renewal.StartDate.AddMonths(termMonths).AddDays(-1)
-            : renewal.StartDate.AddDays(end.DayNumber - agreement.StartDate.DayNumber);
-        renewal.Version = agreement.Version + 1;
-        renewal.ParentAgreementId = agreement.ItemId;
-        renewal.Status = AgreementStatus.Active;
-
-        var validation = await _agreements.ValidateAsync(renewal, cancellationToken);
-
-        if (!validation.Succeeded)
-        {
-            foreach (var error in validation.Errors)
+            if (!AgreementStates.Moves.CanMove(agreement.Status, AgreementStatus.Renewed))
             {
-                result.Fail(error.ErrorMessage);
+                result.Fail($"An agreement that is {agreement.Status} can't be renewed.");
+
+                return;
             }
 
-            return result;
-        }
-
-        await _agreements.CreateAsync(renewal, cancellationToken);
-
-        // Renewed before its end, the agreement stays in force until then: the lifecycle marks it Renewed the day after
-        // its end, when the renewal starts, so the account is never without an agreement in between.
-        var from = agreement.Status;
-        var early = from == AgreementStatus.Active && AgreementPeriods.DayOf(agreement, _clock.UtcNow) <= end;
-
-        if (!early)
-        {
-            agreement.Status = AgreementStatus.Renewed;
-        }
-
-        agreement.RenewedById = renewal.ItemId;
-        await _agreements.UpdateAsync(agreement, null, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
-
-        result.Created = renewal;
-
-        foreach (var observer in _observers)
-        {
-            if (!early)
+            if (agreement.EndDate is not { } end)
             {
-                await observer.OnStatusChangedAsync(agreement, from, cancellationToken);
+                result.Fail("An agreement without an end date runs on; it can't be renewed.");
+
+                return;
             }
 
-            await observer.OnRenewedAsync(agreement, renewal, cancellationToken);
-        }
+            if (!string.IsNullOrEmpty(agreement.RenewedById))
+            {
+                result.Fail("The agreement was renewed already.");
 
-        return result;
-    }
+                return;
+            }
+
+            var renewal = await NewRenewalAsync(agreement, end, upliftPercent ?? agreement.RenewalPolicy?.UpliftPercent ?? 0, cancellationToken);
+
+            if (!await ValidateAsync(renewal, result, cancellationToken))
+            {
+                return;
+            }
+
+            await _agreements.CreateAsync(renewal, cancellationToken);
+
+            // Renewed before its end, the agreement stays in force until then: the lifecycle marks it Renewed the day after
+            // its end, when the renewal starts, so the account is never without an agreement in between.
+            var from = agreement.Status;
+
+            if (from != AgreementStatus.Active || AgreementPeriods.DayOf(agreement, _clock.UtcNow) > end)
+            {
+                agreement.Status = AgreementStatus.Renewed;
+                await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.StatusChanged, AgreementId = agreement.ItemId, From = from, To = agreement.Status }, cancellationToken);
+            }
+
+            agreement.RenewedById = renewal.ItemId;
+            await _agreements.UpdateAsync(agreement, null, cancellationToken);
+            await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.Renewed, AgreementId = agreement.ItemId, RelatedId = renewal.ItemId }, cancellationToken);
+
+            result.Created = renewal;
+        }, cancellationToken);
 
     /// <inheritdoc/>
     public async Task<int> RenewDueAsync(CancellationToken cancellationToken = default)
@@ -331,66 +255,31 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
     {
         ArgumentNullException.ThrowIfNull(change);
 
-        var result = new AgreementCommandResult();
-
         if (string.IsNullOrWhiteSpace(reason))
         {
-            return result.Fail("Say why the agreement is amended.");
+            return new AgreementCommandResult().Fail("Say why the agreement is amended.");
         }
 
-        await using var locker = await LockAsync(agreementId);
-
-        if (await _agreements.FindByIdAsync(agreementId, cancellationToken) is not { } agreement)
+        return await RunAsync(agreementId, async (agreement, result) =>
         {
-            return result.Fail("The agreement doesn't exist.");
-        }
-
-        result.Agreement = agreement;
-
-        if (agreement.Status is AgreementStatus.Canceled or AgreementStatus.Renewed or AgreementStatus.Draft)
-        {
-            return result.Fail($"An agreement that is {agreement.Status} can't be amended.");
-        }
-
-        var before = Terms(agreement);
-        change(agreement);
-        var after = Terms(agreement);
-
-        var validation = await _agreements.ValidateAsync(agreement, cancellationToken);
-
-        if (!validation.Succeeded)
-        {
-            foreach (var error in validation.Errors)
+            if (agreement.Status is not (AgreementStatus.Active or AgreementStatus.Paused or AgreementStatus.Expired))
             {
-                result.Fail(error.ErrorMessage);
+                result.Fail($"An agreement that is {agreement.Status} can't be amended.");
+
+                return;
             }
 
-            return result;
-        }
+            change(agreement);
 
-        var amendment = await _amendments.NewAsync(cancellationToken: cancellationToken);
-        amendment.AgreementId = agreement.ItemId;
-        amendment.AgreementNumber = agreement.Number;
-        amendment.Sequence = (await ListAsync(agreement.ItemId, cancellationToken)).Count + 1;
-        amendment.EffectiveDate = effectiveDate ?? AgreementPeriods.DayOf(agreement, _clock.UtcNow);
-        amendment.Reason = reason.Trim();
-        amendment.Changes = Differences(before, after);
-        amendment.Before = before.ToJsonString();
-        amendment.After = after.ToJsonString();
-        amendment.UserId = _httpContextAccessor.HttpContext?.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        amendment.UserName = _httpContextAccessor.HttpContext?.User?.Identity?.Name;
-        amendment.CreatedUtc = _clock.UtcNow;
+            if (!await ValidateAsync(agreement, result, cancellationToken))
+            {
+                return;
+            }
 
-        await _amendments.CreateAsync(amendment, cancellationToken);
-        await _agreements.UpdateAsync(agreement, null, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
-
-        foreach (var observer in _observers)
-        {
-            await observer.OnAmendedAsync(agreement, amendment, cancellationToken);
-        }
-
-        return result;
+            // The save writes the amendment, as it does for a change made in any other way.
+            _changes.State(reason.Trim(), effectiveDate);
+            await _agreements.UpdateAsync(agreement, null, cancellationToken);
+        }, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -399,12 +288,8 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
             .OrderByDescending(amendment => amendment.Sequence)];
 
     /// <inheritdoc/>
-    public async Task<AgreementCommandResult> TopUpAsync(string agreementId, string entitlementId, decimal? amount = null, int? validMonths = null, CancellationToken cancellationToken = default)
-    {
-        await using var locker = await LockAsync(agreementId);
-
-        return await TopUpLockedAsync(agreementId, entitlementId, amount, validMonths, null, cancellationToken);
-    }
+    public Task<AgreementCommandResult> TopUpAsync(string agreementId, string entitlementId, decimal? amount = null, int? validMonths = null, CancellationToken cancellationToken = default)
+        => RunAsync(agreementId, (agreement, result) => TopUpAsync(agreement, result, entitlementId, amount, validMonths, null, cancellationToken), cancellationToken);
 
     /// <inheritdoc/>
     public async Task<int> TopUpDueAsync(Agreement agreement, CancellationToken cancellationToken = default)
@@ -416,20 +301,10 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
             return 0;
         }
 
-        await using var locker = await LockAsync(agreement.ItemId);
+        // Found without the lock, then bought one at a time: each purchase reads the agreement again and checks its key.
+        var due = new List<(string EntitlementId, string Key)>();
 
-        // Re-read inside the lock, from the database: another run may have bought the top-up already.
-        _session.Detach(agreement, AgreementsConstants.CollectionName);
-
-        if (await _agreements.FindByIdAsync(agreement.ItemId, cancellationToken) is not { } current)
-        {
-            return 0;
-        }
-
-        var bought = 0;
-        var balances = await _balances.GetEntitlementBalancesAsync(current, cancellationToken: cancellationToken);
-
-        foreach (var balance in balances)
+        foreach (var balance in await _balances.GetEntitlementBalancesAsync(agreement, cancellationToken: cancellationToken))
         {
             if (balance.Entitlement.TopUp is not { } topUp || balance.Current is not { } period || period.Allowance is not { } allowance || allowance + period.CarriedIn <= 0)
             {
@@ -439,42 +314,45 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
             var share = (period.FromCarried + period.FromAllowance + period.Overage) / (allowance + period.CarriedIn) * 100;
             var key = $"{balance.Entitlement.Id}:{topUp.ThresholdPercent}:{period.Start:yyyy-MM-dd}";
 
-            if (share < topUp.ThresholdPercent
-                || (balance.Entitlement.Purchases ?? []).Any(purchase => string.Equals(purchase.TopUpKey, key, StringComparison.Ordinal))
-                || current.TryGet<AgreementTopUpState>(out var attempts) && attempts.FailedKeys?.Contains(key, StringComparer.Ordinal) == true)
+            if (share >= topUp.ThresholdPercent && !WasTried(agreement, balance.Entitlement, key))
             {
-                continue;
+                due.Add((balance.Entitlement.Id, key));
             }
+        }
 
-            if ((await TopUpLockedAsync(current.ItemId, balance.Entitlement.Id, null, null, key, cancellationToken)).Succeeded)
-            {
-                bought++;
-            }
+        var bought = 0;
+
+        foreach (var (entitlementId, key) in due)
+        {
+            var result = await RunAsync(agreement.ItemId, (current, result) => TopUpAsync(current, result, entitlementId, null, null, key, cancellationToken), cancellationToken);
+            bought += result.Succeeded ? 1 : 0;
         }
 
         return bought;
     }
 
-    private async Task<AgreementCommandResult> TopUpLockedAsync(string agreementId, string entitlementId, decimal? amount, int? validMonths, string key, CancellationToken cancellationToken)
+    private async Task TopUpAsync(Agreement agreement, AgreementCommandResult result, string entitlementId, decimal? amount, int? validMonths, string key, CancellationToken cancellationToken)
     {
-        var result = new AgreementCommandResult();
-
-        if (await _agreements.FindByIdAsync(agreementId, cancellationToken) is not { } agreement)
-        {
-            return result.Fail("The agreement doesn't exist.");
-        }
-
-        result.Agreement = agreement;
-
         if (agreement.Status != AgreementStatus.Active)
         {
-            return result.Fail("Only an active agreement can be topped up.");
+            result.Fail("Only an active agreement can be topped up.");
+
+            return;
         }
 
         if (agreement.Entitlements?.FirstOrDefault(entitlement => string.Equals(entitlement.Id, entitlementId, StringComparison.Ordinal)) is not { } entitlement
             || entitlement.Kind == EntitlementKind.Unlimited)
         {
-            return result.Fail("The entitlement doesn't exist or can't be topped up.");
+            result.Fail("The entitlement doesn't exist or can't be topped up.");
+
+            return;
+        }
+
+        if (key is not null && WasTried(agreement, entitlement, key))
+        {
+            result.Fail("The top-up of this period was bought or tried already.");
+
+            return;
         }
 
         var buy = amount ?? entitlement.TopUp?.Amount ?? 0;
@@ -482,13 +360,16 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
 
         if (buy <= 0 || months < 1)
         {
-            return result.Fail("A top-up needs an amount and at least one month.");
+            result.Fail("A top-up needs an amount and at least one month.");
+
+            return;
         }
 
         var today = AgreementPeriods.DayOf(agreement, _clock.UtcNow);
         var purchase = new EntitlementPurchase
         {
-            Id = Guid.NewGuid().ToString("n")[..12],
+            // An automatic top-up has the same id each time it is tried, so what it is charged as is found again.
+            Id = key is null ? Guid.NewGuid().ToString("n")[..12] : AgreementLineIds.Of(key),
             Amount = buy,
             From = today,
             To = today.AddMonths(months).AddDays(-1),
@@ -497,28 +378,9 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
             CreatedUtc = _clock.UtcNow,
         };
 
-        var price = entitlement.TopUp?.Price ?? 0;
-
         // Charged before it is granted: a top-up that couldn't be charged gives nothing.
-        foreach (var charger in _chargers)
+        if (await ChargeAsync(agreement, entitlement, purchase, entitlement.TopUp?.Price ?? 0, cancellationToken) is { } failure)
         {
-            string failure;
-
-            try
-            {
-                failure = await charger.ChargeAsync(agreement, entitlement, purchase, price, cancellationToken);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                _logger.LogError(exception, "The top-up of the agreement {AgreementId} couldn't be charged.", agreement.ItemId);
-                failure = exception.Message;
-            }
-
-            if (failure is null)
-            {
-                continue;
-            }
-
             // An automatic top-up that failed is not tried again in the same period: finance follows the failure.
             if (key is not null)
             {
@@ -527,48 +389,174 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
                 attempts.FailedKeys.Add(key);
                 agreement.Put(attempts);
                 await _agreements.UpdateAsync(agreement, null, cancellationToken);
-                await _session.SaveChangesAsync(cancellationToken);
             }
 
-            foreach (var observer in _observers)
-            {
-                await observer.OnTopUpFailedAsync(agreement, entitlement, purchase, failure, cancellationToken);
-            }
+            await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.TopUpFailed, AgreementId = agreement.ItemId, Entitlement = entitlement, Purchase = purchase, Reason = failure }, cancellationToken);
+            result.Fail("The top-up couldn't be charged, so it wasn't added: " + failure);
 
-            return result.Fail("The top-up couldn't be charged, so it wasn't added: " + failure);
+            // The failure is kept though the top-up isn't.
+            await _session.SaveChangesAsync(cancellationToken);
+
+            return;
         }
 
         entitlement.Purchases ??= [];
         entitlement.Purchases.Add(purchase);
         await _agreements.UpdateAsync(agreement, null, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
+        await _notices.AddAsync(new AgreementNotice { Kind = AgreementNoticeKind.ToppedUp, AgreementId = agreement.ItemId, Entitlement = entitlement, Purchase = purchase }, cancellationToken);
+    }
 
-        foreach (var observer in _observers)
+    private static bool WasTried(Agreement agreement, AgreementEntitlement entitlement, string key)
+        => (entitlement.Purchases ?? []).Any(purchase => string.Equals(purchase.TopUpKey, key, StringComparison.Ordinal))
+            || agreement.TryGet<AgreementTopUpState>(out var attempts) && attempts.FailedKeys?.Contains(key, StringComparer.Ordinal) == true;
+
+    // Charges a top-up with every charger. Returns why it failed, or null.
+    private async Task<string> ChargeAsync(Agreement agreement, AgreementEntitlement entitlement, EntitlementPurchase purchase, decimal price, CancellationToken cancellationToken)
+    {
+        var charged = false;
+
+        foreach (var charger in _chargers)
         {
-            await observer.OnToppedUpAsync(agreement, entitlement, purchase, cancellationToken);
+            try
+            {
+                if (await charger.ChargeAsync(agreement, entitlement, purchase, price, cancellationToken) is { } failure)
+                {
+                    return failure;
+                }
+
+                charged = true;
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                _logger.LogError(exception, "The top-up of the agreement {AgreementId} couldn't be charged.", agreement.ItemId);
+
+                return exception.Message;
+            }
         }
+
+        // Never given for free: what has a price waits for a feature that bills it.
+        return charged || price <= 0 ? null : "No billing feature is on to charge its price.";
+    }
+
+    // The renewal: a new version of the agreement starting the day after its end, as long as it was, with what still runs.
+    private async Task<Agreement> NewRenewalAsync(Agreement agreement, DateOnly end, decimal uplift, CancellationToken cancellationToken)
+    {
+        var renewal = await _agreements.NewAsync(cancellationToken: cancellationToken);
+        var copy = JsonSerializer.Deserialize<Agreement>(JsonSerializer.Serialize(agreement, _json), _json);
+
+        renewal.Name = agreement.Name;
+        renewal.AccountId = agreement.AccountId;
+        renewal.TimeZoneId = agreement.TimeZoneId;
+        renewal.Kind = agreement.Kind;
+        renewal.TypeId = agreement.TypeId;
+        renewal.Currency = agreement.Currency;
+        renewal.Hours = copy.Hours;
+        renewal.HoursWarnings = new AgreementHoursWarnings();
+        renewal.ExpiringNoticeDays = agreement.ExpiringNoticeDays;
+        renewal.Notes = agreement.Notes;
+        renewal.CoverageRules = copy.CoverageRules ?? [];
+        renewal.IsAccountDefault = agreement.IsAccountDefault;
+        renewal.RenewalPolicy = copy.RenewalPolicy;
+        renewal.Entitlements = [.. (copy.Entitlements ?? []).Select(entitlement =>
+        {
+            entitlement.From = null;
+            entitlement.Purchases = [];
+
+            return entitlement;
+        })];
+
+        // A line whose last day came isn't renewed; one agreed to start or end later keeps those days.
+        renewal.Additions = [.. (copy.Additions ?? []).Where(addition => addition.End is null || addition.End > end).Select(addition =>
+        {
+            addition.UnitPrice = CurrencyScale.Round(addition.UnitPrice * (1 + (uplift / 100m)), agreement.Currency);
+            addition.Start = addition.Start > end ? addition.Start : null;
+
+            return addition;
+        })];
+        renewal.Properties = copy.Properties;
+        renewal.Properties?.Remove(nameof(AgreementTopUpState));
+        renewal.StartDate = end.AddDays(1);
+
+        // Whole months renew to as many months, whatever their days: a year to a year, through a leap one too.
+        renewal.EndDate = (agreement.RenewalPolicy?.TermMonths ?? AgreementPeriods.WholeMonths(agreement.StartDate, end)) is { } months
+            ? renewal.StartDate.AddMonths(months).AddDays(-1)
+            : renewal.StartDate.AddDays(end.DayNumber - agreement.StartDate.DayNumber);
+        renewal.VersionNumber = agreement.VersionNumber + 1;
+        renewal.ParentAgreementId = agreement.ItemId;
+        renewal.Status = AgreementStatus.Active;
+
+        return renewal;
+    }
+
+    private async Task<bool> ValidateAsync(Agreement agreement, AgreementCommandResult result, CancellationToken cancellationToken)
+    {
+        var validation = await _agreements.ValidateAsync(agreement, cancellationToken);
+
+        foreach (var error in validation.Errors)
+        {
+            result.Fail(error.ErrorMessage);
+        }
+
+        return validation.Succeeded;
+    }
+
+    private async Task<AgreementCommandResult> RunAsync(string agreementId, Func<Agreement, AgreementCommandResult, Task> command, CancellationToken cancellationToken)
+    {
+        var result = new AgreementCommandResult();
+
+        await using (await AgreementLock.AcquireAsync(_locks, agreementId))
+        {
+            try
+            {
+                // Read once the lock is held: this session may have read the agreement before another command changed it.
+                await _store.ForgetAsync(agreementId, cancellationToken);
+
+                if (string.IsNullOrEmpty(agreementId) || await _agreements.FindByIdAsync(agreementId, cancellationToken) is not { } agreement)
+                {
+                    return result.Fail("The agreement doesn't exist.");
+                }
+
+                await command(agreement, result);
+
+                if (result.Succeeded)
+                {
+                    await _session.SaveChangesAsync(cancellationToken);
+                    result.Agreement = agreement;
+                }
+                else
+                {
+                    // What the command changed before it failed is on this instance only: whoever asks next reads the
+                    // stored one.
+                    await _store.ForgetAsync(agreementId, cancellationToken);
+                    result.Agreement = await _agreements.FindByIdAsync(agreementId, cancellationToken);
+                }
+            }
+            catch (ConcurrencyException)
+            {
+                await _session.CancelAsync();
+                _notices.Drop();
+
+                return result.Fail(ChangedMeanwhile);
+            }
+        }
+
+        await _notices.TellPendingAsync(cancellationToken);
 
         return result;
     }
+}
 
-    private Task<ILocker> LockAsync(string agreementId)
-        => _locks.AcquireLockAsync("Agreements.Agreement." + agreementId, TimeSpan.FromMinutes(1));
-
-    // The terms an amendment records: everything but the bookkeeping that changes on its own.
-    private static System.Text.Json.Nodes.JsonObject Terms(Agreement agreement)
-    {
-        var node = JsonSerializer.SerializeToNode(agreement, _json).AsObject();
-
-        foreach (var name in (string[])["ModifiedUtc", "HoursWarnings", "ExpiringNotifiedUtc", "Properties"])
-        {
-            node.Remove(name);
-        }
-
-        return node;
-    }
-
-    private static List<string> Differences(System.Text.Json.Nodes.JsonObject before, System.Text.Json.Nodes.JsonObject after)
-        => [.. after
-            .Where(pair => !System.Text.Json.Nodes.JsonNode.DeepEquals(pair.Value, before[pair.Key]))
-            .Select(pair => string.Create(CultureInfo.InvariantCulture, $"{pair.Key}: {before[pair.Key]?.ToJsonString() ?? "none"} → {pair.Value?.ToJsonString() ?? "none"}"))];
+/// <summary>
+/// The lock of one agreement, which every change made on its own or by a command holds.
+/// </summary>
+internal static class AgreementLock
+{
+    /// <summary>
+    /// Acquires the lock.
+    /// </summary>
+    /// <param name="locks">The locks.</param>
+    /// <param name="agreementId">The agreement.</param>
+    /// <returns>The lock, held until it is disposed.</returns>
+    public static Task<ILocker> AcquireAsync(IDistributedLock locks, string agreementId)
+        => locks.AcquireLockAsync("Agreements.Agreement." + agreementId, TimeSpan.FromMinutes(5));
 }

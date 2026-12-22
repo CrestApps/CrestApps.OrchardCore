@@ -61,7 +61,7 @@ public abstract class AgreementEventActivity : EventActivity
             ["AccountId"] = agreement.AccountId,
             ["StartDate"] = agreement.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             ["EndDate"] = agreement.EndDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["Version"] = agreement.Version,
+            ["VersionNumber"] = agreement.VersionNumber,
         };
 
     /// <summary>
@@ -299,11 +299,11 @@ public sealed class AgreementWorkflowObserver : IAgreementObserver
     }
 
     /// <inheritdoc/>
-    public Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, CancellationToken cancellationToken = default)
+    public Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, AgreementStatus to, CancellationToken cancellationToken = default)
     {
-        AgreementEventActivity.Trigger(nameof(AgreementStatusChangedEvent), agreement, new Dictionary<string, object> { ["FromStatus"] = from.ToString() });
+        AgreementEventActivity.Trigger(nameof(AgreementStatusChangedEvent), agreement, new Dictionary<string, object> { ["FromStatus"] = from.ToString(), ["Status"] = to.ToString() });
 
-        var specific = agreement.Status switch
+        var specific = to switch
         {
             AgreementStatus.Active => nameof(AgreementActivatedEvent),
             AgreementStatus.Paused => nameof(AgreementSuspendedEvent),
@@ -313,7 +313,7 @@ public sealed class AgreementWorkflowObserver : IAgreementObserver
 
         if (specific is not null)
         {
-            AgreementEventActivity.Trigger(specific, agreement);
+            AgreementEventActivity.Trigger(specific, agreement, new Dictionary<string, object> { ["Status"] = to.ToString() });
         }
 
         return Task.CompletedTask;

@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Parties.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Agreements.ContentTransfer;
@@ -61,6 +62,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
     private readonly IServiceProvider _services;
     private readonly IPartyDirectory _parties;
     private readonly ILocalClock _localClock;
+    private readonly AgreementBillingOptions _billing;
 
     internal readonly IStringLocalizer S;
 
@@ -72,6 +74,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         IServiceProvider services,
         IPartyDirectory parties,
         ILocalClock localClock,
+        IOptions<AgreementBillingOptions> billing,
         IStringLocalizer<AgreementsImportTarget> stringLocalizer)
     {
         _agreements = agreements;
@@ -81,6 +84,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         _services = services;
         _parties = parties;
         _localClock = localClock;
+        _billing = billing.Value;
         S = stringLocalizer;
     }
 
@@ -121,7 +125,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
             {
                 Name = KindColumn,
                 Description = S["The kind of agreement, when no type is given."],
-                ValidValues = _kinds,
+                ValidValues = [.. _kinds.Where(kind => AgreementBillingRules.Offers(_billing, kind))],
             },
             new ImportColumn
             {
@@ -158,7 +162,9 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
             {
                 Name = EntitlementKindColumn,
                 Description = S["What the entitlement gives."],
-                ValidValues = [nameof(EntitlementKind.Hours), nameof(EntitlementKind.Money), nameof(EntitlementKind.Incidents), nameof(EntitlementKind.Unlimited)],
+                ValidValues = _billing.MoneyEntitlements
+                    ? [nameof(EntitlementKind.Hours), nameof(EntitlementKind.Money), nameof(EntitlementKind.Incidents), nameof(EntitlementKind.Unlimited)]
+                    : [nameof(EntitlementKind.Hours), nameof(EntitlementKind.Incidents), nameof(EntitlementKind.Unlimited)],
             },
             new ImportColumn
             {
@@ -464,7 +470,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
 
         if (entitlement is null)
         {
-            entitlement = new AgreementEntitlement { Id = Guid.NewGuid().ToString("n")[..12], Name = name };
+            entitlement = new AgreementEntitlement { Name = name };
             agreement.Entitlements.Add(entitlement);
         }
 

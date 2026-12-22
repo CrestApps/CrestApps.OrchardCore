@@ -20,6 +20,7 @@ internal static class AgreementEntitlementRows
             Kind = entitlement.Kind,
             Amount = entitlement.Amount / scale,
             Period = entitlement.Period,
+            From = entitlement.From,
             RolloverMode = entitlement.Rollover?.Mode ?? RolloverMode.None,
             CapPercent = entitlement.Rollover?.CapPercent,
             ExpiresAfterPeriods = entitlement.Rollover?.ExpiresAfterPeriods,
@@ -60,6 +61,7 @@ internal static class AgreementEntitlementRows
             entitlement.Kind = kind;
             entitlement.Amount = kind == EntitlementKind.Unlimited ? 0 : row.Amount * scale;
             entitlement.Period = row.Period;
+            entitlement.From = purchasedUtc is null ? null : row.From;
             entitlement.Rollover = new EntitlementRollover
             {
                 Mode = row.RolloverMode,

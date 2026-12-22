@@ -78,6 +78,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Agreement, AgreementEntitlementsDisplayDriver>();
         services.AddNavigationProvider<AgreementsAdminMenu>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgreementsBackgroundTask>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgreementNoticesBackgroundTask>());
         services.AddScoped<IContentDisplayDriver, AccountAgreementsDisplayDriver>();
 
         services.AddRecipeExecutionStep<AgreementsRecipeStep>();
@@ -164,13 +165,13 @@ internal sealed class AgreementsPermissionsProvider : IPermissionProvider
 }
 
 /// <summary>
-/// Keeps agreements current: expires the ones past their end, and tells observers when one is about to end or passes
-/// 80% and 100% of its hours.
+/// Keeps agreements current: renews or expires the ones past their end, closes their periods that ended, and tells when
+/// one is about to end or passes 80% and 100% of its hours.
 /// </summary>
 [BackgroundTask(
     Title = "Agreements",
     Schedule = "10 * * * *",
-    Description = "Expires agreements past their end, and tells when one is about to end or passes 80% and 100% of its hours.",
+    Description = "Renews or expires agreements past their end, closes their periods that ended, and tells when one is about to end or passes 80% and 100% of its hours.",
     LockTimeout = 1_000,
     LockExpiration = 900_000)]
 public sealed class AgreementsBackgroundTask : IBackgroundTask
@@ -178,6 +179,22 @@ public sealed class AgreementsBackgroundTask : IBackgroundTask
     /// <inheritdoc/>
     public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
         => serviceProvider.GetRequiredService<CrestApps.OrchardCore.Agreements.Core.Services.AgreementLifecycle>().RunAsync(cancellationToken);
+}
+
+/// <summary>
+/// Every two minutes: tells the features that listen to agreements what they couldn't be told at the time.
+/// </summary>
+[BackgroundTask(
+    Title = "Agreement notices",
+    Schedule = "*/2 * * * *",
+    Description = "Tells the features that follow agreements about changes they couldn't be told of at the time.",
+    LockTimeout = 3_000,
+    LockExpiration = 600_000)]
+internal sealed class AgreementNoticesBackgroundTask : IBackgroundTask
+{
+    /// <inheritdoc/>
+    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+        => serviceProvider.GetRequiredService<CrestApps.OrchardCore.Agreements.Core.Services.AgreementNotices>().TellDueAsync(cancellationToken);
 }
 
 /// <summary>

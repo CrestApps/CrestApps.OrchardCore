@@ -21,6 +21,11 @@ public sealed class EntitlementBalance
     public IReadOnlyList<EntitlementPeriodBalance> Periods { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the usage logged for closed periods after the agreement's last period closed: nothing counts it.
+    /// </summary>
+    public decimal LateUsage { get; set; }
+
+    /// <summary>
     /// Gets or sets how each purchase stands as of the last day of the last period.
     /// </summary>
     public IReadOnlyList<EntitlementPurchaseBalance> Purchases { get; set; } = [];
@@ -41,6 +46,12 @@ public sealed class EntitlementPeriodBalance
     /// Gets or sets the period's last day, clipped to the agreement's end; <see langword="null"/> for an open block.
     /// </summary>
     public DateOnly? End { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the closed period (<see cref="AgreementClosedPeriod.Id"/>) these figures were kept in, or
+    /// <see langword="null"/> while the period is open.
+    /// </summary>
+    public string ClosedPeriodId { get; set; }
 
     /// <summary>
     /// Gets or sets what the period gives; <see langword="null"/> for an unlimited entitlement.
@@ -124,6 +135,12 @@ public sealed class EntitlementEntryBalance
     /// Gets or sets the amount counted, after rounding.
     /// </summary>
     public decimal Counted { get; set; }
+
+    /// <summary>
+    /// Gets or sets the first day of the closed period the usage belongs to, when it was logged after that period closed
+    /// and counts in this one instead; otherwise <see langword="null"/>.
+    /// </summary>
+    public DateOnly? LateForPeriod { get; set; }
 
     /// <summary>
     /// Gets or sets the part drawn from carried amounts.

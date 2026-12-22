@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Agreements.ViewModels;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
@@ -18,13 +19,15 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
     private static readonly LocalizationSource _entitlementsSource = LocalizationSource.Create<AgreementEntitlementsDisplayDriver>("Entitlements");
 
     private readonly IAgreementBalanceService _balances;
+    private readonly AgreementBillingOptions _billing;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
 
-    public AgreementEntitlementsDisplayDriver(IAgreementBalanceService balances, IClock clock, IStringLocalizer<AgreementEntitlementsDisplayDriver> stringLocalizer)
+    public AgreementEntitlementsDisplayDriver(IAgreementBalanceService balances, IOptions<AgreementBillingOptions> billing, IClock clock, IStringLocalizer<AgreementEntitlementsDisplayDriver> stringLocalizer)
     {
         _balances = balances;
+        _billing = billing.Value;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -79,6 +82,8 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
             model.RoundingMinutes = agreement.Hours?.RoundingMinutes ?? 0;
             model.Rows = [.. (agreement.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow)];
             model.RowKeys = postedKeys;
+            model.Billing = _billing;
+            model.HasDates = true;
 
             if (!context.IsNew && agreement.Entitlements is { Count: > 0 })
             {

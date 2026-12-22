@@ -95,8 +95,8 @@ internal sealed class AgreementAuditTrailHandler : CatalogEntryHandlerBase<Agree
     public Task OnHoursUsedAsync(Agreement agreement, int percent, AgreementBalance balance, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
-    public Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, CancellationToken cancellationToken = default)
-        => RecordAsync(AgreementsAuditTrailEvents.StatusChanged, agreement, from.ToString());
+    public Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, AgreementStatus to, CancellationToken cancellationToken = default)
+        => RecordAsync(AgreementsAuditTrailEvents.StatusChanged, agreement, from.ToString(), to: to);
 
     public Task OnRenewedAsync(Agreement agreement, Agreement renewal, CancellationToken cancellationToken = default)
         => RecordAsync(AgreementsAuditTrailEvents.Renewed, agreement, detail: renewal?.Number ?? renewal?.ItemId);
@@ -107,7 +107,7 @@ internal sealed class AgreementAuditTrailHandler : CatalogEntryHandlerBase<Agree
     public Task OnToppedUpAsync(Agreement agreement, AgreementEntitlement entitlement, EntitlementPurchase purchase, CancellationToken cancellationToken = default)
         => RecordAsync(AgreementsAuditTrailEvents.ToppedUp, agreement, detail: entitlement?.Name);
 
-    private Task RecordAsync(string name, Agreement agreement, string from = null, string detail = null)
+    private Task RecordAsync(string name, Agreement agreement, string from = null, string detail = null, AgreementStatus? to = null)
     {
         var user = _httpContextAccessor.HttpContext?.User;
 
@@ -123,7 +123,7 @@ internal sealed class AgreementAuditTrailHandler : CatalogEntryHandlerBase<Agree
                 Name = agreement.Name,
                 AccountId = agreement.AccountId,
                 From = from,
-                To = agreement.Status.ToString(),
+                To = (to ?? agreement.Status).ToString(),
                 Detail = detail,
             }));
     }

@@ -25,7 +25,7 @@
     <div class="ocat-end-offset">
         <p class="mb-2">
             <span class="badge text-bg-light border fw-normal">@StatusName(Model.Status)</span>
-            <span class="badge ta-badge fw-normal">@T["Version {0}", Model.Version]</span>
+            <span class="badge ta-badge fw-normal">@T["Version {0}", Model.VersionNumber]</span>
             @if (!string.IsNullOrEmpty(Model.ParentAgreementId))
             {
                 <a asp-action="Edit" asp-controller="Agreements" asp-route-id="@Model.ParentAgreementId" class="ms-2">@T["Earlier version"]</a>
@@ -88,36 +88,38 @@
         <span class="hint">@T["Empty repeats the agreement's own length."]</span>
     </div>
 </div>
-<hr />
-<p class="fw-semibold mb-2">@T["Milestones"]</p>
-@{
+@if (Model.ShowMilestones)
+{
     var listName = Html.NameFor(model => model.Milestones).ToString();
 
     Task<Microsoft.AspNetCore.Html.IHtmlContent> MilestoneAsync(string key, MilestoneRowViewModel row, int number)
         => Html.PartialAsync("_AgreementMilestoneRow", row, AgreementRepeaterRows.For(ViewData, Model, listName, key, row, number));
+
+    <hr />
+    <p class="fw-semibold mb-2">@T["Milestones"]</p>
+    <div data-repeater>
+        <div class="ocat-wrapper" data-repeater-empty hidden="@(Model.Milestones.Count > 0)">
+            <div class="ocat-end-offset">
+                <p class="text-body-secondary mb-0">@T["No milestones yet."]</p>
+            </div>
+        </div>
+        <div data-repeater-rows>
+            @for (var i = 0; i < Model.Milestones.Count; i++)
+            {
+                @await MilestoneAsync(AgreementRepeaterRows.KeyOf(Model.MilestoneKeys, i), Model.Milestones[i], i + 1)
+            }
+        </div>
+        <template data-repeater-template>
+            @await MilestoneAsync(AgreementRepeaterRows.TemplateKey, new MilestoneRowViewModel { IsNew = true }, 0)
+        </template>
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add milestone"]</button>
+            </div>
+        </div>
+    </div>
+    <partial name="_AgreementRepeaterScript" />
 }
-<div data-repeater>
-    <div class="ocat-wrapper" data-repeater-empty hidden="@(Model.Milestones.Count > 0)">
-        <div class="ocat-end-offset">
-            <p class="text-body-secondary mb-0">@T["No milestones yet."]</p>
-        </div>
-    </div>
-    <div data-repeater-rows>
-        @for (var i = 0; i < Model.Milestones.Count; i++)
-        {
-            @await MilestoneAsync(AgreementRepeaterRows.KeyOf(Model.MilestoneKeys, i), Model.Milestones[i], i + 1)
-        }
-    </div>
-    <template data-repeater-template>
-        @await MilestoneAsync(AgreementRepeaterRows.TemplateKey, new MilestoneRowViewModel { IsNew = true }, 0)
-    </template>
-    <div class="ocat-wrapper">
-        <div class="ocat-end-offset">
-            <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add milestone"]</button>
-        </div>
-    </div>
-</div>
-<partial name="_AgreementRepeaterScript" />
 @if (Model.Amendments.Count > 0)
 {
     <hr />

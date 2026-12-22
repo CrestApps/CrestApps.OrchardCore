@@ -39,7 +39,7 @@ internal sealed class AgreementsRecipeStepSchema : RecipeStepSchemaBase
                             ("Entitlements", AgreementsRecipeSchemas.Entitlements()),
                             ("CoverageRules", AgreementsRecipeSchemas.CoverageRules()),
                             ("Additions", AgreementsRecipeSchemas.Additions()),
-                            ("Version", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Description("The version: 1, then one more for each renewal.")),
+                            ("VersionNumber", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Description("The version: 1, then one more for each renewal.")),
                             ("ParentAgreementId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The earlier version it renewed.")),
                             ("RenewalPolicy", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Properties(
                                 ("AutoRenew", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
@@ -55,7 +55,8 @@ internal sealed class AgreementsRecipeStepSchema : RecipeStepSchemaBase
                             ("Kind", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The agreement kind, such as RecurringService or Retainer.")),
                             ("TypeId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The agreement type it was made from.")),
                             ("Currency", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The currency of its amounts.")),
-                            ("IsAccountDefault", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether it is the account's default agreement.")),                            ("ExpiringNoticeDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Maximum(365).Description("Days before its end it is told to be about to end.")),
+                            ("IsAccountDefault", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether it is the account's default agreement.")),
+                            ("ExpiringNoticeDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Maximum(365).Description("Days before its end it is told to be about to end.")),
                             ("Notes", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Notes for the people who work under it.")),
                             ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Description("The terms other modules keep, by name.")))
                         .Required("Name")

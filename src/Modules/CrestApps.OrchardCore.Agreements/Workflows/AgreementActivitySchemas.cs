@@ -5,7 +5,7 @@ namespace CrestApps.OrchardCore.Agreements.Workflows;
 
 internal abstract class AgreementEventSchemaBase : WorkflowActivitySchemaDefinitionBase
 {
-    protected const string Input = " Input: AgreementId, Number, Name, Status, Kind, AccountId, StartDate, EndDate (yyyy-MM-dd) and Version.";
+    protected const string Input = " Input: AgreementId, Number, Name, Status, Kind, AccountId, StartDate, EndDate (yyyy-MM-dd) and VersionNumber.";
 
     protected override string Category => "Agreements";
 

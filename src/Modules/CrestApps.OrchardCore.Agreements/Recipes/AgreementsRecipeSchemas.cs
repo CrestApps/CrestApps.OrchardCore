@@ -18,6 +18,7 @@ internal static class AgreementsRecipeSchemas
                     ("Kind", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Hours", "Money", "Incidents", "Unlimited").Description("What it gives.")),
                     ("Amount", new JsonSchemaBuilder().Type(SchemaValueType.Number).Minimum(0).Description("Minutes for Hours, an amount for Money, a count for Incidents; per period, or for the whole agreement.")),
                     ("Period", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Term", "Month", "Quarter", "Year").Description("The period the amount is given for.")),
+                    ("From", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The first day it counts, for one added while the agreement was in force; empty is the agreement's first day.")),
                     ("Rollover", new JsonSchemaBuilder()
                         .Type(SchemaValueType.Object | SchemaValueType.Null)
                         .Properties(

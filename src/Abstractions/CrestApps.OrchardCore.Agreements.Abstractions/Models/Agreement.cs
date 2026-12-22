@@ -112,7 +112,7 @@ public sealed class Agreement : CatalogItem
     /// <summary>
     /// Gets or sets the agreement's version: 1, then one more for each renewal.
     /// </summary>
-    public int Version { get; set; } = 1;
+    public int VersionNumber { get; set; } = 1;
 
     /// <summary>
     /// Gets or sets the earlier version this one renewed, if any.
@@ -149,6 +149,22 @@ public sealed class Agreement : CatalogItem
     /// Gets or sets the 80% and 100% notices sent for each entitlement's current period, by entitlement.
     /// </summary>
     public Dictionary<string, AgreementHoursWarnings> EntitlementWarnings { get; set; } = new(StringComparer.Ordinal);
+    /// <summary>
+    /// Gets or sets the times it was suspended, the earliest first.
+    /// </summary>
+    public List<AgreementSuspension> Suspensions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the periods of its entitlements that are over, as they closed. A closed period never changes:
+    /// a change of the agreement counts from the first period still open.
+    /// </summary>
+    public List<AgreementClosedPeriod> ClosedPeriods { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether it ended and its last periods are closed, so there is nothing left to close.
+    /// </summary>
+    public bool PeriodsSettled { get; set; }
+
     /// <summary>
     /// Gets or sets when it was made, in UTC.
     /// </summary>

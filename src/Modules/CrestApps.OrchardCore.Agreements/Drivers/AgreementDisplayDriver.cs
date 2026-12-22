@@ -14,6 +14,7 @@ using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Modules;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.Agreements.Drivers;
 
@@ -27,6 +28,7 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
     private readonly IContentManager _contentManager;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IEnumerable<IAgreementKind> _kinds;
+    private readonly AgreementBillingOptions _billing;
     private readonly IStringLocalizerFactory _localizerFactory;
 
     internal readonly IStringLocalizer S;
@@ -36,6 +38,7 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
         IContentManager contentManager,
         IHttpContextAccessor httpContextAccessor,
         IEnumerable<IAgreementKind> kinds,
+        IOptions<AgreementBillingOptions> billing,
         IStringLocalizerFactory localizerFactory,
         IStringLocalizer<AgreementDisplayDriver> stringLocalizer)
     {
@@ -43,6 +46,7 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
         _contentManager = contentManager;
         _httpContextAccessor = httpContextAccessor;
         _kinds = kinds;
+        _billing = billing.Value;
         _localizerFactory = localizerFactory;
         S = stringLocalizer;
     }
@@ -88,7 +92,7 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
             model.Notes = agreement.Notes;
             model.Kind = agreement.Kind;
             model.Currency = agreement.Currency;
-            model.Kinds = [.. _kinds.Select(kind => new SelectListItem(_localizerFactory.Localize(kind.DisplayName).Value, kind.Name, string.Equals(kind.Name, agreement.Kind, StringComparison.Ordinal)))];
+            model.Kinds = [.. _kinds.Where(kind => kind.Name == agreement.Kind || AgreementBillingRules.Offers(_billing, kind.Name)).Select(kind => new SelectListItem(_localizerFactory.Localize(kind.DisplayName).Value, kind.Name, string.Equals(kind.Name, agreement.Kind, StringComparison.Ordinal)))];
             model.TimeZones = await _timeZones.GetTimeZoneOptionsAsync(agreement.TimeZoneId, _httpContextAccessor.HttpContext?.RequestAborted ?? default);
 
             if (!string.IsNullOrEmpty(agreement.AccountId) && await _contentManager.GetAsync(agreement.AccountId, VersionOptions.Latest) is { } account)

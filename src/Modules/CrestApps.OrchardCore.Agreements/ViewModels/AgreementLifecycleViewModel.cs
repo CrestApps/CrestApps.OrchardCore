@@ -38,7 +38,13 @@ public class AgreementLifecycleViewModel
 
     /// <summary>Gets or sets the version.</summary>
     [BindNever]
-    public int Version { get; set; }
+    public int VersionNumber { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the milestones are shown: a feature bills them, or the agreement has some.
+    /// </summary>
+    [BindNever]
+    public bool ShowMilestones { get; set; }
 
     /// <summary>Gets or sets the earlier version.</summary>
     [BindNever]

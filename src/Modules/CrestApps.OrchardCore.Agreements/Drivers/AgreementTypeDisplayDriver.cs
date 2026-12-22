@@ -1,8 +1,10 @@
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Agreements.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -20,13 +22,15 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
     private static readonly LocalizationSource _entitlementsSource = LocalizationSource.Create<AgreementTypeDisplayDriver>("Entitlements");
 
     private readonly IEnumerable<IAgreementKind> _kinds;
+    private readonly AgreementBillingOptions _billing;
     private readonly IStringLocalizerFactory _localizerFactory;
 
     internal readonly IStringLocalizer S;
 
-    public AgreementTypeDisplayDriver(IEnumerable<IAgreementKind> kinds, IStringLocalizerFactory localizerFactory, IStringLocalizer<AgreementTypeDisplayDriver> stringLocalizer)
+    public AgreementTypeDisplayDriver(IEnumerable<IAgreementKind> kinds, IOptions<AgreementBillingOptions> billing, IStringLocalizerFactory localizerFactory, IStringLocalizer<AgreementTypeDisplayDriver> stringLocalizer)
     {
         _kinds = kinds;
+        _billing = billing.Value;
         _localizerFactory = localizerFactory;
         S = stringLocalizer;
     }
@@ -72,13 +76,14 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
                 model.TermMonths = type.TermMonths;
                 model.Currency = type.Currency;
                 model.Enabled = type.Enabled;
-                model.Kinds = [.. _kinds.Select(kind => new SelectListItem(KindName(kind.Name), kind.Name, string.Equals(kind.Name, type.Kind, StringComparison.Ordinal)))];
+                model.Kinds = [.. _kinds.Where(kind => kind.Name == type.Kind || AgreementBillingRules.Offers(_billing, kind.Name)).Select(kind => new SelectListItem(KindName(kind.Name), kind.Name, string.Equals(kind.Name, type.Kind, StringComparison.Ordinal)))];
             }).Location(l => l.Zone("Content", "1").Card(_generalSource, "10")),
             Initialize<AgreementEntitlementsViewModel>("AgreementEntitlements_Edit", model =>
             {
                 model.RoundingMinutes = type.RoundingMinutes;
                 model.Rows = [.. (type.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow)];
                 model.RowKeys = postedKeys;
+                model.Billing = _billing;
             }).Location(l => l.Zone("Content", "2").Card(_entitlementsSource, "20")));
 
     public override async Task<IDisplayResult> UpdateAsync(AgreementType type, UpdateEditorContext context)

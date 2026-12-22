@@ -38,9 +38,14 @@ public sealed class AgreementIndex : CatalogItemIndex
     public string TypeId { get; set; }
 
     /// <summary>
-    /// Gets or sets the version.
+    /// Gets or sets the version's number.
     /// </summary>
-    public int Version { get; set; }
+    public int VersionNumber { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether it ended and its last periods are closed.
+    /// </summary>
+    public bool PeriodsSettled { get; set; }
 
     /// <summary>
     /// Gets or sets the earlier version it renewed.

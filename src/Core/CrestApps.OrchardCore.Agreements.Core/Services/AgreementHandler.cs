@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Numbering;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.Modules;
 using YesSql;
 
@@ -25,6 +26,8 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     private readonly IClock _clock;
     private readonly IEnumerable<IAgreementTermsValidator> _termsValidators;
     private readonly IEnumerable<IAgreementKind> _kinds;
+    private readonly AgreementStore _store;
+    private readonly AgreementBillingOptions _billing;
 
     internal readonly IStringLocalizer S;
 
@@ -34,6 +37,8 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         IClock clock,
         IEnumerable<IAgreementTermsValidator> termsValidators,
         IEnumerable<IAgreementKind> kinds,
+        AgreementStore store,
+        IOptions<AgreementBillingOptions> billing,
         IStringLocalizer<AgreementHandler> stringLocalizer)
     {
         _session = session;
@@ -41,6 +46,8 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         _clock = clock;
         _termsValidators = termsValidators;
         _kinds = kinds;
+        _store = store;
+        _billing = billing.Value;
         S = stringLocalizer;
     }
 
@@ -74,9 +81,19 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     /// <inheritdoc/>
     public override Task UpdatingAsync(UpdatingContext<Agreement> context, CancellationToken cancellationToken = default)
     {
-        CatalogDeploymentSerializer.Populate(context.Model, context.Data);
+        var stored = _store.StoredOf(context.Model.ItemId);
+
+        if (context.Data is not null)
+        {
+            CatalogDeploymentSerializer.Populate(context.Model, context.Data);
+            KeepOmitted(context.Model, stored);
+        }
+
         context.Model.Name = context.Model.Name?.Trim();
         context.Model.ModifiedUtc = _clock.UtcNow;
+        AgreementLineIds.Assign(context.Model, stored);
+        AgreementEntitlementMapping.KeepOneSource(context.Model, stored);
+        StartAdded(context.Model, stored);
 
         return Task.CompletedTask;
     }
@@ -85,6 +102,8 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     public override async Task CreatingAsync(CreatingContext<Agreement> context, CancellationToken cancellationToken = default)
     {
         context.Model.Name = context.Model.Name?.Trim();
+        AgreementLineIds.Assign(context.Model, null);
+        AgreementEntitlementMapping.KeepOneSource(context.Model, null);
 
         if (string.IsNullOrWhiteSpace(context.Model.Number))
         {
@@ -104,7 +123,15 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     public override async Task ValidatingAsync(ValidatingContext<Agreement> context, CancellationToken cancellationToken = default)
     {
         var agreement = context.Model;
-        var hours = agreement.Hours ?? new AgreementHours();
+        var stored = _store.StoredOf(agreement.ItemId);
+        AgreementLineIds.Assign(agreement, stored);
+
+        if (!AgreementEntitlementMapping.KeepOneSource(agreement, stored))
+        {
+            context.Result.Fail(new ValidationResult(S["The agreement covers hours by its entitlements. Change those instead."], [nameof(Agreement.Hours)]));
+        }
+
+        var hours = agreement.Hours;
 
         if (string.IsNullOrWhiteSpace(agreement.Name))
         {
@@ -136,15 +163,15 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         }
 
         // An agreement made before kinds has none; a kind it names must be registered.
-
         if (!string.IsNullOrEmpty(agreement.Kind) && !AgreementKindRules.IsKnown(_kinds, agreement.Kind))
-
         {
-
             context.Result.Fail(new ValidationResult(S["Choose a kind of agreement."], [nameof(Agreement.Kind)]));
-
         }
 
+        foreach (var error in AgreementBillingRules.Validate(agreement, stored, _billing, S))
+        {
+            context.Result.Fail(error);
+        }
 
         ValidateEntitlements(agreement, hours.RoundingMinutes, context);
 
@@ -157,25 +184,52 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         }
     }
 
-    // Gives each entitlement and purchase an id, then checks them as the balance computes them.
-    private void ValidateEntitlements(Agreement agreement, int roundingMinutes, ValidatingContext<Agreement> context)
+    // A recipe names an entitlement's terms, not the bookkeeping it doesn't know of: the day it counts from is kept.
+    private static void KeepOmitted(Agreement agreement, Agreement stored)
     {
-        agreement.Entitlements ??= [];
+        foreach (var entitlement in (agreement.Entitlements ?? []).Where(entitlement => entitlement.From is null && !string.IsNullOrEmpty(entitlement.Id)))
+        {
+            entitlement.From = stored?.Entitlements?.Find(candidate => candidate.Id == entitlement.Id && candidate.Kind == entitlement.Kind)?.From;
+        }
+    }
+
+    // An entitlement added to an agreement in force counts from the period it is added in: the periods before it are
+    // over, and closed with what the agreement gave then.
+    private void StartAdded(Agreement agreement, Agreement stored)
+    {
+        if (stored is null || stored.Status is AgreementStatus.Draft or AgreementStatus.PendingSignature)
+        {
+            return;
+        }
+
+        var before = AgreementBalanceService.EntitlementsOf(stored);
 
         foreach (var entitlement in agreement.Entitlements)
         {
-            if (string.IsNullOrWhiteSpace(entitlement.Id))
+            var same = before.FirstOrDefault(candidate => candidate.Id == entitlement.Id);
+
+            if (same is not null && same.Kind != entitlement.Kind)
             {
-                entitlement.Id = Guid.NewGuid().ToString("n")[..12];
+                // Another kind of entitlement in its place: its periods can't go on from the ones closed before it.
+                entitlement.Id = AgreementLineIds.Of(entitlement.Id + "|" + entitlement.Kind);
+            }
+            else if (same is not null || entitlement.From is not null)
+            {
+                continue;
             }
 
+            var today = AgreementPeriods.DayOf(agreement, _clock.UtcNow);
+            var start = EntitlementCalculator.CalendarPeriodOf(entitlement.Period, today).Start;
+            entitlement.From = start > agreement.StartDate ? start : null;
+        }
+    }
+
+    // Checks the entitlements as the balance computes them.
+    private void ValidateEntitlements(Agreement agreement, int roundingMinutes, ValidatingContext<Agreement> context)
+    {
+        foreach (var entitlement in agreement.Entitlements)
+        {
             entitlement.Rollover ??= new EntitlementRollover();
-            entitlement.Purchases ??= [];
-
-            foreach (var purchase in entitlement.Purchases.Where(purchase => string.IsNullOrWhiteSpace(purchase.Id)))
-            {
-                purchase.Id = Guid.NewGuid().ToString("n")[..12];
-            }
 
             var error = EntitlementCalculator.Validate(entitlement, roundingMinutes) switch
             {

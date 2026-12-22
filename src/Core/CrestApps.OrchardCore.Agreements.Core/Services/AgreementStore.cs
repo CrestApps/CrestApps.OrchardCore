@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Text.Json;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.YesSql.Core.Services;
+using Microsoft.Extensions.DependencyInjection;
 using YesSql;
 using YesSql.Services;
 
@@ -13,14 +15,103 @@ namespace CrestApps.OrchardCore.Agreements.Core.Services;
 /// </summary>
 public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
 {
+    private readonly Dictionary<string, (Agreement Agreement, string Json)> _stored = new(StringComparer.Ordinal);
+    private readonly IServiceProvider _services;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementStore"/> class.
     /// </summary>
     /// <param name="session">The session.</param>
     public AgreementStore(ISession session)
+        : this(session, null)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AgreementStore"/> class.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="services">The services; the ones that keep an agreement's changes use this store, so they are
+    /// resolved when one is saved.</param>
+    public AgreementStore(ISession session, IServiceProvider services)
         : base(session)
     {
         CollectionName = AgreementsConstants.CollectionName;
+        _services = services;
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether a save fails when the agreement changed since it was read: two people, or a person
+    /// and the hourly task, never overwrite each other's change.
+    /// </summary>
+    protected override bool CheckConcurrency => true;
+
+    /// <summary>
+    /// Saves an agreement whose terms were only written in another shape, by a step that brings earlier records up to
+    /// date: they mean what they did, so nothing is kept of the change, neither an amendment nor closed periods.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    public async Task UpdateShapeAsync(Agreement agreement, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        _stored.Remove(agreement.ItemId);
+        await UpdateAsync(agreement, cancellationToken);
+    }
+
+    /// <summary>
+    /// Gives an agreement as it was read, before the changes made to it since.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <returns>A copy, or <see langword="null"/> when this store hasn't read it.</returns>
+    internal Agreement StoredOf(string agreementId)
+        => !string.IsNullOrEmpty(agreementId) && _stored.TryGetValue(agreementId, out var stored)
+            ? JsonSerializer.Deserialize<Agreement>(stored.Json)
+            : null;
+
+    /// <summary>
+    /// Forgets what this session read of an agreement, so it is read next from the database. Changes saved in the session
+    /// but not committed yet are written first, and refused when someone else changed the agreement since.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    /// <exception cref="ConcurrencyException">Someone else changed the agreement since this session read it.</exception>
+    internal async Task ForgetAsync(string agreementId, CancellationToken cancellationToken = default)
+    {
+        await Session.FlushAsync(cancellationToken);
+
+        if (!string.IsNullOrEmpty(agreementId) && await Session.Query<Agreement, AgreementIndex>(index => index.ItemId == agreementId, collection: CollectionName).FirstOrDefaultAsync(cancellationToken) is { } read)
+        {
+            Session.Detach(read, CollectionName);
+        }
+
+        _stored.Remove(agreementId ?? string.Empty);
+    }
+
+    /// <inheritdoc/>
+    protected override ValueTask LoadingAsync(Agreement record)
+    {
+        // The session gives the same instance again when it is read twice: only the first reading is what is stored.
+        if (!_stored.TryGetValue(record.ItemId, out var stored) || !ReferenceEquals(stored.Agreement, record))
+        {
+            _stored[record.ItemId] = (record, JsonSerializer.Serialize(record));
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    protected override async ValueTask SavingAsync(Agreement record)
+    {
+        if (_stored.TryGetValue(record.ItemId, out var stored) && ReferenceEquals(stored.Agreement, record) && _services?.GetService<AgreementChanges>() is { } changes)
+        {
+            await changes.KeepAsync(JsonSerializer.Deserialize<Agreement>(stored.Json), record);
+        }
+
+        _stored[record.ItemId] = (record, JsonSerializer.Serialize(record));
     }
 
     /// <summary>
@@ -75,7 +166,7 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
         }
 
         var agreement = await Session.Query<Agreement, AgreementIndex>(index => index.AccountId == accountId && index.Name == text, collection: CollectionName)
-            .OrderByDescending(index => index.Version)
+            .OrderByDescending(index => index.VersionNumber)
             .FirstOrDefaultAsync(cancellationToken);
 
         return agreement is null ? null : await LoadedAsync(agreement);

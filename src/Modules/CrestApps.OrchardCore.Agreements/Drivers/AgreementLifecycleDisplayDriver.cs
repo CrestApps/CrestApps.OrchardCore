@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
@@ -25,6 +26,7 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IServiceProvider _services;
+    private readonly AgreementBillingOptions _billing;
 
     internal readonly IStringLocalizer S;
 
@@ -38,9 +40,11 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
         IServiceProvider services,
+        IOptions<AgreementBillingOptions> billing,
         IStringLocalizer<AgreementLifecycleDisplayDriver> stringLocalizer)
     {
         _services = services;
+        _billing = billing.Value;
         _amendments = amendments;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
@@ -70,7 +74,8 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
 
             model.AgreementId = context.IsNew ? null : agreement.ItemId;
             model.Status = agreement.Status;
-            model.Version = agreement.Version;
+            model.VersionNumber = agreement.VersionNumber;
+            model.ShowMilestones = _billing.Milestones || agreement.Milestones is { Count: > 0 };
             model.ParentAgreementId = agreement.ParentAgreementId;
             model.RenewedById = agreement.RenewedById;
             model.AutoRenew = agreement.RenewalPolicy?.AutoRenew ?? false;
