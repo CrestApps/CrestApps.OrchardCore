@@ -17,11 +17,11 @@
     @CurrencyScale.FormatForDisplay(batch.TotalAmount, batch.Currency) @batch.Currency · @T["arrives {0}", batch.EffectiveDate.ToString("d")]
     @if (released is not null)
     {
-        <span> · @T["released {0} by {1}", released, batch.ReleasedBy]</span>
+        <span> · @(string.IsNullOrEmpty(batch.ReleasedBy) ? T["released {0}", released] : T["released {0} by {1}", released, batch.ReleasedBy])</span>
     }
     @if (delivered is not null)
     {
-        <span> · @T["file delivered {0} by {1}", delivered, batch.DeliveredBy]</span>
+        <span> · @(string.IsNullOrEmpty(batch.DeliveredBy) ? T["file delivered {0}", delivered] : T["file delivered {0} by {1}", delivered, batch.DeliveredBy])</span>
     }
     @if (!string.IsNullOrEmpty(batch.EntryDescription))
     {

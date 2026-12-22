@@ -916,6 +916,7 @@ const sidebars = {
             },
             items: [
                 'modules/banking',
+                'modules/ach',
                 'modules/plaid',
                 'modules/approvals',
                 'modules/payroll',
