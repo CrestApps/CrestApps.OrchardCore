@@ -254,6 +254,7 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
             return await FailSetupAsync(store, entry, S["The setup recipe '{0}' is not available.", entry.RecipeName]);
         }
 
+        var bootstrapPassword = CreateBootstrapPassword();
         var userName = $"hierarchy-bootstrap-{RandomNumberGenerator.GetString("abcdefghijklmnopqrstuvwxyz0123456789", 10)}";
         var setupContext = new SetupContext
         {
@@ -266,7 +267,7 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
                 { SetupConstants.SiteName, entry.DisplayName },
                 { SetupConstants.AdminUsername, userName },
                 { SetupConstants.AdminEmail, $"{userName}@bootstrap.invalid" },
-                { SetupConstants.AdminPassword, CreateBootstrapPassword() },
+                { SetupConstants.AdminPassword, bootstrapPassword },
                 { SetupConstants.SiteTimeZone, await GetParentTimeZoneAsync() },
                 { SetupConstants.DatabaseProvider, child["DatabaseProvider"] },
                 { SetupConstants.DatabaseConnectionString, child["ConnectionString"] },
@@ -304,7 +305,8 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
 
         if (setupContext.Errors.Count > 0)
         {
-            return await FailSetupAsync(store, entry, string.Join(' ', setupContext.Errors.Values));
+            // The reason is shown to people, recorded in the audit trail and given to workflows.
+            return await FailSetupAsync(store, entry, SecretRedactor.Redact(string.Join(' ', setupContext.Errors.Values), child["ConnectionString"], bootstrapPassword));
         }
 
         entry.BootstrapUserId = setupContext.Properties.TryGetValue(SetupConstants.AdminUserId, out var adminUserId)
