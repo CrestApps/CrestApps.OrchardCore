@@ -302,6 +302,16 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
         Assert.True(result.Succeeded, string.Join(" ", result.Errors));
     }
 
+    /// <summary>Deletes a draft invoice.</summary>
+    /// <param name="id">The invoice.</param>
+    public Task DeleteInvoiceAsync(string id)
+        => RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IInvoiceManager>();
+
+            return await manager.DeleteAsync(await manager.FindByIdAsync(id));
+        });
+
     /// <summary>Lists every invoice, the oldest first.</summary>
     /// <returns>The invoices.</returns>
     public Task<List<Invoice>> InvoicesAsync()

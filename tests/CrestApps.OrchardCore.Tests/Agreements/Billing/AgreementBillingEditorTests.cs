@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Invoicing.Drivers;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Invoicing.ViewModels;
@@ -30,16 +31,9 @@ public sealed class AgreementBillingEditorTests
     public async Task TheCollectionAndTheFirstDay_AreChangedOnlyByWhoMayIssueInvoices(bool mayIssue, AgreementCollectionMode mode, string from, int errors)
     {
         // Arrange (billed from 13 November, by hand; nothing is billed yet)
-        var authorization = new Mock<IAuthorizationService>();
-        authorization
-            .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
-            .ReturnsAsync((ClaimsPrincipal _, object _, IEnumerable<IAuthorizationRequirement> requirements) =>
-                mayIssue && requirements.OfType<PermissionRequirement>().Any(requirement => requirement.Permission.Name == InvoicingPermissions.IssueInvoices.Name)
-                    ? AuthorizationResult.Success()
-                    : AuthorizationResult.Failed());
         await using var kit = await CreateAsync(configure: services =>
         {
-            services.AddSingleton(authorization.Object);
+            services.AddSingleton(Allowing(mayIssue ? InvoicingPermissions.IssueInvoices.Name : InvoicingPermissions.ViewInvoices.Name));
             services.AddSingleton(Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == new DefaultHttpContext()));
         });
         var agreement = await kit.CreateAgreementAsync(item => item.Put(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.Manual, BillFrom = new DateOnly(2026, 11, 13) }));
@@ -60,5 +54,47 @@ public sealed class AgreementBillingEditorTests
         Assert.Equal(
             mayIssue ? (mode, day) : (AgreementCollectionMode.Manual, new DateOnly(2026, 11, 13)),
             (terms.CollectionMode.Value, terms.BillFrom.Value));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThePriceOfAPlan_IsShownOnlyToWhoMaySeePrices(bool maySeePrices)
+    {
+        // Arrange
+        await using var kit = await CreateAsync(configure: services =>
+        {
+            services.AddSingleton(Allowing(maySeePrices ? AgreementsPermissions.ViewAgreementFinancials.Name : InvoicingPermissions.ViewInvoices.Name));
+            services.AddSingleton(Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == new DefaultHttpContext()));
+        });
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var record = await kit.FindAsync(agreement.ItemId);
+        var model = new AgreementBillingStatusViewModel();
+
+        // Act
+        await kit.RunAsync(async services =>
+        {
+            await ActivatorUtilities.CreateInstance<AgreementBillingDisplayDriver>(services).FillAsync(model, agreement, record);
+
+            return true;
+        });
+
+        // Assert
+        var plan = Assert.Single(model.Plans);
+        Assert.Equal(maySeePrices ? 300m : null, plan.Total);
+        Assert.Equal(new DateOnly(2026, 12, 1), plan.NextRunDate);
+    }
+
+    private static IAuthorizationService Allowing(string permission)
+    {
+        var authorization = new Mock<IAuthorizationService>();
+        authorization
+            .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
+            .ReturnsAsync((ClaimsPrincipal _, object _, IEnumerable<IAuthorizationRequirement> requirements) =>
+                requirements.OfType<PermissionRequirement>().Any(requirement => requirement.Permission.Name == permission)
+                    ? AuthorizationResult.Success()
+                    : AuthorizationResult.Failed());
+
+        return authorization.Object;
     }
 }

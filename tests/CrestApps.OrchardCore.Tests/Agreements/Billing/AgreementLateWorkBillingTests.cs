@@ -1,0 +1,252 @@
+using CrestApps.Core;
+using CrestApps.OrchardCore.Agreements.Core.Services;
+using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
+using Microsoft.Extensions.DependencyInjection;
+using static CrestApps.OrchardCore.Tests.Agreements.Billing.AgreementBillingKit;
+
+namespace CrestApps.OrchardCore.Tests.Agreements.Billing;
+
+/// <summary>
+/// Time logged after its period closed is billed once, where it counts: on its own after the agreement ended, and with the
+/// first period of the renewal when it was renewed. What an amendment changed of the billing is told in words.
+/// </summary>
+public sealed class AgreementLateWorkBillingTests
+{
+    [Fact]
+    public async Task LateWorkOfAnAgreementThatEnded_IsBilledOncePerRecord()
+    {
+        // Arrange (ten hours in November, the agreement's only month, closed unused)
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.Entitlements = [Hours()];
+        });
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 4));
+        var closed = await kit.InvoicesAsync();
+
+        // Act (twelve hours are logged late, the first ten of them covered, and another one a day after)
+        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc), 720));
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 5));
+        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc), 60));
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 6));
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 7));
+
+        // Assert
+        var record = await kit.FindAsync(agreement.ItemId);
+        var invoices = await kit.InvoicesAsync();
+        var period = $"overage:{agreement.ItemId}:h:2026-11-01:late:";
+        Assert.Empty(closed);
+        Assert.Equal([240m, 120m], invoices.Select(invoice => invoice.Totals.Total));
+        Assert.Equal([period + "1", period + "2"], record.Charges.Select(charge => charge.Key));
+        Assert.Equal((new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)), (record.Charges[0].ServiceStart.Value, record.Charges[0].ServiceEnd.Value));
+        Assert.Equal("Logged after the period closed", Assert.Single(invoices[0].Lines).Description);
+    }
+
+    // What was recorded while billing was off is found by the hourly run: the agreement is watched as long as late work is.
+    [Fact]
+    public async Task LateWorkRecordedWhileBillingWasOff_IsBilledByTheHourlyRun()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.Entitlements = [Hours()];
+        });
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 4));
+        var watched = (await kit.FindAsync(agreement.ItemId)).IsSettled;
+
+        // Act (nobody is told)
+        await kit.ChangeAsync(agreement.ItemId, item => item.LateAdjustments =
+        [
+            new AgreementLateAdjustment
+            {
+                Id = $"{agreement.ItemId}:h:2026-11-01:late:1",
+                PeriodId = $"{agreement.ItemId}:h:2026-11-01",
+                PeriodStart = new DateOnly(2026, 11, 1),
+                PeriodEnd = new DateOnly(2026, 11, 30),
+                EntitlementId = "h",
+                EntitlementName = "Support hours",
+                Kind = EntitlementKind.Hours,
+                Amount = 60,
+                Overage = 60,
+                OverageRate = 120m,
+                Currency = "USD",
+            },
+        ]);
+        await kit.SyncDueAsync();
+        await kit.SyncDueAsync();
+
+        // Assert
+        Assert.False(watched);
+        Assert.Equal(120m, Assert.Single(await kit.InvoicesAsync()).Totals.Total);
+    }
+
+    [Fact]
+    public async Task AnAgreementThatEnded_IsLeftAloneOnceLateWorkNoLongerCounts()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.Entitlements = [Hours()];
+        });
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 4));
+
+        // Act
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2027, 3, 2));
+
+        // Assert
+        Assert.True((await kit.FindAsync(agreement.ItemId)).IsSettled);
+        Assert.Empty(await kit.InvoicesAsync());
+    }
+
+    [Fact]
+    public async Task LateWorkOfARenewedAgreement_IsBilledWithTheRenewalsFirstPeriod_AndOnce()
+    {
+        // Arrange (November goes an hour over; the renewal runs since 1 December)
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.RenewalPolicy = new AgreementRenewalPolicy { TermMonths = 12 };
+            item.Entitlements = [Hours()];
+        });
+        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc), 660));
+        var renewed = await kit.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.True(renewed.Succeeded, string.Join(" ", renewed.Errors));
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 4));
+        var november = await kit.InvoicesAsync();
+
+        // Act (two hours of November are logged late, and December uses all of its ten)
+        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc), 120));
+        kit.Usage.Add((renewed.Created.ItemId, new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc), 600));
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 11));
+        var untilItCloses = (await kit.InvoicesAsync()).Count;
+        await RunOnAsync(kit, renewed.Created.ItemId, new DateOnly(2027, 1, 4));
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2027, 1, 5));
+
+        // Assert
+        var first = await kit.FindAsync(agreement.ItemId);
+        var second = await kit.FindAsync(renewed.Created.ItemId);
+        Assert.Equal(120m, Assert.Single(november).Totals.Total);
+        Assert.Equal(1, untilItCloses);
+        Assert.Equal([120m, 240m], (await kit.InvoicesAsync()).Select(invoice => invoice.Totals.Total));
+        Assert.Equal($"overage:{agreement.ItemId}:h:2026-11-01", Assert.Single(first.Charges).Key);
+        Assert.Equal($"overage:{renewed.Created.ItemId}:h:2026-12-01", Assert.Single(second.Charges).Key);
+    }
+
+    [Fact]
+    public async Task AgreementsThatShareTheirEntitlementsIds_AreEachBilledTheirOwn()
+    {
+        // Arrange (as two agreements made from one type)
+        await using var kit = await CreateAsync();
+        var first = await kit.CreateAgreementAsync(item => item.Entitlements = [Hours()]);
+        var second = await kit.CreateAgreementAsync(item => item.Entitlements = [Hours()]);
+        kit.Usage.Add((first.ItemId, new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc), 660));
+        kit.Usage.Add((second.ItemId, new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc), 720));
+
+        // Act
+        await RunOnAsync(kit, first.ItemId, new DateOnly(2026, 12, 4));
+        await RunOnAsync(kit, second.ItemId, new DateOnly(2026, 12, 5));
+
+        // Assert
+        var charges = new[] { await kit.FindAsync(first.ItemId), await kit.FindAsync(second.ItemId) }.Select(record => Assert.Single(record.Charges)).ToList();
+        Assert.Equal([120m, 240m], charges.Select(charge => charge.Amount));
+        Assert.Equal([$"overage:{first.ItemId}:h:2026-11-01", $"overage:{second.ItemId}:h:2026-11-01"], charges.Select(charge => charge.Key));
+        Assert.Equal([120m, 240m], (await kit.InvoicesAsync()).Select(invoice => invoice.Totals.Total).Order());
+    }
+
+    [Fact]
+    public async Task AnAmendmentOfTheBilling_IsToldInWords()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item => item.Put(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.Manual }));
+
+        // Act
+        await kit.AmendAsync(agreement.ItemId, item => item.Put(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.AutoPay, BillFrom = new DateOnly(2026, 12, 1) }));
+        var (all, withoutMoney) = await kit.RunAsync(async services =>
+        {
+            var amendments = services.GetRequiredService<IAgreementAmendmentService>();
+            var amendment = Assert.Single(await amendments.ListAsync(agreement.ItemId, TestContext.Current.CancellationToken));
+
+            return (await amendments.DescribeAsync(amendment, includeMoney: true, TestContext.Current.CancellationToken), await amendments.DescribeAsync(amendment, includeMoney: false, TestContext.Current.CancellationToken));
+        });
+
+        // Assert (neither is an amount, so everyone who sees the amendment reads both)
+        Assert.Equal(["Collected: by hand → automatically", $"Billed from: not set → {new DateOnly(2026, 12, 1):d}"], all);
+        Assert.Equal(all, withoutMoney);
+    }
+
+    [Fact]
+    public async Task AMilestoneThatCantBeReleasedJustNow_IsReleasedOnTheNextRun()
+    {
+        // Arrange (the invoice waits for approval, is sent back and deleted; then the agreement is busy)
+        var busy = new BusyMilestones();
+        await using var kit = await CreateAsync(configure: services => services.AddScoped<IAgreementMilestoneService>(provider =>
+        {
+            busy.Inner = provider.GetRequiredService<AgreementCommandService>();
+
+            return busy;
+        }));
+        await kit.SetApprovalAsync(50m);
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.Kind = AgreementKinds.FixedPrice;
+            item.Milestones = [new AgreementMilestone { Id = "design", Name = "Design", Amount = 1500m, DueDate = new DateOnly(2026, 11, 10) }];
+        });
+        var draft = Assert.Single(await kit.InvoicesAsync());
+        await kit.Harness.RunAsync(commands => commands.RejectAsync(draft.ItemId, "sam", "Wrong", TestContext.Current.CancellationToken));
+        await kit.DeleteInvoiceAsync(draft.ItemId);
+
+        // Act
+        busy.IsBusy = true;
+        await kit.SyncAsync(agreement.ItemId);
+        var waiting = (await kit.FindAsync(agreement.ItemId)).MilestonesToRelease.Count;
+        busy.IsBusy = false;
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        var again = Assert.Single(await kit.InvoicesAsync());
+        var milestone = Assert.Single((await kit.FindAgreementAsync(agreement.ItemId)).Milestones);
+        Assert.Equal(1, waiting);
+        Assert.Empty((await kit.FindAsync(agreement.ItemId)).MilestonesToRelease);
+        Assert.Equal((MilestoneStatus.Billed, again.ItemId), (milestone.Status, milestone.BillableItemId));
+    }
+
+    // Closes the periods that are over, tells of it, and runs the billing twice.
+    private static async Task RunOnAsync(AgreementBillingKit kit, string agreementId, DateOnly day)
+    {
+        kit.Now = day.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+        await kit.RunLifecycleAsync();
+        await kit.RunLifecycleAsync();
+        await kit.TellAsync();
+        await kit.SyncAsync(agreementId);
+        await kit.SyncDueAsync();
+    }
+
+    private static AgreementEntitlement Hours()
+        => new() { Id = "h", Name = "Support hours", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, OverageRate = 120m };
+
+    private sealed class BusyMilestones : IAgreementMilestoneService
+    {
+        public IAgreementMilestoneService Inner { get; set; }
+
+        public bool IsBusy { get; set; }
+
+        public Task<AgreementCommandResult> MarkAsync(string agreementId, string milestoneId, MilestoneStatus status, string billableItemId = null, CancellationToken cancellationToken = default)
+            => IsBusy ? Busy() : Inner.MarkAsync(agreementId, milestoneId, status, billableItemId, cancellationToken);
+
+        public Task<AgreementCommandResult> ReleaseAsync(string agreementId, string milestoneId, string billableItemId, CancellationToken cancellationToken = default)
+            => IsBusy ? Busy() : Inner.ReleaseAsync(agreementId, milestoneId, billableItemId, cancellationToken);
+
+        private static Task<AgreementCommandResult> Busy()
+            => Task.FromResult(new AgreementCommandResult { CanRetry = true }.Fail("The agreement was changed at the same time."));
+    }
+}

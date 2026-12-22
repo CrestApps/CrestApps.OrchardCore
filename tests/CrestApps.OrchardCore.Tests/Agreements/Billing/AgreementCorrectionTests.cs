@@ -209,12 +209,7 @@ public sealed class AgreementCorrectionTests
         await kit.Harness.RunAsync(commands => commands.RejectAsync(draft.ItemId, "sam", "Wrong", TestContext.Current.CancellationToken));
 
         // Act
-        await kit.RunAsync(async services =>
-        {
-            var manager = services.GetRequiredService<IInvoiceManager>();
-
-            return await manager.DeleteAsync(await manager.FindByIdAsync(draft.ItemId, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
-        });
+        await kit.DeleteInvoiceAsync(draft.ItemId);
         await kit.SyncAsync(agreement.ItemId);
         await kit.SyncAsync(agreement.ItemId);
 
