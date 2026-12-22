@@ -74,7 +74,7 @@ public sealed class ChildDatabaseProvisioning
         }
         catch (Exception ex) when (!ex.IsFatal())
         {
-            _logger.LogError(ex, "The database of child tenant '{ChildTenant}' could not be provisioned.", tenantName);
+            _logger.LogError("The database of child tenant '{ChildTenant}' could not be provisioned: {Error}", tenantName, SecretRedactor.Describe(ex, context.Pool?.ConnectionString));
 
             return ChildDatabaseProvisioningResult.Failed("The database could not be provisioned.");
         }
@@ -118,7 +118,7 @@ public sealed class ChildDatabaseProvisioning
         }
         catch (Exception ex) when (!ex.IsFatal())
         {
-            _logger.LogError(ex, "The database '{Resource}' of removed child tenant '{ChildTenant}' could not be removed.", provisionedResource, tenantName);
+            _logger.LogError("The database '{Resource}' of removed child tenant '{ChildTenant}' could not be removed: {Error}", provisionedResource, tenantName, SecretRedactor.Describe(ex, context.Pool?.ConnectionString));
         }
     }
 

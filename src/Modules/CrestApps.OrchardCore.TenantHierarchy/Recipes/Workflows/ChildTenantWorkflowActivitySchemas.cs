@@ -12,7 +12,7 @@ internal abstract class ChildTenantTaskSchemaBase : WorkflowActivitySchemaDefini
 
     protected override string Category => "Tenant hierarchy";
 
-    protected override IEnumerable<string> Outcomes => ["Done", "Failed"];
+    protected override IEnumerable<string> Outcomes => ["Done", "Busy", "Failed"];
 
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
     {
@@ -21,7 +21,7 @@ internal abstract class ChildTenantTaskSchemaBase : WorkflowActivitySchemaDefini
             yield return property;
         }
 
-        yield return ("OutputName", WorkflowActivitySchemaBuilders.String("The name of the workflow output that receives the child tenant and, when the task fails, the reason as Error. Defaults to 'ChildTenant'."));
+        yield return ("OutputName", WorkflowActivitySchemaBuilders.String("The name of the workflow output that receives the child tenant and, when the task ends with Busy or Failed, the reason as Error. Defaults to 'ChildTenant'."));
     }
 
     protected abstract IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetTaskProperties();
@@ -55,11 +55,14 @@ internal sealed class CreateChildTenantTaskSchema : ChildTenantTaskSchemaBase
 /// </summary>
 internal abstract class ChildTenantStateTaskSchemaBase : ChildTenantTaskSchemaBase
 {
+    protected abstract (string Name, JsonSchemaBuilder Schema) OwnProperty { get; }
+
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetTaskProperties()
     {
         yield return ("TenantName", Text("The tenant name or the address (slug) of the child tenant. Leave it out to name the child tenant by its owner."));
         yield return ("Owner", Text("The record the child tenant belongs to, written as Kind:Id. With TenantName as well, the child tenant must belong to it."));
-        yield return ("AllOfOwner", WorkflowActivitySchemaBuilders.Boolean("Whether every child tenant of the owner is changed when it has more than one. When false, the task fails and changes none."));
+        yield return ("AllOfOwner", WorkflowActivitySchemaBuilders.Boolean("Whether every child tenant of the owner is changed when more than one can be. When false, the task fails and changes none."));
+        yield return OwnProperty;
     }
 }
 
@@ -70,6 +73,9 @@ internal sealed class SuspendChildTenantTaskSchema : ChildTenantStateTaskSchemaB
     protected override string DisplayText => "Suspend Child Tenant";
 
     protected override string Description => "Makes sure child tenants are suspended. One that is suspended already is left as it is";
+
+    protected override (string Name, JsonSchemaBuilder Schema) OwnProperty
+        => ("Reason", Text("Why the child tenant is suspended. People see it in the list of child tenants. Optional."));
 }
 
 internal sealed class ResumeChildTenantTaskSchema : ChildTenantStateTaskSchemaBase
@@ -78,5 +84,8 @@ internal sealed class ResumeChildTenantTaskSchema : ChildTenantStateTaskSchemaBa
 
     protected override string DisplayText => "Resume Child Tenant";
 
-    protected override string Description => "Makes sure child tenants are running. One that is running already is left as it is";
+    protected override string Description => "Makes sure child tenants a workflow suspended are running. One that is running already is left as it is, and one a person suspended stays suspended";
+
+    protected override (string Name, JsonSchemaBuilder Schema) OwnProperty
+        => ("IncludeSuspendedByPerson", WorkflowActivitySchemaBuilders.Boolean("Whether child tenants a person suspended, or keeps suspended, are resumed too. Defaults to false."));
 }

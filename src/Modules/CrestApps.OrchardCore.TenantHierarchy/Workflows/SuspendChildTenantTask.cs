@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Workflows.Models;
 using OrchardCore.Workflows.Services;
 
 namespace CrestApps.OrchardCore.TenantHierarchy.Workflows;
@@ -34,7 +35,16 @@ public sealed class SuspendChildTenantTask : ChildTenantStateTaskActivity<Suspen
     /// <inheritdoc/>
     public override LocalizedString DisplayText => S["Suspend Child Tenant"];
 
+    /// <summary>
+    /// Gets or sets why the child tenants are suspended, a Liquid expression. It may be empty.
+    /// </summary>
+    public string Reason
+    {
+        get => GetProperty<string>();
+        set => SetProperty(value);
+    }
+
     /// <inheritdoc/>
-    protected override Task<ChildTenantChanges> ChangeAsync(ChildTenantTarget target, HierarchyActor actor)
-        => ChildTenants.SuspendAsync(target, actor);
+    protected override async Task<ChildTenantChanges> ChangeAsync(ChildTenantTarget target, HierarchyActor actor, WorkflowExecutionContext workflowContext)
+        => await ChildTenants.SuspendAsync(target, actor, await EvaluateAsync(Reason, workflowContext));
 }

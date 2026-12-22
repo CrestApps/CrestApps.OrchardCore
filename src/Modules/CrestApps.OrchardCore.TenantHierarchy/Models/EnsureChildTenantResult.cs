@@ -11,7 +11,7 @@ public sealed record EnsureChildTenantResult(TenantHierarchyResult Result, Child
     /// <summary>
     /// Returns the outcome of a request that left no child tenant.
     /// </summary>
-    /// <param name="error">Why the request failed.</param>
-    public static EnsureChildTenantResult Failed(string error)
-        => new(TenantHierarchyResult.Failure(error), null, false);
+    /// <param name="result">Why the request failed.</param>
+    public static EnsureChildTenantResult Failed(TenantHierarchyResult result)
+        => new(result, null, false);
 }

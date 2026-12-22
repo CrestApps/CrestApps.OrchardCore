@@ -1,0 +1,60 @@
+@model ChildTenantSuspendViewModel
+
+@{
+    var labels = Model.Labels;
+    var entry = Model.Info.Entry;
+    var isReady = entry.Status == ChildTenantStatus.Ready;
+    var canSuspend = isReady && Model.Info.State == ChildTenantRuntimeState.Running;
+    var canHold = isReady && Model.Info.State == ChildTenantRuntimeState.Suspended && entry.Suspension?.CanBeLiftedByAutomation == true;
+    var title = canHold ? T["Keep {0} suspended", entry.DisplayName] : T["Suspend {0}", entry.DisplayName];
+}
+
+<zone Name="Title">
+    <breadcrumb name="TenantHierarchyChildrenSuspend" title="@title">
+        <breadcrumb-item id="TenantHierarchyChildren" action="Index" controller="ChildTenants" area="@TenantHierarchyConstants.Features.Area" permission="@TenantHierarchyPermissions.ViewChildTenants.Name">@labels.Children</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="@(canHold ? "KeepSuspended" : "Suspend")" asp-route-id="@entry.EntryId" method="post" class="no-multisubmit">
+    @if (!canSuspend && !canHold)
+    {
+        <div class="alert alert-info">
+            <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>
+            @T["{0} is not running, so there is nothing to suspend.", entry.DisplayName]
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning">
+            <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+            @if (canHold)
+            {
+                @T["A workflow suspended {0} and may resume it, for example after a payment. Keep it suspended to make sure only a person resumes it.", entry.DisplayName]
+            }
+            else
+            {
+                @T["Nobody can use {0}, including its own staff, until you resume it. A workflow does not resume it unless it is set up to resume sites a person suspended.", entry.DisplayName]
+            }
+        </div>
+
+        <div class="ocat-wrapper">
+            <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+            <div class="ocat-end">
+                <input asp-for="Reason" class="form-control" maxlength="@ChildTenantSuspension.MaxReasonLength" autocomplete="off" />
+                <span class="hint">@T["Optional. People who manage the {0} see it in the list and in the activity log.", labels.ChildrenLower]</span>
+            </div>
+        </div>
+    }
+
+    <div class="action-bar-bottom">
+        @if (canHold)
+        {
+            <button class="btn btn-warning" type="submit"><i class="fa-solid fa-lock me-1" aria-hidden="true"></i>@T["Keep suspended"]</button>
+        }
+        else if (canSuspend)
+        {
+            <button class="btn btn-warning" type="submit"><i class="fa-solid fa-pause me-1" aria-hidden="true"></i>@T["Suspend"]</button>
+        }
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

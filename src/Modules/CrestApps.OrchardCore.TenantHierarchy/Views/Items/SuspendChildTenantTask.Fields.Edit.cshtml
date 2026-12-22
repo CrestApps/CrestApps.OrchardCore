@@ -23,8 +23,16 @@
         <div class="form-check">
             <input asp-for="AllOfOwner" class="form-check-input" />
             <label asp-for="AllOfOwner" class="form-check-label">@T["Suspend every child tenant of the owner"]</label>
-            <span class="hint dashed">@T["When this is off and the owner has more than one child tenant, the task fails and changes none."]</span>
+            <span class="hint dashed">@T["When this is off and more than one of them is in use, the task fails and changes none."]</span>
         </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reason" class="form-control code" />
+        <span class="hint">@T["Optional. Shown in the list of child tenants and in the activity log, so people know why the site is offline. With Liquid support."]</span>
     </div>
 </div>
 
@@ -32,6 +40,6 @@
     <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
     <div class="ocat-end">
         <input asp-for="OutputName" class="form-control code" />
-        <span class="hint">@T["The name the result is saved under in the workflow output. Leave empty for ChildTenant. When the task fails, its Error holds the reason."]</span>
+        <span class="hint">@T["The name the result is saved under in the workflow output. Leave empty for ChildTenant. When the task ends with Busy or Failed, its Error holds the reason."]</span>
     </div>
 </div>

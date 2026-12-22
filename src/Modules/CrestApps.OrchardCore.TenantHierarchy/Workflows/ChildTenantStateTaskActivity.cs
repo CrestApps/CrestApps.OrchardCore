@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.TenantHierarchy.Workflows;
 
 /// <summary>
 /// A workflow task that suspends or resumes the child tenant it names, or the child tenants of an owner. An owner with
-/// more than one child tenant fails the task until it is told to change all of them, so it never picks one.
+/// more than one child tenant that can change fails the task until it is told to change all of them, so it never picks one.
 /// </summary>
 /// <typeparam name="TActivity">The task type.</typeparam>
 public abstract class ChildTenantStateTaskActivity<TActivity> : ChildTenantTaskActivity<TActivity>
@@ -47,7 +47,7 @@ public abstract class ChildTenantStateTaskActivity<TActivity> : ChildTenantTaskA
     }
 
     /// <summary>
-    /// Gets or sets a value indicating whether every child tenant of the owner is changed when it has more than one.
+    /// Gets or sets a value indicating whether every child tenant of the owner is changed when more than one can be.
     /// </summary>
     public bool AllOfOwner
     {
@@ -59,8 +59,9 @@ public abstract class ChildTenantStateTaskActivity<TActivity> : ChildTenantTaskA
     /// Makes sure the child tenants are in the state of the task.
     /// </summary>
     /// <param name="target">The child tenants.</param>
-    /// <param name="actor">The workflow.</param>
-    protected abstract Task<ChildTenantChanges> ChangeAsync(ChildTenantTarget target, HierarchyActor actor);
+    /// <param name="actor">Who the activity log records the changes for.</param>
+    /// <param name="workflowContext">The workflow.</param>
+    protected abstract Task<ChildTenantChanges> ChangeAsync(ChildTenantTarget target, HierarchyActor actor, WorkflowExecutionContext workflowContext);
 
     /// <inheritdoc/>
     protected override async Task<Dictionary<string, object>> RunAsync(RecordRef owner, WorkflowExecutionContext workflowContext, ActivityContext activityContext)
@@ -73,21 +74,34 @@ public abstract class ChildTenantStateTaskActivity<TActivity> : ChildTenantTaskA
             return Fail(S["The child tenant field gives no name."]);
         }
 
-        var changes = await ChangeAsync(new ChildTenantTarget(tenantName, owner, AllOfOwner), GetActor(workflowContext));
-        var output = Describe(changes.GetError());
+        var changes = await ChangeAsync(new ChildTenantTarget(tenantName, owner, AllOfOwner), GetActor(workflowContext), workflowContext);
+        var output = Describe(changes.GetError(), changes.IsBusy);
+
+        output["Changed"] = changes.Items.Any(change => change.Changed);
+        output["ChildTenants"] = await DescribeAsync(changes.Items);
+        output["Skipped"] = await DescribeAsync(changes.Skipped);
+
+        return output;
+    }
+
+    private async Task<List<object>> DescribeAsync(IReadOnlyList<ChildTenantChange> changes)
+    {
         var items = new List<object>();
 
-        foreach (var change in changes.Items)
+        foreach (var change in changes)
         {
-            var item = Describe(change.Result.Error);
+            var item = Describe(change.Result.Error, change.Result.IsBusy);
             item["Changed"] = change.Changed;
             await DescribeAsync(item, change.Entry);
+
+            // Who suspended it and why, also for one that was resumed just now.
+            var isHeld = change.Suspension?.HeldUtc is not null;
+            item["SuspendedBy"] = isHeld ? change.Suspension.HeldByName : change.Suspension?.ByName;
+            item["SuspensionReason"] = isHeld ? change.Suspension.HoldReason ?? change.Suspension.Reason : change.Suspension?.Reason;
+            item["SuspendedByPerson"] = change.Suspension?.CanBeLiftedByAutomation == false;
             items.Add(item);
         }
 
-        output["Changed"] = changes.Items.Any(change => change.Changed);
-        output["ChildTenants"] = items;
-
-        return output;
+        return items;
     }
 }

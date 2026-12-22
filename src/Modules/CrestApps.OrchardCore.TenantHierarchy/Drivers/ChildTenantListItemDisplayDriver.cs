@@ -52,7 +52,8 @@ public sealed class ChildTenantListItemDisplayDriver : DisplayDriver<ChildTenant
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Description:5")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Name:5")
                 .RenderWhen(() => Task.FromResult(!string.IsNullOrEmpty(entry.Description)
-                    || (entry.Status == ChildTenantStatus.Failed && !string.IsNullOrEmpty(entry.Error)))),
+                    || (entry.Status == ChildTenantStatus.Failed && !string.IsNullOrEmpty(entry.Error))
+                    || (item.Info.State == ChildTenantRuntimeState.Suspended && entry.Suspension is not null))),
             View("ChildTenantListItem_Status_SummaryAdmin", item)
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Tags:5")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "State:5"),

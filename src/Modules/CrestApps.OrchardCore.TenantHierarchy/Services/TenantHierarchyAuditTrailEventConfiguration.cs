@@ -19,6 +19,7 @@ internal sealed class TenantHierarchyAuditTrailEventConfiguration : IConfigureOp
             .WithEvent(HierarchyAuditEventNames.SetupFailed, S => S["Child tenant setup failed"], S => S["A new child tenant could not be set up."], enableByDefault: true)
             .WithEvent(HierarchyAuditEventNames.Edited, S => S["Child tenant edited"], S => S["The name, address, description or owner of a child tenant changed."], enableByDefault: true)
             .WithEvent(HierarchyAuditEventNames.Suspended, S => S["Child tenant suspended"], S => S["A child tenant was suspended."], enableByDefault: true)
+            .WithEvent(HierarchyAuditEventNames.SuspensionHeld, S => S["Child tenant kept suspended"], S => S["A person decided to keep a child tenant suspended that a workflow suspended."], enableByDefault: true)
             .WithEvent(HierarchyAuditEventNames.Resumed, S => S["Child tenant resumed"], S => S["A suspended child tenant was resumed."], enableByDefault: true)
             .WithEvent(HierarchyAuditEventNames.Reloaded, S => S["Child tenant reloaded"], S => S["A child tenant was restarted."], enableByDefault: true)
             .WithEvent(HierarchyAuditEventNames.RemovalScheduled, S => S["Child tenant removal scheduled"], S => S["A child tenant was removed and is kept until its waiting period ends."], enableByDefault: true)

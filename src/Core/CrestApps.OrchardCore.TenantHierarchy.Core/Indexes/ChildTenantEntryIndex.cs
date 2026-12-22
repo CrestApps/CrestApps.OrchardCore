@@ -34,7 +34,7 @@ public sealed class ChildTenantEntryIndex : MapIndex
     public string DisplayName { get; set; }
 
     /// <summary>
-    /// Gets or sets the kind of the record the child tenant belongs to, or <see langword="null"/>.
+    /// Gets or sets the kind of the record the child tenant belongs to in lowercase, or <see langword="null"/>.
     /// </summary>
     public string OwnerKind { get; set; }
 

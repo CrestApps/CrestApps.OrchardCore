@@ -1,4 +1,3 @@
-@using Microsoft.AspNetCore.Mvc.Rendering
 @model ChildTenantEditViewModel
 
 <div class="ocat-wrapper">
@@ -22,13 +21,12 @@
 
 @foreach (var kind in Model.OwnerKinds)
 {
-    var name = $"{nameof(Model.OwnerValues)}[{kind.Value}]";
     string[] chosen = Model.OwnerValues.TryGetValue(kind.Value, out var value) ? [value] : [];
 
     <div class="ocat-wrapper" data-th-owner-picker="@kind.Value" hidden="@(kind.Value != Model.OwnerKind)">
-        <label for="@TagBuilder.CreateSanitizedId(name, "_")" class="ocat-label">@kind.Text</label>
+        <label for="@Html.IdFor(m => m.OwnerValues[kind.Value])" class="ocat-label">@kind.Text</label>
         <div class="ocat-end">
-            @await Component.InvokeAsync("RecordPicker", new { name, kind = kind.Value, selectedValues = chosen, valueType = "reference" })
+            @await Component.InvokeAsync("RecordPicker", new { name = Html.NameFor(m => m.OwnerValues[kind.Value]).ToString(), kind = kind.Value, selectedValues = chosen, valueType = "reference" })
         </div>
     </div>
 }

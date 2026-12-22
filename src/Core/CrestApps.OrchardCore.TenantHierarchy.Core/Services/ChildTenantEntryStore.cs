@@ -110,14 +110,14 @@ public sealed class ChildTenantEntryStore
             return [];
         }
 
-        var kind = owner.Kind;
+        var kind = OwnerReference.GetKindKey(owner);
         var id = owner.Id;
         var entries = await _session.Query<ChildTenantEntry, ChildTenantEntryIndex>(index => index.OwnerKind == kind && index.OwnerId == id, Collection)
             .OrderBy(index => index.DisplayName)
             .ListAsync();
 
         // SQL Server and MySQL compare text without regard to case, and two ids that differ in case are two records.
-        return [.. entries.Where(entry => entry.Owner == owner)];
+        return [.. entries.Where(entry => OwnerReference.AreSame(entry.Owner, owner))];
     }
 
     /// <summary>
@@ -184,6 +184,23 @@ public sealed class ChildTenantEntryStore
 
         return _session.Query<ChildTenantEntry, ChildTenantEntryIndex>(
             index => index.Status == status && index.RetainUntilUtc <= utcNow,
+            Collection)
+            .Take(50)
+            .ListAsync();
+    }
+
+    /// <summary>
+    /// Lists the entries whose creation or removal has not ended: those that were created before a time and are still
+    /// being set up, and those being removed. The ones another request works on right now are among them.
+    /// </summary>
+    /// <param name="createdBeforeUtc">The time.</param>
+    public Task<IReadOnlyList<ChildTenantEntry>> ListUnfinishedAsync(DateTime createdBeforeUtc)
+    {
+        var provisioning = nameof(ChildTenantStatus.Provisioning);
+        var removing = nameof(ChildTenantStatus.Removing);
+
+        return _session.Query<ChildTenantEntry, ChildTenantEntryIndex>(
+            index => (index.Status == provisioning && index.CreatedUtc <= createdBeforeUtc) || index.Status == removing,
             Collection)
             .Take(50)
             .ListAsync();

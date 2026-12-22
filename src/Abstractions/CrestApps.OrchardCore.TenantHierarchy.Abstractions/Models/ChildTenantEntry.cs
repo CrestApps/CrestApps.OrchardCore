@@ -71,6 +71,12 @@ public sealed class ChildTenantEntry
     public ChildTenantStatus Status { get; set; }
 
     /// <summary>
+    /// Gets or sets who suspended the child tenant and why. It is <see langword="null"/> while the child tenant runs, and
+    /// for one the platform suspended or that was suspended before this was recorded.
+    /// </summary>
+    public ChildTenantSuspension Suspension { get; set; }
+
+    /// <summary>
     /// Gets or sets the last error, when <see cref="Status"/> is <see cref="ChildTenantStatus.Failed"/>.
     /// </summary>
     public string Error { get; set; }

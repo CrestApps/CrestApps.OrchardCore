@@ -105,7 +105,7 @@ public sealed class CreateChildTenantTask : ChildTenantTaskActivity<CreateChildT
             },
             GetActor(workflowContext));
 
-        var output = Describe(result.Result.Error);
+        var output = Describe(result.Result.Error, result.Result.IsBusy);
         output["Created"] = result.Created;
 
         if (result.Entry is not null)

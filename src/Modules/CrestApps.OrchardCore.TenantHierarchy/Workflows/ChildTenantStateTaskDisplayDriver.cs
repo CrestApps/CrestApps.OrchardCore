@@ -24,6 +24,8 @@ public sealed class ChildTenantStateTaskDisplayDriver<TActivity> : ActivityDispl
         model.TenantName = activity.TenantName;
         model.Owner = activity.Owner;
         model.AllOfOwner = activity.AllOfOwner;
+        model.Reason = (activity as SuspendChildTenantTask)?.Reason;
+        model.IncludeSuspendedByPerson = (activity as ResumeChildTenantTask)?.IncludeSuspendedByPerson == true;
         model.OutputName = activity.OutputName;
     }
 
@@ -34,5 +36,15 @@ public sealed class ChildTenantStateTaskDisplayDriver<TActivity> : ActivityDispl
         activity.Owner = model.Owner?.Trim();
         activity.AllOfOwner = model.AllOfOwner;
         activity.OutputName = model.OutputName?.Trim();
+
+        switch (activity)
+        {
+            case SuspendChildTenantTask suspend:
+                suspend.Reason = model.Reason?.Trim();
+                break;
+            case ResumeChildTenantTask resume:
+                resume.IncludeSuspendedByPerson = model.IncludeSuspendedByPerson;
+                break;
+        }
     }
 }

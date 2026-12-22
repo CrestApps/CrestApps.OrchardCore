@@ -574,13 +574,52 @@ public sealed class ChildTenantsController : Controller
     }
 
     /// <summary>
+    /// Shows the screen that suspends a child tenant, or that keeps one suspended that a workflow suspended.
+    /// </summary>
+    /// <param name="id">The registry entry identifier.</param>
+    [HttpGet]
+    [Admin("children/{id}/suspend", "TenantHierarchyChildrenSuspend")]
+    public async Task<IActionResult> Suspend(string id)
+    {
+        if (!IsParent() || !await AuthorizeAsync(TenantHierarchyPermissions.ManageChildTenants))
+        {
+            return Forbid();
+        }
+
+        var info = await _broker.GetChildAsync(id);
+
+        if (info is null || info.State == ChildTenantRuntimeState.ChangedByPlatform)
+        {
+            return NotFound();
+        }
+
+        return View(new ChildTenantSuspendViewModel
+        {
+            Info = info,
+            Labels = _labelsProvider.GetLabels(),
+        });
+    }
+
+    /// <summary>
     /// Suspends a child tenant.
     /// </summary>
     /// <param name="id">The registry entry identifier.</param>
+    /// <param name="reason">Why it is suspended. It may be empty.</param>
     [HttpPost]
+    [ActionName(nameof(Suspend))]
     [Admin("children/{id}/suspend", "TenantHierarchyChildrenSuspend")]
-    public Task<IActionResult> Suspend(string id)
-        => RunAsync(id, TenantHierarchyPermissions.ManageChildTenants, _manager.SuspendAsync, name => H["{0} was suspended.", name]);
+    public Task<IActionResult> SuspendPost(string id, string reason)
+        => RunAsync(id, TenantHierarchyPermissions.ManageChildTenants, entryId => _manager.SuspendAsync(entryId, reason), name => H["{0} was suspended.", name]);
+
+    /// <summary>
+    /// Keeps a child tenant suspended that a workflow suspended, so only a person resumes it.
+    /// </summary>
+    /// <param name="id">The registry entry identifier.</param>
+    /// <param name="reason">Why it is kept suspended. It may be empty.</param>
+    [HttpPost]
+    [Admin("children/{id}/keep-suspended", "TenantHierarchyChildrenKeepSuspended")]
+    public Task<IActionResult> KeepSuspended(string id, string reason)
+        => RunAsync(id, TenantHierarchyPermissions.ManageChildTenants, entryId => _manager.HoldSuspensionAsync(entryId, reason), name => H["{0} stays suspended until a person resumes it.", name]);
 
     /// <summary>
     /// Resumes a suspended child tenant.

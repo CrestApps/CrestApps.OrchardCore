@@ -356,6 +356,17 @@ internal abstract class TenantHierarchyAIToolBase : AIFunction
             createdBy = entry.CreatedByName,
             removalDate = await ToLocalAsync(services, entry.RetainUntilUtc),
             error = entry.Status == ChildTenantStatus.Failed ? entry.Error : null,
+            suspension = info.State == ChildTenantRuntimeState.Suspended && entry.Suspension is { } suspension
+                ? new
+                {
+                    suspendedBy = suspension.ByName,
+                    suspendedAt = await ToLocalAsync(services, suspension.SuspendedUtc),
+                    reason = suspension.Reason,
+                    keptSuspendedBy = suspension.HeldByName,
+                    keptSuspendedReason = suspension.HoldReason,
+                    canBeResumedByWorkflow = suspension.CanBeLiftedByAutomation,
+                }
+                : null,
         };
     }
 

@@ -30,7 +30,7 @@ public sealed class ChildTenantEntryIndexProvider : IndexProvider<ChildTenantEnt
                 TenantName = entry.TenantName,
                 Slug = entry.Slug,
                 DisplayName = entry.DisplayName,
-                OwnerKind = entry.Owner.IsEmpty ? null : entry.Owner.Kind,
+                OwnerKind = OwnerReference.GetKindKey(entry.Owner),
                 OwnerId = entry.Owner.IsEmpty ? null : entry.Owner.Id,
                 CreationKey = entry.CreationKey,
                 Status = entry.Status.ToString(),

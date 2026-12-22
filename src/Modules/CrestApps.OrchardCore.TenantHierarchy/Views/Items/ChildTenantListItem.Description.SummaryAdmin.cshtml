@@ -1,7 +1,15 @@
 @model ShapeViewModel<ChildTenantListItem>
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@functions {
+    // Stored times are UTC; people read them in the site time zone.
+    private async Task<string> LocalAsync(DateTime utc)
+        => (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime.ToString("g");
+}
 
 @{
     var entry = Model.Value.Info.Entry;
+    var suspension = Model.Value.Info.State == ChildTenantRuntimeState.Suspended ? entry.Suspension : null;
 }
 
 @if (!string.IsNullOrEmpty(entry.Description))
@@ -12,4 +20,20 @@
 @if (entry.Status == ChildTenantStatus.Failed && !string.IsNullOrEmpty(entry.Error))
 {
     <div class="admin-list-secondary text-danger"><i class="fa-solid fa-circle-exclamation me-1" aria-hidden="true"></i>@entry.Error</div>
+}
+
+@if (suspension is not null)
+{
+    <div class="admin-list-secondary text-break">
+        <i class="fa-solid fa-pause me-1" aria-hidden="true"></i>
+        @T["Suspended by {0} on {1}", suspension.ByName, await LocalAsync(suspension.SuspendedUtc)]@(string.IsNullOrEmpty(suspension.Reason) ? null : $": {suspension.Reason}")
+    </div>
+}
+
+@if (suspension?.HeldUtc is { } heldUtc)
+{
+    <div class="admin-list-secondary text-break">
+        <i class="fa-solid fa-lock me-1" aria-hidden="true"></i>
+        @T["Kept suspended by {0} on {1}", suspension.HeldByName, await LocalAsync(heldUtc)]@(string.IsNullOrEmpty(suspension.HoldReason) ? null : $": {suspension.HoldReason}")
+    </div>
 }

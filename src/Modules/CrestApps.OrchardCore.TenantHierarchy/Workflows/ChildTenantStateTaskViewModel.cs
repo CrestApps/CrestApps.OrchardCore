@@ -21,6 +21,16 @@ public class ChildTenantStateTaskViewModel
     public bool AllOfOwner { get; set; }
 
     /// <summary>
+    /// Gets or sets why the child tenants are suspended, a Liquid expression. Only the suspend task has it.
+    /// </summary>
+    public string Reason { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether child tenants a person suspended are resumed too. Only the resume task has it.
+    /// </summary>
+    public bool IncludeSuspendedByPerson { get; set; }
+
+    /// <summary>
     /// Gets or sets the name of the workflow output the task writes.
     /// </summary>
     public string OutputName { get; set; }

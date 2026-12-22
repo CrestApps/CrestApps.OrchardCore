@@ -7,5 +7,5 @@ namespace CrestApps.OrchardCore.TenantHierarchy.Models;
 /// </summary>
 /// <param name="Name">The tenant name, the address (slug) or the entry identifier of one child tenant, or <see langword="null"/>.</param>
 /// <param name="Owner">The record the child tenants belong to, or an empty reference.</param>
-/// <param name="AllOfOwner">Whether every child tenant of the owner is changed when it has more than one.</param>
+/// <param name="AllOfOwner">Whether every child tenant of the owner is changed when more than one can be.</param>
 public sealed record ChildTenantTarget(string Name, RecordRef Owner, bool AllOfOwner = false);

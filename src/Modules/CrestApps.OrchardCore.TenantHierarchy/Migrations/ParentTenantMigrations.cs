@@ -13,14 +13,17 @@ internal sealed class ParentTenantMigrations : DataMigration
     private const string Collection = TenantHierarchyConstants.CollectionName;
 
     private readonly AccessGrantManager _accessGrantManager;
+    private readonly ITenantHierarchyBroker _broker;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ParentTenantMigrations"/> class.
     /// </summary>
     /// <param name="accessGrantManager">The access grant manager.</param>
-    public ParentTenantMigrations(AccessGrantManager accessGrantManager)
+    /// <param name="broker">The tenant hierarchy broker.</param>
+    public ParentTenantMigrations(AccessGrantManager accessGrantManager, ITenantHierarchyBroker broker)
     {
         _accessGrantManager = accessGrantManager;
+        _broker = broker;
     }
 
     /// <summary>
@@ -122,5 +125,16 @@ internal sealed class ParentTenantMigrations : DataMigration
             collection: Collection);
 
         return 2;
+    }
+
+    /// <summary>
+    /// Takes the secrets out of the setup errors that were stored before they were removed on the way in.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom2Async()
+    {
+        await _broker.RedactErrorsAsync();
+
+        return 3;
     }
 }

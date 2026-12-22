@@ -2,12 +2,14 @@ using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Workflows.Models;
 using OrchardCore.Workflows.Services;
 
 namespace CrestApps.OrchardCore.TenantHierarchy.Workflows;
 
 /// <summary>
-/// Makes sure suspended child tenants are running again.
+/// Makes sure child tenants a workflow suspended are running again. Those a person suspended, or keeps suspended, stay
+/// suspended unless <see cref="IncludeSuspendedByPerson"/> is on.
 /// </summary>
 public sealed class ResumeChildTenantTask : ChildTenantStateTaskActivity<ResumeChildTenantTask>
 {
@@ -34,7 +36,16 @@ public sealed class ResumeChildTenantTask : ChildTenantStateTaskActivity<ResumeC
     /// <inheritdoc/>
     public override LocalizedString DisplayText => S["Resume Child Tenant"];
 
+    /// <summary>
+    /// Gets or sets a value indicating whether child tenants a person suspended are resumed too.
+    /// </summary>
+    public bool IncludeSuspendedByPerson
+    {
+        get => GetProperty<bool>();
+        set => SetProperty(value);
+    }
+
     /// <inheritdoc/>
-    protected override Task<ChildTenantChanges> ChangeAsync(ChildTenantTarget target, HierarchyActor actor)
-        => ChildTenants.ResumeAsync(target, actor);
+    protected override Task<ChildTenantChanges> ChangeAsync(ChildTenantTarget target, HierarchyActor actor, WorkflowExecutionContext workflowContext)
+        => ChildTenants.ResumeAsync(target, actor, IncludeSuspendedByPerson);
 }

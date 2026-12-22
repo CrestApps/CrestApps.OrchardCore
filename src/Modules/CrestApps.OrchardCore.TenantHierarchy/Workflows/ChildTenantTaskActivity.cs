@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.TenantHierarchy.Core;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
 using Microsoft.Extensions.Localization;
@@ -13,8 +14,9 @@ namespace CrestApps.OrchardCore.TenantHierarchy.Workflows;
 
 /// <summary>
 /// A workflow task that makes sure of the state of child tenants of the current parent tenant. Its fields are Liquid
-/// expressions. It ends with <c>Done</c>, or with <c>Failed</c> and the reason in the <c>Error</c> of its output, and it
-/// can be repeated. No password, token or connection string is ever part of the output.
+/// expressions. It ends with <c>Done</c>, with <c>Busy</c> when another run is changing the child tenant and the task can
+/// be retried a moment later, or with <c>Failed</c>. The <c>Error</c> of its output holds the reason, and it can be
+/// repeated. No password, token or connection string is ever part of the output.
 /// </summary>
 /// <typeparam name="TActivity">The task type.</typeparam>
 public abstract class ChildTenantTaskActivity<TActivity> : TaskActivity<TActivity>
@@ -22,6 +24,7 @@ public abstract class ChildTenantTaskActivity<TActivity> : TaskActivity<TActivit
 {
     private const string DefaultOutputName = "ChildTenant";
     private const string ErrorKey = "Error";
+    private const string BusyKey = "Busy";
 
     // The audit trail indexes the name of the actor in a column of 255 characters.
     private const int MaxWorkflowNameLength = 150;
@@ -89,7 +92,7 @@ public abstract class ChildTenantTaskActivity<TActivity> : TaskActivity<TActivit
 
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
-        => [new Outcome(S["Done"]), new Outcome(S["Failed"])];
+        => [new Outcome(S["Done"]), new Outcome(S["Busy"]), new Outcome(S["Failed"])];
 
     /// <inheritdoc/>
     public override async Task<ActivityExecutionResult> ExecuteAsync(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
@@ -102,14 +105,16 @@ public abstract class ChildTenantTaskActivity<TActivity> : TaskActivity<TActivit
         }
         catch (Exception ex) when (!ex.IsFatal())
         {
-            // The message of an exception can carry a connection string, so only the log has it.
-            _logger.LogError(ex, "The workflow task '{Task}' failed.", Name);
+            // The message of an exception can carry a connection string, so only the log has it, without its secrets.
+            _logger.LogError("The workflow task '{Task}' failed: {Error}", Name, SecretRedactor.Describe(ex));
             output = Fail(S["An unexpected error occurred. The log has the details."]);
         }
 
         workflowContext.Output[string.IsNullOrWhiteSpace(OutputName) ? DefaultOutputName : OutputName.Trim()] = output;
 
-        return Outcome(output[ErrorKey] is null ? "Done" : "Failed");
+        return Outcome(output[ErrorKey] is null
+            ? "Done"
+            : output[BusyKey] is true ? "Busy" : "Failed");
     }
 
     /// <summary>
@@ -118,7 +123,7 @@ public abstract class ChildTenantTaskActivity<TActivity> : TaskActivity<TActivit
     /// <param name="owner">The record of the owner field, or an empty reference when the field is empty.</param>
     /// <param name="workflowContext">The workflow.</param>
     /// <param name="activityContext">The activity.</param>
-    /// <returns>The output, made with <see cref="Describe(string)"/> or <see cref="Fail(string)"/>.</returns>
+    /// <returns>The output, made with <see cref="Describe(string, bool)"/> or <see cref="Fail(string)"/>.</returns>
     protected abstract Task<Dictionary<string, object>> RunAsync(RecordRef owner, WorkflowExecutionContext workflowContext, ActivityContext activityContext);
 
     /// <summary>
@@ -161,9 +166,10 @@ public abstract class ChildTenantTaskActivity<TActivity> : TaskActivity<TActivit
     /// <summary>
     /// Returns the start of an output.
     /// </summary>
-    /// <param name="error">Why the task failed, or <see langword="null"/> when it did not.</param>
-    protected static Dictionary<string, object> Describe(string error)
-        => new(StringComparer.Ordinal) { [ErrorKey] = error };
+    /// <param name="error">Why the task did not end well, or <see langword="null"/> when it did.</param>
+    /// <param name="isBusy">Whether another run is changing the child tenant, so the task can be retried.</param>
+    protected static Dictionary<string, object> Describe(string error, bool isBusy = false)
+        => new(StringComparer.Ordinal) { [ErrorKey] = error, [BusyKey] = isBusy };
 
     /// <summary>
     /// Returns the output of a task that failed before it reached a child tenant.
@@ -190,7 +196,7 @@ public abstract class ChildTenantTaskActivity<TActivity> : TaskActivity<TActivit
         output["Name"] = entry.DisplayName;
         output["Slug"] = entry.Slug;
         output["Address"] = info?.Address;
-        output["Status"] = entry.Status.ToString();
+        output["Status"] = (info?.Entry ?? entry).Status.ToString();
         output["State"] = info?.State.ToString();
         output["Owner"] = entry.Owner.IsEmpty ? null : entry.Owner.ToString();
     }

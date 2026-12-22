@@ -46,6 +46,6 @@
     <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
     <div class="ocat-end">
         <input asp-for="OutputName" class="form-control code" />
-        <span class="hint">@T["The name the result is saved under in the workflow output. Leave empty for ChildTenant. When the task fails, its Error holds the reason."]</span>
+        <span class="hint">@T["The name the result is saved under in the workflow output. Leave empty for ChildTenant. When the task ends with Busy or Failed, its Error holds the reason."]</span>
     </div>
 </div>

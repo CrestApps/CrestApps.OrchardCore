@@ -10,12 +10,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.TenantHierarchy.BackgroundTasks;
 
 /// <summary>
-/// Deletes expired one-time codes and removes the child tenants whose removal grace period ended.
+/// Removes the child tenants whose removal grace period ended, and ends the setups and removals that were interrupted.
 /// </summary>
 [BackgroundTask(
     Title = "Tenant hierarchy maintenance",
     Schedule = "*/5 * * * *",
-    Description = "Deletes expired delegated access codes and removes child tenants whose grace period ended.",
+    Description = "Removes child tenants whose grace period ended, and ends setups and removals that were interrupted.",
     LockTimeout = 5_000,
     LockExpiration = 900_000)]
 public sealed class ChildTenantMaintenanceBackgroundTask : IBackgroundTask
@@ -37,13 +37,23 @@ public sealed class ChildTenantMaintenanceBackgroundTask : IBackgroundTask
             try
             {
                 // Expired delegated sign-in codes are removed by the platform retention task (DelegatedAccessCodeRetentionPolicy).
-                var removed = await serviceProvider.GetRequiredService<ChildTenantManager>().RemoveDueAsync();
+                var manager = serviceProvider.GetRequiredService<ChildTenantManager>();
+                var removed = await manager.RemoveDueAsync();
 
                 run.AddItems(removed, "removed");
 
                 if (removed > 0 && logger.IsEnabled(LogLevel.Information))
                 {
                     logger.LogInformation("Removed {Count} child tenants whose removal grace period ended.", removed);
+                }
+
+                var continued = await manager.ContinueInterruptedAsync();
+
+                run.AddItems(continued, "continued");
+
+                if (continued > 0 && logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation("Ended {Count} interrupted setups and removals of child tenants.", continued);
                 }
             }
             catch (Exception ex) when (!ex.IsFatal())
