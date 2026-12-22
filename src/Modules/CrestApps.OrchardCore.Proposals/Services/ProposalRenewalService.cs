@@ -73,16 +73,39 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
         {
             // A draft it stays when it can't be sent, for someone to look at. The agreement may have ended by then: the notice
             // that starts this is told late when the site was down.
-            var sent = await _scopes.RunAsync(services => ProposalScopes.Get<EstimateSender>(services).SendAsync(result.Estimate.ItemId, to: null, cancellationToken));
-
-            if (!sent.Succeeded)
+            if (await SendAsync(result.Estimate, cancellationToken) is { } problem)
             {
-                _logger.LogWarning("The renewal proposal '{EstimateId}' stays a draft because it could not be sent: {Errors}", result.Estimate.ItemId, string.Join(" ", sent.Errors).SanitizeLogValue());
-                await TellIfEndedAsync(agreementId, S["the proposal that renews it was drafted and not sent. {0}", string.Join(" ", sent.Errors)], cancellationToken);
+                _logger.LogWarning("The renewal proposal '{EstimateId}' could not be sent by the site: {Problem}", result.Estimate.ItemId, problem.SanitizeLogValue());
+                await TellIfEndedAsync(agreementId, S["the proposal that renews it wasn't sent to the client. {0}", problem], cancellationToken);
             }
         }
 
         return result;
+    }
+
+    // Sends a proposal nobody looked at. Returns what is in the way, or null.
+    private async Task<string> SendAsync(Estimate estimate, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Without an address it would be marked as sent, and reach nobody.
+            var signer = await _scopes.RunAsync(services => ProposalScopes.Get<ProposalSigners>(services).FindAsync(estimate, estimate.GetProposalTerms(), cancellationToken));
+
+            if (string.IsNullOrEmpty(signer.Email))
+            {
+                return S["The signer has no e-mail address."];
+            }
+
+            var sent = await _scopes.RunAsync(services => ProposalScopes.Get<EstimateSender>(services).SendAsync(estimate.ItemId, to: null, cancellationToken));
+
+            return sent.Succeeded ? null : string.Join(" ", sent.Errors);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "The renewal proposal '{EstimateId}' could not be sent.", estimate.ItemId);
+
+            return S["Something went wrong while it was sent."];
+        }
     }
 
     // Nobody goes on with an agreement that ended without a proposal its client can sign, so whoever looks after it is told, as

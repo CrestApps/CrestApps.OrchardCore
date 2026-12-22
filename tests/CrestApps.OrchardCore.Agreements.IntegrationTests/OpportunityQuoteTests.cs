@@ -220,7 +220,7 @@ public sealed class OpportunityQuoteTests
             (await services.GetRequiredService<IContentManager>().GetAsync(opportunityId, version)).Get<OpportunityPart>(nameof(OpportunityPart))));
 
     // Defines the opportunity content type when needed and creates a published opportunity in an account.
-    private static async Task<string> CreateOpportunityAsync(AgreementsTestHost host, TestTenant tenant, string accountId)
+    internal static async Task<string> CreateOpportunityAsync(AgreementsTestHost host, TestTenant tenant, string accountId)
     {
         await host.InTenantAsync(tenant, async services =>
         {

@@ -69,7 +69,7 @@ To make it earlier, open the agreement and choose **Create the renewal proposal*
 Open **Settings** → **Proposals**:
 
 - **Master agreement**: the waiver document each client signs with their first proposal. Write it under **Content** → **Waivers** first. For business clients it must allow signing for someone else. When you publish a new version that must be signed again, clients sign it with their next proposal.
-- **Send renewal proposals by themselves**: sends them as soon as they are drafted. One that somebody changed always waits for you. So does one that could only be drafted after the agreement ended, when the client is charged automatically: the account manager is notified, and someone who may issue invoices sends it.
+- **Send renewal proposals by themselves**: sends them as soon as they are drafted. One that somebody changed always waits for you. So does one that could only be drafted after the agreement ended, when the client is charged automatically: the account manager is notified, and someone who may issue invoices sends it. One for a signer without an e-mail address waits as well: send it, and give them the link.
 
 ## Reminders
 

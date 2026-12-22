@@ -69,20 +69,18 @@ public sealed class AgreementPersonalDataEraser
     /// whoever a part names, changes. The rest of the parts is what was agreed.
     /// </summary>
     /// <param name="agreement">The agreement; it isn't changed.</param>
-    /// <param name="name">The name of the person, or <see langword="null"/>.</param>
-    /// <param name="email">Their e-mail address, or <see langword="null"/>.</param>
+    /// <param name="subject">The person, with all that is known about them. What the parts know is added to it.</param>
     /// <returns>The places, as JSON pointers into the agreement's <c>Properties</c>, sorted.</returns>
-    public IReadOnlyList<string> FindPersonalPaths(Agreement agreement, string name, string email)
+    public IReadOnlyList<string> FindPersonalPaths(Agreement agreement, PersonalDataSubject subject)
     {
         ArgumentNullException.ThrowIfNull(agreement);
+        ArgumentNullException.ThrowIfNull(subject);
 
         if (agreement.Properties is not { Count: > 0 } stored || JsonSerializer.SerializeToNode(stored) is not JsonObject properties)
         {
             return [];
         }
 
-        var subject = new PersonalDataSubject(email: email);
-        subject.AddName(name);
         ForEachPart(properties, subject, (known, part) => known.Identify(part, subject), isOwn: true);
 
         var erased = (JsonObject)properties.DeepClone();

@@ -10,7 +10,6 @@ using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
-using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Proposals.Models;
 using CrestApps.OrchardCore.Signatures;
 using CrestApps.OrchardCore.Signatures.Core.Services;
@@ -34,7 +33,7 @@ internal sealed class ProposalOfferBuilder
     private readonly IInvoicePrepaymentService _prepayments;
     private readonly IInvoiceDocumentBuilder _documents;
     private readonly IEstimateStore _estimates;
-    private readonly IPartyDirectory _parties;
+    private readonly ProposalSigners _signers;
     private readonly ICatalog<WaiverDocument> _waivers;
     private readonly ProposalSenderAccess _access;
     private readonly ProposalTermsRenderer _terms;
@@ -54,7 +53,7 @@ internal sealed class ProposalOfferBuilder
         IInvoicePrepaymentService prepayments,
         IInvoiceDocumentBuilder documents,
         IEstimateStore estimates,
-        IPartyDirectory parties,
+        ProposalSigners signers,
         ICatalog<WaiverDocument> waivers,
         ProposalSenderAccess access,
         ProposalTermsRenderer terms,
@@ -73,7 +72,7 @@ internal sealed class ProposalOfferBuilder
         _prepayments = prepayments;
         _documents = documents;
         _estimates = estimates;
-        _parties = parties;
+        _signers = signers;
         _waivers = waivers;
         _access = access;
         _terms = terms;
@@ -105,7 +104,7 @@ internal sealed class ProposalOfferBuilder
         {
             FrozenUtc = _clock.UtcNow,
             SentByUserId = _access.UserId,
-            Signer = await GetSignerAsync(estimate, terms, cancellationToken),
+            Signer = await _signers.FindAsync(estimate, terms, cancellationToken),
             RenewsAgreementId = string.IsNullOrWhiteSpace(terms.RenewsAgreementId) ? null : terms.RenewsAgreementId,
             TermsTemplate = estimate.Terms,
         };
@@ -163,7 +162,7 @@ internal sealed class ProposalOfferBuilder
         if (agreement is not null)
         {
             offer.Summary = _summary.Describe(agreement, offer, forecast, await SiteDates.GetTodayAsync(_siteService, _clock), mode, waiverName, await DescribePartsAsync(agreement, cancellationToken));
-            offer.AgreementPersonalPaths = [.. _eraser.FindPersonalPaths(ProposalAgreements.ReadFrozen(offer), offer.Signer.Name, offer.Signer.Email)];
+            offer.AgreementPersonalPaths = [.. _eraser.FindPersonalPaths(ProposalAgreements.ReadFrozen(offer), ProposalSigners.Identify(offer.Signer))];
         }
         else if (waiverName is not null)
         {
@@ -200,23 +199,6 @@ internal sealed class ProposalOfferBuilder
         }
 
         return lines;
-    }
-
-    private async Task<ProposalSigner> GetSignerAsync(Estimate estimate, ProposalTerms terms, CancellationToken cancellationToken)
-    {
-        var known = terms.SignerParty.IsEmpty ? null : await _parties.GetContactInfoAsync(terms.SignerParty, cancellationToken);
-        var contact = estimate.BillTo?.Contact;
-
-        // The estimate's contact is a person only when no other one is chosen. Its name may be the company's, which is why
-        // the name can be typed.
-        return new ProposalSigner
-        {
-            Name = SignerNames.Clean(First(terms.SignerName, known?.Name, terms.SignerParty.IsEmpty ? contact?.Name : null)),
-            Email = First(terms.SignerEmail, known?.Email, terms.SignerParty.IsEmpty ? contact?.Email : null),
-            Party = !terms.SignerParty.IsEmpty
-                ? terms.SignerParty
-                : estimate.BillTo?.Party is { IsEmpty: false, Kind: not PartyKinds.Account } person ? person : default,
-        };
     }
 
     // The document the site asks every client to sign. Which version it is, and whether the client has signed it, is looked

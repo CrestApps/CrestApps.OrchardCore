@@ -51,6 +51,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<ProposalTermsRenderer>();
         services.AddScoped<ProposalDocumentWriter>();
         services.AddScoped<ProposalSenderAccess>();
+        services.AddScoped<ProposalSigners>();
         services.AddScoped<ProposalOfferBuilder>();
         services.AddScoped<ProposalSigningService>();
         services.AddScoped<ProposalClosedEmail>();

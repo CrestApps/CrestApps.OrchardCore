@@ -16,6 +16,8 @@ using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Omnichannel.Managements.Quotes;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Proposals;
@@ -1112,6 +1114,48 @@ public sealed class ProposalTests
         Assert.Equal(AgreementCollectionMode.AutoPay, renewal.TryGet<AgreementBillingTerms>(out var billing) ? billing.CollectionMode : null);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AProposalForSomeoneWithoutAnEmailAddress_IsSentAndSigned(bool isQuote)
+    {
+        // Arrange: staff know the person by name only, and give them the link.
+        var tenant = isQuote ? await CreateTenantAsync(OmnichannelConstants.Features.Crm) : await CreateTenantAsync();
+        var accountId = await CreateAccountAsync(tenant);
+        string estimateId;
+
+        if (isQuote)
+        {
+            var opportunityId = await OpportunityQuoteTests.CreateOpportunityAsync(_host, tenant, accountId);
+            estimateId = await _host.InTenantAsync(tenant, async services =>
+            {
+                var opportunity = await services.GetRequiredService<IContentManager>().GetAsync(opportunityId, VersionOptions.Latest);
+
+                return (await services.GetRequiredService<OpportunityQuoteService>().CreateQuoteAsync(opportunity, TestContext.Current.CancellationToken)).ItemId;
+            });
+            await ChangeAsync(tenant, estimateId, estimate => FillIn(estimate, accountId, RemoveAddress));
+        }
+        else
+        {
+            estimateId = await CreateProposalAsync(tenant, accountId, RemoveAddress);
+        }
+
+        // Act: "Send" without e-mail set up marks it as sent.
+        await SendAsync(tenant, estimateId);
+        await SignAsync(tenant, estimateId);
+
+        // Assert
+        var stored = await FindAsync(tenant, estimateId);
+        Assert.Equal(("Pat Doe", null), (stored.GetProposalOffer().Signer.Name, stored.GetProposalOffer().Signer.Email));
+        Assert.True(stored.GetProposalConversion().IsDone());
+
+        static void RemoveAddress(Estimate estimate, ProposalTerms terms)
+        {
+            estimate.BillTo.Contact = new() { Name = "Fabrikam" };
+            terms.SignerEmail = null;
+        }
+    }
+
     [Fact]
     public async Task ARenewalWhoseAgreementWasCanceled_CanBeClosed()
     {
@@ -1359,34 +1403,39 @@ public sealed class ProposalTests
         {
             var manager = services.GetRequiredService<IEstimateManager>();
             var estimate = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
-            var terms = new ProposalTerms
-            {
-                RequiresSignature = true,
-                AgreementName = "Managed services",
-                TermMonths = 12,
-                IncludedHours = 10m,
-                OverageRate = 120m,
-                SignerName = "Pat Doe",
-                SignerEmail = "pat@example.com",
-            };
 
-            estimate.Currency = "USD";
-            estimate.BillTo.Party = new PartyRef(PartyKinds.Account, accountId);
-            estimate.BillTo.Contact = new() { Name = "Fabrikam", Email = "ap@example.com" };
-            estimate.Terms = "{{ Client.Name }} pays {{ Plan.Price }} and {{ Plan.OverageRate }} for each hour past what is included.";
-            estimate.Lines =
-            [
-                new DocumentLine { Id = "setup", Name = "Setup", Quantity = 1m, UnitPrice = 500m },
-                new DocumentLine { Id = "services", Kind = DocumentLineKind.Section, Name = "Managed services" },
-                new DocumentLine { Id = "support", Kind = DocumentLineKind.Recurring, Name = "Support", Quantity = 1m, UnitPrice = 750m, EstimateOptions = new EstimateLineOptions { Recurrence = new EstimateRecurrence { Frequency = EstimateRecurringFrequency.Month } } },
-            ];
-            change?.Invoke(estimate, terms);
-            estimate.Put(terms);
-
+            FillIn(estimate, accountId, change);
             await manager.CreateAsync(estimate, TestContext.Current.CancellationToken);
 
             return estimate.ItemId;
         });
+
+    private static void FillIn(Estimate estimate, string accountId, Action<Estimate, ProposalTerms> change)
+    {
+        var terms = new ProposalTerms
+        {
+            RequiresSignature = true,
+            AgreementName = "Managed services",
+            TermMonths = 12,
+            IncludedHours = 10m,
+            OverageRate = 120m,
+            SignerName = "Pat Doe",
+            SignerEmail = "pat@example.com",
+        };
+
+        estimate.Currency = "USD";
+        estimate.BillTo.Party = new PartyRef(PartyKinds.Account, accountId);
+        estimate.BillTo.Contact = new() { Name = "Fabrikam", Email = "ap@example.com" };
+        estimate.Terms = "{{ Client.Name }} pays {{ Plan.Price }} and {{ Plan.OverageRate }} for each hour past what is included.";
+        estimate.Lines =
+        [
+            new DocumentLine { Id = "setup", Name = "Setup", Quantity = 1m, UnitPrice = 500m },
+            new DocumentLine { Id = "services", Kind = DocumentLineKind.Section, Name = "Managed services" },
+            new DocumentLine { Id = "support", Kind = DocumentLineKind.Recurring, Name = "Support", Quantity = 1m, UnitPrice = 750m, EstimateOptions = new EstimateLineOptions { Recurrence = new EstimateRecurrence { Frequency = EstimateRecurringFrequency.Month } } },
+        ];
+        change?.Invoke(estimate, terms);
+        estimate.Put(terms);
+    }
 
     // From the estimate's page, as an administrator does.
     private async Task SendAsync(TestTenant tenant, string estimateId)
