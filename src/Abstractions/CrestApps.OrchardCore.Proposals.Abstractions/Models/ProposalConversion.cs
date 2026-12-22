@@ -31,6 +31,11 @@ public sealed class ProposalConversion
     public bool WaitsForClient { get; set; }
 
     /// <summary>
+    /// When it saved the renewal, before the proposal is accepted. A renewal that is gone after that isn't made again.
+    /// </summary>
+    public DateTime? RenewedUtc { get; set; }
+
+    /// <summary>
     /// The agreement it made.
     /// </summary>
     public string AgreementId { get; set; }

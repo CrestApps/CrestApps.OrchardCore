@@ -59,6 +59,28 @@ public sealed class AgreementRenewalByProposalTests
     }
 
     [Fact]
+    public async Task ARenewalThatStaffCanceled_IsNotMadeAgain_WhenItIsAskedForAgain()
+    {
+        // Arrange: saved, and canceled before it started, so the agreement before it can be renewed again.
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var agreement = await CreateAsync(kit);
+        var signed = (await RunAsync(kit, renewals => renewals.PrepareRenewalAsync(agreement.ItemId))).Created;
+        var first = await RunAsync(kit, renewals => renewals.RenewWithAsync(agreement.ItemId, signed));
+        var canceled = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(signed.ItemId, AgreementAction.Cancel));
+
+        // Act
+        var again = await RunAsync(kit, renewals => renewals.RenewWithAsync(agreement.ItemId, signed));
+        var stored = await kit.Harness.RunAsync(async services => (await services.GetRequiredService<IAgreementManager>().GetAllAsync()).ToList(), commit: false);
+
+        // Assert
+        Assert.True(first.Succeeded && canceled.Succeeded && again.Succeeded, string.Join(" ", first.Errors.Concat(canceled.Errors).Concat(again.Errors)));
+        Assert.Equal((signed.ItemId, AgreementStatus.Canceled), (again.Created.ItemId, again.Created.Status));
+        Assert.Equal(2, stored.Count);
+        Assert.Equal(AgreementStatus.Canceled, stored.Single(item => item.ItemId == signed.ItemId).Status);
+        Assert.True(string.IsNullOrEmpty(stored.Single(item => item.ItemId == agreement.ItemId).RenewedById));
+    }
+
+    [Fact]
     public async Task ItRenewsOneWayOnly()
     {
         // Arrange

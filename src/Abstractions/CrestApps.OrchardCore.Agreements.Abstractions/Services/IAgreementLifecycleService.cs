@@ -126,7 +126,7 @@ public interface IAgreementRenewalService
     /// <summary>
     /// Renews an agreement with terms that were agreed already, such as those of a signed proposal: the renewal is saved as
     /// it is given, as the agreement's next version and in force from its own first day. Asking again with the same renewal
-    /// changes nothing.
+    /// changes nothing, also when it was canceled or suspended meanwhile: it is returned as it is.
     /// </summary>
     /// <param name="agreementId">The agreement.</param>
     /// <param name="renewal">The renewal, with its id, starting after the agreement ends.</param>

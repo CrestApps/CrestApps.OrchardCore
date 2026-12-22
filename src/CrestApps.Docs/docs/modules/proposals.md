@@ -61,7 +61,7 @@ The estimate's link opens `/proposals/view/{token}`: the same signed token as th
 `IProposalConversionService.ConvertAsync(estimateId)` runs after the client signs, from whichever page, and again from the **Signed proposals** background task (every two minutes) while something is due. It holds a distributed lock of the proposal, saves its next try before it makes anything, and gives each step its own unit of work. Each step finds what an earlier try made:
 
 1. Check that the proposal, and the master agreement when it needs one, are signed, that the signed document is the frozen one, and that the fingerprint matches.
-2. For a renewal, `IAgreementRenewalService.RenewWithAsync` saves the frozen agreement as the next version. The agreement's id was chosen when the proposal was sent, so asking again finds it.
+2. For a renewal, `IAgreementRenewalService.RenewWithAsync` saves the frozen agreement as the next version. The agreement's id was chosen when the proposal was sent, so asking again finds it, whatever its state. A renewal that staff canceled, suspended or deleted before the rest was finished isn't made again (`ProposalConversion.RenewedUtc`).
 3. Accept the estimate with the evidence of the signature. That makes the first invoice (or deposit invoice) once, less the prepayments the proposal shows.
 4. Convert the recurring section into the agreement, by its frozen id, and record it on the estimate.
 5. Activate the agreement and start its billing with `IAgreementBillingService.StartAsync`.

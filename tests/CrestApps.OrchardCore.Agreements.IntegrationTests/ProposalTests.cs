@@ -1156,6 +1156,46 @@ public sealed class ProposalTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARenewalThatStaffCanceled_WhileItsConversionWasStuck_IsNotMadeAgain(bool isDeleted)
+    {
+        // Arrange: signed, the renewal saved, and the conversion stopped before the proposal was accepted.
+        var tenant = await CreateTenantAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var agreementId = await CreateEndingAgreementAsync(tenant, await CreateAccountAsync(tenant), today.AddDays(10), AgreementCollectionMode.Manual);
+        var estimateId = (await RenewAsync(tenant, agreementId)).Estimate.ItemId;
+        await SetSignerAsync(tenant, estimateId);
+        await SendAsync(tenant, estimateId);
+        await GetPageAsync(tenant, estimateId);
+        await using (await HoldAsync(tenant, estimateId))
+        {
+            await SignRequestAsync(tenant, (await FindAsync(tenant, estimateId)).GetProposalSigning().RequestId);
+        }
+
+        var offer = (await FindAsync(tenant, estimateId)).GetProposalOffer();
+        var renewed = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementRenewalService>()
+            .RenewWithAsync(agreementId, ProposalAgreements.Read(offer, today, DateTime.UtcNow), TestContext.Current.CancellationToken));
+        Assert.True(renewed.Succeeded, string.Join(" ", renewed.Errors));
+        await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(offer.AgreementId, AgreementAction.Cancel));
+
+        if (isDeleted)
+        {
+            await DeleteAgreementAsync(tenant, offer.AgreementId);
+            await ChangeAsync(tenant, estimateId, estimate => estimate.Put(new ProposalConversion { RequestedUtc = DateTime.UtcNow, NextAttemptUtc = DateTime.UtcNow, RenewedUtc = DateTime.UtcNow }));
+        }
+
+        // Act
+        var result = await ConvertAsync(tenant, estimateId);
+
+        // Assert: what staff did stands, and the proposal says why nothing is billed.
+        Assert.True(result.IsConverted, result.Error);
+        Assert.Equal(isDeleted ? [] : new[] { AgreementStatus.Canceled }, (await ListAgreementsAsync(tenant)).Where(agreement => agreement.ItemId == offer.AgreementId).Select(agreement => agreement.Status));
+        Assert.NotNull((await FindAsync(tenant, estimateId)).GetProposalConversion().AgreementProblem);
+        Assert.Empty((await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementBillingService>().FindAsync(offer.AgreementId)))?.Charges ?? []);
+    }
+
     [Fact]
     public async Task ARenewalWhoseAgreementWasCanceled_CanBeClosed()
     {

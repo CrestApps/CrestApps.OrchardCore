@@ -375,10 +375,18 @@ internal sealed class ProposalConversionService : IProposalConversionService
     /// <returns>What stopped it, or <see langword="null"/>.</returns>
     private async Task<string> RunStepsAsync(string estimateId, AssentEvidence signature)
     {
-        var offer = await _scopes.RunAsync(async services => (await FindAsync(services, estimateId)).GetProposalOffer());
-        var isDeleted = false;
+        var (offer, renewedUtc) = await _scopes.RunAsync(async services =>
+        {
+            var estimate = await FindAsync(services, estimateId);
 
-        if (offer.RenewsAgreementId is not null)
+            return (estimate.GetProposalOffer(), estimate.GetProposalConversion()?.RenewedUtc);
+        });
+
+        // Renewed by an attempt that stopped later, and deleted since. It isn't made again.
+        var isDeleted = renewedUtc is not null
+            && await _scopes.RunAsync(async services => await ProposalScopes.Get<IAgreementManager>(services).FindByIdAsync(offer.AgreementId) is null);
+
+        if (offer.RenewsAgreementId is not null && !isDeleted)
         {
             // Before the proposal is accepted: the agreement it renews may have been renewed or canceled by hand meanwhile.
             var renewed = await _scopes.RunForSiteAsync(async services => await ProposalScopes.Get<IAgreementRenewalService>(services)
@@ -389,8 +397,12 @@ internal sealed class ProposalConversionService : IProposalConversionService
                 return string.Join(" ", renewed.Errors);
             }
 
-            // Renewed by an attempt that stopped later, and deleted since. It isn't made again outside its versions.
             isDeleted = renewed.Created is null;
+
+            if (renewedUtc is null)
+            {
+                await SaveAsync(estimateId, conversion => conversion.RenewedUtc = _clock.UtcNow);
+            }
         }
 
         var accepted = await _scopes.RunForSiteAsync(services => ProposalScopes.Get<IEstimateCommandService>(services)
@@ -461,8 +473,9 @@ internal sealed class ProposalConversionService : IProposalConversionService
             }
         }
 
+        // The billing of a renewal is prepared when it is saved, so what counts is whether anything was billed.
         var isBilled = activated.Agreement?.Status == AgreementStatus.Active
-            || activated.Agreement is not null && await _scopes.RunAsync(async services => await ProposalScopes.Get<IAgreementBillingService>(services).FindAsync(offer.AgreementId) is not null);
+            || activated.Agreement is not null && await _scopes.RunAsync(async services => await ProposalScopes.Get<IAgreementBillingService>(services).FindAsync(offer.AgreementId) is { Charges.Count: > 0 });
 
         if (!isBilled)
         {

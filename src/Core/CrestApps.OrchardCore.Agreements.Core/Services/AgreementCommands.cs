@@ -327,10 +327,13 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
 
         return RunAsync(agreementId, async (agreement, result) =>
         {
-            // Asked again, as after a crash: the renewal is there.
-            if (string.Equals(agreement.RenewedById, renewal.ItemId, StringComparison.Ordinal))
+            // Asked again, as after a crash: the renewal is there, or was. One that staff canceled or suspended meanwhile stays
+            // that way, although canceling it lets the agreement be renewed again.
+            var made = await _agreements.FindByIdAsync(renewal.ItemId, cancellationToken);
+
+            if (made is not null || string.Equals(agreement.RenewedById, renewal.ItemId, StringComparison.Ordinal))
             {
-                result.Created = await _agreements.FindByIdAsync(renewal.ItemId, cancellationToken);
+                result.Created = made;
 
                 return;
             }
