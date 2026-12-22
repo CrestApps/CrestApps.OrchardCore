@@ -96,6 +96,7 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
                 model.Rows = [.. (type.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow)];
                 model.RowKeys = postedKeys;
                 model.Billing = _billing;
+                model.Currency = type.Currency;
                 model.ShowMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
             }).Location(l => l.Zone("Content", "2").Card(_entitlementsSource, "20")));
 

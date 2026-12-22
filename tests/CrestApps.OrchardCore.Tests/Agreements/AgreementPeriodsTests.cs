@@ -401,6 +401,7 @@ public sealed class AgreementPeriodsTests
             var manager = services.GetRequiredService<IAgreementManager>();
             var agreement = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
             agreement.Name = "Terms";
+            agreement.Currency = "USD";
             agreement.Kind = term == "kind" ? AgreementKinds.Retainer : AgreementKinds.RecurringService;
             agreement.Entitlements = term switch
             {

@@ -84,6 +84,12 @@ public class AgreementViewModel
     public string Currency { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the saved agreement has amounts of money and no currency, as one made before it was asked.
+    /// </summary>
+    [BindNever]
+    public bool CurrencyIsMissing { get; set; }
+
+    /// <summary>
     /// Gets or sets the kinds to pick from.
     /// </summary>
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]

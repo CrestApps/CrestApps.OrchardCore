@@ -112,6 +112,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         {
             KeepHistory(context.Model, stored);
             KeepOmitted(context.Model, stored);
+            context.Model.Currency = CurrencyOf(context.Model);
         }
 
         context.Model.Name = context.Model.Name?.Trim();
@@ -132,6 +133,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     public override async Task CreatingAsync(CreatingContext<Agreement> context, CancellationToken cancellationToken = default)
     {
         context.Model.Name = context.Model.Name?.Trim();
+        context.Model.Currency = CurrencyOf(context.Model);
         AgreementLineIds.Assign(context.Model, null, isImport: true);
         AgreementEntitlementMapping.KeepOneSource(context.Model, null);
 
@@ -231,6 +233,11 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             context.Result.Fail(error);
         }
 
+        foreach (var error in AgreementCurrencyRules.Validate(agreement, stored, S))
+        {
+            context.Result.Fail(error);
+        }
+
         ValidateEntitlements(agreement, hours.RoundingMinutes, context);
 
         foreach (var validator in _termsValidators)
@@ -246,6 +253,9 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             context.Result.Fail(new ValidationResult(S["The usage of the agreement can't be read now, so its terms can't change. Try again later."], [nameof(Agreement.Entitlements)]));
         }
     }
+
+    private static string CurrencyOf(Agreement agreement)
+        => string.IsNullOrWhiteSpace(agreement.Currency) ? null : agreement.Currency.Trim().ToUpperInvariant();
 
     // The days of two versions never overlap, or their work would count in both. Only a change of them is checked: an
     // agreement that is wrong already can still be canceled.

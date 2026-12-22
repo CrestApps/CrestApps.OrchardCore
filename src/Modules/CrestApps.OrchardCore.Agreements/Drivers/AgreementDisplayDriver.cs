@@ -96,6 +96,7 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
             model.Notes = agreement.Notes;
             model.Kind = agreement.Kind;
             model.Currency = agreement.Currency;
+            model.CurrencyIsMissing = !context.IsNew && AgreementCurrencyRules.IsMissing(_store.StoredOf(agreement.ItemId) ?? agreement);
             model.Kinds = [.. _kinds.Where(kind => kind.Name == agreement.Kind || AgreementBillingRules.Offers(_billing, kind.Name)).Select(kind => new SelectListItem(_localizerFactory.Localize(kind.DisplayName).Value, kind.Name, string.Equals(kind.Name, agreement.Kind, StringComparison.Ordinal)))];
             model.TimeZones = await _timeZones.GetTimeZoneOptionsAsync(agreement.TimeZoneId, _httpContextAccessor.HttpContext?.RequestAborted ?? default);
 

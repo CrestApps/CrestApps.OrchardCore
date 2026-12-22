@@ -54,7 +54,7 @@ internal sealed class AgreementsRecipeStepSchema : RecipeStepSchemaBase
                                 ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Pending", "Billable", "Billed"))).AdditionalProperties(true)).Description("The milestones of a fixed-price agreement.")),
                             ("Kind", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The agreement kind, such as RecurringService or Retainer.")),
                             ("TypeId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The agreement type it was made from.")),
-                            ("Currency", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The currency of its amounts.")),
+                            ("Currency", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The three-letter code of the currency of its amounts, such as USD. Required for a new agreement with recurring lines, milestones, a money entitlement, an overage rate or a priced top-up.")),
                             ("IsAccountDefault", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether it is the account's default agreement.")),
                             ("ExpiringNoticeDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Maximum(365).Description("Days before its end it is told to be about to end.")),
                             ("Notes", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Notes for the people who work under it.")),

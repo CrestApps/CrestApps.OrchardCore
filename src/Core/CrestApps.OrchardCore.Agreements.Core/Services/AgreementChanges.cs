@@ -103,6 +103,13 @@ internal sealed class AgreementChanges
         => _stated = (reason, effectiveDate);
 
     /// <summary>
+    /// Says that the next save turns off the agreement's automatic renewal, because its renewal was canceled.
+    /// </summary>
+    /// <param name="renewalNumber">The renewal's number.</param>
+    public void StateRenewalCanceled(string renewalNumber)
+        => State(S["Its renewal {0} was canceled before it started, so it no longer renews on its own.", renewalNumber], null);
+
+    /// <summary>
     /// Takes back what <see cref="State"/> said, when the change isn't saved after all.
     /// </summary>
     public void Unstate()
@@ -258,6 +265,8 @@ internal sealed class AgreementChanges
     private async Task<List<string>> DescribeAsync(Agreement before, Agreement after, JsonObject was, JsonObject now, List<string> changed, bool includeMoney, CancellationToken cancellationToken)
     {
         var texts = new List<string>();
+        WriteMoney(was);
+        WriteMoney(now);
 
         foreach (var name in changed)
         {
@@ -309,6 +318,47 @@ internal sealed class AgreementChanges
 
         return texts;
     }
+
+    // Writes the amounts of money of an agreement's terms with their currency, so a change of one says which it is in.
+    private static void WriteMoney(JsonObject terms)
+    {
+        var currency = terms[nameof(Agreement.Currency)] is JsonValue code ? Text(code) : null;
+
+        foreach (var line in ObjectsOf(terms[nameof(Agreement.Additions)]))
+        {
+            Write(line, nameof(AgreementAddition.UnitPrice));
+            Write(line, nameof(AgreementAddition.UnitCost));
+        }
+
+        foreach (var milestone in ObjectsOf(terms[nameof(Agreement.Milestones)]))
+        {
+            Write(milestone, nameof(AgreementMilestone.Amount));
+        }
+
+        foreach (var entitlement in ObjectsOf(terms[nameof(Agreement.Entitlements)]))
+        {
+            var topUp = entitlement[nameof(AgreementEntitlement.TopUp)] as JsonObject;
+            Write(entitlement, nameof(AgreementEntitlement.OverageRate));
+            Write(topUp, nameof(EntitlementTopUp.Price));
+
+            if (entitlement[nameof(AgreementEntitlement.Kind)] is JsonValue kind && Text(kind) == nameof(EntitlementKind.Money))
+            {
+                Write(entitlement, nameof(AgreementEntitlement.Amount));
+                Write(topUp, nameof(EntitlementTopUp.Amount));
+            }
+        }
+
+        void Write(JsonObject item, string name)
+        {
+            if (item?[name] is JsonValue value && value.TryGetValue<decimal>(out var amount))
+            {
+                item[name] = AgreementCurrencyRules.Format(amount, currency, CultureInfo.InvariantCulture);
+            }
+        }
+    }
+
+    private static IEnumerable<JsonObject> ObjectsOf(JsonNode node)
+        => (node as JsonArray ?? []).OfType<JsonObject>();
 
     private static JsonObject LeaveOutMoney(JsonObject terms)
     {

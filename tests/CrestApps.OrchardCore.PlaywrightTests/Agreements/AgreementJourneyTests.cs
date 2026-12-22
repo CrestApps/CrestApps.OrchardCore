@@ -76,6 +76,9 @@ public sealed class AgreementJourneyTests
         await admin.Page.Locator("input[name='Agreement.Name']").FillAsync(agreementName);
         await admin.Page.Locator("input[name='Agreement.StartDate']").FillAsync(DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
 
+        // Its recurring line is money, so the agreement says in which currency.
+        await admin.Page.Locator("input[name='Agreement.Currency']").FillAsync("USD");
+
         var entitlements = Repeater(admin, "Add entitlement");
         await AddRowAsync(admin, entitlements, "Add entitlement");
         var entitlement = entitlements.Locator("[data-repeater-rows] > *").Last;

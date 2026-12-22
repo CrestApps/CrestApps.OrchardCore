@@ -1,5 +1,6 @@
 @model CrestApps.OrchardCore.Agreements.Core.Services.PortalAgreement
 
+@using CrestApps.OrchardCore.Agreements.Core.Services
 @{
     ViewLayout = "Layout";
 }
@@ -35,10 +36,10 @@ else
         @foreach (var balance in Model.Balances)
         {
             var hours = balance.Kind == EntitlementKind.Hours;
+            var money = balance.Kind == EntitlementKind.Money;
             var unit = balance.Kind switch
             {
                 EntitlementKind.Hours => T["hours"].Value,
-                EntitlementKind.Money => Model.Currency,
                 EntitlementKind.Incidents => T["incidents"].Value,
                 _ => string.Empty,
             };
@@ -57,7 +58,11 @@ else
                         </span>
                     }
                 </div>
-                @if (balance.Kind == EntitlementKind.Unlimited || balance.Allowance is null)
+                @if (money && balance.Allowance is not null)
+                {
+                    <div class="balance-left">@T["{0} left; {1} used.", AgreementCurrencyRules.Format(left, Model.Currency), AgreementCurrencyRules.Format(used, Model.Currency)]</div>
+                }
+                else if (balance.Kind == EntitlementKind.Unlimited || balance.Allowance is null)
                 {
                     <div>@T["Unlimited. {0:0.##} {1} used.", used, unit]</div>
                 }

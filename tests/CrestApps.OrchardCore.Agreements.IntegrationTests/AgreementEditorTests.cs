@@ -48,6 +48,7 @@ public sealed class AgreementEditorTests
         Assert.Equal(HttpStatusCode.OK, status);
         var (action, fields) = TestForm.Read(html, "/agreements/edit/");
         fields.Add(new("Agreement.Status", nameof(AgreementStatus.Canceled)));
+        Assert.Contains("75.00 USD", html, StringComparison.Ordinal);
         var saved = await PostAsync(client, action, fields);
 
         // Assert

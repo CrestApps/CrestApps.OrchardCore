@@ -221,6 +221,7 @@ public sealed class AgreementsTests
             {
                 var manager = services.GetRequiredService<IAgreementManager>();
                 var agreement = await manager.NewAsync();
+                agreement.Currency = "USD";
 
                 configure(agreement);
 
