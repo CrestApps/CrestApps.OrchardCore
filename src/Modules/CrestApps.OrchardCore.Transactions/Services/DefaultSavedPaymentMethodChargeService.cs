@@ -384,7 +384,8 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 charge.LastFailure = failure;
 
                 // Charged before its day because the payer asked: it isn't late, so the day it was planned for is its retry.
-                if (charge.PlannedUtc is { } plannedUtc && plannedUtc > now && !NeedsNewMethod(charged.FailureKind))
+                // One that may not be repeated has none.
+                if (charge.PlannedUtc is { } plannedUtc && plannedUtc > now && charged.FailureKind != PaymentFailureKinds.NotRepeatable && !NeedsNewMethod(charged.FailureKind))
                 {
                     charge.Attempts = 0;
                     charge.NextAttemptUtc = plannedUtc;

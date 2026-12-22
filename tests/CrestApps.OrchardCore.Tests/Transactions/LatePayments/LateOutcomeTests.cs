@@ -122,6 +122,35 @@ public sealed class LateOutcomeTests
     }
 
     [Fact]
+    public async Task APaymentChargedEarly_ThatMayNotBeRepeated_IsNotAskedForAgainOnItsDay()
+    {
+        // Arrange: staff charge a payment planned for twenty days from now.
+        var harness = new LatePaymentHarness();
+        harness.Provider.Accepts = ChargeState.Settling;
+        await harness.Get<ISavedPaymentMethodChargeService>().ScheduleAsync(
+            new SavedPaymentMethodChargeRequest
+            {
+                TransactionId = LatePaymentHarness.TransactionId,
+                SavedPaymentMethodId = LatePaymentHarness.CardId,
+                ChargeOnUtc = LatePaymentHarness.Start,
+                PlannedUtc = LatePaymentHarness.Start.AddDays(20),
+            },
+            TestContext.Current.CancellationToken);
+        await harness.RunDueChargeAsync();
+        harness.Clock.UtcNow += TimeSpan.FromDays(3);
+
+        // Act
+        await FailLatestAsync(harness, PaymentFailureKinds.NotRepeatable);
+        harness.Provider.Accepts = ChargeState.Cleared;
+        await harness.PassAsync(TimeSpan.FromDays(30));
+
+        // Assert
+        Assert.Null(harness.Transaction.AutoCharge);
+        Assert.Single(harness.Provider.Requests);
+        Assert.DoesNotContain("new payment method", Assert.Single(harness.Issues).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Failed_ReportedTwice_UsesUpOneRetry()
     {
         // Arrange
