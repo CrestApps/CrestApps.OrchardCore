@@ -1,10 +1,12 @@
 using CrestApps.OrchardCore.Customers.PersonalData;
+using CrestApps.OrchardCore.Parties.Models;
 
 namespace CrestApps.OrchardCore.Checkout.Services;
 
 /// <summary>
 /// Forgets the payment methods a person kept for charges made without them present when their personal data is
-/// anonymized. The cards stay with the provider; only this site's references to them are removed, so they can no longer
+/// anonymized. Only the methods kept on the person's own user are removed: a method an account keeps belongs to the
+/// account, not to the admin who added it. The methods stay with the provider; only this site's references to them are removed, so they can no longer
 /// be charged from here.
 /// </summary>
 internal sealed class SavedPaymentMethodPersonalDataContributor : ICommercePersonalDataContributor
@@ -31,7 +33,7 @@ internal sealed class SavedPaymentMethodPersonalDataContributor : ICommercePerso
 
         foreach (var userId in context.Subject.UserIds)
         {
-            await _store.RemoveAllAsync(userId, cancellationToken);
+            await _store.RemoveAllAsync(new PartyRef(PartyKinds.User, userId), cancellationToken);
         }
     }
 }

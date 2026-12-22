@@ -161,7 +161,7 @@ public sealed class CheckoutSessionCustomerIndexSqliteTests
         await using var session = store.CreateSession();
         var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
 
-        await new CheckoutMigrations { SchemaBuilder = new SchemaBuilder(store.Configuration, transaction) }.CreateAsync();
+        await CheckoutMigrationTestHelper.Create(new SchemaBuilder(store.Configuration, transaction)).CreateAsync();
         await transaction.CommitAsync(TestContext.Current.CancellationToken);
 
         return store;

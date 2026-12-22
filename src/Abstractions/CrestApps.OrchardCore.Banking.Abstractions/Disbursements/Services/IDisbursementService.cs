@@ -133,6 +133,18 @@ public interface IDisbursementService
     Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, SourceAccessFilter access, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Applies the returns of a bank's return file to the disbursements the filter allows, and tells the observers what
+    /// is wrong with the file along with what was applied, even when the file holds no return to apply.
+    /// </summary>
+    /// <param name="returns">The returns.</param>
+    /// <param name="access">The disbursements the person may act on.</param>
+    /// <param name="fileProblems">What reading the file found wrong or left for a person, without account
+    /// numbers.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>What was applied, and the problems of the file and of its returns.</returns>
+    Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, SourceAccessFilter access, IEnumerable<string> fileProblems, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Applies a bank's notices of change to the disbursements the filter allows, when the person may change bank
     /// accounts; otherwise each is reported for someone who may.
     /// </summary>

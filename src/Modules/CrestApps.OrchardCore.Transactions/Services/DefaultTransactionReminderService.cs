@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.Services;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +17,8 @@ namespace CrestApps.OrchardCore.Transactions.Services;
 /// <summary>
 /// Delivers payment reminders. An authenticated owner is reached through the notification system so the
 /// reminder honors the owner's channel preference; a guest owner (who has no user account) is reached by email
-/// using the contact captured at purchase time, when the email feature is available.
+/// using the contact captured at purchase time, when the email feature is available. A message that asks for a payment
+/// another party owes, such as an account, goes to that party's billing contacts instead, when it has any.
 /// </summary>
 public sealed class DefaultTransactionReminderService : ITransactionReminderService
 {
@@ -64,7 +67,8 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
 
         var amount = CurrencyFormat.WithCode(transaction.OutstandingAmount, transaction.Currency);
         var title = GetTitle(transaction);
-        var invoice = await PrepareInvoiceAsync(transaction, cancellationToken);
+        var payers = await GetPayersAsync(transaction, cancellationToken);
+        var invoice = await PrepareInvoiceAsync(transaction, payers, cancellationToken);
 
         // Dates are compared and shown as the owner reads them, in the site's time zone.
         var today = (await DocumentDates.ToSiteTimeAsync(_localClock, _clock.UtcNow)).Date;
@@ -113,7 +117,7 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
             InvoiceText = S["View your invoice"].Value,
         };
 
-        if (!await DeliverAsync(transaction, reminder, cancellationToken))
+        if (!await DeliverAsync(transaction, payers, reminder, cancellationToken))
         {
             await KeepIssuedInvoiceNumberAsync(transaction, invoice, cancellationToken);
 
@@ -148,13 +152,44 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
         var amount = CurrencyFormat.WithCode(transaction.OutstandingAmount, transaction.Currency);
         var title = GetTitle(transaction);
         var due = await DocumentDates.ToSiteDueDateAsync(_localClock, transaction.DueUtc.Value);
-        var paymentMethod = transaction.AutoCollection?.PaymentMethodDescription;
+
+        // Charged to whichever payment method is the payer's default on the day, the notice names the one it is now.
+        var paymentMethod = await ScheduledChargePaymentMethod.DescribeAsync(_serviceProvider, transaction, cancellationToken);
+        var nothingToCharge = transaction.AutoCharge is { ChargesDefaultPaymentMethod: true } && string.IsNullOrEmpty(paymentMethod);
+        var recipients = GetBuyer(transaction);
+
+        if (transaction.AutoCollection is null || nothingToCharge)
+        {
+            // Someone has to act: whoever owes it, not the buyer who ordered for them.
+            recipients = await GetPayersAsync(transaction, cancellationToken);
+        }
+
+        var hidesPaymentMethod = transaction.AutoCollection is not null && !nothingToCharge &&
+            !await ScheduledChargePaymentMethod.MayBeNamedToAsync(_serviceProvider, transaction, transaction.GetOwner(), cancellationToken);
 
         // A payment that will be taken automatically needs no action, only notice: the owner should know which
         // card is charged and when, so a charge is never a surprise and a card that will not work can be
         // replaced in time. A payment the owner makes themselves needs a call to action instead.
-        var reminder = transaction.AutoCollection is not null
+        var reminder = transaction.AutoCollection is null
+            ? null
+            : nothingToCharge
             ? new Reminder
+            {
+                Values = BuildValues(transaction, amount, due, default),
+                Subject = S["Upcoming payment: {0} on {1:d}", amount, due].Value,
+                Summary = S["{0} for {1} is due on {2:d}, but there is no payment method on file to charge.", amount, title, due].Value,
+                Body = S["This is a reminder that your scheduled payment of {0} for {1} is due on {2:d}. There is no payment method on file to charge anymore. Add one before then, or we will ask you to pay it yourself.", amount, title, due].Value,
+            }
+            : hidesPaymentMethod
+            ? new Reminder
+            {
+                // The buyer who ordered for an account isn't told what the account pays with.
+                Values = BuildValues(transaction, amount, due, default),
+                Subject = S["Upcoming payment: {0} on {1:d}", amount, due].Value,
+                Summary = S["{0} for {1} will be charged automatically on {2:d}.", amount, title, due].Value,
+                Body = S["This is a reminder that the scheduled payment of {0} for {1} will be charged automatically on {2:d}. You do not need to do anything.", amount, title, due].Value,
+            }
+            : new Reminder
             {
                 Values = BuildValues(transaction, amount, due, default),
                 Subject = S["Upcoming payment: {0} on {1:d}", amount, due].Value,
@@ -164,15 +199,14 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
                 Body = string.IsNullOrEmpty(paymentMethod)
                     ? S["This is a reminder that your scheduled payment of {0} for {1} will be charged to your card on file on {2:d}. You do not need to do anything. If the card has changed, please contact us before then.", amount, title, due].Value
                     : S["This is a reminder that your scheduled payment of {0} for {1} will be charged to {2} on {3:d}. You do not need to do anything. If the card has changed, please contact us before then.", amount, title, paymentMethod, due].Value,
-            }
-            : null;
+            };
 
         // A payment the owner makes themselves: the reminder is their invoice, with a link that pays it.
         var invoice = default(InvoiceDetails);
 
         if (reminder is null)
         {
-            invoice = await PrepareInvoiceAsync(transaction, cancellationToken);
+            invoice = await PrepareInvoiceAsync(transaction, recipients, cancellationToken);
             reminder = new Reminder
             {
                 Values = BuildValues(transaction, amount, due, invoice),
@@ -186,7 +220,7 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
             };
         }
 
-        if (!await DeliverAsync(transaction, reminder, cancellationToken))
+        if (!await DeliverAsync(transaction, recipients, reminder, cancellationToken))
         {
             await KeepIssuedInvoiceNumberAsync(transaction, invoice, cancellationToken);
 
@@ -219,7 +253,8 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
 
         var amount = CurrencyFormat.WithCode(transaction.OutstandingAmount, transaction.Currency);
         var title = GetTitle(transaction);
-        var invoice = await PrepareInvoiceAsync(transaction, cancellationToken);
+        var payers = await GetPayersAsync(transaction, cancellationToken);
+        var invoice = await PrepareInvoiceAsync(transaction, payers, cancellationToken);
         var numbered = !string.IsNullOrEmpty(transaction.InvoiceNumber);
 
         // The invoice itself, not a reminder: it asks for the payment for the first time.
@@ -244,7 +279,7 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
             ActionText = S["Pay {0}", amount].Value,
         };
 
-        if (!await DeliverAsync(transaction, reminder, cancellationToken))
+        if (!await DeliverAsync(transaction, payers, reminder, cancellationToken))
         {
             await KeepIssuedInvoiceNumberAsync(transaction, invoice, cancellationToken);
 
@@ -269,10 +304,26 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
         return true;
     }
 
+    // Who is asked to pay: the billing contacts of whoever owes it, or the buyer when they owe it themselves or it has none.
+    private async Task<IReadOnlyList<TransactionBillingContact>> GetPayersAsync(Transaction transaction, CancellationToken cancellationToken)
+        => await TransactionBillingContacts.GetAsync(
+            transaction,
+            _serviceProvider.GetService<IPartyMembershipService>(),
+            _serviceProvider.GetService<IPartyBillingProfileService>(),
+            cancellationToken) is { Count: > 0 } contacts
+                ? contacts
+                : GetBuyer(transaction);
+
+    private static IReadOnlyList<TransactionBillingContact> GetBuyer(Transaction transaction)
+        => [new TransactionBillingContact(transaction.GetOwner(), transaction.GetGuestContact())];
+
     // Numbers the invoice the first time the owner is told about it, and creates the link that pays it without signing
     // in. Both services are optional, so a site without them still sends a plain reminder.
-    private async Task<InvoiceDetails> PrepareInvoiceAsync(Transaction transaction, CancellationToken cancellationToken)
+    private async Task<InvoiceDetails> PrepareInvoiceAsync(Transaction transaction, IReadOnlyList<TransactionBillingContact> recipients, CancellationToken cancellationToken)
     {
+        // A guest, or a payer reached by its billing e-mail address alone, has no account to sign in with.
+        var canSignIn = recipients.Any(recipient => recipient.Owner.Kind != CustomerOwnerKind.Guest);
+
         var issued = _serviceProvider.GetService<ITransactionInvoiceService>() is { } invoices &&
             await invoices.EnsureInvoiceNumberAsync(transaction, cancellationToken);
 
@@ -291,12 +342,12 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
         {
             instructions += " " + S["Pay it online, no sign-in needed: {0}", payUrl].Value;
         }
-        else if (transaction.OwnerKind != CustomerOwnerKind.Guest)
+        else if (canSignIn)
         {
             instructions += " " + S["Please sign in to pay it."].Value;
         }
 
-        var invoiceUrl = await GetInvoiceUrlAsync(transaction, cancellationToken);
+        var invoiceUrl = canSignIn ? await GetInvoiceUrlAsync(transaction, cancellationToken) : null;
 
         if (!string.IsNullOrEmpty(invoiceUrl))
         {
@@ -310,8 +361,7 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
     // account to sign in with, so their pay link is the only link they get. The invoice page needs the Receipts module.
     private async Task<string> GetInvoiceUrlAsync(Transaction transaction, CancellationToken cancellationToken)
     {
-        if (transaction.OwnerKind == CustomerOwnerKind.Guest ||
-            string.IsNullOrEmpty(transaction.InvoiceNumber) ||
+        if (string.IsNullOrEmpty(transaction.InvoiceNumber) ||
             _serviceProvider.GetService<ITransactionInvoiceBuilder>() is null ||
             _serviceProvider.GetService<ITransactionCustomerLinkService>() is not { } links)
         {
@@ -392,21 +442,29 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
             ? S["your recent purchase"].Value
             : transaction.Title;
 
-    private Task<bool> DeliverAsync(Transaction transaction, Reminder reminder, CancellationToken cancellationToken)
-        => _ownerNotifier.NotifyAsync(
-            transaction.GetOwner(),
-            transaction.GetGuestContact(),
-            new CustomerOwnerMessage
-            {
-                Kind = reminder.Kind,
-                Models = new Dictionary<string, object>(StringComparer.Ordinal) { [TransactionEmailKinds.TransactionModelName] = transaction },
-                Values = reminder.Values ?? new Dictionary<string, string>(StringComparer.Ordinal),
-                Subject = reminder.Subject,
-                Summary = reminder.Summary,
-                TextBody = reminder.Body,
-                HtmlBody = BuildHtmlBody(reminder),
-            },
-            cancellationToken);
+    // Delivered once it reached one of them.
+    private async Task<bool> DeliverAsync(Transaction transaction, IReadOnlyList<TransactionBillingContact> recipients, Reminder reminder, CancellationToken cancellationToken)
+    {
+        var message = new CustomerOwnerMessage
+        {
+            Kind = reminder.Kind,
+            Models = new Dictionary<string, object>(StringComparer.Ordinal) { [TransactionEmailKinds.TransactionModelName] = transaction },
+            Values = reminder.Values ?? new Dictionary<string, string>(StringComparer.Ordinal),
+            Subject = reminder.Subject,
+            Summary = reminder.Summary,
+            TextBody = reminder.Body,
+            HtmlBody = BuildHtmlBody(reminder),
+        };
+
+        var delivered = false;
+
+        foreach (var recipient in recipients)
+        {
+            delivered |= await _ownerNotifier.NotifyAsync(recipient.Owner, recipient.Contact, message, cancellationToken);
+        }
+
+        return delivered;
+    }
 
     private sealed class Reminder
     {

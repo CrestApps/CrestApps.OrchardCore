@@ -60,6 +60,7 @@ public static class InvoicingServiceCollectionExtensions
         services.TryAddScoped<IInvoicePrepaymentService, DefaultInvoicePrepaymentService>();
 
         // An invoice marked to be charged automatically is charged to the payer's saved card, or sent when it can't be.
+        services.TryAddScoped<InvoiceAutoCharge>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInvoiceObserver, InvoiceAutoCharge>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInvoiceObserver, InvoiceScheduleStarter>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITransactionEventHandler, InvoiceAutoCharge>());
