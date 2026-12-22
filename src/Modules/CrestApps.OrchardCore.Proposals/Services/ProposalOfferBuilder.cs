@@ -330,7 +330,7 @@ internal sealed class ProposalOfferBuilder
         agreement.Milestones = [];
 
         ApplyTerms(agreement, terms, offer);
-        agreement.Put(new AgreementBillingTerms { CollectionMode = mode });
+        agreement.Put(new AgreementBillingTerms { CollectionMode = mode, CollectionAccountId = agreement.AccountId });
 
         offer.SectionId = section.Id;
         offer.AgreementId = agreement.ItemId;
