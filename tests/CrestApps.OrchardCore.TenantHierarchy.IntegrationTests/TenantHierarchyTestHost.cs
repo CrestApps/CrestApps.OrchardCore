@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Guards;
 using Microsoft.Extensions.DependencyInjection;
@@ -122,7 +123,35 @@ public sealed class TenantHierarchyTestHost : IAsyncDisposable
     public TestBrowser CreateBrowser()
         => new(Port);
 
+    /// <summary>
+    /// Waits until no tenant runs anything: no request, and no job a request left behind, such as the setup of a child
+    /// tenant. A job keeps a scope of its tenant from the request that queued it until it ends.
+    /// </summary>
+    /// <param name="timeout">How long to wait at most.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="false"/> when something still ran at the end of the timeout.</returns>
+    public async Task<bool> WaitForIdleAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
+    {
+        var started = Stopwatch.GetTimestamp();
+
+        while (ShellHost.ListShellContexts().Any(context => context.ActiveScopes > 0))
+        {
+            if (Stopwatch.GetElapsedTime(started) > timeout)
+            {
+                return false;
+            }
+
+            await Task.Delay(100, cancellationToken);
+        }
+
+        return true;
+    }
+
     /// <inheritdoc/>
-    public ValueTask DisposeAsync()
-        => _host.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        // A job that still runs would use the services of a host that is gone, and log errors that hide the real one.
+        await WaitForIdleAsync(TimeSpan.FromMinutes(1));
+        await _host.DisposeAsync();
+    }
 }
