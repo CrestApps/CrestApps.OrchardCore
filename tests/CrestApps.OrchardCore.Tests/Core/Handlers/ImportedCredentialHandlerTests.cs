@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using CrestApps.Core;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Core.Handlers;
@@ -30,5 +31,27 @@ public sealed class ImportedCredentialHandlerTests
 
         Assert.Equal(expected, connection.GetStoredSecret("ApiKey", null).SecretName);
         Assert.Equal("Mcp.Password", connection.GetStoredSecret("BasicPassword", null).SecretName);
+    }
+
+    // Left next to the name of the secret, the old value could come back with a later recipe.
+    [Fact]
+    public async Task UpdatingAsync_NamingASecret_RemovesTheStoredValueAndTheOneNextToTheName()
+    {
+        var connection = new McpConnection();
+        connection.Put(new SseMcpConnectionMetadata { ApiKey = "old-key", BasicUsername = "admin", BasicPassword = "kept" });
+        connection.Properties["ApiKey"] = "old-key";
+        connection.SetSecretName("ApiKey", "Mcp.ApiKey");
+
+        var data = JsonNode.Parse("""{"Properties":{"SseMcpConnectionMetadata":{"apiKey":"never-used"},"SecretReferences":{"Names":{"ApiKey":"Mcp.ApiKey"}}}}""");
+
+        await new ImportedCredentialHandler<McpConnection>().UpdatingAsync(new UpdatingContext<McpConnection>(connection, data), TestContext.Current.CancellationToken);
+
+        Assert.True(connection.TryGet<SseMcpConnectionMetadata>(out var metadata));
+        Assert.Null(metadata.ApiKey);
+        Assert.Equal("admin", metadata.BasicUsername);
+        Assert.Equal("kept", metadata.BasicPassword);
+        Assert.False(connection.Properties.ContainsKey("ApiKey"));
+        Assert.Equal("Mcp.ApiKey", connection.GetStoredSecret("ApiKey", null).SecretName);
+        Assert.DoesNotContain("never-used", data.ToJsonString(), StringComparison.Ordinal);
     }
 }

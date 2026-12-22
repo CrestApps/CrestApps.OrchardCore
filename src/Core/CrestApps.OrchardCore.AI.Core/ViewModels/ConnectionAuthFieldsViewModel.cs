@@ -140,4 +140,9 @@ public class ConnectionAuthFieldsViewModel
     /// </summary>
     [BindNever]
     public bool HasOAuth2ClientCertificatePassword { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored password of the client certificate, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveOAuth2ClientCertificatePassword { get; set; }
 }

@@ -171,7 +171,7 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.DefaultModel), S["Default model is required."]);
             }
 
-            var apiKey = await _serviceProvider.ApplySecretAsync(ProtectorPurpose, new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
+            var apiKey = await _serviceProvider.ApplySecretAsync(ProtectorPurpose, new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}", model.RemoveApiKey);
 
             settings.ProtectedApiKey = apiKey.ProtectedValue;
             secretSettings.ApiKeySecretName = apiKey.SecretName;

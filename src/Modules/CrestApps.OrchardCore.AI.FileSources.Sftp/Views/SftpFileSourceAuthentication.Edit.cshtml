@@ -14,6 +14,13 @@
     <div class="ocat-end">
         <secret-input asp-for="Password" secret-name="SftpFileSource.Password" />
         <span asp-validation-for="Password" class="text-danger"></span>
+        @if (Model.HasPassword)
+        {
+            <div class="form-check mt-1">
+                <input asp-for="RemovePassword" type="checkbox" class="form-check-input" />
+                <label asp-for="RemovePassword" class="form-check-label">@T["Remove the saved password"]</label>
+            </div>
+        }
         <span class="hint">@T["Leave empty when signing in with a private key."]</span>
     </div>
 </div>
@@ -40,6 +47,13 @@
     <div class="ocat-end">
         <secret-input asp-for="Passphrase" secret-name="SftpFileSource.Passphrase" />
         <span asp-validation-for="Passphrase" class="text-danger"></span>
+        @if (Model.HasPassphrase)
+        {
+            <div class="form-check mt-1">
+                <input asp-for="RemovePassphrase" type="checkbox" class="form-check-input" />
+                <label asp-for="RemovePassphrase" class="form-check-label">@T["Remove the saved passphrase"]</label>
+            </div>
+        }
         <span class="hint">@T["Only needed when the private key is encrypted."]</span>
     </div>
 </div>

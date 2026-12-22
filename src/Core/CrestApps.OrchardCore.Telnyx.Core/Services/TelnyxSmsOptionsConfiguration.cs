@@ -53,7 +53,7 @@ internal sealed class TelnyxSmsOptionsConfiguration : IConfigureOptions<TelnyxSm
         {
             options.IsEnabled = true;
 
-            options.ApiKey = _serviceProvider.ReadSecret(TelnyxConstants.SmsApiKeyProtectorName, new StoredSecret(settings.ApiKey, settings.ApiKeySecretName), _logger) ?? options.ApiKey;
+            options.ApiKey = _serviceProvider.ReadOptionsSecret<TelnyxSmsOptions>(TelnyxConstants.SmsApiKeyProtectorName, new StoredSecret(settings.ApiKey, settings.ApiKeySecretName), _logger) ?? options.ApiKey;
 
             if (!string.IsNullOrEmpty(settings.MessagingProfileId))
             {
@@ -68,8 +68,11 @@ internal sealed class TelnyxSmsOptionsConfiguration : IConfigureOptions<TelnyxSm
             }
         }
 
-        // The provider cannot function without an API key, regardless of the enable flag.
-        options.IsEnabled = options.IsEnabled && !string.IsNullOrWhiteSpace(options.ApiKey);
+        // The provider cannot function without an API key, regardless of the enable flag. A key kept in a secret counts also
+        // while the secret can't be read: Orchard Core builds its list of SMS providers once from this, so the provider would
+        // stay out of it after the secret store answers again. Until then, sending fails as not configured.
+        options.IsEnabled = options.IsEnabled &&
+            (!string.IsNullOrWhiteSpace(options.ApiKey) || !string.IsNullOrWhiteSpace(settings.ApiKeySecretName));
     }
 
     private static string ResolveApiBaseUrl(string configuredBaseUrl)

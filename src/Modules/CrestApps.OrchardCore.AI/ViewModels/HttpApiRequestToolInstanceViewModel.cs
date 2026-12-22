@@ -111,9 +111,19 @@ public class HttpApiRequestToolInstanceViewModel
     public bool HasPassword { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to remove the stored password, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemovePassword { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether a client secret has already been stored.
     /// </summary>
     public bool HasClientSecret { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored client secret, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveClientSecret { get; set; }
 
     /// <summary>
     /// Gets or sets the selectable HTTP methods.

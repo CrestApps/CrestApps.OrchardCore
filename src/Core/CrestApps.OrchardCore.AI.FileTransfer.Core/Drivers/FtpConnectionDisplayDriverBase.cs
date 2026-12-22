@@ -88,7 +88,7 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Port), S["The port must be between 1 and 65535."]);
         }
 
-        var password = await _serviceProvider.ApplySecretAsync(FtpResourceConstants.DataProtectionPurpose, record.GetStoredSecret(nameof(existing.Password), existing?.Password), model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}");
+        var password = await _serviceProvider.ApplySecretAsync(FtpResourceConstants.DataProtectionPurpose, record.GetStoredSecret(nameof(existing.Password), existing?.Password), model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}", model.RemovePassword);
 
         record.SetSecretName(nameof(existing.Password), password.SecretName);
 

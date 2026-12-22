@@ -57,6 +57,11 @@ public class CopilotSettingsViewModel
     public bool HasApiKey { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to remove the stored API key, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveApiKey { get; set; }
+
+    /// <summary>
     /// Gets or sets the wire api.
     /// </summary>
     public string WireApi { get; set; }

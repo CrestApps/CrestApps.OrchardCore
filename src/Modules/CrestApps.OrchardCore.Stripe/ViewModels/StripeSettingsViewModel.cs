@@ -41,6 +41,11 @@ public class StripeSettingsViewModel
     public bool HasLiveWebhookSecret { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to remove the stored live webhook signing secret, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveLiveWebhookSecret { get; set; }
+
+    /// <summary>
     /// Gets or sets the identifier of the verified live Stripe account, when connected.
     /// </summary>
     [BindNever]
@@ -72,6 +77,11 @@ public class StripeSettingsViewModel
     /// </summary>
     [BindNever]
     public bool HasTestWebhookSecret { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored test webhook signing secret, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveTestWebhookSecret { get; set; }
 
     /// <summary>
     /// Gets or sets the identifier of the verified test Stripe account, when connected.

@@ -73,6 +73,6 @@ internal sealed class TaxJarOptionsConfiguration : IConfigureOptions<TaxJarOptio
 
         options.UseSandbox = settings.UseSandbox;
         options.Countries = [.. (settings.Countries ?? []).Where(CountryCodeUtility.IsCountryCode).Select(CountryCodeUtility.Normalize)];
-        options.ApiKey = _serviceProvider.ReadSecret(TaxJarSettings.ProtectionPurpose, settings.StoredApiKey, _logger);
+        options.ApiKey = _serviceProvider.ReadOptionsSecret<TaxJarOptions>(TaxJarSettings.ProtectionPurpose, settings.StoredApiKey, _logger);
     }
 }

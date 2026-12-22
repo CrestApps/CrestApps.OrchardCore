@@ -33,6 +33,13 @@
         <div class="ocat-end">
             <secret-input asp-for="TurnSharedSecret" secret-name="Asterisk.TurnSharedSecret" />
             <span asp-validation-for="TurnSharedSecret"></span>
+            @if (Model.HasTurnSharedSecret)
+            {
+                <div class="form-check mt-1">
+                    <input asp-for="RemoveTurnSharedSecret" type="checkbox" class="form-check-input" />
+                    <label asp-for="RemoveTurnSharedSecret" class="form-check-label">@T["Remove the saved secret"]</label>
+                </div>
+            }
             <span class="hint">@T["Optional. Enter the coturn REST shared secret used to issue time-limited relay credentials."]</span>
         </div>
     </div>

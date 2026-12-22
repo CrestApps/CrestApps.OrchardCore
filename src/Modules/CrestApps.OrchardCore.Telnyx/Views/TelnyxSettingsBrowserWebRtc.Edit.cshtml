@@ -72,6 +72,13 @@
     <div class="ocat-end">
         <secret-input asp-for="TurnCredential" secret-name="Telnyx.TurnCredential" />
         <span asp-validation-for="TurnCredential" class="text-danger"></span>
+        @if (Model.HasTurnCredential)
+        {
+            <div class="form-check mt-1">
+                <input asp-for="RemoveTurnCredential" type="checkbox" class="form-check-input" />
+                <label asp-for="RemoveTurnCredential" class="form-check-label">@T["Remove the saved credential"]</label>
+            </div>
+        }
     </div>
 </div>
 

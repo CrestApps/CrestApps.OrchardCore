@@ -44,8 +44,8 @@ internal sealed class TelnyxOptionsConfigurations : IConfigureOptions<TelnyxOpti
         options.OutboundVoiceProfileId = settings.OutboundVoiceProfileId?.Trim();
         options.CredentialLifetimeMinutes = TelnyxCredentialLifetime.Normalize(settings.CredentialLifetimeMinutes);
         options.DefaultOutboundCallerId = settings.DefaultOutboundCallerId?.Trim();
-        options.ApiKey = _serviceProvider.ReadSecret(TelnyxConstants.ProtectorName, new StoredSecret(settings.ApiKey, settings.ApiKeySecretName), _logger);
-        options.TurnCredential = _serviceProvider.ReadSecret(TelnyxConstants.ProtectorName, new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName), _logger);
+        options.ApiKey = _serviceProvider.ReadOptionsSecret<TelnyxOptions>(TelnyxConstants.ProtectorName, new StoredSecret(settings.ApiKey, settings.ApiKeySecretName), _logger);
+        options.TurnCredential = _serviceProvider.ReadOptionsSecret<TelnyxOptions>(TelnyxConstants.ProtectorName, new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName), _logger);
         options.TurnUsername = settings.TurnUsername?.Trim();
         options.IceUrls = string.IsNullOrWhiteSpace(settings.IceUrls) ? TelnyxConstants.DefaultStunUrl : settings.IceUrls.Trim();
         options.IceTransportPolicy = string.IsNullOrWhiteSpace(settings.IceTransportPolicy) ? "all" : settings.IceTransportPolicy.Trim();

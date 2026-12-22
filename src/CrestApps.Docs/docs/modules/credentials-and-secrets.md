@@ -23,6 +23,12 @@ Some providers keep the credential in memory after its first use:
 | Stripe, TaxJar, Telnyx (voice and SMS), GitHub Copilot | Open its settings page and save it |
 | Asterisk | Nothing for calls. The listener for call events keeps the password it connected with until the site restarts |
 
+When the secret can't be read, because its store doesn't answer or it was deleted, Stripe, TaxJar, Telnyx and GitHub Copilot read it again after 30 seconds, without saving anything.
+
+## Removing a credential
+
+A credential that is optional, such as the passphrase of a private key or the password of a proxy, has a **Remove** check box while one is stored. It removes the value, or the reference to the secret; the secret itself stays. Use it too when the secret was deleted and the credential isn't needed any more, because the page asks for another secret or a value otherwise.
+
 ## Fields that can use a secret
 
 | Where | Credentials | Secret name is stored in |
@@ -64,7 +70,11 @@ The Twilio SMS webhook and picture messages also read the auth token of Orchard 
 
 ## Recipes and deployment
 
-A secret's name is not a secret: deployment plans export it, and never the value. In a recipe, create the secret with the `Secrets` step and set the name. In the provider steps (`StripeSettings`, `TelnyxSettings`, `TelnyxSmsSettings`, `AsteriskSettings`), a clear-text value replaces the reference, a name replaces the value the site stored, and a step with neither keeps what the site has. Create the secret on the other site before you import a plan that names it. Orchard Core's `Settings` step replaces the whole settings object, so list the name there with the other settings. For a record that keeps `SecretReferences`, a step that brings a value for a credential and names no secret for it replaces the reference, and a step that leaves the credential out or empty keeps it.
+A secret's name is not a secret: deployment plans export it, and never the value. In a recipe, create the secret with the `Secrets` step and set the name. In the provider steps (`StripeSettings`, `TelnyxSettings`, `TelnyxSmsSettings`, `AsteriskSettings`), a clear-text value replaces the reference, a name replaces the value the site stored, and a step with neither keeps what the site has. Create the secret on the other site before you import a plan that names it. Orchard Core's `Settings` step replaces the whole settings object, so list the name there with the other settings. For a record that keeps `SecretReferences`, a step that brings a value for a credential and names no secret for it replaces the reference, a step that names a secret removes the value the record stored, and a step that leaves the credential out or empty keeps it. Naming a secret for one credential keeps the secrets of the others.
+
+AI data sources are the exception: a step or an API call that sends their `Properties` replaces all of them, `SecretReferences` and stored credentials included. List the names of their secrets each time, or leave `Properties` out.
+
+A plan never carries a credential itself, not even encrypted, because another site couldn't read it.
 
 ```json
 {
@@ -120,7 +130,8 @@ In the view, after `@addTagHelper *, OrchardCore.Secrets.Abstractions` in `_View
 - Apply a credential only while its field is on screen. A hidden field whose secret was deleted would otherwise stop the page from saving.
 - Always save through `ApplySecretAsync`, not Orchard Core's `UpdateAsync`: it checks the **View secrets** permission, and it reports an error on the field itself, so the view needs the `asp-validation-for`.
 - `ReadSecretAsync` returns nothing both when no credential is stored and when it can't be read. Code that checks something with the credential, such as the signature of a webhook call, must refuse when `StoredSecret.IsSet` is true and nothing is returned. `ReadRequiredSecretAsync` throws instead.
-- `ReadSecret` is for an `IConfigureOptions<T>`, which can't wait asynchronously. Options keep the credential until they are refreshed, so request the update on every save of a page that references a secret, also when nothing on it changed. Don't keep a credential that lets others in, such as the key of an API, in options: read it for each call.
+- `ReadSecret` is for an `IConfigureOptions<T>`, which can't wait asynchronously. Options keep the credential until they are refreshed, so request the update on every save of a page that references a secret, also when nothing on it changed. Read the credential with `ReadOptionsSecret<TOptions>` and register `AddSecretOptionsCache<TOptions>()`, so a secret that couldn't be read once is read again. Don't keep a credential that lets others in, such as the key of an API, in options: read it for each call.
 - For a record whose metadata type belongs to CrestApps.Core, keep the name with `SetSecretName` and read it with `GetStoredSecret`. CrestApps.Core asks `SecretCredentialReader` for the credentials it reads itself, which looks the name up under the credential's own name, such as `ApiKey`. Register `ImportedCredentialHandler<T>` for the record, so a recipe can replace a secret with a value.
+- Give an optional credential a check box and pass it to `ApplySecretAsync` as `remove`. Without one, it can't be removed once it uses a secret.
 - A tool or an API that changes an address must count a referenced secret as a stored credential, and `ReferencesOtherSecretsThan` tells whether posted data names a secret that takes the permission.
 - Describe the property to recipes with `SecretName("…")` of `SiteSettingsSchemaBase`.

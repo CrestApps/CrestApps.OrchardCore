@@ -124,6 +124,39 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
         Assert.Equal("Mcp.Password", shown.BasicPassword.SecretName);
     }
 
+    // The secret was deleted, so the list posts none, and the password of the certificate is optional.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ApplyAuthFields_AnOptionalSecretThatWasDeleted_CanBeRemoved(bool remove)
+    {
+        // Arrange
+        var connection = new McpConnection();
+        connection.SetSecretName(nameof(SseMcpConnectionMetadata.OAuth2ClientCertificatePassword), "Deleted.Password");
+        var metadata = new SseMcpConnectionMetadata
+        {
+            AuthenticationType = ClientAuthenticationType.OAuth2Mtls,
+            OAuth2ClientCertificate = _dataProtectionProvider.CreateProtector(Purpose).Protect("certificate"),
+        };
+        var model = new ConnectionAuthFieldsViewModel
+        {
+            AuthenticationType = ClientAuthenticationType.OAuth2Mtls,
+            OAuth2TokenEndpoint = "https://login.example.com/token",
+            OAuth2ClientId = "client",
+            OAuth2ClientCertificatePassword = new SecretInputViewModel { Source = SecretInputSource.Secret },
+            RemoveOAuth2ClientCertificatePassword = remove,
+        };
+        var context = CreateContext();
+
+        // Act
+        await new TestDriver<McpConnection>(SecretServices.Create(_dataProtectionProvider, new InMemorySecretManager())).ApplyAsync(context, model, connection, metadata);
+
+        // Assert
+        Assert.Equal(remove, context.Updater.ModelState.IsValid);
+        Assert.Equal(!remove, connection.TryGet<SecretReferences>(out _));
+        Assert.NotNull(metadata.OAuth2ClientCertificate);
+    }
+
     // A reference left behind would be used again when someone switches back, without anyone choosing it.
     [Fact]
     public async Task ApplyAuthFields_WhenTheTypeChanges_ShouldDropTheOtherReferences()

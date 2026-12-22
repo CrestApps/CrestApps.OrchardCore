@@ -116,6 +116,11 @@ public class AsteriskSettingsViewModel
     public bool HasTurnSharedSecret { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to remove the stored TURN shared secret, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveTurnSharedSecret { get; set; }
+
+    /// <summary>
     /// Gets or sets the ADO.NET provider invariant name used for PJSIP Realtime writes.
     /// </summary>
     public string PjsipRealtimeProviderInvariantName { get; set; }
@@ -135,4 +140,9 @@ public class AsteriskSettingsViewModel
     /// </summary>
     [BindNever]
     public bool HasPjsipRealtimeConnectionString { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored PJSIP Realtime connection string, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemovePjsipRealtimeConnectionString { get; set; }
 }

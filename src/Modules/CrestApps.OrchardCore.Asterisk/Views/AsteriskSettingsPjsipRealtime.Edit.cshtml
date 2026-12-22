@@ -33,6 +33,13 @@
         <div class="ocat-end">
             <secret-input asp-for="PjsipRealtimeConnectionString" secret-name="Asterisk.PjsipRealtimeConnectionString" />
             <span asp-validation-for="PjsipRealtimeConnectionString"></span>
+            @if (Model.HasPjsipRealtimeConnectionString)
+            {
+                <div class="form-check mt-1">
+                    <input asp-for="RemovePjsipRealtimeConnectionString" type="checkbox" class="form-check-input" />
+                    <label asp-for="RemovePjsipRealtimeConnectionString" class="form-check-label">@T["Remove the saved connection string"]</label>
+                </div>
+            }
             <span class="hint">@T["Required for browser audio. This database must be the PJSIP Realtime source configured in Asterisk sorcery/extconfig."]</span>
         </div>
     </div>

@@ -844,7 +844,7 @@ Times are in the user's or the site's time zone. The execution state is kept in 
 | --- | --- | --- |
 | `getWorkflowType` | `OrchardCore.Workflows` | Gets information about a workflow type. |
 | `listWorkflowTypes` | `OrchardCore.Workflows` | Lists information about workflow types. |
-| `createOrUpdateWorkflow` | `OrchardCore.Workflows` + `OrchardCore.Recipes.Core` | Creates or updates a workflow. The recipe it imports can hold any step. Asks for approval. |
+| `createOrUpdateWorkflow` | `OrchardCore.Workflows` + `OrchardCore.Recipes.Core` | Creates or updates a workflow. The recipe it imports can hold any step. Asks for approval. A recipe that names a secret takes the **View secrets** permission. |
 | `listWorkflowActivities` | `OrchardCore.Workflows` + `OrchardCore.Recipes.Core` | Lists all available tasks and activities for workflows. |
 
 ### Workflow design tools
@@ -854,7 +854,7 @@ Times are in the user's or the site's time zone. The execution state is kept in 
 | Function | Description |
 | --- | --- |
 | `getWorkflowActivity` | For up to 10 activity names, returns the JSON schema of the activity's `Properties`, its outcomes and whether they depend on its settings, its outputs and the values it provides to later activities. |
-| `editWorkflowDraft` | Builds a new workflow from a list of operations (`addActivity`, `connect`, `addVariable`, `setSettings`) and saves it disabled. It generates the IDs, checks the result first and saves nothing when there are errors; `validateOnly` only checks. Changing an existing workflow is refused with the designer link. |
+| `editWorkflowDraft` | Builds a new workflow from a list of operations (`addActivity`, `connect`, `addVariable`, `setSettings`) and saves it disabled. It generates the IDs, checks the result first and saves nothing when there are errors; `validateOnly` only checks. Changing an existing workflow is refused with the designer link. Naming a secret, as **Send Signed Webhook** can, takes the **View secrets** permission. |
 | `listWorkflowTypeVersions` | Lists a workflow's published versions, the most recent first, with who published each and when, and marks the version that runs now. |
 | `cloneWorkflowType` | Copies a workflow's published activities, transitions, variables and settings under a new name. The copy is always disabled. |
 | `setWorkflowTypeEnabled` | Turns a workflow on (`enabled: true`) or off (`enabled: false`) at once, without publishing. Turned off, its events no longer start instances; instances that already wait are kept. Asks for approval. |

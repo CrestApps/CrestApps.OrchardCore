@@ -145,6 +145,13 @@
         <div class="ocat-end">
             <secret-input asp-for="OAuth2ClientCertificatePassword" secret-name="A2AConnection.CertificatePassword" />
             <span asp-validation-for="OAuth2ClientCertificatePassword" class="text-danger"></span>
+            @if (Model.HasOAuth2ClientCertificatePassword)
+            {
+                <div class="form-check mt-1">
+                    <input asp-for="RemoveOAuth2ClientCertificatePassword" type="checkbox" class="form-check-input" />
+                    <label asp-for="RemoveOAuth2ClientCertificatePassword" class="form-check-label">@T["Remove the saved password"]</label>
+                </div>
+            }
             <span class="hint">@T["Optional password for the PFX certificate file."]</span>
         </div>
     </div>

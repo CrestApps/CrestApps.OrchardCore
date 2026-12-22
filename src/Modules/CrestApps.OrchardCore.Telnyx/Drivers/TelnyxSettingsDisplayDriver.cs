@@ -222,7 +222,7 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
 
 
             var apiKey = await ApplySecretAsync(context, new StoredSecret(settings.ApiKey, settings.ApiKeySecretName), model.ApiKey, nameof(model.ApiKey));
-            var turnCredential = await ApplySecretAsync(context, new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName), model.TurnCredential, nameof(model.TurnCredential));
+            var turnCredential = await ApplySecretAsync(context, new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName), model.TurnCredential, nameof(model.TurnCredential), model.RemoveTurnCredential);
 
             hasChanges |= apiKey != new StoredSecret(settings.ApiKey, settings.ApiKeySecretName);
             hasChanges |= turnCredential != new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName);
@@ -274,8 +274,8 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
         }
     }
 
-    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, StoredSecret stored, SecretInputViewModel posted, string fieldName)
-        => _serviceProvider.ApplySecretAsync(TelnyxConstants.ProtectorName, stored, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}");
+    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, StoredSecret stored, SecretInputViewModel posted, string fieldName, bool remove = false)
+        => _serviceProvider.ApplySecretAsync(TelnyxConstants.ProtectorName, stored, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}", remove);
 
     private bool ApplySecret(string purpose, string existing, string posted, Action<string> setter)
     {

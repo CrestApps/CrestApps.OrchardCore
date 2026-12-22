@@ -88,6 +88,13 @@
                 {
                     <secret-input asp-for="LiveWebhookSecret" secret-name="Stripe.LiveWebhookSecret" placeholder="whsec_..." />
                     <span asp-validation-for="LiveWebhookSecret"></span>
+                    @if (Model.HasLiveWebhookSecret)
+                    {
+                        <div class="form-check mt-1">
+                            <input asp-for="RemoveLiveWebhookSecret" type="checkbox" class="form-check-input" />
+                            <label asp-for="RemoveLiveWebhookSecret" class="form-check-label">@T["Remove the saved secret"]</label>
+                        </div>
+                    }
                     <span class="hint">@T["Filled in automatically when you connect. Set it manually only for local development with the Stripe CLI."]</span>
                 }
             </div>

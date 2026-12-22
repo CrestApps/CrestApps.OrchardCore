@@ -7,12 +7,14 @@ using CrestApps.Core.AI.WebCrawlers;
 using CrestApps.Core.AI.WebCrawlers.Strategies;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.FileSources.Deployments;
 using CrestApps.OrchardCore.AI.FileSources.Recipes;
 using CrestApps.OrchardCore.AI.WebCrawlers.Deployments;
 using CrestApps.OrchardCore.AI.WebCrawlers.Recipes;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.DependencyInjection;
@@ -113,6 +115,64 @@ public sealed class IngestionSourceRecipeRoundTripTests
         Assert.Equal("kept", metadata["Password"].GetValue<string>());
     }
 
+    // The first recipe moves the password to a secret; the second one only changes the server. The old password must not come
+    // back with it.
+    [Fact]
+    public async Task FileSources_AnUpdateAfterASecretWasNamed_DoesNotBringTheOldPasswordBack()
+    {
+        // Arrange
+        var target = new InMemorySourceManager<FileSource>();
+        var stored = new FileSource { ItemId = SourceId, Source = FileSystemIngestionConnector.ConnectorName, DisplayText = "Policies" };
+
+        stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "old.example.test", ["Password"] = "retired", ["ProxyPassword"] = "kept" };
+        target.Entries.Add(stored);
+
+        var step = new FileSourcesStep(target, ConnectorOptions(), RecipeRoundTrip.Localizer<FileSourcesStep>());
+
+        // Act
+        var first = await RecipeRoundTrip.RunAsync(step, Recipe("""{ "SecretReferences": { "Names": { "Password": "Ftp.Password" } } }"""));
+        var afterFirst = JsonSerializerNode(stored.Properties).ToJsonString();
+        var second = await RecipeRoundTrip.RunAsync(step, Recipe("""{ "FtpConnectionMetadata": { "Host": "new.example.test" } }"""));
+
+        // Assert
+        Assert.Empty(first);
+        Assert.Empty(second);
+        Assert.DoesNotContain("retired", afterFirst, StringComparison.Ordinal);
+
+        var metadata = JsonSerializerNode(stored.Properties["FtpConnectionMetadata"]);
+
+        Assert.Equal("new.example.test", metadata["Host"].GetValue<string>());
+        Assert.Equal("kept", metadata["ProxyPassword"].GetValue<string>());
+        Assert.False(metadata.ContainsKey("Password"));
+        Assert.Equal("Ftp.Password", stored.GetStoredSecret("Password", null).SecretName);
+    }
+
+    // The names of the stored secrets were copied next to the one the recipe brings, so the new password was ignored.
+    [Fact]
+    public async Task FileSources_ANewPasswordNextToTheNameOfAnotherSecret_IsUsed()
+    {
+        // Arrange
+        var target = new InMemorySourceManager<FileSource>();
+        var stored = new FileSource { ItemId = SourceId, Source = FileSystemIngestionConnector.ConnectorName, DisplayText = "Policies" };
+
+        stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "ftp.example.test" };
+        stored.SetSecretName("Password", "Ftp.Password");
+        target.Entries.Add(stored);
+
+        var step = new FileSourcesStep(target, ConnectorOptions(), RecipeRoundTrip.Localizer<FileSourcesStep>());
+
+        // Act
+        var errors = await RecipeRoundTrip.RunAsync(step, Recipe("""
+            { "FtpConnectionMetadata": { "Password": "new-password" }, "SecretReferences": { "Names": { "ProxyPassword": "Ftp.ProxyPassword" } } }
+            """));
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.Equal("new-password", JsonSerializerNode(stored.Properties["FtpConnectionMetadata"])["Password"].GetValue<string>());
+        Assert.Null(stored.GetStoredSecret("Password", null).SecretName);
+        Assert.Equal("Ftp.ProxyPassword", stored.GetStoredSecret("ProxyPassword", null).SecretName);
+    }
+
     [Fact]
     public async Task FileSources_RefuseAConnectorThatIsNotEnabled()
     {
@@ -200,6 +260,11 @@ public sealed class IngestionSourceRecipeRoundTripTests
     public void Secrets_AreFoundByName(string name, bool expected)
         => Assert.Equal(expected, IngestionSourceSecrets.IsSecret(name));
 
+    private static JsonObject Recipe(string properties)
+        => JsonNode.Parse($$"""
+            { "name": "FileSources", "Sources": [ { "ItemId": "{{SourceId}}", "Source": "{{FileSystemIngestionConnector.ConnectorName}}", "DisplayText": "Policies", "Properties": {{properties}} } ] }
+            """).AsObject();
+
     private static JsonObject JsonSerializerNode(object value)
         => System.Text.Json.JsonSerializer.SerializeToNode(value, CatalogDeploymentSerializer.Options).AsObject();
 
@@ -251,11 +316,20 @@ public sealed class IngestionSourceRecipeRoundTripTests
             return ValueTask.CompletedTask;
         }
 
-        public ValueTask UpdateAsync(T model, JsonNode data, CancellationToken cancellationToken = default)
+        // As CrestApps.Core does, what the data leaves out of the properties keeps its stored value, at every level, and the
+        // credentials are settled after that.
+        public async ValueTask UpdateAsync(T model, JsonNode data, CancellationToken cancellationToken = default)
         {
+            var properties = JsonSerializerNode(model.Properties);
+
             CatalogDeploymentSerializer.Populate(model, data);
 
-            return ValueTask.CompletedTask;
+            if (data?[nameof(IngestionSource.Properties)] is JsonObject incoming)
+            {
+                model.Properties = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(AISourceCatalogApi.Merge(properties, incoming), CatalogDeploymentSerializer.Options);
+            }
+
+            await new ImportedCredentialHandler<T>().UpdatingAsync(new UpdatingContext<T>(model, data), cancellationToken);
         }
 
         public ValueTask<ValidationResultDetails> ValidateAsync(T model, CancellationToken cancellationToken = default)

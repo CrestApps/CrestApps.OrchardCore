@@ -46,5 +46,12 @@
     <div class="ocat-end">
         <secret-input asp-for="ProxyPassword" secret-name="SftpResource.ProxyPassword" />
         <span asp-validation-for="ProxyPassword" class="text-danger"></span>
+        @if (Model.HasProxyPassword)
+        {
+            <div class="form-check mt-1">
+                <input asp-for="RemoveProxyPassword" type="checkbox" class="form-check-input" />
+                <label asp-for="RemoveProxyPassword" class="form-check-label">@T["Remove the saved password"]</label>
+            </div>
+        }
     </div>
 </div>

@@ -40,6 +40,11 @@ public class SftpConnectionFieldsViewModel
     public bool HasPassword { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to remove the stored password, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemovePassword { get; set; }
+
+    /// <summary>
     /// Gets or sets the private key.
     /// </summary>
     public string PrivateKey { get; set; }
@@ -60,6 +65,11 @@ public class SftpConnectionFieldsViewModel
     /// </summary>
     [BindNever]
     public bool HasPassphrase { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored passphrase, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemovePassphrase { get; set; }
 
     /// <summary>
     /// Gets or sets the proxy type.
@@ -91,6 +101,11 @@ public class SftpConnectionFieldsViewModel
     /// </summary>
     [BindNever]
     public bool HasProxyPassword { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored proxy password, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveProxyPassword { get; set; }
 
     /// <summary>
     /// Gets or sets the connection timeout.

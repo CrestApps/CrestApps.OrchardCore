@@ -115,6 +115,11 @@ public class TelnyxSettingsViewModel
     public bool HasTurnCredential { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to remove the stored TURN credential, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveTurnCredential { get; set; }
+
+    /// <summary>
     /// Gets or sets the ICE transport policy.
     /// </summary>
     public string IceTransportPolicy { get; set; }

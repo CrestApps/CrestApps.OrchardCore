@@ -61,6 +61,13 @@
             <div class="ocat-end">
                 <secret-input asp-for="Password" secret-name="HttpApiTool.Password" />
                 <span asp-validation-for="Password" class="text-danger"></span>
+                @if (Model.HasPassword)
+                {
+                    <div class="form-check mt-1">
+                        <input asp-for="RemovePassword" type="checkbox" class="form-check-input" />
+                        <label asp-for="RemovePassword" class="form-check-label">@T["Remove the saved password"]</label>
+                    </div>
+                }
             </div>
         </div>
     </div>
@@ -88,6 +95,13 @@
             <div class="ocat-end">
                 <secret-input asp-for="ClientSecret" secret-name="HttpApiTool.ClientSecret" />
                 <span asp-validation-for="ClientSecret" class="text-danger"></span>
+                @if (Model.HasClientSecret)
+                {
+                    <div class="form-check mt-1">
+                        <input asp-for="RemoveClientSecret" type="checkbox" class="form-check-input" />
+                        <label asp-for="RemoveClientSecret" class="form-check-label">@T["Remove the saved secret"]</label>
+                    </div>
+                }
             </div>
         </div>
 

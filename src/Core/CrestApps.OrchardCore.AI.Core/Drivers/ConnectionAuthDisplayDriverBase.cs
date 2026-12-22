@@ -192,7 +192,7 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
             case ClientAuthenticationType.OAuth2Mtls:
                 ApplyOAuth2CommonFields(context, model, values);
                 certificate = await ApplyRequiredSecretAsync(context, connection.GetStoredSecret(nameof(metadata.OAuth2ClientCertificate), metadata.OAuth2ClientCertificate), model.OAuth2ClientCertificate, nameof(model.OAuth2ClientCertificate), S["Client certificate is required."]);
-                certificatePassword = await ApplySecretAsync(context, connection.GetStoredSecret(nameof(metadata.OAuth2ClientCertificatePassword), metadata.OAuth2ClientCertificatePassword), model.OAuth2ClientCertificatePassword, nameof(model.OAuth2ClientCertificatePassword));
+                certificatePassword = await ApplySecretAsync(context, connection.GetStoredSecret(nameof(metadata.OAuth2ClientCertificatePassword), metadata.OAuth2ClientCertificatePassword), model.OAuth2ClientCertificatePassword, nameof(model.OAuth2ClientCertificatePassword), model.RemoveOAuth2ClientCertificatePassword);
                 break;
 
             case ClientAuthenticationType.CustomHeaders:
@@ -214,8 +214,8 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
         connection.SetSecretName(nameof(metadata.OAuth2ClientCertificatePassword), certificatePassword.SecretName);
     }
 
-    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, StoredSecret existing, SecretInputViewModel posted, string fieldName)
-        => _serviceProvider.ApplySecretAsync(_protectionPurpose, existing, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}");
+    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, StoredSecret existing, SecretInputViewModel posted, string fieldName, bool remove = false)
+        => _serviceProvider.ApplySecretAsync(_protectionPurpose, existing, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}", remove);
 
     private async Task<StoredSecret> ApplyRequiredSecretAsync(UpdateEditorContext context, StoredSecret existing, SecretInputViewModel posted, string fieldName, LocalizedString requiredMessage)
     {

@@ -328,6 +328,11 @@ public class HttpConnectionViewModel
     public bool HasPassword { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to remove the stored password, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemovePassword { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether a bearer token is stored.
     /// </summary>
     [BindNever]
@@ -338,6 +343,11 @@ public class HttpConnectionViewModel
     /// </summary>
     [BindNever]
     public bool HasClientSecret { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored client secret, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveClientSecret { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the connection is to Elasticsearch, which offers fewer kinds of

@@ -109,7 +109,12 @@ public sealed class EasyPostSettingsDisplayDriver : SiteDisplayDriver<EasyPostSe
         if (!settings.StoredApiKey.IsSet)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["Enter the API key from your EasyPost dashboard."]);
+        }
 
+        // Nothing is saved then, but EasyPost would have replaced its webhook: the new one's id and signing secret would be
+        // lost, and tracking updates would fail their check.
+        if (!context.Updater.ModelState.IsValid)
+        {
             return Edit(site, settings, context);
         }
 

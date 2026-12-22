@@ -121,9 +121,9 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProxyPort), S["The proxy port must be between 1 and 65535."]);
         }
 
-        var password = await ApplySecretAsync(context, record.GetStoredSecret(nameof(existing.Password), existing?.Password), model.Password, nameof(model.Password));
-        var passphrase = await ApplySecretAsync(context, record.GetStoredSecret(nameof(existing.Passphrase), existing?.Passphrase), model.Passphrase, nameof(model.Passphrase));
-        var proxyPassword = await ApplySecretAsync(context, record.GetStoredSecret(nameof(existing.ProxyPassword), existing?.ProxyPassword), model.ProxyPassword, nameof(model.ProxyPassword));
+        var password = await ApplySecretAsync(context, record.GetStoredSecret(nameof(existing.Password), existing?.Password), model.Password, nameof(model.Password), model.RemovePassword);
+        var passphrase = await ApplySecretAsync(context, record.GetStoredSecret(nameof(existing.Passphrase), existing?.Passphrase), model.Passphrase, nameof(model.Passphrase), model.RemovePassphrase);
+        var proxyPassword = await ApplySecretAsync(context, record.GetStoredSecret(nameof(existing.ProxyPassword), existing?.ProxyPassword), model.ProxyPassword, nameof(model.ProxyPassword), model.RemoveProxyPassword);
 
         record.SetSecretName(nameof(existing.Password), password.SecretName);
         record.SetSecretName(nameof(existing.Passphrase), passphrase.SecretName);
@@ -156,6 +156,6 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
         return connection;
     }
 
-    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, StoredSecret existing, SecretInputViewModel posted, string fieldName)
-        => _serviceProvider.ApplySecretAsync(SftpResourceConstants.DataProtectionPurpose, existing, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}");
+    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, StoredSecret existing, SecretInputViewModel posted, string fieldName, bool remove)
+        => _serviceProvider.ApplySecretAsync(SftpResourceConstants.DataProtectionPurpose, existing, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}", remove);
 }

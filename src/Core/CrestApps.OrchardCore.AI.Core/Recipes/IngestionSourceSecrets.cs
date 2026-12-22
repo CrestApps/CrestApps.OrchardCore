@@ -92,6 +92,10 @@ public static class IngestionSourceSecrets
     /// Copies into an incoming JSON tree the stored secrets it leaves out or leaves empty, at any depth, so updating a
     /// record from a recipe that carries no secret keeps the one it has.
     /// </summary>
+    /// <remarks>
+    /// A credential that an Orchard Core secret holds, for the stored record or for the incoming data, is left alone. Its
+    /// stored value was replaced by the secret, and copied into the data it would look like a new one the recipe brings.
+    /// </remarks>
     /// <param name="incoming">The JSON the recipe carries, changed in place.</param>
     /// <param name="stored">The JSON of the stored record.</param>
     public static void KeepStored(JsonObject incoming, JsonObject stored)
@@ -103,10 +107,30 @@ public static class IngestionSourceSecrets
             return;
         }
 
+        var inSecrets = SecretReferencesExtensions.GetCredentialsInSecrets(stored)
+            .Concat(SecretReferencesExtensions.GetCredentialsInSecrets(incoming))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        KeepStored(incoming, stored, inSecrets);
+    }
+
+    private static void KeepStored(JsonObject incoming, JsonObject stored, HashSet<string> inSecrets)
+    {
         foreach (var (name, value) in stored)
         {
+            // The names of secrets sit under the names of their credentials, and are not values to keep.
+            if (string.Equals(name, nameof(SecretReferences), StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             if (IsSecretValue(name, value))
             {
+                if (inSecrets.Contains(name))
+                {
+                    continue;
+                }
+
                 if (incoming[name] is null || (incoming[name] is JsonValue text && text.TryGetValue<string>(out var current) && string.IsNullOrEmpty(current)))
                 {
                     incoming[name] = value?.DeepClone();
@@ -117,7 +141,7 @@ public static class IngestionSourceSecrets
 
             if (value is JsonObject child && incoming[name] is JsonObject incomingChild)
             {
-                KeepStored(incomingChild, child);
+                KeepStored(incomingChild, child, inSecrets);
             }
         }
     }

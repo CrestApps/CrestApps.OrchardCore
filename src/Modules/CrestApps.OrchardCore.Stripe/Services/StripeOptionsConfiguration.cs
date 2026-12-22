@@ -61,10 +61,10 @@ internal sealed class StripeOptionsConfiguration : IConfigureOptions<StripeOptio
         // live in configuration never depends on the database holding a readable value.
         options.ApiKey = configured.HasSecretKey
             ? configured.SecretKey.Trim()
-            : _serviceProvider.ReadSecret(StripeSettingsDisplayDriver.ProtectionPurpose, settings.GetPrivateSecret(isLive), _logger);
+            : _serviceProvider.ReadOptionsSecret<StripeOptions>(StripeSettingsDisplayDriver.ProtectionPurpose, settings.GetPrivateSecret(isLive), _logger);
 
         options.WebhookSecret = configured.HasWebhookSecret
             ? configured.WebhookSecret.Trim()
-            : _serviceProvider.ReadSecret(StripeSettingsDisplayDriver.ProtectionPurpose, settings.GetWebhookSecret(isLive), _logger);
+            : _serviceProvider.ReadOptionsSecret<StripeOptions>(StripeSettingsDisplayDriver.ProtectionPurpose, settings.GetWebhookSecret(isLive), _logger);
     }
 }

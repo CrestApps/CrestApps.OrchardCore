@@ -278,8 +278,8 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
             }
 
             var password = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, settings.StoredPassword, model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}");
-            var turnSharedSecret = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, settings.StoredTurnSharedSecret, model.TurnSharedSecret, context.Updater.ModelState, $"{Prefix}.{nameof(model.TurnSharedSecret)}");
-            var connectionString = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, settings.StoredPjsipRealtimeConnectionString, model.PjsipRealtimeConnectionString, context.Updater.ModelState, $"{Prefix}.{nameof(model.PjsipRealtimeConnectionString)}");
+            var turnSharedSecret = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, settings.StoredTurnSharedSecret, model.TurnSharedSecret, context.Updater.ModelState, $"{Prefix}.{nameof(model.TurnSharedSecret)}", model.RemoveTurnSharedSecret);
+            var connectionString = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, settings.StoredPjsipRealtimeConnectionString, model.PjsipRealtimeConnectionString, context.Updater.ModelState, $"{Prefix}.{nameof(model.PjsipRealtimeConnectionString)}", model.RemovePjsipRealtimeConnectionString);
 
             hasChanges |= settings.StoredPassword != password;
             hasChanges |= settings.StoredTurnSharedSecret != turnSharedSecret;

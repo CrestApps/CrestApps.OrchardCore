@@ -9,7 +9,10 @@ namespace CrestApps.OrchardCore.AI.Core.Extensions;
 /// </summary>
 public static class AIDeploymentSecretExtensions
 {
-    private const string ApiKeyProperty = "ApiKey";
+    /// <summary>
+    /// The name of the property that holds the protected API key of a deployment.
+    /// </summary>
+    public const string ApiKeyProperty = "ApiKey";
 
     /// <summary>
     /// Returns the API key of the deployment as it is stored.

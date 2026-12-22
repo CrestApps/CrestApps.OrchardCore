@@ -97,14 +97,14 @@ internal sealed class CopilotOptionsConfiguration : IConfigureOptions<CopilotOpt
         }
 
         // The credentials come from the secrets the site settings name, or from the protected values they hold when they name none.
-        var clientSecret = _serviceProvider.ReadSecret(SettingsProtectorPurpose, new StoredSecret(settings.ProtectedClientSecret, secretSettings.ClientSecretSecretName), _logger);
+        var clientSecret = _serviceProvider.ReadOptionsSecret<CopilotOptions>(SettingsProtectorPurpose, new StoredSecret(settings.ProtectedClientSecret, secretSettings.ClientSecretSecretName), _logger);
 
         if (!string.IsNullOrEmpty(clientSecret))
         {
             options.ClientSecret = clientSecret;
         }
 
-        var apiKey = _serviceProvider.ReadSecret(SettingsProtectorPurpose, new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName), _logger);
+        var apiKey = _serviceProvider.ReadOptionsSecret<CopilotOptions>(SettingsProtectorPurpose, new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName), _logger);
 
         if (!string.IsNullOrEmpty(apiKey))
         {

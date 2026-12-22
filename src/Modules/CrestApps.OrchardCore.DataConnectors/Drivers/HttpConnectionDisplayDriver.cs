@@ -109,7 +109,7 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
                 break;
 
             case HttpAuthenticationType.Basic:
-                await ApplySecretAsync(HttpAuthenticationSecrets.Password, model.Password, nameof(model.Password), trim: false);
+                await ApplySecretAsync(HttpAuthenticationSecrets.Password, model.Password, nameof(model.Password), trim: false, model.RemovePassword);
                 break;
 
             case HttpAuthenticationType.Bearer:
@@ -118,11 +118,11 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
 
             case HttpAuthenticationType.OAuth2:
             case HttpAuthenticationType.OpenIdConnect:
-                await ApplySecretAsync(HttpAuthenticationSecrets.ClientSecret, model.ClientSecret, nameof(model.ClientSecret), trim: false);
+                await ApplySecretAsync(HttpAuthenticationSecrets.ClientSecret, model.ClientSecret, nameof(model.ClientSecret), trim: false, model.RemoveClientSecret);
 
                 if (model.GrantType == OAuthGrantType.Password)
                 {
-                    await ApplySecretAsync(HttpAuthenticationSecrets.Password, model.Password, nameof(model.Password), trim: false);
+                    await ApplySecretAsync(HttpAuthenticationSecrets.Password, model.Password, nameof(model.Password), trim: false, model.RemovePassword);
                 }
 
                 break;
@@ -140,8 +140,8 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
 
         return Edit(connection, context);
 
-        Task ApplySecretAsync(string name, SecretInputViewModel posted, string fieldName, bool trim)
-            => _secretManager.ApplyAsync(connection, name, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}", trim);
+        Task ApplySecretAsync(string name, SecretInputViewModel posted, string fieldName, bool trim, bool remove = false)
+            => _secretManager.ApplyAsync(connection, name, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}", trim, remove);
     }
 
     private static bool Applies(DataConnection connection)

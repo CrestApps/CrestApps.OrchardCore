@@ -267,7 +267,8 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
                 posted,
                 isLive ? nameof(model.LiveWebhookSecret) : nameof(model.TestWebhookSecret),
                 "whsec_",
-                S["The webhook signing secret must start with: {0}", "whsec_"]);
+                S["The webhook signing secret must start with: {0}", "whsec_"],
+                isLive ? model.RemoveLiveWebhookSecret : model.RemoveTestWebhookSecret);
 
             settings.SetWebhookSecret(isLive, webhook);
             changed |= webhook != stored;
@@ -284,13 +285,14 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
         SecretInputViewModel posted,
         string fieldName,
         string prefix,
-        LocalizedString prefixError)
+        LocalizedString prefixError,
+        bool remove = false)
     {
-        var secret = await _serviceProvider.ApplySecretAsync(ProtectionPurpose, stored, posted, modelState, $"{Prefix}.{fieldName}");
+        var secret = await _serviceProvider.ApplySecretAsync(ProtectionPurpose, stored, posted, modelState, $"{Prefix}.{fieldName}", remove);
 
-        if (secret == stored)
+        if (remove || secret == stored)
         {
-            return stored;
+            return secret;
         }
 
         var value = await _serviceProvider.ReadSecretAsync(ProtectionPurpose, secret, logger: null);

@@ -34,6 +34,13 @@
     <div class="ocat-end">
         <secret-input asp-for="Password" secret-name="FtpResource.Password" />
         <span asp-validation-for="Password" class="text-danger"></span>
+        @if (Model.HasPassword)
+        {
+            <div class="form-check mt-1">
+                <input asp-for="RemovePassword" type="checkbox" class="form-check-input" />
+                <label asp-for="RemovePassword" class="form-check-label">@T["Remove the saved password"]</label>
+            </div>
+        }
     </div>
 </div>
 

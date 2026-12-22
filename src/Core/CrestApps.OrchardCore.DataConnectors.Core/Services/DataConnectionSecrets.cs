@@ -32,7 +32,8 @@ public interface IDataConnectionSecretManager
     /// <param name="modelState">The model state that receives the validation errors.</param>
     /// <param name="htmlFieldName">The full HTML field name of the secret.</param>
     /// <param name="trim">Whether white space around a new value is removed.</param>
-    Task ApplyAsync(DataConnection connection, string name, SecretInputViewModel posted, ModelStateDictionary modelState, string htmlFieldName, bool trim = true);
+    /// <param name="remove">Whether the user asked to remove the stored secret.</param>
+    Task ApplyAsync(DataConnection connection, string name, SecretInputViewModel posted, ModelStateDictionary modelState, string htmlFieldName, bool trim = true, bool remove = false);
 
     /// <summary>
     /// Makes a connection use an Orchard Core secret.
@@ -100,7 +101,7 @@ internal sealed class DataConnectionSecretManager : IDataConnectionSecretManager
         connection.SecretNames?.Remove(name);
     }
 
-    public async Task ApplyAsync(DataConnection connection, string name, SecretInputViewModel posted, ModelStateDictionary modelState, string htmlFieldName, bool trim = true)
+    public async Task ApplyAsync(DataConnection connection, string name, SecretInputViewModel posted, ModelStateDictionary modelState, string htmlFieldName, bool trim = true, bool remove = false)
     {
         var (value, secretName) = await _serviceProvider.ApplySecretAsync(
             DataConnectorConstants.SecretsProtectionPurpose,
@@ -108,7 +109,8 @@ internal sealed class DataConnectionSecretManager : IDataConnectionSecretManager
             posted,
             modelState,
             htmlFieldName,
-            trim: trim);
+            remove,
+            trim);
 
         Remove(connection, name);
 

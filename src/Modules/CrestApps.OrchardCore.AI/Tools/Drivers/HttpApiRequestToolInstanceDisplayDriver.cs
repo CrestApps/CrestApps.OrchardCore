@@ -134,7 +134,7 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
                 break;
             case HttpApiRequestAuthenticationType.Basic:
                 settings.Username = model.Username?.Trim();
-                password = await ApplySecretAsync(context, existingPassword, model.Password, nameof(model.Password));
+                password = await ApplySecretAsync(context, existingPassword, model.Password, nameof(model.Password), model.RemovePassword);
 
                 if (string.IsNullOrEmpty(settings.Username))
                 {
@@ -150,9 +150,9 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
             case HttpApiRequestAuthenticationType.OAuth2:
                 settings.TokenEndpoint = model.TokenEndpoint?.Trim();
                 settings.ClientId = model.ClientId?.Trim();
-                clientSecret = await ApplySecretAsync(context, existingClientSecret, model.ClientSecret, nameof(model.ClientSecret));
+                clientSecret = await ApplySecretAsync(context, existingClientSecret, model.ClientSecret, nameof(model.ClientSecret), model.RemoveClientSecret);
                 settings.Username = model.Username?.Trim();
-                password = await ApplySecretAsync(context, existingPassword, model.Password, nameof(model.Password));
+                password = await ApplySecretAsync(context, existingPassword, model.Password, nameof(model.Password), model.RemovePassword);
                 settings.Scope = model.Scope?.Trim();
 
                 if (string.IsNullOrEmpty(settings.TokenEndpoint))
@@ -191,8 +191,8 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
     private static bool IsHttpApiRequestSource(AIToolInstance instance)
         => string.Equals(instance.Source, HttpApiRequestToolConstants.SourceName, StringComparison.OrdinalIgnoreCase);
 
-    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, StoredSecret existing, SecretInputViewModel posted, string fieldName)
-        => _serviceProvider.ApplySecretAsync(HttpApiRequestToolConstants.DataProtectionPurpose, existing, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}");
+    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, StoredSecret existing, SecretInputViewModel posted, string fieldName, bool remove = false)
+        => _serviceProvider.ApplySecretAsync(HttpApiRequestToolConstants.DataProtectionPurpose, existing, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}", remove);
 
     private static string SerializeHeaders(Dictionary<string, string> headers)
     {

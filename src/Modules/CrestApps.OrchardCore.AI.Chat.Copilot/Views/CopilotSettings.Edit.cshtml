@@ -129,6 +129,13 @@
         <div class="ocat-end">
             <secret-input asp-for="ApiKey" secret-name="Copilot.ApiKey" />
             <span asp-validation-for="ApiKey" class="text-danger"></span>
+            @if (Model.HasApiKey)
+            {
+                <div class="form-check mt-1">
+                    <input asp-for="RemoveApiKey" type="checkbox" class="form-check-input" />
+                    <label asp-for="RemoveApiKey" class="form-check-label">@T["Remove the saved key"]</label>
+                </div>
+            }
             <span class="hint">@T["The API key from your provider. Optional for local providers like Ollama."]</span>
         </div>
     </div>

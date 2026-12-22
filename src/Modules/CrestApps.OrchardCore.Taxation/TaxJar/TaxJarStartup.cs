@@ -28,6 +28,7 @@ public sealed class TaxJarStartup : StartupBase
         services.AddHttpClient(TaxJarTaxDeterminationProvider.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddTransient<IConfigureOptions<TaxJarOptions>, TaxJarOptionsConfiguration>();
         services.AddSignalOptionsChangeTokenSource<TaxJarOptions>();
+        services.AddSecretOptionsCache<TaxJarOptions>();
         services.AddTaxDeterminationProvider<TaxJarTaxDeterminationProvider>();
         services.AddSiteDisplayDriver<TaxJarSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(TaxJarSettingsDisplayDriver.GroupId, TaxationPermissions.ManageTaxation);
