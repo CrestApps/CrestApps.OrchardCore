@@ -93,6 +93,20 @@ internal sealed class WaiverSignaturesRecipeStepSchema : RecipeStepSchemaBase
                             ("TypedSignature", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The name typed to sign.")),
                             ("DrawnSignature", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The drawn signature, as a PNG data URL.")),
                             ("SignedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.DateTime).Description("When it was signed, in UTC.")),
+                            ("Evidence", new JsonSchemaBuilder()
+                                .Type(SchemaValueType.Object | SchemaValueType.Null)
+                                .Properties(
+                                    ("Method", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("How the person agreed, such as 'Typed' or 'Drawn'.")),
+                                    ("SignerName", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The name the person signed as.")),
+                                    ("DocumentTitle", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The title of the document signed.")),
+                                    ("DocumentVersion", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The version of the document signed.")),
+                                    ("DocumentSha256", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The SHA-256 of the exact text signed, as lowercase hex.")),
+                                    ("ConsentText", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The statement the person agreed to, as shown.")),
+                                    ("Address", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The network address it was signed from, protected or hashed the way the Signatures settings say. A protected address can only be read on the site that protected it.")),
+                                    ("UserAgent", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The browser it was signed with.")),
+                                    ("SignedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.DateTime).Description("When it was signed, in UTC.")))
+                                .AdditionalProperties(true)
+                                .Description("The evidence of the signature, as exported. Keep it unchanged; signatures made before it was kept have none.")),
                             ("WithdrawnUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.DateTime).Description("When it was withdrawn, in UTC.")),
                             ("WithdrawnByUserId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The id of the user who withdrew it.")),
                             ("WithdrawnReason", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Why it was withdrawn.")))

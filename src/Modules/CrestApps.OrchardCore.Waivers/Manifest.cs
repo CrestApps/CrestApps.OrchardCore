@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Resources;
+using CrestApps.OrchardCore.Signatures;
 using CrestApps.OrchardCore.Waivers;
 using OrchardCore.Modules.Manifest;
 
@@ -18,5 +19,17 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ResourcesConstants.Feature.Area,
+    ]
+)]
+
+[assembly: Feature(
+    Id = WaiversConstants.Features.SigningLinks,
+    Name = "Waiver Signing Links",
+    Description = "Sends a waiver to a person as a single-use link they sign without an account, on a phone or a computer, through Signatures. The signature counts like one made on the site, with its evidence and a signed copy kept on the waiver.",
+    Category = "Organization",
+    Dependencies =
+    [
+        WaiversConstants.Features.Waivers,
+        SignaturesConstants.Features.Signatures,
     ]
 )]

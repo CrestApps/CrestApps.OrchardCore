@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Waivers.Migrations;
 using CrestApps.OrchardCore.Waivers.Models;
 using CrestApps.OrchardCore.Waivers.Navigation;
 using CrestApps.OrchardCore.Waivers.Recipes;
+using CrestApps.OrchardCore.Waivers.SigningLinks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Data;
@@ -88,4 +89,22 @@ internal sealed class WaiversPermissionsProvider : IPermissionProvider
                 Permissions = [WaiversPermissions.SignWaivers],
             },
         ];
+}
+
+/// <summary>
+/// Waiver signing links: the service and the page that send a waiver as a single-use link, the action on a waiver's row,
+/// the observer that records the waiver signature a link brings, and what revokes the links of a deleted waiver.
+/// </summary>
+[Feature(WaiversConstants.Features.SigningLinks)]
+public sealed class SigningLinksStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddWaiverSigningLinks();
+        services.AddSignatureObserver<WaiverSigningLinkObserver>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<WaiverDocument>, WaiverDocumentSigningLinkHandler>());
+        services.AddDisplayDriver<RequestWaiverSignatureViewModel, RequestWaiverSignatureDisplayDriver>();
+        services.AddDisplayDriver<WaiverDocument, WaiverDocumentSigningLinkDisplayDriver>();
+    }
 }

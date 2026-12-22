@@ -1,24 +1,31 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.PersonalData;
+using CrestApps.OrchardCore.Signatures.Models;
+using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Waivers.Models;
 
 namespace CrestApps.OrchardCore.Waivers.Core.Services;
 
 /// <summary>
 /// A person's waiver signatures in a personal data request: the ones they gave and the ones given for them. An export
-/// lists each signature; an erasure keeps the record that a document was signed (which version, when, by whom to the
-/// person) and removes the names, the typed name and the drawing.
+/// lists each signature with its evidence; an erasure keeps the record that a document was signed (which version, when, by whom to the
+/// person) and the SHA-256 of the text, and removes the names, the typed name, the drawing and the browser and address of
+/// its evidence. A waiver signed through a signing link also has its signature request, which Signatures keeps whole.
 /// </summary>
 internal sealed class WaiverPersonalDataContributor : IPersonalDataContributor
 {
     public const string SignatureKind = "WaiverSignature";
 
     private readonly WaiverSignatureStore _signatureStore;
+    private readonly IAssentEvidenceFactory _evidence;
 
-    public WaiverPersonalDataContributor(WaiverSignatureStore signatureStore)
+    public WaiverPersonalDataContributor(
+        WaiverSignatureStore signatureStore,
+        IAssentEvidenceFactory evidence)
     {
         _signatureStore = signatureStore;
+        _evidence = evidence;
     }
 
     /// <inheritdoc/>
@@ -37,6 +44,19 @@ internal sealed class WaiverPersonalDataContributor : IPersonalDataContributor
             record.Fields[nameof(WaiverSignature.Method)] = signature.Method.ToString();
             record.Fields[nameof(WaiverSignature.TypedSignature)] = signature.TypedSignature;
             record.Fields[nameof(WaiverSignature.WithdrawnReason)] = signature.WithdrawnReason;
+
+            // The drawing, the browser and the address are the signer's. Someone the waiver was signed for gets the record,
+            // not the data of the person who signed it.
+            if (context.Subject.IsUser(signature.SignerUserId))
+            {
+                record.Fields[nameof(WaiverSignature.DrawnSignature)] = signature.DrawnSignature;
+
+                if (signature.Evidence is { } evidence)
+                {
+                    record.Fields[nameof(AssentEvidence.UserAgent)] = evidence.UserAgent;
+                    record.Fields[nameof(AssentEvidence.Address)] = _evidence.RevealAddress(evidence);
+                }
+            }
         }
     }
 
@@ -53,6 +73,7 @@ internal sealed class WaiverPersonalDataContributor : IPersonalDataContributor
                 signature.SignerName = context.ReplaceName(signature.SignerName);
                 signature.TypedSignature = null;
                 signature.DrawnSignature = null;
+                signature.Evidence.Anonymize(signature.SignerName);
             }
 
             if (signature.SignedFor.Kind == PartyKinds.User && context.Subject.IsUser(signature.SignedFor.Id))
