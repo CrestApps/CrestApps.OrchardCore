@@ -184,9 +184,16 @@ public static class TransactionsConstants
         public const string Refunded = "transaction.refunded";
 
         /// <summary>
-        /// A payment recorded by hand or an adjustment was taken back with a reversing entry, so it is owed again.
+        /// A payment recorded by hand, a payment the payer's bank returned, or an adjustment was taken back with a reversing
+        /// entry, so it is owed again.
         /// </summary>
         public const string EntryReversed = "transaction.entry-reversed";
+
+        /// <summary>
+        /// The payer's bank returned a payment after it had cleared, so it is owed again. The entry is reversed too, so
+        /// <see cref="EntryReversed"/> is sent as well.
+        /// </summary>
+        public const string PaymentReturned = "transaction.payment-returned";
     }
 
     /// <summary>

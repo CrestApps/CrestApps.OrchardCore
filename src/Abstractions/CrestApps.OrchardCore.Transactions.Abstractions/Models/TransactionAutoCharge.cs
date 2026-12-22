@@ -5,7 +5,9 @@ namespace CrestApps.OrchardCore.Transactions.Models;
 /// <summary>
 /// A charge of the payer's saved payment method scheduled on a transaction by
 /// <see cref="Services.ISavedPaymentMethodChargeService"/>, with the attempts made so far. It is removed once the charge
-/// goes through, or once the retries run out and the owner is asked to pay themselves.
+/// goes through, or once the retries run out and the owner is asked to pay themselves. While a charge is in flight (the
+/// provider is settling it, or never answered) it stays, with <see cref="ProcessingSinceUtc"/> set, so a charge that
+/// fails days later is retried on the same schedule.
 /// </summary>
 public sealed class TransactionAutoCharge
 {
@@ -39,7 +41,8 @@ public sealed class TransactionAutoCharge
     public int[] RetryDays { get; set; }
 
     /// <summary>
-    /// Gets or sets when the next charge is made, in UTC.
+    /// Gets or sets when the next charge is made, in UTC. While a charge is in flight, it is when the charge is checked
+    /// again; nothing new is charged then.
     /// </summary>
     public DateTime NextAttemptUtc { get; set; }
 
@@ -58,6 +61,17 @@ public sealed class TransactionAutoCharge
     /// Gets or sets why the last charge was not taken.
     /// </summary>
     public string LastFailure { get; set; }
+
+    /// <summary>
+    /// Gets or sets since when a charge has been in flight, in UTC: accepted and settling, or sent to a provider that
+    /// never answered. <see langword="null"/> when none is.
+    /// </summary>
+    public DateTime? ProcessingSinceUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the payment attempt that is in flight.
+    /// </summary>
+    public string ProcessingAttemptId { get; set; }
 
     /// <summary>
     /// Gets the delay before the next charge after <paramref name="declinedSoFar"/> declined ones by

@@ -35,7 +35,8 @@ public interface ISavedPaymentMethodChargeService
 
     /// <summary>
     /// Charges a transaction whose charge is scheduled, now, and records what came of it: removed when it went through,
-    /// moved to the next retry when it was declined, or handed to the owner when no retry is left.
+    /// moved to the next retry when it was declined, or handed to the owner when no retry is left. While an earlier charge
+    /// is in flight it stays scheduled and nothing new is charged; the earlier one is checked again.
     /// </summary>
     /// <param name="transactionId">The transaction to charge.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -54,6 +55,20 @@ public interface ISavedPaymentMethodChargeService
     /// <param name="transactionId">The transaction.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<SavedPaymentMethodChargeResult> CancelAsync(string transactionId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Records the outcome of a charge that was in flight, on the transaction's timeline and on its scheduled charge: the
+    /// charge is removed when the payment cleared, and retried or handed to the payer when it failed, exactly as if the
+    /// failure had been the immediate answer. It charges nothing itself, does nothing while the payment is still open, and
+    /// may be called again.
+    /// </summary>
+    /// <param name="transactionId">The transaction identifier.</param>
+    /// <param name="paymentAttemptId">The payment attempt that has an outcome.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <remarks>It does nothing by default, so an implementation written before it existed keeps compiling; its sweep
+    /// then deals with the payment.</remarks>
+    Task<SavedPaymentMethodChargeResult> ResolveAsync(string transactionId, string paymentAttemptId, CancellationToken cancellationToken = default)
+        => Task.FromResult(new SavedPaymentMethodChargeResult());
 }
 
 /// <summary>

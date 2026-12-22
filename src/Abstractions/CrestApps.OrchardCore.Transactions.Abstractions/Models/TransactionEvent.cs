@@ -137,4 +137,11 @@ public sealed class TransactionEvent
     /// Gets or sets where the change of <see cref="CreditChange"/> stands.
     /// </summary>
     public TransactionCreditState CreditState { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether what follows the entry (a workflow, the invoice of the transaction) still has to hear of it.
+    /// Set with a returned payment and cleared once every handler was told, so a process that stops in between is finished
+    /// when the return is posted again.
+    /// </summary>
+    public bool IsAnnouncementPending { get; set; }
 }
