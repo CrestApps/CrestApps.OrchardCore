@@ -34,6 +34,7 @@ internal sealed class BankDebitSettingsDeploymentSource : DeploymentSourceBase<B
             [nameof(BankDebitSettings.RepresentmentDelayDays)] = settings.RepresentmentDelayDays,
             [nameof(BankDebitSettings.MaxAmount)] = settings.MaxAmount,
             [nameof(BankDebitSettings.EntryDescription)] = settings.EntryDescription,
+            [nameof(BankDebitSettings.KeepAuthorizationAfterCorrection)] = settings.KeepAuthorizationAfterCorrection,
             [nameof(BankDebitSettings.CheckTries)] = settings.CheckTries,
             [nameof(BankDebitSettings.CheckDays)] = settings.CheckDays,
             [nameof(BankDebitSettings.MaxChecksPerAccount)] = settings.MaxChecksPerAccount,

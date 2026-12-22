@@ -253,6 +253,13 @@ public sealed class AchFilesController : Controller
 
         if (await _files.DownloadAsync(file.ItemId, HttpContext.RequestAborted) is not { } content)
         {
+            if (file.Status == AchFileStatus.Created && file.DownloadedUtc is null && await _files.CheckSendAsync(file, HttpContext.RequestAborted) is { } refusal)
+            {
+                await _notifier.WarningAsync(H["{0}", refusal]);
+
+                return RedirectToAction(nameof(Details), new { id = file.ItemId });
+            }
+
             await _notifier.WarningAsync(H["The file can't be downloaded: it can't be read, it is being sent or changed, or a payment in it must not go to the bank any more. Reject the file if one of its payments was stopped, or try again in a moment."]);
 
             return RedirectToAction(nameof(Details), new { id = file.ItemId });

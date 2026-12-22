@@ -1,9 +1,11 @@
 using System.Globalization;
+using CrestApps.Core;
 using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.BankDebits.Core.Handlers;
 using CrestApps.OrchardCore.Banking.BankDebits.Core.Services;
 using CrestApps.OrchardCore.Banking.BankDebits.Models;
+using CrestApps.OrchardCore.Banking.BankDebits.Services;
 using CrestApps.OrchardCore.Banking.Core.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Parties.Models;
@@ -38,7 +40,6 @@ internal sealed class BankDebitsTestContext
     {
         var checks = new ChecksTestContext();
         var clock = new Mock<IClock>();
-        var site = new SiteSettings();
         var siteService = new Mock<ISiteService>();
         var session = new Mock<ISession>();
         var validators = new[] { new UnitedStatesBankRoutingValidator() };
@@ -47,6 +48,9 @@ internal sealed class BankDebitsTestContext
         clock.SetupGet(entry => entry.UtcNow).Returns(() => Ach.Banking.Now);
         siteService.Setup(entry => entry.GetSiteSettingsAsync()).ReturnsAsync(() =>
         {
+            // A site keeps the settings it read, and saving them gives a new one.
+            var site = new SiteSettings();
+
             site.Put(Settings);
 
             return site;
@@ -54,10 +58,11 @@ internal sealed class BankDebitsTestContext
 
         Authorizations = new InMemoryPaymentAuthorizationService(() => DateOnly.FromDateTime(Ach.Banking.Now));
 
-        var rules = new BankDebitRules(Store, Ach.Banking.Manager, Authorizations, validators, RecipeRoundTrip.Localizer<BankDebitRules>());
+        var rules = new BankDebitRules(Store, Ach.Banking.Manager, Authorizations, Sources, validators, siteService.Object, RecipeRoundTrip.Localizer<BankDebitRules>());
         var changes = new BankDebitChanges(Store, Mock.Of<ILeasedWorkQueue<BankDebitWork>>(), new ServiceCollection().BuildServiceProvider(), Ach.Banking.HttpContextAccessor, clock.Object);
 
-        Ach.Handlers.Add(new BankDebitAchEntryHandler(
+        Sources.Add(Balances);
+        EntryHandler = new BankDebitAchEntryHandler(
             Store,
             rules,
             changes,
@@ -66,12 +71,17 @@ internal sealed class BankDebitsTestContext
             siteService.Object,
             checks.LocalClock,
             clock.Object,
-            RecipeRoundTrip.Localizer<BankDebitAchEntryHandler>()));
-        Ach.Observers.Add(new BankDebitFileObserver(Store, changes, new FederalReserveBankingCalendar(), siteService.Object, checks.LocalClock, clock.Object));
+            RecipeRoundTrip.Localizer<BankDebitAchEntryHandler>());
+        var transmissions = new BankDebitTransmissions(Store, changes, new FederalReserveBankingCalendar(), siteService.Object, checks.LocalClock, clock.Object);
+
+        FileObserver = new BankDebitFileObserver(transmissions);
+        Ach.Handlers.Add(EntryHandler);
+        Ach.Observers.Add(FileObserver);
         Service = new BankDebitService(
             Store,
             rules,
             changes,
+            transmissions,
             [new NachaBankDebitProvider(Ach.FileService, Ach.Items, siteService.Object, RecipeRoundTrip.Localizer<NachaBankDebitProvider>())],
             Ach.Banking.Manager,
             Authorizations,
@@ -96,6 +106,20 @@ internal sealed class BankDebitsTestContext
     public InMemoryPaymentAuthorizationService Authorizations { get; }
 
     public BankDebitService Service { get; }
+
+    public BankDebitAchEntryHandler EntryHandler { get; }
+
+    public BankDebitFileObserver FileObserver { get; }
+
+    /// <summary>
+    /// What is still owed for each balance.
+    /// </summary>
+    public InMemoryBankDebitSource Balances { get; } = new();
+
+    /// <summary>
+    /// What answers for the balances. Emptied, it is a site whose feature that asked for the debits is off.
+    /// </summary>
+    public List<IBankDebitSource> Sources { get; } = [];
 
     /// <summary>
     /// Adds an active authorization of the payer for their payment method, with the last digits the test gives.
@@ -174,6 +198,17 @@ internal sealed class BankDebitsTestContext
 
         Assert.True(result.Succeeded, result.Message);
     }
+
+    /// <summary>
+    /// Imports and applies the bank's correction of the account of a debit.
+    /// </summary>
+    public Task CorrectAsync(BankDebit debit, string code, string correctedData)
+        => Ach.ReturnService.ImportAsync(new AchReturnImportRequest
+        {
+            Content = AchReturnFiles.Build(AchReturnFiles.Notice(Ach.Entries.Entries.Single(entry => entry.TraceNumber == debit.Current.TraceNumber), code, correctedData)),
+            FileName = "corrections.txt",
+            ApplyNotices = true,
+        }, TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Imports the bank's return of the debit as it was last presented.

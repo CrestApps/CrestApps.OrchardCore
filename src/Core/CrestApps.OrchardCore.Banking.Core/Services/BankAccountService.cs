@@ -14,6 +14,8 @@ namespace CrestApps.OrchardCore.Banking.Core.Services;
 /// </summary>
 public sealed class BankAccountService : IBankAccountService
 {
+    private const int MaxCorrections = 20;
+
     private readonly ISensitiveValueProtector _protector;
     private readonly IBankRoutingValidator[] _validators;
     private readonly IBankAccountManager _manager;
@@ -135,17 +137,37 @@ public sealed class BankAccountService : IBankAccountService
     {
         ArgumentNullException.ThrowIfNull(account);
 
+        var (errors, changed) = ChangeNumbers(account, routingNumber, accountNumber);
+
+        if (changed)
+        {
+            // Nobody but the bank can say that other numbers are the same account.
+            account.Corrections.Clear();
+
+            // Payments must not go to a number nobody checked.
+            if (account.Status != BankAccountStatus.Unverified)
+            {
+                Move(account, BankAccountStatus.Unverified, S["The account number changed."], verificationMethod: null);
+            }
+        }
+
+        return errors;
+    }
+
+    // Whether other numbers replaced the ones the account had is the second answer.
+    private (IReadOnlyList<BankAccountNumberError> Errors, bool Changed) ChangeNumbers(BankAccount account, string routingNumber, string accountNumber)
+    {
         var hasRouting = !string.IsNullOrWhiteSpace(routingNumber);
         var hasAccount = !string.IsNullOrWhiteSpace(accountNumber);
 
         if (!hasRouting && !hasAccount)
         {
-            return [];
+            return ([], false);
         }
 
         if (account.Status == BankAccountStatus.Closed)
         {
-            return [new BankAccountNumberError(nameof(BankAccount.AccountNumber), S["A closed account can't be changed. Add a new account instead."])];
+            return ([ClosedError()], false);
         }
 
         var country = (account.Country ?? string.Empty).Trim().ToUpperInvariant();
@@ -170,7 +192,7 @@ public sealed class BankAccountService : IBankAccountService
 
         if (errors.Count > 0)
         {
-            return errors;
+            return (errors, false);
         }
 
         var hadNumbers = !string.IsNullOrEmpty(account.RoutingNumber) || account.AccountNumber is { HasValue: true };
@@ -194,15 +216,59 @@ public sealed class BankAccountService : IBankAccountService
             account.AccountNumberLastFour = null;
         }
 
-        if (changed && hadNumbers)
+        if (!changed || !hadNumbers)
         {
-            account.NumberChangedUtc = _clock.UtcNow;
-            _tracker.Record(account, BankAccountChangeKind.NumberChanged);
+            return ([], false);
+        }
 
-            // Payments must not go to a number nobody checked.
-            if (account.Status != BankAccountStatus.Unverified)
+        account.NumberChangedUtc = _clock.UtcNow;
+        _tracker.Record(account, BankAccountChangeKind.NumberChanged);
+
+        return ([], true);
+    }
+
+    private BankAccountNumberError ClosedError()
+        => new(nameof(BankAccount.AccountNumber), S["A closed account can't be changed. Add a new account instead."]);
+
+    /// <inheritdoc />
+    public IReadOnlyList<BankAccountNumberError> ApplyCorrection(BankAccount account, string routingNumber, string accountNumber, BankAccountKind? kind)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+
+        if (account.Status == BankAccountStatus.Closed)
+        {
+            return [ClosedError()];
+        }
+
+        var correction = new BankAccountCorrection
+        {
+            CorrectedUtc = _clock.UtcNow,
+            PreviousChangedUtc = account.NumberChangedUtc,
+            PreviousLastDigits = BankAccountNumbers.LastDigits(account),
+        };
+        var (errors, numbersChanged) = ChangeNumbers(account, routingNumber, accountNumber);
+
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        var kindChanged = kind is { } corrected && corrected != account.Kind;
+
+        if (kindChanged)
+        {
+            account.Kind = kind.Value;
+        }
+
+        if (numbersChanged || kindChanged)
+        {
+            correction.NumbersChanged = numbersChanged;
+            account.Corrections.Add(correction);
+
+            // Without the older ones, the oldest kept one counts as a person's change, which is the safe side.
+            while (account.Corrections.Count > MaxCorrections)
             {
-                Move(account, BankAccountStatus.Unverified, S["The account number changed."], verificationMethod: null);
+                account.Corrections.RemoveAt(0);
             }
         }
 

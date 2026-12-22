@@ -31,6 +31,11 @@ public class BankDebitSettingsViewModel
     public string EntryDescription { get; set; }
 
     /// <summary>
+    /// Gets or sets whether an authorization goes on after the payer's bank corrected the account's numbers.
+    /// </summary>
+    public bool KeepAuthorizationAfterCorrection { get; set; }
+
+    /// <summary>
     /// Gets or sets how often the amounts of small deposits can be entered.
     /// </summary>
     public int CheckTries { get; set; }

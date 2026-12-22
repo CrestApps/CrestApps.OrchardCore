@@ -103,7 +103,7 @@ public sealed class SmallDepositsVerifier : IBankAccountVerifier
         var version = BankAccountCheckService.VersionOf(account);
         var check = await checks.FindLastAsync(account.ItemId, cancellationToken);
 
-        if (check is null || check.NumberVersion != version || !BankAccountCheckService.IsUnderWay(check, now))
+        if (check is null || !BankAccountCheckService.IsFor(check, account) || !BankAccountCheckService.IsUnderWay(check, now))
         {
             var settings = (await _serviceProvider.GetRequiredService<ISiteService>().GetSettingsAsync<BankDebitSettings>()).Normalized();
             var accountKey = $"{account.RoutingNumber}:{BankAccountNumbers.LastDigits(account)}";
@@ -112,6 +112,11 @@ public sealed class SmallDepositsVerifier : IBankAccountVerifier
             if (await checks.CountAsync(accountKey, now - CountedFor, cancellationToken) >= settings.MaxChecksPerAccount)
             {
                 return BankAccountVerificationResult.Refused(S["This account was checked too often lately. Contact us to verify it another way."]);
+            }
+
+            if (check?.Status is BankAccountCheckStatus.Sending or BankAccountCheckStatus.Sent)
+            {
+                await EndAsync(check, now, cancellationToken);
             }
 
             var protector = _serviceProvider.GetRequiredService<ISensitiveValueProtector>();
@@ -125,6 +130,9 @@ public sealed class SmallDepositsVerifier : IBankAccountVerifier
                 Status = BankAccountCheckStatus.Sending,
                 MaxTries = settings.CheckTries,
                 CreatedUtc = now,
+
+                // Deposits that are never sent end the check too. The time starts again when they go out.
+                ExpiresUtc = now.AddDays(settings.CheckDays),
             };
 
             for (var index = 0; index < Deposits; index++)
@@ -138,6 +146,15 @@ public sealed class SmallDepositsVerifier : IBankAccountVerifier
 
         // Also continues a check that stopped half way: a deposit that was made already is found by its key.
         return await SendAsync(check, account, origin, cancellationToken);
+    }
+
+    // Its deposits that have not gone out would arrive between the new ones, and nobody could tell them apart.
+    private async Task EndAsync(BankAccountCheck check, DateTime now, CancellationToken cancellationToken)
+    {
+        BankAccountCheckService.Close(check, BankAccountCheckStatus.Expired, now);
+        await _serviceProvider.GetRequiredService<IBankAccountCheckStore>().UpdateAsync(check, cancellationToken);
+        await SmallDeposits.CancelAsync(_serviceProvider, check, S["The account is checked with new deposits."], cancellationToken);
+        await _serviceProvider.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
     }
 
     private async Task<BankAccountVerificationResult> SendAsync(BankAccountCheck check, BankAccount account, BankAccount origin, CancellationToken cancellationToken)

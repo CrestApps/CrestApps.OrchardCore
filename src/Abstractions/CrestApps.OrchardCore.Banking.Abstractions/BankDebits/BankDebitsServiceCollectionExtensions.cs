@@ -40,4 +40,19 @@ public static class BankDebitsServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Adds what says whether the records of one kind are still owed, once.
+    /// </summary>
+    /// <typeparam name="TSource">The source.</typeparam>
+    /// <param name="services">The service collection.</param>
+    public static IServiceCollection AddBankDebitSource<TSource>(this IServiceCollection services)
+        where TSource : class, IBankDebitSource
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IBankDebitSource, TSource>());
+
+        return services;
+    }
 }

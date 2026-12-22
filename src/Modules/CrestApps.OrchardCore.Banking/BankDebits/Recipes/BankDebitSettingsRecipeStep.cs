@@ -49,6 +49,14 @@ internal sealed class BankDebitSettingsRecipeStep : NamedRecipeStepHandler
             return;
         }
 
+        // Zero would allow no debit at all, and reading it as no limit would take away what protects payers.
+        if (model.MaxAmount <= 0)
+        {
+            context.Errors.Add($"{BankDebitsConstants.SettingsRecipeStep}: MaxAmount must be more than zero, or null for no limit.");
+
+            return;
+        }
+
         var site = await _siteService.LoadSiteSettingsAsync();
         var settings = site.GetOrCreate<BankDebitSettings>();
 
@@ -56,6 +64,7 @@ internal sealed class BankDebitSettingsRecipeStep : NamedRecipeStepHandler
         settings.MaxRepresentments = model.MaxRepresentments ?? settings.MaxRepresentments;
         settings.RepresentmentDelayDays = model.RepresentmentDelayDays ?? settings.RepresentmentDelayDays;
         settings.EntryDescription = model.EntryDescription ?? settings.EntryDescription;
+        settings.KeepAuthorizationAfterCorrection = model.KeepAuthorizationAfterCorrection ?? settings.KeepAuthorizationAfterCorrection;
         settings.CheckTries = model.CheckTries ?? settings.CheckTries;
         settings.CheckDays = model.CheckDays ?? settings.CheckDays;
         settings.MaxChecksPerAccount = model.MaxChecksPerAccount ?? settings.MaxChecksPerAccount;
@@ -82,6 +91,8 @@ internal sealed class BankDebitSettingsRecipeStep : NamedRecipeStepHandler
         public decimal? MaxAmount { get; set; }
 
         public string EntryDescription { get; set; }
+
+        public bool? KeepAuthorizationAfterCorrection { get; set; }
 
         public int? CheckTries { get; set; }
 

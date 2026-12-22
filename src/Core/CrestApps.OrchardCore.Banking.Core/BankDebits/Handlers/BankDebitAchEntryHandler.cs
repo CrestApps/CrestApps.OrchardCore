@@ -75,6 +75,11 @@ public sealed class BankDebitAchEntryHandler : IAchEntryHandler
         {
             if (debit.IsOpen && await _rules.CheckAsync(debit, effectiveDate: null, today, cancellationToken) is { IsAllowed: false } verdict)
             {
+                if (verdict.Kind == BankDebitVerdictKind.Waits)
+                {
+                    return S["The debit from {0} can't be checked, so the file stays here: {1}", debit.PayerName, verdict.Reason];
+                }
+
                 return S["The debit from {0} may no longer be made: {1} Mark the file not sent and make a new one; the other debits wait for it.", debit.PayerName, verdict.Reason];
             }
         }
@@ -88,7 +93,7 @@ public sealed class BankDebitAchEntryHandler : IAchEntryHandler
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(item);
 
-        if (await _store.FindByIdAsync(BankDebitPresentments.DebitIdOf(entry.OwnerId), cancellationToken) is not { } debit
+        if (await ReloadAsync(entry, cancellationToken) is not { } debit
             || debit.Presentments.FirstOrDefault(candidate => candidate.OwnerId == entry.OwnerId) is not { } presentment)
         {
             return S["The bank debit no longer exists."];
@@ -165,7 +170,7 @@ public sealed class BankDebitAchEntryHandler : IAchEntryHandler
 
         foreach (var entry in entries)
         {
-            if (await _store.FindByIdAsync(BankDebitPresentments.DebitIdOf(entry.OwnerId), cancellationToken) is not { } debit
+            if (await ReloadAsync(entry, cancellationToken) is not { } debit
                 || debit.Current is not { } presentment
                 || presentment.OwnerId != entry.OwnerId
                 || presentment.FileId != file.ItemId)
@@ -201,4 +206,7 @@ public sealed class BankDebitAchEntryHandler : IAchEntryHandler
             }
         }
     }
+    // The unit of work may have read the debit before the lock of the file was taken.
+    private async Task<BankDebit> ReloadAsync(AchOriginatedEntry entry, CancellationToken cancellationToken)
+        => BankDebitPresentments.DebitIdOf(entry.OwnerId) is { Length: > 0 } id ? await _store.ReloadAsync(id, cancellationToken) : null;
 }

@@ -35,4 +35,10 @@ public enum BankDebitFailure
     /// account holder meant. Staff correct it.
     /// </summary>
     AuthorizationMismatch,
+
+    /// <summary>
+    /// The balance was settled another way, or less is owed than the debit takes. Nothing was collected, and the rest is
+    /// never collected by itself.
+    /// </summary>
+    NoLongerOwed,
 }

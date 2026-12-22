@@ -16,6 +16,11 @@ public readonly record struct BankDebitVerdict(string Reason, BankDebitFailure F
     public static readonly BankDebitVerdict Allowed;
 
     /// <summary>
+    /// Gets what becomes of a debit that may not be made now.
+    /// </summary>
+    public BankDebitVerdictKind Kind { get; init; }
+
+    /// <summary>
     /// Gets whether the debit is allowed.
     /// </summary>
     public bool IsAllowed

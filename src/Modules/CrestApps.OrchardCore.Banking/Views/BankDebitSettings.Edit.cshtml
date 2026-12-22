@@ -41,3 +41,13 @@
         <span class="hint">@T["What payers read beside your company name, such as PAYMENT. At most ten letters, digits and spaces."]</span>
     </div>
 </div>
+<div class="ocat-wrapper" asp-validation-class-for="KeepAuthorizationAfterCorrection">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="KeepAuthorizationAfterCorrection" class="form-check-input" />
+            <label asp-for="KeepAuthorizationAfterCorrection" class="form-check-label">@T["Keep authorizations after the bank corrects an account"]</label>
+            <span class="hint dashed">@T["When the payer's bank corrects the numbers of an account, the account stays verified. Off, the payer signs a new authorization before anything more is collected. Ask your bank or an attorney before you turn it on."]</span>
+        </div>
+        <span asp-validation-for="KeepAuthorizationAfterCorrection" class="text-danger"></span>
+    </div>
+</div>

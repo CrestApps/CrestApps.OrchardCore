@@ -1,0 +1,167 @@
+using CrestApps.OrchardCore.Banking.BankDebits.Models;
+using CrestApps.OrchardCore.Banking.Models;
+
+namespace CrestApps.OrchardCore.Tests.BankDebits;
+
+/// <summary>
+/// The payer's bank corrects an account with a notice of change after it processed a debit. It answers for the correction,
+/// so what was sent goes on, unlike when a person enters other numbers.
+/// </summary>
+public sealed class BankDebitCorrectionTests
+{
+    private readonly BankDebitsTestContext _context = new();
+
+    [Theory]
+    [InlineData("C01", "987654321", BankAccountKind.Checking, "4321")]
+    [InlineData("C02", "011000015", BankAccountKind.Checking, "6789")]
+    [InlineData("C05", "37", BankAccountKind.Savings, "6789")]
+    public async Task ACorrectionByTheBank_LeavesTheSentDebitAlone_AndTheAccountVerified(string code, string correctedData, BankAccountKind kind, string lastDigits)
+    {
+        // Arrange
+        var (account, debit) = await SentAsync();
+
+        // Act
+        _context.Ach.Banking.Now = _context.Ach.Banking.Now.AddHours(1);
+        await _context.CorrectAsync(debit, code, correctedData);
+        await _context.Service.StopAsync(account.ItemId, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((BankAccountStatus.Verified, kind, lastDigits), (account.Status, account.Kind, BankAccountNumbers.LastDigits(account)));
+        Assert.False(debit.NeedsReview, debit.ReviewNote);
+        await AdvanceOnAsync(16);
+        await AdvanceOnAsync(23);
+        Assert.Equal(BankDebitStatus.Cleared, debit.Status);
+    }
+
+    // An account that also gets direct deposit is checked again after a correction.
+    [Fact]
+    public async Task ACorrectionThatNeedsANewCheck_LeavesTheSentDebitAlone()
+    {
+        // Arrange
+        var (account, debit) = await SentAsync();
+
+        _context.Ach.Banking.Now = _context.Ach.Banking.Now.AddHours(1);
+        Assert.Empty(_context.Ach.Banking.Service.ApplyCorrection(account, null, "987654321", null));
+        Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, BankAccountStatus.Unverified, "The bank corrected the account.", cancellationToken: TestContext.Current.CancellationToken));
+
+        // Act
+        await _context.Service.StopAsync(account.ItemId, null, TestContext.Current.CancellationToken);
+        var next = await _context.Service.CreateAsync(BankDebitsTestContext.Request(account, "2"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(debit.NeedsReview, debit.ReviewNote);
+        Assert.False(next.Succeeded);
+    }
+
+    [Fact]
+    public async Task ANumberAPersonChanged_AsksStaffToStopTheSentDebit()
+    {
+        // Arrange
+        var (account, debit) = await SentAsync();
+
+        // Act
+        await ChangeNumberAsync(account, "987654321");
+        await _context.Service.StopAsync(account.ItemId, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(BankAccountStatus.Unverified, account.Status);
+        Assert.True(debit.NeedsReview);
+    }
+
+    [Theory]
+    [InlineData(false, BankDebitStatus.Canceled)]
+    [InlineData(true, BankDebitStatus.Batched)]
+    public async Task AfterACorrection_TheNextDebitNeedsANewAuthorization_UnlessTheSiteKeepsTheOldOne(bool keeps, BankDebitStatus expected)
+    {
+        // Arrange
+        var (account, sent) = await SentAsync();
+
+        _context.Settings.KeepAuthorizationAfterCorrection = keeps;
+
+        var waiting = (await _context.Service.CreateAsync(BankDebitsTestContext.Request(account, "2"), TestContext.Current.CancellationToken)).Debit;
+
+        _context.Ach.Banking.Now = _context.Ach.Banking.Now.AddHours(1);
+
+        // Act
+        await _context.CorrectAsync(sent, "C01", "987654321");
+        await _context.Service.CreateFileAsync(new BankDebitFileRequest { OriginatorId = _context.Ach.Profiles.Entries.Single().ItemId }, TestContext.Current.CancellationToken);
+
+        // Assert: the file has the corrected number.
+        Assert.Equal((expected, keeps ? null : waiting.FailureReason), (waiting.Status, waiting.FailureReason));
+        Assert.Equal(keeps ? ["6789", "4321"] : ["6789"], _context.Ach.Entries.Entries.Select(entry => entry.AccountNumberLastFour));
+    }
+
+    [Fact]
+    public async Task ANumberAPersonChangedBetweenTwoCorrections_NeedsANewAuthorization()
+    {
+        // Arrange
+        var (account, _) = await SentAsync();
+
+        _context.Settings.KeepAuthorizationAfterCorrection = true;
+
+        // Act
+        await ChangeNumberAsync(account, "555000111");
+        Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, BankAccountStatus.Verified, "Called the bank", cancellationToken: TestContext.Current.CancellationToken));
+        _context.Ach.Banking.Now = _context.Ach.Banking.Now.AddHours(1);
+        Assert.Empty(_context.Ach.Banking.Service.ApplyCorrection(account, null, "555000222", null));
+
+        var result = await _context.Service.CreateAsync(BankDebitsTestContext.Request(account, "2"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(BankDebitFailure.AuthorizationRevoked, result.Failure);
+    }
+
+    [Fact]
+    public async Task AFileWithTheNumbersFromBeforeACorrection_IsNotSent_AndItsDebitsGoInANewOne()
+    {
+        // Arrange: the correction is about an earlier debit.
+        var (account, sent) = await SentAsync();
+
+        _context.Settings.KeepAuthorizationAfterCorrection = true;
+
+        var debit = (await _context.Service.CreateAsync(BankDebitsTestContext.Request(account, "2"), TestContext.Current.CancellationToken)).Debit;
+        var fileId = await _context.FileAsync(_context.Ach.Profiles.Entries.Single());
+
+        _context.Ach.Banking.Now = _context.Ach.Banking.Now.AddHours(1);
+        await _context.CorrectAsync(sent, "C01", "987654321");
+
+        // Act
+        var refused = await _context.Ach.FileService.TransmitAsync(fileId, TestContext.Current.CancellationToken);
+
+        await _context.Service.AdvanceAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(refused.Succeeded);
+        Assert.Equal((BankDebitStatus.Created, false, (string)null), (debit.Status, debit.NeedsReview, debit.FailureReason));
+        Assert.NotEqual(fileId, await _context.FileAsync(_context.Ach.Profiles.Entries.Single()));
+        Assert.Equal("4321", _context.Ach.Entries.Entries[^1].AccountNumberLastFour);
+    }
+
+    private async Task ChangeNumberAsync(BankAccount account, string number)
+    {
+        _context.Ach.Banking.Now = _context.Ach.Banking.Now.AddHours(1);
+        Assert.Empty(_context.Ach.Banking.Service.ApplyNumbers(account, null, number));
+        await _context.Ach.Banking.Manager.UpdateAsync(account, cancellationToken: TestContext.Current.CancellationToken);
+    }
+
+    private async Task<(BankAccount Account, BankDebit Debit)> SentAsync()
+    {
+        var account = await _context.Ach.AccountAsync("123456789");
+
+        _context.Authorize("6789");
+
+        var debit = (await _context.Service.CreateAsync(BankDebitsTestContext.Request(account), TestContext.Current.CancellationToken)).Debit;
+
+        await _context.SendAsync(await _context.FileAsync(await _context.Ach.OriginatorAsync()));
+
+        return (account, debit);
+    }
+
+    private Task<BankDebitAdvanceResult> AdvanceOnAsync(int day)
+    {
+        _context.Ach.Banking.Now = new DateTime(2026, 11, day, 15, 0, 0, DateTimeKind.Utc);
+
+        return _context.Service.AdvanceAsync(TestContext.Current.CancellationToken);
+    }
+}

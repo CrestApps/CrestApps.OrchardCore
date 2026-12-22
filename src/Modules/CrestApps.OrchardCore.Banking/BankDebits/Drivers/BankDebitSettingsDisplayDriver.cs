@@ -97,6 +97,7 @@ internal sealed class BankDebitSettingsDisplayDriver : SiteDisplayDriver<BankDeb
         settings.RepresentmentDelayDays = model.RepresentmentDelayDays;
         settings.MaxAmount = maxAmount;
         settings.EntryDescription = model.EntryDescription?.Trim().ToUpperInvariant();
+        settings.KeepAuthorizationAfterCorrection = model.KeepAuthorizationAfterCorrection;
         settings.CheckTries = model.CheckTries;
         settings.CheckDays = model.CheckDays;
         settings.MaxChecksPerAccount = model.MaxChecksPerAccount;
@@ -119,6 +120,7 @@ internal sealed class BankDebitSettingsDisplayDriver : SiteDisplayDriver<BankDeb
         model.RepresentmentDelayDays = settings.RepresentmentDelayDays;
         model.MaxAmount = settings.MaxAmount?.ToString("0.##", CultureInfo.InvariantCulture);
         model.EntryDescription = settings.EntryDescription;
+        model.KeepAuthorizationAfterCorrection = settings.KeepAuthorizationAfterCorrection;
         model.CheckTries = settings.CheckTries;
         model.CheckDays = settings.CheckDays;
         model.MaxChecksPerAccount = settings.MaxChecksPerAccount;

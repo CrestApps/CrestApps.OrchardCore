@@ -102,6 +102,12 @@ public sealed class BankAccount : CatalogItem, INameAwareModel, IModifiedUtcAwar
     public DateTime? NumberChangedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets the corrections the account's own bank asked for since a person last entered its numbers, the newest
+    /// last.
+    /// </summary>
+    public IList<BankAccountCorrection> Corrections { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets when the account was added.
     /// </summary>
     public DateTime CreatedUtc { get; set; }

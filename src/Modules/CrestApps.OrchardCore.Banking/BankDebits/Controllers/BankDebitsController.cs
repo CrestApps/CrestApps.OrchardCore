@@ -204,7 +204,7 @@ public sealed class BankDebitsController : Controller
     }
 
     /// <summary>
-    /// Cancels a debit that is in no bank file yet.
+    /// Cancels a debit that is in no bank file, also one that waits to be presented again.
     /// </summary>
     /// <param name="id">The debit.</param>
     [HttpPost]
@@ -227,7 +227,7 @@ public sealed class BankDebitsController : Controller
         }
         else
         {
-            await _notifier.WarningAsync(H["Only a debit that never went in a bank file can be canceled."]);
+            await _notifier.WarningAsync(H["Only a debit that is in no bank file can be canceled. Mark its file not sent first if the bank does not have it."]);
         }
 
         return RedirectToAction(nameof(Details), new { id });

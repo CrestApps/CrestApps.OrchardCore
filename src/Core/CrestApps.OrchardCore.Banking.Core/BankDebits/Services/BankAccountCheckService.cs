@@ -1,6 +1,7 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Banking.BankDebits.Models;
 using CrestApps.OrchardCore.Banking.BankDebits.Services;
+using CrestApps.OrchardCore.Banking.Core.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.SensitiveData;
@@ -65,7 +66,7 @@ public sealed class BankAccountCheckService : IBankAccountCheckService
     {
         ArgumentNullException.ThrowIfNull(account);
 
-        return await _checks.FindLastAsync(account.ItemId, cancellationToken) is { } check && check.NumberVersion == VersionOf(account)
+        return await _checks.FindLastAsync(account.ItemId, cancellationToken) is { } check && IsFor(check, account)
             ? new BankAccountCheckState(StatusOf(check, _clock.UtcNow), Math.Max(0, check.MaxTries - check.Tries), check.ExpiresUtc)
             : null;
     }
@@ -89,7 +90,7 @@ public sealed class BankAccountCheckService : IBankAccountCheckService
             var account = await _bankAccounts.FindByIdAsync(bankAccountId, cancellationToken);
             var check = account is null ? null : await _checks.FindLastAsync(bankAccountId, cancellationToken);
 
-            if (check is null || check.NumberVersion != VersionOf(account) || account.Status != BankAccountStatus.VerificationSent)
+            if (check is null || !IsFor(check, account) || account.Status != BankAccountStatus.VerificationSent)
             {
                 return new BankAccountCheckResult(false, 0, S["No deposits wait to be confirmed for this account."]);
             }
@@ -146,6 +147,10 @@ public sealed class BankAccountCheckService : IBankAccountCheckService
     /// </summary>
     /// <param name="check">The check.</param>
     /// <param name="now">The time, in UTC.</param>
+    // Also for the numbers the bank corrected since: its correction says the deposits went to the same account.
+    internal static bool IsFor(BankAccountCheck check, BankAccount account)
+        => BankAccountNumberHistory.GetVersions(account).Any(version => version.Ticks == check.NumberVersion);
+
     internal static bool IsUnderWay(BankAccountCheck check, DateTime now)
         => StatusOf(check, now) is BankAccountCheckStatus.Sending or BankAccountCheckStatus.Sent;
 
@@ -172,7 +177,7 @@ public sealed class BankAccountCheckService : IBankAccountCheckService
     }
 
     private static BankAccountCheckStatus StatusOf(BankAccountCheck check, DateTime now)
-        => check.Status == BankAccountCheckStatus.Sent && check.ExpiresUtc < now ? BankAccountCheckStatus.Expired : check.Status;
+        => check.Status is BankAccountCheckStatus.Sending or BankAccountCheckStatus.Sent && check.ExpiresUtc < now ? BankAccountCheckStatus.Expired : check.Status;
 
     // The two can come in either order.
     private bool Matches(BankAccountCheck check, decimal first, decimal second)

@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Ach.Models;
 using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
+using CrestApps.OrchardCore.Banking.BankDebits;
 using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
@@ -679,10 +680,18 @@ public sealed class AchFileService : IAchFileService
             return await SaveAsync(file, AchFileStatus.Rejected, AchFileChangeKind.Rejected, null, token);
         }, cancellationToken);
 
-    // The feature the payments belong to may know that one of them must not be made any more.
+    // The feature the payments belong to may know that one of them must not be made any more. While it is off nobody knows, so
+    // the file stays here.
     private async Task<string> AskOwnerAsync(AchOriginatedFile file, CancellationToken cancellationToken)
     {
-        foreach (var handler in _handlers.Where(handler => handler.OwnerKind == file.OwnerKind))
+        var handlers = _handlers.Where(handler => handler.OwnerKind == file.OwnerKind).ToList();
+
+        if (handlers.Count == 0)
+        {
+            return S["Nobody can check whether the payments of the file may still be made, because the feature they belong to is off: {0}. Turn it on first.", FeatureOf(file.OwnerKind)];
+        }
+
+        foreach (var handler in handlers)
         {
             if (await handler.CheckSendAsync(file, cancellationToken) is { } refusal)
             {
@@ -692,6 +701,14 @@ public sealed class AchFileService : IAchFileService
 
         return null;
     }
+
+    private static string FeatureOf(string ownerKind)
+        => ownerKind switch
+        {
+            BankDebitsConstants.AchOwnerKind => "Bank Debits",
+            DisbursementsConstants.AchOwnerKind => "Direct Deposit",
+            _ => ownerKind,
+        };
 
     // One change at a time per file, from a fresh read to the commit, so two people never both send it.
     private async Task<AchFileActionResult> ChangeAsync(string id, Func<AchOriginatedFile, CancellationToken, Task<AchFileActionResult>> change, CancellationToken cancellationToken)

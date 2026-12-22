@@ -85,6 +85,12 @@ public sealed class BankDebitSettings
     public string EntryDescription { get; set; } = DefaultEntryDescription;
 
     /// <summary>
+    /// Gets or sets whether an authorization goes on after the bank corrected the numbers of the account it names. Off, the
+    /// account holder signs again. Ask your bank or an attorney before turning it on.
+    /// </summary>
+    public bool KeepAuthorizationAfterCorrection { get; set; }
+
+    /// <summary>
     /// Gets or sets how often an account holder may report the amounts of one check.
     /// </summary>
     public int CheckTries { get; set; } = 3;
@@ -125,7 +131,8 @@ public sealed class BankDebitSettings
             ClearingDays = Math.Clamp(ClearingDays, MinClearingDays, MaxClearingDays),
             MaxRepresentments = Math.Clamp(MaxRepresentments, 0, MaxRepresentmentLimit),
             RepresentmentDelayDays = Math.Clamp(RepresentmentDelayDays, 0, MaxRepresentmentDelayDays),
-            MaxAmount = MaxAmount is > 0 ? MaxAmount : null,
+            MaxAmount = MaxAmount is < 0 ? 0 : MaxAmount,
+            KeepAuthorizationAfterCorrection = KeepAuthorizationAfterCorrection,
             EntryDescription = IsEntryDescription(EntryDescription) ? EntryDescription.Trim().ToUpperInvariant() : DefaultEntryDescription,
             CheckTries = Math.Clamp(CheckTries, 1, MaxCheckTries),
             CheckDays = Math.Clamp(CheckDays, 1, MaxCheckDays),

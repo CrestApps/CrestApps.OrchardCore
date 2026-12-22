@@ -29,6 +29,7 @@ public static class BankDebitsCoreServiceCollectionExtensions
         services.TryAddScoped<IBankAccountCheckStore, BankAccountCheckStore>();
         services.TryAddScoped<BankDebitRules>();
         services.TryAddScoped<BankDebitChanges>();
+        services.TryAddScoped<BankDebitTransmissions>();
         services.TryAddScoped<IBankDebitService, BankDebitService>();
         services.TryAddScoped<IBankAccountCheckService, BankAccountCheckService>();
 

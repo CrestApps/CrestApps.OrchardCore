@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.DirectDeposit;
+using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Currencies;
@@ -1058,24 +1059,20 @@ public sealed class AchReturnService : IAchReturnService
             return;
         }
 
-        if (_bankAccountService.ApplyNumbers(account, correction.RoutingNumber, correction.AccountNumber) is { Count: > 0 } errors)
+        var before = account.Corrections.LastOrDefault();
+
+        if (_bankAccountService.ApplyCorrection(account, correction.RoutingNumber, correction.AccountNumber, kind) is { Count: > 0 } errors)
         {
             Review(item, S["The corrected numbers were refused: {0}", string.Join(" ", errors.Select(error => error.Message))]);
 
             return;
         }
 
-        if (kind is { } corrected && corrected != account.Kind)
+        // The bank warrants its correction, so an account that pays the business, or that small deposits check, goes on. One
+        // the business sends its own money to is checked again before more goes there.
+        if (!entry.IsDebit && !AccountCheckAmounts.AreHidden(entry.SourceKind) && account.Corrections.LastOrDefault() != before)
         {
-            // Like a changed number: nobody checked the account as it is now, so no money goes to it until someone does.
-            if (!_bankAccountService.TrySetStatus(account, BankAccountStatus.Unverified, S["The bank corrected the kind of account."]))
-            {
-                Review(item, S["The bank account is closed, so it was not changed."]);
-
-                return;
-            }
-
-            account.Kind = corrected;
+            _bankAccountService.TrySetStatus(account, BankAccountStatus.Unverified, S["The bank corrected the account."]);
         }
 
         await _bankAccounts.UpdateAsync(account, cancellationToken: cancellationToken);

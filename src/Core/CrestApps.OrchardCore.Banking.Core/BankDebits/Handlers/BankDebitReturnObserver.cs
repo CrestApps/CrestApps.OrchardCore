@@ -76,7 +76,7 @@ public sealed class BankDebitReturnObserver : IBankDebitObserver
         }
         else if (debit.Failure == BankDebitFailure.AccountUnusable
             && await _bankAccounts.FindByIdAsync(debit.BankAccountId, cancellationToken) is { Status: BankAccountStatus.Verified } account
-            && !(account.NumberChangedUtc > debit.CreatedUtc)
+            && !(account.NumberChangedUtc > (debit.Current.BatchedUtc ?? debit.CreatedUtc))
             && !(account.VerifiedUtc > debit.EndedUtc))
         {
             // Saved with the work, and heard of by the observer of accounts, which stops the other debits.

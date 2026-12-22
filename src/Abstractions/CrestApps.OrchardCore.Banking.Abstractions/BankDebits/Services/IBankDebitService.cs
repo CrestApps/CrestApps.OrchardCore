@@ -38,13 +38,13 @@ public interface IBankDebitService
     Task<BankDebit> FindByKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Ends a debit that is in no bank file and was never presented. Any other is left as it is, because the bank may have
-    /// it. It saves the unit of work.
+    /// Ends a debit that is in no bank file. One the bank returned before, which waits to be presented again, ends as returned
+    /// with the bank's code. Any other is left as it is, because the bank may have it. It saves the unit of work.
     /// </summary>
     /// <param name="id">The debit.</param>
     /// <param name="reason">Why.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>Whether it is canceled now, also when it was before.</returns>
+    /// <returns>Whether it takes nothing any more, also when it was canceled before.</returns>
     Task<bool> CancelAsync(string id, string reason, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -79,4 +79,12 @@ public interface IBankDebitService
     /// <param name="note">What they did.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<bool> ReviewAsync(string id, string note, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns whether the bank sent something back about a debit that waits for a person, so nobody knows yet whether its
+    /// money stays.
+    /// </summary>
+    /// <param name="debit">The debit.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task<bool> IsHeldAsync(BankDebit debit, CancellationToken cancellationToken = default);
 }

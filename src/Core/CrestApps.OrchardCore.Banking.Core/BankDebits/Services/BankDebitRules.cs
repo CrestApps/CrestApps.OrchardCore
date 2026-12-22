@@ -1,12 +1,17 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
 using CrestApps.OrchardCore.Banking.BankDebits.Models;
+using CrestApps.OrchardCore.Banking.BankDebits.Services;
+using CrestApps.OrchardCore.Banking.Core.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.PaymentAuthorizations;
 using CrestApps.OrchardCore.PaymentAuthorizations.Models;
 using CrestApps.OrchardCore.PaymentAuthorizations.Services;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Banking.BankDebits.Core.Services;
 
@@ -22,7 +27,9 @@ public sealed class BankDebitRules
     private readonly IBankDebitStore _store;
     private readonly IBankAccountManager _bankAccounts;
     private readonly IPaymentAuthorizationService _authorizations;
+    private readonly IEnumerable<IBankDebitSource> _sources;
     private readonly IEnumerable<IBankRoutingValidator> _routingValidators;
+    private readonly ISiteService _siteService;
 
     internal readonly IStringLocalizer S;
 
@@ -32,19 +39,25 @@ public sealed class BankDebitRules
     /// <param name="store">The debits.</param>
     /// <param name="bankAccounts">The bank accounts.</param>
     /// <param name="authorizations">The payment authorizations.</param>
+    /// <param name="sources">What says whether a balance is still owed.</param>
     /// <param name="routingValidators">The routing number checks.</param>
+    /// <param name="siteService">The site settings.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public BankDebitRules(
         IBankDebitStore store,
         IBankAccountManager bankAccounts,
         IPaymentAuthorizationService authorizations,
+        IEnumerable<IBankDebitSource> sources,
         IEnumerable<IBankRoutingValidator> routingValidators,
+        ISiteService siteService,
         IStringLocalizer<BankDebitRules> stringLocalizer)
     {
         _store = store;
         _bankAccounts = bankAccounts;
         _authorizations = authorizations;
+        _sources = sources;
         _routingValidators = routingValidators;
+        _siteService = siteService;
         S = stringLocalizer;
     }
 
@@ -78,7 +91,8 @@ public sealed class BankDebitRules
     }
 
     /// <summary>
-    /// Checks a debit that was made: its account, its authorization, and what the bank said about earlier debits.
+    /// Checks a debit that was made: its account, its authorization, what the bank said about earlier debits, and whether the
+    /// amount is still owed.
     /// </summary>
     /// <param name="debit">The debit.</param>
     /// <param name="effectiveDate">The day the money would move, or <see langword="null"/> when that is settled.</param>
@@ -89,16 +103,17 @@ public sealed class BankDebitRules
         ArgumentNullException.ThrowIfNull(debit);
 
         var account = string.IsNullOrEmpty(debit.BankAccountId) ? null : await _bankAccounts.FindByIdAsync(debit.BankAccountId, cancellationToken);
+        var batchedUtc = debit.Status == BankDebitStatus.Created ? null : debit.Current?.BatchedUtc;
         var verdict = CheckAccount(account);
 
-        if (!verdict.IsAllowed)
+        if (!verdict.IsAllowed && !IsOnlyCorrected(debit, account, batchedUtc))
         {
             return verdict;
         }
 
         var authorization = await _authorizations.FindAsync(debit.AuthorizationId, cancellationToken);
 
-        verdict = await CheckAuthorizationAsync(account, authorization, effectiveDate, today, cancellationToken);
+        verdict = await CheckAuthorizationAsync(account, authorization, effectiveDate, today, batchedUtc, cancellationToken);
 
         if (!verdict.IsAllowed)
         {
@@ -107,9 +122,18 @@ public sealed class BankDebitRules
 
         var first = debit.Presentments.Count > 1 ? debit.Presentments[0].EffectiveDate : null;
 
-        return first is { } day && effectiveDate > day.AddDays(RepresentmentWindowDays)
-            ? new BankDebitVerdict(S["It is too late to present the debit again."], BankDebitFailure.InsufficientFunds)
-            : BankDebitVerdict.Allowed;
+        if (first?.AddDays(RepresentmentWindowDays) is { } last && effectiveDate > last)
+        {
+            return today > last
+                ? new BankDebitVerdict(S["It is too late to present the debit again."], BankDebitFailure.InsufficientFunds)
+                : Waits(S["It can be presented again until {0}. Choose an earlier day.", last.ToString("d", CultureInfo.CurrentCulture)], BankDebitFailure.InsufficientFunds);
+        }
+
+        verdict = await CheckOwedAsync(debit, cancellationToken);
+
+        return verdict.IsAllowed && debit.Status == BankDebitStatus.Batched && batchedUtc is { } made && BankAccountNumberHistory.WasCorrectedSince(account, made)
+            ? new BankDebitVerdict(S["The payer's bank corrected the bank account after the file was made."], BankDebitFailure.None) { Kind = BankDebitVerdictKind.NeedsNewFile }
+            : verdict;
     }
 
     /// <summary>
@@ -119,8 +143,9 @@ public sealed class BankDebitRules
     /// <param name="authorization">The authorization.</param>
     /// <param name="effectiveDate">The day the money would move, or <see langword="null"/> when that is settled.</param>
     /// <param name="today">Today on the site.</param>
+    /// <param name="batchedUtc">When the debit went in a bank file with the numbers the account had then, or <see langword="null"/> when it takes the numbers of now.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task<BankDebitVerdict> CheckAuthorizationAsync(BankAccount account, PaymentAuthorization authorization, DateOnly? effectiveDate, DateOnly today, CancellationToken cancellationToken = default)
+    public async Task<BankDebitVerdict> CheckAuthorizationAsync(BankAccount account, PaymentAuthorization authorization, DateOnly? effectiveDate, DateOnly today, DateTime? batchedUtc = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(account);
 
@@ -137,21 +162,28 @@ public sealed class BankDebitRules
             return Unauthorized();
         }
 
+        // It covers today, so another day may do.
         if (effectiveDate is { } day && (authorization.Scope?.EndDate < day || authorization.Scope?.StartDate > day))
         {
-            return new BankDebitVerdict(S["The authorization does not cover the day the money would move."], BankDebitFailure.AuthorizationRevoked);
+            return Waits(S["The authorization does not cover the day the money would move."], BankDebitFailure.AuthorizationRevoked);
         }
 
-        // The account holder authorized the numbers they saw. Also after the bank corrected them, the account is checked and
-        // authorized again.
-        if (account.NumberChangedUtc > granted)
+        // The account holder authorized the numbers they saw.
+        if (BankAccountNumberHistory.WasReplacedSince(account, granted))
         {
             return new BankDebitVerdict(S["The bank account's numbers changed after the authorization was signed. A new authorization is needed."], BankDebitFailure.AuthorizationRevoked);
         }
 
+        // A correction by the bank is the same account. Whether the authorization still names it is for the site to say.
+        if (account.Corrections.Any(correction => correction.NumbersChanged && correction.CorrectedUtc > granted && !(correction.CorrectedUtc > batchedUtc))
+            && !(await _siteService.GetSettingsAsync<BankDebitSettings>()).KeepAuthorizationAfterCorrection)
+        {
+            return new BankDebitVerdict(S["The bank corrected the account's numbers after the authorization was signed. A new authorization is needed."], BankDebitFailure.AuthorizationRevoked);
+        }
+
         // Staff can type the reference and the digits of a payment method by hand. The account holder signed for the digits,
         // so a reference to another of their accounts takes nothing from it.
-        if (!string.Equals(authorization.Last4 ?? string.Empty, BankAccountNumbers.LastDigits(account) ?? string.Empty, StringComparison.Ordinal))
+        if (!string.Equals(authorization.Last4 ?? string.Empty, BankAccountNumberHistory.LastDigitsAt(account, granted) ?? string.Empty, StringComparison.Ordinal))
         {
             return new BankDebitVerdict(
                 S["Authorization {0} names another bank account than the one it is linked to. It has to be corrected before anything is collected.", authorization.ItemId],
@@ -211,6 +243,45 @@ public sealed class BankDebitRules
             Amount = debit.Amount,
             Currency = debit.Currency,
         };
+
+    // Days pass between a debit and its bank file, and the balance can be settled another way meanwhile. A part that is still
+    // owed is not collected by itself, because nobody asked for that amount.
+    private async Task<BankDebitVerdict> CheckOwedAsync(BankDebit debit, CancellationToken cancellationToken)
+    {
+        var source = _sources.FirstOrDefault(candidate => string.Equals(candidate.SourceKind, debit.Source.Kind, StringComparison.Ordinal));
+
+        if (source is null)
+        {
+            return Waits(S["Nothing on this site can say whether the amount is still owed. Turn on the feature the payment was made with."]);
+        }
+
+        if (await source.GetOwedAsync(debit, cancellationToken) is not { } owed)
+        {
+            return Waits(S["Nobody can say right now whether the amount is still owed."]);
+        }
+
+        if (owed >= debit.Amount)
+        {
+            return BankDebitVerdict.Allowed;
+        }
+
+        return new BankDebitVerdict(
+            owed <= 0m
+                ? S["The balance was paid or settled another way."]
+                : S["Only {0} is still owed, which is less than the debit takes.", CurrencyFormat.WithCode(owed, debit.Currency)],
+            BankDebitFailure.NoLongerOwed);
+    }
+
+    // An account that also receives money is checked again after the bank corrected it. What the bank has already goes on.
+    private static bool IsOnlyCorrected(BankDebit debit, BankAccount account, DateTime? batchedUtc)
+        => debit.Status is BankDebitStatus.Transmitted or BankDebitStatus.Settling
+            && account is { Status: BankAccountStatus.Unverified or BankAccountStatus.VerificationSent }
+            && batchedUtc is { } made
+            && BankAccountNumberHistory.WasCorrectedSince(account, made)
+            && !BankAccountNumberHistory.WasReplacedSince(account, made);
+
+    internal static BankDebitVerdict Waits(string reason, BankDebitFailure failure = BankDebitFailure.None)
+        => new(reason, failure) { Kind = BankDebitVerdictKind.Waits };
 
     internal BankDebitVerdict Unauthorized()
         => new(S["No active authorization covers this debit."], BankDebitFailure.AuthorizationRevoked);

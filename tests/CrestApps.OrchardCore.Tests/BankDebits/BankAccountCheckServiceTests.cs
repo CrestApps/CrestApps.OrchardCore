@@ -39,15 +39,15 @@ public sealed class BankAccountCheckServiceTests
     }
 
     [Theory]
-    [InlineData(0.12, 0.34)]
-    [InlineData(0.34, 0.12)]
-    public async Task ConfirmAsync_WithBothAmountsInAnyOrder_VerifiesTheAccount(decimal first, decimal second)
+    [InlineData(12, 34)]
+    [InlineData(34, 12)]
+    public async Task ConfirmAsync_WithBothAmountsInAnyOrder_VerifiesTheAccount(int first, int second)
     {
         // Arrange
         var account = await CheckedAsync();
 
         // Act
-        var result = await _service.ConfirmAsync(account.ItemId, first, second, TestContext.Current.CancellationToken);
+        var result = await _service.ConfirmAsync(account.ItemId, first / 100m, second / 100m, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.Succeeded);
@@ -55,17 +55,17 @@ public sealed class BankAccountCheckServiceTests
     }
 
     [Theory]
-    [InlineData(0.12, 0.12)]
-    [InlineData(0.34, 0.34)]
-    [InlineData(0.12, 0.33)]
-    public async Task ConfirmAsync_WithOneRightAmount_SaysOnlyThatTheyDoNotMatch(decimal first, decimal second)
+    [InlineData(12, 12)]
+    [InlineData(34, 34)]
+    [InlineData(12, 33)]
+    public async Task ConfirmAsync_WithOneRightAmount_SaysOnlyThatTheyDoNotMatch(int first, int second)
     {
         // Arrange
         var account = await CheckedAsync();
         var bothWrong = await _service.ConfirmAsync(account.ItemId, 0.01m, 0.02m, TestContext.Current.CancellationToken);
 
         // Act
-        var result = await _service.ConfirmAsync(account.ItemId, first, second, TestContext.Current.CancellationToken);
+        var result = await _service.ConfirmAsync(account.ItemId, first / 100m, second / 100m, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
@@ -120,6 +120,48 @@ public sealed class BankAccountCheckServiceTests
         // Assert
         Assert.False(result.Succeeded);
         Assert.Equal(BankAccountStatus.VerificationSent, account.Status);
+    }
+
+    [Theory]
+    [InlineData(13, BankAccountCheckStatus.Sending)]
+    [InlineData(15, BankAccountCheckStatus.Expired)]
+    public async Task GetStateAsync_WhenTheDepositsAreNeverSent_EndsTheCheck(int days, BankAccountCheckStatus expected)
+    {
+        // Arrange
+        var account = await CheckedAsync();
+        var check = _checks.Entries.Single();
+
+        check.Status = BankAccountCheckStatus.Sending;
+        check.SentUtc = null;
+        check.ExpiresUtc = check.CreatedUtc.AddDays(14);
+        _banking.Now = _banking.Now.AddDays(days);
+
+        // Act
+        var state = await _service.GetStateAsync(account, TestContext.Current.CancellationToken);
+
+        // Assert: the payer can ask for new deposits.
+        Assert.Equal(expected, state.Status);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConfirmAsync_AfterTheNumberChanged_VerifiesOnlyACorrectionOfTheBank(bool isCorrection)
+    {
+        // Arrange: the bank answers a deposit with the right number of the account.
+        var account = await CheckedAsync();
+
+        _banking.Now = _banking.Now.AddDays(2);
+        Assert.Empty(isCorrection
+            ? _banking.Service.ApplyCorrection(account, null, "987654321", null)
+            : _banking.Service.ApplyNumbers(account, null, "987654321"));
+        account.Status = BankAccountStatus.VerificationSent;
+
+        // Act
+        var result = await _service.ConfirmAsync(account.ItemId, 0.12m, 0.34m, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(isCorrection, result.Succeeded);
     }
 
     // The amounts are kept without even a hint of them.

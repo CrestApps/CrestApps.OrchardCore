@@ -30,6 +30,11 @@ internal sealed class InMemoryPaymentAuthorizationService : IPaymentAuthorizatio
     /// </summary>
     public List<PaymentAuthorizationCreate> Requests { get; } = [];
 
+    /// <summary>
+    /// Whether the charges this period allows are used up.
+    /// </summary>
+    public bool IsLimitReached { get; set; }
+
     public Task<PaymentAuthorizationResult> RequestAsync(PaymentAuthorizationCreate request, CancellationToken cancellationToken = default)
     {
         Requests.Add(request);
@@ -55,6 +60,11 @@ internal sealed class InMemoryPaymentAuthorizationService : IPaymentAuthorizatio
         if (authorization is null)
         {
             return new PaymentAuthorizationReservation();
+        }
+
+        if (IsLimitReached)
+        {
+            return new PaymentAuthorizationReservation { IsLimitReached = true };
         }
 
         Uses[chargeKey] = authorization.ItemId;

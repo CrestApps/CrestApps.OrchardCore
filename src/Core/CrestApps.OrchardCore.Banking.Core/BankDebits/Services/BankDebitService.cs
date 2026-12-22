@@ -42,12 +42,16 @@ public sealed class BankDebitService : IBankDebitService
 
     private const int MaxPerRun = 5_000;
 
+    // Files are made a few days ahead at most.
+    private const int MaxDaysAhead = 30;
+
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(5);
 
     private readonly IBankDebitStore _store;
     private readonly BankDebitRules _rules;
     private readonly BankDebitChanges _changes;
+    private readonly BankDebitTransmissions _transmissions;
     private readonly IEnumerable<IBankDebitProvider> _providers;
     private readonly IBankAccountManager _bankAccounts;
     private readonly IPaymentAuthorizationService _authorizations;
@@ -69,6 +73,7 @@ public sealed class BankDebitService : IBankDebitService
     /// <param name="store">The debits.</param>
     /// <param name="rules">Says whether money may be taken.</param>
     /// <param name="changes">Saves debits with their observers.</param>
+    /// <param name="transmissions">Moves debits along once their file was sent.</param>
     /// <param name="providers">The ways debits reach the banks.</param>
     /// <param name="bankAccounts">The bank accounts.</param>
     /// <param name="authorizations">The payment authorizations.</param>
@@ -86,6 +91,7 @@ public sealed class BankDebitService : IBankDebitService
         IBankDebitStore store,
         BankDebitRules rules,
         BankDebitChanges changes,
+        BankDebitTransmissions transmissions,
         IEnumerable<IBankDebitProvider> providers,
         IBankAccountManager bankAccounts,
         IPaymentAuthorizationService authorizations,
@@ -103,6 +109,7 @@ public sealed class BankDebitService : IBankDebitService
         _store = store;
         _rules = rules;
         _changes = changes;
+        _transmissions = transmissions;
         _providers = providers;
         _bankAccounts = bankAccounts;
         _authorizations = authorizations;
@@ -147,7 +154,7 @@ public sealed class BankDebitService : IBankDebitService
         var authorization = await _rules.FindAuthorizationAsync(debit, PayersOf(request, account), cancellationToken);
         var today = await TodayAsync();
 
-        return Refused(await _rules.CheckAuthorizationAsync(account, authorization, today, today, cancellationToken));
+        return Refused(await _rules.CheckAuthorizationAsync(account, authorization, today, today, cancellationToken: cancellationToken));
     }
 
     /// <inheritdoc />
@@ -215,7 +222,7 @@ public sealed class BankDebitService : IBankDebitService
 
         if (verdict.IsAllowed)
         {
-            verdict = await _rules.CheckAuthorizationAsync(account, authorization, today, today, cancellationToken);
+            verdict = await _rules.CheckAuthorizationAsync(account, authorization, today, today, cancellationToken: cancellationToken);
         }
 
         if (!verdict.IsAllowed)
@@ -259,8 +266,7 @@ public sealed class BankDebitService : IBankDebitService
             return true;
         }
 
-        // One the bank returned waits to be presented again: that ends with the bank's answer, not as if nothing was sent.
-        if (debit.Status != BankDebitStatus.Created || WasPresented(debit))
+        if (debit.Status != BankDebitStatus.Created)
         {
             return false;
         }
@@ -287,6 +293,14 @@ public sealed class BankDebitService : IBankDebitService
 
         var today = await TodayAsync();
         var effectiveDate = request.EffectiveDate ?? _calendar.NextBusinessDay(today);
+
+        // A mistyped year would hold the debits in a file for a day nobody meant.
+        if (effectiveDate > today.AddDays(MaxDaysAhead))
+        {
+            result.Problems.Add(S["Choose a day within the next {0} days.", MaxDaysAhead]);
+
+            return result;
+        }
 
         if (await _files.CheckArrivalDateAsync(originator, effectiveDate, cancellationToken) is { } refusal)
         {
@@ -335,7 +349,17 @@ public sealed class BankDebitService : IBankDebitService
         var today = await TodayAsync();
         var stopped = 0;
 
-        foreach (var id in (await _store.ListDueAsync(BankDebitStatus.Batched, null, MaxPerRun, cancellationToken)).Select(debit => debit.ItemId).ToList())
+        var batched = (await _store.ListDueAsync(BankDebitStatus.Batched, null, MaxPerRun, cancellationToken))
+            .Select(debit => (debit.ItemId, debit.Current?.FileId))
+            .ToList();
+
+        // A file that was sent while this feature was off told nobody.
+        foreach (var fileId in batched.Select(debit => debit.FileId).Where(fileId => !string.IsNullOrEmpty(fileId)).Distinct(StringComparer.Ordinal))
+        {
+            await CatchUpAsync(fileId, cancellationToken);
+        }
+
+        foreach (var (id, _) in batched)
         {
             stopped += await StopAsync(id, today, cancellationToken) ? 1 : 0;
         }
@@ -439,6 +463,31 @@ public sealed class BankDebitService : IBankDebitService
         return true;
     }
 
+    /// <inheritdoc />
+    public async Task<bool> IsHeldAsync(BankDebit debit, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(debit);
+
+        return (await ListHeldAsync([debit], cancellationToken)).Contains(debit.ItemId);
+    }
+
+    private async Task CatchUpAsync(string fileId, CancellationToken cancellationToken)
+    {
+        if (await _files.FindByIdAsync(fileId, cancellationToken) is not { TransmittedUtc: not null })
+        {
+            return;
+        }
+
+        await using var locker = await LockAsync(AchFileLockKeys.File(fileId));
+
+        if (locker is not null
+            && await _files.FindByIdAsync(fileId, cancellationToken) is { TransmittedUtc: not null, Status: not AchFileStatus.Rejected } file
+            && await _transmissions.ApplyAsync(file, cancellationToken) > 0)
+        {
+            await _session.SaveChangesAsync(cancellationToken);
+        }
+    }
+
     // Everything the request says, checked without looking at an authorization. The account must belong to someone the
     // payer may pay for, whoever sends the request.
     private async Task<(BankDebit Debit, BankDebitResult Refusal)> DescribeAsync(BankDebitRequest request, CancellationToken cancellationToken)
@@ -484,7 +533,7 @@ public sealed class BankDebitService : IBankDebitService
             Amount = request.Amount,
             Currency = BankDebitsConstants.Currency,
             BankAccountId = account.ItemId,
-            AccountLastFour = account.AccountNumberLastFour,
+            AccountLastFour = BankAccountNumbers.LastDigits(account),
             AccountHolder = account.HolderName,
             MethodReference = request.MethodReference,
             Source = request.Source,
@@ -511,7 +560,8 @@ public sealed class BankDebitService : IBankDebitService
 
         var verdict = await _rules.CheckAsync(debit, effectiveDate, today, cancellationToken);
 
-        if (verdict.IsAllowed)
+        // One the bank returned is the same charge when it is presented again, and counted already.
+        if (verdict.IsAllowed && debit.Presentments.Count == 1)
         {
             var reservation = await _authorizations.ReserveAsync(BankDebitRules.Query(debit, debit.AuthorizationPayer), BankDebitChargeKeys.Of(debit.IdempotencyKey), cancellationToken);
 
@@ -520,12 +570,32 @@ public sealed class BankDebitService : IBankDebitService
                 return null;
             }
 
-            if (reservation.Succeeded && reservation.Authorization.ItemId == debit.AuthorizationId)
+            if (reservation.IsLimitReached)
             {
-                return true;
+                verdict = BankDebitRules.Waits(S["The authorization's limit for this period is used up. It goes on in the next period."]);
             }
+            else if (!reservation.Succeeded)
+            {
+                verdict = _rules.Unauthorized();
+            }
+            else if (reservation.Authorization.ItemId != debit.AuthorizationId)
+            {
+                // The debit is recorded under the other one, so it doesn't count on this one either.
+                await _authorizations.ReleaseAsync(reservation.Authorization.ItemId, BankDebitChargeKeys.Of(debit.IdempotencyKey), cancellationToken);
+                verdict = _rules.Unauthorized();
+            }
+        }
 
-            verdict = _rules.Unauthorized();
+        if (verdict.IsAllowed)
+        {
+            return true;
+        }
+
+        if (verdict.Kind != BankDebitVerdictKind.Ends)
+        {
+            result.Problems.Add(S["{0} from {1} waits: {2}", Money(debit.Amount), debit.PayerName, verdict.Reason]);
+
+            return null;
         }
 
         await using var locker = await LockAsync(BankDebitLockKeys.Waiting);
@@ -603,6 +673,9 @@ public sealed class BankDebitService : IBankDebitService
 
         var provider = _providers.FirstOrDefault(entry => entry.Name == BankDebitsConstants.Providers.Nacha)
             ?? throw new InvalidOperationException("No provider of bank debits makes bank files.");
+
+        // Read before the numbers are, so a correction that comes in between counts as newer than the file.
+        var batchedUtc = _clock.UtcNow;
         var submitted = await provider.SubmitAsync(new BankDebitSubmission
         {
             Id = UniqueId.GenerateId(),
@@ -633,8 +706,9 @@ public sealed class BankDebitService : IBankDebitService
             presentment.FileId = submitted.FileId;
             presentment.TraceNumber = submitted.TraceNumbers[presentment.OwnerId];
             presentment.EffectiveDate = effectiveDate;
-            presentment.BatchedUtc = _clock.UtcNow;
+            presentment.BatchedUtc = batchedUtc;
             debit.OriginatorId = originator.ItemId;
+            debit.AccountLastFour = await _bankAccounts.FindByIdAsync(debit.BankAccountId, cancellationToken) is { } account ? BankAccountNumbers.LastDigits(account) : debit.AccountLastFour;
             debit.Status = BankDebitStatus.Batched;
             await _changes.SaveAsync(debit, BankDebitChangeKind.Batched, cancellationToken: cancellationToken);
         }
@@ -658,7 +732,7 @@ public sealed class BankDebitService : IBankDebitService
         // One in a file goes on under an authorization that ran out meanwhile, because it covered the day of the file.
         var verdict = await _rules.CheckAsync(debit, debit.Status == BankDebitStatus.Created ? today : null, today, cancellationToken);
 
-        if (verdict.IsAllowed)
+        if (verdict.IsAllowed || verdict.Kind == BankDebitVerdictKind.Waits)
         {
             return false;
         }
@@ -676,6 +750,17 @@ public sealed class BankDebitService : IBankDebitService
             }
 
             debit = released;
+
+            // Out of the file, it is asked again as one that waits: a new file may do.
+            if (debit.Status == BankDebitStatus.Created)
+            {
+                verdict = await _rules.CheckAsync(debit, today, today, cancellationToken);
+            }
+        }
+
+        if (verdict.IsAllowed || verdict.Kind != BankDebitVerdictKind.Ends)
+        {
+            return false;
         }
 
         if (debit.Status == BankDebitStatus.Created)
@@ -719,7 +804,8 @@ public sealed class BankDebitService : IBankDebitService
         debit.Failure = wasPresented && verdict.Failure == BankDebitFailure.None ? BankDebitFailure.InsufficientFunds : verdict.Failure;
         debit.FailureReason = verdict.Reason;
 
-        if (verdict.Failure == BankDebitFailure.AuthorizationMismatch)
+        // Staff correct what is wrong, or decide about what is still owed.
+        if (verdict.Failure is BankDebitFailure.AuthorizationMismatch or BankDebitFailure.NoLongerOwed)
         {
             debit.NeedsReview = true;
             debit.ReviewNote = verdict.Reason;
