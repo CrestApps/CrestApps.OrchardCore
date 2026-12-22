@@ -20,11 +20,7 @@ Disbursements are the payments the business sends out: pay deposits, vendor paym
 
 ## Set up bank files
 
-<YouTube video="banking-direct-deposit" title="Video of setting up bank files on the business account" start={86} end={143} />
-
-1. Open **Banking** → **Bank accounts** and the business's account payments leave from.
-2. In **Bank file (ACH)**, tick **Send bank files from this account** and fill in what your bank gave you: **Company name**, **Company identification**, **Entry description** (such as PAYROLL), **Immediate origin** and its name, and the bank that receives the file (**Immediate destination** and its name) if it isn't this account's bank. Tick **Add an offset entry** only when your bank asks for it.
-3. Choose **Save**.
+Add an ACH originator for the business's account payments leave from, with what your bank gave you: see [ACH files and returns](./ach-files.md#add-an-ach-originator).
 
 ## Record a payment
 
@@ -46,14 +42,14 @@ Recording the same payment twice gives the same disbursement, so a feature that 
 2. Choose **Batch to send by** and how they are sent. Payments sent another way, or from another account, stay pending.
 3. Open **Banking** → **Disbursement batches**, and in the batch's menu choose **Release**.
 
-For a bank file, choose **Download the bank file** and send it to your bank, or let your administrator set up a data pipeline that delivers it. The file holds account numbers: keep it safe. For checks, print them from **Banking** → **Checks**.
+For a bank file, choose **Show its ACH file** in the batch's menu, then **Download** it, send it to your bank and choose **Mark sent**, or let your administrator set up a data pipeline that delivers it. The file holds account numbers: keep it safe. A batch paid by bank file must arrive on a banking day, and today only when your bank agreed to same-day payments. For checks, print them from **Banking** → **Checks**.
 
 ## When the bank pays or returns a payment
 
 <YouTube video="banking-direct-deposit" title="Video of importing the bank return file" start={306} end={357} />
 
 - After the bank's return window, choose **Mark paid** in the batch's menu, or have your administrator run the **Settle Disbursement Batches** workflow task every day. Workflows can also start when a batch is made, released, reopened, cancelled or settled, and when a returns file is applied.
-- When the bank sends a return file, choose **Import a return file** in **Disbursement batches**. Returned payments are marked **Returned** with the bank's reason. A notice of change corrects the payee's bank account, which must then be verified again before money goes to it. Read the messages the page shows: a **dishonored** or **contested** return changes nothing here, so ask your bank where that payment stands, and a file whose controls are missing or don't match may be cut, so ask the bank to send it again.
+- When the bank sends a return file, choose **Import a return file** in **Disbursement batches**. Returned payments are marked **Returned** with the bank's reason. A notice of change corrects the payee's bank account, which must then be verified again before money goes to it. Read the messages the page shows: a **dishonored** or **contested** return changes nothing here, so ask your bank where that payment stands, and a file whose controls are missing or don't match may be cut, so ask the bank to send it again. [ACH files and returns](./ach-files.md#import-what-the-bank-sends-back) shows each line the bank sent and what became of it.
 
 ## Check a payee's bank account with a test entry
 

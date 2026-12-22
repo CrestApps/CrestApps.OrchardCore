@@ -260,6 +260,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Banking` | Bank Accounts | [Banking](modules/banking.md#bank-accounts) |
 | `CrestApps.OrchardCore.Banking.Checks` | Checks | [Banking](modules/banking.md#checks) |
 | `CrestApps.OrchardCore.Banking.Disbursements` | Disbursements | [Banking](modules/banking.md#disbursements-and-direct-deposit) |
+| `CrestApps.OrchardCore.Banking.AchOrigination` | ACH Origination | [ACH Origination](modules/ach-origination.md) |
 | `CrestApps.OrchardCore.Banking.DirectDeposit` | Direct Deposit | [Banking](modules/banking.md#providers) |
 | `CrestApps.OrchardCore.Plaid` | Plaid Bank Account Linking | [Plaid](modules/plaid.md) |
 

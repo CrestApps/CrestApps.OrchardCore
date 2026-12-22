@@ -1,0 +1,208 @@
+---
+sidebar_label: ACH Origination
+title: ACH Origination
+description: "Originators, a record of every ACH bank file, returns and notices of change, for every module that sends or collects money by ACH."
+user_manual:
+  - user-manual/finance/ach-files
+---
+
+**ACH Origination** (`CrestApps.OrchardCore.Banking.AchOrigination`) is the part of [Banking](./banking.md) that every module goes through to send or collect US dollars by ACH bank file. It keeps the values the bank gave the business, makes each file with the [ACH library](./ach.md), records it, and matches what the bank sends back to the payment it is about. [Direct Deposit](./banking.md#providers) builds on it.
+
+| | |
+| --- | --- |
+| **Feature ID** | `CrestApps.OrchardCore.Banking.AchOrigination` |
+| **Depends on** | Bank Accounts. **Direct Deposit** depends on it. |
+| **Namespaces** | `CrestApps.OrchardCore.Banking.AchOrigination`, with `.Models` and `.Services` (`Banking.Abstractions` and `Banking.Core`) |
+| **Collection** | `AchOrigination` |
+
+## Records
+
+| Record | Holds |
+| --- | --- |
+| `AchOriginatorProfile` | One of the business's own checking or savings accounts, and what the bank gave to send files from it: immediate origin and destination, company name, identification and discretionary data, the originating bank (ODFI), the default entry description, the offset entry, same-day entries (off), the transport, the most a file and a day may send and collect, and the return rates the report alerts on. One profile per account can be on. |
+| `AchOriginatedFile` | A bank file: profile, file name, file id modifier, business day, batches, counts and totals, entry hash, the SHA-256 of its bytes, who made and sent it, and its status. Its content is stored encrypted, outside the database (`App_Data/Sites/{tenant}/AchFiles`). |
+| `AchOriginatedEntry` | One payment of a file: owner kind and id, name, amount, debit or credit, trace number, the bank account and its last digits. |
+| `AchReturnItem` | One line of a bank's return file: a return, a dishonored or contested return, or a notice of change, with its entry, code, status and who settled it. The corrected data of a notice is a `ProtectedValue`. |
+
+No record, log line, event or audit entry holds a full account number. Only the stored file does, and `DownloadAchFiles` guards it.
+
+`AchFileStatuses.Transitions`:
+
+| From | To |
+| --- | --- |
+| `Created` | `Transmitting`, `Transmitted`, `Rejected` |
+| `Transmitting` | `Created`, `Transmitted`, `Rejected` |
+| `Transmitted` | `Acknowledged`, `Rejected` |
+| `Acknowledged` | `Rejected` |
+| `Rejected` | none |
+
+## Making a file
+
+```csharp
+var profile = await achOriginatorProfileService.FindForAccountAsync(businessAccount);
+
+var result = await achFileService.CreateAsync(new AchFileCreateRequest
+{
+    Profile = profile,
+    OwnerKind = "InvoiceCollection",
+    GroupId = collectionRun.ItemId,
+    Batches =
+    {
+        new AchFileCreateBatch
+        {
+            SecCode = AchSecCodes.Ccd,
+            EffectiveDate = collectOn,
+            Entries =
+            [
+                new AchFileCreateEntry
+                {
+                    OwnerId = collection.ItemId,
+                    BankAccountId = collection.BankAccountId,
+                    Name = "Fabrikam Inc",
+                    Amount = 1250.50m,
+                    IsDebit = true,
+                },
+            ],
+        },
+    },
+});
+```
+
+`result.File` is the recorded file and `result.TraceNumbers` the trace number of each entry by its `OwnerId`. When `Succeeded` is `false`, `Errors` says why and nothing was recorded. The file, its entries and your own changes are saved in the same unit of work.
+
+| Rule | How `IAchFileService` keeps it |
+| --- | --- |
+| A file is made once | `OwnerKind` and `GroupId` name the record the file is made for. Asking again returns the same file, and two requests at once make one. A payment that is in another file that was not rejected is refused. |
+| Trace numbers never repeat | Every file of one originating bank takes its trace numbers from one number series, whichever module asks. Never take them yourself. |
+| File id modifiers | `A` to `Z`, then `0` to `9`, for the files of one origin and destination on the business's day. A thirty-seventh file in a day is refused. |
+| Numbers | Routing numbers must pass their check digit, and an amount must be more than zero unless the entry is a test entry. |
+| Arrival day | A banking day of the Federal Reserve that is not past. The refusal names the next banking day. Today is accepted only when the profile allows same-day entries, and then no entry may be over the **Largest same-day entry** setting. |
+| Limits | A file that passes the profile's limit for a file or a day is refused. |
+
+### Sending it
+
+| Member | Does |
+| --- | --- |
+| `DownloadAsync` | Reads the content. Every download is recorded. |
+| `TransmitAsync` | Hands the file to the profile's `IAchFileTransport`. `Transmitting` is saved first, so a send that stops half way is never repeated by itself: a person checks with the bank. A transport that waits for a person (`AwaitingManualUpload`) leaves the file `Created`: it was not sent. |
+| `MarkTransmittedAsync` | Records that the file reached the bank. A second call changes nothing and raises no event. |
+| `AcknowledgeAsync`, `RejectAsync` | Record what the bank said. A rejected file closes its payments through their `IAchEntryHandler`, and its payments may go in another file. |
+
+The library ships the manual transport. To deliver files another way, implement `IAchFileTransport`, register it with `AddAchFileTransport<T>()`, and choose it in the profile's **Files are sent**.
+
+## Returns and notices of change
+
+`IAchReturnService.ImportAsync` reads a bank's file and matches each line to an entry by its trace number.
+
+| Line | What happens |
+| --- | --- |
+| Return (`R01` to `R53`, `R80` to `R85`) | The payment is closed through its `IAchEntryHandler`, once. |
+| Dishonored (`R61`...) and contested (`R71`...) return | Waits for a person (`NeedsReview`). It never marks a payment returned, settled or retryable. |
+| Notice of change (`C01`, `C02`, `C03`, `C05`, `C06`, `C07`) | Waits to be applied (`Pending`), or is applied at once when the import asks for it. |
+| Another change code, or a return of a payment that can't be returned | Waits for a person, with the reason. |
+| A trace number no entry has | Recorded as `Unmatched`. Importing the file again looks once more. |
+
+Each line has a key made of its trace number, code and details, so the same line is recorded and applied once, however often its file is imported, also when two people import it at the same time. The trace number finds the entry; the receiving bank, and for a return the amount, must fit it too. A line that names another bank or amount, a payment that was already returned, and a trace number several entries have (the series starts over after 9,999,999) go to a person.
+
+Applying a notice changes the bank account the entry was sent to, only while it still has the numbers the entry was sent with. When the numbers changed since, the notice waits for a person. A corrected account becomes **Unverified**. `AchReturnItem.DueDate` is the banking day to apply it by, counted from the day it was imported.
+
+## Extension points
+
+| Contract | For |
+| --- | --- |
+| `IAchEntryHandler` (`AddAchEntryHandler<T>()`) | The module whose payments are in the files: `ReturnAsync` closes a returned payment, `RejectAsync` the payments of a rejected file, `FindUnregisteredAsync` finds a payment sent before files were recorded. It runs in the unit of work of the import. |
+| `IAchOriginationObserver` (`AddAchOriginationObserver<T>()`) | Anything that follows files and returns. It runs in the unit of work of the change: start outside work, such as a workflow, after it commits. |
+| `IAchFileTransport` (`AddAchFileTransport<T>()`) | A way to deliver files and fetch return files. |
+
+## Permissions
+
+| Permission | Allows |
+| --- | --- |
+| `ManageAchOriginators` | Originators, and **Settings** → **Banking**. |
+| `TransmitAchFiles` | Send a file, mark it sent, accepted or rejected. |
+| `DownloadAchFiles` | Download a file, with every account number in it. Security critical. |
+| `ManageAchReturns` | Import a file of returns and record a line as reviewed. Applying a notice also needs `ManageBankAccounts`. |
+| `ViewAchFiles` | Files, returns and the report. The other four imply it. |
+
+A person who may not see the records of a source (see [who sees which disbursements](./banking.md#who-sees-which-disbursements)) does not see its files and returns either.
+
+## Settings
+
+**Settings** → **Banking** (`AchOriginationSettings`):
+
+| Setting | Default |
+| --- | --- |
+| `SameDayEntryLimit` | 1,000,000 USD |
+| `NoticeWindowDays` | 6 banking days |
+
+## Report
+
+**ACH return rates** (`ach-return-rates`) needs the Reports feature and `ViewAchFiles`. It counts the entries of the files sent in the period and those of them the bank returned, credits and debits apart, for each originator, with an alert when its debits pass one of the originator's limits. Test entries and rejected files are not counted.
+
+## Workflows
+
+Category Banking:
+
+| Activity | Starts or does |
+| --- | --- |
+| **ACH File Transmitted** (`AchFileTransmittedEvent`) | Once for each file sent. |
+| **ACH Return Received** (`AchReturnReceivedEvent`) | Once for each return, dishonored and contested ones included (`Kind`). `Action` is what the code asks for: `Retry`, `AccountUnusable`, `AuthorizationRevoked` or `Other`. |
+| **ACH Notice of Change Received** (`AchNocReceivedEvent`) | Once for each notice, with `DueDate`. |
+| **Apply ACH Returns** (`ApplyAchReturnsTask`) | Imports the text its Liquid template gives, or, when it is empty, the files waiting at the originators' transports. `ApplyNotices` also applies the notices that wait. The outcomes are `Done`, `NeedsReview` and `Failed`; the output holds `Returned`, `Corrected`, `Pending`, `NeedsReview`, `Unmatched`, `AlreadyImported` and `Problems`. |
+
+Files, downloads, returns and settled lines are recorded in the Audit Trail in the category **ACH origination** when Audit Trail is on.
+
+## Recipes and deployment
+
+The `AchOriginatorProfiles` step imports originators, matched by id and then by name. The **ACH originators** deployment step exports them. Import the `BankAccounts` step first: a profile names its account by id.
+
+```json
+{
+  "steps": [
+    {
+      "name": "AchOriginatorProfiles",
+      "Originators": [
+        {
+          "ItemId": "4kq0w7x2d9n3b6m1v8c5z0t2yh",
+          "Name": "Contoso payroll",
+          "IsEnabled": true,
+          "BankAccountId": "4hs2m8q1c7v3x9b5n0k6j4w2tr",
+          "ImmediateOrigin": "1123456789",
+          "ImmediateOriginName": "CONTOSO LTD",
+          "CompanyName": "CONTOSO LTD",
+          "CompanyIdentification": "1123456789",
+          "CompanyEntryDescription": "PAYROLL",
+          "AllowSameDay": false,
+          "MaxFileCredits": 50000
+        }
+      ]
+    }
+  ]
+}
+```
+
+Files and returns are not exported: they are a site's own history.
+
+## Upgrading from bank file settings
+
+Before this feature, the settings were kept on the bank account (`NachaOriginSettings` in its properties). They move to originators by themselves:
+
+- A site with Direct Deposit on gets ACH Origination turned on when it starts.
+- The resumable step `Banking.NachaOriginSettingsToProfiles` moves the accounts in groups of 25 and carries on where it stopped after a restart. Each account and its originator are saved together, and running it again adds nothing.
+- An account not moved yet is moved the first time its originator is needed, and an account an older recipe imports is moved when it is saved.
+
+Payments sent before the upgrade have no recorded file. Their returns are still matched by trace number.
+
+## Confirm with your bank
+
+These values follow the Nacha Operating Rules as commonly published and are **not verified against them**. Confirm each with your originating bank, and change the setting when it answers otherwise:
+
+| What | Default | Where to change it |
+| --- | --- | --- |
+| Most a same-day entry may be | 1,000,000 USD. Nacha has announced a higher limit from September 2027. The ACH library itself refuses more than 1,000,000 USD, so a higher setting has no effect yet. | **Settings** → **Banking** |
+| Banking days to apply a notice of change | 6, counted from the day it was imported. The bank may count from the day it received the notice. | **Settings** → **Banking** |
+| Return rate alerts | 0.5% unauthorized, 3% administrative, 15% overall, over the period of the report. The rules measure a set number of days. | The originator |
+| Codes that count as unauthorized | R05, R07, R10, R11, R29, R51 | `IAchReturnClassifier` |
+| Codes that count as administrative | R02, R03, R04 | `IAchReturnClassifier` |
+| Whether same-day entries are allowed, and until when | Off. The site does not know the bank's cut-off times. | The originator |
+| Whether the bank wants an offset entry | Off | The originator |

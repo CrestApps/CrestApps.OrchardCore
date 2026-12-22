@@ -1,0 +1,27 @@
+---
+name: crestapps-ach-origination
+description: Send or collect US dollars by ACH bank file in CrestApps.OrchardCore. Use when a module makes a Nacha file, collects a bank debit, reacts to an ACH return or a notice of change, adds a way to deliver bank files, or touches originator profiles, trace numbers or return rates.
+---
+
+# ACH origination
+
+The ACH Origination feature of Banking owns every ACH file the site makes. Read `src/CrestApps.Docs/docs/modules/ach-origination.md` first.
+
+## Rules
+
+- Make a file only with `IAchFileService.CreateAsync`. Never call `IAchFileWriter` from a module, and never take trace numbers or file id modifiers yourself: every file of one originating bank shares one series, or a return matches two payments.
+- Set `OwnerKind` to a constant of your module and `GroupId` to the record the file is made for. Calling again returns the same file.
+- Release your own record and create the file in one unit of work. The file, its entries and your changes are saved together.
+- Never treat `AchTransmissionResult.Succeeded` as sent: it is also true for `AwaitingManualUpload`. A file is sent when its status is `Transmitted`.
+- Register an `IAchEntryHandler` for your `OwnerKind`. `ReturnAsync` runs once per return and gets plain returns only: dishonored and contested ones wait for a person. Return the reason when your record can't be returned.
+- Do not call `SaveChangesAsync` in a handler or an observer: the import saves everything together.
+- Never log, show, or put in an exception, event or audit entry a full account number or the content of a file. Show `AchOriginatedEntry.AccountNumberLastFour`.
+- Return code groups, thresholds, the same-day limit and the notice window are not verified against the Nacha Operating Rules. Keep them settings, and list what the bank must confirm in the docs.
+
+## Checklist for a new kind of payment
+
+1. Depend on `AchOriginationConstants.Features.AchOrigination`.
+2. Find the profile with `IAchOriginatorProfileService.FindForAccountAsync`, and check the arrival day with `CheckArrivalDateAsync` before you save a batch.
+3. Create the file, and keep each `TraceNumbers` value on your record.
+4. Add the `IAchEntryHandler`.
+5. Test: the same group twice gives one file, the same return twice closes the payment once, a dishonored return changes nothing.
