@@ -1,0 +1,45 @@
+using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+
+namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
+
+/// <summary>
+/// Bills agreements: their recurring lines through recurring plans, and their overage, milestones, top-ups and part
+/// periods on invoices of their own. Every method may be called again at any time, by several callers at once; each
+/// charge is billed once. Call them after your own changes are committed: they work in units of work of their own.
+/// </summary>
+public interface IAgreementBillingService
+{
+    /// <summary>
+    /// Creates the billing of an agreement that was just activated, such as one made from an accepted estimate, and bills
+    /// what is due. Calling it again changes nothing; without it, billing starts on its own shortly after the activation.
+    /// </summary>
+    /// <param name="agreementId">The agreement, active.</param>
+    /// <param name="start">How to bill it, or <see langword="null"/> for the agreement's own terms.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>What was billed of it, or why it couldn't be started.</returns>
+    Task<AgreementBillingResult> StartAsync(string agreementId, AgreementBillingStart start = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Brings the billing of an agreement up to date: its plans follow its state and terms, what is due is invoiced, unused
+    /// days are credited and its payment is checked.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>What was billed of it, or why it couldn't be brought up to date.</returns>
+    Task<AgreementBillingResult> SyncAsync(string agreementId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Brings every agreement that isn't settled up to date, and starts the billing of the active ones that have none.
+    /// </summary>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>How many were looked at.</returns>
+    Task<int> SyncDueAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds what was billed of an agreement.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The record, or <see langword="null"/> when its billing hasn't started.</returns>
+    Task<AgreementBillingRecord> FindAsync(string agreementId, CancellationToken cancellationToken = default);
+}

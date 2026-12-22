@@ -1,0 +1,192 @@
+using CrestApps.Core;
+using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Invoicing.Services;
+using CrestApps.OrchardCore.Agreements.Invoicing.ViewModels;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Invoicing.Core;
+using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
+using OrchardCore.Modules;
+using OrchardCore.Settings;
+
+namespace CrestApps.OrchardCore.Agreements.Invoicing.Drivers;
+
+/// <summary>
+/// The Billing card of the agreement editor: how the agreement is collected and, for those who may see invoices, how its
+/// billing stands.
+/// </summary>
+internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
+{
+    /// <summary>
+    /// The name the card's fields are posted under, apart from the other cards'.
+    /// </summary>
+    internal const string FieldPrefix = "AgreementBilling";
+
+    private const int InvoicesShown = 5;
+
+    private static readonly LocalizationSource _billingSource = LocalizationSource.Create<AgreementBillingDisplayDriver>("Billing");
+
+    private readonly IAgreementBillingService _billing;
+    private readonly AgreementPaymentSetup _setup;
+    private readonly IInvoiceManager _invoices;
+    private readonly IRecurringPlanManager _plans;
+    private readonly ISiteService _siteService;
+    private readonly ILocalClock _localClock;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IServiceProvider _services;
+
+    public AgreementBillingDisplayDriver(
+        IAgreementBillingService billing,
+        AgreementPaymentSetup setup,
+        IInvoiceManager invoices,
+        IRecurringPlanManager plans,
+        ISiteService siteService,
+        ILocalClock localClock,
+        IAuthorizationService authorizationService,
+        IHttpContextAccessor httpContextAccessor,
+        IServiceProvider services)
+    {
+        _billing = billing;
+        _setup = setup;
+        _invoices = invoices;
+        _plans = plans;
+        _siteService = siteService;
+        _localClock = localClock;
+        _authorizationService = authorizationService;
+        _httpContextAccessor = httpContextAccessor;
+        _services = services;
+    }
+
+    /// <inheritdoc/>
+    public override async Task<IDisplayResult> EditAsync(Agreement agreement, BuildEditorContext context)
+    {
+        var record = context.IsNew ? null : await _billing.FindAsync(agreement.ItemId);
+        var terms = Initialize<AgreementBillingTermsViewModel>("AgreementBillingTerms_Edit", async model =>
+        {
+            var stored = agreement.TryGet<AgreementBillingTerms>(out var found) ? found : new AgreementBillingTerms();
+
+            model.CollectionMode = stored.CollectionMode;
+            model.BillFrom = record?.BillFrom ?? stored.BillFrom;
+            model.DefaultCollectionMode = record?.DefaultCollectionMode ?? (await _siteService.GetSettingsAsync<AgreementBillingSettings>()).DefaultCollectionMode;
+            model.IsBilled = record?.Charges.Count > 0;
+        }).Location(l => l.Zone("Content", "6").Card(_billingSource, "60"));
+
+        if (record is null)
+        {
+            return terms;
+        }
+
+        return Combine(
+            terms,
+            Initialize<AgreementBillingStatusViewModel>("AgreementBillingStatus_Edit", model => FillAsync(model, agreement, record))
+                .Location(l => l.Zone("Content", "7").Card(_billingSource, "60"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InvoicingPermissions.ViewInvoices)));
+    }
+
+    /// <inheritdoc/>
+    public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)
+    {
+        var model = new AgreementBillingTermsViewModel();
+
+        await context.Updater.TryUpdateModelAsync(model, Prefix);
+
+        var record = context.IsNew ? null : await _billing.FindAsync(agreement.ItemId);
+        var terms = agreement.TryGet<AgreementBillingTerms>(out var found) ? found : new AgreementBillingTerms();
+
+        terms.CollectionMode = model.CollectionMode;
+
+        // The day billing starts from is the site's choice until someone names another, and stays once something is billed.
+        if (record is null)
+        {
+            terms.BillFrom = model.BillFrom;
+        }
+        else if (record.Charges.Count == 0 && model.BillFrom != record.BillFrom)
+        {
+            terms.BillFrom = model.BillFrom;
+        }
+
+        if (terms.CollectionMode is null && terms.BillFrom is null)
+        {
+            agreement.Properties?.Remove(nameof(AgreementBillingTerms));
+        }
+        else
+        {
+            agreement.Put(terms);
+        }
+
+        return await EditAsync(agreement, context);
+    }
+
+    /// <inheritdoc/>
+    protected override void BuildPrefix(Agreement model, string htmlFieldPrefix)
+        => Prefix = string.IsNullOrEmpty(htmlFieldPrefix) ? FieldPrefix : $"{htmlFieldPrefix}.{FieldPrefix}";
+
+    private async ValueTask FillAsync(AgreementBillingStatusViewModel model, Agreement agreement, AgreementBillingRecord record)
+    {
+        var user = _httpContextAccessor.HttpContext?.User;
+        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+        var plans = new List<AgreementBillingPlanViewModel>();
+
+        foreach (var (key, planId) in record.Plans)
+        {
+            var parts = key.Split(':');
+
+            if (parts.Length == 2
+                && Enum.TryParse<AdditionFrequency>(parts[0], out var frequency)
+                && Enum.TryParse<AdditionTiming>(parts[1], out var timing)
+                && await _plans.FindByIdAsync(planId) is { } plan)
+            {
+                plans.Add(new AgreementBillingPlanViewModel
+                {
+                    PlanId = plan.ItemId,
+                    Frequency = frequency,
+                    Timing = timing,
+                    Status = plan.Status,
+                    NextRunDate = plan.Status == RecurringPlanStatus.Active ? plan.NextRunDate : null,
+                    Total = plan.Totals?.Total ?? 0,
+                    Currency = plan.Currency,
+                });
+            }
+        }
+
+        var invoices = new List<Invoice>();
+
+        foreach (var entry in record.Invoices.AsEnumerable().Reverse().Take(InvoicesShown))
+        {
+            if (await _invoices.FindByIdAsync(entry.InvoiceId) is { } invoice)
+            {
+                invoices.Add(invoice);
+            }
+        }
+
+        var mode = AgreementBillingReader.CollectionModeOf(agreement, record);
+
+        model.AgreementId = agreement.ItemId;
+        model.AccountId = agreement.AccountId;
+        model.CollectionMode = mode;
+        model.BillFrom = record.BillFrom;
+        model.Plans = plans;
+        model.NextInvoiceDate = plans.Min(plan => plan.NextRunDate);
+        model.Invoices = invoices;
+        model.IsOverdue = record.OverdueSinceUtc is not null || invoices.Exists(invoice => invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0 && invoice.DueDate < today);
+        model.Problem = record.Problem;
+        model.KeepsPaymentMethods = _services.GetService<ISavedPaymentMethodStore>() is not null;
+
+        // Asked now rather than read from the record, so it clears as soon as a payment method is added.
+        model.IsPaymentMethodMissing = mode == AgreementCollectionMode.AutoPay
+            && (!AgreementBillingReader.HasEnded(agreement) || record.Invoices.Exists(invoice => !invoice.IsClosed))
+            && !await _setup.CanChargeAsync(agreement);
+        model.CanOpenPlans = user is not null && await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ManageRecurringInvoices);
+        model.CanBill = user is not null
+            && await _authorizationService.AuthorizeAsync(user, AgreementsPermissions.ManageAgreements)
+            && await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.IssueInvoices);
+    }
+}

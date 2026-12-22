@@ -1,0 +1,256 @@
+using CrestApps.OrchardCore.Agreements.Core.Services;
+using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
+using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+using OrchardCore.Modules;
+using OrchardCore.Settings;
+using ISession = YesSql.ISession;
+
+namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
+
+/// <summary>
+/// Invoices what no plan run billed, issues the invoices of an agreement, and marks its milestones.
+/// </summary>
+internal sealed class AgreementBillingInvoices
+{
+    private readonly AgreementBillingWork _work;
+    private readonly ILogger _logger;
+
+    internal readonly IStringLocalizer S;
+
+    public AgreementBillingInvoices(
+        AgreementBillingWork work,
+        ILogger<AgreementBillingInvoices> logger,
+        IStringLocalizer<AgreementBillingInvoices> stringLocalizer)
+    {
+        _work = work;
+        _logger = logger;
+        S = stringLocalizer;
+    }
+
+    public async Task MarkMilestonesDueAsync(string agreementId, CancellationToken cancellationToken)
+    {
+        List<string> due = [];
+
+        await _work.RunAsync(async services =>
+        {
+            var (agreement, record) = await AgreementBillingWork.LoadAsync(services, agreementId, cancellationToken);
+            var today = await AgreementBillingWork.TodayAsync(services);
+            var lastDay = AgreementPeriods.LastDayOf(agreement);
+
+            if (agreement.Status == AgreementStatus.Active || AgreementBillingReader.HasEnded(agreement))
+            {
+                due = [.. (agreement.Milestones ?? [])
+                    .Where(milestone => milestone.Status == MilestoneStatus.Pending && AgreementBillingReader.IsDue(milestone, lastDay, today) && !(milestone.DueDate < record.BillFrom))
+                    .Select(milestone => milestone.Id)];
+            }
+        });
+
+        foreach (var milestoneId in due)
+        {
+            await MarkAsync(agreementId, milestoneId, MilestoneStatus.Billable, null, cancellationToken);
+        }
+    }
+
+    public async Task MarkMilestonesBilledAsync(string agreementId, CancellationToken cancellationToken)
+    {
+        List<(string Id, string InvoiceId)> billed = [];
+
+        await _work.RunAsync(async services =>
+        {
+            var (agreement, record) = await AgreementBillingWork.LoadAsync(services, agreementId, cancellationToken);
+
+            billed = [.. (agreement.Milestones ?? [])
+                .Where(milestone => milestone.Status != MilestoneStatus.Billed)
+                .Select(milestone => (milestone.Id, record.Charges.Find(charge => charge.Key == AgreementBillingReader.KeyOfMilestone(milestone.Id))?.InvoiceId))
+                .Where(pair => pair.InvoiceId is not null)];
+        });
+
+        foreach (var (id, invoiceId) in billed)
+        {
+            await MarkAsync(agreementId, id, MilestoneStatus.Billed, invoiceId, cancellationToken);
+        }
+    }
+
+    private Task MarkAsync(string agreementId, string milestoneId, MilestoneStatus status, string invoiceId, CancellationToken cancellationToken)
+        => _work.RunAsync(async services =>
+        {
+            var marked = await services.GetRequiredService<IAgreementMilestoneService>().MarkAsync(agreementId, milestoneId, status, invoiceId, cancellationToken);
+
+            if (!marked.Succeeded && _logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("The milestone {MilestoneId} of the agreement {AgreementId} couldn't be marked {Status}; it is tried again on the next run: {Errors}", milestoneId, agreementId, status, string.Join(" ", marked.Errors));
+            }
+        });
+
+    // Bills what no plan run billed, on one invoice.
+    public Task InvoiceDueAsync(string agreementId, AgreementBillingResult result, CancellationToken cancellationToken)
+        => _work.RunAsync(async services =>
+        {
+            var (agreement, record) = await AgreementBillingWork.LoadAsync(services, agreementId, cancellationToken);
+            var today = await AgreementBillingWork.TodayAsync(services);
+            var now = services.GetRequiredService<IClock>().UtcNow;
+            var due = await services.GetRequiredService<AgreementBillingReader>().ReadAsync(agreement, record, today, cancellationToken);
+            var problem = due.Problems.Count == 0 ? null : string.Join(" ", due.Problems);
+            var changed = record.Problem != problem || due.Nothing.Count > 0;
+
+            record.Problem = problem;
+
+            foreach (var charge in due.Nothing)
+            {
+                charge.CreatedUtc = now;
+                charge.IsWaived = true;
+                record.Charges.Add(charge);
+            }
+
+            var invoices = services.GetRequiredService<IInvoiceManager>();
+            var invoice = await invoices.NewAsync(cancellationToken: cancellationToken);
+
+            if (AgreementInvoiceBuilder.AddLines(invoice, agreement, due.Items))
+            {
+                var settings = await AgreementBillingWork.SettingsAsync(services);
+                var invoicing = await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>();
+
+                invoice.BillTo = new DocumentParty { Party = AgreementInvoiceBuilder.PayerOf(agreement) };
+                invoice.Currency = record.Currency;
+                invoice.PricesIncludeTax = invoicing.PricesIncludeTax;
+                invoice.PaymentTermId = settings.PaymentTermId ?? invoicing.DefaultPaymentTermId;
+                invoice.AllowPartialPayment = invoicing.AllowPartialPayment;
+                invoice.AutoCharge = record.CollectionMode == AgreementCollectionMode.AutoPay;
+                invoice.Reference = AgreementInvoiceBuilder.NameOf(agreement);
+                invoice.SourceType = AgreementInvoicingConstants.InvoiceSourceType;
+                invoice.SourceId = agreement.ItemId;
+                invoice.ServiceStart = due.Items.Min(item => item.Charge.ServiceStart);
+                invoice.ServiceEnd = due.Items.Max(item => item.Charge.ServiceEnd);
+
+                await InvoiceCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), invoice, invoicing, issueDate: null, cancellationToken);
+
+                var validation = await invoices.ValidateAsync(invoice, cancellationToken);
+
+                if (validation.Succeeded)
+                {
+                    AgreementInvoiceBuilder.Record(record, invoice, due.Items.Select(item => item.Charge), now);
+                    await invoices.CreateAsync(invoice, cancellationToken);
+                    result.InvoiceIds.Add(invoice.ItemId);
+                }
+                else
+                {
+                    // A top-up waits on the record itself, so it is let go again.
+                    foreach (var item in due.Items)
+                    {
+                        item.Charge.InvoiceId = null;
+                        item.Charge.LineId = null;
+                    }
+
+                    record.Problem = string.Join(" ", validation.Errors.Select(error => error.ErrorMessage));
+                }
+
+                changed = true;
+            }
+
+            if (changed)
+            {
+                await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
+            }
+        });
+
+    // Issues the invoices that are still drafts, such as those just made and those a crash left behind.
+    public async Task HandleInvoicesAsync(string agreementId, CancellationToken cancellationToken)
+    {
+        List<string> open = [];
+        var mode = AgreementCollectionMode.Manual;
+
+        await _work.RunAsync(async services =>
+        {
+            var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
+
+            open = [.. record.Invoices.Where(invoice => !invoice.IsHandled).Select(invoice => invoice.InvoiceId)];
+            mode = record.CollectionMode;
+        });
+
+        foreach (var invoiceId in open)
+        {
+            string problem = null;
+
+            await _work.RunAsync(async services => problem = await IssueAsync(services, invoiceId, mode, cancellationToken));
+            await _work.RunAsync(async services =>
+            {
+                var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
+
+                if (record.Invoices.Find(invoice => invoice.InvoiceId == invoiceId) is not { } entry)
+                {
+                    return;
+                }
+
+                entry.IsHandled = problem is null;
+                record.Problem = problem is null ? record.Problem : string.Join(" ", new[] { record.Problem, problem }.Where(text => !string.IsNullOrEmpty(text)));
+                await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
+            });
+        }
+    }
+
+    private async Task<string> IssueAsync(IServiceProvider services, string invoiceId, AgreementCollectionMode mode, CancellationToken cancellationToken)
+    {
+        var invoices = services.GetRequiredService<IInvoiceManager>();
+        var invoice = await invoices.FindByIdAsync(invoiceId, cancellationToken);
+        var isCharged = mode == AgreementCollectionMode.AutoPay;
+
+        if (invoice is null or { Status: not InvoiceStatus.Draft and not InvoiceStatus.Open })
+        {
+            return null;
+        }
+
+        if (invoice.Status == InvoiceStatus.Draft)
+        {
+            var today = await AgreementBillingWork.TodayAsync(services);
+
+            // A draft left behind is issued today, and collected as the agreement says now.
+            if (invoice.IssueDate < today || invoice.AutoCharge != isCharged)
+            {
+                invoice.IssueDate = invoice.IssueDate < today ? null : invoice.IssueDate;
+                invoice.AutoCharge = isCharged;
+                await invoices.UpdateAsync(invoice, null, cancellationToken);
+                await services.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
+            }
+
+            var commands = services.GetRequiredService<IInvoiceCommandService>();
+            var issued = await commands.IssueAsync(invoiceId, cancellationToken);
+
+            if (issued.NeedsApproval)
+            {
+                // A refused issue undoes its unit of work, so the submission has its own.
+                InvoiceCommandResult submitted = null;
+                await _work.RunAsync(async scope => submitted = await scope.GetRequiredService<IInvoiceCommandService>().SubmitForApprovalAsync(invoiceId, S["Agreement billing"], cancellationToken));
+
+                return submitted.Succeeded ? null : S["The invoice needs approval but couldn't be submitted: {0}", string.Join(" ", submitted.Errors)];
+            }
+
+            if (!issued.Succeeded)
+            {
+                return S["An invoice was made but not issued: {0}", string.Join(" ", issued.Errors)];
+            }
+
+            invoice = issued.Invoice;
+        }
+
+        var settings = await AgreementBillingWork.SettingsAsync(services);
+
+        if (!isCharged && settings.SendInvoices && invoice.SentUtc is null && services.GetService<IInvoiceSender>() is { } sender)
+        {
+            var sent = await sender.SendAsync(new InvoiceSendRequest { InvoiceId = invoiceId }, cancellationToken);
+
+            if (!sent.Succeeded && _logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("The invoice {InvoiceId} was issued but couldn't be sent: {Errors}", invoiceId, string.Join(" ", sent.Errors));
+            }
+        }
+
+        return null;
+    }
+}

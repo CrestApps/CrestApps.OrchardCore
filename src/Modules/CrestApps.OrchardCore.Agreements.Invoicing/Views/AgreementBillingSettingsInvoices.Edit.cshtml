@@ -1,0 +1,32 @@
+@model AgreementBillingSettingsViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="PaymentTermId">
+    <label asp-for="PaymentTermId" class="ocat-label">@T["Payment term"]</label>
+    <div class="ocat-end">
+        <select asp-for="PaymentTermId" asp-items="Model.PaymentTerms" class="form-select">
+            <option value="">@T["As in the invoicing settings"]</option>
+        </select>
+        <span asp-validation-for="PaymentTermId"></span>
+        <span class="hint">@T["When the invoices of agreements are due. An invoice collected automatically is charged on that day."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="SendInvoices" type="checkbox" class="form-check-input" />
+            <label asp-for="SendInvoices" class="form-check-label">@T["Send invoices collected by hand"]</label>
+            <span class="hint dashed">@T["E-mails each invoice to the account when it is issued. Otherwise someone sends it."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="CreditUnusedDays" type="checkbox" class="form-check-input" />
+            <label asp-for="CreditUnusedDays" class="form-check-label">@T["Credit unused days"]</label>
+            <span class="hint dashed">@T["When an agreement is canceled or suspended, or a line ends, inside a period that was billed, a draft credit note is made for the days left. Someone reviews and issues it. Lines that aren't prorated are never credited."]</span>
+        </div>
+    </div>
+</div>

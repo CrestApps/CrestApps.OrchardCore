@@ -1,0 +1,72 @@
+using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Invoicing.Models;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Modules;
+using OrchardCore.Settings;
+using ISession = YesSql.ISession;
+
+namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
+
+/// <summary>
+/// Runs each step of a billing in a unit of work of its own, and gives the steps what they all read and save.
+/// </summary>
+internal sealed class AgreementBillingWork
+{
+    private readonly IServiceProvider _services;
+
+    public AgreementBillingWork(IServiceProvider services)
+    {
+        _services = services;
+    }
+
+    public static async Task<(Agreement Agreement, AgreementBillingRecord Record)> LoadAsync(IServiceProvider services, string agreementId, CancellationToken cancellationToken)
+    {
+        var agreement = await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, cancellationToken);
+        var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
+
+        return agreement is null || record is null
+            ? throw new InvalidOperationException($"The agreement '{agreementId}' or its billing was deleted while it was billed.")
+            : (agreement, record);
+    }
+
+    public static async Task SaveAsync(IServiceProvider services, AgreementBillingRecord record, CancellationToken cancellationToken)
+    {
+        record.ModifiedUtc = services.GetRequiredService<IClock>().UtcNow;
+        await services.GetRequiredService<AgreementBillingStore>().UpdateAsync(record, cancellationToken);
+        await services.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
+    }
+
+    public static async Task<DateOnly> TodayAsync(IServiceProvider services)
+        => DateOnly.FromDateTime((await services.GetRequiredService<ILocalClock>().GetLocalNowAsync()).DateTime);
+
+    public static async Task<AgreementBillingSettings> SettingsAsync(IServiceProvider services)
+        => await services.GetRequiredService<ISiteService>().GetSettingsAsync<AgreementBillingSettings>();
+
+    public static async Task<string> CurrencyOfAsync(IServiceProvider services, Agreement agreement)
+    {
+        var currency = string.IsNullOrWhiteSpace(agreement.Currency)
+            ? (await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>()).DefaultCurrency
+            : agreement.Currency;
+
+        return string.IsNullOrWhiteSpace(currency) ? null : currency.Trim().ToUpperInvariant();
+    }
+
+    // A scope of its own, whose session holds only this step. A tenant's scope also runs what the step leaves for after
+    // its save.
+    public async Task RunAsync(Func<IServiceProvider, Task> work)
+    {
+        if (ShellScope.Current is not null)
+        {
+            await ShellScope.UsingChildScopeAsync(scope => work(scope.ServiceProvider));
+
+            return;
+        }
+
+        await using var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
+        await work(scope.ServiceProvider);
+        await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync();
+    }
+}
