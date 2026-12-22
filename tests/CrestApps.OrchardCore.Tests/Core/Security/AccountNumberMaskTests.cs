@@ -17,6 +17,15 @@ public sealed class AccountNumberMaskTests
     [InlineData("The 2026-2027 school year, then 2027/2028")]
     [InlineData("The agreement of 2026-12-31, number 10024")]
     [InlineData("Call 702-555-0100 or +1 702 555 0100")]
+    [InlineData("+17025550100")]
+    [InlineData("Text +44 20 7946 0958 (evenings)")]
+    [InlineData("Questions about your account? Call 702-555-0100.")]
+    [InlineData("Thanks for your account. 702-555-0100 is our number.")]
+    [InlineData("Call 702-555-0100 about your card")]
+    [InlineData("The accounting office is at 702-555-0100")]
+    [InlineData("The account ending in 1234, or card 5678")]
+    [InlineData("Charge my card 1500.00 a month")]
+    [InlineData("Invoice 1234-5678 on my card")]
     [InlineData("Invoice INV-2026-000123")]
     [InlineData("Contoso")]
     [InlineData("")]
@@ -56,7 +65,46 @@ public sealed class AccountNumberMaskTests
     }
 
     [Theory]
+    [InlineData("routing 021 000 021, account 1234 5678", "routing *** **0 021, account **** 5678")]
+    [InlineData("Acct. no. 1234 5678", "Acct. no. **** 5678")]
+    [InlineData("My account number at Contoso is 1234-5678", "My account number at Contoso is ****-5678")]
+    [InlineData("1234 5678 is my bank account", "**** 5678 is my bank account")]
+    [InlineData("Use A/C 1234 5678", "Use A/C **** 5678")]
+    [InlineData("1234 5678 A/C", "**** 5678 A/C")]
+    [InlineData("account number 12345", "account number *2345")]
+    [InlineData("Sort code 12-34-56", "Sort code **-34-56")]
+    [InlineData("IBAN: 1234 567", "IBAN: ***4 567")]
+    [InlineData("My account phone 702-555-0100, account 702-555-0100", "My account phone 702-555-0100, account ***-***-0100")]
+    public void DigitsInGroupsNearAWordForAnAccount_AreMasked(string text, string kept)
+    {
+        Assert.True(AccountNumberMask.IsFound(text));
+        Assert.Equal(kept, AccountNumberMask.Apply(text));
+        Assert.Equal(kept, AccountNumberMask.ApplyToTitle(text));
+    }
+
+    [Theory]
+    [InlineData("account +17025550100", "account +*******0100")]
+    [InlineData("routing: +021000021", "routing: +*****0021")]
+    [InlineData("+4242424242424242", "+************4242")]
+    [InlineData("+378282246310005", "+***********0005")]
+    [InlineData("+1 702 555 0100 12345678", "+* *** *** **** ****5678")]
+    [InlineData("X+17025550100", "X+*******0100")]
+    [InlineData("Call 7025550100", "Call ******0100")]
+    public void APlusSign_LetsOnlyAPhoneNumberThrough(string text, string kept)
+        => Assert.Equal(kept, AccountNumberMask.Apply(text));
+
+    [Fact]
+    public void AFieldThatNeedsNoNumber_CountsAPhoneNumberToo()
+    {
+        Assert.True(AccountNumberMask.HasDigits("+17025550100", inARow: 5, inGroups: 8));
+        Assert.True(AccountNumberMask.HasDigits("1234 5678", inARow: 5, inGroups: 8));
+        Assert.False(AccountNumberMask.HasDigits("Since 2026-12-31, 1234", inARow: 5, inGroups: 8));
+    }
+
+    [Theory]
     [InlineData("INV-2026120001")]
+    [InlineData("PO-2026120001")]
+    [InlineData("2026/INV-2026120001")]
     [InlineData("Invoice INV-20261222-0001")]
     [InlineData("INV-20261222-000123")]
     [InlineData("SO-2026120001, 2026-01-01 - 2026-12-31")]
@@ -73,6 +121,11 @@ public sealed class AccountNumberMaskTests
     [InlineData("ACCT-000123456789", "ACCT-********6789")]
     [InlineData("Account#12345678", "Account#****5678")]
     [InlineData("BankAcct-12345678", "BankAcct-****5678")]
+    [InlineData("Rent A/C-123456789012", "Rent A/C-********9012")]
+    [InlineData("Rent A/C#12345678", "Rent A/C#****5678")]
+    [InlineData("Account/INV-12345678", "Account/INV-****5678")]
+    [InlineData("Chase-123456789012", "Chase-********9012")]
+    [InlineData("Konto-12345678", "Konto-****5678")]
     [InlineData("ACCT-NO-12345678", "ACCT-NO-****5678")]
     [InlineData("ACH-12345678", "ACH-****5678")]
     [InlineData("IBAN-12345678", "IBAN-****5678")]

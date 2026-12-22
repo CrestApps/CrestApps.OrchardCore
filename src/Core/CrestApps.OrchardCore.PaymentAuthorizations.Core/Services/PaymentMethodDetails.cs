@@ -39,7 +39,7 @@ internal static class PaymentMethodDetails
     /// <param name="value">The text.</param>
     /// <returns><see langword="true"/> when it may hold an account or card number.</returns>
     public static bool HasLongNumber(string value)
-        => AccountNumberMask.IsFound(value, inARow: 5, inGroups: 8);
+        => AccountNumberMask.HasDigits(value, inARow: 5, inGroups: 8);
 
     // A GUID at the end can hold many digits in a row by chance, so only what is before it is looked at.
     private static string WithoutGuid(string value)
@@ -54,7 +54,7 @@ internal static class PaymentMethodDetails
 
     private static bool HasNumberOfItsOwn(string value)
     {
-        if (AccountNumberMask.IsFound(value, inARow: GroupedNumberDigits, inGroups: GroupedNumberDigits))
+        if (AccountNumberMask.HasDigits(value, inARow: GroupedNumberDigits, inGroups: GroupedNumberDigits))
         {
             return true;
         }

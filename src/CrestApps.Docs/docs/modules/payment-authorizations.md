@@ -51,11 +51,26 @@ var result = await authorizations.RequestAsync(new PaymentAuthorizationCreate
 
 The text is written once, from the template of the rail, and kept with its version and SHA-256. Signatures sends it, gets it signed and keeps the evidence. The authorization is **Waiting to be signed** until then and allows nothing.
 
-- **`MethodReference`** is an opaque reference to the saved method, such as the provider's ID. Something that looks like an account or card number is refused, also with a prefix in front of it, and the message doesn't repeat it. The same goes for the name of the method, the name of the signer and the description. A number like that in the payer's name or in the title of the record the payments are for is masked down to its last four digits instead, because whoever asks can't always change them. A shorter number, such as a phone number, stays, and so do dates such as `2026-12-31` and `12/31/2026`. The title of a record also keeps a number behind a prefix, such as `INV-2026120001` or `WO#20261222`, unless the prefix is a word for an account or a card or the number is as long as a card number.
+- **`MethodReference`** is an opaque reference to the saved method: the `ItemId` of a payment method [Checkout keeps](#use-it-with-a-saved-payment-method), or the provider's ID of one it doesn't keep. The authorization and the charge must name the same one. Something that looks like an account or card number is refused, also with a prefix in front of it, and the message doesn't repeat it. The same goes for the name of the method, the name of the signer and the description. A number like that in the payer's name or in the title of the record the payments are for is masked down to its last four digits instead, because whoever asks can't always change them. [What counts as such a number](#what-counts-as-an-account-or-card-number) is below.
 - **`SourceDescription`** is extra wording for the payer. It never changes what is allowed: the text and every page say what the scope really covers and show the description beside it.
 - **Before you show `SignUrl`** to anyone but the signer, call `RecordLinkShownAsync`. Whoever has the link can sign, so the authorization keeps who saw it and its page shows it.
 - **`RequestAsync` saves your session**, like Signatures does, before the e-mail goes out. So do `ReserveAsync`, `ReleaseAsync`, `RevokeAsync` and `RecordLinkShownAsync`. Make your own changes first, and read a record of yours again before you change it after the call: the session no longer knows what it read before, and saving that would add a second document.
 - **Check the user's permission before you call**: the service trusts its caller.
+
+### What counts as an account or card number
+
+In a name, a title, a message or a reason, these are masked down to the last four digits, and refused in the description:
+
+- Eight digits or more in a row, and twelve or more in groups, such as `4242 4242 4242 4242`.
+- Eight to eleven digits in groups near a word for an account or a card, such as `routing 021 000 021`, and five or more right behind one, such as `account 1234 567`. Without such a word, eight to eleven digits in groups stay on purpose: they are mostly phone numbers and record numbers.
+
+These stay:
+
+- Dates, such as `2026-12-31` and `12/31/2026`.
+- A phone number in groups, such as `702-555-0100`, and one with a plus sign and its country code, such as `+17025550100`, unless a word for an account is near. One without groups or a plus sign, such as `7025550100`, is masked: nothing tells it from an account number.
+- In the title of a record only, up to twelve digits behind a usual word for a record, such as `INV-2026120001`, `SO-20261222-0001` or `WO#20261222`. Behind any other word, eight digits in a row are masked, because it may be the name of a bank.
+
+The name of the payment method and the name of the signer hold no number at all: five digits in a row, or eight in groups, are refused.
 
 ## Check and count a charge
 
