@@ -155,7 +155,9 @@
                                        href="@Url.Action("BillAgain", "AgreementBilling", new { area = AgreementInvoicingConstants.Features.Area, id = Model.AgreementId, invoiceId = invoice.ItemId })"
                                        data-url-af="RemoveUrl UnsafeUrl"
                                        data-title="@T["Bill again"]"
-                                       data-message="@T["Bill what the void invoice {0} asked for again, as it comes to now? Changes on this page that aren't saved are lost.", invoice.Number]"
+                                       data-message="@(Model.CollectionMode == AgreementCollectionMode.AutoPay
+                                           ? T["Bill what the void invoice {0} asked for again, as it comes to now, and charge it to the account's payment method? Changes on this page that aren't saved are lost.", invoice.Number]
+                                           : T["Bill what the void invoice {0} asked for again, as it comes to now? Changes on this page that aren't saved are lost.", invoice.Number])"
                                        data-ok-text="@T["Bill again"]"
                                        data-cancel-text="@T["Cancel"]"
                                        aria-label="@T["Bill invoice {0} again", invoice.Number]">@T["Bill again"]</a>

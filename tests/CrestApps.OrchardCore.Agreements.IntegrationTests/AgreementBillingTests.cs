@@ -250,6 +250,14 @@ public sealed class AgreementBillingTests
         using var client = await _host.CreateAdminClientAsync(tenant);
         var page = await GetAsync(client, $"Admin/agreements/edit/{id}");
         var token = OrchardTestHost.AntiforgeryToken(page);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var agreement = await manager.FindByIdAsync(id, TestContext.Current.CancellationToken);
+            agreement.Put(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.AutoPay });
+            await manager.UpdateAsync(agreement, cancellationToken: TestContext.Current.CancellationToken);
+        });
+        var automatic = await GetAsync(client, $"Admin/agreements/edit/{id}");
 
         // Act
         var before = await ListInvoicesAsync(tenant);
@@ -258,6 +266,8 @@ public sealed class AgreementBillingTests
 
         // Assert
         Assert.Contains("data-agreement-void-invoice", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("as it comes to now, and charge it", page, StringComparison.Ordinal);
+        Assert.Contains("as it comes to now, and charge it", automatic, StringComparison.Ordinal);
         Assert.Contains($"/agreements/bill/{id}/again/{invoice.ItemId}", page, StringComparison.OrdinalIgnoreCase);
         Assert.Single(before);
         Assert.Equal([InvoiceStatus.Open, InvoiceStatus.Void], (await ListInvoicesAsync(tenant)).Select(item => item.Status).Order());

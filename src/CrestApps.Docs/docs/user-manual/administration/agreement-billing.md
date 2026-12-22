@@ -56,7 +56,7 @@ The **Billing** card shows the next invoice, the plans, and the last invoices wi
 ## Delete or void an invoice
 
 - **Deleted** while it was a draft: what it asked for is billed again within the hour.
-- **Voided**: it isn't billed again by itself. Under **Void invoices** on the card, choose **Bill again** to bill what it asked for, as it comes to now.
+- **Voided**: it isn't billed again by itself. Under **Void invoices** on the card, choose **Bill again** to bill what it asked for, as it comes to now. When the agreement is collected automatically, it is charged too.
 
 ## No payment method to charge
 
