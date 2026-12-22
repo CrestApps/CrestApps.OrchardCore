@@ -342,6 +342,7 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                     Note = other.Note,
                     CreatedBy = actor,
                     CreatedUtc = other.CreatedUtc,
+                    ReleasedUtc = other.ReleasedUtc,
                 };
 
                 await _entries.CreateAsync(rest, cancellationToken);
@@ -455,6 +456,12 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
             {
                 return TimeTrackerResult.Fail(S["This time is billed on another invoice already."]);
             }
+        }
+
+        // From now on others may bill it, or count it, again.
+        if (string.IsNullOrEmpty(invoiceId) && !string.IsNullOrEmpty(entry.BilledInvoiceId))
+        {
+            entry.ReleasedUtc = _clock.UtcNow;
         }
 
         entry.BilledInvoiceId = string.IsNullOrEmpty(invoiceId) ? null : invoiceId;
@@ -658,27 +665,26 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         var kept = new List<(DateTime Start, DateTime End)>();
 
         // A sync of a range keeps what it kept before the range: an entry running into it ends at its start, or goes
-        // on when the range starts in the same stage.
+        // on, up to other time, when the range starts in the same stage.
+        TimeEntry continued = null, continuation = null;
+
         if (sync.ReplacesRangeOnly)
         {
             foreach (var before in unused.Where(entry => entry.StartUtc < sync.FromUtc).ToList())
             {
                 unused.Remove(before);
 
-                var next = desired.FirstOrDefault(piece => piece.Start == sync.FromUtc);
-
-                if (next.Entry is not null && next.Entry.StageId == before.StageId && next.Entry.SourceRef == before.SourceRef)
+                if (continued is null
+                    && desired.FirstOrDefault(piece => piece.Start == sync.FromUtc).Entry is { } next
+                    && next.StageId == before.StageId
+                    && next.SourceRef == before.SourceRef)
                 {
-                    desired.Remove(next);
-                    before.EndUtc = next.End == open ? null : next.End;
-                }
-                else
-                {
-                    before.EndUtc = sync.FromUtc;
+                    (continued, continuation) = (before, next);
                 }
 
+                before.EndUtc = sync.FromUtc;
                 await _entries.UpdateAsync(before, cancellationToken);
-                kept.Add((before.StartUtc, before.EndUtc ?? open));
+                kept.Add((before.StartUtc, sync.FromUtc));
             }
         }
 
@@ -696,13 +702,23 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
 
         foreach (var (entry, start, end) in desired)
         {
-            string originId = null;
+            var isContinued = continued is not null && ReferenceEquals(entry, continuation);
+            var originId = isContinued ? continued.OriginId ?? continued.ItemId : null;
 
             foreach (var (pieceStart, pieceEnd) in Subtract(start, end, others))
             {
                 kept.Add((pieceStart, pieceEnd));
 
                 DateTime? pieceEndUtc = pieceEnd == open ? null : pieceEnd;
+
+                if (isContinued && pieceStart == continued.EndUtc)
+                {
+                    continued.EndUtc = pieceEndUtc;
+                    await _entries.UpdateAsync(continued, cancellationToken);
+
+                    continue;
+                }
+
                 var same = unused.FirstOrDefault(old => old.StageId == entry.StageId && old.StartUtc == pieceStart && old.EndUtc == pieceEndUtc && old.SourceRef == entry.SourceRef);
 
                 if (same is not null)
@@ -783,6 +799,7 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                     ManagedBy = other.ManagedBy,
                     CreatedBy = other.CreatedBy,
                     CreatedUtc = other.CreatedUtc,
+                    ReleasedUtc = other.ReleasedUtc,
                 }, cancellationToken);
             }
         }
