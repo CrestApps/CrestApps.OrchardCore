@@ -57,23 +57,11 @@ public class AICrawlerSettingsViewModel
     public Dictionary<string, AICustomCrawlerViewModel> CustomCrawlers { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the <c>robots.txt</c> the site serves now.
+    /// Gets or sets the AI crawlers that these settings write rules for and that also have rules from somewhere else,
+    /// such as Orchard Core's Additional rules.
     /// </summary>
     [BindNever]
-    public string RobotsPreview { get; set; }
-
-    /// <summary>
-    /// Gets or sets a value indicating whether a physical <c>robots.txt</c> file replaces the generated one.
-    /// </summary>
-    [BindNever]
-    public bool RobotsFileOverrides { get; set; }
-
-    /// <summary>
-    /// Gets or sets the AI crawlers that these settings write a group for and that another rule, such as Orchard
-    /// Core's Additional rules, also names.
-    /// </summary>
-    [BindNever]
-    public IReadOnlyList<string> ConflictingUserAgents { get; set; } = [];
+    public IReadOnlyList<string> SharedUserAgents { get; set; } = [];
 }
 
 /// <summary>

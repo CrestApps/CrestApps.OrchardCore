@@ -392,7 +392,7 @@ Findings about the EXISTING tools that affect the whole group (read in `src/Modu
 
 - On an item with `SeoMetaPart`: page title, render flag, meta description, keywords, canonical URL, meta robots, custom meta tags, default social image, Open Graph (image, type, title, description), Twitter (image, title, description, card, creator, site), Google schema JSON (`SeoMetaPartDisplayDriver`). Type-part settings `SeoMetaPartSettings`: `DisplayKeywords`, `DisplayCustomMetaTags`, `DisplayOpenGraph`, `DisplayTwitter`, `DisplayGoogleSchema`.
 - Settings → Search → Search Engine Optimization → Robots: `RobotsSettings` (`AllowAllAgents`, `DisallowAdmin`, `AdditionalRules`). The page warns when a physical `robots.txt` file exists in the site's static files, because the file then wins (`RobotsMiddleware`). With Sitemaps enabled the same page has "include sitemaps".
-- Front end: `/robots.txt` is built from every `IRobotsProvider` (`SiteSettingsRobotsProvider`, `SitemapsRobotsProvider`).
+- Front end: `/robots.txt` is built by `IRobotsFileService` from every `IRobotsHandler` (`SiteSettingsRobotsHandler`, `SitemapsRobotsHandler`, and `AICrawlerRobotsHandler` of the CrestApps Seo module).
 
 **Already covered:** `SeoMetaPart` values → content tools; part settings → content-definition tools. The CrestApps Seo module already registers `getSchemaOrgOptions`, `configureContentTypeSchemaOrg` and `configureSiteStructuredData`. Robots settings → generic site settings tools (group below). Not covered: reading what `/robots.txt` actually serves.
 
@@ -402,7 +402,7 @@ Findings about the EXISTING tools that affect the whole group (read in `src/Modu
 | --- | --- | --- | --- | --- | --- |
 | `getRobotsTxt` | Read | no | `ManageSeoSettings` | Returns the robots.txt content the site currently serves, and says whether it comes from the robots settings or from a physical robots.txt file that overrides them. Use it to check the effect of the robots settings before or after changing them. | SeoAgent |
 
-**Implementation notes:** `IStaticFileProvider.GetFileInfo("robots.txt")` first (as `RobotsMiddleware` does), otherwise concatenate `IRobotsProvider.GetContentAsync()` from all providers. Changing the rules = `updateSiteSettings("robotsSettings", ...)`. `AdditionalRules` is free text served verbatim to crawlers; a wrong `Disallow: /` de-indexes the site, so the SeoAgent instructions should require reading back with `getRobotsTxt` after any change.
+**Implementation notes:** `IRobotsFileService.GetAsync()` returns the static file or the generated content, as `/robots.txt` serves it. Changing the rules = `updateSiteSettings("robotsSettings", ...)`. `AdditionalRules` is free text served verbatim to crawlers; a wrong `Disallow: /` de-indexes the site, so the SeoAgent instructions should require reading back with `getRobotsTxt` after any change.
 
 **Test prompts:**
 

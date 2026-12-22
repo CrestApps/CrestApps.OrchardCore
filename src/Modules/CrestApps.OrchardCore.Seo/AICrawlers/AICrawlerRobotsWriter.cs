@@ -1,84 +1,67 @@
-using System.Text;
 using CrestApps.OrchardCore.Seo.Models;
+using OrchardCore.Seo;
 
 namespace CrestApps.OrchardCore.Seo.AICrawlers;
 
 /// <summary>
-/// Writes the <c>robots.txt</c> groups of the AI crawler settings.
+/// Adds the rules of the AI crawler settings to the <c>robots.txt</c> file Orchard Core builds.
 /// </summary>
 internal static class AICrawlerRobotsWriter
 {
-    /// <summary>
-    /// The comment written before the groups, so a reader of <c>robots.txt</c> knows where they come from.
-    /// </summary>
-    public const string Header = "# AI crawlers (Robots settings)";
+    private const string AllowDirective = "Allow";
+    private const string DisallowDirective = "Disallow";
+    private const string ContentSignalDirective = "Content-Signal";
 
     /// <summary>
-    /// Writes the groups: one for the crawlers asked not to read the site, and one for the crawlers allowed to read it.
+    /// Adds the rules: <c>Disallow: /</c> to the group of each crawler asked not to read the site, and
+    /// <c>Allow: /</c> to the group of each crawler allowed to read it.
     /// </summary>
-    /// <param name="settings">The AI crawler settings.</param>
+    /// <param name="builder">The builder of <c>robots.txt</c>, holding the rules of the other handlers.</param>
+    /// <param name="settings">The AI crawler settings. Nothing is added when they choose no policy.</param>
     /// <param name="crawlers">The known AI crawlers.</param>
-    /// <param name="inheritedRules">
-    /// The rules every robot follows, such as <c>Disallow: /Admin</c> and the rules of Orchard Core's <c>User-agent: *</c>
-    /// group. A crawler with a group of its own follows only that group, so they are repeated in the group of the
-    /// allowed crawlers.
-    /// </param>
-    /// <returns>The text to add to <c>robots.txt</c>, or an empty string when no policy is chosen.</returns>
-    public static string Write(AICrawlerSettings settings, IEnumerable<AICrawler> crawlers, IEnumerable<string> inheritedRules)
+    /// <param name="adminPath">The path of the admin, which allowed crawlers are kept out of.</param>
+    /// <remarks>
+    /// A crawler with a group of its own follows only that group, so the rules of the <c>User-agent: *</c> group are
+    /// repeated in the group of each allowed crawler.
+    /// </remarks>
+    public static void Write(RobotsBuilder builder, AICrawlerSettings settings, IEnumerable<AICrawler> crawlers, string adminPath)
     {
+        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(crawlers);
 
         var (allowed, disallowed) = GetGroups(settings, crawlers);
-
         var signals = settings.WriteContentSignals
             ? GetContentSignals(settings)
             : null;
+        var inheritedRules = GetInheritedRules(builder);
 
-        if (allowed.Count == 0 && disallowed.Count == 0 && string.IsNullOrEmpty(signals))
+        foreach (var userAgent in disallowed)
         {
-            return string.Empty;
+            builder.ForUserAgent(userAgent).Disallow("/");
         }
 
-        var builder = new StringBuilder();
-
-        builder.Append(Header).Append('\n');
-
-        if (disallowed.Count > 0)
+        foreach (var userAgent in allowed)
         {
-            foreach (var userAgent in disallowed)
+            var group = builder.ForUserAgent(userAgent)
+                .Allow("/")
+                .Disallow(adminPath);
+
+            foreach (var rule in inheritedRules)
             {
-                builder.Append("User-agent: ").Append(userAgent).Append('\n');
+                group.AddRule(rule.Name, rule.Value);
             }
 
-            builder.Append("Disallow: /").Append('\n');
-            builder.Append('\n');
-        }
-
-        if (allowed.Count > 0)
-        {
-            foreach (var userAgent in allowed)
+            if (!string.IsNullOrEmpty(signals))
             {
-                builder.Append("User-agent: ").Append(userAgent).Append('\n');
+                group.AddRule(ContentSignalDirective, signals);
             }
-
-            builder.Append("Allow: /").Append('\n');
-
-            foreach (var rule in NormalizeRules(inheritedRules ?? []))
-            {
-                builder.Append(rule).Append('\n');
-            }
-
-            builder.Append('\n');
         }
 
         if (!string.IsNullOrEmpty(signals))
         {
-            builder.Append("User-agent: *").Append('\n');
-            builder.Append("Content-Signal: ").Append(signals).Append('\n');
+            builder.ForAllUserAgents().AddRule(ContentSignalDirective, signals);
         }
-
-        return builder.ToString().TrimEnd();
     }
 
     /// <summary>
@@ -166,46 +149,17 @@ internal static class AICrawlerRobotsWriter
             userAgent.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.');
 
     /// <summary>
-    /// Keeps the <c>Allow</c> and <c>Disallow</c> rules that are safe to write in <c>robots.txt</c>, without
-    /// duplicates. <c>Allow: /</c> is left out: the group of the allowed crawlers already starts with it.
+    /// Gets the <c>Allow</c> and <c>Disallow</c> rules of the <c>User-agent: *</c> group. <c>Disallow: /</c> is left
+    /// out: the site allows these crawlers, whatever it asks of the others. So is an empty rule, which changes nothing.
     /// </summary>
-    /// <param name="rules">The rules, each a line such as <c>Disallow: /members</c>.</param>
-    /// <returns>The rules to write.</returns>
-    public static IEnumerable<string> NormalizeRules(IEnumerable<string> rules)
-    {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var rule in rules)
-        {
-            var separator = rule?.IndexOf(':') ?? -1;
-
-            if (separator <= 0)
-            {
-                continue;
-            }
-
-            var field = rule[..separator].Trim();
-            var value = rule[(separator + 1)..].Trim();
-            var directive = field.Equals("Allow", StringComparison.OrdinalIgnoreCase)
-                ? "Allow"
-                : field.Equals("Disallow", StringComparison.OrdinalIgnoreCase) ? "Disallow" : null;
-
-            if (directive is null ||
-                value.Length == 0 ||
-                (directive == "Allow" && value == "/") ||
-                value.Any(character => char.IsWhiteSpace(character) || char.IsControl(character) || character == '#'))
-            {
-                continue;
-            }
-
-            var normalized = $"{directive}: {value}";
-
-            if (seen.Add(normalized))
-            {
-                yield return normalized;
-            }
-        }
-    }
+    private static List<RobotsRule> GetInheritedRules(RobotsBuilder builder)
+        => builder.Groups
+            .Where(group => group.UserAgent == RobotsBuilder.AllUserAgents)
+            .SelectMany(group => group.Rules)
+            .Where(rule => rule.Name is AllowDirective or DisallowDirective &&
+                rule.Value.Length > 0 &&
+                !(rule.Name == DisallowDirective && rule.Value == "/"))
+            .ToList();
 
     private static string GetContentSignals(AICrawlerSettings settings)
     {
