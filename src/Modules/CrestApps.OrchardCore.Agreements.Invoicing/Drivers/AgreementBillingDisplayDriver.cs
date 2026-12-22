@@ -239,6 +239,7 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
         model.Problem = record.Problem;
         model.Voided = voided;
         model.Skipped = record.Skipped;
+        model.CanAmend = agreement.Status is AgreementStatus.Active or AgreementStatus.Paused or AgreementStatus.Expired;
         model.KeepsPaymentMethods = _services.GetService<ISavedPaymentMethodStore>() is not null;
 
         // Asked now rather than read from the record, so it clears as soon as a payment method is added.
@@ -273,8 +274,10 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
 
             foreach (var transactionId in mode == AgreementCollectionMode.AutoPay ? AgreementBillingPayments.TransactionsOf(invoice) : [])
             {
-                if (await _services.GetRequiredService<ITransactionManager>().FindByIdAsync(transactionId) is { AutoCharge: null, OutstandingAmount: > 0 } transaction
-                    && AgreementBillingPayments.IsPaused(invoice, transaction))
+                // Scheduled or not, it is charged once the reminders are resumed, unless someone took its charge off.
+                if (await _services.GetRequiredService<ITransactionManager>().FindByIdAsync(transactionId) is { OutstandingAmount: > 0 } transaction
+                    && (transaction.AutoCharge is not null || entry.ChargeState != AgreementInvoiceChargeState.Left)
+                    && await AgreementChargeHold.IsPausedAsync(_services, invoice, transaction))
                 {
                     paused.Add(invoice);
 

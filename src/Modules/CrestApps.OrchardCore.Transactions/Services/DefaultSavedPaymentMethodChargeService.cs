@@ -185,6 +185,13 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
 
             var now = _clock.UtcNow;
 
+            if (await FindHoldAsync(transaction, cancellationToken) is { } reason)
+            {
+                Hold(scheduled, result, reason);
+
+                return true;
+            }
+
             // Nobody named a payment method: the payer's default of today. With none left the command is still called, because
             // it first applies money an earlier charge took, and then refuses, which hands the balance to the payer.
             var current = scheduled.ChargesDefaultPaymentMethod
@@ -371,6 +378,34 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
 
             return Task.FromResult(true);
         }, cancellationToken);
+
+    // Why another module has the charge wait, or null.
+    private async Task<string> FindHoldAsync(Transaction transaction, CancellationToken cancellationToken)
+    {
+        foreach (var hold in _serviceProvider.GetServices<ITransactionChargeHold>())
+        {
+            if (await hold.GetReasonAsync(transaction, cancellationToken) is { Length: > 0 } reason)
+            {
+                return reason;
+            }
+        }
+
+        return null;
+    }
+
+    // The charge waits as it is. It is looked at again later, so those that wait don't keep the sweep from the others.
+    private void Hold(TransactionAutoCharge scheduled, SavedPaymentMethodChargeResult result, string reason)
+    {
+        var next = _clock.UtcNow.Add(_transientRetryDelay);
+
+        if (scheduled.NextAttemptUtc < next)
+        {
+            scheduled.NextAttemptUtc = next;
+        }
+
+        result.NextAttemptUtc = scheduled.NextAttemptUtc;
+        result.HeldReason = reason;
+    }
 
     private Task<IReadOnlyList<PartyRef>> GetOwnersAsync(Transaction transaction, CancellationToken cancellationToken)
         => TransactionPaymentMethodOwners.GetAsync(transaction, _serviceProvider.GetService<IPaymentMethodOwnerResolver>(), cancellationToken);

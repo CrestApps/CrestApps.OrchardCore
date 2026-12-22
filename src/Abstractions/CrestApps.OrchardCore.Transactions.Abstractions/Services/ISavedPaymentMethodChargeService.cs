@@ -35,7 +35,9 @@ public interface ISavedPaymentMethodChargeService
 
     /// <summary>
     /// Charges a transaction whose charge is scheduled, now, and records what came of it: removed when it went through,
-    /// moved to the next retry when it was declined, or handed to the owner when no retry is left.
+    /// moved to the next retry when it was declined, or handed to the owner when no retry is left. While an
+    /// <see cref="ITransactionChargeHold"/> holds it, it stays scheduled and nothing is charged
+    /// (<see cref="SavedPaymentMethodChargeResult.HeldReason"/>).
     /// </summary>
     /// <param name="transactionId">The transaction to charge.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -116,6 +118,12 @@ public sealed class SavedPaymentMethodChargeResult
     /// Gets or sets when the charge is tried again, when it is.
     /// </summary>
     public DateTime? NextAttemptUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets why nothing was charged for now, when an <see cref="ITransactionChargeHold"/> holds the charge. It stays
+    /// scheduled.
+    /// </summary>
+    public string HeldReason { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the transaction was handed to its owner to pay, because no retry was left

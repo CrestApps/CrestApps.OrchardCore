@@ -161,7 +161,9 @@
                     {
                         <div data-agreement-skipped-reason="@group.Key">
                             <span class="d-block text-body-secondary">@(group.Key == AgreementBillingSkipReason.NoOverageRate
-                                ? T["Hours past what is included, without an overage rate. They stay unbilled; a rate that takes effect on the first day of their period, or earlier, bills them:"]
+                                ? Model.CanAmend
+                                    ? T["Hours past what is included, without an overage rate. They stay unbilled; a rate that takes effect on the first day of their period, or earlier, bills them:"]
+                                    : T["Hours past what is included, without an overage rate. The agreement was renewed or canceled, so it can't get one any more. If the customer owes them, add them to an invoice by hand:"]
                                 : T["Due before {0}, the first day billed:", Model.BillFrom.ToString("d", CultureInfo.CurrentCulture)])</span>
                             <ul class="list-unstyled mb-0">
                                 @foreach (var skipped in group)

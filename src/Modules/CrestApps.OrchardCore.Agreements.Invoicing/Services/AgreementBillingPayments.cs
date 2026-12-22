@@ -407,8 +407,8 @@ internal sealed class AgreementBillingPayments
                     return;
                 }
 
-                // The customer disputes it, or arranged to pay later. It is looked at again on each run.
-                if (IsPaused(invoice, transaction))
+                // Looked at again on each run. One that is scheduled already waits too (AgreementChargeHold).
+                if (await AgreementChargeHold.IsPausedAsync(services, invoice, transaction, cancellationToken))
                 {
                     paused.Add(transactionId);
 
@@ -472,15 +472,6 @@ internal sealed class AgreementBillingPayments
             await _work.RunAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().ChargeAsync(transactionId, cancellationToken));
         }
     }
-
-    /// <summary>
-    /// Tells whether someone paused the reminders of what an invoice asks for, so it isn't charged either.
-    /// </summary>
-    /// <param name="invoice">The invoice.</param>
-    /// <param name="transaction">What it asks for, or a part of it.</param>
-    /// <returns>Whether someone did.</returns>
-    internal static bool IsPaused(Invoice invoice, Transaction transaction)
-        => invoice.RemindersPaused || transaction.RemindersPaused;
 
     /// <summary>
     /// Gives what an invoice asks for on the ledger: the whole, or each part of its payment schedule.
