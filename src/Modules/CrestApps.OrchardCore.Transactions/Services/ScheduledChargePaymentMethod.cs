@@ -1,4 +1,7 @@
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Customers.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -25,9 +28,35 @@ internal static class ScheduledChargePaymentMethod
             return transaction.AutoCollection?.PaymentMethodDescription;
         }
 
-        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, services.GetService<IPaymentMethodOwnerResolver>(), cancellationToken);
-        var current = await TransactionPaymentMethodOwners.GetDefaultAsync(paymentMethods, owners, cancellationToken);
+        return (await GetDefaultAsync(services, paymentMethods, transaction, cancellationToken))?.PaymentMethod?.Describe();
+    }
 
-        return current?.PaymentMethod?.Describe();
+    /// <summary>
+    /// Gets whether the payment method may be named to a person: not to the buyer who ordered for an account, whose
+    /// payment method pays.
+    /// </summary>
+    /// <param name="services">The services of the current scope.</param>
+    /// <param name="transaction">The transaction.</param>
+    /// <param name="person">The person told about the charge.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    public static async Task<bool> MayBeNamedToAsync(IServiceProvider services, Transaction transaction, CustomerOwner person, CancellationToken cancellationToken = default)
+    {
+        CustomerPaymentMethod method = null;
+
+        if (transaction.AutoCharge is { } charge && services.GetService<ISavedPaymentMethodStore>() is { } paymentMethods)
+        {
+            method = charge.ChargesDefaultPaymentMethod
+                ? await GetDefaultAsync(services, paymentMethods, transaction, cancellationToken)
+                : string.IsNullOrEmpty(charge.SavedPaymentMethodId) ? null : await paymentMethods.FindByIdAsync(charge.SavedPaymentMethodId, cancellationToken);
+        }
+
+        return await TransactionPaymentMethodOwners.MayBeNamedToAsync(transaction, method, person, services.GetService<IPartyMembershipService>(), cancellationToken);
+    }
+
+    private static async Task<CustomerPaymentMethod> GetDefaultAsync(IServiceProvider services, ISavedPaymentMethodStore paymentMethods, Transaction transaction, CancellationToken cancellationToken)
+    {
+        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, services.GetService<IPaymentMethodOwnerResolver>(), cancellationToken);
+
+        return await TransactionPaymentMethodOwners.GetDefaultAsync(paymentMethods, owners, cancellationToken);
     }
 }

@@ -230,6 +230,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.BusinessHours` | Business Hours | [Business Hours](modules/business-hours.md#the-business-hours-feature) |
 | `CrestApps.OrchardCore.ServiceLevels` | Service Levels | [Service Levels](modules/service-levels.md) |
 | `CrestApps.OrchardCore.Timeline` | Timeline | [Timeline](modules/timeline.md) |
+| `CrestApps.OrchardCore.FollowUps` | Follow-ups | [Follow-ups](modules/follow-ups.md) |
 | `CrestApps.OrchardCore.Tickets` | Tickets | [Tickets](modules/tickets.md) |
 | `CrestApps.OrchardCore.Tickets.Api` | Tickets API | [Tickets](modules/tickets/api.md) |
 | `CrestApps.OrchardCore.Tickets.Portal` | Tickets Portal | [Tickets](modules/tickets/portal-and-web-form.md#portal) |

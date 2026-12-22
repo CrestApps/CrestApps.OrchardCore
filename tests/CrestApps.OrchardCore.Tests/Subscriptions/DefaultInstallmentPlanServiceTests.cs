@@ -1,9 +1,11 @@
+using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
@@ -1041,6 +1043,42 @@ public sealed class DefaultInstallmentPlanServiceTests
         Assert.Equal(TransactionStatus.Outstanding, balance.Status);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADeclinedChargeOfAnAccountsCard_TellsTheBuyerWithoutTheCard_AndAsksTheAccountsBillingContactsToPay(bool hasContacts)
+    {
+        // Arrange: a user ordered for an account, whose payment method is charged.
+        var sent = new List<(string UserId, INotificationMessage Message)>();
+        var context = new TestContextBuilder { BillingUserIds = hasContacts ? ["admin-1"] : [] };
+        context.Notifications
+            .Setup(notifications => notifications.SendAsync(It.IsAny<object>(), It.IsAny<INotificationMessage>(), It.IsAny<CancellationToken>()))
+            .Callback((object user, INotificationMessage message, CancellationToken _) => sent.Add((((User)user).UserId, message)))
+            .ReturnsAsync(new NotificationSendResult { SuccessfulCount = 1 });
+        KeepDefault(context, _acme, "acme-card", "1881");
+        var service = context.Build();
+        var balance = await SeedAccountBalanceAsync(context, transaction =>
+        {
+            transaction.OwnerId = CustomerId;
+            transaction.OwnerKind = CustomerOwnerKind.Authenticated;
+        });
+        var plan = (await service.CreateScheduleAsync(ScheduleRequest(balance), TestContext.Current.CancellationToken)).Plan;
+        var first = await context.Transactions.FindByIdAsync(plan.Payments[0].TransactionId, TestContext.Current.CancellationToken);
+        context.Clock.UtcNow = plan.Payments[0].DueUtc;
+        first.AutoCharge.RetryDays = [1];
+
+        // Act: declined with a retry, then for good.
+        await context.DeclineAsync(first, "Declined.");
+        await context.DeclineAsync(first, "Declined.");
+
+        // Assert
+        Assert.Equal([CustomerId, hasContacts ? "admin-1" : CustomerId], sent.Select(item => item.UserId));
+        Assert.DoesNotContain("1881", sent[0].Message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("try again", sent[0].Message.TextBody, StringComparison.Ordinal);
+        Assert.Equal(hasContacts, sent[1].Message.TextBody.Contains("1881", StringComparison.Ordinal));
+        Assert.Contains("sign in and pay", sent[1].Message.TextBody, StringComparison.Ordinal);
+    }
+
     private static readonly PartyRef _acme = new(PartyKinds.Account, "acme");
 
     private static void KeepDefault(TestContextBuilder context, PartyRef owner, string id, string last4)
@@ -1072,6 +1110,7 @@ public sealed class DefaultInstallmentPlanServiceTests
             OwnerKind = CustomerOwnerKind.Guest,
             GuestContactName = "Acme Ltd.",
             GuestContactEmail = "ap@acme.example",
+            PayerContact = new ContactInfo { Name = "Acme Ltd.", Email = "ap@acme.example" },
             ReferenceType = "Invoice",
             ReferenceId = "invoice-1",
             Currency = "USD",
@@ -1502,6 +1541,9 @@ public sealed class DefaultInstallmentPlanServiceTests
 
         public IPaymentMethodOwnerResolver PaymentMethodOwners { get; set; }
 
+        // The users who manage the billing of the account Acme.
+        public string[] BillingUserIds { get; set; } = [];
+
         public SavedPaymentMethod KeptCard { get; set; } = new()
         {
             ProviderKey = ProviderKey,
@@ -1595,6 +1637,11 @@ public sealed class DefaultInstallmentPlanServiceTests
 
             var userService = new Mock<IUserService>();
             userService.Setup(service => service.GetUserByUniqueIdAsync(CustomerId)).ReturnsAsync(customer);
+            userService.Setup(service => service.GetUserByUniqueIdAsync(It.IsIn(BillingUserIds))).ReturnsAsync((string userId) => new User { UserId = userId });
+
+            var members = new Mock<IPartyMemberSource>();
+            members.SetupGet(source => source.Kind).Returns(PartyKinds.Account);
+            members.Setup(source => source.GetMemberUserIdsAsync(_acme, PartyAccess.Billing, It.IsAny<CancellationToken>())).ReturnsAsync(BillingUserIds);
 
             UserManager.Setup(manager => manager.GetUserIdAsync(It.IsAny<IUser>())).ReturnsAsync((IUser user) => ((User)user).UserId ?? "new-user");
             UserManager.Setup(manager => manager.CreateAsync(It.IsAny<IUser>())).ReturnsAsync(IdentityResult.Success);
@@ -1637,7 +1684,8 @@ public sealed class DefaultInstallmentPlanServiceTests
                 new PassThroughStringLocalizer<DefaultInstallmentPlanService>(),
                 savedPaymentMethodStore: SavedCards.Object,
                 chargeService: Charges,
-                paymentMethodOwnerResolver: PaymentMethodOwners);
+                paymentMethodOwnerResolver: PaymentMethodOwners,
+                membership: new PartyMembershipService([members.Object]));
 
             return Service;
         }

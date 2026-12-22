@@ -132,6 +132,16 @@ public sealed class InstallmentPlan : CatalogItem, ITimestampedModel
     public string DownPaymentSessionId { get; set; }
 
     /// <summary>
+    /// Gets whether nobody chose a payment method for the scheduled payments, so each is charged to the payer's default
+    /// of its day and <see cref="PaymentMethod"/> is only the one last read.
+    /// </summary>
+    [JsonIgnore]
+    public bool ChargesDefaultPaymentMethod
+        => CollectionMethod == InstallmentCollectionMethod.AutoCharge &&
+            string.IsNullOrEmpty(SavedPaymentMethodId) &&
+            string.IsNullOrEmpty(DownPaymentSessionId);
+
+    /// <summary>
     /// Gets the schedule: the down payment first (number 0), then each scheduled payment in order.
     /// </summary>
     public IList<InstallmentPlanPayment> Payments { get; init; } = [];
