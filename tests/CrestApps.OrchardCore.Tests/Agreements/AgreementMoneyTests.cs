@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Agreements.Drivers;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Reports;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Agreements.ViewModels;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer;
 using CrestApps.OrchardCore.Tickets.Agreements;
@@ -17,6 +18,7 @@ using Moq;
 using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Security;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Agreements;
 
@@ -96,6 +98,82 @@ public sealed class AgreementMoneyTests
 
         // Assert: a new milestone needs an amount, so only someone who sees them adds one.
         Assert.Equal(seesMoney ? ["Launch 1", "Hand over 2"] : ["Launch 5000"], agreement.Milestones.Select(milestone => $"{milestone.Name} {milestone.Amount:0}"));
+    }
+
+    [Theory]
+    [InlineData("0", 0)]
+    [InlineData("", null)]
+    public async Task AnOverageRateOfZero_StaysZero_AndAnEmptyOneIsNone(string posted, int? expected)
+    {
+        // Arrange
+        var agreement = new Agreement { ItemId = "a1", Entitlements = [new AgreementEntitlement { Id = "h", Name = "Support hours", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, OverageRate = 150m }] };
+        await using var kit = await CreateKitAsync(seesMoney: true);
+
+        // Act
+        await kit.Harness.RunAsync(
+            services => ((IDisplayDriver<Agreement>)ActivatorUtilities.CreateInstance<AgreementEntitlementsDisplayDriver>(services)).UpdateEditorAsync(agreement, BoundFormUpdateModel.CreateContext(
+                ("AgreementEntitlements.Rows.Index", "0"),
+                ("AgreementEntitlements.Rows[0].Id", "h"),
+                ("AgreementEntitlements.Rows[0].Name", "Support hours"),
+                ("AgreementEntitlements.Rows[0].Kind", "Hours"),
+                ("AgreementEntitlements.Rows[0].Amount", "10"),
+                ("AgreementEntitlements.Rows[0].Period", "Month"),
+                ("AgreementEntitlements.Rows[0].OverageRate", posted))),
+            commit: false);
+
+        // Assert
+        Assert.Equal((decimal?)expected, Assert.Single(agreement.Entitlements).OverageRate);
+    }
+
+    // The page says why an agreement in force changes, and from which day.
+    [Theory]
+    [InlineData("Agreed in October", "2026-10-01", null)]
+    [InlineData("Agreed in October", "", null)]
+    [InlineData("", "2026-10-01", nameof(AgreementLifecycleViewModel.AmendmentReason))]
+    [InlineData("Later", "2027-10-01", nameof(AgreementLifecycleViewModel.AmendmentDate))]
+    public async Task AChangeMadeInTheEditor_SaysWhyAndFromWhen(string reason, string day, string invalid)
+    {
+        // Arrange
+        await using var kit = await CreateKitAsync(seesMoney: true);
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Support";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2026, 9, 1);
+        });
+        var context = BoundFormUpdateModel.CreateContext(
+            ("AgreementLifecycle.AutoRenew", "true"),
+            ("AgreementLifecycle.AmendmentReason", reason),
+            ("AgreementLifecycle.AmendmentDate", day));
+
+        // Act
+        var amendments = await kit.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var edited = await manager.FindByIdAsync(agreement.ItemId, TestContext.Current.CancellationToken);
+            await ((IDisplayDriver<Agreement>)ActivatorUtilities.CreateInstance<AgreementLifecycleDisplayDriver>(services)).UpdateEditorAsync(edited, context);
+
+            if (context.Updater.ModelState.IsValid)
+            {
+                await manager.UpdateAsync(edited, cancellationToken: TestContext.Current.CancellationToken);
+                await services.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+            }
+
+            return await services.GetRequiredService<IAgreementAmendmentService>().ListAsync(agreement.ItemId, TestContext.Current.CancellationToken);
+        });
+
+        // Assert
+        if (invalid is not null)
+        {
+            Assert.Equal($"AgreementLifecycle.{invalid}", Assert.Single(context.Updater.ModelState, entry => entry.Value.Errors.Count > 0).Key);
+            Assert.Empty(amendments);
+
+            return;
+        }
+
+        var amendment = Assert.Single(amendments);
+        Assert.Equal(reason, amendment.Reason);
+        Assert.Equal(day.Length == 0 ? DateOnly.FromDateTime(kit.Now) : new DateOnly(2026, 10, 1), amendment.EffectiveDate);
     }
 
     [Theory]

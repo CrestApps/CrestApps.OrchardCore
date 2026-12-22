@@ -103,6 +103,12 @@ internal sealed class AgreementChanges
         => _stated = (reason, effectiveDate);
 
     /// <summary>
+    /// Gets the day <see cref="State"/> said the next save takes effect on; <see langword="null"/> when it said none.
+    /// </summary>
+    public DateOnly? StatedDate
+        => _stated?.EffectiveDate;
+
+    /// <summary>
     /// Says that the next save turns off the agreement's automatic renewal, because its renewal was canceled.
     /// </summary>
     /// <param name="renewalNumber">The renewal's number.</param>

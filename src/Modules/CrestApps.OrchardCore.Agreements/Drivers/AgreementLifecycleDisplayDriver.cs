@@ -12,6 +12,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
+using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Agreements.Drivers;
 
@@ -128,6 +129,9 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
 
             model.AmendmentChanges = changes;
 
+            // A change of an agreement in force is an amendment (AgreementChanges); a draft's terms are still being written.
+            model.CanAmend = !context.IsNew && CanAmend(agreement);
+            model.Today = AgreementPeriods.DayOf(agreement, _clock.UtcNow);
             model.CanPickProjectMilestones = _services.GetService<IRecordDirectory>()?.GetSource(ProjectTaskKind) is not null;
         }).Location(l => l.Zone("Content", "5").Card(_lifecycleSource, "50"));
 
@@ -165,6 +169,36 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
                 return milestone;
             })];
 
+        if (!context.IsNew && CanAmend(agreement))
+        {
+            StateChange(agreement, model, context);
+        }
+
         return BuildEditor(agreement, context, keys);
+    }
+
+    private static bool CanAmend(Agreement agreement)
+        => agreement.Status is AgreementStatus.Active or AgreementStatus.Paused or AgreementStatus.Expired;
+
+    // Why the agreement changes and from when, for the amendment the save leaves.
+    private void StateChange(Agreement agreement, AgreementLifecycleViewModel model, UpdateEditorContext context)
+    {
+        var reason = model.AmendmentReason?.Trim();
+
+        if (model.AmendmentDate > AgreementPeriods.DayOf(agreement, _clock.UtcNow))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AmendmentDate), S["A change takes effect today or earlier. Make one that takes effect later on that day."]);
+        }
+        else if (string.IsNullOrEmpty(reason))
+        {
+            if (model.AmendmentDate is not null)
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.AmendmentReason), S["Say why the agreement changes from that day."]);
+            }
+        }
+        else
+        {
+            _services.GetRequiredService<AgreementChanges>().State(reason, model.AmendmentDate);
+        }
     }
 }

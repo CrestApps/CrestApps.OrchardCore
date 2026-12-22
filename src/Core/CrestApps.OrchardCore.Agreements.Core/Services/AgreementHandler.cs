@@ -248,6 +248,18 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             }
         }
 
+        // Resolved when needed: what keeps the changes of an agreement is built from its manager.
+        if (stored is { Status: not AgreementStatus.Draft and not AgreementStatus.PendingSignature } && _services.GetService<AgreementChanges>()?.StatedDate is { } effectiveDate)
+        {
+            foreach (var validator in _termsValidators)
+            {
+                foreach (var error in await validator.ValidateAmendmentAsync(agreement, effectiveDate, cancellationToken) ?? [])
+                {
+                    context.Result.Fail(error);
+                }
+            }
+        }
+
         if (stored is not null && context.Result.Succeeded && !await CanKeepAsync(stored, agreement, cancellationToken))
         {
             context.Result.Fail(new ValidationResult(S["The usage of the agreement can't be read now, so its terms can't change. Try again later."], [nameof(Agreement.Entitlements)]));
