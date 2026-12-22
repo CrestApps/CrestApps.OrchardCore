@@ -66,6 +66,9 @@ public sealed class SigningJourneyTests
         var response = await page.GotoAsync($"sign/{created.Token}");
         await page.ScreenshotAsync(name);
 
+        // On a phone the wide table scrolls on its own, by keyboard too, and says that there is more.
+        var scrollingTables = await page.Page.Locator(".signature-document table[data-scrolls='start'][tabindex='0']").CountAsync();
+
         // Declining is folded away; opened, its form is checked with the rest of the page.
         await page.Page.Locator("details summary").ClickAsync();
         var accessibility = await page.CheckAccessibilityAsync();
@@ -103,12 +106,15 @@ public sealed class SigningJourneyTests
         await page.ScreenshotAsync(name + "-done");
 
         // The certificate is kept beside the screenshots, so its look can be reviewed with them.
-        var download = await page.Page.RunAndWaitForDownloadAsync(() => page.Page.Locator("[data-signed-copy]").ClickAsync());
+        var copy = page.Page.Locator("[data-signed-copy]");
+        page.ExpectDownload(await copy.EvaluateAsync<string>("link => link.href"));
+        var download = await page.Page.RunAndWaitForDownloadAsync(() => copy.ClickAsync());
         await download.SaveAsAsync(Path.Combine(ScreenshotArtifacts.Folder, name + "-certificate.pdf"));
 
         // Assert
         Assert.True(response?.Ok, $"The signing page answered {response?.Status}.");
         Assert.DoesNotContain(created.Token, page.Page.Url, StringComparison.Ordinal);
+        Assert.True(!page.Viewport.IsMobile || scrollingTables == 1, "The wide table should scroll sideways on a phone.");
         PageAssert.NoFindings(name, page, accessibility, ux, []);
         PageAssert.NoFindings(name + "-done", page, signedAccessibility, signedUx, []);
 

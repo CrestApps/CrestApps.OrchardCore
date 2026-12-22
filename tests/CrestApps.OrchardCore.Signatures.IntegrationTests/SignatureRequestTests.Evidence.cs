@@ -274,26 +274,103 @@ public sealed partial class SignatureRequestTests
         var token = Form(await client.GetStringAsync("Admin", TestContext.Current.CancellationToken));
         var signed = await FindAsync(created.Request.ItemId);
 
-        // Act
-        var answers = new List<HttpResponseMessage>
-        {
-            await client.GetAsync("Admin/signatures/requests", TestContext.Current.CancellationToken),
-            await client.GetAsync($"Admin/signatures/requests/{created.Request.ItemId}", TestContext.Current.CancellationToken),
-            await client.GetAsync($"Admin/signatures/requests/{created.Request.ItemId}/signed-copy", TestContext.Current.CancellationToken),
-            await client.GetAsync($"attachments/{signed.CertificateAttachmentId}", TestContext.Current.CancellationToken),
-            await client.PostAsync($"Admin/signatures/requests/{waiting.Request.ItemId}/revoke", token, TestContext.Current.CancellationToken),
-            await client.PostAsync($"Admin/signatures/requests/{created.Request.ItemId}/finish", token, TestContext.Current.CancellationToken),
-        };
+        // Act and assert: refused for the permission, not for the form.
+        await AssertForbiddenAsync(client.GetAsync("Admin/signatures/requests", TestContext.Current.CancellationToken), "Fay Forbidden");
+        await AssertForbiddenAsync(client.GetAsync($"Admin/signatures/requests/{created.Request.ItemId}", TestContext.Current.CancellationToken), "Fay Forbidden");
+        await AssertForbiddenAsync(client.GetAsync($"Admin/signatures/requests/{created.Request.ItemId}/signed-copy", TestContext.Current.CancellationToken), "Fay Forbidden");
+        await AssertForbiddenAsync(client.PostAsync($"Admin/signatures/requests/{waiting.Request.ItemId}/revoke", token, TestContext.Current.CancellationToken), "Fay Forbidden");
+        await AssertForbiddenAsync(client.PostAsync($"Admin/signatures/requests/{waiting.Request.ItemId}/new-link", token, TestContext.Current.CancellationToken), "Fay Forbidden");
+        await AssertForbiddenAsync(client.PostAsync($"Admin/signatures/requests/{created.Request.ItemId}/finish", token, TestContext.Current.CancellationToken), "Fay Forbidden");
 
-        // Assert
-        foreach (var answer in answers)
+        // The file itself answers as if it weren't there.
+        using var file = await client.GetAsync($"attachments/{signed.CertificateAttachmentId}", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, file.StatusCode);
+
+        var stored = await FindAsync(waiting.Request.ItemId);
+        Assert.Equal((SignatureRequestStatus.Pending, waiting.Request.LinkNonce), (stored.Status, stored.LinkNonce));
+    }
+
+    [Fact]
+    public async Task ARequestOnARecordWhoseFilesThePersonCantRead_IsNotShownOrChanged()
+    {
+        // Arrange: an administrator, who may see and manage every signature request, and a record that is closed to them.
+        var created = await CreateAsync(new RecordRef(LockedRecordAccess.Kind, "signed"), "Lou Locked");
+        await _site.InTenantAsync(services => SignInScopeAsync(services, created.Token, "Lou Locked"));
+        var waiting = await CreateAsync(new RecordRef(LockedRecordAccess.Kind, "waiting"), "Lou Locked");
+        using var admin = await _site.CreateClientAsync(TestSiteLogin.UserName);
+        var token = Form(await admin.GetStringAsync("Admin", TestContext.Current.CancellationToken));
+
+        // Act and assert
+        await AssertForbiddenAsync(admin.GetAsync($"Admin/signatures/requests/{created.Request.ItemId}", TestContext.Current.CancellationToken), "Lou Locked");
+        await AssertForbiddenAsync(admin.GetAsync($"Admin/signatures/requests/{created.Request.ItemId}/signed-copy", TestContext.Current.CancellationToken), "Lou Locked");
+        await AssertForbiddenAsync(admin.PostAsync($"Admin/signatures/requests/{waiting.Request.ItemId}/revoke", token, TestContext.Current.CancellationToken), "Lou Locked");
+        await AssertForbiddenAsync(admin.PostAsync($"Admin/signatures/requests/{waiting.Request.ItemId}/new-link", token, TestContext.Current.CancellationToken), "Lou Locked");
+        await AssertForbiddenAsync(admin.PostAsync($"Admin/signatures/requests/{created.Request.ItemId}/finish", token, TestContext.Current.CancellationToken), "Lou Locked");
+
+        var stored = await FindAsync(waiting.Request.ItemId);
+        Assert.Equal((SignatureRequestStatus.Pending, waiting.Request.LinkNonce), (stored.Status, stored.LinkNonce));
+
+        // A request that doesn't exist is still not found.
+        using var missing = await admin.GetAsync("Admin/signatures/requests/no-such-request", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task AWaiverSignedWhileItsFeatureIsOff_IsRecordedOnceTheFeatureIsBack()
+    {
+        // Arrange: sent as a link, and signed after the feature that records it was turned off.
+        var documentId = await CreateWaiverAsync("Camp waiver");
+        var link = await SendWaiverAsync(documentId, "Wendy Waits");
+        SignatureRequest signed;
+        IReadOnlyList<SignatureWork> waiting;
+
+        await _site.SetFeatureAsync(WaiversConstants.Features.SigningLinks, enabled: false);
+
+        try
         {
-            Assert.False(answer.IsSuccessStatusCode, $"{answer.RequestMessage.RequestUri} answered {answer.StatusCode}.");
-            Assert.DoesNotContain("Fay Forbidden", await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
-            answer.Dispose();
+            // Act
+            await _site.InTenantAsync(services => SignInScopeAsync(services, link.Token, "Wendy Waits"));
+            signed = await FindAsync(link.Request.ItemId);
+            waiting = await OutstandingAsync(signed);
+        }
+        finally
+        {
+            await _site.SetFeatureAsync(WaiversConstants.Features.SigningLinks, enabled: true);
         }
 
-        Assert.Equal(SignatureRequestStatus.Pending, (await FindAsync(waiting.Request.ItemId)).Status);
+        // Assert: signed, and the request knows that the waiver was not told.
+        Assert.Equal(SignatureRequestStatus.Signed, signed.Status);
+        var work = Assert.Single(waiting);
+        Assert.Contains("Waivers", work.Observer, StringComparison.Ordinal);
+        Assert.Equal(0, await CountAsync());
+
+        await MakeDueAsync(work.ItemId);
+        await RunBackgroundTaskAsync();
+
+        Assert.Equal(1, await CountAsync());
+        Assert.Empty(await OutstandingAsync(signed));
+
+        Task<int> CountAsync()
+            => _site.InTenantAsync(services => services.GetRequiredService<WaiverSignatureStore>().CountForDocumentAsync(documentId, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task WhatThePageWouldHide_IsNeitherKeptNorHashed()
+    {
+        // Act
+        var created = await _site.InTenantAsync(services => services.GetRequiredService<ISignatureRequestService>().CreateAsync(new SignatureRequestCreate
+        {
+            Owner = new RecordRef("TestRecord", "hidden-text"),
+            DocumentTitle = "Service agreement",
+            DocumentText = "<p>The client pays $100.</p><p style=\"display: none\">The client pays $900 more.</p>",
+            DocumentIsHtml = true,
+            Signer = new SignatureSigner { Name = "Hilda Hidden" },
+        }, TestContext.Current.CancellationToken));
+
+        // Assert
+        var stored = await FindAsync(created.Request.ItemId);
+        Assert.Equal("<p>The client pays $100.</p>", stored.DocumentText);
+        Assert.Equal(AssentHashing.Sha256("<p>The client pays $100.</p>"), stored.DocumentSha256);
     }
 
     [Fact]
@@ -333,7 +410,7 @@ public sealed partial class SignatureRequestTests
         var token = Form(await admin.GetStringAsync("Admin/waivers", TestContext.Current.CancellationToken));
 
         // Act
-        await admin.PostAsync($"Admin/waivers/delete/{documentId}", token, TestContext.Current.CancellationToken);
+        var answer = await DeleteWaiverAsync(admin, documentId, token);
         var refused = await FindWaiverAsync(documentId);
 
         // Something else deletes it all the same, such as another module.
@@ -344,6 +421,7 @@ public sealed partial class SignatureRequestTests
         });
 
         // Assert
+        Assert.Contains("still has a signing link to", answer, StringComparison.Ordinal);
         Assert.NotNull(refused);
         Assert.Null(await FindWaiverAsync(documentId));
         Assert.Equal(SignatureRequestStatus.Revoked, (await FindAsync(link.Request.ItemId)).Status);
@@ -374,8 +452,33 @@ public sealed partial class SignatureRequestTests
 
         // Once it is signed, the waiver is a record.
         using var admin = await _site.CreateClientAsync(TestSiteLogin.UserName);
-        await admin.PostAsync($"Admin/waivers/delete/{documentId}", Form(await admin.GetStringAsync("Admin/waivers", TestContext.Current.CancellationToken)), TestContext.Current.CancellationToken);
+        var answer = await DeleteWaiverAsync(admin, documentId, Form(await admin.GetStringAsync("Admin/waivers", TestContext.Current.CancellationToken)));
+        Assert.Contains("has been signed, so it is kept as a record", answer, StringComparison.Ordinal);
         Assert.NotNull(await FindWaiverAsync(documentId));
+    }
+
+    // Orchard Core sends a refused browser to its 403 page. Another refusal, such as a form without its token, answers
+    // otherwise and would prove nothing about who may do what.
+    private static async Task AssertForbiddenAsync(Task<HttpResponseMessage> request, string secret)
+    {
+        using var answer = await request;
+        var location = answer.Headers.Location?.ToString() ?? string.Empty;
+
+        Assert.True(
+            answer.StatusCode == HttpStatusCode.Forbidden || (answer.StatusCode == HttpStatusCode.Redirect && location.Contains("/Error/403", StringComparison.Ordinal)),
+            $"{answer.RequestMessage.Method} {answer.RequestMessage.RequestUri} answered {(int)answer.StatusCode} {location}");
+        Assert.DoesNotContain(secret, await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    // Deletes a waiver from the list, and returns the list the person lands on, with what it tells them.
+    private static async Task<string> DeleteWaiverAsync(HttpClient admin, string documentId, HttpContent form)
+    {
+        using var answer = await admin.PostAsync($"Admin/waivers/delete/{documentId}", form, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Redirect, answer.StatusCode);
+        Assert.EndsWith("/Admin/waivers", answer.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
+
+        return await admin.GetStringAsync("Admin/waivers", TestContext.Current.CancellationToken);
     }
 
     private Task<string> CreateWaiverAsync(string name)

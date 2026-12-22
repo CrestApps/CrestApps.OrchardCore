@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Signatures.Core.Services;
 using CrestApps.OrchardCore.Signatures.Models;
@@ -88,6 +90,25 @@ public sealed class FaultyObserver : ISignatureObserver
         mine.Message = "Mine";
         await _requests.UpdateAsync(mine, cancellationToken);
     }
+}
+
+/// <summary>
+/// A kind of record whose files no one may read, not even an administrator.
+/// </summary>
+public sealed class LockedRecordAccess : IAttachmentAccessProvider
+{
+    /// <summary>
+    /// The kind of record.
+    /// </summary>
+    public const string Kind = "LockedTestRecord";
+
+    public string OwnerKind => Kind;
+
+    public Task<bool> CanViewAsync(ClaimsPrincipal user, RecordRef owner, CancellationToken cancellationToken = default)
+        => Task.FromResult(false);
+
+    public Task<bool> CanManageAsync(ClaimsPrincipal user, RecordRef owner, CancellationToken cancellationToken = default)
+        => Task.FromResult(false);
 }
 
 /// <summary>
