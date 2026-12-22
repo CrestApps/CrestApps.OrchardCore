@@ -360,6 +360,139 @@ public sealed class AgreementCollectionTests
         Assert.Equal((200m, 0m), (paid.AmountPaid, paid.AmountDue));
     }
 
+    // Whoever has an agreement collected automatically has what it still owes charged too: what was issued by hand before.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SwitchedToAutomatic_AnInvoiceIssuedByHandBefore_IsChargedOnce(bool hasCard)
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        kit.SetCard(hasCard);
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var byHand = kit.Harness.ChargedCards.Count;
+
+        // Act (as the one who takes an order starts it, after its activation issued the first invoice)
+        await kit.RunAsync(services => services.GetRequiredService<IAgreementBillingService>().StartAsync(agreement.ItemId, new AgreementBillingStart { CollectionMode = AgreementCollectionMode.AutoPay }, TestContext.Current.CancellationToken));
+        kit.SetCard(true);
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        Assert.Equal(0, byHand);
+        Assert.Equal(["card-1"], kit.Harness.ChargedCards);
+        Assert.Equal(InvoiceSettlement.Paid, Assert.Single(await kit.InvoicesAsync()).Settlement);
+    }
+
+    // Left behind as a draft, then days on it are no longer due: it is issued without its charge, which is made afterwards.
+    [Fact]
+    public async Task ADraftIssuedWhileItWaitsForACredit_IsChargedOnceItIsCredited()
+    {
+        // Arrange
+        await using var kit = await CreateAsync(_automatic);
+        kit.SetCard(true);
+        kit.Harness.FailNextTransaction = true;
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()], tell: false);
+        await Assert.ThrowsAnyAsync<InvalidOperationException>(() => kit.RunAsync(services => services.GetRequiredService<IAgreementBillingService>().StartAsync(agreement.ItemId)));
+
+        // Act (17 of 30 days no longer run)
+        await kit.ChangeAsync(agreement.ItemId, item =>
+        {
+            item.Status = AgreementStatus.Canceled;
+            item.CanceledUtc = kit.Now;
+        });
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.SyncAsync(agreement.ItemId);
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        var note = Assert.Single(await kit.CreditNotesAsync(invoice.ItemId));
+        var before = kit.Harness.ChargedCards.Count;
+        await kit.IssueCreditNoteAsync(note.ItemId);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        var paid = Assert.Single(await kit.InvoicesAsync());
+        Assert.Equal((170m, 0), (note.Totals.Total, before));
+        Assert.Equal(["card-1"], kit.Harness.ChargedCards);
+        Assert.Equal((130m, 0m), (paid.AmountPaid, paid.AmountDue));
+    }
+
+    [Fact]
+    public async Task AChargeThatCantBePutBack_IsTriedAgainOnTheNextRun()
+    {
+        // Arrange
+        await using var kit = await CreateAsync(_automaticInTenDays, DueInTenDays);
+        kit.SetCard(true);
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        await kit.CollectAsync(agreement.ItemId, AgreementCollectionMode.Manual);
+
+        // Act
+        kit.RefuseSchedule = true;
+        await kit.CollectAsync(agreement.ItemId, AgreementCollectionMode.AutoPay);
+        var refused = await kit.ChargedOnAsync(invoice.TransactionId);
+        kit.RefuseSchedule = false;
+        await kit.SyncDueAsync();
+
+        // Assert
+        Assert.Null(refused);
+        Assert.NotNull(await kit.ChargedOnAsync(invoice.TransactionId));
+    }
+
+    // Revised while days on it are to be credited: whole it would ask for too much, and the draft credit note names an
+    // invoice that is void once the revision is issued.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task ARevisionOfAnInvoiceWithACreditToCome_IsChargedOnlyOnceItIsCredited(bool isSuspended, bool isDraftedBefore)
+    {
+        // Arrange (300 for November, due on the 23rd)
+        await using var kit = await CreateAsync(_automaticInTenDays, DueInTenDays);
+        kit.SetCard(true);
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var original = Assert.Single(await kit.InvoicesAsync());
+        Invoice revision = null;
+
+        if (isDraftedBefore)
+        {
+            revision = await OnInvoiceAsync(kit, commands => commands.ReviseAsync(original.ItemId, TestContext.Current.CancellationToken));
+        }
+
+        // Act (off from 14 November)
+        kit.Now = new DateTime(2026, 11, 14, 9, 0, 0, DateTimeKind.Utc);
+        await kit.ApplyAsync(agreement.ItemId, isSuspended ? AgreementAction.Suspend : AgreementAction.Cancel);
+        await kit.SyncAsync(agreement.ItemId);
+        revision ??= await OnInvoiceAsync(kit, commands => commands.ReviseAsync(original.ItemId, TestContext.Current.CancellationToken));
+        var issued = await OnInvoiceAsync(kit, commands => commands.IssueAsync(revision.ItemId, TestContext.Current.CancellationToken));
+        var atOnce = await kit.ChargedOnAsync(issued.TransactionId);
+        await kit.SyncAsync(agreement.ItemId);
+
+        if (isSuspended)
+        {
+            kit.Now = new DateTime(2026, 11, 21, 9, 0, 0, DateTimeKind.Utc);
+            await kit.ApplyAsync(agreement.ItemId, AgreementAction.Resume);
+        }
+
+        await kit.SyncAsync(agreement.ItemId);
+        var note = Assert.Single(await kit.CreditNotesAsync(revision.ItemId));
+        var beforeTheCredit = await kit.ChargedOnAsync(issued.TransactionId);
+        await kit.IssueCreditNoteAsync(note.ItemId);
+        await kit.SyncAsync(agreement.ItemId);
+        kit.Now = new DateTime(2026, 11, 25, 9, 0, 0, DateTimeKind.Utc);
+        await kit.ChargeDueAsync();
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert (7 days are credited, or the 16 after the day it is canceled)
+        var paid = (await kit.InvoicesAsync()).Single(invoice => invoice.ItemId == revision.ItemId);
+        var credit = isSuspended ? 70m : 160m;
+        Assert.Null(atOnce);
+        Assert.Null(beforeTheCredit);
+        Assert.Empty(await kit.CreditNotesAsync(original.ItemId));
+        Assert.Equal(credit, note.Totals.Total);
+        Assert.Equal(["card-1"], kit.Harness.ChargedCards);
+        Assert.Equal((300m - credit, 0m), (paid.AmountPaid, paid.AmountDue));
+    }
+
     private static async Task<Invoice> OnInvoiceAsync(AgreementBillingKit kit, Func<IInvoiceCommandService, Task<InvoiceCommandResult>> command)
     {
         var result = await kit.Harness.RunAsync(command);

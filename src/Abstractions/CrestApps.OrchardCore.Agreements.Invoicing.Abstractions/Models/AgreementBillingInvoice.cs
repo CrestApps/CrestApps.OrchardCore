@@ -51,6 +51,17 @@ public sealed class AgreementBillingInvoice
     public AgreementInvoiceChargeState ChargeState { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the last try to schedule its charge failed, so it is tried again on the next run.
+    /// </summary>
+    public bool RetriesCharge { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether its automatic charge stays although the agreement is now collected by hand: it bills the account
+    /// the agreement had before, which it was collected from automatically.
+    /// </summary>
+    public bool KeepsCharge { get; set; }
+
+    /// <summary>
     /// Gets or sets the ledger transactions whose automatic charge was taken off, to put back once it may be charged again.
     /// </summary>
     public List<string> StoppedTransactionIds { get; set; } = [];

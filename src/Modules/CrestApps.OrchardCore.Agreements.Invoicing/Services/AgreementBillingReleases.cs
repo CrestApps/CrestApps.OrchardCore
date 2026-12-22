@@ -24,8 +24,8 @@ internal sealed class AgreementBillingReleases
         S = stringLocalizer;
     }
 
-    // Lets go of what was on invoices deleted before they were issued and on credit notes deleted or voided, and notes the
-    // credit notes that were issued.
+    // Lets go of what was on invoices deleted before they were issued, on credit notes deleted or voided and on drafts whose
+    // invoice is void, and notes the credit notes that were issued.
     public async Task FollowAsync(string agreementId, CancellationToken cancellationToken)
     {
         List<KeyValuePair<string, string>> released = [];
@@ -55,6 +55,13 @@ internal sealed class AgreementBillingReleases
                 if (creditNote is null or { Status: CreditNoteStatus.Void })
                 {
                     record.Charges.RemoveAll(charge => charge.CreditNoteId == credits.Key);
+                    changed = true;
+                }
+                else if (creditNote.Status == CreditNoteStatus.Draft && await invoices.FindByIdAsync(creditNote.InvoiceId, cancellationToken) is null or { Status: InvoiceStatus.Void })
+                {
+                    // It can never be issued: the days are credited on the invoice that took its place, if one did.
+                    record.Charges.RemoveAll(charge => charge.CreditNoteId == credits.Key);
+                    await creditNotes.DeleteAsync(creditNote, cancellationToken);
                     changed = true;
                 }
                 else if (creditNote.Status == CreditNoteStatus.Issued && credits.Any(charge => charge.IsDrafted))

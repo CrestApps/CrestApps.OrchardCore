@@ -23,7 +23,9 @@ technical_manual:
 
 Set what new agreements do under **Settings** → **Agreements** → **Billing**. To do otherwise for one agreement, open it, choose **Collected** on its **Billing** card, and save. Changing the settings later doesn't change agreements that are already billed. You need **Issue invoices** to change it; without it the fields are read only. A copy of an agreement starts with the settings, whatever the original does.
 
-When you change an agreement to **By hand**, the charges that were planned are taken off, also for invoices that aren't issued yet. When you change it back to **Automatically**, they are put back, and unpaid invoices that are due are charged. A charge you took off an invoice yourself stays off.
+When you change an agreement to **By hand**, the charges that were planned are taken off, also for invoices that aren't issued yet. When you change an agreement to **Automatically**, its unpaid invoices are charged too: at once when they are due, else on their due date. That includes invoices issued while it was collected by hand. A charge you took off an invoice yourself stays off.
+
+When an agreement gets another account, it goes to **By hand**, and the card says so. To charge the new account, someone with **Issue invoices** chooses **Automatically**. Invoices the account before already got are still charged to it.
 
 The same settings page has the **Payment term** of these invoices, **Send invoices collected by hand** and **Credit unused days**.
 

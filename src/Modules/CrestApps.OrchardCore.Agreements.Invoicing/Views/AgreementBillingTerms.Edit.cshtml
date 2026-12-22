@@ -28,7 +28,7 @@
             <input id="@Html.IdFor(model => model.CollectionMode)" type="text" value="@chosen.Value" class="form-control" readonly />
         }
         <span asp-validation-for="CollectionMode"></span>
-        <span class="hint">@T["By hand, invoices are issued and the account pays them itself. Automatically, they are also charged to the account's default payment method."]</span>
+        <span class="hint">@T["By hand, invoices are issued and the account pays them itself. Automatically, they are also charged to the account's default payment method, and so are those it still owes."]</span>
         @if (!Model.CanChange)
         {
             <span class="hint">@T["Only those who may issue invoices change how the agreement is collected and from when."]</span>
