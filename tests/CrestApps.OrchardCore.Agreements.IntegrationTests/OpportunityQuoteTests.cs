@@ -60,7 +60,7 @@ public sealed class OpportunityQuoteTests
                 new DocumentLine { Id = "ws", Kind = DocumentLineKind.Recurring, Name = "Workstation support", Quantity = 10m, UnitPrice = 75m, EstimateOptions = new EstimateLineOptions { Recurrence = new EstimateRecurrence() } },
             ];
 
-            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), [], quote, await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>(), issueDate: null, TestContext.Current.CancellationToken);
+            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), quote, await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>(), null, TestContext.Current.CancellationToken);
             await manager.UpdateAsync(quote, cancellationToken: TestContext.Current.CancellationToken);
         });
 
