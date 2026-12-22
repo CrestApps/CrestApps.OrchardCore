@@ -216,7 +216,25 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
 
             if (await FindHoldAsync(transaction, cancellationToken) is { } reason)
             {
-                Hold(scheduled, result, reason);
+                // What was sent to the provider before may have taken the money: it is followed to its end, and nothing else is
+                // charged.
+                if (!string.IsNullOrEmpty(scheduled.ProcessingAttemptId))
+                {
+                    var finished = await _commands.FinishChargeAsync(transaction.ItemId, scheduled.ProcessingAttemptId, cancellationToken);
+
+                    transaction = await _transactionManager.FindByIdAsync(transaction.ItemId, cancellationToken) ?? transaction;
+                    result.Transaction = transaction;
+                    scheduled = transaction.AutoCharge ?? scheduled;
+
+                    if (finished.ChargeStatus is SavedPaymentMethodChargeStatus.Succeeded or SavedPaymentMethodChargeStatus.Declined or SavedPaymentMethodChargeStatus.RequiresAuthentication)
+                    {
+                        return await ApplyOutcomeAsync(transaction, scheduled, finished, result, reactions, cancellationToken);
+                    }
+
+                    transaction.AutoCharge = scheduled;
+                }
+
+                Hold(scheduled, result, reactions, reason);
 
                 return true;
             }
@@ -248,6 +266,8 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             result.Transaction = transaction;
 
             var charge = transaction.AutoCharge ?? scheduled;
+
+            charge.HeldSinceUtc = null;
 
             if (!charged.IsEarlierPayment && current?.PaymentMethod is { } currentMethod)
             {
@@ -479,6 +499,21 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             }
         }
 
+        if (reactions.HeldReason is not null && result.Succeeded && result.Transaction is { } held)
+        {
+            foreach (var handler in _serviceProvider.GetServices<ITransactionEventHandler>())
+            {
+                try
+                {
+                    await handler.AutoChargeHeldAsync(held, reactions.HeldReason, cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogError(ex, "The transaction event handler '{Handler}' failed when the charge of transaction '{TransactionId}' was made to wait.", handler.GetType().FullName, held.ItemId);
+                }
+            }
+        }
+
         if (result.HandedOver && result.Transaction is { } handedOver)
         {
             foreach (var handler in _serviceProvider.GetServices<ITransactionEventHandler>())
@@ -572,9 +607,16 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
     }
 
     // The charge waits as it is. It is looked at again later, so those that wait don't keep the sweep from the others.
-    private void Hold(TransactionAutoCharge scheduled, SavedPaymentMethodChargeResult result, string reason)
+    private void Hold(TransactionAutoCharge scheduled, SavedPaymentMethodChargeResult result, ChargeReactions reactions, string reason)
     {
         var next = _clock.UtcNow.Add(_transientRetryDelay);
+
+        // While an earlier charge may have taken the money, nobody is asked to pay another way.
+        if (scheduled.HeldSinceUtc is null && string.IsNullOrEmpty(scheduled.ProcessingAttemptId))
+        {
+            scheduled.HeldSinceUtc = _clock.UtcNow;
+            reactions.HeldReason = reason;
+        }
 
         if (scheduled.NextAttemptUtc < next)
         {
@@ -650,6 +692,9 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         public string AbandonedReason { get; set; }
 
         public string DeclinedReason { get; set; }
+
+        // Only when it starts to wait.
+        public string HeldReason { get; set; }
     }
 
     private void AddNote(Transaction transaction, string message)
