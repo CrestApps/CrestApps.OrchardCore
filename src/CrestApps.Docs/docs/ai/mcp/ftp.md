@@ -94,7 +94,9 @@ When creating an FTP resource in the admin UI, you can configure:
 }
 ```
 
-> **Note**: Passwords are not exported for security reasons. You must manually set the password after importing.
+A password given in the recipe is encrypted when it is imported. Leave it out or empty to keep the password the resource already has.
+
+> **Note**: Passwords are not exported for security reasons. You must manually set the password after importing into a site that does not have the resource yet.
 
 ## Security Considerations
 

@@ -1,12 +1,18 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.Mcp.Core;
 using CrestApps.OrchardCore.Core.Handlers;
+using CrestApps.OrchardCore.Core.Security;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using OrchardCore.Modules;
 
@@ -14,6 +20,9 @@ namespace CrestApps.OrchardCore.AI.Mcp.Handlers;
 
 internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResource>
 {
+    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly McpResourceSecretOptions _secretOptions;
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -21,13 +30,19 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
     /// </summary>
     /// <param name="httpContextAccessor">The http context accessor.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="secretOptions">The purposes the credentials of each resource type are protected for.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public McpResourceHandler(
         IHttpContextAccessor httpContextAccessor,
         IClock clock,
+        IDataProtectionProvider dataProtectionProvider,
+        IOptions<McpResourceSecretOptions> secretOptions,
         IStringLocalizer<McpResourceHandler> stringLocalizer)
         : base(httpContextAccessor, clock)
     {
+        _dataProtectionProvider = dataProtectionProvider;
+        _secretOptions = secretOptions.Value;
         S = stringLocalizer;
     }
 
@@ -136,7 +151,59 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
             entry.Resource.Title = entry.DisplayText;
         }
 
+        if (data?[nameof(McpResource.Properties)] is JsonObject properties)
+        {
+            PopulateProperties(entry, properties);
+        }
+
         return Task.CompletedTask;
+    }
+
+    private void PopulateProperties(McpResource entry, JsonObject properties)
+    {
+        // A copy, matched ignoring case as the properties are, that the other handlers of the data never see.
+        var incoming = JsonNode.Parse(properties.ToJsonString(), new JsonNodeOptions { PropertyNameCaseInsensitive = true }).AsObject();
+
+        foreach (var (name, value) in incoming)
+        {
+            if (value is JsonObject metadata)
+            {
+                ProtectCredentials(name, metadata);
+            }
+        }
+
+        // An export carries no credential, so one the data leaves out or empty stays as it is stored.
+        var stored = JsonSerializer.SerializeToNode(entry.Properties, ExtensibleEntityExtensions.JsonSerializerOptions) as JsonObject;
+
+        IngestionSourceSecrets.KeepStored(incoming, stored);
+
+        foreach (var (name, value) in incoming)
+        {
+            entry.Properties[name] = value?.DeepClone();
+        }
+    }
+
+    private void ProtectCredentials(string metadataName, JsonObject metadata)
+    {
+        _secretOptions.DataProtectionPurposes.TryGetValue(metadataName, out var purpose);
+
+        var credentials = metadata
+            .Where(member => IngestionSourceSecrets.IsSecret(member.Key) && member.Value?.GetValueKind() == JsonValueKind.String)
+            .Select(member => (member.Key, Value: member.Value.GetValue<string>()))
+            .ToArray();
+
+        foreach (var (name, value) in credentials)
+        {
+            // Without a purpose the feature that reads the credential is off, and clear text is never stored.
+            if (purpose is null || string.IsNullOrWhiteSpace(value))
+            {
+                metadata.Remove(name);
+
+                continue;
+            }
+
+            metadata[name] = _dataProtectionProvider.ApplySecret(purpose, existing: null, value);
+        }
     }
 
     /// <summary>

@@ -95,7 +95,9 @@ When creating an SFTP resource in the admin UI, you can configure:
 }
 ```
 
-> **Note**: Passwords and private keys are not exported for security reasons. You must manually set them after importing.
+Passwords, private keys and passphrases given in the recipe are encrypted when they are imported. Leave one out or empty to keep the value the resource already has.
+
+> **Note**: Passwords and private keys are not exported for security reasons. You must manually set them after importing into a site that does not have the resource yet.
 
 ## Authentication Methods
 
