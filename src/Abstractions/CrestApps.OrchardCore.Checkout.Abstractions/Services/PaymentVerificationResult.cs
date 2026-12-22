@@ -65,6 +65,13 @@ public sealed class PaymentVerificationResult
     public int? RiskScore { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the provider couldn't be asked, or can't know yet, so that
+    /// <see cref="PaymentStatus.Unknown"/> doesn't mean it has no payment. A caller that would charge the same debt again
+    /// waits.
+    /// </summary>
+    public bool CouldNotCheck { get; set; }
+
+    /// <summary>
     /// Gets or sets why the payment failed, in the provider's words, when <see cref="Status"/> is
     /// <see cref="PaymentStatus.Failed"/>.
     /// </summary>

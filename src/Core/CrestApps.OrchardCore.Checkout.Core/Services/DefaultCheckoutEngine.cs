@@ -578,7 +578,14 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
     }
 
     /// <inheritdoc/>
-    public async Task<CheckoutCompletionResult> CancelAsync(string sessionId, string reason, CancellationToken cancellationToken = default)
+    public Task<CheckoutCompletionResult> CancelAsync(string sessionId, string reason, CancellationToken cancellationToken = default)
+        => CancelAsync(sessionId, reason, onlyWhenUnpaid: false, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<CheckoutCompletionResult> CloseUnpaidAsync(string sessionId, string reason, CancellationToken cancellationToken = default)
+        => CancelAsync(sessionId, reason, onlyWhenUnpaid: true, cancellationToken);
+
+    private async Task<CheckoutCompletionResult> CancelAsync(string sessionId, string reason, bool onlyWhenUnpaid, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(sessionId);
 
@@ -586,7 +593,7 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
 
         try
         {
-            var result = await CancelCoreAsync(sessionId, reason, cancellationToken);
+            var result = await CancelCoreAsync(sessionId, reason, onlyWhenUnpaid, cancellationToken);
 
             CheckoutTelemetry.SetResult(telemetry, result.Status);
 
@@ -600,7 +607,7 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
         }
     }
 
-    private async Task<CheckoutCompletionResult> CancelCoreAsync(string sessionId, string reason, CancellationToken cancellationToken)
+    private async Task<CheckoutCompletionResult> CancelCoreAsync(string sessionId, string reason, bool onlyWhenUnpaid, CancellationToken cancellationToken)
     {
         var (locker, locked) = await _distributedLock.TryAcquireLockAsync(SessionLockPrefix + sessionId, _lockTimeout, _lockExpiration);
 
@@ -630,7 +637,15 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
                 return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Canceled };
             }
 
-            await CancelAttemptsAsync(session, reason, cancellationToken);
+            if (onlyWhenUnpaid && !await TryVoidAttemptsAsync(session, reason, cancellationToken))
+            {
+                return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Pending };
+            }
+
+            if (!onlyWhenUnpaid)
+            {
+                await CancelAttemptsAsync(session, reason, voidOnly: false, cancellationToken);
+            }
 
             session.Status = CheckoutSessionStatus.Canceled;
             session.ModifiedUtc = _clock.UtcNow;
@@ -706,16 +721,13 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
             }
 
             // Money that was actually taken is never expired away. A checkout with a confirmed attempt is
-            // an unfulfilled purchase, which is the sweep's job to finish, not this method's job to close.
-            var attempts = await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken);
-
-            // Neither is money that may have been taken: a payment in flight ends the checkout one way or the other.
-            if (attempts.Any(attempt => attempt.State == PaymentAttemptState.Succeeded || attempt.IsInFlight()))
+            // an unfulfilled purchase, which is the sweep's job to finish, not this method's job to close. Neither is money
+            // that may have been taken: a payment in flight, or one its provider won't close, ends the checkout one way or
+            // the other.
+            if (!await TryVoidAttemptsAsync(session, "The checkout expired before it was completed.", cancellationToken))
             {
                 return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Pending };
             }
-
-            await CancelAttemptsAsync(session, "The checkout expired before it was completed.", cancellationToken);
 
             session.Status = CheckoutSessionStatus.Expired;
             session.ModifiedUtc = _clock.UtcNow;
@@ -908,6 +920,8 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
         // The same charge was sent before and never answered, so only an answer about the money ends the doubt.
         var wasUnanswered = attempt.IsUnanswered;
 
+        attempt.AskedUtc = _clock.UtcNow;
+
         if (takesMoneyNow)
         {
             // Committed, not only staged, before the provider is asked. A process that stops during the call leaves an
@@ -965,7 +979,11 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
         {
             _logger.LogWarning("Provider '{ProviderKey}' refused to begin obligation '{ObligationId}' of checkout '{SessionId}': {Error}", provider.Key, obligationId, session.SessionId, result.ErrorMessage);
 
-            if (result.Declined)
+            // A charge sent before and never answered is ended only by an answer about the money. A refusal of the request
+            // itself, such as one the provider gives before it looks at the idempotency key, isn't one.
+            var declined = result.Declined && !(wasUnanswered && result.RefusedBeforeCharging);
+
+            if (declined)
             {
                 // The gateway refused the money, so this attempt is over. Recording that, with the gateway's
                 // reason and reference, keeps the ledger truthful and stops a later begin from resuming an
@@ -985,9 +1003,9 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
 
             // A provider that didn't start the charge took nothing, unless the same charge was sent before and never
             // answered: refusing to start it now says nothing about that one.
-            var outcomeUnknown = !result.Declined && (result.OutcomeUnknown || wasUnanswered);
+            var outcomeUnknown = !declined && (result.OutcomeUnknown || wasUnanswered);
 
-            if (!result.Declined && (takesMoneyNow || attempt.IsUnanswered))
+            if (!declined && (takesMoneyNow || attempt.IsUnanswered))
             {
                 attempt.IsUnanswered = outcomeUnknown;
                 attempt.FailureReason = result.ErrorMessage;
@@ -1003,8 +1021,8 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
             return new BegunObligation
             {
                 ProviderError = result.ErrorMessage,
-                Declined = result.Declined,
-                RequiresAuthentication = result.Declined && result.RequiresAuthentication,
+                Declined = declined,
+                RequiresAuthentication = declined && result.RequiresAuthentication,
                 OutcomeUnknown = outcomeUnknown,
                 FailureKind = result.FailureKind,
                 CardBrand = result.CardBrand,
@@ -1607,16 +1625,42 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
             return;
         }
 
-        await CancelAttemptsAsync(session, "The checkout ended before the payment was confirmed.", cancellationToken);
+        await CancelAttemptsAsync(session, "The checkout ended before the payment was confirmed.", voidOnly: false, cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
+    }
+
+    // Cancels what the customer began and didn't pay, and says whether nothing is left open. Nothing is touched when money
+    // was taken or may have been. What was canceled is kept even when something else of the checkout stays open, and the
+    // checkout then goes to the back of the sweep's queue, so one that can't be closed doesn't keep the others from it.
+    private async Task<bool> TryVoidAttemptsAsync(CheckoutSession session, string reason, CancellationToken cancellationToken)
+    {
+        var attempts = await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken) ?? [];
+
+        if (attempts.Any(attempt => attempt.State == PaymentAttemptState.Succeeded || attempt.IsInFlight()))
+        {
+            return false;
+        }
+
+        if (await CancelAttemptsAsync(session, reason, voidOnly: true, cancellationToken))
+        {
+            return true;
+        }
+
+        session.ModifiedUtc = _clock.UtcNow;
+
+        await _sessionStore.SaveAsync(session, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
+
+        return false;
     }
 
     // Releases remote resources for a checkout the customer abandoned. A provider that reports the
     // cancellation as unconfirmed leaves the attempt pending for the reconciliation sweep rather than being
     // recorded as canceled on our word alone.
-    private async Task CancelAttemptsAsync(CheckoutSession session, string reason, CancellationToken cancellationToken)
+    private async Task<bool> CancelAttemptsAsync(CheckoutSession session, string reason, bool voidOnly, CancellationToken cancellationToken)
     {
         var attempts = await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken);
+        var allClosed = true;
 
         foreach (var attempt in attempts)
         {
@@ -1629,6 +1673,8 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
 
             if (provider is null)
             {
+                allClosed = false;
+
                 continue;
             }
 
@@ -1640,11 +1686,14 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
                         Session = session,
                         Attempt = attempt,
                         Reason = reason,
+                        VoidOnly = voidOnly,
                     },
                     cancellationToken);
 
                 if (!result.Succeeded)
                 {
+                    allClosed = false;
+
                     continue;
                 }
 
@@ -1653,11 +1702,15 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
 
                 await _attemptStore.UpdateAsync(attempt, cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (exception is not global::YesSql.ConcurrencyException)
             {
+                allClosed = false;
+
                 _logger.LogError(exception, "Failed to cancel attempt '{AttemptId}' of checkout '{SessionId}'.", attempt.ItemId, session.SessionId);
             }
         }
+
+        return allClosed;
     }
 
     private static CheckoutFlowStep GetFirstIncompleteStep(CheckoutSession session)

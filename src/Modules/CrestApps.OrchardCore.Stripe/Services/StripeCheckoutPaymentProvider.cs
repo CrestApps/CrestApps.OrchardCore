@@ -313,6 +313,8 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
 
         var attempt = context.Attempt;
 
+        var couldNotSearch = false;
+
         if (string.IsNullOrEmpty(attempt.ProviderReference))
         {
             // A begin whose answer never arrived (a Stripe server error, a timeout) may still have made the
@@ -320,7 +322,10 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
             // other, so a charge Stripe took is never left unseen.
             var (reference, searched) = await FindPaymentIntentAsync(attempt);
 
-            if (reference is null && searched && attempt.IsUnanswered && IsOlderThan(attempt, _idempotencyWindow))
+            // Stripe finds a new payment only after a while.
+            couldNotSearch = reference is null && (!searched || !IsSearchable(attempt));
+
+            if (reference is null && searched && attempt.IsUnanswered && IsOlderThan(attempt, _idempotencyWindow) && IsSearchable(attempt))
             {
                 return new PaymentVerificationResult
                 {
@@ -340,6 +345,7 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
             return new PaymentVerificationResult
             {
                 Status = PaymentStatus.Unknown,
+                CouldNotCheck = couldNotSearch,
             };
         }
 
@@ -368,6 +374,7 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
             return new PaymentVerificationResult
             {
                 Status = PaymentStatus.Unknown,
+                CouldNotCheck = true,
             };
         }
 
@@ -454,10 +461,15 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
             // was paid, like any other.
             var (reference, searched) = await FindPaymentIntentAsync(attempt);
 
-            if (reference is null && attempt.IsUnanswered && (!searched || !IsOlderThan(attempt, _searchLag)))
+            if (reference is null && attempt.IsUnanswered && (!searched || !IsSearchable(attempt)))
             {
                 // The card may have been charged and the search may not know yet. Saying it's canceled would let the same
                 // debt be charged again, so it stays open and is canceled, or refunded, once Stripe finds it.
+                return PaymentCancelResult.Pending();
+            }
+
+            if (reference is null && context.VoidOnly && !searched)
+            {
                 return PaymentCancelResult.Pending();
             }
 
@@ -472,6 +484,11 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
 
         if (IsSubscriptionReference(attempt.ProviderReference))
         {
+            if (context.VoidOnly && (await VerifySubscriptionAsync(attempt)).Status is not (PaymentStatus.Unknown or PaymentStatus.Failed))
+            {
+                return PaymentCancelResult.Pending();
+            }
+
             return await CancelSubscriptionAsync(attempt);
         }
 
@@ -485,6 +502,13 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
             if (intent.Status == "canceled")
             {
                 return PaymentCancelResult.Success();
+            }
+
+            if (context.VoidOnly && intent.Status is "succeeded" or "processing" or "requires_capture")
+            {
+                // The payer finished it. Stripe refuses to cancel a payment that moved on since this look, so a payer who is
+                // approving it right now either pays it or can't any more, never both.
+                return PaymentCancelResult.Pending();
             }
 
             if (intent.Status == "succeeded")
@@ -565,7 +589,12 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
                 // A payment this attempt began earlier can't go ahead either, so nothing is left to confirm later.
                 await TryCancelAsync(attempt, attempt.ProviderReference);
 
-                return PaymentBeginResult.Decline(S["The buyer's bank didn't authenticate them, so the payment wasn't taken."].Value, attempt.ProviderReference);
+                var unauthenticated = PaymentBeginResult.Decline(S["The buyer's bank didn't authenticate them, so the payment wasn't taken."].Value, attempt.ProviderReference);
+
+                // Stripe wasn't asked about an earlier charge of this attempt whose answer was lost.
+                unauthenticated.RefusedBeforeCharging = true;
+
+                return unauthenticated;
             }
         }
 
@@ -668,6 +697,7 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
         var declined = PaymentBeginResult.Decline(response.ErrorMessage ?? S["The payment was declined."].Value, reference);
 
         declined.CardBrand = response.CardBrand;
+        declined.RefusedBeforeCharging = response.RefusedBeforeCharging;
 
         return declined;
     }
@@ -690,6 +720,11 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
 
         return $"{attempt.IdempotencyKey}_3ds_{Convert.ToHexStringLower(hash.AsSpan(0, 8))}";
     }
+
+    // Whether Stripe's search would have the payment by now. It is counted from the last request: a charge that was repeated
+    // may have been made then.
+    private bool IsSearchable(PaymentAttempt attempt)
+        => IsOlderThan(attempt, _searchLag) && (attempt.AskedUtc is not { } askedUtc || _clock.UtcNow - askedUtc >= _searchLag);
 
     private bool IsOlderThan(PaymentAttempt attempt, TimeSpan age)
         => attempt.CreatedUtc != default && _clock.UtcNow - attempt.CreatedUtc >= age;
@@ -801,7 +836,10 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
                 return PaymentBeginResult.Unresolved(response.ErrorMessage ?? S["Stripe didn't say whether it took the payment."].Value, response.PaymentIntentId);
             }
 
-            return PaymentBeginResult.Decline(response.ErrorMessage ?? S["The card was declined."].Value, response.PaymentIntentId);
+            var refusal = PaymentBeginResult.Decline(response.ErrorMessage ?? S["The card was declined."].Value, response.PaymentIntentId);
+            refusal.RefusedBeforeCharging = response.RefusedBeforeCharging;
+
+            return refusal;
         }
 
         return new PaymentBeginResult

@@ -20,6 +20,12 @@ public sealed class PaymentAttempt : CatalogItem, ITimestampedModel
     public long Id { get; set; }
 
     /// <summary>
+    /// Gets or sets the version of the stored document this copy was read from. Saving a copy another process has changed
+    /// since fails with a concurrency conflict instead of putting back what it said before.
+    /// </summary>
+    public long Version { get; set; }
+
+    /// <summary>
     /// The checkout session this attempt belongs to.
     /// </summary>
     public string SessionId { get; set; }
@@ -135,6 +141,12 @@ public sealed class PaymentAttempt : CatalogItem, ITimestampedModel
     /// with the same <see cref="IdempotencyKey"/>.
     /// </summary>
     public bool IsUnanswered { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the provider was last asked to begin or make this payment, in UTC. It is when the payer last
+    /// opened a payment they make in their browser, and when a charge without an answer was last repeated.
+    /// </summary>
+    public DateTime? AskedUtc { get; set; }
 
     /// <summary>
     /// Gets or sets since when the provider has been settling the payment, in UTC, for a payment that clears days after it

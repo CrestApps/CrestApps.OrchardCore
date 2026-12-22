@@ -203,7 +203,8 @@ public sealed class DefaultPaymentResolutionService : IPaymentResolutionService
 
         await using var _ = locker;
 
-        attempt = await _attemptStore.FindByIdAsync(attempt.ItemId, cancellationToken);
+        // Read again under the lock: the copy this scope holds may be from before another process posted the return.
+        attempt = await _attemptStore.ReloadAsync(attempt.ItemId, cancellationToken);
 
         switch (attempt?.State)
         {
@@ -462,10 +463,29 @@ public sealed class DefaultPaymentResolutionService : IPaymentResolutionService
             return;
         }
 
-        attempt.ReportedIssues = [.. attempt.ReportedIssues ?? [], key];
+        for (var tries = 1; ; tries++)
+        {
+            attempt.ReportedIssues = [.. attempt.ReportedIssues ?? [], key];
 
-        await _attemptStore.UpdateAsync(attempt, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await _attemptStore.UpdateAsync(attempt, cancellationToken);
+                await _session.SaveChangesAsync(cancellationToken);
+
+                return;
+            }
+            catch (ConcurrencyException) when (tries == 1)
+            {
+                // It got its outcome at the same moment. The issue is noted on that copy, so it isn't recorded again.
+                if (await _attemptStore.ReloadAsync(attempt.ItemId, cancellationToken) is not { } current ||
+                    current.ReportedIssues?.Contains(key) == true)
+                {
+                    return;
+                }
+
+                attempt = current;
+            }
+        }
     }
 
     private async Task<decimal> GetRefundedAsync(PaymentAttempt attempt, CancellationToken cancellationToken)

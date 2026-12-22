@@ -74,6 +74,7 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
             }
 
             var providerTag = CheckoutTelemetry.GetProviderTag(provider);
+            var knownReference = attempt.ProviderReference;
             PaymentVerificationResult verification;
 
             try
@@ -94,6 +95,12 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
             }
 
             CheckoutTelemetry.RecordReconcileAttempt(providerTag, await ApplyVerificationAsync(attempt, verification, cancellationToken));
+
+            // A provider that had to look the payment up names it on the attempt. What it found is kept whatever the outcome.
+            if (!string.Equals(knownReference, attempt.ProviderReference, StringComparison.Ordinal))
+            {
+                await _attemptStore.UpdateAsync(attempt, cancellationToken);
+            }
         }
 
         RebuildPaymentsMetadata(session, attempts);
@@ -159,8 +166,11 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
                     // The provider claims success but the money does not match what we expected. Never mark
                     // this obligation as paid on a discrepancy; keep the attempt non-terminal, record the
                     // reason for audit, and leave the obligation outstanding for manual reconciliation.
-                    attempt.FailureReason = rejection;
-                    await _attemptStore.UpdateAsync(attempt, cancellationToken);
+                    if (!string.Equals(attempt.FailureReason, rejection, StringComparison.Ordinal))
+                    {
+                        attempt.FailureReason = rejection;
+                        await _attemptStore.UpdateAsync(attempt, cancellationToken);
+                    }
 
                     _logger.LogError("Provider '{ProviderKey}' reported attempt '{AttemptId}' as succeeded but the confirmation was rejected: {Reason}. The obligation stays outstanding.", attempt.ProviderKey, attempt.ItemId, rejection);
 

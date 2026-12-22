@@ -47,6 +47,13 @@ public sealed class PaymentBeginResult
     public bool Declined { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether <see cref="Declined"/> is about the request rather than the money, such as a
+    /// parameter the provider doesn't accept: the provider answered without looking at an earlier request with the same
+    /// idempotency key. It ends a charge asked for the first time, but not one that was asked before and never answered.
+    /// </summary>
+    public bool RefusedBeforeCharging { get; set; }
+
+    /// <summary>
     /// Whether the gateway refused a charge made without the payer present because the card's bank asked the
     /// cardholder to approve it (for example a 3-D Secure challenge). Such a payment can only be taken with the payer
     /// present, so the caller asks them to pay it themselves instead of trying the card again. It is always also
