@@ -125,6 +125,12 @@ public static class TransactionsConstants
     }
 
     /// <summary>
+    /// The prefix of the distributed lock a payment method is charged under, followed by the transaction's id. Whoever makes
+    /// a debt disappear takes it too, so a charge that is about to be sent is never made for it.
+    /// </summary>
+    public const string ChargeLockPrefix = "Transactions:Charge:";
+
+    /// <summary>
     /// The canonical, well-known values for <see cref="Models.Transaction.ReferenceType"/>.
     /// </summary>
     public static class ReferenceTypes
@@ -184,9 +190,16 @@ public static class TransactionsConstants
         public const string Refunded = "transaction.refunded";
 
         /// <summary>
-        /// A payment recorded by hand or an adjustment was taken back with a reversing entry, so it is owed again.
+        /// A payment recorded by hand, a payment the payer's bank returned, or an adjustment was taken back with a reversing
+        /// entry, so it is owed again.
         /// </summary>
         public const string EntryReversed = "transaction.entry-reversed";
+
+        /// <summary>
+        /// The payer's bank returned a payment after it had cleared, so it is owed again. The entry is reversed too, so
+        /// <see cref="EntryReversed"/> is sent as well.
+        /// </summary>
+        public const string PaymentReturned = "transaction.payment-returned";
     }
 
     /// <summary>

@@ -34,10 +34,11 @@ The header shows how many payments are on this page and how many match in total.
 | State | What it means |
 | --- | --- |
 | **Started** | The payment was recorded, and the payment provider has not been asked yet. |
-| **Processing** | The provider was asked, and the result is not known yet. |
+| **Processing** | The provider was asked, and the result is not known yet. A payment from a bank account can stay here for a few days. |
 | **Succeeded** | The provider confirmed the payment. Shown in green. |
 | **Failed** | The provider declined or could not take the payment. Shown in red. |
 | **Canceled** | The payment was canceled before it went through. |
+| **Returned** | The payment went through, and the customer's bank took it back later. What it paid is owed again. Shown in red. |
 
 ### What each row shows
 
@@ -57,6 +58,18 @@ The buttons on the right:
 
 - **Transaction** opens the transaction the payment paid, when it paid one.
 - **Refund** opens the refund form. It appears only on a payment that **Succeeded** with money actually taken, so not on a Pay Later promise: settle a Pay Later balance on its [transaction](transactions.md) instead.
+
+## Handle payment issues
+
+**Commerce** → **Payment issues** lists what went wrong with money and needs a person, open ones first. Do what the row says, then click **Mark resolved**. These issues are about payments that are decided late:
+
+| Issue | What to do |
+| --- | --- |
+| **A payment was returned by the bank** | The payment had gone through, and the customer's bank took it back. The balance is owed again and reminders start again. Ask the customer how they want to pay. Nothing is charged again until you do it. When part of the payment had been refunded, the issue says so: the customer got that part twice. |
+| **The outcome of a payment is unknown** | The provider never said whether it took the money. Look for the payment in the provider's dashboard. If the money was taken, the site records it once the provider reports it. The issue can also be about a payment the customer opened and left, which the provider can't close; cancel it in the dashboard. If no money was taken, click **Not taken** on the transaction (see [A payment being processed](transactions.md#a-payment-being-processed)). |
+| **A saved payment method could not be charged** | The customer was asked to pay. When the issue says the payment method can't be charged any more, ask the customer for another one. |
+| **A payment was more than what was owed** | A payment cleared after the balance was paid another way. Refund it, or give the customer credit. |
+| **Nobody was told about a payment** | A reminder, an invoice or a receipt was for an account that has no billing contact. Give the account a member who manages its billing, or a billing e-mail address, and tell them about this payment yourself. Later notices go to them. It is recorded once per transaction. |
 
 ## Refund a payment
 

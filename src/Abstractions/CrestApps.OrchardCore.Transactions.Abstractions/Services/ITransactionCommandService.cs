@@ -191,4 +191,45 @@ public interface ITransactionCommandService
     /// <param name="paused">Whether its reminders are paused.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<TransactionCommandResult> SetRemindersPausedAsync(string transactionId, bool paused, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Posts the return of an online payment: a payment that had cleared and was then given back to the payer by their
+    /// bank. The payment's entry is taken back with one reversing entry, so what it paid is owed again and a transaction
+    /// it had settled is collectable again. Posting the same return again changes nothing. Money already refunded for the
+    /// payment stays refunded. A transaction that was canceled or refunded in full is not reopened; the result says so in
+    /// its <see cref="TransactionCommandResult.Warnings"/>.
+    /// </summary>
+    /// <param name="transactionId">The transaction the payment, or a share of it, was recorded on.</param>
+    /// <param name="paymentAttemptId">The payment attempt that was returned.</param>
+    /// <param name="reasonCode">The code of the return, such as <c>R01</c>, when there is one.</param>
+    /// <param name="reason">Why it was returned, in the provider's words.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <remarks>
+    /// Provider modules report a return through the checkout's <c>IPaymentResolutionService</c>, which records it on the
+    /// payment and then calls this. A <c>ConcurrencyException</c> is thrown, not turned into an error, so the provider's
+    /// notice is delivered again.
+    /// </remarks>
+    Task<TransactionCommandResult> RecordPaymentReturnAsync(string transactionId, string paymentAttemptId, string reasonCode, string reason, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("This transaction command service does not record returned payments.");
+
+    /// <summary>
+    /// Closes a payment whose outcome the provider never gave, after a person looked it up at the provider and found that
+    /// no money was taken, so the transaction can be paid again. The provider is asked once more first: a payment it knows
+    /// is recorded instead. A payment the provider is still settling can't be closed.
+    /// </summary>
+    /// <param name="transactionId">The transaction identifier.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<TransactionCommandResult> ConfirmPaymentNotTakenAsync(string transactionId, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("This transaction command service does not close payments.");
+
+    /// <summary>
+    /// Records on the timeline what came of a charge of a saved payment method that was in flight, once, and says how it
+    /// ended in <see cref="TransactionCommandResult.ChargeStatus"/>:
+    /// <see cref="SavedPaymentMethodChargeStatus.Pending"/> while it still is. It charges nothing.
+    /// </summary>
+    /// <param name="transactionId">The transaction identifier.</param>
+    /// <param name="paymentAttemptId">The payment attempt that was in flight.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<TransactionCommandResult> RecordChargeOutcomeAsync(string transactionId, string paymentAttemptId, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("This transaction command service does not follow charges in flight.");
 }

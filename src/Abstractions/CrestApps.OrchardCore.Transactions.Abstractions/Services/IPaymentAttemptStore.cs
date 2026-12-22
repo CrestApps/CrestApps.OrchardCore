@@ -22,6 +22,31 @@ public interface IPaymentAttemptStore : ICatalog<PaymentAttempt>
     Task<PaymentAttempt> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads an attempt again from the database, or <see langword="null"/> when it doesn't exist. Finding it by its
+    /// identifier returns the copy this scope read before, which may be older than what another process saved since, so a
+    /// caller that decides under a lock what becomes of an attempt reads it this way. Changes to the earlier copy must be
+    /// saved before, and it must not be saved afterwards.
+    /// </summary>
+    /// <param name="id">The attempt identifier.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <remarks>By default it is found by its identifier, for a store that keeps no copies.</remarks>
+    async Task<PaymentAttempt> ReloadAsync(string id, CancellationToken cancellationToken = default)
+        => await FindByIdAsync(id, cancellationToken);
+
+    /// <summary>
+    /// Gets the attempts without an outcome that pay for one kind of thing, such as transactions.
+    /// </summary>
+    /// <param name="referenceType">The kind of thing paid for.</param>
+    /// <param name="withoutReferenceId">Whether only the attempts that name no single thing are returned, which are those
+    /// that pay for several at once.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <remarks>By default they are picked from every attempt without an outcome.</remarks>
+    async Task<IEnumerable<PaymentAttempt>> GetOpenAsync(string referenceType, bool withoutReferenceId, CancellationToken cancellationToken = default)
+        => (await GetPendingAsync(DateTime.MaxValue, cancellationToken) ?? [])
+            .Where(attempt => string.Equals(attempt.ReferenceType, referenceType, StringComparison.OrdinalIgnoreCase) &&
+                (!withoutReferenceId || string.IsNullOrEmpty(attempt.ReferenceId)));
+
+    /// <summary>
     /// Gets every attempt for a checkout session.
     /// </summary>
     /// <param name="sessionId">The checkout session id.</param>

@@ -26,6 +26,7 @@ public sealed class WorkflowsStartup : StartupBase
         services.AddActivity<TransactionCanceledEvent, TransactionEventActivityDisplayDriver<TransactionCanceledEvent>>();
         services.AddActivity<TransactionRefundedEvent, TransactionEventActivityDisplayDriver<TransactionRefundedEvent>>();
         services.AddActivity<TransactionEntryReversedEvent, TransactionEventActivityDisplayDriver<TransactionEntryReversedEvent>>();
+        services.AddActivity<TransactionPaymentReturnedEvent, TransactionEventActivityDisplayDriver<TransactionPaymentReturnedEvent>>();
 
         services.AddActivity<RecordTransactionPaymentTask, TransactionTaskDisplayDriver<RecordTransactionPaymentTask>>();
         services.AddActivity<CancelTransactionTask, TransactionTaskDisplayDriver<CancelTransactionTask>>();

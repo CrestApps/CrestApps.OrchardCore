@@ -44,4 +44,11 @@ public sealed class ChargeOffSessionResponse
     /// charges twice.
     /// </summary>
     public bool Declined { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether <see cref="Declined"/> is about the request rather than the money, such as a
+    /// bad parameter. Stripe answers such a request without looking at an earlier one with the same idempotency key, so it
+    /// doesn't say what became of that one.
+    /// </summary>
+    public bool RefusedBeforeCharging { get; set; }
 }

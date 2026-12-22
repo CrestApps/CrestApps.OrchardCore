@@ -259,6 +259,7 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
         {
             Party = plan.BillTo?.Party ?? default,
             Contact = plan.BillTo?.Contact,
+            ContactOnlyReceives = plan.BillTo?.ContactOnlyReceives ?? false,
             ShippingAddress = plan.BillTo?.ShippingAddress,
             TaxId = plan.BillTo?.TaxId,
             TaxTreatment = plan.BillTo?.TaxTreatment ?? default,

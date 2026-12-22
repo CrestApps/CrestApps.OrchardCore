@@ -26,13 +26,16 @@ internal static class TransactionCommandServiceFactory
         ITransactionManager manager,
         TestClock clock,
         IServiceProvider services = null,
-        IDistributedLock distributedLock = null)
+        IDistributedLock distributedLock = null,
+        ISession session = null,
+        IHttpContextAccessor httpContextAccessor = null,
+        IUserService userService = null)
         => new(
             manager,
             distributedLock ?? new LocalLock(NullLogger<LocalLock>.Instance),
-            new Mock<ISession>().Object,
-            new HttpContextAccessor(),
-            Mock.Of<IUserService>(),
+            session ?? new Mock<ISession>().Object,
+            httpContextAccessor ?? new HttpContextAccessor(),
+            userService ?? Mock.Of<IUserService>(),
             Mock.Of<IDisplayNameProvider>(),
             new TransactionDisplayText([], Options.Create(new TransactionSourceOptions()), new PassThroughStringLocalizer<TransactionDisplayText>(), new SourceTextLocalizerFactory()),
             services ?? new ServiceCollection().BuildServiceProvider(),

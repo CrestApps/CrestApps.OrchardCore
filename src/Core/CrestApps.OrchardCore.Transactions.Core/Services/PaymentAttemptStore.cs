@@ -27,6 +27,43 @@ public sealed class PaymentAttemptStore : DocumentCatalog<PaymentAttempt, Paymen
     {
     }
 
+    // A webhook, the sweep, the payer's browser and a person write the same attempt. Each decides from what it read, so the
+    // one that read it before another wrote it must not win.
+    /// <inheritdoc/>
+    protected override bool CheckConcurrency
+        => true;
+
+    /// <inheritdoc/>
+    public async Task<PaymentAttempt> ReloadAsync(string id, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(id);
+
+        // The session hands out the copy it already read, however old it is, so that one is let go first.
+        if (await FindByIdAsync(id, cancellationToken) is { } known)
+        {
+            Session.Detach(known, CollectionName);
+        }
+
+        return await FindByIdAsync(id, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IEnumerable<PaymentAttempt>> GetOpenAsync(string referenceType, bool withoutReferenceId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(referenceType);
+
+        var query = Session.Query<PaymentAttempt, PaymentAttemptIndex>(x =>
+            x.ReferenceType == referenceType &&
+            (x.State == PaymentAttemptState.Created || x.State == PaymentAttemptState.Pending));
+
+        if (withoutReferenceId)
+        {
+            query = query.Where(x => x.ReferenceId == null);
+        }
+
+        return await query.ListAsync(cancellationToken);
+    }
+
     /// <inheritdoc/>
     public Task<PaymentAttempt> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default)
     {

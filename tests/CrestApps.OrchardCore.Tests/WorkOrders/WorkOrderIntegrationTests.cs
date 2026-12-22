@@ -97,20 +97,24 @@ public sealed class WorkOrderIntegrationTests
     [Fact]
     public async Task AnAccountsWorkOrder_IsOwedByTheAccount_AndNeverUsesTheAccountIdAsAUser()
     {
-        var created = await InvoiceWithoutUserAsync();
+        var created = await InvoiceWithoutUserAsync(accountPays: true);
 
         Assert.Equal(new PartyRef(PartyKinds.Account, "account-1"), created.GetPayer());
         Assert.Equal(CustomerOwnerKind.Guest, created.OwnerKind);
         Assert.Equal("wo-2", created.OwnerId);
         Assert.Equal("lee@contoso.example", created.PayerContact.Email);
-        Assert.Equal(("Lee", "lee@contoso.example"), (created.GetGuestContact().DisplayName, created.GetGuestContact().Email));
+
+        // The contact at the job isn't who the account pays through, so nobody asks them to.
+        Assert.Null(created.GuestContactName);
+        Assert.Null(created.GuestContactEmail);
+        Assert.False(created.IsOwnerThePayersContact());
     }
 
     /// <summary>
-    /// Invoices an account's work order that names no customer user, as completing it does: the transaction is owned as
-    /// a guest and reached at the work order's contact.
+    /// Invoices a work order that names no customer user, as completing it does: the transaction is owned as a guest and,
+    /// unless an account pays, reached at the work order's contact.
     /// </summary>
-    internal static async Task<Transaction> InvoiceWithoutUserAsync()
+    internal static async Task<Transaction> InvoiceWithoutUserAsync(bool accountPays)
     {
         var created = new Transaction();
         var transactions = new Mock<ITransactionManager>();
@@ -126,7 +130,7 @@ public sealed class WorkOrderIntegrationTests
         clock.Setup(item => item.UtcNow).Returns(new DateTime(2026, 11, 2, 12, 0, 0, DateTimeKind.Utc));
 
         var billing = new TransactionsWorkOrderBilling(transactions.Object, Mock.Of<ITransactionInvoiceService>(), clock.Object, new NullStringLocalizer<TransactionsWorkOrderBilling>());
-        var workOrder = new WorkOrder { ItemId = "wo-2", Number = "WO-00002", Summary = "Rooftop unit", AccountId = "account-1", Contact = new WorkOrderContact { Name = "Lee", Email = "lee@contoso.example" } };
+        var workOrder = new WorkOrder { ItemId = "wo-2", Number = "WO-00002", Summary = "Rooftop unit", AccountId = accountPays ? "account-1" : null, ContactId = accountPays ? null : "contact-1", Contact = new WorkOrderContact { Name = "Lee", Email = "lee@contoso.example" } };
 
         await billing.InvoiceAsync(workOrder, 900m, "USD", TestContext.Current.CancellationToken);
 

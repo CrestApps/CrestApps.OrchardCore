@@ -177,6 +177,11 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
         catch (StripeException exception)
         {
             _logger.LogWarning(exception, "The Stripe reader payment '{PaymentIntentId}' couldn't be canceled.", context.Attempt.ProviderReference);
+
+            if (context.VoidOnly)
+            {
+                return PaymentCancelResult.Pending();
+            }
         }
 
         return PaymentCancelResult.Success();

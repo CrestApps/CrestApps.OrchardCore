@@ -100,16 +100,27 @@ public static class TransactionPaymentMethodOwners
 
     /// <summary>
     /// Gets whether a person may be told which payment method pays a transaction, such as in a notice or an export of
-    /// their data: they owe the transaction, the payment method is theirs, or they manage the payer's billing
-    /// (<see cref="PartyAccess.Billing"/>). The buyer who ordered for an account isn't told the account's.
+    /// their data. A payment method the buyer's own checkout kept is the buyer's, so only they are told. Any other is named
+    /// to whoever owns it, to an owner who answers for paying the transaction, and, when the payer or a party paying for it
+    /// owns it, to those who manage the payer's billing (<see cref="PartyAccess.Billing"/>). The buyer who ordered for an
+    /// account isn't told the account's.
     /// </summary>
     /// <param name="transaction">The transaction.</param>
     /// <param name="method">The payment method when it is known, or <see langword="null"/>.</param>
     /// <param name="person">The person.</param>
     /// <param name="membership">The party membership service, or <see langword="null"/> when nobody manages another party's billing.</param>
+    /// <param name="resolver">The resolver that adds the parties paying for the payer, or <see langword="null"/> for the payer alone.</param>
+    /// <param name="keptAtCheckout">Whether it is the payment method the buyer's own checkout kept.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns><see langword="true"/> when the payment method may be named to them.</returns>
-    public static async Task<bool> MayBeNamedToAsync(Transaction transaction, CustomerPaymentMethod method, CustomerOwner person, IPartyMembershipService membership, CancellationToken cancellationToken = default)
+    public static async Task<bool> MayBeNamedToAsync(
+        Transaction transaction,
+        CustomerPaymentMethod method,
+        CustomerOwner person,
+        IPartyMembershipService membership,
+        IPaymentMethodOwnerResolver resolver,
+        bool keptAtCheckout,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(transaction);
 
@@ -118,15 +129,24 @@ public static class TransactionPaymentMethodOwners
             return false;
         }
 
+        var isOwner = !string.IsNullOrEmpty(transaction.OwnerId) && person.Equals(transaction.GetOwner());
+
+        if (keptAtCheckout)
+        {
+            return isOwner;
+        }
+
         var isUser = person.Kind == CustomerOwnerKind.Authenticated;
         var party = new PartyRef(isUser ? PartyKinds.User : PartyKinds.Guest, person.Id);
 
-        if (method?.Owner == party ||
-            (transaction.IsOwnerThePayersContact() && !string.IsNullOrEmpty(transaction.OwnerId) && person.Equals(transaction.GetOwner())))
+        if (method?.Owner == party || (isOwner && transaction.IsOwnerThePayersContact()))
         {
             return true;
         }
 
-        return isUser && membership is not null && await membership.IsMemberAsync(transaction.GetPayer(), person.Id, PartyAccess.Billing, cancellationToken);
+        return isUser &&
+            membership is not null &&
+            IsOwnedByAny(method, await GetAsync(transaction, resolver, cancellationToken)) &&
+            await membership.IsMemberAsync(transaction.GetPayer(), person.Id, PartyAccess.Billing, cancellationToken);
     }
 }
