@@ -121,6 +121,13 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
             return;
         }
 
+        if (await IsPaymentInFlightAsync(transaction))
+        {
+            context.Reject(S["A payment for this balance is still being processed. You don't need to pay again. If it doesn't go through, you'll be asked to pay."]);
+
+            return;
+        }
+
         if (string.IsNullOrEmpty(session.Currency))
         {
             session.Currency = transaction.Currency;
@@ -214,7 +221,7 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
 
         var transaction = await _transactionManager.FindByIdAsync(session.ReferenceId);
 
-        if (transaction is null || transaction.Status == TransactionStatus.Paid)
+        if (transaction is null)
         {
             return;
         }
@@ -222,6 +229,17 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
         // A promise to pay later collects nothing. Counting it would mark the balance paid with no money received,
         // so only attempts from providers that collect money settle the transaction.
         var attempts = await GetCollectingAttemptsAsync(session);
+
+        var owed = TransactionStateMachine.CanRecordPayment(transaction)
+            ? transaction.OutstandingAmount
+            : 0m;
+
+        await ReportNotNeededAsync(transaction, attempts, owed);
+
+        if (transaction.Status == TransactionStatus.Paid)
+        {
+            return;
+        }
 
         var paid = attempts.Any(attempt => attempt.State == PaymentAttemptState.Succeeded);
         var discounts = GetDiscounts(session);
@@ -270,6 +288,56 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
         return false;
     }
 
+    // Whether an earlier payment of the transaction may still take the money. The charge that is being made right now is the
+    // command's own, which looked already.
+    private async Task<bool> IsPaymentInFlightAsync(Transaction transaction)
+        => _serviceProvider.GetService<IPaymentsInFlight>() is { } paymentsInFlight &&
+            _serviceProvider.GetService<TransactionsBeingCharged>()?.Contains(transaction.ItemId) != true &&
+            await paymentsInFlight.FindAsync(transaction.ItemId) is not null;
+
+    // Money that came in for a balance that didn't owe it any more, because it was paid another way or canceled while the
+    // payment was being processed. Nobody would look for it, so a person is told.
+    private async Task ReportNotNeededAsync(Transaction transaction, PaymentAttempt[] attempts, decimal owed)
+    {
+        var applied = transaction.Events
+            .Where(evt => evt.Type == TransactionEventType.PaymentRecorded && !string.IsNullOrEmpty(evt.PaymentAttemptId))
+            .Select(evt => evt.PaymentAttemptId)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var collected = attempts
+            .Where(attempt => attempt.State == PaymentAttemptState.Succeeded && !applied.Contains(attempt.ItemId))
+            .ToArray();
+
+        var surplus = Money.Round(collected.Sum(attempt => attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount) - owed, transaction.Currency);
+
+        if (collected.Length == 0 || surplus <= 0m || _serviceProvider.GetService<IPaymentIssueRecorder>() is not { } recorder)
+        {
+            return;
+        }
+
+        var last = collected[^1];
+
+        if (last.ReportedIssues?.Contains(PaymentIssueKinds.PaymentNotApplied) == true ||
+            !await recorder.RecordAsync(new PaymentIssue
+            {
+                Kind = PaymentIssueKinds.PaymentNotApplied,
+                Message = S["A payment cleared for {0}, which didn't owe that much any more: it was paid another way or canceled meanwhile. Refund what is too much, or keep it as the customer's credit.", GetTitle(transaction)].Value,
+                ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
+                ReferenceId = transaction.ItemId,
+                ProviderKey = last.ProviderKey,
+                ProviderReference = last.TransactionId,
+                Amount = surplus,
+                Currency = transaction.Currency,
+            }))
+        {
+            return;
+        }
+
+        last.ReportedIssues = [.. last.ReportedIssues ?? [], PaymentIssueKinds.PaymentNotApplied];
+
+        await _paymentAttemptStore.UpdateAsync(last);
+    }
+
     private async Task ActivateSeveralAsync(CheckoutFlowActivatingContext context)
     {
         var session = context.Session;
@@ -303,6 +371,13 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
             if (await IsPaidElsewhereAsync(transaction))
             {
                 context.Reject(S["{0} is paid through its own checkout, such as its order's, so it can't be paid with other balances. Pay it from its own pay link.", GetTitle(transaction)]);
+
+                continue;
+            }
+
+            if (await IsPaymentInFlightAsync(transaction))
+            {
+                context.Reject(S["A payment for {0} is still being processed, so it can't be paid now.", GetTitle(transaction)]);
 
                 continue;
             }

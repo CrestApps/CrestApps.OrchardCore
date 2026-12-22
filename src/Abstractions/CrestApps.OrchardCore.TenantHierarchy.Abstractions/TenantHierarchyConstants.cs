@@ -45,6 +45,11 @@ public static class TenantHierarchyConstants
         /// The recipe step that adds or updates who in the parent tenant may sign in to child tenants, and with which roles.
         /// </summary>
         public const string AccessGrants = "TenantHierarchyAccessGrants";
+
+        /// <summary>
+        /// The recipe step that sets which record of the parent tenant each child tenant belongs to.
+        /// </summary>
+        public const string ChildOwners = "TenantHierarchyChildOwners";
     }
 
     /// <summary>

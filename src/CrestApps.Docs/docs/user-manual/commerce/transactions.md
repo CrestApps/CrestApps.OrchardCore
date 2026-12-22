@@ -255,7 +255,7 @@ Customers with an account get reminders through the site's notifications, on the
 | **Remind before the due date (days)** | How many days before the due date the customer is told a payment is coming due. Sent once per payment. 0 turns these reminders off; the default is 3. |
 | **Reminder steps (days)** | Optional. The days, counted from the due date, a reminder is sent on, such as `-3, 0, 7, 14, 30`: three days before, on the day, then one week, two weeks and a month after. When set, these steps replace the four fields above. A step missed (for example while reminders were paused) is passed over, so a customer never gets several reminders at once. |
 | **Send between** | The hours of the day, in the site's time zone, reminders are sent in. 0 and 24 send them at any time. |
-| **Retry a declined card after (days)** | When a balance charged automatically to a saved card is declined, it is charged again after each of these numbers of days, in order (1, 3 and 5 by default). After the last one, the customer is asked to pay it themselves. |
+| **Retry a declined charge after (days)** | When a balance charged automatically to a saved card is declined, it is charged again after each of these numbers of days, in order (1, 3 and 5 by default). After the last one, the customer is asked to pay it themselves. |
 
 A reminder you send by hand counts toward **Maximum reminders**, and the next scheduled reminder waits a full interval after it.
 
@@ -265,7 +265,31 @@ On the transaction's page, the **Scheduled Reminders** card has **Pause reminder
 
 ### A balance charged to a saved card
 
-A balance charged automatically to the customer's saved card, such as an invoice marked **Charge the customer's saved card**, shows a **Charged to a saved card** card with the card and the day it is charged, and how many charges were declined so far. The customer gets no reminder that it is owed while the charge is pending. If the card is declined, it is tried again on the retry schedule above; when no try is left, or the card's bank asks the customer to approve the payment, the customer is asked to pay it themselves (an invoice is e-mailed to them) and a payment issue is recorded under **Commerce** → **Payment issues**. **Cancel the charge** stops it, and the customer pays themselves.
+A balance charged automatically to the customer's saved card, such as an invoice marked **Charge the customer's saved payment method**, shows a **Charged to a saved payment method** card with the card and the day it is charged, and how many charges were declined so far. The customer gets no reminder that it is owed while the charge is pending. If the card is declined, it is tried again on the retry schedule above; when no try is left, or the card's bank asks the customer to approve the payment, the customer is asked to pay it themselves (an invoice is e-mailed to them) and a payment issue is recorded under **Commerce** → **Payment issues**. **Cancel the charge** stops it, and the customer pays themselves.
+
+### A payment being processed
+
+Some payments take a few days, such as one from a bank account. Meanwhile the transaction shows **Payment processing**, and its page has a **Payment being processed** card with the amount and when it started. Until the payment goes through or fails:
+
+- the customer sees that the payment is on its way and can't pay the balance a second time;
+- no reminder and no late fee goes out, and the transaction isn't overdue;
+- nothing else is charged, and you can't cancel the transaction, its order or its payment plan.
+
+When it goes through, the balance is paid and the customer gets a receipt. When it fails, it is tried again on the retry schedule above. When the payment method can't be charged any more, such as a closed account, it isn't tried again: the customer is asked to pay another way, and a [payment issue](payments-and-refunds.md#handle-payment-issues) is recorded.
+
+Sometimes the provider never says whether it took the money. The site keeps asking, and after a day it records a payment issue. Then:
+
+1. Look for the payment in the provider's dashboard.
+2. If no money was taken, open the transaction and click **Not taken** on the **Payment being processed** card. The card says from when you can: two hours after the provider was last asked. A scheduled charge is asked for again every hour during the first day.
+3. Confirm with **Close as not taken**. The balance can be paid again.
+
+Only do this after you checked: if the money was taken after all, the customer could pay twice. The site asks the provider once more first, and records the payment if it is there.
+
+A customer can also open the pay link and leave without paying. The scheduled charge waits for them for two hours at most, then closes their payment and charges the saved payment method. If the provider can't close their payment for a day, a payment issue is recorded and the page shows **The charge is waiting for another payment**. Cancel that payment in the provider's dashboard, and the charge goes on by itself within an hour. **Not taken** is only for a payment the provider can't be asked about; it is refused while the provider says that the payment was made or can still be.
+
+### A payment the bank returned
+
+A bank can take a payment back days after it went through, for example because there wasn't enough money in the account. The transaction then shows **Payment returned** with the bank's reason, the **Timeline** has the entry that takes the payment back, and the balance is owed again. The customer sees it on their page and can pay another way. It isn't charged again by itself; the [payment issue](payments-and-refunds.md#handle-payment-issues) reminds you to decide.
 
 ## My Transactions (for customers)
 
@@ -305,6 +329,8 @@ Click the transaction's title or **View**. The page shows:
 2. The site opens checkout with the outstanding balance ready to pay. Finish the payment there; see [Checkout](checkout.md). You can enter a promotion code on the **Payment** step: what it takes off is recorded on the transaction as a discount, and a 100% code pays the whole balance.
 
 When the payment is confirmed, the transaction becomes **Paid**, or **Partially paid** if less than the balance was collected, and you are sent a receipt. If you see *Online settlement is not available*, online payment isn't set up on this site; contact the site's administrator to pay another way.
+
+When you see *Your payment is being processed*, a payment of the balance is on its way, and you can't pay it again meanwhile. When you see *Your bank returned your payment*, the balance is owed again: pay with another payment method, or contact your bank.
 
 When the balance allows part payments (it was issued with **Let the customer pay part of it**), the pay page also has **Pay another amount** with a box for the amount, **Pay this amount**, and the line *The smallest payment accepted is* the least the site takes. Use it to pay less than the whole balance.
 

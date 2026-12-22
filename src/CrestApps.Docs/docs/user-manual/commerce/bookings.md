@@ -80,6 +80,8 @@ Buyers see the policy on the product's page. To cancel a booking, open it under 
 - The date is free again.
 - The buyer gets an email.
 
+While a payment of the balance is still being processed, the booking can't be canceled, and its page says so. Wait until the payment clears or fails.
+
 ## Confirm each booking first
 
 Tick **Confirm each booking before it's paid** for bookings you accept one by one. The buyer's cart then offers **Request to book** instead of checkout. They send a message, their dates are held, and the request shows under **Commerce** → **Bookings** as *Requested*. To accept it, open its order and choose **Send quote**. The buyer gets a link to pay, and the booking is confirmed when they do.

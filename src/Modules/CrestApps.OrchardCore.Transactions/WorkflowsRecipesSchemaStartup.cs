@@ -22,6 +22,7 @@ public sealed class WorkflowsRecipesSchemaStartup : StartupBase
             .AddWorkflowActivitySchema<TransactionCanceledEventSchema>()
             .AddWorkflowActivitySchema<TransactionRefundedEventSchema>()
             .AddWorkflowActivitySchema<TransactionEntryReversedEventSchema>()
+            .AddWorkflowActivitySchema<TransactionPaymentReturnedEventSchema>()
             .AddWorkflowActivitySchema<RecordTransactionPaymentTaskSchema>()
             .AddWorkflowActivitySchema<CancelTransactionTaskSchema>()
             .AddWorkflowActivitySchema<AdjustTransactionTaskSchema>();

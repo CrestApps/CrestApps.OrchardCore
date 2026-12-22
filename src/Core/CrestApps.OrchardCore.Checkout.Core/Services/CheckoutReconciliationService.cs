@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Payments;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Entities;
+using OrchardCore.Modules;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 
@@ -22,15 +23,18 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
 {
     private readonly IPaymentAttemptStore _attemptStore;
     private readonly ICheckoutPaymentProviderResolver _providerResolver;
+    private readonly IClock _clock;
     private readonly ILogger<CheckoutReconciliationService> _logger;
 
     public CheckoutReconciliationService(
         IPaymentAttemptStore attemptStore,
         ICheckoutPaymentProviderResolver providerResolver,
+        IClock clock,
         ILogger<CheckoutReconciliationService> logger)
     {
         _attemptStore = attemptStore;
         _providerResolver = providerResolver;
+        _clock = clock;
         _logger = logger;
     }
 
@@ -53,7 +57,8 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
         {
             if (attempt.State is PaymentAttemptState.Succeeded
                 or PaymentAttemptState.Failed
-                or PaymentAttemptState.Canceled)
+                or PaymentAttemptState.Canceled
+                or PaymentAttemptState.Returned)
             {
                 continue;
             }
@@ -69,6 +74,7 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
             }
 
             var providerTag = CheckoutTelemetry.GetProviderTag(provider);
+            var knownReference = attempt.ProviderReference;
             PaymentVerificationResult verification;
 
             try
@@ -89,6 +95,12 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
             }
 
             CheckoutTelemetry.RecordReconcileAttempt(providerTag, await ApplyVerificationAsync(attempt, verification, cancellationToken));
+
+            // A provider that had to look the payment up names it on the attempt. What it found is kept whatever the outcome.
+            if (!string.Equals(knownReference, attempt.ProviderReference, StringComparison.Ordinal))
+            {
+                await _attemptStore.UpdateAsync(attempt, cancellationToken);
+            }
         }
 
         RebuildPaymentsMetadata(session, attempts);
@@ -106,7 +118,7 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
             {
                 settled.Add(attempt.ObligationId);
             }
-            else if (attempt.State is PaymentAttemptState.Failed or PaymentAttemptState.Canceled)
+            else if (attempt.State is PaymentAttemptState.Failed or PaymentAttemptState.Canceled or PaymentAttemptState.Returned)
             {
                 failed.Add(attempt.ObligationId);
             }
@@ -154,8 +166,11 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
                     // The provider claims success but the money does not match what we expected. Never mark
                     // this obligation as paid on a discrepancy; keep the attempt non-terminal, record the
                     // reason for audit, and leave the obligation outstanding for manual reconciliation.
-                    attempt.FailureReason = rejection;
-                    await _attemptStore.UpdateAsync(attempt, cancellationToken);
+                    if (!string.Equals(attempt.FailureReason, rejection, StringComparison.Ordinal))
+                    {
+                        attempt.FailureReason = rejection;
+                        await _attemptStore.UpdateAsync(attempt, cancellationToken);
+                    }
 
                     _logger.LogError("Provider '{ProviderKey}' reported attempt '{AttemptId}' as succeeded but the confirmation was rejected: {Reason}. The obligation stays outstanding.", attempt.ProviderKey, attempt.ItemId, rejection);
 
@@ -171,15 +186,36 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
                 attempt.RiskLevel = verification.RiskLevel ?? attempt.RiskLevel;
                 attempt.RiskScore = verification.RiskScore ?? attempt.RiskScore;
                 attempt.FailureReason = null;
+                attempt.FailureKind = null;
+                attempt.IsUnanswered = false;
+                attempt.SettlingUtc = null;
                 await _attemptStore.UpdateAsync(attempt, cancellationToken);
 
                 return CheckoutTelemetry.ReconcileSettled;
 
             case PaymentStatus.Failed:
                 attempt.State = PaymentAttemptState.Failed;
+                attempt.FailureReason = verification.FailureReason ?? attempt.FailureReason;
+                attempt.FailureKind = verification.FailureKind;
+                attempt.IsUnanswered = false;
+                attempt.SettlingUtc = null;
                 await _attemptStore.UpdateAsync(attempt, cancellationToken);
 
                 return CheckoutTelemetry.ReconcileFailed;
+
+            case PaymentStatus.Processing:
+                // Accepted, and settling for days perhaps. Saved once, when it starts, so a payment checked every few
+                // minutes isn't written every few minutes.
+                if (attempt.SettlingUtc is null || attempt.IsUnanswered || attempt.State != PaymentAttemptState.Pending)
+                {
+                    attempt.State = PaymentAttemptState.Pending;
+                    attempt.IsUnanswered = false;
+                    attempt.SettlingUtc ??= _clock.UtcNow;
+                    attempt.FailureReason = null;
+                    await _attemptStore.UpdateAsync(attempt, cancellationToken);
+                }
+
+                return CheckoutTelemetry.ReconcileStillPending;
 
             default:
                 // The provider does not yet have an authoritative answer; leave the attempt pending so a

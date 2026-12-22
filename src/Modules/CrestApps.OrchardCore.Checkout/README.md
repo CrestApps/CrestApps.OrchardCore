@@ -16,6 +16,10 @@ bug to fix later:
 - **A charge that nothing knows about.** Contacting a gateway before writing anything down means a crash
   between the two leaves real money with no local record. So a durable attempt is written *first*, and the
   gateway's reference is stored the moment it comes back.
+- **Charging again because no answer came.** A connection can break after the provider took the money. A charge without
+  an answer stays open, is looked up or repeated with the same idempotency key, and no other charge is made for the same
+  debt until its outcome is known. A bank debit that takes days works the same way, and `IPaymentResolutionService` takes
+  its late outcome, a return by the payer's bank included.
 - **Trusting a notification.** A webhook can be replayed, delayed, or forged. Completion therefore asks the
   gateway's own API what happened rather than believing what arrived.
 - **Half a purchase.** When one obligation settles and another fails, the customer has paid for something
@@ -31,7 +35,8 @@ bug to fix later:
 - **Test payments** (`CrestApps.OrchardCore.Checkout.TestProvider`) — a payment method for development and
   automated tests. It confirms every payment at once and moves no money, supports refunds, saved payment
   methods and recurring agreements, and simulates a decline (amounts ending in `.02`) or a payment that stays
-  pending for the reconciliation sweep (amounts ending in `.05`). It is registered only in the Development
+  pending for the reconciliation sweep (amounts ending in `.05`), and makes a charge of a saved payment method take
+  its time, be returned or stay unanswered (`.06` to `.09`). It is registered only in the Development
   environment unless `CrestApps:Checkout:TestProvider:AllowOutsideDevelopment` is `true`.
 
 ## Key contracts

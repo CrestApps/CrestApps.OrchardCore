@@ -181,8 +181,11 @@ public sealed class TransactionRefundHandler : IPaymentRefundHandler
         transaction.Events.Add(entry);
 
         // Only a full refund changes the status: after a partial one the customer still has part of what they
-        // paid for, so the transaction stays paid.
-        if (transaction.AmountPaid > 0m && transaction.AmountRefunded >= transaction.AmountPaid)
+        // paid for, so the transaction stays paid. A refund of a payment the bank returned gave back money that isn't part
+        // of what was paid any more, so it doesn't count.
+        var refundedOfPaid = CurrencyScale.Round(transaction.AmountRefunded - SharedPaymentAttempts.GetRefundsOfReturnedPayments(transaction), transaction.Currency);
+
+        if (transaction.AmountPaid > 0m && refundedOfPaid >= transaction.AmountPaid)
         {
             transaction.Status = TransactionStatus.Refunded;
             transaction.Events.Add(new TransactionEvent

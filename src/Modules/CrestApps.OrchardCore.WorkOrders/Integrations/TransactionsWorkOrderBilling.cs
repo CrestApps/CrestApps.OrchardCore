@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Customers.Models;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
@@ -69,8 +70,13 @@ internal sealed class TransactionsWorkOrderBilling : IWorkOrderBilling
             transaction.PayerContact = ContactInfo.From(workOrder.Contact.Name, workOrder.Contact.Email, workOrder.Contact.Phone);
         }
 
-        transaction.GuestContactName = workOrder.Contact?.Name;
-        transaction.GuestContactEmail = workOrder.Contact?.Email;
+        // Who asked for the job isn't who pays the account's bills: its billing contacts are asked to pay.
+        if (!string.Equals(transaction.PayerKind, PartyKinds.Account, StringComparison.OrdinalIgnoreCase))
+        {
+            transaction.GuestContactName = workOrder.Contact?.Name;
+            transaction.GuestContactEmail = workOrder.Contact?.Email;
+        }
+
         transaction.ReferenceType = WorkOrdersConstants.ReferenceType;
         transaction.ReferenceId = workOrder.ItemId;
         transaction.Currency = currency;

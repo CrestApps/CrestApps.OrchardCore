@@ -111,6 +111,38 @@ public sealed class AccountPaymentMethodsTests : IClassFixture<AccountPaymentMet
     }
 
     [Fact]
+    public async Task ACardChargeWhoseAnswerWasLost_IsAskedForAgain_NotTakenTwice_WhateverTheDefaultIsNow()
+    {
+        // Arrange: Stripe takes the money, the answer is lost, and its search doesn't find the charge.
+        var account = await _site.CreateAccountAsync();
+        await KeepAsync(account, "pm_lost");
+        _site.Stripe.LostAnswers["pm_lost"] = true;
+
+        // Act 1: the invoice is charged when it is issued.
+        var transactionId = await IssueInvoiceAsync(account);
+
+        // Assert 1: nobody says it was declined, and the charge waits for its outcome.
+        var transaction = Assert.Single(await ListTransactionsAsync(account));
+        Assert.Equal((TransactionStatus.Outstanding, 0m), (transaction.Status, transaction.AmountPaid));
+        Assert.NotNull(transaction.AutoCharge?.ProcessingAttemptId);
+        Assert.Equal(0, transaction.AutoCharge.Attempts);
+
+        // Act 2: the account picks another card as its default, and Stripe can be reached again when the hourly task retries.
+        var other = await KeepAsync(account, "pm_after_lost");
+        Assert.True(await _site.InTenantAsync(services => services.GetRequiredService<ISavedPaymentMethodStore>().SetDefaultAsync(new PartyRef(PartyKinds.Account, account.Id), other.ItemId, TestContext.Current.CancellationToken)));
+        _site.Stripe.LostAnswers.TryRemove("pm_lost", out _);
+        var retried = await _site.InTenantAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().ChargeAsync(transactionId, TestContext.Current.CancellationToken));
+
+        // Assert 2: Stripe took it once, from the card it was first asked for, and the invoice is paid.
+        Assert.Equal(SavedPaymentMethodChargeStatus.Succeeded, retried.ChargeStatus);
+        Assert.Single(_site.Stripe.Charges.Values, form => form["payment_method"] == "pm_lost");
+        Assert.DoesNotContain(_site.Stripe.Charges.Values, form => form["payment_method"] == "pm_after_lost");
+
+        transaction = Assert.Single(await ListTransactionsAsync(account));
+        Assert.Equal((TransactionStatus.Paid, 100m), (transaction.Status, transaction.AmountPaid));
+    }
+
+    [Fact]
     public async Task AnAccountThatRemovedEveryCard_KeepsItsStripeCustomer()
     {
         // Arrange: the account's only card is removed.

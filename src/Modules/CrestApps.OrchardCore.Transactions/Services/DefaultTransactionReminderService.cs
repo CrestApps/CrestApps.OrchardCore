@@ -120,6 +120,7 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
         if (!await DeliverAsync(transaction, payers, reminder, cancellationToken))
         {
             await KeepIssuedInvoiceNumberAsync(transaction, invoice, cancellationToken);
+            await ReportUnreachablePayerAsync(transaction, cancellationToken);
 
             return false;
         }
@@ -156,58 +157,36 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
         // Charged to whichever payment method is the payer's default on the day, the notice names the one it is now.
         var paymentMethod = await ScheduledChargePaymentMethod.DescribeAsync(_serviceProvider, transaction, cancellationToken);
         var nothingToCharge = transaction.AutoCharge is { ChargesDefaultPaymentMethod: true } && string.IsNullOrEmpty(paymentMethod);
-        var recipients = GetBuyer(transaction);
-
-        if (transaction.AutoCollection is null || nothingToCharge)
-        {
-            // Someone has to act: whoever owes it, not the buyer who ordered for them.
-            recipients = await GetPayersAsync(transaction, cancellationToken);
-        }
-
-        var hidesPaymentMethod = transaction.AutoCollection is not null && !nothingToCharge &&
-            !await ScheduledChargePaymentMethod.MayBeNamedToAsync(_serviceProvider, transaction, transaction.GetOwner(), cancellationToken);
+        var payers = await GetPayersAsync(transaction, cancellationToken);
+        var delivered = false;
+        var invoice = default(InvoiceDetails);
 
         // A payment that will be taken automatically needs no action, only notice: the owner should know which
         // card is charged and when, so a charge is never a surprise and a card that will not work can be
         // replaced in time. A payment the owner makes themselves needs a call to action instead.
-        var reminder = transaction.AutoCollection is null
-            ? null
-            : nothingToCharge
-            ? new Reminder
-            {
-                Values = BuildValues(transaction, amount, due, default),
-                Subject = S["Upcoming payment: {0} on {1:d}", amount, due].Value,
-                Summary = S["{0} for {1} is due on {2:d}, but there is no payment method on file to charge.", amount, title, due].Value,
-                Body = S["This is a reminder that your scheduled payment of {0} for {1} is due on {2:d}. There is no payment method on file to charge anymore. Add one before then, or we will ask you to pay it yourself.", amount, title, due].Value,
-            }
-            : hidesPaymentMethod
-            ? new Reminder
-            {
-                // The buyer who ordered for an account isn't told what the account pays with.
-                Values = BuildValues(transaction, amount, due, default),
-                Subject = S["Upcoming payment: {0} on {1:d}", amount, due].Value,
-                Summary = S["{0} for {1} will be charged automatically on {2:d}.", amount, title, due].Value,
-                Body = S["This is a reminder that the scheduled payment of {0} for {1} will be charged automatically on {2:d}. You do not need to do anything.", amount, title, due].Value,
-            }
-            : new Reminder
-            {
-                Values = BuildValues(transaction, amount, due, default),
-                Subject = S["Upcoming payment: {0} on {1:d}", amount, due].Value,
-                Summary = string.IsNullOrEmpty(paymentMethod)
-                    ? S["{0} for {1} will be charged to your card on file on {2:d}.", amount, title, due].Value
-                    : S["{0} for {1} will be charged to {2} on {3:d}.", amount, title, paymentMethod, due].Value,
-                Body = string.IsNullOrEmpty(paymentMethod)
-                    ? S["This is a reminder that your scheduled payment of {0} for {1} will be charged to your card on file on {2:d}. You do not need to do anything. If the card has changed, please contact us before then.", amount, title, due].Value
-                    : S["This is a reminder that your scheduled payment of {0} for {1} will be charged to {2} on {3:d}. You do not need to do anything. If the card has changed, please contact us before then.", amount, title, paymentMethod, due].Value,
-            };
-
-        // A payment the owner makes themselves: the reminder is their invoice, with a link that pays it.
-        var invoice = default(InvoiceDetails);
-
-        if (reminder is null)
+        if (transaction.AutoCollection is not null && !nothingToCharge)
         {
-            invoice = await PrepareInvoiceAsync(transaction, recipients, cancellationToken);
-            reminder = new Reminder
+            // Both the buyer, who knows what it is for, and whoever manages the payer's billing are told.
+            foreach (var recipient in WithBuyer(transaction, payers))
+            {
+                var mayName = await ScheduledChargePaymentMethod.MayBeNamedToAsync(_serviceProvider, transaction, recipient.Owner, cancellationToken);
+
+                delivered |= await DeliverAsync(transaction, [recipient], BuildAutomaticCharge(transaction, amount, title, due, mayName, paymentMethod), cancellationToken);
+            }
+        }
+        else if (transaction.AutoCollection is not null)
+        {
+            // Someone has to act: whoever owes it, not the buyer who ordered for them.
+            foreach (var recipient in payers)
+            {
+                delivered |= await DeliverAsync(transaction, [recipient], BuildNothingToCharge(transaction, amount, title, due, recipient), cancellationToken);
+            }
+        }
+        else
+        {
+            // A payment the owner makes themselves: the reminder is their invoice, with a link that pays it.
+            invoice = await PrepareInvoiceAsync(transaction, payers, cancellationToken);
+            delivered = await DeliverAsync(transaction, payers, new Reminder
             {
                 Values = BuildValues(transaction, amount, due, invoice),
                 Subject = S["Payment due on {1:d}: {0}", amount, due].Value,
@@ -217,12 +196,13 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
                 ActionText = S["Pay {0}", amount].Value,
                 InvoiceUrl = invoice.InvoiceUrl,
                 InvoiceText = S["View your invoice"].Value,
-            };
+            }, cancellationToken);
         }
 
-        if (!await DeliverAsync(transaction, recipients, reminder, cancellationToken))
+        if (!delivered)
         {
             await KeepIssuedInvoiceNumberAsync(transaction, invoice, cancellationToken);
+            await ReportUnreachablePayerAsync(transaction, cancellationToken);
 
             return false;
         }
@@ -282,6 +262,7 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
         if (!await DeliverAsync(transaction, payers, reminder, cancellationToken))
         {
             await KeepIssuedInvoiceNumberAsync(transaction, invoice, cancellationToken);
+            await ReportUnreachablePayerAsync(transaction, cancellationToken);
 
             return false;
         }
@@ -303,6 +284,54 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
 
         return true;
     }
+
+    private Reminder BuildAutomaticCharge(Transaction transaction, string amount, string title, DateTime due, bool mayNamePaymentMethod, string paymentMethod)
+    {
+        var values = BuildValues(transaction, amount, due, default);
+        var subject = S["Upcoming payment: {0} on {1:d}", amount, due].Value;
+
+        if (!mayNamePaymentMethod)
+        {
+            // Such as the buyer who ordered for an account, who isn't told what the account pays with.
+            return new Reminder
+            {
+                Values = values,
+                Subject = subject,
+                Summary = S["{0} for {1} will be charged automatically on {2:d}.", amount, title, due].Value,
+                Body = S["This is a reminder that the scheduled payment of {0} for {1} will be charged automatically on {2:d}. You do not need to do anything.", amount, title, due].Value,
+            };
+        }
+
+        return new Reminder
+        {
+            Values = values,
+            Subject = subject,
+            Summary = string.IsNullOrEmpty(paymentMethod)
+                ? S["{0} for {1} will be charged to your payment method on file on {2:d}.", amount, title, due].Value
+                : S["{0} for {1} will be charged to {2} on {3:d}.", amount, title, paymentMethod, due].Value,
+            Body = string.IsNullOrEmpty(paymentMethod)
+                ? S["This is a reminder that your scheduled payment of {0} for {1} will be charged to your payment method on file on {2:d}. You do not need to do anything. If that payment method has changed, please contact us before then.", amount, title, due].Value
+                : S["This is a reminder that your scheduled payment of {0} for {1} will be charged to {2} on {3:d}. You do not need to do anything. If that payment method has changed, please contact us before then.", amount, title, paymentMethod, due].Value,
+        };
+    }
+
+    private Reminder BuildNothingToCharge(Transaction transaction, string amount, string title, DateTime due, TransactionBillingContact recipient)
+        => new()
+        {
+            Values = BuildValues(transaction, amount, due, default),
+            Subject = S["Upcoming payment: {0} on {1:d}", amount, due].Value,
+            Summary = S["{0} for {1} is due on {2:d}, but there is no payment method on file to charge.", amount, title, due].Value,
+
+            // Someone reached by e-mail alone has no account to add a payment method in.
+            Body = recipient.Owner.Kind == CustomerOwnerKind.Guest
+                ? S["This is a reminder that the scheduled payment of {0} for {1} is due on {2:d}. There is no payment method on file to charge anymore, so we will ask you to pay it then.", amount, title, due].Value
+                : S["This is a reminder that your scheduled payment of {0} for {1} is due on {2:d}. There is no payment method on file to charge anymore. Add one before then, or we will ask you to pay it yourself.", amount, title, due].Value,
+        };
+
+    private static IEnumerable<TransactionBillingContact> WithBuyer(Transaction transaction, IReadOnlyList<TransactionBillingContact> payers)
+        => payers.Any(payer => payer.Owner.Equals(transaction.GetOwner()))
+            ? payers
+            : GetBuyer(transaction).Concat(payers);
 
     // Who is asked to pay: the billing contacts of whoever owes it, or the buyer when they owe it themselves or it has none.
     private async Task<IReadOnlyList<TransactionBillingContact>> GetPayersAsync(Transaction transaction, CancellationToken cancellationToken)
@@ -378,6 +407,15 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
         if (invoice.Issued && _serviceProvider.GetService<ITransactionManager>() is { } manager)
         {
             await manager.UpdateAsync(transaction, data: null, cancellationToken);
+        }
+    }
+
+    // An account nobody can be told for is a person's to put right.
+    private async Task ReportUnreachablePayerAsync(Transaction transaction, CancellationToken cancellationToken)
+    {
+        if (_serviceProvider.GetService<IUnreachablePayerReporter>() is { } reporter)
+        {
+            await reporter.ReportAsync(transaction, cancellationToken);
         }
     }
 

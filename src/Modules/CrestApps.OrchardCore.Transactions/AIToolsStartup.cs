@@ -44,7 +44,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<GetTransactionTool>(GetTransactionTool.TheName)
             .WithTitle(S["Get transaction"])
-            .WithDescription(S["Returns one transaction with its amounts, tax lines, exchange rate, owner or guest contact, the payer and their customer credit, what it paid for (such as an order), whether part payments are accepted online, due date, reminders sent or paused, a scheduled card charge, its timeline of events (with receipt numbers, how and when a payment recorded by hand was received, the document behind an entry and the entries taken back), and what can be done with it now. Use it before recording a payment, adjusting, taking an entry back, paying with credit, canceling or chasing it."])
+            .WithDescription(S["Returns one transaction with its amounts, tax lines, exchange rate, owner or guest contact, the payer and their customer credit, what it paid for (such as an order), whether part payments are accepted online, due date, reminders sent or paused, a scheduled charge of a saved payment method, its timeline of events (with receipt numbers, how and when a payment recorded by hand was received, the document behind an entry and the entries taken back), and what can be done with it now. Use it before recording a payment, adjusting, taking an entry back, paying with credit, canceling or chasing it."])
             .WithCategory(S["Payments"])
             .AsRead()
             .RequirePermission(TransactionsPermissions.ManageTransactions)

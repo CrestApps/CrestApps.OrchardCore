@@ -50,7 +50,14 @@ public sealed class TransactionReminderBackgroundTask : IBackgroundTask
         run.AddItems(await ReconcileCreditAsync(serviceProvider, logger, cancellationToken), "credit_reconciled");
 
         var utcNow = clock.UtcNow;
-        var candidates = await manager.GetOutstandingDueAsync(utcNow, cancellationToken);
+
+        // Money may be on its way for these: a bank takes days to settle a debit. Until it clears or fails they are
+        // neither overdue nor chased. Read once for the sweep.
+        var inFlight = serviceProvider.GetService<IPaymentsInFlight>() is { } paymentsInFlight
+            ? await paymentsInFlight.ListAsync(cancellationToken)
+            : new Dictionary<string, PaymentAttempt>();
+
+        Transaction[] candidates = [.. (await manager.GetOutstandingDueAsync(utcNow, cancellationToken)).Where(transaction => !inFlight.ContainsKey(transaction.ItemId))];
 
         // Overdue is reported even when scheduled reminders are turned off: a module that keeps its own state in step
         // with a transaction needs to know, whether or not the owner is chased for it.
@@ -77,7 +84,7 @@ public sealed class TransactionReminderBackgroundTask : IBackgroundTask
 
         if (TransactionReminderSchedule.IsStaged(settings))
         {
-            await SendStagedAsync(serviceProvider, manager, reminderService, [.. candidates.Where(transaction => !exclusions.AreRemindersPaused(transaction))], settings, utcNow, run, logger, cancellationToken);
+            await SendStagedAsync(serviceProvider, manager, reminderService, [.. candidates.Where(transaction => !exclusions.AreRemindersPaused(transaction))], inFlight, settings, utcNow, run, logger, cancellationToken);
 
             return;
         }
@@ -89,7 +96,7 @@ public sealed class TransactionReminderBackgroundTask : IBackgroundTask
                 break;
             }
 
-            // A transaction charged to a saved card is not chased while the charge and its retries are pending.
+            // A transaction charged to a saved payment method is not chased while the charge and its retries are pending.
             if (transaction.RemindersPaused || exclusions.AreRemindersPaused(transaction) || transaction.AutoCharge is not null || !IsReminderDue(transaction, settings, utcNow))
             {
                 continue;
@@ -125,7 +132,7 @@ public sealed class TransactionReminderBackgroundTask : IBackgroundTask
                 break;
             }
 
-            if (transaction.RemindersPaused || exclusions.AreRemindersPaused(transaction) || !IsUpcomingReminderDue(transaction, settings, utcNow))
+            if (transaction.RemindersPaused || exclusions.AreRemindersPaused(transaction) || inFlight.ContainsKey(transaction.ItemId) || !IsUpcomingReminderDue(transaction, settings, utcNow))
             {
                 continue;
             }
@@ -148,13 +155,14 @@ public sealed class TransactionReminderBackgroundTask : IBackgroundTask
     }
 
     // The staged policy: each transaction gets the latest step whose day has come, once. A step before the due date says
-    // it is coming due (and names the card it will be charged to); the others say it is owed, except while a charge of a
-    // saved card is pending.
+    // it is coming due (and names what it will be charged to); the others say it is owed, except while a charge of a
+    // saved payment method is pending.
     private static async Task SendStagedAsync(
         IServiceProvider serviceProvider,
         ITransactionManager manager,
         ITransactionReminderService reminderService,
         IReadOnlyList<Transaction> overdue,
+        IReadOnlyDictionary<string, PaymentAttempt> inFlight,
         TransactionReminderSettings settings,
         DateTime utcNow,
         MeasuredTaskRun run,
@@ -170,7 +178,7 @@ public sealed class TransactionReminderBackgroundTask : IBackgroundTask
             var seen = candidates.Select(transaction => transaction.ItemId).ToHashSet(StringComparer.Ordinal);
 
             candidates.AddRange((await manager.GetComingDueAsync(utcNow, utcNow.Date.AddDays(lead + 1), cancellationToken))
-                .Where(transaction => seen.Add(transaction.ItemId)));
+                .Where(transaction => !inFlight.ContainsKey(transaction.ItemId) && seen.Add(transaction.ItemId)));
         }
 
         foreach (var transaction in candidates)

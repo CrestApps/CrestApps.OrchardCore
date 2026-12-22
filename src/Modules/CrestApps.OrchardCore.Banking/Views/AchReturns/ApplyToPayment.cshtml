@@ -1,0 +1,45 @@
+@using CrestApps.OrchardCore.Currencies
+@model AchReturnPaymentViewModel
+
+@{
+    var item = Model.Item;
+}
+
+<zone Name="Title">
+    <breadcrumb name="AchReturnsApplyToPayment" title="@T["Apply to this payment"]">
+        <breadcrumb-item id="AchReturns" action="Index" controller="AchReturns" area="CrestApps.OrchardCore.Banking" permission="@AchOriginationPermissions.ViewAchFiles.Name">@T["ACH returns"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="alert alert-warning">
+    <p class="mb-1">@T["The bank sent {0} for the trace number {1}.", item.Code, item.TraceNumber]</p>
+    <ul class="mb-1">
+        @if (item.LineAmount is { } amount)
+        {
+            <li>@T["Amount: {0}", CurrencyScale.FormatForDisplay(amount, "USD") + " USD"]</li>
+        }
+        @if (!string.IsNullOrEmpty(item.LineBank))
+        {
+            <li>@T["Bank: {0}", item.LineBank]</li>
+        }
+        @if (!string.IsNullOrEmpty(item.LineAccountLastFour))
+        {
+            <li>@T["Account ending in {0}", item.LineAccountLastFour]</li>
+        }
+    </ul>
+    @if (!string.IsNullOrEmpty(item.Note))
+    {
+        <p class="mb-1">@item.Note</p>
+    }
+    <p class="mb-0">@T["Check with your bank first. The payment you choose is marked returned, and this can't be undone."]</p>
+</div>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit" data-title="@T["Apply to this payment"]" data-message="@T["Did the bank confirm that this payment came back? It is marked returned, and this can't be undone."]" data-url-af="RemoveUrl">@T["Apply to this payment"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

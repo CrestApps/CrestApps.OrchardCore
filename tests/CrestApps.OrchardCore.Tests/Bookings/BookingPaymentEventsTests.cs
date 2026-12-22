@@ -265,6 +265,56 @@ public sealed class BookingPaymentEventsTests
     }
 
     [Fact]
+    public async Task ChargeAsync_WhileThePaymentIsBeingProcessed_LeavesTheBalanceScheduled()
+    {
+        // Arrange: the bank takes days to settle it.
+        _bookings.Add(NewBooking("b1", BookingStatus.Confirmed, total: 500m, confirmed: true));
+        _balance = NewBalance();
+        var transaction = NewBalanceTransaction();
+        transaction.TotalAmount = 400m;
+        transaction.Status = TransactionStatus.Outstanding;
+        transaction.AutoCharge = new TransactionAutoCharge { SourceSessionId = "deposit-session", NextAttemptUtc = _now };
+        var charges = new Mock<ISavedPaymentMethodChargeService>();
+        charges
+            .Setup(service => service.ChargeAsync("tx1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SavedPaymentMethodChargeResult { Transaction = transaction, ChargeStatus = SavedPaymentMethodChargeStatus.Pending });
+
+        // Act
+        var failure = await CreateCharger(transaction, charges.Object).ChargeAsync(_balance, TestContext.Current.CancellationToken);
+
+        // Assert: nothing is paid until it clears.
+        Assert.Null(failure);
+        Assert.Equal(BookingBalanceStatus.Scheduled, _balance.Status);
+        Assert.Empty(_recorder.Failed);
+        Assert.Empty(_recorder.Received);
+    }
+
+    [Fact]
+    public async Task RecordReturnedAsync_MakesAPaidBalanceOwedAgain_AndReportsItOnce()
+    {
+        // Arrange
+        _bookings.Add(NewBooking("b1", BookingStatus.Confirmed, total: 500m, confirmed: true));
+        _balance = NewBalance();
+        _balance.Status = BookingBalanceStatus.Paid;
+        var transaction = NewBalanceTransaction();
+        transaction.TotalAmount = 400m;
+        transaction.Status = TransactionStatus.Outstanding;
+        var charger = CreateCharger();
+
+        // Act
+        await charger.RecordReturnedAsync(transaction, "Insufficient funds", TestContext.Current.CancellationToken);
+        await charger.RecordReturnedAsync(transaction, "Insufficient funds", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((BookingBalanceStatus.Failed, "Insufficient funds"), (_balance.Status, _balance.LastFailure));
+
+        var failed = Assert.Single(_recorder.Failed);
+
+        Assert.True(failed.IsFinal);
+        Assert.Equal("Insufficient funds", failed.Reason);
+    }
+
+    [Fact]
     public async Task RecordAbandonedAsync_LeavesTheBalanceToTheBuyer_AndReportsAFinalFailureOnce()
     {
         // Arrange
@@ -556,12 +606,12 @@ public sealed class BookingPaymentEventsTests
             new BookingPricing([], Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>()));
     }
 
-    private BookingBalanceCharger CreateCharger()
+    private BookingBalanceCharger CreateCharger(Transaction transaction = null, ISavedPaymentMethodChargeService charges = null)
     {
         var transactions = new Mock<ITransactionManager>();
 
         transactions.Setup(manager => manager.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns(() => ValueTask.FromResult<Transaction>(null));
+            .Returns(() => ValueTask.FromResult(transaction));
 
         return new BookingBalanceCharger(
             CreateBalanceStore().Object,
@@ -571,7 +621,7 @@ public sealed class BookingPaymentEventsTests
             NullLogger<BookingBalanceCharger>.Instance,
             new PassThroughLocalizer<BookingBalanceCharger>(),
             [_recorder],
-            Mock.Of<ISavedPaymentMethodChargeService>());
+            charges ?? Mock.Of<ISavedPaymentMethodChargeService>());
     }
 
     private BookingBalancePaymentHandler CreateBalancePaymentHandler()

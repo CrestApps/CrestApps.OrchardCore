@@ -121,13 +121,19 @@ public sealed class CommercePersonalDataServiceTests : IAsyncLifetime
         var account = new PartyRef(PartyKinds.Account, "acme");
         var transaction = await _transactions.FindByIdAsync("t-plan", TestContext.Current.CancellationToken);
         transaction.SetPayer(account);
+        transaction.AutoCharge = new TransactionAutoCharge { NextAttemptUtc = _now.AddDays(3) };
         Assert.Single(_plans.Plans).DownPaymentSessionId = null;
+
+        var methods = new Mock<ISavedPaymentMethodStore>();
+        methods
+            .Setup(store => store.GetDefaultAsync(account, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CustomerPaymentMethod { ItemId = "acme-card", Owner = account });
 
         var source = new Mock<IPartyMemberSource>();
         source.SetupGet(value => value.Kind).Returns(PartyKinds.Account);
         source.Setup(value => value.GetMemberUserIdsAsync(account, PartyAccess.Billing, It.IsAny<CancellationToken>())).ReturnsAsync(managesBilling ? [UserId] : ["admin-1"]);
 
-        var service = CreateService(membership: new PartyMembershipService([source.Object]));
+        var service = CreateService(membership: new PartyMembershipService([source.Object]), savedPaymentMethods: methods.Object);
 
         // Act
         var export = await service.ExportAsync(CustomerOwner.ForUser(UserId), Email, TestContext.Current.CancellationToken);
@@ -136,6 +142,22 @@ public sealed class CommercePersonalDataServiceTests : IAsyncLifetime
         var expected = managesBilling ? "Visa •••• 4242" : null;
         Assert.Equal(expected, Assert.Single(export.InstallmentPlans).PaymentMethod);
         Assert.Equal(expected, export.Transactions.Single(item => item.ItemId == "t-plan").PaymentMethodDescription);
+    }
+
+    [Fact]
+    public async Task ExportAsync_WhenAnAccountOwesIt_StillNamesTheBuyersOwnCardThatTheirCheckoutKept()
+    {
+        // Arrange: the plan and its payment charge the card the buyer used for the first payment.
+        var transaction = await _transactions.FindByIdAsync("t-plan", TestContext.Current.CancellationToken);
+        transaction.SetPayer(new PartyRef(PartyKinds.Account, "acme"));
+        transaction.AutoCharge = new TransactionAutoCharge { SourceSessionId = "s-account", NextAttemptUtc = _now.AddDays(3) };
+
+        // Act
+        var export = await CreateService().ExportAsync(CustomerOwner.ForUser(UserId), Email, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("Visa •••• 4242", Assert.Single(export.InstallmentPlans).PaymentMethod);
+        Assert.Equal("Visa •••• 4242", export.Transactions.Single(item => item.ItemId == "t-plan").PaymentMethodDescription);
     }
 
     [Fact]
@@ -354,7 +376,7 @@ public sealed class CommercePersonalDataServiceTests : IAsyncLifetime
         }
     }
 
-    private DefaultCommercePersonalDataService CreateService(string stripeApiKey = "sk_test_personal_data", IPartyMembershipService membership = null)
+    private DefaultCommercePersonalDataService CreateService(string stripeApiKey = "sk_test_personal_data", IPartyMembershipService membership = null, ISavedPaymentMethodStore savedPaymentMethods = null)
     {
         var services = new ServiceCollection()
             .AddSingleton(_stripe.Object)
@@ -366,10 +388,10 @@ public sealed class CommercePersonalDataServiceTests : IAsyncLifetime
             [
                 new CheckoutPersonalDataContributor(_sessions, _attempts, _refunds, Clock()),
                 new CouponPersonalDataContributor(_sessions, Mock.Of<ICouponRedemptionService>()),
-                new TransactionPersonalDataContributor(transactionManager, membership: membership),
+                new TransactionPersonalDataContributor(transactionManager, savedPaymentMethods, membership),
                 new TransactionSettlementPersonalDataContributor(transactionManager, _attempts),
                 new SubscriptionPersonalDataContributor(new SubscriptionManager(_subscriptions, [], NullLogger<CatalogManager<Subscription>>.Instance)),
-                new InstallmentPlanPersonalDataContributor(_plans, transactionManager, membership: membership),
+                new InstallmentPlanPersonalDataContributor(_plans, transactionManager, savedPaymentMethods, membership),
                 new StripePersonalDataContributor(
                     new TestOptionsMonitor<StripeOptions>(new StripeOptions { ApiKey = stripeApiKey }),
                     services,
