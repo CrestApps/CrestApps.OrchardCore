@@ -44,6 +44,7 @@ Gateways translate their webhooks into a normalized event stream through **`IPay
 | `CustomerSubscriptionCreatedAsync` | A recurring subscription is created at the gateway. |
 | `PaymentFailedAsync` | A payment fails at the gateway. Carries the gateway failure code and reason. |
 | `PaymentCanceledAsync` | A payment is canceled at the gateway. Carries the cancellation reason. |
+| `PaymentReturnedAsync` | A payment that had cleared is returned by the payer's bank. Raised by `IPaymentResolutionService.ReturnedAsync` after the return was saved, and raised again until every consumer succeeded, so a consumer handles a repeat. Carries the payment attempt, the amount, the kind and the bank's reason and code. A default interface method. See [Payments that take days](checkout.md#payments-that-take-days-and-answers-that-never-come). |
 | `PaymentRefundedAsync` | A refund is observed at the gateway — including one issued out-of-band from the provider dashboard — so the durable refund ledger can be reconciled. |
 | `PaymentDisputeCreatedAsync` | A dispute or chargeback is opened against a settled payment. |
 | `PaymentDisputeUpdatedAsync` | A dispute changes: its evidence goes under review, or it is won or lost (`IsClosed`). A default interface method, so existing implementers are unaffected. |
@@ -262,8 +263,11 @@ for through the provider-neutral `CheckoutPaymentDataKeys` on an ordinary checko
   created and confirmed server-side with `off_session = true`. A declined card is reported as a decline carrying
   Stripe's reason, and the engine records the attempt as failed; a bank that insists on authenticating the
   cardholder is reported with `PaymentBeginResult.AuthenticationRequired` (a decline that also sets
-  `RequiresAuthentication`), and that payment has to be made by the customer. A network
-  failure is not a decline, so it is retried without counting against the card. Only server code sets these keys:
+  `RequiresAuthentication`), and that payment has to be made by the customer. When the connection is lost, or
+  Stripe answers with a server error, a rate limit or an idempotency conflict, it isn't known whether the card was
+  charged: the payment stays open, and it is looked up at Stripe or repeated with the same idempotency key until
+  Stripe answers. Stripe's search finds a new payment only after a while, so a payment it doesn't find counts as not
+  taken only a day later, once the search works and the key can no longer be repeated. Only server code sets these keys:
   the down payment page strips them from anything the browser sends.
 
 A card kept this way is added to the customer's [kept payment methods](checkout.md#kept-payment-methods) when the checkout completes, and any module can charge it for a later transaction with [`ITransactionCommandService.ChargeSavedPaymentMethodAsync`](transactions.md#charging-a-kept-card).
@@ -355,6 +359,8 @@ The checkout is extensible from both configuration and code. To surface a new ga
 2. **Render its checkout UI.** Provide an `IDisplayDriver<SubscriptionFlowPaymentMethod>` (Subscriptions) or the equivalent display driver for your flow, so the method renders its own fields/redirect on the payment step when selected.
 
 3. **Handle the money.** Add your endpoints/redirect to create the charge, and implement `IPaymentEvent` (or `PaymentEventBase`) to translate the provider's webhook into the normalized events the rest of the system already understands.
+
+4. **Report late outcomes.** A payment that takes days returns `PaymentStatus.Processing` from `VerifyAsync`, a request whose outcome is unknown returns `PaymentBeginResult.Unresolved`, and what the provider learns later goes to `IPaymentResolutionService`. See [Payments that take days, and answers that never come](checkout.md#payments-that-take-days-and-answers-that-never-come).
 
 Because consumers depend only on `ICheckoutPaymentProvider` and `IPaymentEvent`, no changes to the Subscriptions or Products modules are required to add a provider.
 
