@@ -216,6 +216,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
         await _payments.FollowInvoicesAsync(agreementId, cancellationToken);
         await _payments.FollowChargesAsync(agreementId, result, cancellationToken);
         await _payments.FollowInvoicesAsync(agreementId, cancellationToken);
+        await _payments.SendDueAsync(agreementId, cancellationToken);
         await TellAsync(agreementId, cancellationToken);
         await SettleAsync(agreementId, cancellationToken);
     }
