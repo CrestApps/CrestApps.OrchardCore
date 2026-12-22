@@ -1,15 +1,22 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.BusinessHours;
+using CrestApps.OrchardCore.BusinessHours.Models;
+using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.FollowUps;
 using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Timeline.Models;
+using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.PlaywrightTests.FollowUps;
 
 /// <summary>
-/// The kind of follow-up and the made-up proposals the Follow-ups journey uses. The module registers no kind itself.
+/// The kinds of follow-up, the made-up proposals and the business hours the Follow-ups journeys use. The module registers
+/// no kind itself.
 /// </summary>
 internal static class JourneyFollowUps
 {
@@ -19,18 +26,37 @@ internal static class JourneyFollowUps
     public const string Kind = "JourneyProposalFollowUp";
 
     /// <summary>
+    /// The name of the kind that sends at any time, so that a step can go out whenever the journey runs.
+    /// </summary>
+    public const string RenewalKind = "JourneyRenewalNotice";
+
+    /// <summary>
+    /// The id of a business hours schedule that is open from 22:00 to 23:00.
+    /// </summary>
+    public const string NightDesk = "journey-night-desk";
+
+    /// <summary>
     /// The kind of the made-up records.
     /// </summary>
     public const string RecordKind = "JourneyProposal";
 
     /// <summary>
-    /// Registers the kind and the records.
+    /// Registers the kinds, the records with who may see them, and the business hours.
     /// </summary>
     /// <param name="services">The tenant services.</param>
     /// <returns>The services.</returns>
     public static IServiceCollection AddJourneyFollowUps(this IServiceCollection services)
         => services
             .AddRecordSource<ProposalSource>()
+            .AddTimelineAccessProvider<ProposalAccess>()
+            .AddHoursScheduleSource<NightDeskSource>()
+            .AddFollowUpKind<ProposalHandler>(RenewalKind, kind =>
+            {
+                kind.DisplayName = LocalizationSource.Create<ProposalHandler>("Renewal notice");
+                kind.Description = LocalizationSource.Create<ProposalHandler>("Tells the customer that their plan ends soon.");
+                kind.DefaultOffsets = [TimeSpan.FromDays(2), TimeSpan.FromDays(5), TimeSpan.FromDays(10)];
+                kind.DefaultSendWindow = new FollowUpSendWindow();
+            })
             .AddFollowUpKind<ProposalHandler>(Kind, kind =>
             {
                 kind.DisplayName = LocalizationSource.Create<ProposalHandler>("Proposal follow-up");
@@ -42,6 +68,29 @@ internal static class JourneyFollowUps
     {
         public Task<FollowUpStepResult> SendAsync(FollowUpStepContext context, CancellationToken cancellationToken = default)
             => Task.FromResult(FollowUpStepResult.Sent());
+    }
+
+    private sealed class ProposalAccess : ITimelineAccessProvider
+    {
+        public string SubjectKind => RecordKind;
+
+        public Task<bool> CanViewAsync(ClaimsPrincipal user, RecordRef subject, TimelineVisibility visibility, CancellationToken cancellationToken = default)
+            => Task.FromResult(user.Identity?.IsAuthenticated == true);
+
+        public Task<bool> CanAddAsync(ClaimsPrincipal user, RecordRef subject, string kind, TimelineVisibility visibility, CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
+    }
+
+    private sealed class NightDeskSource : IHoursScheduleSource
+    {
+        public Task<HoursSchedule> FindAsync(string scheduleId, CancellationToken cancellationToken = default)
+            => Task.FromResult(scheduleId != NightDesk ? null : new HoursSchedule
+            {
+                Windows = [.. Enum.GetValues<DayOfWeek>().Select(day => new HoursWindow { Day = day, OpenMinute = 22 * 60, CloseMinute = 23 * 60 })],
+            });
+
+        public Task<IReadOnlyList<HoursScheduleOption>> ListAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<HoursScheduleOption>>([new HoursScheduleOption(NightDesk, "Night desk")]);
     }
 
     private sealed class ProposalSource : IRecordSource

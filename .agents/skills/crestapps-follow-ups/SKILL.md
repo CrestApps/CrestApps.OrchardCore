@@ -31,7 +31,10 @@ Not this block: reminders of a calendar event (`ICalendarReminderOffsetProvider`
    ```
 
    Always set `DisplayName` and `Description`: they title the settings card and name the notification type. The name is stored and never changes. Leave the handler type out for a kind whose steps are sent by a workflow.
-4. Schedule it where the record starts to wait, and cancel it where it stops waiting, in the same unit of work as that change: `ScheduleAsync(new FollowUpRequest { Kind, Subject, AnchorUtc, Recipient, Data })` and `CancelAsync(kind, subject, reason)`. The caller's session saves both. `ScheduleAsync` returns `null` when the site turned the kind off; that is not an error.
+4. Make sure your record has an `ITimelineAccessProvider` (`services.AddTimelineAccessProvider<T>()`, `CrestApps.OrchardCore.Timeline.Abstractions`). It says who may see the record, and so its follow-ups. Without one nobody sees them, not even an administrator.
+5. Schedule it where the record starts to wait, and cancel it where it stops waiting, in the same unit of work as that change: `ScheduleAsync(new FollowUpRequest { Kind, Subject, AnchorUtc, Recipient, Data })` and `CancelAsync(kind, subject, reason)`. The caller's session saves both. `ScheduleAsync` returns `null` when the site turned the kind off; that is not an error. `CreatedBy` and `actor` take a user **id**, never a name.
+
+Pausing, resuming and canceling are safe inside any save: they add a request to the caller's session, which is applied after the commit and before the next step is sent, so the queue can't fail the caller's save with a concurrency error. The follow-up you hold is not changed. Never load a `FollowUp` and save it yourself.
 
 You get for free: the settings card (on or off, schedule, send window, business hours), the list, the timeline, pause and resume, the notification type, the workflow event, the recipe schema and the deployment step.
 
@@ -42,7 +45,7 @@ You get for free: the settings card (on or off, schedule, send window, business 
 | `Sent(note)` | The message, notice or task is on its way. The note shows on the timeline |
 | `Skipped(reason)` | There is nothing to say this time, but a later step may have something |
 | `Stop(reason)` | The record no longer needs following up |
-| `Retry(error)` or an exception | It could not be sent now. Tried 10 times over about a day, then the step is recorded as failed and the next one still comes |
+| `Retry(error)` or an exception | It could not be sent now. Tried 10 times while the send window is open, then the step is recorded as failed and the next one still comes |
 
 Notes and reasons are shown to people who may view follow-ups: no secrets, no exception text.
 
@@ -56,9 +59,11 @@ After the handler returns, its session is committed and the step is recorded on 
 - A site that stops, or loses its database, between the send and the record sends the step again. So can a handler that runs over the five-minute lease. Where that would do harm, pass `{FollowUp.ItemId}:{Step.Number}` to the receiving system as an idempotency key. Never claim "exactly once" in docs or UI.
 - Never change the `FollowUp` you are handed; use `IFollowUpService`, or return `Stop`.
 
+- When several steps are overdue, only the latest is sent and the earlier ones are recorded as skipped. Don't write a handler that counts on seeing every step.
+
 ## Observers and workflows
 
-`IFollowUpObserver` (`services.AddFollowUpObserver<T>()`) hears `Scheduled`, `StepDue`, `StepSkipped`, `StepFailed`, `Paused`, `Resumed`, `Canceled` and `Completed`. Changes through `IFollowUpService` are told in the caller's unit of work before it is saved; changes by the queue are told after they are saved, each observer in a scope of its own, and a failing one is only logged. For a kind without a handler the observers send the step, so there a failure is retried.
+`IFollowUpObserver` (`services.AddFollowUpObserver<T>()`) hears `Scheduled`, `StepDue`, `StepSkipped`, `StepFailed`, `Paused`, `Resumed`, `Canceled` and `Completed`. `Scheduled` is told in the caller's unit of work before it is saved; every other change is told after it is saved, each observer in a scope of its own, and a failing one is only logged. For a kind without a handler the observers send the step, so there a failure is retried. That includes a workflow that ends faulted: the retry starts it from the beginning.
 
 Workflow activities: **Follow-up Due Event** (filter `FollowUpKind`), **Schedule Follow-up Task** (Done, Skipped, Failed) and **Cancel Follow-up Task** (Done, NotFound).
 
@@ -70,12 +75,13 @@ From a shape your `[RequireFeatures(FollowUpsConstants.Features.FollowUps)]` sta
 @await Component.InvokeAsync("FollowUpTimeline", new { subject = "Proposal:" + Model.ItemId })
 ```
 
-It checks its own permissions and renders nothing without follow-ups. Its buttons are links, so it also works inside your page's form. Register an `IRecordSource` for your record (`AddRecordSource<T>()`), or lists show `Kind:Id` instead of a title.
+It checks the follow-ups permissions and the record's timeline access itself, and renders nothing without follow-ups. Its buttons are links, so it also works inside your page's form. Register an `IRecordSource` for your record (`AddRecordSource<T>()`), or lists show `Kind:Id` instead of a title.
 
 ## Tests to add
 
 - A unit test of the handler: `Stop` when the record no longer waits, `Sent`, and what it does when the recipient can't be reached.
 - A test that the record's own change schedules and cancels the follow-up, in one save.
+- A person who may not see the record doesn't see its follow-ups.
 - To run the queue, model on `tests/CrestApps.OrchardCore.Tests/FollowUps/FollowUpProcessorTests.cs` (a SQLite store with a clock you move) or `tests/CrestApps.OrchardCore.FollowUps.IntegrationTests` (a real site; `FollowUpProcessor.RunDueAsync` in a tenant scope, background tasks off). Give a test kind an always-open window (`new FollowUpSendWindow()`), or the test depends on the time of day.
 
 Update the docs page of your module, and `docs/engineering/building-blocks.md` when you extend this block.

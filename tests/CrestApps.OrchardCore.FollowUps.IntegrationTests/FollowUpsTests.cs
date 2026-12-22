@@ -2,8 +2,13 @@ using System.Net;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
+using CrestApps.OrchardCore.FollowUps.Workflows;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Testing;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Users;
+using YesSql;
 
 namespace CrestApps.OrchardCore.FollowUps.IntegrationTests;
 
@@ -54,7 +59,6 @@ public sealed class FollowUpsTests
         // Assert
         var followUp = await _site.LoadAsync(followUpId);
         Assert.Equal(FollowUpState.Paused, followUp.State);
-        Assert.Equal("Paused by admin.", followUp.StateReason);
         Assert.Equal([FollowUpStepStatus.Sent, FollowUpStepStatus.Scheduled], followUp.Steps.Select(step => step.Status));
 
         // Act: resumed, and delivered again at once.
@@ -72,52 +76,12 @@ public sealed class FollowUpsTests
     public async Task AWorkflowThatStartsWithADueStep_CanCancelTheFollowUp()
     {
         // Arrange: a workflow cancels the follow-ups of the record "by-workflow" after their first step.
-        await _site.RunRecipeAsync(new JsonObject
+        await AddWorkflowAsync("cancel", TestFollowUpHandler.Kind, nameof(CancelFollowUpTask), new JsonObject
         {
-            ["name"] = "FollowUpWorkflow",
-            ["steps"] = new JsonArray(new JsonObject
-            {
-                ["name"] = "WorkflowType",
-                ["data"] = new JsonArray(new JsonObject
-                {
-                    ["WorkflowTypeId"] = "4kx0testfollowupworkflow00",
-                    ["Name"] = "Stop after the first step",
-                    ["IsEnabled"] = true,
-                    ["IsSingleton"] = false,
-                    ["DeleteFinishedWorkflows"] = false,
-                    ["Activities"] = new JsonArray(
-                        new JsonObject
-                        {
-                            ["ActivityId"] = "4kx0testfollowupevent00000",
-                            ["Name"] = "FollowUpDueEvent",
-                            ["X"] = 10,
-                            ["Y"] = 10,
-                            ["IsStart"] = true,
-                            ["Properties"] = new JsonObject { ["FollowUpKind"] = TestFollowUpHandler.Kind },
-                        },
-                        new JsonObject
-                        {
-                            ["ActivityId"] = "4kx0testfollowupcancel0000",
-                            ["Name"] = "CancelFollowUpTask",
-                            ["X"] = 300,
-                            ["Y"] = 10,
-                            ["IsStart"] = false,
-                            ["Properties"] = new JsonObject
-                            {
-                                ["FollowUpKind"] = "{{ Workflow.Input.Kind }}",
-                                ["SubjectKind"] = "{{ Workflow.Input.SubjectKind }}",
-                                ["SubjectId"] = "{% if Workflow.Input.SubjectId == 'by-workflow' %}by-workflow{% endif %}",
-                                ["Reason"] = "Step {{ Workflow.Input.Step }} of {{ Workflow.Input.StepCount }} was enough.",
-                            },
-                        }),
-                    ["Transitions"] = new JsonArray(new JsonObject
-                    {
-                        ["SourceActivityId"] = "4kx0testfollowupevent00000",
-                        ["SourceOutcomeName"] = "Done",
-                        ["DestinationActivityId"] = "4kx0testfollowupcancel0000",
-                    }),
-                }),
-            }),
+            ["FollowUpKind"] = "{{ Workflow.Input.Kind }}",
+            ["SubjectKind"] = "{{ Workflow.Input.SubjectKind }}",
+            ["SubjectId"] = "{% if Workflow.Input.SubjectId == 'by-workflow' %}by-workflow{% endif %}",
+            ["Reason"] = "Step {{ Workflow.Input.Step }} of {{ Workflow.Input.StepCount }} was enough.",
         });
 
         var followUpId = await _site.ScheduleAsync("by-workflow");
@@ -189,13 +153,253 @@ public sealed class FollowUpsTests
         }
     }
 
+    [Fact]
+    public async Task AStepThatAWorkflowSends_IsTriedAgain_WhenTheWorkflowFails()
+    {
+        // Arrange: a kind without a handler, and a workflow whose task fails the first time.
+        await AddWorkflowAsync("flaky0", FlakyWorkflowTask.Kind, nameof(FlakyWorkflowTask), []);
+        var followUpId = await _site.ScheduleAsync("flaky", FlakyWorkflowTask.Kind);
+
+        // Act
+        await _site.RunQueueAsync();
+
+        // Assert: Orchard Core catches the exception, and the step still counts as not sent.
+        var followUp = await _site.LoadAsync(followUpId);
+        Assert.Equal(1, FlakyWorkflowTask.RunsAbout("flaky"));
+        Assert.Equal(FollowUpStepStatus.Scheduled, followUp.Steps[0].Status);
+        Assert.Equal(1, followUp.AttemptCount);
+
+        // Act
+        await _site.RedeliverAsync(followUpId);
+        await _site.RunQueueAsync();
+
+        // Assert
+        followUp = await _site.LoadAsync(followUpId);
+        Assert.Equal(2, FlakyWorkflowTask.RunsAbout("flaky"));
+        Assert.Equal(FollowUpStepStatus.Sent, followUp.Steps[0].Status);
+    }
+
+    [Fact]
+    public async Task FollowUpsOfARecordTheUserMayNotSee_AreHidden_AndCannotBeChanged()
+    {
+        // Arrange: a clerk with every follow-up permission, who may not see the records whose id starts with "hidden".
+        await _site.RunRecipeAsync(Recipe(new JsonObject
+        {
+            ["name"] = "Roles",
+            ["Roles"] = new JsonArray(new JsonObject
+            {
+                ["Name"] = "FollowUpClerk",
+                ["Description"] = "Works on follow-ups.",
+                ["PermissionBehavior"] = "Add",
+                ["Permissions"] = new JsonArray("AccessAdminPanel", "ViewFollowUps", "ManageFollowUps"),
+            }),
+        }));
+        await _site.CreateUserAsync("clerk", "FollowUpClerk");
+
+        // Two follow-ups the clerk may see, first and last, around more than a page of others.
+        var first = await _site.ScheduleAsync("shown-first", TestFollowUpHandler.AccessKind);
+        var hidden = new List<string>();
+
+        for (var number = 0; number < 12; number++)
+        {
+            hidden.Add(await _site.ScheduleAsync($"hidden-{number}", TestFollowUpHandler.AccessKind));
+        }
+
+        var last = await _site.ScheduleAsync("shown-last", TestFollowUpHandler.AccessKind);
+        using var admin = await _site.CreateClientAsync();
+        using var clerk = await _site.CreateClientAsync("clerk");
+        var list = $"Admin/follow-ups?Kind={TestFollowUpHandler.AccessKind}";
+
+        // Act
+        var everything = await admin.GetStringAsync(list, TestContext.Current.CancellationToken);
+        var visible = await clerk.GetStringAsync(list, TestContext.Current.CancellationToken);
+
+        // Assert: both on one page for the clerk, with nothing about the others, not even a second page.
+        Assert.Contains("pagenum=2", everything, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("TestRecord:shown-first", visible, StringComparison.Ordinal);
+        Assert.Contains("TestRecord:shown-last", visible, StringComparison.Ordinal);
+        Assert.DoesNotContain("TestRecord:hidden", visible, StringComparison.Ordinal);
+        Assert.DoesNotContain("pagenum=", visible, StringComparison.OrdinalIgnoreCase);
+
+        // Act and assert: the pages and actions of a hidden one answer as if it did not exist.
+        using var page = await clerk.GetAsync($"Admin/follow-ups/{hidden[0]}", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, page.StatusCode);
+
+        var token = OrchardTestHost.AntiforgeryToken(await clerk.GetStringAsync($"Admin/follow-ups/{first}", TestContext.Current.CancellationToken));
+
+        foreach (var action in new[] { "pause", "resume", "cancel" })
+        {
+            using var refused = await SendAsync(clerk, hidden[0], action, token);
+            Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+        }
+
+        Assert.Equal(FollowUpState.Active, (await _site.LoadAsync(hidden[0])).State);
+
+        using var accepted = await SendAsync(clerk, last, "cancel", token);
+        Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
+        Assert.Equal(FollowUpState.Canceled, (await _site.LoadAsync(last)).State);
+    }
+
+    [Fact]
+    public async Task FollowUpsOfARecordKindNobodyAnswersFor_AreHidden()
+    {
+        // Arrange: no module says who may see the records of this kind.
+        var followUpId = await _site.InTenantAsync(async services =>
+        {
+            var followUp = await services.GetRequiredService<IFollowUpService>().ScheduleAsync(TestFollowUpHandler.Kind, new RecordRef("UnknownRecord", "1"), DateTime.UtcNow);
+            await services.GetRequiredService<ISession>().SaveChangesAsync();
+
+            return followUp.ItemId;
+        });
+        using var admin = await _site.CreateClientAsync();
+
+        // Act
+        using var page = await admin.GetAsync($"Admin/follow-ups/{followUpId}", TestContext.Current.CancellationToken);
+        var list = await admin.GetStringAsync("Admin/follow-ups?State=All&pagesize=100", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, page.StatusCode);
+        Assert.DoesNotContain("UnknownRecord:1", list, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheTimeline_NamesTheUsers_ByTheNameTheyHaveNow()
+    {
+        // Arrange
+        var userId = await _site.CreateUserAsync("casey", "Administrator");
+        var followUpId = await _site.ScheduleAsync("named", createdBy: userId);
+        using (var casey = await _site.CreateClientAsync("casey"))
+        {
+            await PostAsync(casey, followUpId, "pause");
+        }
+
+        // Act: Casey gets another user name.
+        await _site.InTenantAsync(async services =>
+        {
+            var users = services.GetRequiredService<UserManager<IUser>>();
+
+            return await users.SetUserNameAsync(await users.FindByIdAsync(userId), "casey.jones");
+        });
+        using var admin = await _site.CreateClientAsync();
+        var page = await admin.GetStringAsync($"Admin/follow-ups/{followUpId}", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("by casey.jones", page, StringComparison.Ordinal);
+        Assert.Contains("Paused by casey.jones", page, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("by casey.<", page, StringComparison.Ordinal);
+        Assert.DoesNotContain(userId, page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ASendWindowThatNeverOpens_IsWarnedAbout_InTheSettingsAndOnTheTimeline()
+    {
+        // Arrange
+        const string prefix = "ISite.FollowUpSettings." + TestFollowUpHandler.WindowKind + ".";
+        var followUpId = await _site.ScheduleAsync("never-opens", TestFollowUpHandler.WindowKind);
+        using var admin = await _site.CreateClientAsync();
+        var page = await admin.GetStringAsync("Admin/Settings/followUps", TestContext.Current.CancellationToken);
+        var form = new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(page),
+            [prefix + "Schedule"] = "1, 300",
+            [prefix + "Enabled"] = "true",
+            [prefix + "HoursScheduleId"] = ClosedHoursSource.ScheduleId,
+        };
+
+        foreach (var kind in new[] { TestFollowUpHandler.Kind, TestFollowUpHandler.AccessKind, FlakyWorkflowTask.Kind })
+        {
+            form[$"ISite.FollowUpSettings.{kind}.Schedule"] = "1, 300";
+            form[$"ISite.FollowUpSettings.{kind}.Enabled"] = "true";
+        }
+
+        // Act
+        using var saved = await admin.PostAsync("Admin/Settings/followUps", new FormUrlEncodedContent(form), TestContext.Current.CancellationToken);
+        var settings = await admin.GetStringAsync("Admin/Settings/followUps", TestContext.Current.CancellationToken);
+        await _site.RunQueueAsync();
+        var timeline = await admin.GetStringAsync($"Admin/follow-ups/{followUpId}", TestContext.Current.CancellationToken);
+
+        // Assert: the settings are kept, with a warning, and the step waits.
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        Assert.Contains("Window follow-up: the send window is never open", settings, StringComparison.Ordinal);
+        Assert.Contains("the send window is never open", timeline, StringComparison.Ordinal);
+        Assert.Equal(0, TestFollowUpHandler.SentAbout("never-opens"));
+
+        // Act: corrected, and looked at again.
+        await _site.RunRecipeAsync(Recipe(new JsonObject
+        {
+            ["name"] = "Settings",
+            ["FollowUpSettings"] = new JsonObject
+            {
+                ["Kinds"] = new JsonObject
+                {
+                    [TestFollowUpHandler.WindowKind] = new JsonObject { ["Enabled"] = true, ["Offsets"] = new JsonArray("1.00:00:00", "300.00:00:00") },
+                },
+            },
+        }));
+        await _site.RedeliverAsync(followUpId);
+        await _site.RunQueueAsync();
+
+        // Assert
+        Assert.Equal(1, TestFollowUpHandler.SentAbout("never-opens"));
+    }
+
+    private static JsonObject Recipe(JsonObject step)
+        => new()
+        {
+            ["name"] = "FollowUpsTest",
+            ["steps"] = new JsonArray(step),
+        };
+
+    // A workflow that starts with a due step of a kind and runs one task.
+    private Task AddWorkflowAsync(string id, string kind, string task, JsonObject taskProperties)
+        => _site.RunRecipeAsync(Recipe(new JsonObject
+        {
+            ["name"] = "WorkflowType",
+            ["data"] = new JsonArray(new JsonObject
+            {
+                ["WorkflowTypeId"] = $"4kx0testfollowuptype{id}",
+                ["Name"] = $"Follow-up {id}",
+                ["IsEnabled"] = true,
+                ["IsSingleton"] = false,
+                ["DeleteFinishedWorkflows"] = false,
+                ["Activities"] = new JsonArray(
+                    new JsonObject
+                    {
+                        ["ActivityId"] = $"4kx0testfollowupevnt{id}",
+                        ["Name"] = nameof(FollowUpDueEvent),
+                        ["X"] = 10,
+                        ["Y"] = 10,
+                        ["IsStart"] = true,
+                        ["Properties"] = new JsonObject { ["FollowUpKind"] = kind },
+                    },
+                    new JsonObject
+                    {
+                        ["ActivityId"] = $"4kx0testfollowuptask{id}",
+                        ["Name"] = task,
+                        ["X"] = 300,
+                        ["Y"] = 10,
+                        ["IsStart"] = false,
+                        ["Properties"] = taskProperties,
+                    }),
+                ["Transitions"] = new JsonArray(new JsonObject
+                {
+                    ["SourceActivityId"] = $"4kx0testfollowupevnt{id}",
+                    ["SourceOutcomeName"] = "Done",
+                    ["DestinationActivityId"] = $"4kx0testfollowuptask{id}",
+                }),
+            }),
+        }));
+
+    private static async Task<HttpResponseMessage> SendAsync(HttpClient client, string followUpId, string action, string token)
+        => await client.PostAsync($"Admin/follow-ups/{followUpId}/{action}", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token,
+        }), TestContext.Current.CancellationToken);
+
     private static async Task PostAsync(HttpClient client, string followUpId, string action)
     {
         var page = await client.GetStringAsync($"Admin/follow-ups/{followUpId}", TestContext.Current.CancellationToken);
-        using var response = await client.PostAsync($"Admin/follow-ups/{followUpId}/{action}", new FormUrlEncodedContent(new Dictionary<string, string>
-        {
-            ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(page),
-        }), TestContext.Current.CancellationToken);
+        using var response = await SendAsync(client, followUpId, action, OrchardTestHost.AntiforgeryToken(page));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
     }

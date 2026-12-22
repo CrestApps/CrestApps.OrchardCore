@@ -45,6 +45,12 @@ public sealed class FollowUp : CatalogItem, ILeasedWorkItem, IModifiedUtcAwareMo
     public string StateReason { get; set; }
 
     /// <summary>
+    /// Gets or sets the id of the user who last paused, resumed or canceled the follow-up, or <see langword="null"/> when
+    /// code did.
+    /// </summary>
+    public string StateChangedBy { get; set; }
+
+    /// <summary>
     /// Gets or sets the steps, in the order they are due.
     /// </summary>
     public IList<FollowUpStep> Steps { get; set; } = [];
@@ -55,7 +61,7 @@ public sealed class FollowUp : CatalogItem, ILeasedWorkItem, IModifiedUtcAwareMo
     public IDictionary<string, string> Data { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Gets or sets the user name of who scheduled the follow-up, or <see langword="null"/> when code did.
+    /// Gets or sets the id of the user who scheduled the follow-up, or <see langword="null"/> when code did.
     /// </summary>
     public string CreatedBy { get; set; }
 
@@ -78,6 +84,12 @@ public sealed class FollowUp : CatalogItem, ILeasedWorkItem, IModifiedUtcAwareMo
     /// Gets or sets when the follow-up was completed or canceled, in UTC.
     /// </summary>
     public DateTime? ClosedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ids of the last pauses, resumes and cancellations that were applied, so that none is applied
+    /// twice. The follow-up service keeps it.
+    /// </summary>
+    public IList<string> AppliedChangeIds { get; set; } = [];
 
     /// <inheritdoc/>
     public LeasedWorkItemStatus Status { get; set; }

@@ -11,6 +11,16 @@ public static class FollowUpsConstants
     public const string CollectionName = "FollowUps";
 
     /// <summary>
+    /// The longest record a follow-up can be about, written as <c>Kind:Id</c>.
+    /// </summary>
+    public const int MaxSubjectLength = 255;
+
+    /// <summary>
+    /// The longest kind of record a follow-up can be about.
+    /// </summary>
+    public const int MaxSubjectKindLength = 100;
+
+    /// <summary>
     /// The group of the follow-up settings on the site settings page.
     /// </summary>
     public const string SettingsGroupId = "followUps";

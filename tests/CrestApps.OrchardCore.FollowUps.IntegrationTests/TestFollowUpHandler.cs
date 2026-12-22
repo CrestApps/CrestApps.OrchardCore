@@ -15,6 +15,16 @@ public sealed class TestFollowUpHandler : IFollowUpKindHandler
     /// </summary>
     public const string Kind = "IntegrationFollowUp";
 
+    /// <summary>
+    /// The name of the kind the access tests use, so that the list can be narrowed to their follow-ups.
+    /// </summary>
+    public const string AccessKind = "AccessFollowUp";
+
+    /// <summary>
+    /// The name of the kind whose send window a test changes.
+    /// </summary>
+    public const string WindowKind = "WindowFollowUp";
+
     private static readonly ConcurrentDictionary<string, int> _sent = new(StringComparer.Ordinal);
     private static readonly ConcurrentDictionary<string, Func<FollowUp, Task>> _whileSending = new(StringComparer.Ordinal);
 

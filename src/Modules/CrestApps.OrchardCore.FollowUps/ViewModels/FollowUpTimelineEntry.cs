@@ -28,6 +28,26 @@ public class FollowUpTimelineEntry
     public DateTimeOffset Anchor { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of who scheduled it, or <see langword="null"/>.
+    /// </summary>
+    public string ScheduledByName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of who paused or canceled it, or <see langword="null"/>.
+    /// </summary>
+    public string ChangedByName { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether its steps can't go out, because the kind's send window is never open.
+    /// </summary>
+    public bool NeverOpen { get; set; }
+
+    /// <summary>
+    /// Gets or sets when it was completed or canceled, local, or <see langword="null"/>.
+    /// </summary>
+    public DateTimeOffset? Closed { get; set; }
+
+    /// <summary>
     /// Gets or sets when it was paused, local, or <see langword="null"/>.
     /// </summary>
     public DateTimeOffset? Paused { get; set; }

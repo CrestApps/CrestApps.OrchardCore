@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
 using CrestApps.OrchardCore.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
 using YesSql;
 
@@ -20,14 +21,20 @@ namespace CrestApps.OrchardCore.FollowUps.Core.Services;
 /// </remarks>
 public sealed class FollowUpStepRunner
 {
+    // A closed window is looked at again within a day, so that corrected settings or business hours take effect.
+    private static readonly TimeSpan _longestWait = TimeSpan.FromDays(1);
+
     private readonly ISession _session;
     private readonly ILeasedWorkQueue<FollowUp> _queue;
     private readonly IFollowUpKindCatalog _kinds;
     private readonly FollowUpSendWindowService _sendWindows;
+    private readonly FollowUpRequestedChanges _changes;
     private readonly FollowUpAnnouncer _announcer;
     private readonly IEnumerable<IFollowUpObserver> _observers;
     private readonly IServiceProvider _serviceProvider;
     private readonly IClock _clock;
+
+    internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FollowUpStepRunner"/> class.
@@ -36,28 +43,34 @@ public sealed class FollowUpStepRunner
     /// <param name="queue">The follow-up queue, which the step's outcome is recorded through.</param>
     /// <param name="kinds">The registered kinds and their settings.</param>
     /// <param name="sendWindows">The time zone and send window rules.</param>
+    /// <param name="changes">The changes asked for, which are applied before the step is sent.</param>
     /// <param name="announcer">Tells the observers what was recorded.</param>
     /// <param name="observers">The observers, which send the steps of a kind without a handler.</param>
     /// <param name="serviceProvider">The services of the step's unit of work, which the kind's handler is taken from.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="stringLocalizer">The string localizer.</param>
     public FollowUpStepRunner(
         ISession session,
         ILeasedWorkQueue<FollowUp> queue,
         IFollowUpKindCatalog kinds,
         FollowUpSendWindowService sendWindows,
+        FollowUpRequestedChanges changes,
         FollowUpAnnouncer announcer,
         IEnumerable<IFollowUpObserver> observers,
         IServiceProvider serviceProvider,
-        IClock clock)
+        IClock clock,
+        IStringLocalizer<FollowUpStepRunner> stringLocalizer)
     {
         _session = session;
         _queue = queue;
         _kinds = kinds;
         _sendWindows = sendWindows;
+        _changes = changes;
         _announcer = announcer;
         _observers = observers;
         _serviceProvider = serviceProvider;
         _clock = clock;
+        S = stringLocalizer;
     }
 
     internal async Task<FollowUpStepRun> RunAsync(FollowUp claimed, CancellationToken cancellationToken)
@@ -74,6 +87,17 @@ public sealed class FollowUpStepRunner
             return FollowUpStepRun.Lost();
         }
 
+        // A pause or cancellation that is saved holds before the step goes out, even when nobody got to apply it yet.
+        if (await _changes.ApplyAsync(followUp.ItemId, cancellationToken) > 0)
+        {
+            followUp = await LoadAsync(claimed.ItemId, cancellationToken);
+
+            if (followUp is null || !IsHeld(followUp, claimed))
+            {
+                return FollowUpStepRun.Lost();
+            }
+        }
+
         if (followUp.State != FollowUpState.Active || followUp.GetNextStep() is not { } step)
         {
             return FollowUpStepRun.Done();
@@ -84,10 +108,15 @@ public sealed class FollowUpStepRunner
             return FollowUpStepRun.Wait(step.DueUtc);
         }
 
+        if (await IsReplacedAsync(followUp, cancellationToken))
+        {
+            return await CancelReplacedAsync(claimed);
+        }
+
         if (_kinds.Find(followUp.Kind) is not { } kind)
         {
             // The module that registers the kind is off; the follow-up waits for it without using up attempts.
-            return FollowUpStepRun.Retry($"No module registers the follow-up kind '{followUp.Kind}'.", countsAttempt: false);
+            return FollowUpStepRun.Retry(S["No feature that is turned on sends this kind of follow-up."], countsAttempt: false);
         }
 
         var settings = await _kinds.GetSettingsAsync(kind.Name, cancellationToken);
@@ -95,15 +124,31 @@ public sealed class FollowUpStepRunner
         if (settings is not { Enabled: true })
         {
             // Nothing goes out, so a follow-up someone paused or canceled just now is left as they made it.
-            return await RecordAsync(claimed, step.Number, FollowUpStepResult.Skipped("The follow-up kind is turned off."), onlyWhileHeld: true, announceStep: true);
+            return await RecordAsync(claimed, step.Number, FollowUpStepResult.Skipped(S["The follow-up kind is turned off."]), onlyWhileHeld: true, announceStep: true);
         }
 
         var timeZoneId = await _sendWindows.GetTimeZoneIdAsync();
         var opensUtc = await _sendWindows.NextOpenUtcAsync(now, settings.SendWindow, timeZoneId, cancellationToken);
 
-        if (opensUtc > now)
+        if (opensUtc is null || opensUtc > now)
         {
-            return FollowUpStepRun.Wait(opensUtc);
+            var lookAgainUtc = now + _longestWait;
+
+            return FollowUpStepRun.Wait(opensUtc < lookAgainUtc ? opensUtc.Value : lookAgainUtc);
+        }
+
+        // After an outage, a closed window or with an old start several steps can be overdue together. Only the latest
+        // goes out: the ones before it would reach the same person at the same moment.
+        if (followUp.Steps.Last(candidate => candidate.Status == FollowUpStepStatus.Scheduled && candidate.DueUtc <= now) is var latest && latest.Number != step.Number)
+        {
+            followUp = await SkipStepsBeforeAsync(claimed, latest.Number);
+
+            if (followUp is null)
+            {
+                return FollowUpStepRun.Lost();
+            }
+
+            step = followUp.Steps.First(candidate => candidate.Number == latest.Number);
         }
 
         var result = await SendAsync(followUp, step, kind, cancellationToken);
@@ -132,6 +177,70 @@ public sealed class FollowUpStepRunner
         }
 
         return followUp;
+    }
+
+    // Two requests that schedule the same follow-up at the same moment don't see each other's, so both are kept. The newer
+    // one stands for the record, as when the requests come one after the other.
+    private async Task<bool> IsReplacedAsync(FollowUp followUp, CancellationToken cancellationToken)
+    {
+        var itemId = followUp.ItemId;
+        var kind = followUp.Kind;
+        var subject = followUp.Subject.ToString();
+        var active = nameof(FollowUpState.Active);
+        var paused = nameof(FollowUpState.Paused);
+        var others = await _session.QueryIndex<FollowUpIndex>(
+                index => index.Subject == subject && index.Kind == kind && index.ItemId != itemId && (index.State == active || index.State == paused),
+                collection: FollowUpsConstants.CollectionName)
+            .ListAsync(cancellationToken);
+        var own = await _session.QueryIndex<FollowUpIndex>(index => index.ItemId == itemId, collection: FollowUpsConstants.CollectionName)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        // Compared as the index keeps them both, with the id to settle a tie, so every node agrees which is newer.
+        return own is not null && others.Any(other => other.CreatedUtc > own.CreatedUtc ||
+            (other.CreatedUtc == own.CreatedUtc && string.CompareOrdinal(other.ItemId, own.ItemId) > 0));
+    }
+
+    private async Task<FollowUpStepRun> CancelReplacedAsync(FollowUp claimed)
+    {
+        var now = _clock.UtcNow;
+        var stored = await _queue.UpdateAsync(
+            claimed.ItemId,
+            item => IsHeld(item, claimed) && FollowUpTransitions.Cancel(item, S["Replaced by a newer follow-up."], now),
+            CancellationToken.None);
+
+        if (stored is not null)
+        {
+            await _announcer.AnnounceAsync(FollowUpChangeKind.Canceled, stored);
+        }
+
+        return FollowUpStepRun.Lost();
+    }
+
+    private async Task<FollowUp> SkipStepsBeforeAsync(FollowUp claimed, int stepNumber)
+    {
+        var now = _clock.UtcNow;
+        IReadOnlyList<FollowUpStep> skipped = [];
+        var stored = await _queue.UpdateAsync(claimed.ItemId, item =>
+        {
+            if (!IsHeld(item, claimed))
+            {
+                return false;
+            }
+
+            skipped = FollowUpTransitions.SkipStepsBefore(item, stepNumber, S["A later step was due too, so only that one is sent."], now);
+
+            return true;
+        }, CancellationToken.None);
+
+        if (stored is not null)
+        {
+            foreach (var step in skipped)
+            {
+                await _announcer.AnnounceAsync(FollowUpChangeKind.StepSkipped, stored, step);
+            }
+        }
+
+        return stored;
     }
 
     private async Task<FollowUpStepResult> SendAsync(FollowUp followUp, FollowUpStep step, FollowUpKind kind, CancellationToken cancellationToken)

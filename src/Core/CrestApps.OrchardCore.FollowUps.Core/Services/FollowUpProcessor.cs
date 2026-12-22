@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 
@@ -21,30 +22,39 @@ public sealed class FollowUpProcessor
 
     private readonly ILeasedWorkQueue<FollowUp> _queue;
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly FollowUpRequestedChanges _changes;
     private readonly FollowUpAnnouncer _announcer;
     private readonly IClock _clock;
     private readonly ILogger _logger;
+
+    internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FollowUpProcessor"/> class.
     /// </summary>
     /// <param name="queue">The follow-up queue.</param>
     /// <param name="scopeFactory">Creates the unit of work of each follow-up.</param>
+    /// <param name="changes">The changes asked for, which are applied before anything is sent.</param>
     /// <param name="announcer">Tells the observers about a step that is given up on.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="stringLocalizer">The string localizer.</param>
     public FollowUpProcessor(
         ILeasedWorkQueue<FollowUp> queue,
         IServiceScopeFactory scopeFactory,
+        FollowUpRequestedChanges changes,
         FollowUpAnnouncer announcer,
         IClock clock,
-        ILogger<FollowUpProcessor> logger)
+        ILogger<FollowUpProcessor> logger,
+        IStringLocalizer<FollowUpProcessor> stringLocalizer)
     {
         _queue = queue;
         _scopeFactory = scopeFactory;
+        _changes = changes;
         _announcer = announcer;
         _clock = clock;
         _logger = logger;
+        S = stringLocalizer;
     }
 
     /// <summary>
@@ -57,6 +67,9 @@ public sealed class FollowUpProcessor
     {
         var count = 0;
 
+        // Mostly nothing: a change is applied as soon as the request that asked for it ends, unless the site stopped then.
+        await _changes.ApplyAsync(cancellationToken: cancellationToken);
+
         while (count < MaxPerRun && !cancellationToken.IsCancellationRequested)
         {
             var claimed = await _queue.ClaimDueAsync(1, _lease, cancellationToken);
@@ -68,6 +81,12 @@ public sealed class FollowUpProcessor
 
             await RunAsync(claimed[0], cancellationToken);
             count++;
+        }
+
+        if (count > 0)
+        {
+            // What the handlers asked for while they sent.
+            await _changes.ApplyAsync(cancellationToken: cancellationToken);
         }
 
         return count;
@@ -96,7 +115,7 @@ public sealed class FollowUpProcessor
         {
             // A canceled task nobody asked for is a timeout inside the handler, a failure like any other.
             _logger.LogWarning(exception, "A step of the follow-up {FollowUpId} ({Kind}) failed and is tried again.", claimed.ItemId, claimed.Kind);
-            run = FollowUpStepRun.Retry("The step failed. The site's log says why.");
+            run = FollowUpStepRun.Retry(S["The step failed. The site's log says why."]);
         }
 
         await SettleAsync(claimed, run, cancellationToken);
@@ -113,8 +132,11 @@ public sealed class FollowUpProcessor
                 {
                     item.Status = LeasedWorkItemStatus.Pending;
                     item.NextAttemptUtc = DateTime.SpecifyKind(nextUtc, DateTimeKind.Utc);
-                    item.AttemptCount = 0;
-                    item.LastError = null;
+
+                    // Waiting for the send window uses up no try and forgets none: the tries start over with the next
+                    // step (FollowUpTransitions), or a step that keeps failing would never be given up on. Completing
+                    // the claim cleared the error.
+                    item.LastError = item.AttemptCount > 0 ? claimed.LastError : null;
                 }, cancellationToken);
 
                 break;
@@ -165,9 +187,6 @@ public sealed class FollowUpProcessor
     // A follow-up whose step was given up on isn't given up on itself: it waits for its next step, with all its tries.
     private static void PutBack(FollowUp followUp)
     {
-        followUp.AttemptCount = 0;
-        followUp.LastError = null;
-
         if (followUp.GetNextStep() is { } next)
         {
             followUp.Status = LeasedWorkItemStatus.Pending;

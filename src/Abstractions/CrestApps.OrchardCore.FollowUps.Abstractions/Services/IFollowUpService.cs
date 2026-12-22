@@ -5,21 +5,27 @@ namespace CrestApps.OrchardCore.FollowUps.Services;
 
 /// <summary>
 /// Schedules, pauses, resumes and cancels the follow-ups of records. Changes join the caller's unit of work: the
-/// caller's session saves them with the change they belong to.
+/// caller's session saves them with the change they belong to, or drops them with it.
 /// </summary>
+/// <remarks>
+/// The queue changes follow-ups too, so a pause, resume or cancellation is kept as a request in the caller's session and
+/// applied to the follow-up right after that session is saved. It can't make the caller's save fail, and the queue applies
+/// it before it sends the next step. Until then the follow-up still reads as it was, also to its caller, so ask for one
+/// change of a follow-up in a unit of work.
+/// </remarks>
 public interface IFollowUpService
 {
     /// <summary>
     /// Schedules a follow-up of a record by a kind, with a step due at each offset of the kind's schedule (or of the
-    /// request) after the anchor. An open follow-up of the same kind and record is canceled first, so scheduling again
-    /// starts the steps over.
+    /// request) after the anchor. An open follow-up of the same kind and record is canceled, so scheduling again starts
+    /// the steps over; when two callers schedule at the same moment, the newer follow-up stays.
     /// </summary>
     /// <param name="request">What to follow up.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>
     /// The follow-up, or <see langword="null"/> when the kind is turned off or has no step.
     /// </returns>
-    /// <exception cref="ArgumentException">The kind is not registered, or the request names no record.</exception>
+    /// <exception cref="ArgumentException">The kind is not registered, or the request names no record, or one that is too long.</exception>
     Task<FollowUp> ScheduleAsync(FollowUpRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -29,7 +35,7 @@ public interface IFollowUpService
     /// <param name="subject">The record.</param>
     /// <param name="reason">Why; optional.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>How many follow-ups were canceled.</returns>
+    /// <returns>How many open follow-ups are being canceled.</returns>
     Task<int> CancelAsync(string kind, RecordRef subject, string reason = null, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -39,7 +45,7 @@ public interface IFollowUpService
     /// <param name="subject">The record.</param>
     /// <param name="reason">Why; optional.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>How many follow-ups were paused.</returns>
+    /// <returns>How many active follow-ups are being paused.</returns>
     Task<int> PauseAsync(string kind, RecordRef subject, string reason = null, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -49,7 +55,7 @@ public interface IFollowUpService
     /// <param name="kind">The kind's name.</param>
     /// <param name="subject">The record.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>How many follow-ups were resumed.</returns>
+    /// <returns>How many paused follow-ups are being resumed.</returns>
     Task<int> ResumeAsync(string kind, RecordRef subject, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -57,9 +63,9 @@ public interface IFollowUpService
     /// </summary>
     /// <param name="followUp">The follow-up.</param>
     /// <param name="reason">Why; optional.</param>
-    /// <param name="actor">The user name of who cancels it, or <see langword="null"/> when code does.</param>
+    /// <param name="actor">The id of the user who cancels it, or <see langword="null"/> when code does.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns><see langword="true"/> when it was open and is now canceled.</returns>
+    /// <returns><see langword="true"/> when it is open, so that it is being canceled.</returns>
     Task<bool> CancelAsync(FollowUp followUp, string reason = null, string actor = null, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -67,18 +73,18 @@ public interface IFollowUpService
     /// </summary>
     /// <param name="followUp">The follow-up.</param>
     /// <param name="reason">Why; optional.</param>
-    /// <param name="actor">The user name of who pauses it, or <see langword="null"/> when code does.</param>
+    /// <param name="actor">The id of the user who pauses it, or <see langword="null"/> when code does.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns><see langword="true"/> when it was active and is now paused.</returns>
+    /// <returns><see langword="true"/> when it is active, so that it is being paused.</returns>
     Task<bool> PauseAsync(FollowUp followUp, string reason = null, string actor = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Resumes a paused follow-up. The steps still to come move later by the time it was paused.
     /// </summary>
     /// <param name="followUp">The follow-up.</param>
-    /// <param name="actor">The user name of who resumes it, or <see langword="null"/> when code does.</param>
+    /// <param name="actor">The id of the user who resumes it, or <see langword="null"/> when code does.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns><see langword="true"/> when it was paused and is now active.</returns>
+    /// <returns><see langword="true"/> when it is paused, so that it is being resumed.</returns>
     Task<bool> ResumeAsync(FollowUp followUp, string actor = null, CancellationToken cancellationToken = default);
 
     /// <summary>

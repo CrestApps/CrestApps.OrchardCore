@@ -9,9 +9,8 @@ namespace CrestApps.OrchardCore.FollowUps.Services;
 /// <c>services.AddFollowUpObserver&lt;T&gt;()</c>.
 /// </summary>
 /// <remarks>
-/// A change someone makes through <see cref="IFollowUpService"/> is told in that caller's unit of work, before it is
-/// saved. A change the queue makes is told after it is saved, to each observer in a unit of work of its own that is saved
-/// after it: an observer that fails is logged and is not told again. The steps of a kind without a handler are the
+/// Scheduling is told in the caller's unit of work, before it is saved. Every other change is told after it is saved, to
+/// each observer in a unit of work of its own that is saved after it: an observer that fails is logged and is not told again. The steps of a kind without a handler are the
 /// exception: its observers are what sends them, so they run before the step is recorded, and a failure is retried.
 /// </remarks>
 public interface IFollowUpObserver

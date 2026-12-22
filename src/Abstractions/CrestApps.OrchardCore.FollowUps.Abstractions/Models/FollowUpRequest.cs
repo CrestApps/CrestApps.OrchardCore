@@ -14,7 +14,8 @@ public sealed class FollowUpRequest
     public string Kind { get; set; }
 
     /// <summary>
-    /// Gets or sets the record to follow up, such as a proposal.
+    /// Gets or sets the record to follow up, such as a proposal. Written as <c>Kind:Id</c> it has at most
+    /// <see cref="FollowUpsConstants.MaxSubjectLength"/> characters.
     /// </summary>
     public RecordRef Subject { get; set; }
 
@@ -39,7 +40,7 @@ public sealed class FollowUpRequest
     public IList<TimeSpan> Offsets { get; set; }
 
     /// <summary>
-    /// Gets or sets the user name of who asks, or <see langword="null"/> when code does.
+    /// Gets or sets the id of the user who asks, or <see langword="null"/> when code does.
     /// </summary>
     public string CreatedBy { get; set; }
 }

@@ -32,6 +32,7 @@ public sealed class FollowUpsController : Controller
     private readonly FollowUpKindNames _kindNames;
     private readonly IRecordDirectory _records;
     private readonly IAuthorizationService _authorizationService;
+    private readonly FollowUpAccess _access;
     private readonly INotifier _notifier;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
@@ -49,6 +50,7 @@ public sealed class FollowUpsController : Controller
         FollowUpKindNames kindNames,
         IRecordDirectory records,
         IAuthorizationService authorizationService,
+        FollowUpAccess access,
         INotifier notifier,
         ILocalClock localClock,
         IClock clock,
@@ -61,6 +63,7 @@ public sealed class FollowUpsController : Controller
         _kindNames = kindNames;
         _records = records;
         _authorizationService = authorizationService;
+        _access = access;
         _notifier = notifier;
         _localClock = localClock;
         _clock = clock;
@@ -104,6 +107,7 @@ public sealed class FollowUpsController : Controller
                 State = filter.State == "All" ? null : filter.State,
                 DueBeforeUtc = await DueBeforeUtcAsync(filter.Due),
             },
+            User,
             pager.GetStartIndex(),
             pager.PageSize,
             HttpContext.RequestAborted);
@@ -142,7 +146,9 @@ public sealed class FollowUpsController : Controller
             return Forbid();
         }
 
-        if (await _followUps.FindByIdAsync(id, HttpContext.RequestAborted) is not { } followUp)
+        // One about a record this reader may not see answers as if there were none.
+        if (await _followUps.FindByIdAsync(id, HttpContext.RequestAborted) is not { } followUp ||
+            !await _access.CanViewAsync(User, followUp.Subject, HttpContext.RequestAborted))
         {
             return NotFound();
         }
@@ -165,7 +171,7 @@ public sealed class FollowUpsController : Controller
     public Task<IActionResult> Pause(string id, string returnUrl)
         => ChangeAsync(id, returnUrl, async followUp =>
         {
-            if (await _followUps.PauseAsync(followUp, S["Paused by {0}.", User.Identity?.Name ?? string.Empty], UserId(), HttpContext.RequestAborted))
+            if (await _followUps.PauseAsync(followUp, actor: UserId(), cancellationToken: HttpContext.RequestAborted))
             {
                 await _notifier.SuccessAsync(H["The follow-up is paused."]);
             }
@@ -201,7 +207,7 @@ public sealed class FollowUpsController : Controller
     public Task<IActionResult> Cancel(string id, string returnUrl)
         => ChangeAsync(id, returnUrl, async followUp =>
         {
-            if (await _followUps.CancelAsync(followUp, S["Canceled by {0}.", User.Identity?.Name ?? string.Empty], UserId(), HttpContext.RequestAborted))
+            if (await _followUps.CancelAsync(followUp, actor: UserId(), cancellationToken: HttpContext.RequestAborted))
             {
                 await _notifier.SuccessAsync(H["The follow-up is canceled."]);
             }
@@ -218,7 +224,8 @@ public sealed class FollowUpsController : Controller
             return Forbid();
         }
 
-        if (await _followUps.FindByIdAsync(id, HttpContext.RequestAborted) is not { } followUp)
+        if (await _followUps.FindByIdAsync(id, HttpContext.RequestAborted) is not { } followUp ||
+            !await _access.CanManageAsync(User, followUp.Subject, HttpContext.RequestAborted))
         {
             return NotFound();
         }

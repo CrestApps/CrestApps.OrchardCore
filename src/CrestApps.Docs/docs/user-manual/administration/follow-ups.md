@@ -22,6 +22,8 @@ A follow-up reminds someone about a record on a schedule, such as a customer who
 2. Narrow it with **Kind**, **State** (**Open**, **Active**, **Paused**, **Completed**, **Canceled** or **All states**) and **Next step due** (**Due now**, **Due today** or **Due this week**).
 3. Choose **View** to see every follow-up about that record, step by step. Some records also show this card on their own page.
 
+You see only the follow-ups of records you may see yourself. Is one missing? Ask your administrator for access to the record.
+
 Each step shows what became of it, in your time zone:
 
 | Step | What it means |
@@ -30,11 +32,11 @@ Each step shows what became of it, in your time zone:
 | **Scheduled** | A later step |
 | **On hold** | The next step of a paused follow-up |
 | **Sent** | It was sent, with when |
-| **Skipped** | Nothing was sent this time, with why |
+| **Skipped** | Nothing was sent this time, with why. When several steps are overdue at once, only the latest is sent and the ones before it are skipped |
 | **Not sent** | Every try to send it failed. The steps after it still come |
 | **Canceled** | The follow-up ended before it was sent |
 
-When a try to send a step fails, the step says when it is tried next.
+When a try to send a step fails, the step says when it is tried next. The card also names who scheduled, paused or canceled the follow-up.
 
 ## Pause, resume or cancel a follow-up
 
@@ -55,6 +57,10 @@ A step that was already on its way when you paused or canceled still goes out, o
 | **Schedule** | When each step is sent, as days after the start separated by commas, such as `2, 5, 10`. Add **h** for hours, such as `4h`. At most 20 steps, each up to a year. Open follow-ups keep the schedule they started with |
 | **Send from** and **Send until** | The time of day steps may be sent, in the site's time zone. A step that comes due outside it waits for the next time it opens |
 | **Business hours** | Only sends while a business hours schedule is open, so weekends and holidays are left out. Shown when the Business Hours feature is on. See [Business hours schedules](./business-hours-schedules.md) |
+
+:::warning[The send window is never open]
+You see this after saving, and on the follow-ups that wait, when the times and the business hours of a kind don't overlap, such as sending from 18:00 with business hours that end at 17:00. Nothing is sent until you correct one of them; the steps then go out within a day.
+:::
 
 ## Choose how follow-ups reach you
 

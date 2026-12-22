@@ -7,7 +7,7 @@ using YesSql;
 namespace CrestApps.OrchardCore.FollowUps.Core.Services;
 
 /// <summary>
-/// Tells the observers about what the queue recorded on a follow-up. Each observer has a unit of work of its own, saved
+/// Tells the observers about a change that was saved to a follow-up. Each observer has a unit of work of its own, saved
 /// after it: one that fails is logged, and neither sends the step again nor keeps the others from hearing of it.
 /// </summary>
 public sealed class FollowUpAnnouncer
@@ -32,8 +32,9 @@ public sealed class FollowUpAnnouncer
     /// <param name="kind">What happened.</param>
     /// <param name="followUp">The follow-up, as it was saved.</param>
     /// <param name="step">The step the change is about, if any.</param>
+    /// <param name="actor">The id of the user who made the change, or <see langword="null"/> when code did.</param>
     /// <returns>A task.</returns>
-    public async Task AnnounceAsync(FollowUpChangeKind kind, FollowUp followUp, FollowUpStep step = null)
+    public async Task AnnounceAsync(FollowUpChangeKind kind, FollowUp followUp, FollowUpStep step = null, string actor = null)
     {
         for (var position = 0; ; position++)
         {
@@ -51,6 +52,7 @@ public sealed class FollowUpAnnouncer
                     Kind = kind,
                     FollowUp = followUp,
                     Step = step,
+                    Actor = actor,
                 }, CancellationToken.None);
 
                 await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(CancellationToken.None);

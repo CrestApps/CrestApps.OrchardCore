@@ -38,9 +38,11 @@ public sealed class Startup : StartupBase
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(FollowUpsConstants.CollectionName));
         services.AddFollowUpsCore();
         services.TryAddScoped<FollowUpKindNames>();
+        services.TryAddScoped<FollowUpUserNames>();
         services.AddPermissionProvider<FollowUpsPermissionProvider>();
         services
             .AddIndexProvider<FollowUpIndexProvider>()
+            .AddIndexProvider<FollowUpRequestedChangeIndexProvider>()
             .AddDataMigration<FollowUpsMigrations>();
 
         services.AddSiteDisplayDriver<FollowUpSettingsDisplayDriver>();

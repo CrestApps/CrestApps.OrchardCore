@@ -34,9 +34,21 @@
                                 <span>@T["To {0}", entry.RecipientName] · </span>
                             }
                             <span>@T["Started {0}", entry.Anchor.ToString("g", CultureInfo.CurrentCulture)]</span>
+                            @if (entry.ScheduledByName is not null)
+                            {
+                                <span> · @T["Scheduled by {0}", entry.ScheduledByName]</span>
+                            }
                             @if (followUp.State == FollowUpState.Paused && entry.Paused is { } paused)
                             {
-                                <span> · @T["paused {0}", paused.ToString("g", CultureInfo.CurrentCulture)]</span>
+                                var pausedAt = paused.ToString("g", CultureInfo.CurrentCulture);
+
+                                <span> · @(entry.ChangedByName is null ? T["Paused {0}", pausedAt] : T["Paused by {0} {1}", entry.ChangedByName, pausedAt])</span>
+                            }
+                            @if (followUp.State == FollowUpState.Canceled && entry.Closed is { } closed)
+                            {
+                                var closedAt = closed.ToString("g", CultureInfo.CurrentCulture);
+
+                                <span> · @(entry.ChangedByName is null ? T["Canceled {0}", closedAt] : T["Canceled by {0} {1}", entry.ChangedByName, closedAt])</span>
                             }
                             @if (!string.IsNullOrEmpty(followUp.StateReason) && followUp.State is FollowUpState.Paused or FollowUpState.Canceled)
                             {
@@ -63,6 +75,13 @@
                         </div>
                     }
                 </div>
+                @if (entry.NeverOpen)
+                {
+                    <p class="alert alert-warning py-2 px-3 mt-2 mb-0 follow-up-never-open">
+                        <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+                        @T["Its steps can't be sent: the send window is never open. Check its times and business hours under Settings, Follow-ups."]
+                    </p>
+                }
                 <ol class="list-unstyled mt-2 mb-0 follow-up-steps">
                     @foreach (var item in entry.Steps)
                     {

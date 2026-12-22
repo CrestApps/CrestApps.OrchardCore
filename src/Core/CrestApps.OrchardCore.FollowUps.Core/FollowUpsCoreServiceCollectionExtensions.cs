@@ -15,7 +15,7 @@ public static class FollowUpsCoreServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the follow-up service, the kind catalog, the queue of follow-ups and its step runner, the send window
-    /// rules and the notice sender.
+    /// rules, the notice sender and who may see which follow-ups, which the Timeline feature's access service answers.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>
@@ -31,6 +31,8 @@ public static class FollowUpsCoreServiceCollectionExtensions
         services.TryAddScoped<IFollowUpNoticeSender, FollowUpNoticeSender>();
         services.TryAddScoped<FollowUpSendWindowService>();
         services.TryAddScoped<FollowUpAnnouncer>();
+        services.TryAddScoped<FollowUpRequestedChanges>();
+        services.TryAddScoped<FollowUpAccess>();
         services.TryAddScoped<FollowUpStepRunner>();
         services.TryAddScoped<FollowUpProcessor>();
         services.TryAddScoped<FollowUpListService>();

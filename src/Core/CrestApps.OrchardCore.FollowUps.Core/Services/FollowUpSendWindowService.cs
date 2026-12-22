@@ -11,9 +11,9 @@ namespace CrestApps.OrchardCore.FollowUps.Core.Services;
 /// </summary>
 public sealed class FollowUpSendWindowService
 {
-    private const int MaxRounds = 30;
-
-    private static readonly TimeSpan _lookAhead = TimeSpan.FromDays(14);
+    // How far ahead an opening is looked for, and how much of it is read at a time.
+    private static readonly TimeSpan _horizon = TimeSpan.FromDays(366);
+    private static readonly TimeSpan _period = TimeSpan.FromDays(28);
 
     private readonly ISiteService _siteService;
     private readonly IClock _clock;
@@ -50,8 +50,11 @@ public sealed class FollowUpSendWindowService
     /// <param name="window">The send window; <see langword="null"/> is always open.</param>
     /// <param name="timeZoneId">The time zone, an IANA id.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The time, in UTC. A business hours schedule no source knows counts as open.</returns>
-    public async Task<DateTime> NextOpenUtcAsync(DateTime utc, FollowUpSendWindow window, string timeZoneId, CancellationToken cancellationToken = default)
+    /// <returns>
+    /// The time, in UTC, or <see langword="null"/> when the time of day and the business hours are never open together in
+    /// the next year. A business hours schedule no source knows counts as open.
+    /// </returns>
+    public async Task<DateTime?> NextOpenUtcAsync(DateTime utc, FollowUpSendWindow window, string timeZoneId, CancellationToken cancellationToken = default)
     {
         var candidate = FollowUpSchedules.NextOpenUtc(utc, window, timeZoneId);
 
@@ -60,35 +63,28 @@ public sealed class FollowUpSendWindowService
             return candidate;
         }
 
-        for (var round = 0; round < MaxRounds; round++)
+        var endUtc = utc + _horizon;
+
+        for (var fromUtc = candidate; fromUtc < endUtc; fromUtc += _period)
         {
-            var openWindows = await _openHoursService.GetOpenWindowsAsync(window.HoursScheduleId, candidate, candidate + _lookAhead, timeZoneId, cancellationToken);
+            var openWindows = await _openHoursService.GetOpenWindowsAsync(window.HoursScheduleId, fromUtc, fromUtc + _period, timeZoneId, cancellationToken);
 
             if (openWindows is null)
             {
                 return candidate;
             }
 
-            var open = openWindows.FirstOrDefault(openWindow => openWindow.EndUtc > candidate);
-
-            if (open.IsEmpty)
+            foreach (var openWindow in openWindows.Where(openWindow => openWindow.EndUtc > candidate).OrderBy(openWindow => openWindow.StartUtc))
             {
-                candidate += _lookAhead;
+                var opensUtc = FollowUpSchedules.NextOpenUtc(openWindow.StartUtc > candidate ? openWindow.StartUtc : candidate, window, timeZoneId);
 
-                continue;
+                if (opensUtc < openWindow.EndUtc)
+                {
+                    return opensUtc;
+                }
             }
-
-            var start = open.StartUtc > candidate ? open.StartUtc : candidate;
-            var next = FollowUpSchedules.NextOpenUtc(start, window, timeZoneId);
-
-            if (next == start)
-            {
-                return start;
-            }
-
-            candidate = next;
         }
 
-        return candidate;
+        return null;
     }
 }

@@ -22,7 +22,7 @@ public sealed class FollowUpChange
     public FollowUpStep Step { get; set; }
 
     /// <summary>
-    /// Gets or sets the user name of who made the change, or <see langword="null"/> when code did.
+    /// Gets or sets the id of the user who made the change, or <see langword="null"/> when code did.
     /// </summary>
     public string Actor { get; set; }
 }

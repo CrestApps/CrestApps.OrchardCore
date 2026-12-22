@@ -5,12 +5,15 @@ using CrestApps.OrchardCore.FollowUps.Services;
 using CrestApps.OrchardCore.FollowUps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
+using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.FollowUps.Drivers;
@@ -26,9 +29,13 @@ public sealed class FollowUpSettingsDisplayDriver : SiteDisplayDriver<FollowUpSe
     private readonly IFollowUpKindCatalog _kinds;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
+    private readonly FollowUpSendWindowService _sendWindows;
+    private readonly INotifier _notifier;
+    private readonly IClock _clock;
     private readonly IStringLocalizerFactory _localizerFactory;
     private readonly FollowUpsUiOptions _uiOptions;
 
+    internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -37,22 +44,34 @@ public sealed class FollowUpSettingsDisplayDriver : SiteDisplayDriver<FollowUpSe
     /// <param name="kinds">The registered kinds.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="sendWindows">Finds when a send window opens.</param>
+    /// <param name="notifier">The notifier, for a send window that never opens.</param>
+    /// <param name="clock">The clock.</param>
     /// <param name="localizerFactory">The localizer factory, for the kinds' names.</param>
     /// <param name="uiOptions">What the pages can offer.</param>
+    /// <param name="htmlLocalizer">The HTML localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public FollowUpSettingsDisplayDriver(
         IFollowUpKindCatalog kinds,
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
+        FollowUpSendWindowService sendWindows,
+        INotifier notifier,
+        IClock clock,
         IStringLocalizerFactory localizerFactory,
         IOptions<FollowUpsUiOptions> uiOptions,
+        IHtmlLocalizer<FollowUpSettingsDisplayDriver> htmlLocalizer,
         IStringLocalizer<FollowUpSettingsDisplayDriver> stringLocalizer)
     {
         _kinds = kinds;
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
+        _sendWindows = sendWindows;
+        _notifier = notifier;
+        _clock = clock;
         _localizerFactory = localizerFactory;
         _uiOptions = uiOptions.Value;
+        H = htmlLocalizer;
         S = stringLocalizer;
     }
 
@@ -157,7 +176,28 @@ public sealed class FollowUpSettingsDisplayDriver : SiteDisplayDriver<FollowUpSe
             };
         }
 
+        if (context.Updater.ModelState.IsValid)
+        {
+            await WarnAboutClosedWindowsAsync(settings);
+        }
+
         return Edit(site, settings, context);
+    }
+
+    // The settings are kept: the business hours may be what has to change.
+    private async Task WarnAboutClosedWindowsAsync(FollowUpSettings settings)
+    {
+        var timeZoneId = await _sendWindows.GetTimeZoneIdAsync();
+
+        foreach (var kind in _kinds.List())
+        {
+            var saved = FollowUpKindCatalog.Resolve(kind, settings);
+
+            if (saved.Enabled && await _sendWindows.NextOpenUtcAsync(_clock.UtcNow, saved.SendWindow, timeZoneId) is null)
+            {
+                await _notifier.WarningAsync(H["{0}: the send window is never open, because its times and its business hours don't overlap in the next year. Its steps wait until that changes.", KindName(kind)]);
+            }
+        }
     }
 
     private string KindPrefix(FollowUpKind kind)

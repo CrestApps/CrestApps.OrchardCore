@@ -61,6 +61,66 @@ public sealed class FollowUpSendWindowServiceTests
         Assert.Equal(Utc(17, 18), opens);
     }
 
+    [Fact]
+    public async Task NextOpenUtc_IsNothing_WhenTheWindowNeverMeetsTheOpenHours()
+    {
+        // Arrange: the business opens from 17:00 to 18:00 on some day of each period; the window closes at 16:00.
+        var openHours = new Mock<IOpenHoursService>();
+        openHours
+            .Setup(service => service.GetOpenWindowsAsync("weekdays", It.IsAny<DateTime>(), It.IsAny<DateTime>(), TimeZoneId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, DateTime from, DateTime _, string _, CancellationToken _) => [new TimeWindow(from.Date.AddDays(2).AddHours(1), from.Date.AddDays(2).AddHours(2))]);
+        var service = new FollowUpSendWindowService(Mock.Of<ISiteService>(), Mock.Of<IClock>(), [openHours.Object]);
+
+        // Act
+        DateTime? opens = await service.NextOpenUtcAsync(Utc(17, 15), _window, TimeZoneId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(opens);
+    }
+
+    [Fact]
+    public async Task NextOpenUtc_IsNothing_WhenTheBusinessNeverOpens()
+    {
+        // Act
+        DateTime? opens = await Create([]).NextOpenUtcAsync(Utc(17, 15), _window, TimeZoneId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(opens);
+    }
+
+    [Fact]
+    public async Task NextOpenUtc_FindsAnOpeningThatIsMonthsAway()
+    {
+        // Arrange: the business is open at night, and once in May during the day.
+        var opening = new DateTime(2026, 5, 20, 18, 0, 0, DateTimeKind.Utc);
+        var openHours = new Mock<IOpenHoursService>();
+        openHours
+            .Setup(service => service.GetOpenWindowsAsync("weekdays", It.IsAny<DateTime>(), It.IsAny<DateTime>(), TimeZoneId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, DateTime from, DateTime to, string _, CancellationToken _) =>
+            {
+                var windows = new List<TimeWindow>();
+
+                for (var day = from.Date; day < to; day = day.AddDays(1))
+                {
+                    windows.Add(new TimeWindow(day.AddHours(8), day.AddHours(9)));
+
+                    if (day == opening.Date)
+                    {
+                        windows.Add(new TimeWindow(opening, opening.AddHours(1)));
+                    }
+                }
+
+                return [.. windows.Where(window => window.EndUtc > from && window.StartUtc < to)];
+            });
+        var service = new FollowUpSendWindowService(Mock.Of<ISiteService>(), Mock.Of<IClock>(), [openHours.Object]);
+
+        // Act
+        DateTime? opens = await service.NextOpenUtcAsync(Utc(17, 15), _window, TimeZoneId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(opening, opens);
+    }
+
     private static DateTime Utc(int day, int hour, int minute = 0)
         => new(2026, 1, day, hour, minute, 0, DateTimeKind.Utc);
 

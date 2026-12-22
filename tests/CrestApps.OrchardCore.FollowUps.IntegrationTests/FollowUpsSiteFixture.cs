@@ -1,13 +1,16 @@
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.FollowUps.Core.Services;
 using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Timeline;
 using CrestApps.OrchardCore.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Localization;
+using OrchardCore.Workflows.Options;
 using YesSql;
 
 namespace CrestApps.OrchardCore.FollowUps.IntegrationTests;
@@ -28,40 +31,42 @@ public sealed class FollowUpsSiteFixture : IAsyncLifetime
             ApplicationAssembly = typeof(FollowUpsSiteFixture).Assembly,
             Name = "follow-ups",
             RunBackgroundTasks = false,
-            ConfigureOrchard = builder => builder.ConfigureServices(services => services.AddFollowUpKind<TestFollowUpHandler>(TestFollowUpHandler.Kind, kind =>
-            {
-                kind.DisplayName = LocalizationSource.Create<TestFollowUpHandler>("Integration follow-up");
-                kind.DefaultOffsets = [TimeSpan.FromDays(1), TimeSpan.FromDays(300)];
-
-                // Always open, or what the tests see would depend on the time of day they run at.
-                kind.DefaultSendWindow = new FollowUpSendWindow();
-            })),
+            ConfigureOrchard = builder => builder.ConfigureServices(services => services
+                .AddFollowUpKind<TestFollowUpHandler>(TestFollowUpHandler.Kind, kind => Configure(kind, LocalizationSource.Create<TestFollowUpHandler>("Integration follow-up")))
+                .AddFollowUpKind<TestFollowUpHandler>(TestFollowUpHandler.AccessKind, kind => Configure(kind, LocalizationSource.Create<TestFollowUpHandler>("Access follow-up")))
+                .AddFollowUpKind<TestFollowUpHandler>(TestFollowUpHandler.WindowKind, kind => Configure(kind, LocalizationSource.Create<TestFollowUpHandler>("Window follow-up")))
+                .AddFollowUpKind(FlakyWorkflowTask.Kind, kind => Configure(kind, LocalizationSource.Create<TestFollowUpHandler>("Workflow follow-up")))
+                .AddTimelineAccessProvider<TestRecordAccess>()
+                .AddHoursScheduleSource<ClosedHoursSource>()
+                .Configure<WorkflowOptions>(options => options.RegisterActivityType<FlakyWorkflowTask>())),
         });
 
         await _host.SetupTenantAsync(
             ShellSettings.DefaultShellName,
             OrchardTestHost.BlankRecipe,
-            [
-                "OrchardCore.Recipes",
-                "OrchardCore.Deployment",
-                "OrchardCore.Workflows",
-                FollowUpsConstants.Features.FollowUps,
-            ]);
+            "OrchardCore.Recipes",
+            "OrchardCore.Deployment",
+            "OrchardCore.Workflows",
+            BusinessHoursConstants.Features.BusinessHours,
+            FollowUpsConstants.Features.FollowUps);
     }
 
     /// <summary>
     /// Schedules a follow-up about a made-up record whose first step has been due for two days.
     /// </summary>
     /// <param name="subjectId">The record's id.</param>
+    /// <param name="kind">The kind of follow-up.</param>
+    /// <param name="createdBy">The id of the user who schedules it, if any.</param>
     /// <returns>The follow-up's id.</returns>
-    public Task<string> ScheduleAsync(string subjectId)
+    public Task<string> ScheduleAsync(string subjectId, string kind = TestFollowUpHandler.Kind, string createdBy = null)
         => InTenantAsync(async services =>
         {
             var followUp = await services.GetRequiredService<IFollowUpService>().ScheduleAsync(new FollowUpRequest
             {
-                Kind = TestFollowUpHandler.Kind,
-                Subject = new RecordRef("TestRecord", subjectId),
+                Kind = kind,
+                Subject = new RecordRef(TestRecordAccess.RecordKind, subjectId),
                 AnchorUtc = DateTime.UtcNow.AddDays(-3),
+                CreatedBy = createdBy,
             });
 
             await services.GetRequiredService<ISession>().SaveChangesAsync();
@@ -117,12 +122,22 @@ public sealed class FollowUpsSiteFixture : IAsyncLifetime
         => _host.RunRecipeAsync(ShellSettings.DefaultShellName, recipe);
 
     /// <summary>
-    /// Creates a user without a role.
+    /// Creates a user.
     /// </summary>
     /// <param name="userName">The user name.</param>
+    /// <param name="roles">The user's roles.</param>
     /// <returns>The user's id.</returns>
-    public Task<string> CreateUserAsync(string userName)
-        => InTenantAsync(services => OrchardTestHost.CreateUserAsync(services, userName));
+    public Task<string> CreateUserAsync(string userName, params string[] roles)
+        => InTenantAsync(services => OrchardTestHost.CreateUserAsync(services, userName, roles));
+
+    private static void Configure(FollowUpKind kind, LocalizationSource name)
+    {
+        kind.DisplayName = name;
+        kind.DefaultOffsets = [TimeSpan.FromDays(1), TimeSpan.FromDays(300)];
+
+        // Always open, or what the tests see would depend on the time of day they run at.
+        kind.DefaultSendWindow = new FollowUpSendWindow();
+    }
 
     /// <summary>
     /// Creates an HTTP client with cookies, signed in as a user.

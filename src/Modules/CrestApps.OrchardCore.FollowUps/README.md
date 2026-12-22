@@ -22,9 +22,9 @@ In `CrestApps.OrchardCore.FollowUps.Abstractions`:
 
 ## Dependencies
 
-None. Business Hours, Notifications, Workflows, Deployment and CrestApps Recipes are used when they are on. Steps run every minute on the leased work queue of `CrestApps.OrchardCore.YesSql.Core`.
+Timeline, whose access providers say who may see a record and so its follow-ups; nobody sees those of a kind of record without one. Business Hours, Notifications, Workflows, Deployment and CrestApps Recipes are used when they are on. Steps run every minute on the leased work queue of `CrestApps.OrchardCore.YesSql.Core`.
 
-A step that was sent is recorded, even when the follow-up is paused or canceled while it goes out, and is never sent again. A site that stops between sending a step and recording it sends it again.
+A step that was sent is recorded, even when the follow-up is paused or canceled while it goes out, and is not sent again. A site that stops between sending a step and recording it, a handler that runs over its five-minute claim, or one that fails after it sent can send it again. When several steps are overdue, only the latest is sent.
 
 ## Documentation
 

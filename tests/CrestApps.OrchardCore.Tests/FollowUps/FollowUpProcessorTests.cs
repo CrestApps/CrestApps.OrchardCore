@@ -1,6 +1,9 @@
 using System.Text.Json;
+using CrestApps.OrchardCore.BusinessHours.Services;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.FollowUps;
 using CrestApps.OrchardCore.FollowUps.Core.Indexes;
+using CrestApps.OrchardCore.FollowUps.Core.Models;
 using CrestApps.OrchardCore.FollowUps.Core.Services;
 using CrestApps.OrchardCore.FollowUps.Migrations;
 using CrestApps.OrchardCore.FollowUps.Models;
@@ -37,6 +40,7 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
     private readonly TestKindCatalog _kinds = new();
     private readonly CountingHandler _handler = new();
     private readonly RecordingObserver _observer = new();
+    private Func<DateTime, DateTime, IReadOnlyList<TimeWindow>> _openWindows;
     private IStore _store;
     private ServiceProvider _provider;
 
@@ -49,7 +53,7 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
             configuration.UseSqLite($"Data Source={_databasePath};Pooling=False");
             configuration.ContentSerializer = new global::YesSql.Serialization.DefaultContentJsonSerializer(JOptions.Default);
         });
-        _store.RegisterIndexes(new IIndexProvider[] { new FollowUpIndexProvider(), new LeasedWorkItemIndexProvider<FollowUp>(FollowUpsConstants.CollectionName) });
+        _store.RegisterIndexes(new IIndexProvider[] { new FollowUpIndexProvider(), new FollowUpRequestedChangeIndexProvider(), new LeasedWorkItemIndexProvider<FollowUp>(FollowUpsConstants.CollectionName) });
 
         await _store.InitializeAsync(cancellationToken);
         await _store.InitializeCollectionAsync(FollowUpsConstants.CollectionName, cancellationToken);
@@ -69,6 +73,12 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
         var siteService = new Mock<ISiteService>();
         siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site.Object);
 
+        // A schedule no source knows, unless a test says when it is open.
+        var openHours = new Mock<IOpenHoursService>();
+        openHours
+            .Setup(service => service.GetOpenWindowsAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, DateTime from, DateTime to, string _, CancellationToken _) => _openWindows?.Invoke(from, to));
+
         var services = new ServiceCollection();
 
         services.AddLogging();
@@ -80,6 +90,8 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
         services.AddSingleton(_handler);
         services.AddSingleton<IFollowUpObserver>(new FailingObserver());
         services.AddSingleton<IFollowUpObserver>(_observer);
+        services.AddSingleton(openHours.Object);
+        services.AddLocalization();
         services.AddFollowUpsCore();
 
         _provider = services.BuildServiceProvider();
@@ -488,17 +500,285 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
         Assert.Equal(FollowUpStepStatus.Skipped, stored.Steps[0].Status);
     }
 
-    private async Task<FollowUp> ScheduleAsync()
+    [Fact]
+    public async Task RunDue_GivesUpAfterTenTries_WhenTheTriesFallOutsideTheSendWindow()
     {
-        await using var scope = _provider.CreateAsyncScope();
+        // Arrange: office hours, so most of the waits between two tries end while the window is closed.
+        _kinds.Settings.SendWindow = new FollowUpSendWindow { From = TimeSpan.FromHours(9), To = TimeSpan.FromHours(17) };
+        _kinds.Settings.Offsets = [TimeSpan.FromDays(2), TimeSpan.FromDays(30)];
+        var followUp = await ScheduleAsync();
+        _clock.UtcNow = _clock.UtcNow.AddDays(2);
+        _handler.Failures = 100;
 
-        var followUp = await scope.ServiceProvider.GetRequiredService<IFollowUpService>()
-            .ScheduleAsync(Kind, _subject, _clock.UtcNow, cancellationToken: TestContext.Current.CancellationToken);
+        // Act: the queue runs each time the follow-up is due, for as long as the first step is not settled.
+        var stored = await LoadAsync(followUp.ItemId);
 
-        await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+        for (var run = 0; run < 60 && stored.Steps[0].Status == FollowUpStepStatus.Scheduled; run++)
+        {
+            await RunDueAsync();
+            stored = await LoadAsync(followUp.ItemId);
+            _clock.UtcNow = stored.NextAttemptUtc;
+        }
 
-        return followUp;
+        // Assert
+        Assert.Equal(FollowUpStepStatus.Failed, stored.Steps[0].Status);
+        Assert.Equal(10, _handler.Calls);
+        Assert.Equal(0, stored.AttemptCount);
+        Assert.Null(stored.LastError);
+        Assert.Equal(stored.Steps[1].DueUtc, stored.NextAttemptUtc);
     }
+
+    [Fact]
+    public async Task RunDue_KeepsTheTriesAndTheError_WhileItWaitsForTheSendWindow()
+    {
+        // Arrange: the first try fails at 16:58, so the next one falls after the window closes at 17:00.
+        _kinds.Settings.SendWindow = new FollowUpSendWindow { From = TimeSpan.FromHours(9), To = TimeSpan.FromHours(17) };
+        var followUp = await ScheduleAsync();
+        _clock.UtcNow = new DateTime(2026, 1, 18, 0, 58, 0, DateTimeKind.Utc);
+        _handler.Failures = 1;
+        await RunDueAsync();
+        _clock.UtcNow = (await LoadAsync(followUp.ItemId)).NextAttemptUtc;
+
+        // Act
+        await RunDueAsync();
+
+        // Assert
+        var stored = await LoadAsync(followUp.ItemId);
+        Assert.Equal(1, _handler.Calls);
+        Assert.Equal(1, stored.AttemptCount);
+        Assert.False(string.IsNullOrEmpty(stored.LastError));
+        Assert.Equal(new DateTime(2026, 1, 18, 17, 0, 0, DateTimeKind.Utc), stored.NextAttemptUtc);
+    }
+
+    [Fact]
+    public async Task Schedule_AtTheSameTimeTwice_SendsEachStepOnce()
+    {
+        // Arrange: two requests schedule the same kind about the same record, and neither sees the other's follow-up.
+        await using var first = _provider.CreateAsyncScope();
+        await using var second = _provider.CreateAsyncScope();
+        var one = await first.ServiceProvider.GetRequiredService<IFollowUpService>()
+            .ScheduleAsync(Kind, _subject, _clock.UtcNow, cancellationToken: TestContext.Current.CancellationToken);
+        _clock.UtcNow = _clock.UtcNow.AddMilliseconds(5);
+        var two = await second.ServiceProvider.GetRequiredService<IFollowUpService>()
+            .ScheduleAsync(Kind, _subject, _clock.UtcNow, cancellationToken: TestContext.Current.CancellationToken);
+        await first.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+        await second.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        _clock.UtcNow = _clock.UtcNow.AddDays(2);
+        await RunDueAsync();
+        _clock.UtcNow = _clock.UtcNow.AddDays(3);
+        await RunDueAsync();
+
+        // Assert: the newer one wins.
+        Assert.Equal(2, _handler.Sent);
+        Assert.Equal(FollowUpState.Canceled, (await LoadAsync(one.ItemId)).State);
+        Assert.Equal(FollowUpState.Completed, (await LoadAsync(two.ItemId)).State);
+    }
+
+    [Fact]
+    public async Task RunDue_ChecksAgainWithinADay_WhenTheSendWindowNeverOpens()
+    {
+        // Arrange: the business is open in the morning, the send window in the afternoon.
+        _openWindows = MorningsOnly;
+        _kinds.Settings.SendWindow = new FollowUpSendWindow { From = TimeSpan.FromHours(13), To = TimeSpan.FromHours(17), HoursScheduleId = "mornings" };
+        var followUp = await ScheduleAsync();
+        _clock.UtcNow = _clock.UtcNow.AddDays(2);
+
+        // Act
+        await RunDueAsync();
+
+        // Assert
+        var stored = await LoadAsync(followUp.ItemId);
+        Assert.Equal(0, _handler.Calls);
+        Assert.Equal(_clock.UtcNow.AddDays(1), stored.NextAttemptUtc);
+
+        // Act: the settings are corrected.
+        _kinds.Settings.SendWindow = new FollowUpSendWindow();
+        _clock.UtcNow = stored.NextAttemptUtc;
+        await RunDueAsync();
+
+        // Assert
+        Assert.Equal(1, _handler.Sent);
+    }
+
+    [Fact]
+    public async Task RunDue_SendsOnlyTheLatestOverdueStep_AfterAnOutage()
+    {
+        // Arrange: steps after 2, 5 and 20 days, and a site that is down for a week.
+        _kinds.Settings.Offsets = [TimeSpan.FromDays(2), TimeSpan.FromDays(5), TimeSpan.FromDays(20)];
+        var followUp = await ScheduleAsync();
+        _clock.UtcNow = _clock.UtcNow.AddDays(7);
+
+        // Act
+        await RunDueAsync();
+        await RunDueAsync();
+
+        // Assert
+        var stored = await LoadAsync(followUp.ItemId);
+        Assert.Equal(1, _handler.Sent);
+        Assert.Equal([2], _handler.SentSteps);
+        Assert.Equal([FollowUpStepStatus.Skipped, FollowUpStepStatus.Sent, FollowUpStepStatus.Scheduled], stored.Steps.Select(step => step.Status));
+        Assert.False(string.IsNullOrEmpty(stored.Steps[0].Note));
+        Assert.Equal(stored.Steps[2].DueUtc, stored.NextAttemptUtc);
+        Assert.Contains(FollowUpChangeKind.StepSkipped, _observer.Changes);
+    }
+
+    [Fact]
+    public async Task Cancel_FindsTheFollowUp_WhateverTheCaseOfTheKind()
+    {
+        // Arrange: a database that tells upper from lower case, as PostgreSQL does. YesSql's SQLite columns don't.
+        await using (var session = _store.CreateSession())
+        {
+            var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
+            var table = $"\"{FollowUpsConstants.CollectionName}_{nameof(FollowUpIndex)}\"";
+
+            await using var command = transaction.Connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = $"ALTER TABLE {table} RENAME COLUMN Kind TO KindBefore; ALTER TABLE {table} ADD COLUMN Kind TEXT COLLATE BINARY";
+            await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+            await transaction.CommitAsync(TestContext.Current.CancellationToken);
+        }
+
+        var followUp = await ScheduleAsync();
+
+        // Act
+        var canceled = await WithServiceAsync(service => service.CancelAsync(Kind.ToUpperInvariant(), _subject, "Accepted.", TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal(1, canceled);
+        Assert.Equal(FollowUpState.Canceled, (await LoadAsync(followUp.ItemId)).State);
+    }
+
+    [Theory]
+    [InlineData("cancel")]
+    [InlineData("schedule")]
+    [InlineData("pause")]
+    public async Task AChange_NeverFailsTheCallersSave_WhenTheQueueClaimsTheFollowUpInBetween(string change)
+    {
+        // Arrange: a request signs a proposal, here another follow-up, and changes its follow-up in the same save.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var followUp = await ScheduleAsync();
+        _clock.UtcNow = _clock.UtcNow.AddDays(2);
+        var signed = new RecordRef("Estimate", "signed");
+
+        await using var scope = _provider.CreateAsyncScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFollowUpService>();
+        switch (change)
+        {
+            case "cancel":
+                await service.CancelAsync(Kind, _subject, "Signed.", cancellationToken);
+                break;
+            case "schedule":
+                await service.ScheduleAsync(Kind, _subject, _clock.UtcNow, cancellationToken: cancellationToken);
+                break;
+            default:
+                await service.PauseAsync(Kind, _subject, "On hold.", cancellationToken);
+                break;
+        }
+
+        var session = scope.ServiceProvider.GetRequiredService<ISession>();
+        await session.SaveAsync(new FollowUp { ItemId = "signed", Kind = ObservedKind, Subject = signed, State = FollowUpState.Completed, Status = LeasedWorkItemStatus.Completed }, collection: FollowUpsConstants.CollectionName, cancellationToken: cancellationToken);
+
+        // Act: the queue sends the step before the request saves.
+        await RunDueAsync();
+        await session.SaveChangesAsync(cancellationToken);
+        await RunDueAsync();
+
+        // Assert: the caller's change is saved, the change to the follow-up applies, and the sent step stays sent.
+        Assert.NotNull(await LoadAsync("signed"));
+
+        var stored = await LoadAsync(followUp.ItemId);
+        Assert.Equal(change == "pause" ? FollowUpState.Paused : FollowUpState.Canceled, stored.State);
+        Assert.Equal(FollowUpStepStatus.Sent, stored.Steps[0].Status);
+        Assert.Equal(1, _handler.Sent);
+    }
+
+    [Fact]
+    public async Task AChange_IsDropped_WithTheCallersSave()
+    {
+        // Arrange
+        var followUp = await ScheduleAsync();
+
+        // Act: the request that cancels it fails before it saves.
+        await using (var scope = _provider.CreateAsyncScope())
+        {
+            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<IFollowUpService>().CancelAsync(Kind, _subject, "Signed.", TestContext.Current.CancellationToken));
+            await scope.ServiceProvider.GetRequiredService<ISession>().CancelAsync();
+        }
+
+        _clock.UtcNow = _clock.UtcNow.AddDays(2);
+        await RunDueAsync();
+
+        // Assert
+        Assert.Equal(FollowUpState.Active, (await LoadAsync(followUp.ItemId)).State);
+        Assert.Equal(1, _handler.Sent);
+    }
+
+    [Fact]
+    public async Task AChange_IsAppliedOnce_WhenAnotherNodeFindsItAgain()
+    {
+        // Arrange: paused and resumed.
+        var followUp = await ScheduleAsync();
+        await WithServiceAsync(service => service.PauseAsync(Kind, _subject, cancellationToken: TestContext.Current.CancellationToken));
+        await WithServiceAsync(service => service.ResumeAsync(Kind, _subject, TestContext.Current.CancellationToken));
+        var stored = await LoadAsync(followUp.ItemId);
+
+        // Act: a node that read the pause before it was removed applies it after the resume.
+        await using (var session = _store.CreateSession())
+        {
+            await session.SaveAsync(new FollowUpRequestedChange
+            {
+                ItemId = stored.AppliedChangeIds[0],
+                FollowUpId = followUp.ItemId,
+                Kind = FollowUpChangeKind.Paused,
+                RequestedUtc = _clock.UtcNow,
+            }, collection: FollowUpsConstants.CollectionName, cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await RunDueAsync();
+
+        // Assert
+        Assert.Equal(FollowUpState.Active, (await LoadAsync(followUp.ItemId)).State);
+        Assert.Equal([FollowUpChangeKind.Scheduled, FollowUpChangeKind.Paused, FollowUpChangeKind.Resumed], _observer.Changes);
+    }
+
+    [Theory]
+    [InlineData("Estimate", 247)]
+    [InlineData(null, 5)]
+    public async Task Schedule_RefusesARecordThatDoesNotFitTheIndex(string recordKind, int idLength)
+    {
+        // Arrange: 256 characters in all, or a kind of 101.
+        var subject = new RecordRef(recordKind ?? new string('k', 101), new string('i', idLength));
+
+        // Act and assert
+        await using var scope = _provider.CreateAsyncScope();
+        await Assert.ThrowsAsync<ArgumentException>(() => scope.ServiceProvider.GetRequiredService<IFollowUpService>()
+            .ScheduleAsync(Kind, subject, _clock.UtcNow, cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    private static List<TimeWindow> MorningsOnly(DateTime fromUtc, DateTime toUtc)
+    {
+        // 8:00 to 12:00 in Los Angeles (UTC-8) every day.
+        var windows = new List<TimeWindow>();
+
+        for (var day = fromUtc.Date.AddDays(-1); day < toUtc; day = day.AddDays(1))
+        {
+            var start = DateTime.SpecifyKind(day.AddHours(16), DateTimeKind.Utc);
+            var end = start.AddHours(4);
+
+            if (end > fromUtc && start < toUtc)
+            {
+                windows.Add(new TimeWindow(start < fromUtc ? fromUtc : start, end > toUtc ? toUtc : end));
+            }
+        }
+
+        return windows;
+    }
+
+    private Task<FollowUp> ScheduleAsync()
+        => WithServiceAsync(service => service.ScheduleAsync(Kind, _subject, _clock.UtcNow, cancellationToken: TestContext.Current.CancellationToken));
 
     private async Task<TResult> WithServiceAsync<TResult>(Func<IFollowUpService, Task<TResult>> action)
     {
@@ -507,6 +787,10 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
         var result = await action(scope.ServiceProvider.GetRequiredService<IFollowUpService>());
 
         await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // On a site this runs when the request that asked for a change ends.
+        await using var deferred = _provider.CreateAsyncScope();
+        await deferred.ServiceProvider.GetRequiredService<FollowUpRequestedChanges>().ApplyAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         return result;
     }
@@ -564,6 +848,8 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
 
         public int Sent { get; private set; }
 
+        public List<int> SentSteps { get; } = [];
+
         /// <summary>
         /// Gets or sets how many of the next tries fail.
         /// </summary>
@@ -593,6 +879,7 @@ public sealed class FollowUpProcessorTests : IAsyncLifetime
             }
 
             Sent++;
+            SentSteps.Add(context.Step.Number);
 
             return FollowUpStepResult.Sent();
         }

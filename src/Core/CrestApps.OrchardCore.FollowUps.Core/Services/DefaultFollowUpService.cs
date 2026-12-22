@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.WorkQueues;
+using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.Modules;
 using YesSql;
@@ -11,9 +12,9 @@ namespace CrestApps.OrchardCore.FollowUps.Core.Services;
 
 /// <summary>
 /// Schedules, pauses, resumes and cancels follow-ups in the caller's unit of work. A follow-up is its own item on the
-/// leased work queue: scheduling enqueues it due at its first step, pausing and canceling take it off the queue, and
-/// resuming puts it back due at its next step. Every save checks the stored version, so a change never overwrites a
-/// step the queue has just sent.
+/// leased work queue: scheduling enqueues it due at its first step. The queue saves it too, at any moment, so a pause,
+/// resume or cancellation is not written to it in the caller's session, where it could fail the caller's save: it is
+/// added as a requested change and applied after that save (<see cref="FollowUpRequestedChanges"/>).
 /// </summary>
 public sealed class DefaultFollowUpService : IFollowUpService
 {
@@ -23,8 +24,11 @@ public sealed class DefaultFollowUpService : IFollowUpService
     private readonly ILeasedWorkQueue<FollowUp> _queue;
     private readonly IFollowUpKindCatalog _kinds;
     private readonly FollowUpSendWindowService _sendWindows;
+    private readonly FollowUpRequestedChanges _changes;
     private readonly IEnumerable<IFollowUpObserver> _observers;
     private readonly IClock _clock;
+
+    internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DefaultFollowUpService"/> class.
@@ -33,22 +37,28 @@ public sealed class DefaultFollowUpService : IFollowUpService
     /// <param name="queue">The follow-up queue.</param>
     /// <param name="kinds">The registered kinds and their settings.</param>
     /// <param name="sendWindows">The time zone and send window rules.</param>
+    /// <param name="changes">The changes asked for, which are applied after the caller's save.</param>
     /// <param name="observers">The observers of follow-up changes.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="stringLocalizer">The string localizer.</param>
     public DefaultFollowUpService(
         ISession session,
         ILeasedWorkQueue<FollowUp> queue,
         IFollowUpKindCatalog kinds,
         FollowUpSendWindowService sendWindows,
+        FollowUpRequestedChanges changes,
         IEnumerable<IFollowUpObserver> observers,
-        IClock clock)
+        IClock clock,
+        IStringLocalizer<DefaultFollowUpService> stringLocalizer)
     {
         _session = session;
         _queue = queue;
         _kinds = kinds;
         _sendWindows = sendWindows;
+        _changes = changes;
         _observers = observers;
         _clock = clock;
+        S = stringLocalizer;
     }
 
     /// <inheritdoc/>
@@ -66,10 +76,16 @@ public sealed class DefaultFollowUpService : IFollowUpService
             throw new ArgumentException("A follow-up needs the record it is about.", nameof(request));
         }
 
+        if (request.Subject.Kind.Length > FollowUpsConstants.MaxSubjectKindLength ||
+            request.Subject.ToString().Length > FollowUpsConstants.MaxSubjectLength)
+        {
+            throw new ArgumentException($"The record of a follow-up is written as 'Kind:Id' in at most {FollowUpsConstants.MaxSubjectLength} characters, {FollowUpsConstants.MaxSubjectKindLength} of them for the kind.", nameof(request));
+        }
+
         var settings = await _kinds.GetSettingsAsync(kind.Name, cancellationToken);
 
         // Scheduling again starts over: the open follow-up of the same kind and record goes first.
-        await CancelAsync(kind.Name, request.Subject, "Scheduled again.", cancellationToken);
+        await CancelAsync(kind.Name, request.Subject, S["Scheduled again."], cancellationToken);
 
         if (settings is null || !settings.Enabled)
         {
@@ -103,7 +119,16 @@ public sealed class DefaultFollowUpService : IFollowUpService
         };
 
         await _queue.EnqueueAsync(followUp, cancellationToken);
-        await NotifyAsync(FollowUpChangeKind.Scheduled, followUp, request.CreatedBy, cancellationToken);
+
+        foreach (var observer in _observers)
+        {
+            await observer.OnChangedAsync(new FollowUpChange
+            {
+                Kind = FollowUpChangeKind.Scheduled,
+                FollowUp = followUp,
+                Actor = request.CreatedBy,
+            }, cancellationToken);
+        }
 
         return followUp;
     }
@@ -161,20 +186,7 @@ public sealed class DefaultFollowUpService : IFollowUpService
     {
         ArgumentNullException.ThrowIfNull(followUp);
 
-        if (!followUp.IsOpen)
-        {
-            return false;
-        }
-
-        var now = _clock.UtcNow;
-
-        FollowUpTransitions.Cancel(followUp, reason, now);
-        TakeOffQueue(followUp, now);
-
-        await SaveAsync(followUp, cancellationToken);
-        await NotifyAsync(FollowUpChangeKind.Canceled, followUp, actor, cancellationToken);
-
-        return true;
+        return followUp.IsOpen && await RequestAsync(followUp, FollowUpChangeKind.Canceled, reason, actor, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -182,22 +194,7 @@ public sealed class DefaultFollowUpService : IFollowUpService
     {
         ArgumentNullException.ThrowIfNull(followUp);
 
-        if (followUp.State != FollowUpState.Active)
-        {
-            return false;
-        }
-
-        var now = _clock.UtcNow;
-
-        followUp.State = FollowUpState.Paused;
-        followUp.StateReason = reason;
-        followUp.PausedUtc = now;
-        TakeOffQueue(followUp, now);
-
-        await SaveAsync(followUp, cancellationToken);
-        await NotifyAsync(FollowUpChangeKind.Paused, followUp, actor, cancellationToken);
-
-        return true;
+        return followUp.State == FollowUpState.Active && await RequestAsync(followUp, FollowUpChangeKind.Paused, reason, actor, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -205,58 +202,7 @@ public sealed class DefaultFollowUpService : IFollowUpService
     {
         ArgumentNullException.ThrowIfNull(followUp);
 
-        if (followUp.State != FollowUpState.Paused)
-        {
-            return false;
-        }
-
-        var now = _clock.UtcNow;
-
-        // The steps still to come move later by the time the follow-up was paused, so they keep their spacing.
-        if (followUp.PausedUtc is { } pausedUtc && now > pausedUtc)
-        {
-            var paused = now - pausedUtc;
-
-            foreach (var step in followUp.Steps.Where(step => step.Status == FollowUpStepStatus.Scheduled))
-            {
-                step.DueUtc = DateTime.SpecifyKind(step.DueUtc + paused, DateTimeKind.Utc);
-            }
-        }
-
-        var next = followUp.GetNextStep();
-
-        followUp.StateReason = null;
-        followUp.PausedUtc = null;
-
-        if (next is null)
-        {
-            FollowUpTransitions.Complete(followUp, now);
-            TakeOffQueue(followUp, now);
-        }
-        else
-        {
-            followUp.State = FollowUpState.Active;
-            followUp.Status = LeasedWorkItemStatus.Pending;
-            followUp.OwnerToken = null;
-            followUp.AttemptCount = 0;
-            followUp.LastError = null;
-
-            // A step that was being sent when the follow-up was paused may still be on its way: its lease is waited out,
-            // so that what became of it is recorded before the queue looks at the follow-up again.
-            followUp.NextAttemptUtc = new[] { next.DueUtc, now, followUp.NextAttemptUtc }.Max();
-        }
-
-        followUp.ModifiedUtc = now;
-
-        await SaveAsync(followUp, cancellationToken);
-        await NotifyAsync(FollowUpChangeKind.Resumed, followUp, actor, cancellationToken);
-
-        if (followUp.State == FollowUpState.Completed)
-        {
-            await NotifyAsync(FollowUpChangeKind.Completed, followUp, actor, cancellationToken);
-        }
-
-        return true;
+        return followUp.State == FollowUpState.Paused && await RequestAsync(followUp, FollowUpChangeKind.Resumed, reason: null, actor, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -295,6 +241,9 @@ public sealed class DefaultFollowUpService : IFollowUpService
             return [];
         }
 
+        // Names are stored as their module registered them, and compared without regard to case.
+        kind = _kinds.Find(kind)?.Name ?? kind;
+
         var key = subject.ToString();
         var active = nameof(FollowUpState.Active);
         var paused = nameof(FollowUpState.Paused);
@@ -305,31 +254,10 @@ public sealed class DefaultFollowUpService : IFollowUpService
             .ListAsync(cancellationToken)];
     }
 
-    // A paused, canceled or completed follow-up is settled on the queue, so no worker claims it. A worker that is sending
-    // a step right now loses its claim; it still records the step (FollowUpStepRunner). When its lease ends is kept in
-    // NextAttemptUtc for a resume to wait for.
-    private static void TakeOffQueue(FollowUp followUp, DateTime now)
+    private async Task<bool> RequestAsync(FollowUp followUp, FollowUpChangeKind kind, string reason, string actor, CancellationToken cancellationToken)
     {
-        followUp.Status = LeasedWorkItemStatus.Completed;
-        followUp.OwnerToken = null;
-        followUp.ModifiedUtc = now;
-    }
+        await _changes.RequestAsync(followUp, kind, reason, actor, cancellationToken);
 
-    private Task SaveAsync(FollowUp followUp, CancellationToken cancellationToken)
-        => _session.SaveAsync(followUp, checkConcurrency: true, collection: FollowUpsConstants.CollectionName, cancellationToken: cancellationToken);
-
-    private async Task NotifyAsync(FollowUpChangeKind kind, FollowUp followUp, string actor, CancellationToken cancellationToken)
-    {
-        var change = new FollowUpChange
-        {
-            Kind = kind,
-            FollowUp = followUp,
-            Actor = actor,
-        };
-
-        foreach (var observer in _observers)
-        {
-            await observer.OnChangedAsync(change, cancellationToken);
-        }
+        return true;
     }
 }
