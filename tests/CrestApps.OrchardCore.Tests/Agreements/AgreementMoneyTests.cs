@@ -9,12 +9,14 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer;
 using CrestApps.OrchardCore.Tickets.Agreements;
+using CrestApps.OrchardCore.Tickets.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Security;
 
 namespace CrestApps.OrchardCore.Tests.Agreements;
 
@@ -48,7 +50,7 @@ public sealed class AgreementMoneyTests
         };
         await using var kit = await CreateKitAsync(seesMoney);
 
-        // Act: twelve hours instead of ten. The page posts no price to someone who doesn't see any.
+        // Act: twelve hours instead of ten, and other prices, which the page doesn't offer to someone who can't see them.
         await kit.Harness.RunAsync(
             services => ((IDisplayDriver<Agreement>)ActivatorUtilities.CreateInstance<AgreementEntitlementsDisplayDriver>(services)).UpdateEditorAsync(agreement, BoundFormUpdateModel.CreateContext(
                 ("AgreementEntitlements.Rows.Index", "0"),
@@ -59,13 +61,15 @@ public sealed class AgreementMoneyTests
                 ("AgreementEntitlements.Rows[0].TopUpEnabled", "true"),
                 ("AgreementEntitlements.Rows[0].TopUpThresholdPercent", "80"),
                 ("AgreementEntitlements.Rows[0].TopUpAmount", "2"),
-                ("AgreementEntitlements.Rows[0].TopUpValidMonths", "1"))),
+                ("AgreementEntitlements.Rows[0].TopUpValidMonths", "1"),
+                ("AgreementEntitlements.Rows[0].TopUpPrice", "310"),
+                ("AgreementEntitlements.Rows[0].OverageRate", "160"))),
             commit: false);
 
         // Assert
         var entitlement = Assert.Single(agreement.Entitlements);
         Assert.Equal((720m, 80), (entitlement.Amount, entitlement.TopUp.ThresholdPercent));
-        Assert.Equal(seesMoney ? (null, 0m) : (150m, 300m), (entitlement.OverageRate, entitlement.TopUp.Price));
+        Assert.Equal(seesMoney ? (160m, 310m) : (150m, 300m), (entitlement.OverageRate, entitlement.TopUp.Price));
     }
 
     [Theory]
@@ -83,13 +87,15 @@ public sealed class AgreementMoneyTests
                 ("AgreementLifecycle.Milestones.Index", "0"),
                 ("AgreementLifecycle.Milestones[0].Id", "m"),
                 ("AgreementLifecycle.Milestones[0].Name", "Launch"),
+                ("AgreementLifecycle.Milestones[0].Amount", "1"),
                 ("AgreementLifecycle.Milestones.Index", "1"),
                 ("AgreementLifecycle.Milestones[1].IsNew", "true"),
-                ("AgreementLifecycle.Milestones[1].Name", "Hand over"))),
+                ("AgreementLifecycle.Milestones[1].Name", "Hand over"),
+                ("AgreementLifecycle.Milestones[1].Amount", "2"))),
             commit: false);
 
         // Assert: a new milestone needs an amount, so only someone who sees them adds one.
-        Assert.Equal(seesMoney ? ["Launch 0", "Hand over 0"] : ["Launch 5000"], agreement.Milestones.Select(milestone => $"{milestone.Name} {milestone.Amount:0}"));
+        Assert.Equal(seesMoney ? ["Launch 1", "Hand over 2"] : ["Launch 5000"], agreement.Milestones.Select(milestone => $"{milestone.Name} {milestone.Amount:0}"));
     }
 
     [Theory]
@@ -134,8 +140,9 @@ public sealed class AgreementMoneyTests
 
         // Assert
         Assert.Contains("Entitlements: Support hours: Amount: 10 hours → 12 hours", changes, StringComparison.Ordinal);
+        Assert.Contains("Other terms changed.", changes, StringComparison.Ordinal);
 
-        foreach (var hidden in new[] { "81", "165", "policy-9", "UnitPrice" })
+        foreach (var hidden in new[] { "81", "165", "UnitPrice" })
         {
             Assert.Equal(seesMoney, changes.Contains(hidden, StringComparison.Ordinal));
         }
@@ -163,13 +170,16 @@ public sealed class AgreementMoneyTests
     {
         var authorization = new Mock<IAuthorizationService>();
         authorization.Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
-            .ReturnsAsync(seesMoney ? AuthorizationResult.Success() : AuthorizationResult.Failed());
+            .ReturnsAsync((ClaimsPrincipal _, object _, IEnumerable<IAuthorizationRequirement> requirements) =>
+                !seesMoney && requirements.OfType<PermissionRequirement>().Any(requirement => requirement.Permission.Name == AgreementsPermissions.ViewAgreementFinancials.Name)
+                    ? AuthorizationResult.Failed()
+                    : AuthorizationResult.Success());
         var access = new Mock<IAgreementAccessService>();
         access.Setup(service => service.GetScopeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>())).ReturnsAsync(AccountScope.Everything);
 
         return AgreementsTests.Kit.CreateAsync(services => services
             .AddSingleton(authorization.Object)
             .AddSingleton(access.Object)
-            .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = new DefaultHttpContext() }));
+            .AddSingleton(Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == new DefaultHttpContext())));
     }
 }

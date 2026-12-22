@@ -1,7 +1,6 @@
 using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
-using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Reports.DataSources;
@@ -24,8 +23,7 @@ public sealed record AgreementAmendmentRow(AgreementAmendment Amendment, IReadOn
 
 /// <summary>
 /// One row per agreement amendment: what changed, why and when. Someone without
-/// <see cref="AgreementsPermissions.ViewAgreementFinancials"/> reads the changes without prices, costs, recurring lines
-/// and what other modules keep on the agreement.
+/// <see cref="AgreementsPermissions.ViewAgreementFinancials"/> reads the changes without prices, costs and recurring lines.
 /// </summary>
 public sealed class AgreementAmendmentsDataSet : IndexedReportDataSet<AgreementAmendment, AgreementAmendmentIndex, AgreementAmendmentRow>, IAgreementsReportDataSet
 {
@@ -37,11 +35,12 @@ public sealed class AgreementAmendmentsDataSet : IndexedReportDataSet<AgreementA
     private readonly ISession _session;
     private readonly IAgreementAccessService _access;
     private readonly IAuthorizationService _authorizationService;
+    private readonly IAgreementAmendmentService _amendments;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementAmendmentsDataSet"/> class.
     /// </summary>
-    public AgreementAmendmentsDataSet(ISession session, IAuthorizationService authorizationService, IAgreementAccessService access, IStringLocalizer<AgreementAmendmentsDataSet> stringLocalizer)
+    public AgreementAmendmentsDataSet(ISession session, IAuthorizationService authorizationService, IAgreementAccessService access, IAgreementAmendmentService amendments, IStringLocalizer<AgreementAmendmentsDataSet> stringLocalizer)
         : base(
             new DataSetDescriptor(DataSetName, stringLocalizer["Agreement amendments"], stringLocalizer["One row per amendment of an agreement: its number, effective day, reason and changes."]),
             session,
@@ -52,6 +51,7 @@ public sealed class AgreementAmendmentsDataSet : IndexedReportDataSet<AgreementA
         _session = session;
         _access = access;
         _authorizationService = authorizationService;
+        _amendments = amendments;
 
         var S = stringLocalizer;
         var group = S["Amendment"].Value;
@@ -81,7 +81,7 @@ public sealed class AgreementAmendmentsDataSet : IndexedReportDataSet<AgreementA
 
         await foreach (var row in base.LoadAsync(query, cancellationToken))
         {
-            yield return seesMoney ? row : row with { Changes = AgreementChanges.WithoutMoney(row.Amendment) };
+            yield return row with { Changes = await _amendments.DescribeAsync(row.Amendment, seesMoney, cancellationToken) };
         }
     }
 

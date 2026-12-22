@@ -66,6 +66,7 @@ internal sealed class AgreementChanges
     private readonly ISession _session;
     private readonly IClock _clock;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IEnumerable<IAgreementPartDescriber> _describers;
     private readonly ILogger _logger;
     private readonly IStringLocalizer S;
 
@@ -78,6 +79,7 @@ internal sealed class AgreementChanges
         ISession session,
         IClock clock,
         IHttpContextAccessor httpContextAccessor,
+        IEnumerable<IAgreementPartDescriber> describers,
         ILogger<AgreementChanges> logger,
         IStringLocalizer<AgreementChanges> stringLocalizer)
     {
@@ -87,6 +89,7 @@ internal sealed class AgreementChanges
         _session = session;
         _clock = clock;
         _httpContextAccessor = httpContextAccessor;
+        _describers = describers;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -202,7 +205,7 @@ internal sealed class AgreementChanges
             .Max();
         amendment.EffectiveDate = stated?.EffectiveDate ?? AgreementPeriods.DayOf(agreement, _clock.UtcNow);
         amendment.Reason = stated?.Reason ?? S["Changed without a reason given."];
-        amendment.Changes = [.. changed.SelectMany(name => Describe(name, was[name], now[name]))];
+        amendment.Changes = await DescribeAsync(before, agreement, was, now, changed, includeMoney: true, cancellationToken);
         amendment.Before = from.ToJsonString();
         amendment.After = to.ToJsonString();
         amendment.UserId = user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -214,14 +217,21 @@ internal sealed class AgreementChanges
     }
 
     /// <summary>
-    /// Says what an amendment changed for someone who may not see the money of agreements: without prices, costs, the
-    /// recurring lines and what other modules keep on the agreement.
+    /// Says what an amendment changed. Without money, prices, costs and the recurring lines are left out.
     /// </summary>
     /// <param name="amendment">The amendment.</param>
-    /// <returns>The changes; none when the amendment doesn't have the terms before and after it.</returns>
-    public static IReadOnlyList<string> WithoutMoney(AgreementAmendment amendment)
+    /// <param name="includeMoney">Whether the reader may see money.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The changes; without money, none when the amendment doesn't have the terms before and after it.</returns>
+    public async Task<IReadOnlyList<string>> DescribeAsync(AgreementAmendment amendment, bool includeMoney, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(amendment);
+
+        // What was said when the amendment was made, in the words of the modules that were on then.
+        if (includeMoney)
+        {
+            return amendment.Changes ?? [];
+        }
 
         if (string.IsNullOrEmpty(amendment.Before) || string.IsNullOrEmpty(amendment.After))
         {
@@ -241,16 +251,68 @@ internal sealed class AgreementChanges
         }
 
         var (was, now, changed) = Compare(before, after);
-        was = LeaveOutMoney(was);
-        now = LeaveOutMoney(now);
 
-        return [.. changed.SelectMany(name => Describe(name, was[name], now[name]))];
+        return await DescribeAsync(before, after, LeaveOutMoney(was), LeaveOutMoney(now), changed, includeMoney: false, cancellationToken);
+    }
+
+    private async Task<List<string>> DescribeAsync(Agreement before, Agreement after, JsonObject was, JsonObject now, List<string> changed, bool includeMoney, CancellationToken cancellationToken)
+    {
+        var texts = new List<string>();
+
+        foreach (var name in changed)
+        {
+            texts.AddRange(name == nameof(ExtensibleEntity.Properties)
+                ? await DescribePartsAsync(before, after, was[name] as JsonObject, now[name] as JsonObject, includeMoney, cancellationToken)
+                : Describe(name, was[name], now[name]));
+        }
+
+        return texts;
+    }
+
+    // What changed of the parts other modules keep, in their words. What a part holds is never shown: when its module says
+    // nothing, or isn't on, the amendment says that other terms changed.
+    private async Task<List<string>> DescribePartsAsync(Agreement before, Agreement after, JsonObject was, JsonObject now, bool includeMoney, CancellationToken cancellationToken)
+    {
+        var texts = new List<string>();
+        var other = false;
+
+        foreach (var name in (now ?? []).Select(pair => pair.Key).Union((was ?? []).Select(pair => pair.Key)).Where(name => !JsonNode.DeepEquals(was?[name], now?[name])))
+        {
+            var told = false;
+
+            foreach (var describer in _describers.Where(describer => string.Equals(describer.PartName, name, StringComparison.Ordinal)))
+            {
+                try
+                {
+                    foreach (var change in await describer.DescribeAsync(CopyOf(before), CopyOf(after), cancellationToken) ?? [])
+                    {
+                        if (!string.IsNullOrWhiteSpace(change?.Text) && (includeMoney || !change.IsMoney))
+                        {
+                            texts.Add(change.Text.Trim());
+                            told = true;
+                        }
+                    }
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    _logger.LogError(exception, "The changes of the agreement part {PartName} couldn't be described.", name);
+                }
+            }
+
+            other |= !told;
+        }
+
+        if (other)
+        {
+            texts.Add(S["Other terms changed."]);
+        }
+
+        return texts;
     }
 
     private static JsonObject LeaveOutMoney(JsonObject terms)
     {
         terms.Remove(nameof(Agreement.Additions));
-        terms.Remove(nameof(ExtensibleEntity.Properties));
 
         foreach (var milestone in (terms[nameof(Agreement.Milestones)] as JsonArray ?? []).OfType<JsonObject>())
         {
@@ -346,7 +408,8 @@ internal sealed class AgreementChanges
             return [];
         }
 
-        if (from is JsonObject before && to is JsonObject after)
+        // A group of terms that was added or removed is told by its values, too.
+        if ((from is JsonObject || to is JsonObject) && (from ?? new JsonObject()) is JsonObject before && (to ?? new JsonObject()) is JsonObject after)
         {
             var inHours = after[nameof(AgreementEntitlement.Kind)] is JsonValue kind && Text(kind) == nameof(EntitlementKind.Hours);
 
@@ -368,8 +431,12 @@ internal sealed class AgreementChanges
             ];
         }
 
-        return [$"{path}: {Text(from)} → {Text(to)}"];
+        // Rules and the like have no names to follow them by.
+        return HoldsItems(from) || HoldsItems(to) ? [$"{path} changed"] : [$"{path}: {Text(from)} → {Text(to)}"];
     }
+
+    private static bool HoldsItems(JsonNode node)
+        => node is JsonObject || node is JsonArray list && list.Any(item => item is not null and not JsonValue);
 
     // The items of a list by their ids; null when the node isn't a list whose items all have one.
     private static Dictionary<string, JsonObject> ItemsOf(JsonNode node)

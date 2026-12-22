@@ -388,6 +388,10 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
             .OrderByDescending(amendment => amendment.Sequence)];
 
     /// <inheritdoc/>
+    public Task<IReadOnlyList<string>> DescribeAsync(AgreementAmendment amendment, bool includeMoney, CancellationToken cancellationToken = default)
+        => _changes.DescribeAsync(amendment, includeMoney, cancellationToken);
+
+    /// <inheritdoc/>
     public async Task<AgreementCommandResult> TopUpAsync(string agreementId, string entitlementId, string requestId, decimal? amount = null, int? validMonths = null, CancellationToken cancellationToken = default)
         => string.IsNullOrWhiteSpace(requestId)
             ? new AgreementCommandResult().Fail("A top-up needs an id of its request, so that it is bought once.")

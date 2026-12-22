@@ -83,19 +83,10 @@ public class AgreementLifecycleViewModel
     public IReadOnlyList<AgreementAmendment> Amendments { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets what each amendment changed, by its id, for someone who may not see prices;
-    /// <see langword="null"/> shows the changes as they are kept.
+    /// Gets or sets what each amendment changed, by its id, in the words the reader may see.
     /// </summary>
     [BindNever]
-    public IReadOnlyDictionary<string, IReadOnlyList<string>> AmendmentChanges { get; set; }
-
-    /// <summary>
-    /// Gets the changes of an amendment to show.
-    /// </summary>
-    /// <param name="amendment">The amendment.</param>
-    /// <returns>The changes.</returns>
-    public IReadOnlyList<string> ChangesOf(AgreementAmendment amendment)
-        => AmendmentChanges is null ? amendment.Changes ?? [] : AmendmentChanges.GetValueOrDefault(amendment.ItemId) ?? [];
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> AmendmentChanges { get; set; } = new Dictionary<string, IReadOnlyList<string>>();
 }
 
 /// <summary>

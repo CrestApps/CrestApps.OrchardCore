@@ -141,7 +141,7 @@
                 <span class="fw-semibold">@T["Amendment {0}", amendment.Sequence]</span>
                 <span class="text-body-secondary">@amendment.EffectiveDate.ToString("d", CultureInfo.CurrentCulture)</span>
                 @amendment.Reason
-                @if (Model.ChangesOf(amendment) is { Count: > 0 } changes)
+                @if (Model.AmendmentChanges.TryGetValue(amendment.ItemId, out var changes) && changes.Count > 0)
                 {
                     <span class="hint d-block">@string.Join("; ", changes)</span>
                 }

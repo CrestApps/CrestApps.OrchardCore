@@ -112,10 +112,14 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
             model.MilestoneKeys = postedKeys;
             model.Amendments = context.IsNew ? [] : await _amendments.ListAsync(agreement.ItemId);
 
-            if (!model.ShowMoney)
+            var changes = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+
+            foreach (var amendment in model.Amendments)
             {
-                model.AmendmentChanges = model.Amendments.ToDictionary(amendment => amendment.ItemId, AgreementChanges.WithoutMoney, StringComparer.Ordinal);
+                changes[amendment.ItemId] = await _amendments.DescribeAsync(amendment, model.ShowMoney);
             }
+
+            model.AmendmentChanges = changes;
 
             model.CanPickProjectMilestones = _services.GetService<IRecordDirectory>()?.GetSource(ProjectTaskKind) is not null;
         }).Location(l => l.Zone("Content", "5").Card(_lifecycleSource, "50"));
