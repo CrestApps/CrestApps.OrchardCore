@@ -1,6 +1,7 @@
 using System.Net;
 using CrestApps.Core;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Signatures.Core.FollowUps;
@@ -491,6 +492,30 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
     public Task<IReadOnlyList<SignatureRequest>> ListForOwnerAsync(RecordRef owner, CancellationToken cancellationToken = default)
         => _store.ListForOwnerAsync(owner, cancellationToken);
 
+    /// <inheritdoc/>
+    public async Task<bool> DeleteAsync(string requestId, CancellationToken cancellationToken = default)
+    {
+        var request = string.IsNullOrWhiteSpace(requestId) ? null : await _store.FindByIdAsync(requestId, cancellationToken);
+
+        if (request is null || request.GetStatus(_clock.UtcNow) == SignatureRequestStatus.Pending)
+        {
+            return false;
+        }
+
+        if (_services.GetService<IAttachmentService>() is { } attachments)
+        {
+            // Every copy ever kept for the request, not only the last one noted on it.
+            foreach (var attachment in await attachments.ListAsync(new RecordRef(SignaturesConstants.RecordKind, request.ItemId), cancellationToken))
+            {
+                await attachments.DeleteAsync(attachment.ItemId, cancellationToken);
+            }
+        }
+
+        await _store.DeleteAsync(request, cancellationToken);
+
+        return true;
+    }
+
     /// <summary>
     /// Gets what a link opens for a request, and for the person signed in, when a submission says who it is.
     /// </summary>
@@ -535,7 +560,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
     /// <param name="request">The request.</param>
     /// <param name="submission">Who uses the link.</param>
     /// <returns><see langword="true"/> when someone else is signed in.</returns>
-    internal static bool IsWrongPerson(SignatureRequest request, SignatureSubmission submission)
+    public static bool IsWrongPerson(SignatureRequest request, SignatureSubmission submission)
     {
         if (submission is null || string.IsNullOrEmpty(submission.UserId))
         {
