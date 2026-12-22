@@ -58,12 +58,12 @@ internal sealed class BusinessDocumentPdfRenderer : IBusinessDocumentPdfRenderer
         {
             return new BusinessDocumentPdfWriter(document, labels, Fonts, logo).Build();
         }
-        catch (Exception exception) when (logo is not null && exception is not OperationCanceledException)
+        catch (Exception exception) when ((logo is not null || document.Sections?.Any(section => section?.Image is not null) == true) && exception is not OperationCanceledException)
         {
             // An image PdfPig cannot embed, such as an unusual PNG, never stops the document: it is written without it.
-            BusinessDocumentPdfTelemetry.LogoNotDrawn(_logger, exception);
+            BusinessDocumentPdfTelemetry.ImageNotDrawn(_logger, exception);
 
-            return new BusinessDocumentPdfWriter(document, labels, Fonts, logo: null).Build();
+            return new BusinessDocumentPdfWriter(document, labels, Fonts, logo: null, drawSectionImages: false).Build();
         }
     }
 }

@@ -1026,7 +1026,7 @@ Commerce owns EventIds 12000-12999, split by area: checkout 12000-12099, Stripe 
 | 12000 | `CheckoutLog.ReconciliationSwept` (Checkout module) | Information | The checkout reconciliation sweep checked `{Sessions}` waiting checkouts: `{Completed}` completed, `{Failed}` failed to reconcile, `{Expired}` abandoned ones expired; the oldest had waited `{OldestPendingSeconds}` seconds. (only when there was something to do) |
 | 12200 | `SubscriptionsLog.TenantProvisioned` (Subscriptions.Core) | Information | Provisioning job '`{JobId}`' created its site on attempt `{Attempt}` in `{ElapsedSeconds}` seconds. |
 | 12900 | `BusinessDocumentPdfTelemetry.FontFallbackUsed` (Business Documents) | Warning | No TrueType font could be used for business document PDFs, so they use the built-in Helvetica font. Logged once. |
-| 12901 | `BusinessDocumentPdfTelemetry.LogoNotDrawn` (Business Documents) | Warning | The logo of a business document could not be drawn in its PDF, which is written without it. |
+| 12901 | `BusinessDocumentPdfTelemetry.ImageNotDrawn` (Business Documents) | Warning | An image of a business document, its logo or a section's picture, could not be drawn in its PDF, which is written without its images. |
 
 Business document PDFs count `crestapps.business_document.pdf.font_fallbacks` (Counter, `{document}`, meter `CrestApps.OrchardCore.BusinessDocuments`): the PDFs written with the built-in Helvetica font, which shows Latin-1 text only.
 

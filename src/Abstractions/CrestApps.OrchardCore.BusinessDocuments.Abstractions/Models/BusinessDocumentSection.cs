@@ -33,4 +33,15 @@ public sealed class BusinessDocumentSection
     /// Gets or sets the text, whose line breaks are kept.
     /// </summary>
     public string Text { get; set; }
+
+    /// <summary>
+    /// Gets or sets a picture shown under the text, such as a drawn signature: the content of a PNG or JPEG file. A
+    /// picture that can't be read is left out.
+    /// </summary>
+    public byte[] Image { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the picture shows, for people who can't see it.
+    /// </summary>
+    public string ImageDescription { get; set; }
 }

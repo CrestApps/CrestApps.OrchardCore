@@ -56,6 +56,6 @@ internal static partial class BusinessDocumentPdfTelemetry
     [LoggerMessage(
         EventId = CrestAppsEventIds.Commerce + 901,
         Level = LogLevel.Warning,
-        Message = "The logo of a business document could not be drawn in its PDF, which is written without it.")]
-    public static partial void LogoNotDrawn(ILogger logger, Exception exception);
+        Message = "An image of a business document could not be drawn in its PDF, which is written without its images.")]
+    public static partial void ImageNotDrawn(ILogger logger, Exception exception);
 }

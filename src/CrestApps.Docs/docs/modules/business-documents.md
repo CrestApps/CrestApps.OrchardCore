@@ -38,7 +38,7 @@ Every value in a `BusinessDocument` is text that is already written for the read
 | `Fields` | Labelled values printed near the top: dates, a reference, the terms. |
 | `Columns`, `Rows` | The line table. A column has a `Name`, a `Title`, an `Alignment` (`Start`, `Center`, `End`) and a relative `Width` (0 sizes it to its content). A row has a `Kind` (`Item`, `Section`, `Subtotal`, `Note`), `Cells` keyed by column name and an optional `Detail` printed in smaller text under the first cell. |
 | `Totals` | `Label`, `Value`, `Emphasized` (the total or amount due) and `Muted` (a tax line). |
-| `Sections` | Titled text blocks after the totals: notes, terms, payment instructions. |
+| `Sections` | Titled text blocks after the totals: notes, terms, payment instructions. `Image` adds a PNG or JPEG picture under the text, such as a drawn signature, with `ImageDescription` for people who can't see it. A picture that can't be read is left out. |
 | `Footer`, `LogoUrl`, `AccentColor`, `PaperSize` | The look. `AccentColor` must be `#RRGGBB`; any other value is ignored. `PaperSize` is `Default`, `Letter` or `A4`; `Default` takes the template's, and prints on Letter when there is none. |
 
 ## Registering a kind

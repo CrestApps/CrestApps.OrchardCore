@@ -14,6 +14,8 @@ internal sealed class BusinessDocumentPdfWriter
     private const double ColumnGap = 16;
     private const double LogoMaximumWidth = 160;
     private const double LogoMaximumHeight = 48;
+    private const double SectionImageMaximumWidth = 240;
+    private const double SectionImageMaximumHeight = 90;
     private const double BlockSpacing = 14;
     private const double TotalsMinimumWidth = 220;
     private const double TotalPadding = 3;
@@ -22,6 +24,7 @@ internal sealed class BusinessDocumentPdfWriter
     private readonly BusinessDocumentPdfLabels _labels;
     private readonly PdfFontSet _fonts;
     private readonly PdfImage _logo;
+    private readonly bool _drawSectionImages;
     private readonly string _accentColor;
     private readonly PdfColor? _accent;
 
@@ -34,16 +37,19 @@ internal sealed class BusinessDocumentPdfWriter
     /// <param name="labels">The localized labels.</param>
     /// <param name="fonts">The font files to write the document in.</param>
     /// <param name="logo">The logo, or <see langword="null"/>.</param>
+    /// <param name="drawSectionImages">Whether the pictures of the sections are drawn.</param>
     public BusinessDocumentPdfWriter(
         BusinessDocument document,
         BusinessDocumentPdfLabels labels,
         PdfFontSet fonts,
-        PdfImage logo)
+        PdfImage logo,
+        bool drawSectionImages = true)
     {
         _document = document;
         _labels = labels;
         _fonts = fonts;
         _logo = logo;
+        _drawSectionImages = drawSectionImages;
         _accentColor = BusinessDocumentStyle.TryNormalizeAccentColor(document.AccentColor, out var color) ? color : null;
         _accent = _accentColor is not null && PdfColor.TryParseHex(_accentColor, out var accent) ? accent : null;
     }
@@ -285,7 +291,19 @@ internal sealed class BusinessDocumentPdfWriter
     {
         foreach (var section in _document.Sections ?? [])
         {
-            if (section is null || (string.IsNullOrWhiteSpace(section.Title) && string.IsNullOrWhiteSpace(section.Text)))
+            if (section is null)
+            {
+                continue;
+            }
+
+            var picture = new BusinessDocumentPdfBlock(_flow.Width);
+
+            if (_drawSectionImages && PdfImage.TryRead(section.Image, out var image))
+            {
+                picture.AddImage(image, SectionImageMaximumWidth, SectionImageMaximumHeight);
+            }
+
+            if (string.IsNullOrWhiteSpace(section.Title) && string.IsNullOrWhiteSpace(section.Text) && picture.IsEmpty)
             {
                 continue;
             }
@@ -297,10 +315,18 @@ internal sealed class BusinessDocumentPdfWriter
                 ? []
                 : PdfText.Wrap(_flow.Regular.Prepare(section.Text.Trim()), _flow.Regular, BusinessDocumentPdfTheme.BaseSize, _flow.Width);
 
-            // The title stays with the first line of its text.
-            _flow.EnsureSpace(PdfFlow.GetHeight(title, _flow.Bold, BusinessDocumentPdfTheme.SectionTitleSize) + (text.Count > 0 ? _flow.Regular.LineHeight * BusinessDocumentPdfTheme.BaseSize : 0));
+            // The title stays with the first line of its text, or with its picture when it has no text.
+            _flow.EnsureSpace(PdfFlow.GetHeight(title, _flow.Bold, BusinessDocumentPdfTheme.SectionTitleSize) + (text.Count > 0 ? _flow.Regular.LineHeight * BusinessDocumentPdfTheme.BaseSize : picture.Height));
             _flow.WriteLines(title, _flow.Bold, BusinessDocumentPdfTheme.SectionTitleSize, BusinessDocumentPdfTheme.Text);
             _flow.WriteLines(text, _flow.Regular, BusinessDocumentPdfTheme.BaseSize, BusinessDocumentPdfTheme.Text);
+
+            if (!picture.IsEmpty)
+            {
+                _flow.EnsureSpace(picture.Height);
+                picture.Draw(_flow.Page, _flow.Left, _flow.Top);
+                _flow.Advance(picture.Height);
+            }
+
             _flow.AddSpace(10);
         }
     }
