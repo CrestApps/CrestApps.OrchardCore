@@ -164,31 +164,36 @@ public sealed class AgreementCorrectionTests
         Assert.Equal([300m, 75m], (await kit.InvoicesAsync()).Select(item => item.Totals.Total));
     }
 
-    [Fact]
-    public async Task ABlockedCredit_HoldsUpNoOther()
+    // Whichever of the two comes first: 17 days of 30 are left of a, at 300, and of b, at 60.
+    [Theory]
+    [InlineData("a", 170, "b", 34)]
+    [InlineData("b", 34, "a", 170)]
+    public async Task ABlockedCredit_HoldsUpNoOther(string blocked, int blockedAmount, string other, int otherAmount)
     {
-        // Arrange (two invoices of November; someone has a draft credit note of the first)
+        // Arrange (two invoices of November; someone has a draft credit note of one)
         await using var kit = await CreateAsync();
         var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line("a")]);
         await kit.AmendAsync(agreement.ItemId, item => item.Additions.Add(Line("b", 60m)));
         await kit.SyncAsync(agreement.ItemId);
         var invoices = await kit.InvoicesAsync();
-        var first = invoices.Single(invoice => invoice.Lines[0].Name == "a");
-        var second = invoices.Single(invoice => invoice.Lines[0].Name == "b");
+        var first = invoices.Single(invoice => invoice.Lines[0].Name == blocked);
+        var second = invoices.Single(invoice => invoice.Lines[0].Name == other);
         var byHand = await kit.RunAsync(services => services.GetRequiredService<ICreditNoteCommandService>().CreateDraftAsync(first.ItemId, TestContext.Current.CancellationToken));
 
         // Act
         await kit.ApplyAsync(agreement.ItemId, AgreementAction.Cancel);
         await kit.SyncAsync(agreement.ItemId);
         var record = await kit.FindAsync(agreement.ItemId);
+        var meanwhile = await kit.CreditNotesAsync(second.ItemId);
         await DeleteAsync(kit, byHand.CreditNote);
         await kit.SyncAsync(agreement.ItemId);
 
-        // Assert (17 days of 30 are left of a, and of b)
+        // Assert
         Assert.True(record.Invoices.Single(invoice => invoice.InvoiceId == first.ItemId).AwaitsCredit);
         Assert.False(record.Invoices.Single(invoice => invoice.InvoiceId == second.ItemId).AwaitsCredit);
-        Assert.Equal(34m, Assert.Single(await kit.CreditNotesAsync(second.ItemId)).Totals.Total);
-        Assert.Equal(170m, Assert.Single(await kit.CreditNotesAsync(first.ItemId)).Totals.Total);
+        Assert.Equal(otherAmount, Assert.Single(meanwhile).Totals.Total);
+        Assert.Equal(otherAmount, Assert.Single(await kit.CreditNotesAsync(second.ItemId)).Totals.Total);
+        Assert.Equal(blockedAmount, Assert.Single(await kit.CreditNotesAsync(first.ItemId)).Totals.Total);
         Assert.DoesNotContain((await kit.FindAsync(agreement.ItemId)).Invoices, invoice => invoice.AwaitsCredit);
     }
 
