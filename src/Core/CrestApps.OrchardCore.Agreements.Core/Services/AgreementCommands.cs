@@ -586,6 +586,27 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
             }
         }, cancellationToken);
 
+    /// <inheritdoc/>
+    public Task<AgreementCommandResult> ReleaseAsync(string agreementId, string milestoneId, string billableItemId, CancellationToken cancellationToken = default)
+        => RunAsync(agreementId, async (agreement, result) =>
+        {
+            if (agreement.Milestones?.Find(milestone => string.Equals(milestone.Id, milestoneId, StringComparison.Ordinal)) is not { } milestone)
+            {
+                result.Fail("The agreement has no such milestone.");
+
+                return;
+            }
+
+            if (milestone.Status != MilestoneStatus.Billed || !string.Equals(milestone.BillableItemId, billableItemId, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            milestone.Status = MilestoneStatus.Billable;
+            milestone.BillableItemId = null;
+            await _agreements.UpdateAsync(agreement, null, cancellationToken);
+        }, cancellationToken);
+
     private async Task<bool> ValidateAsync(Agreement agreement, AgreementCommandResult result, CancellationToken cancellationToken)
     {
         var validation = await _agreements.ValidateAsync(agreement, cancellationToken);
