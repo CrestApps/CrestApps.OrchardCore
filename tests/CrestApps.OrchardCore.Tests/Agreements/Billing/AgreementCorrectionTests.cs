@@ -423,6 +423,78 @@ public sealed class AgreementCorrectionTests
         Assert.Equal((firstCents + secondCents) / 100m, (await kit.InvoicesAsync()).Sum(invoice => invoice.Totals.Total));
     }
 
+    // A year billed whole at its end, by the renewal; the agreement before it ended in January, and was done with when the
+    // renewal was changed to bill its own days only.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARenewalChangedLater_LeavesTheDaysBeforeItToTheAgreementThatWasSettled(bool isBackdated)
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.EndDate = new DateOnly(2027, 1, 31);
+            item.Additions = [Line(price: 3650m, frequency: AdditionFrequency.Year, timing: AdditionTiming.Arrears, proRata: AdditionProRata.None)];
+        });
+        var renewalId = (await kit.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId, cancellationToken: TestContext.Current.CancellationToken))).Created.ItemId;
+        await kit.ChangeAsync(renewalId, item => item.EndDate = new DateOnly(2027, 12, 31));
+
+        foreach (var day in new DateOnly[] { new(2026, 12, 31), new(2027, 2, 1), new(2027, 2, 6), new(2027, 5, 10), new(2027, 5, 11) })
+        {
+            kit.Now = day.ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc);
+            await kit.RunLifecycleAsync();
+            await kit.TellAsync();
+            await kit.SyncDueAsync();
+        }
+
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        await kit.RunAsync(services => services.GetRequiredService<IInvoiceCommandService>().WriteOffAsync(invoice.ItemId, "Settled elsewhere", TestContext.Current.CancellationToken));
+        await kit.SyncAsync(agreement.ItemId);
+        var wasSettled = (await kit.FindAsync(agreement.ItemId)).IsSettled;
+
+        // Act
+        await kit.AmendAsync(renewalId, item => item.Additions[0].ProRata = AdditionProRata.Daily, isBackdated ? new DateOnly(2027, 2, 1) : null);
+        await kit.TellAsync();
+        kit.Now = new DateTime(2027, 12, 31, 9, 0, 0, DateTimeKind.Utc);
+        await kit.SyncDueAsync();
+        await kit.SyncDueAsync();
+
+        // Assert (31 days and 334 days, at 10 a day)
+        Assert.True(wasSettled);
+        Assert.Equal(310m, (await kit.FindAsync(agreement.ItemId)).Charges.Where(charge => charge.ServiceStart >= new DateOnly(2027, 1, 1)).Sum(charge => charge.Amount));
+        Assert.Equal(3340m, (await kit.FindAsync(renewalId)).Charges.Sum(charge => charge.Amount));
+    }
+
+    // The same year, by the day from the start: the agreement that ended in January has nothing due until December.
+    [Fact]
+    public async Task TheDaysOfAnAgreementThatEnded_InAYearBilledAtItsEnd_AreNotForgotten()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.StartDate = new DateOnly(2027, 1, 1);
+            item.EndDate = new DateOnly(2027, 1, 31);
+            item.Additions = [Line(price: 3650m, frequency: AdditionFrequency.Year, timing: AdditionTiming.Arrears, proRata: AdditionProRata.Daily)];
+        });
+        var renewalId = (await kit.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId, cancellationToken: TestContext.Current.CancellationToken))).Created.ItemId;
+        await kit.ChangeAsync(renewalId, item => item.EndDate = new DateOnly(2027, 12, 31));
+
+        // Act
+        foreach (var day in new DateOnly[] { new(2027, 2, 1), new(2027, 2, 6), new(2027, 5, 10), new(2027, 5, 11), new(2027, 12, 31) })
+        {
+            kit.Now = day.ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc);
+            await kit.RunLifecycleAsync();
+            await kit.TellAsync();
+            await kit.SyncDueAsync();
+        }
+
+        // Assert
+        Assert.Equal(310m, (await kit.FindAsync(agreement.ItemId)).Charges.Sum(charge => charge.Amount));
+        Assert.Equal(3340m, (await kit.FindAsync(renewalId)).Charges.Sum(charge => charge.Amount));
+    }
+
     // Each billed its own days; the renewal then bills the line whole.
     [Fact]
     public async Task ASharedPeriodThatWasBilled_StaysAsItWas_WhenTheRenewalBillsTheLineWholeLater()

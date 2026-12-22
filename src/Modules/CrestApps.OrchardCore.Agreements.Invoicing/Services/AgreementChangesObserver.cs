@@ -39,13 +39,13 @@ internal sealed class AgreementChangesObserver : IAgreementObserver
 
     /// <inheritdoc/>
     public Task OnUpdatedAsync(Agreement agreement, CancellationToken cancellationToken = default)
-        => SyncAsync(agreement, cancellationToken);
+        => SyncAllAsync(agreement, cancellationToken);
 
     /// <inheritdoc/>
     public Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, AgreementStatus to, CancellationToken cancellationToken = default)
         => to == AgreementStatus.Active && from is AgreementStatus.Draft or AgreementStatus.PendingSignature && agreement.Status == AgreementStatus.Active
             ? StartAsync(agreement, cancellationToken)
-            : SyncAsync(agreement, cancellationToken);
+            : SyncAllAsync(agreement, cancellationToken);
 
     /// <inheritdoc/>
     public async Task OnRenewedAsync(Agreement agreement, Agreement renewal, CancellationToken cancellationToken = default)
@@ -61,7 +61,7 @@ internal sealed class AgreementChangesObserver : IAgreementObserver
 
     /// <inheritdoc/>
     public Task OnAmendedAsync(Agreement agreement, AgreementAmendment amendment, CancellationToken cancellationToken = default)
-        => SyncAsync(agreement, cancellationToken);
+        => SyncAllAsync(agreement, cancellationToken);
 
     /// <inheritdoc/>
     public Task OnPeriodClosedAsync(Agreement agreement, AgreementClosedPeriod period, CancellationToken cancellationToken = default)
@@ -105,6 +105,27 @@ internal sealed class AgreementChangesObserver : IAgreementObserver
 
     private async Task SyncAsync(Agreement agreement, CancellationToken cancellationToken)
         => Check(agreement, await _billing.SyncAsync(agreement.ItemId, cancellationToken));
+
+    // What a renewal bills of a period it shares with the agreement it renews decides what is left to that one, which may be
+    // done with by now.
+    private async Task SyncAllAsync(Agreement agreement, CancellationToken cancellationToken)
+    {
+        await SyncAsync(agreement, cancellationToken);
+
+        if (string.IsNullOrEmpty(agreement.ParentAgreementId))
+        {
+            return;
+        }
+
+        foreach (var id in (await _services.GetRequiredService<IAgreementVersionService>().ListIdsAsync(agreement, cancellationToken)).Where(id => id != agreement.ItemId))
+        {
+            if (await _billing.FindAsync(id, cancellationToken) is not null
+                && await _services.GetRequiredService<IAgreementManager>().FindByIdAsync(id, cancellationToken) is { } earlier)
+            {
+                await SyncAsync(earlier, cancellationToken);
+            }
+        }
+    }
 
     private static void Check(Agreement agreement, AgreementBillingResult result)
     {

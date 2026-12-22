@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -508,9 +509,13 @@ internal sealed class AgreementBillingService : IAgreementBillingService
 
             if (isSettled)
             {
-                var due = await services.GetRequiredService<AgreementBillingReader>().ReadAsync(agreement, record, await AgreementBillingWork.TodayAsync(services), cancellationToken);
+                // Its days of a period billed at the end, such as a year that its renewal shares, fall due long after its own
+                // end.
+                var today = await AgreementBillingWork.TodayAsync(services);
+                var day = AgreementPeriods.LastDayOf(agreement)?.AddYears(1) is { } last && last > today ? last : today;
+                var due = await services.GetRequiredService<AgreementBillingReader>().ReadAsync(agreement, record, day, cancellationToken);
 
-                isSettled = due.Items.Count == 0 && due.Credits.Count == 0;
+                isSettled = due.Items.Count == 0 && due.Credits.Count == 0 && due.Problems.Count == 0;
             }
 
             if (record.IsSettled != isSettled)
