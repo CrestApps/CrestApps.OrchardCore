@@ -41,7 +41,7 @@ public sealed class AgreementsImportTargetTests
         // Assert: the rest of the row is saved, and its result says what wasn't.
         Assert.Equal((720m, (decimal)expected), (entitlement.Amount, entitlement.OverageRate));
         Assert.Equal(!seesMoney, row.Failed);
-        Assert.Equal(!seesMoney, row.Error?.Contains("the column was ignored", StringComparison.Ordinal) ?? false);
+        Assert.Equal(!seesMoney, row.Error?.Contains("OverageRate was ignored", StringComparison.Ordinal) ?? false);
     }
 
     [Theory]
@@ -61,6 +61,37 @@ public sealed class AgreementsImportTargetTests
         // Assert
         Assert.False(row.Failed, row.Error);
         Assert.Equal((720m, 150m), (entitlement.Amount, entitlement.OverageRate));
+    }
+
+    [Theory]
+    [InlineData("USD", "eur", true, "EUR", false)]
+    [InlineData("USD", "eur", false, "USD", true)]
+    [InlineData("USD", "usd", false, "USD", false)]
+    [InlineData(null, "eur", false, "EUR", false)]
+    public async Task TheCurrencyOfPrices_IsImported_OnlyForSomeoneWhoSeesMoney(string stored, string given, bool seesMoney, string expected, bool told)
+    {
+        // Arrange: an agreement with an overage rate.
+        await using var kit = await CreateKitAsync(seesMoney);
+        var agreement = await CreateDraftAsync(kit);
+        await kit.Harness.RunAsync(async services =>
+        {
+            // Stored without its rules being asked, as a version of the site before them did.
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var draft = await manager.FindByIdAsync(agreement.ItemId, TestContext.Current.CancellationToken);
+            draft.Currency = stored;
+            await manager.UpdateAsync(draft, cancellationToken: TestContext.Current.CancellationToken);
+
+            return true;
+        });
+        var row = Row(("Amount", "12"), ("Currency", given));
+
+        // Act
+        await ImportAsync(kit, row);
+        var saved = await FindAsync(kit, agreement.ItemId);
+
+        // Assert: the rest of the row is saved.
+        Assert.Equal((expected, 720m), (saved.Currency, Assert.Single(saved.Entitlements).Amount));
+        Assert.Equal(told, row.Error?.Contains("Currency was ignored", StringComparison.Ordinal) ?? false);
     }
 
     [Theory]

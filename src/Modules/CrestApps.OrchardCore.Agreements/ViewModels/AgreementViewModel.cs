@@ -90,6 +90,12 @@ public class AgreementViewModel
     public bool CurrencyIsMissing { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the currency can't be changed here, because the person may not view the prices it is of.
+    /// </summary>
+    [BindNever]
+    public bool CurrencyIsKept { get; set; }
+
+    /// <summary>
     /// Gets or sets the kinds to pick from.
     /// </summary>
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]

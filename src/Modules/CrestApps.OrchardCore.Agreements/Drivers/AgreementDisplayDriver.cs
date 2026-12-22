@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Agreements.Services;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using CrestApps.OrchardCore.Agreements.ViewModels;
 using CrestApps.OrchardCore.Core.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Localization;
@@ -31,6 +32,8 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
     private readonly AgreementBillingOptions _billing;
     private readonly IStringLocalizerFactory _localizerFactory;
     private readonly AgreementStore _store;
+    private readonly IEnumerable<IAgreementTermsValidator> _terms;
+    private readonly IAuthorizationService _authorizationService;
 
     internal readonly IStringLocalizer S;
 
@@ -42,6 +45,8 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
         IOptions<AgreementBillingOptions> billing,
         IStringLocalizerFactory localizerFactory,
         AgreementStore store,
+        IEnumerable<IAgreementTermsValidator> terms,
+        IAuthorizationService authorizationService,
         IStringLocalizer<AgreementDisplayDriver> stringLocalizer)
     {
         _timeZones = timeZones;
@@ -51,6 +56,8 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
         _billing = billing.Value;
         _localizerFactory = localizerFactory;
         _store = store;
+        _terms = terms;
+        _authorizationService = authorizationService;
         S = stringLocalizer;
     }
 
@@ -96,7 +103,8 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
             model.Notes = agreement.Notes;
             model.Kind = agreement.Kind;
             model.Currency = agreement.Currency;
-            model.CurrencyIsMissing = !context.IsNew && AgreementCurrencyRules.IsMissing(_store.StoredOf(agreement.ItemId) ?? agreement);
+            model.CurrencyIsMissing = !context.IsNew && AgreementCurrencyRules.IsMissing(_store.StoredOf(agreement.ItemId) ?? agreement, _terms);
+            model.CurrencyIsKept = !context.IsNew && !await CanChangeCurrencyAsync(agreement);
             model.Kinds = [.. _kinds.Where(kind => kind.Name == agreement.Kind || AgreementBillingRules.Offers(_billing, kind.Name)).Select(kind => new SelectListItem(_localizerFactory.Localize(kind.DisplayName).Value, kind.Name, string.Equals(kind.Name, agreement.Kind, StringComparison.Ordinal)))];
             model.TimeZones = await _timeZones.GetTimeZoneOptionsAsync(agreement.TimeZoneId, _httpContextAccessor.HttpContext?.RequestAborted ?? default);
 
@@ -137,10 +145,16 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
 
         agreement.Kind = string.IsNullOrWhiteSpace(model.Kind) ? null : model.Kind;
 
-        agreement.Currency = string.IsNullOrWhiteSpace(model.Currency) ? null : model.Currency.Trim().ToUpperInvariant();
+        if (context.IsNew || await CanChangeCurrencyAsync(agreement))
+        {
+            agreement.Currency = string.IsNullOrWhiteSpace(model.Currency) ? null : model.Currency.Trim().ToUpperInvariant();
+        }
 
         return Edit(agreement, context);
     }
+
+    private async Task<bool> CanChangeCurrencyAsync(Agreement agreement)
+        => AgreementEditorRules.CanChangeCurrency(_store.StoredOf(agreement.ItemId) ?? agreement, await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor), _terms);
 
     // Of the agreement as it is stored: the cards may have changed this one already.
     private string StoredVersionOf(Agreement agreement)

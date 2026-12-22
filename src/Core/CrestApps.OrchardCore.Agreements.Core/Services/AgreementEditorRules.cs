@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 
 namespace CrestApps.OrchardCore.Agreements.Core.Services;
 
@@ -56,6 +57,18 @@ public static class AgreementEditorRules
             RoundingMinutes = roundingMinutes,
         };
     }
+
+    /// <summary>
+    /// Tells whether someone may change an agreement's currency, which says what each of its prices is worth: without
+    /// <see cref="AgreementsPermissions.ViewAgreementFinancials"/> only while it has no amount of money, or when its
+    /// currency is missing.
+    /// </summary>
+    /// <param name="stored">The agreement as it is stored; <see langword="null"/> for a new one.</param>
+    /// <param name="seesMoney">Whether the person has the permission.</param>
+    /// <param name="terms">What checks the terms of other modules, which may have amounts too.</param>
+    /// <returns><see langword="true"/> when they may change it.</returns>
+    public static bool CanChangeCurrency(Agreement stored, bool seesMoney, IEnumerable<IAgreementTermsValidator> terms)
+        => stored is null || AgreementCurrencyRules.CanChange(stored.Currency, AgreementCurrencyRules.HasAmounts(stored, terms), seesMoney);
 
     /// <summary>
     /// Tells whether an agreement can be deleted: only a draft can; any other is canceled instead.

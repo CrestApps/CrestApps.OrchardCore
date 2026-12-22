@@ -107,6 +107,59 @@ public sealed class AgreementCardTests
         Assert.Equal((currency, missing), (model.Currency, model.CurrencyIsMissing));
     }
 
+    [Theory]
+    [InlineData(true, "USD", true, "EUR", false)]
+    [InlineData(false, "USD", true, "USD", true)]
+    [InlineData(false, "USD", false, "EUR", false)]
+    [InlineData(false, null, true, "EUR", false)]
+    public async Task TheCurrencyOfPrices_ChangesOnlyForSomeoneWhoSeesMoney(bool seesMoney, string stored, bool hasLine, string expected, bool kept)
+    {
+        // Arrange
+        await using var kit = await CreateKitAsync(seesMoney);
+        var id = await kit.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var item = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            item.Name = "Support";
+            item.Currency = stored;
+            item.Additions = hasLine ? [new AgreementAddition { Id = "ws", Description = "Workstations", UnitPrice = 25m }] : [];
+            await manager.CreateAsync(item, TestContext.Current.CancellationToken);
+
+            return item.ItemId;
+        });
+
+        // Act
+        var model = await BuildAsync<AgreementDisplayDriver, AgreementViewModel>(kit, id);
+        var currency = await kit.Harness.RunAsync(async services =>
+        {
+            var agreement = await services.GetRequiredService<IAgreementManager>().FindByIdAsync(id, TestContext.Current.CancellationToken);
+            await ((IDisplayDriver<Agreement>)ActivatorUtilities.CreateInstance<AgreementDisplayDriver>(services)).UpdateEditorAsync(agreement, PostedFormUpdateModel.CreateContext(new AgreementViewModel { Name = "Support", Currency = "eur" }));
+
+            return agreement.Currency;
+        }, commit: false);
+
+        // Assert
+        Assert.Equal((expected, kept), (currency, model.CurrencyIsKept));
+    }
+
+    [Theory]
+    [InlineData(true, "EUR")]
+    [InlineData(false, "USD")]
+    public async Task TheCurrencyOfATypesPrices_ChangesOnlyForSomeoneWhoSeesMoney(bool seesMoney, string expected)
+    {
+        // Arrange
+        await using var kit = await CreateKitAsync(seesMoney);
+        var type = new AgreementType { Name = "Support", Currency = "USD", Entitlements = [new AgreementEntitlement { Id = "h", Kind = EntitlementKind.Hours, Amount = 600, OverageRate = 150m }] };
+
+        // Act
+        await kit.Harness.RunAsync(
+            async services => await ((IDisplayDriver<AgreementType>)ActivatorUtilities.CreateInstance<AgreementTypeDisplayDriver>(services)).UpdateEditorAsync(type, PostedFormUpdateModel.CreateContext(new AgreementTypeViewModel { Name = "Support", Currency = "eur" })),
+            commit: false);
+
+        // Assert
+        Assert.Equal(expected, type.Currency);
+    }
+
     private static async Task<TModel> BuildAsync<TDriver, TModel>(AgreementsTests.Kit kit, string id)
         where TDriver : IDisplayDriver<Agreement>
         where TModel : class
@@ -118,10 +171,10 @@ public sealed class AgreementCardTests
             commit: false);
     }
 
-    private static Task<AgreementsTests.Kit> CreateKitAsync()
+    private static Task<AgreementsTests.Kit> CreateKitAsync(bool seesMoney = true)
     {
         var authorization = new Mock<IAuthorizationService>();
-        authorization.Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>())).ReturnsAsync(AuthorizationResult.Success());
+        authorization.Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>())).ReturnsAsync(seesMoney ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         var timeZones = new Mock<ITimeZoneSelectListProvider>();
         timeZones.Setup(provider => provider.GetTimeZoneSelectListAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
 

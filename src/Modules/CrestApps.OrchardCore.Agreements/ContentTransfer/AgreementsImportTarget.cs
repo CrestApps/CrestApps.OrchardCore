@@ -258,10 +258,12 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
 
             var activate = isNew;
             var applied = new List<ContentTransferImportRow>();
+            var storedCurrency = agreement.Currency;
+            var changesCurrency = AgreementEditorRules.CanChangeCurrency(isNew ? null : agreement, seesMoney, _services.GetServices<IAgreementTermsValidator>());
 
             foreach (var row in rows)
             {
-                var (error, draft) = Read(row, agreement, seesMoney);
+                var (error, draft) = Read(row, agreement, seesMoney, changesCurrency);
 
                 if (error is not null)
                 {
@@ -327,10 +329,25 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
                 }
             }
 
-            // A row's result is only why it failed, so a rate that wasn't used is told there, though the rest is saved.
-            foreach (var row in applied.Where(row => !seesMoney && !row.Failed && row.Get(OverageRateColumn) is not null))
+            // A row's result is only why it failed, so a value that wasn't used is told there, though the rest is saved.
+            foreach (var row in applied.Where(row => !row.Failed))
             {
-                row.Fail(S["The row was imported without its overage rate: the column was ignored, because the person who imported the file may not view agreement money."], S["Overage rate ignored"]);
+                var ignored = new List<string>();
+
+                if (!seesMoney && row.Get(OverageRateColumn) is not null)
+                {
+                    ignored.Add(OverageRateColumn);
+                }
+
+                if (!changesCurrency && Value(row, CurrencyColumn) is { } currency && !string.Equals(currency, storedCurrency, StringComparison.OrdinalIgnoreCase))
+                {
+                    ignored.Add(CurrencyColumn);
+                }
+
+                if (ignored.Count > 0)
+                {
+                    row.Fail(S["The row was imported, but {0} was ignored, because the person who imported the file may not view agreement money.", string.Join(", ", ignored)], S["Agreement money ignored"]);
+                }
             }
         }
     }
@@ -361,7 +378,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
 
     // Reads one row into the agreement: its agreement-level values and its entitlement. Returns why the row can't be
     // read, and whether it asks for a draft.
-    private (string Error, bool Draft) Read(ContentTransferImportRow row, Agreement agreement, bool seesMoney)
+    private (string Error, bool Draft) Read(ContentTransferImportRow row, Agreement agreement, bool seesMoney, bool changesCurrency)
     {
         var draft = false;
 
@@ -397,7 +414,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
             agreement.EndDate = end;
         }
 
-        if (Value(row, CurrencyColumn) is { } currency)
+        if (changesCurrency && Value(row, CurrencyColumn) is { } currency)
         {
             agreement.Currency = currency.ToUpperInvariant();
         }

@@ -11,8 +11,9 @@ what they bill each period, and how they renew.
   `IAgreementUsageProvider` reports, in minutes, money or incidents. A period closes three days after its end and is
   kept as it was (`AgreementClosedPeriod`, with an id that never changes); later changes of the terms don't reach it, and
   removing or replacing an entitlement closes its open period at the change. It lists the entries it counted (for a year
-  or so), so each counts once, also when it is split, or deleted and logged again; what is logged late counts in the next period, in the renewal's first one, or, for an agreement that
-  ended, in a late adjustment (`AgreementLateAdjustment`).
+  or so), so each counts once, also when it is split, or deleted and logged again by the same person for the same day;
+  other time removed after its period closed stays counted. What is logged late counts in the next period, in the
+  renewal's first one, or, for an agreement that ended, in a late adjustment (`AgreementLateAdjustment`).
   Agreements made before entitlements read their
   hours as one Hours entitlement until a resumable step has written and verified it (it compares only the agreements
   it migrated, from their start); an agreement whose entitlements were changed since reads them at once.
@@ -23,7 +24,7 @@ what they bill each period, and how they renew.
   name (`AgreementCoverageChoices`) and folds each rule, entitlement, recurring line and milestone behind its own Add
   or Edit button.
 - **Currency**: an agreement with recurring lines or any other amount of money names its own currency; one stored without
-  it before that rule still opens and saves.
+  it before that rule still opens and saves. Once it has prices, only someone who may view them changes it.
 - **Recurring lines** with quantity sources (`AddAdditionQuantitySource`), pro-rata and advance or arrears billing.
   The first and last part periods are billed once: pro-rata lines bill their days (the agreement up to its end, its
   renewal from its start); other lines bill a part period whole, by the renewal when there is one (unless the old

@@ -409,6 +409,7 @@ public sealed class WorkOrderAIToolTests
             ["contactName"] = "Pat",
             ["pricing"] = "PerVisit",
             ["pricePerVisit"] = 189,
+            ["currency"] = "usd",
             ["schedules"] = new object[] { new Dictionary<string, object> { ["name"] = "Filter check", ["workOrderTypeId"] = setup.TypeId, ["rule"] = "FREQ=WEEKLY;BYDAY=MO", ["leadDays"] = 14 } },
         }));
         var number = draft.GetProperty("agreement").GetProperty("number").GetString();
@@ -443,10 +444,32 @@ public sealed class WorkOrderAIToolTests
         Assert.Equal(number, byShortNumber.GetProperty("number").GetString());
         Assert.Equal(["2026-11-02", "2026-11-09", "2026-11-16"], read.GetProperty("schedules")[0].GetProperty("nextVisits").EnumerateArray().Select(day => day.GetString()));
         Assert.Equal(3, read.GetProperty("workOrders").GetArrayLength());
-        Assert.Equal(189m, read.GetProperty("pricePerVisit").GetDecimal());
+        Assert.Equal((189m, "USD"), (read.GetProperty("pricePerVisit").GetDecimal(), read.GetProperty("currency").GetString()));
         Assert.StartsWith("Only a draft agreement can be deleted", Assert.IsType<string>(notDraft), StringComparison.Ordinal);
         Assert.True(deleted.GetProperty("deleted").GetBoolean());
         Assert.Equal(WorkOrderToolSupport.AgreementNotFound, missing);
+    }
+
+    [Fact]
+    public async Task TheCurrencyOfAVisitsPrice_IsAskedFor_AndChangesOnlyForSomeoneWhoSeesMoney()
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var manager = CalendarTestHarness.User("manager", _agreements);
+        var owner = CalendarTestHarness.User("owner", _agreements, AgreementsPermissions.ViewAgreementFinancials.Name);
+
+        // Act
+        var missing = await InvokeAsync(setup, manager, SaveServiceAgreementTool.ToolName, new() { ["name"] = "Filter care", ["pricing"] = "PerVisit", ["pricePerVisit"] = 189 });
+        var number = Parse(await InvokeAsync(setup, manager, SaveServiceAgreementTool.ToolName, new() { ["name"] = "Filter care", ["pricing"] = "PerVisit", ["pricePerVisit"] = 189, ["currency"] = "USD" })).GetProperty("agreement").GetProperty("number").GetString();
+        var refused = await InvokeAsync(setup, manager, SaveServiceAgreementTool.ToolName, new() { ["agreement"] = number, ["currency"] = "EUR", ["notes"] = "Gate code 1234" });
+        var read = Parse(await InvokeAsync(setup, manager, GetServiceAgreementTool.ToolName, new() { ["agreement"] = number }));
+        var changed = Parse(await InvokeAsync(setup, owner, SaveServiceAgreementTool.ToolName, new() { ["agreement"] = number, ["currency"] = "EUR" }));
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: Enter the currency", Assert.IsType<string>(missing), StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was saved: the agreement has prices", Assert.IsType<string>(refused), StringComparison.Ordinal);
+        Assert.Equal(("USD", (string)null), (read.GetProperty("currency").GetString(), read.GetProperty("notes").GetString()));
+        Assert.Equal("EUR", changed.GetProperty("agreement").GetProperty("currency").GetString());
     }
 
     [Fact]

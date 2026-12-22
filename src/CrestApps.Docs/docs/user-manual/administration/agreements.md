@@ -91,7 +91,9 @@ For each one, choose what happens to an unused amount at the end of a period: it
 
 Three days after a period ends it is closed: how much it gave and used is kept, and changing the agreement later doesn't change it. Raising an allowance changes the current period and the ones to come. Removing or replacing an entitlement closes its current period, with what was used of it. If the usage can't be read at that moment, the change is refused: try again later. Time logged for a period that is already closed counts in the current one, and the entry says so. After a renewal, time logged for the old agreement's last period counts in the renewal's first one. For an agreement that ended without a renewal, it is kept as a late adjustment, for up to 90 days after the end. The card says until which day; work logged after that isn't recorded. An agreement that is suspended when it reaches its end is settled the same way and stays suspended.
 
-Work that was counted already isn't counted twice: not a work order completed again in a later month, not time that a break added later splits in two, and not time deleted and logged again on the same ticket. Only what is more than was counted is added.
+Work that was counted already isn't counted twice: not a work order completed again in a later month, not time that a break added later splits in two, and not time that someone deletes and logs again on the same ticket for the same day. Only what is more than was counted is added.
+
+Time that is deleted or shortened after its period closed stays counted, and stays on the invoice when the period was billed. If the client shouldn't pay for it, give them a credit note. Logging other work later, on another day or by someone else, doesn't make up for it: that work counts in full.
 
 For hours, **Overage rate** is the price of an hour past what a period gives. Agreements keeps it with the agreement; billing it needs a billing feature for agreements, which isn't part of Agreements.
 
@@ -113,7 +115,7 @@ People who may see agreement money see the **Recurring lines** card, the amounts
 
 Agreements keeps the recurring lines with the agreement and copies them, with their prices raised by the uplift, when it is renewed. Invoicing them needs a billing feature for agreements, which isn't part of Agreements.
 
-An agreement with recurring lines, milestones, an amount of money, an overage rate or a top-up price needs a **Currency**, on the **General** card. An agreement saved without one before it was required still opens and saves, and the card says that its currency is missing. It is asked for when you add or change a price, send the agreement for signature or activate it.
+An agreement with recurring lines, milestones, an amount of money, an overage rate, a top-up price or a price per visit needs a **Currency**, on the **General** card. An agreement saved without one before it was required still opens and saves, and the card says that its currency is missing. It is asked for when you add or change a price, send the agreement for signature or activate it. Once an agreement has prices, only people who may see agreement money can change its currency; for others the field is read-only.
 
 ## Life cycle and renewals
 

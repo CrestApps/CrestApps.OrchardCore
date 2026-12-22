@@ -233,7 +233,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             context.Result.Fail(error);
         }
 
-        foreach (var error in AgreementCurrencyRules.Validate(agreement, stored, S))
+        foreach (var error in AgreementCurrencyRules.Validate(agreement, stored, _termsValidators, S))
         {
             context.Result.Fail(error);
         }

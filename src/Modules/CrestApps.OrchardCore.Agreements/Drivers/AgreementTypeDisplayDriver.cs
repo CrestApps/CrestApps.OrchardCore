@@ -80,13 +80,14 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
 
     private CombinedResult BuildEditor(AgreementType type, IReadOnlyList<string> postedKeys)
         => Combine(
-            Initialize<AgreementTypeViewModel>("AgreementTypeFields_Edit", model =>
+            Initialize<AgreementTypeViewModel>("AgreementTypeFields_Edit", async model =>
             {
                 model.Name = type.Name;
                 model.Description = type.Description;
                 model.Kind = type.Kind;
                 model.TermMonths = type.TermMonths;
                 model.Currency = type.Currency;
+                model.CurrencyIsKept = !AgreementCurrencyRules.CanChange(type.Currency, AgreementCurrencyRules.HasAmounts(type.Entitlements), await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor));
                 model.Enabled = type.Enabled;
                 model.Kinds = [.. _kinds.Where(kind => kind.Name == type.Kind || AgreementBillingRules.Offers(_billing, kind.Name)).Select(kind => new SelectListItem(KindName(kind.Name), kind.Name, string.Equals(kind.Name, type.Kind, StringComparison.Ordinal)))];
             }).Location(l => l.Zone("Content", "1").Card(_generalSource, "10")),
@@ -109,7 +110,14 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
         type.Description = model.Description?.Trim();
         type.Kind = model.Kind;
         type.TermMonths = model.TermMonths;
-        type.Currency = string.IsNullOrWhiteSpace(model.Currency) ? null : model.Currency.Trim().ToUpperInvariant();
+
+        var seesMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
+
+        if (AgreementCurrencyRules.CanChange(type.Currency, AgreementCurrencyRules.HasAmounts(type.Entitlements), seesMoney))
+        {
+            type.Currency = string.IsNullOrWhiteSpace(model.Currency) ? null : model.Currency.Trim().ToUpperInvariant();
+        }
+
         type.Enabled = model.Enabled;
 
         var entitlements = new AgreementEntitlementsViewModel();
@@ -117,7 +125,7 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
         var rows = entitlements.Rows ?? [];
         var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(entitlements.Rows)}"), AgreementEntitlementRows.Keeps);
         type.RoundingMinutes = entitlements.RoundingMinutes;
-        type.Entitlements = AgreementEntitlementRows.Apply(type.Entitlements, rows, null, await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor));
+        type.Entitlements = AgreementEntitlementRows.Apply(type.Entitlements, rows, null, seesMoney);
 
         return BuildEditor(type, keys);
     }

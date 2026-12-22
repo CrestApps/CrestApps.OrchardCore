@@ -97,6 +97,7 @@ internal static class ServiceAgreementToolResults
             }),
             pricing = terms.Pricing.ToString(),
             pricePerVisit = terms.Pricing == AgreementPricing.PerVisit ? terms.PricePerVisit : (decimal?)null,
+            currency = agreement.Currency,
             expiringNoticeDays = agreement.ExpiringNoticeDays,
             notes = agreement.Notes,
             schedules = terms.Schedules.Select(schedule => new

@@ -206,6 +206,7 @@ internal sealed class WorkOrdersDeploymentSource : DeploymentSourceBase<WorkOrde
                 Schedules = terms.Schedules,
                 Pricing = terms.Pricing,
                 PricePerVisit = terms.PricePerVisit,
+                Currency = agreement.Currency,
                 ExpiringNoticeDays = agreement.ExpiringNoticeDays,
                 ExpiringNotifiedUtc = agreement.ExpiringNotifiedUtc,
                 Notes = agreement.Notes,
