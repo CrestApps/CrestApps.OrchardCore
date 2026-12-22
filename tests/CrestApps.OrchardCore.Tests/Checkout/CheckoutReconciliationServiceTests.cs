@@ -347,6 +347,23 @@ public sealed class CheckoutReconciliationServiceTests
         Assert.Empty(metadata.Payments);
     }
 
+    [Fact]
+    public async Task ReconcileAsync_WhenAnUnansweredChargeFailed_DoesNotKeepTheErrorOfTheConnectionAsItsReason()
+    {
+        // Arrange: the reason of a failed charge is told to the payer.
+        var attempt = NewAttempt("obligation-1", PaymentAttemptState.Pending);
+        attempt.IsOffSession = true;
+        attempt.IsUnanswered = true;
+        attempt.FailureReason = "An error occurred while sending the request to 10.0.0.4.";
+        var provider = new FakeCheckoutPaymentProvider(ProviderKey, _ => new PaymentVerificationResult { Status = PaymentStatus.Failed });
+
+        // Act
+        await CreateService(new InMemoryPaymentAttemptStore(attempt), provider).ReconcileAsync(NewSession(), ["obligation-1"], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((PaymentAttemptState.Failed, null), (attempt.State, attempt.FailureReason));
+    }
+
     private static CheckoutReconciliationService CreateService(
         IPaymentAttemptStore store,
         params ICheckoutPaymentProvider[] providers)

@@ -171,6 +171,37 @@ public sealed class BlockedChargeTests
         // Assert
         Assert.Single(harness.Provider.Requests);
         Assert.Equal(TransactionStatus.Outstanding, harness.Transaction.Status);
+        Assert.Contains("is still being processed", harness.Transaction.AutoCharge.LastFailure, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task NotTaken_ForAChargeAnEarlierVersionForgot_IsRefused_WhileTheProviderIsProcessingIt()
+    {
+        // Arrange: it couldn't be looked up for over a day, and now it can.
+        var harness = await ForgetChargeAsync();
+        harness.Provider.Only.State = ChargeState.Settling;
+        harness.Provider.CannotLookUp = true;
+        await harness.PassAsync(TimeSpan.FromHours(36));
+        Assert.Single(harness.Issues);
+        harness.Provider.CannotLookUp = false;
+        harness.Provider.SearchFinds = true;
+
+        // Act 1
+        var confirmed = await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
+        await harness.PassAsync(TimeSpan.FromHours(3));
+
+        // Assert 1
+        Assert.False(confirmed.Succeeded);
+        Assert.Contains("can't be closed as not taken", Assert.Single(confirmed.Errors), StringComparison.Ordinal);
+        Assert.Single(harness.Provider.Charges);
+
+        // Act 2
+        harness.Provider.Only.State = ChargeState.Cleared;
+        await harness.PassAsync(TimeSpan.FromHours(1));
+
+        // Assert 2
+        Assert.Single(harness.Provider.Charges);
+        Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
     }
 
     [Fact]
@@ -323,6 +354,7 @@ public sealed class BlockedChargeTests
         // Assert 1
         Assert.Single(harness.Provider.Requests);
         Assert.Equal(TransactionStatus.Outstanding, harness.Transaction.Status);
+        Assert.Contains("couldn't be looked up", harness.Transaction.AutoCharge.LastFailure, StringComparison.Ordinal);
 
         // Act 2: the search works again, and finds it.
         harness.Provider.CannotLookUp = false;
