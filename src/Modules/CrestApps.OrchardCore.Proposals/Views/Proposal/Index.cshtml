@@ -57,7 +57,7 @@
                             }
                             @if (waiver?.Status == SignatureRequestStatus.Signed && waiver.HasSignedCopy())
                             {
-                                <a class="btn btn-outline-primary" href="@Url.RouteUrl(ProposalsConstants.RouteNames.SignedCopy, new { token = Model.Token, document = "agreement" })">
+                                <a class="btn btn-secondary" href="@Url.RouteUrl(ProposalsConstants.RouteNames.SignedCopy, new { token = Model.Token, document = "agreement" })">
                                     <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> @T["Download {0}", waiver.DocumentTitle]
                                 </a>
                             }
