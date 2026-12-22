@@ -1,0 +1,223 @@
+@model SignPageViewModel
+
+@{
+    var request = Model.Request;
+    var state = Model.NotMe ? SignatureLinkState.WrongPerson : Model.State;
+
+    // Whoever opens a link that is not theirs, or no longer the current one, learns nothing about the request.
+    var pageTitle = Model.State is SignatureLinkState.WrongPerson or SignatureLinkState.Replaced ? null : request?.DocumentTitle;
+    ViewData["Title"] = pageTitle ?? T["Sign a document"].Value;
+    var methods = request?.Methods ?? AssentMethod.None;
+    var allowTyped = methods.HasFlag(AssentMethod.Typed);
+    var allowDrawn = methods.HasFlag(AssentMethod.Drawn);
+    var allowClick = methods.HasFlag(AssentMethod.Click);
+    var choices = (allowTyped ? 1 : 0) + (allowDrawn ? 1 : 0) + (allowClick ? 1 : 0);
+    var signUrl = Url.RouteUrl(SignaturesConstants.RouteNames.Document, new { link = Model.Link });
+}
+
+<div class="product-breadcrumb">
+    <breadcrumb name="SignaturesSign" title="@(new Microsoft.AspNetCore.Html.HtmlContentBuilder().Append(pageTitle ?? T["Sign a document"].Value))">
+        <breadcrumb-item id="Home" url="@Url.Content("~/")">@T["Home"]</breadcrumb-item>
+    </breadcrumb>
+</div>
+
+<div class="row justify-content-center my-3" data-signature-page="@state">
+    <div class="col-lg-8">
+        @if (state != SignatureLinkState.Open)
+        {
+            var (icon, tone, heading, text) = state switch
+            {
+                SignatureLinkState.Signed => ("fa-circle-check", "success", T["Signed"], T["Thank you, {0}. The document is signed.", request.Evidence?.SignerName ?? request.Signer.Name]),
+                SignatureLinkState.Declined => ("fa-circle-xmark", "secondary", T["Declined"], T["You declined to sign this document. If that was a mistake, ask the sender for a new link."]),
+                SignatureLinkState.Expired => ("fa-clock", "warning", T["This link has expired"], T["The time to sign this document has passed. Ask the sender for a new link."]),
+                SignatureLinkState.Revoked => ("fa-ban", "secondary", T["This request was withdrawn"], T["The sender took back this request, so there is nothing to sign."]),
+                SignatureLinkState.Replaced => ("fa-envelope-open-text", "info", T["A newer link was sent"], T["This link was replaced by a newer one. Open the newest link you received."]),
+                SignatureLinkState.WrongPerson when Model.NotMe => ("fa-user-slash", "warning", T["This link is for {0}", request.Signer.Name], T["Only {0} may sign this document. If you are not {0}, don't sign it: ask the sender for your own link.", request.Signer.Name]),
+                SignatureLinkState.WrongPerson => ("fa-user-slash", "warning", T["This link is for someone else"], T["You are signed in as another person than the one this link was sent to. If it was sent to you, sign out and open it again."]),
+                _ when Model.MustOpenAgain => ("fa-envelope-open-text", "info", T["Open your link again"], T["This page was closed for your safety. Open the link in your e-mail again to go on; nothing was signed or lost."]),
+                _ => ("fa-link-slash", "danger", T["This link is not valid"], T["Check that you opened the whole link from your e-mail, or ask the sender for a new one."]),
+            };
+
+            <div class="card border-@tone">
+                <div class="card-body text-center text-break py-4">
+                    <i class="fa-solid @icon fa-3x text-@tone mb-3" aria-hidden="true"></i>
+                    <h1 class="h3">@heading</h1>
+                    <p class="mb-0" role="status">@text</p>
+
+                    @if (state == SignatureLinkState.Signed && request.Evidence is { } evidence)
+                    {
+                        <p class="text-body-secondary mt-2 mb-0">
+                            @request.DocumentTitle ·
+                            @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(evidence.SignedUtc, DateTimeKind.Utc), Format: "f"))
+                        </p>
+
+                        @if (Model.HasSignedCopy)
+                        {
+                            <a class="btn btn-primary btn-lg mt-3" href="@Url.RouteUrl(SignaturesConstants.RouteNames.SignedCopy, new { link = Model.Link })" data-signed-copy>
+                                <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> @T["Download your signed copy"]
+                            </a>
+                        }
+                    }
+
+                    @if (Model.NotMe)
+                    {
+                        <a class="btn btn-link mt-3" href="@signUrl">@T["I am {0}", request.Signer.Name]</a>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <h1 class="h3 mb-1 text-break">@request.DocumentTitle</h1>
+            <p class="text-body-secondary mb-3">
+                @T["For {0}", request.Signer.Name]
+                @if (!string.IsNullOrEmpty(request.DocumentVersion))
+                {
+                    <span>· @T["Version {0}", request.DocumentVersion]</span>
+                }
+                · <a href="@Url.RouteUrl(SignaturesConstants.RouteNames.Document, new { link = Model.Link, notMe = true })">@T["Not {0}?", request.Signer.Name]</a>
+            </p>
+
+            @if (!string.IsNullOrEmpty(request.Message))
+            {
+                <div class="alert alert-info text-break" role="note">@request.Message</div>
+            }
+
+            <section class="border rounded p-3 mb-3 overflow-auto bg-body-tertiary signature-document" style="max-height: 28rem; overflow-wrap: break-word" tabindex="0" aria-label="@T["The text of {0}", request.DocumentTitle]">
+                @if (request.DocumentIsHtml)
+                {
+                    @Html.Raw(request.DocumentText)
+                }
+                else
+                {
+                    <div style="white-space: pre-wrap">@request.DocumentText</div>
+                }
+            </section>
+            <p class="small text-body-secondary mb-4">@T["Expires"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(request.ExpiresUtc, DateTimeKind.Utc), Format: "f"))</p>
+
+            <form method="post" action="@signUrl" asp-antiforgery="true" class="no-multisubmit mb-4" data-signature-form>
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    @Html.ValidationSummary(false, string.Empty, new { @class = "alert alert-danger", role = "alert" })
+                }
+
+                <div class="mb-3">
+                    <label asp-for="SignerName" class="form-label">@T["Your full name"]</label>
+                    <input asp-for="SignerName" class="form-control form-control-lg" autocomplete="name" required maxlength="@SignaturesConstants.MaxNameLength" />
+                </div>
+
+                @if (choices > 1)
+                {
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6">@T["How do you want to sign?"]</legend>
+                        @if (allowDrawn)
+                        {
+                            <div class="form-check py-1">
+                                <input class="form-check-input" type="radio" asp-for="Method" id="method-drawn" value="@AssentMethod.Drawn" data-signature-method />
+                                <label class="form-check-label" for="method-drawn">@T["Draw my signature"]</label>
+                            </div>
+                        }
+                        @if (allowTyped)
+                        {
+                            <div class="form-check py-1">
+                                <input class="form-check-input" type="radio" asp-for="Method" id="method-typed" value="@AssentMethod.Typed" data-signature-method />
+                                <label class="form-check-label" for="method-typed">@T["Type my name"]</label>
+                            </div>
+                        }
+                        @if (allowClick)
+                        {
+                            <div class="form-check py-1">
+                                <input class="form-check-input" type="radio" asp-for="Method" id="method-click" value="@AssentMethod.Click" data-signature-method />
+                                <label class="form-check-label" for="method-click">@T["Agree with a click"]</label>
+                            </div>
+                        }
+                    </fieldset>
+                }
+                else
+                {
+                    <input type="hidden" asp-for="Method" />
+                }
+
+                @if (allowTyped)
+                {
+                    <div class="mb-3" data-signature-section="@AssentMethod.Typed" hidden="@(Model.Method != AssentMethod.Typed)">
+                        <label asp-for="TypedName" class="form-label">@T["Type your full name to sign"]</label>
+                        <input asp-for="TypedName" class="form-control form-control-lg fst-italic" autocomplete="off" maxlength="@SignaturesConstants.MaxNameLength" />
+                    </div>
+                }
+
+                @if (allowDrawn)
+                {
+                    <div class="mb-3" data-signature-section="@AssentMethod.Drawn" hidden="@(Model.Method != AssentMethod.Drawn)">
+                        <span class="form-label d-block" id="drawn-signature-label">@T["Draw your signature"]</span>
+                        @await DisplayAsync(await New.SignaturePad(InputName: Html.NameFor(m => m.DrawnImage).ToString(), Value: Model.DrawnImage, Label: T["Draw your signature"].Value, DescribedBy: "drawn-signature-label", Height: 180))
+                        @if (allowTyped)
+                        {
+                            <button type="button" class="btn btn-link px-0" data-signature-use-typed>@T["Can't draw here? Type your name instead."]</button>
+                        }
+                    </div>
+                }
+
+                <div class="form-check mb-2">
+                    <input asp-for="Agree" class="form-check-input" />
+                    <label asp-for="Agree" class="form-check-label">@T["I have read the document above and I agree to it."]</label>
+                </div>
+                <p class="small text-body-secondary text-break mb-3" data-signature-consent>@request.ConsentText</p>
+
+                <div class="d-grid d-sm-block">
+                    <button type="submit" class="btn btn-primary btn-lg">@T["Sign"]</button>
+                </div>
+            </form>
+
+            <details class="mb-4" open="@(!string.IsNullOrEmpty(Model.DeclineReason))">
+                <summary class="text-body-secondary">@T["I don't want to sign"]</summary>
+                <form method="post" action="@Url.RouteUrl(SignaturesConstants.RouteNames.Decline, new { link = Model.Link })" asp-antiforgery="true" class="no-multisubmit mt-2">
+                    <div class="mb-2">
+                        <label asp-for="DeclineReason" class="form-label">@T["Tell the sender why (optional)"]</label>
+                        <textarea asp-for="DeclineReason" class="form-control" rows="2" maxlength="2000"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger">@T["Decline to sign"]</button>
+                </form>
+            </details>
+        }
+    </div>
+</div>
+
+@if (state == SignatureLinkState.Open)
+{
+    <script at="Foot">
+        (function () {
+            const form = document.querySelector('[data-signature-form]');
+
+            if (!form) {
+                return;
+            }
+
+            const show = () => {
+                const checked = form.querySelector('[data-signature-method]:checked');
+
+                if (!checked) {
+                    return;
+                }
+
+                form.querySelectorAll('[data-signature-section]').forEach((section) => {
+                    section.hidden = section.dataset.signatureSection !== checked.value;
+                });
+            };
+
+            form.querySelectorAll('[data-signature-method]').forEach((radio) => radio.addEventListener('change', show));
+
+            form.querySelector('[data-signature-use-typed]')?.addEventListener('click', () => {
+                const typed = form.querySelector('#method-typed');
+
+                if (typed) {
+                    typed.checked = true;
+                    show();
+                    form.querySelector('#TypedName')?.focus();
+                }
+            });
+
+            show();
+        })();
+    </script>
+}

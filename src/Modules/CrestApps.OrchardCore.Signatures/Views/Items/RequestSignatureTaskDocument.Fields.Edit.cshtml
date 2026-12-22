@@ -1,0 +1,18 @@
+@model RequestSignatureTaskViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="DocumentTitle">
+    <label asp-for="DocumentTitle" class="ocat-label">@T["Title"]</label>
+    <div class="ocat-end">
+        <input asp-for="DocumentTitle" class="form-control" />
+        <span asp-validation-for="DocumentTitle"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="DocumentText">
+    <label asp-for="DocumentText" class="ocat-label">@T["Text"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="DocumentText" class="form-control code" rows="8"></textarea>
+        <span asp-validation-for="DocumentText"></span>
+        <span class="hint">@T["The text the person signs, as HTML. Liquid is allowed. Its SHA-256 is kept with the signature."]</span>
+    </div>
+</div>
