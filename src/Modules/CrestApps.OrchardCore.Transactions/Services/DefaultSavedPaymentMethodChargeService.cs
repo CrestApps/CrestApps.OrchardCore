@@ -265,6 +265,15 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             transaction = await _transactionManager.FindByIdAsync(transaction.ItemId, cancellationToken) ?? transaction;
             result.Transaction = transaction;
 
+            if (charged.ChargeStatus == SavedPaymentMethodChargeStatus.NotCharged &&
+                (!TransactionStateMachine.CanRecordPayment(transaction) || transaction.OutstandingAmount <= 0m))
+            {
+                // Paid, waived or canceled while the charge waited for its turn: nobody has to pay it another way.
+                transaction.AutoCharge = null;
+
+                return true;
+            }
+
             var charge = transaction.AutoCharge ?? scheduled;
 
             charge.HeldSinceUtc = null;

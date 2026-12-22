@@ -181,6 +181,28 @@ public sealed class UnansweredChargeTests
     }
 
     [Fact]
+    public async Task NotTaken_TellsThePayerANeutralReason_AndKeepsWhoConfirmedItOnTheTransaction()
+    {
+        // Arrange
+        var harness = new LatePaymentHarness(staffName: "Ada Staff");
+        harness.Provider.Connection = Connection.LostBeforeTheProvider;
+        await harness.RunDueChargeAsync();
+        await harness.PassAsync(TimeSpan.FromHours(30));
+
+        // Act
+        await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
+
+        // Assert: what notices, plans, bookings and workflows are given names nobody.
+        Assert.Equal("The payment provider never answered, and no money was found to be taken.", Assert.Single(harness.Events.DeclineReasons));
+        Assert.DoesNotContain("Ada", harness.Attempt.FailureReason, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ada", harness.Transaction.AutoCharge.LastFailure, StringComparison.Ordinal);
+        Assert.All(harness.Transaction.Events, entry => Assert.DoesNotContain("Ada", entry.Message + entry.Reason, StringComparison.Ordinal));
+
+        var note = Assert.Single(harness.Transaction.Events, entry => entry.Type == TransactionEventType.Note && entry.Message.Contains("not taken", StringComparison.Ordinal));
+        Assert.Equal(("staff-1", "Ada Staff"), (note.ActorId, note.ActorName));
+    }
+
+    [Fact]
     public async Task NotTaken_WhenTheProviderKnowsBetter_RecordsThePaymentInstead()
     {
         // Arrange
@@ -379,5 +401,33 @@ public sealed class UnansweredChargeTests
         // Assert
         Assert.Single(harness.Provider.Requests);
         Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
+    }
+
+    [Fact]
+    public async Task NotTaken_LogsWhoConfirmedIt_WhenTheNoteOnTheTransactionCannotBeSaved()
+    {
+        // Arrange: another command holds the transaction for too long, right after the payment was closed.
+        var harness = new LatePaymentHarness(staffName: "Ada Staff");
+        harness.Provider.Connection = Connection.LostBeforeTheProvider;
+        await harness.RunDueChargeAsync();
+        await harness.PassAsync(TimeSpan.FromHours(30));
+
+        var refused = 0;
+
+        harness.Lock.Acquiring = key => Task.FromResult(
+            key != DefaultTransactionCommandService.LockPrefix + LatePaymentHarness.TransactionId ||
+            harness.Attempt.State != PaymentAttemptState.Failed ||
+            refused++ >= 2);
+
+        // Act
+        var confirmed = await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(confirmed.Succeeded, string.Join(" ", confirmed.Errors));
+        Assert.DoesNotContain(harness.Transaction.Events, entry => entry.Type == TransactionEventType.Note && entry.ActorId == "staff-1");
+        Assert.Collection(
+            harness.Log.Warnings.Where(warning => warning.Contains(harness.Attempt.ItemId, StringComparison.Ordinal)),
+            closing => Assert.StartsWith("User 'staff-1' is closing", closing, StringComparison.Ordinal),
+            notNoted => Assert.StartsWith("User 'staff-1' closed", notNoted, StringComparison.Ordinal));
     }
 }

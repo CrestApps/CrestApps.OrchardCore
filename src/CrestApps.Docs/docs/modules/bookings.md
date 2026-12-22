@@ -126,7 +126,7 @@ The **Bookings agent** lists the coming bookings with the balance still owed, an
 - **Paid:** the booking's share, by its price, of what was paid for the order, never more than can still be refunded. The share is of what was paid before any refund, so canceling a series' times one by one gives each the same share. The balance tender's amount isn't counted, since it was never paid.
 - **Refund:** what was paid less the fee.
 
-While a payment of the balance is being processed (`IsBalanceBeingPaidAsync`), `CancelAsync` refuses and changes nothing, and the booking's page says so in place of **Cancel**: the money can't be stopped, and would pay a balance that was let go of. Otherwise it does the cancellation:
+While a payment of the balance is being processed (`IsBalanceBeingPaidAsync`), `CancelAsync` refuses and changes nothing, and the booking's page says so in place of **Cancel**: the money can't be stopped, and would pay a balance that was let go of. It holds the lock a charge is made under (`TransactionsConstants.ChargeLockPrefix`) from that check until the balance is waived, so no charge of the balance starts while the refund is made. When a charge holds that lock already, it refuses at once and says to try again in a moment. Otherwise it does the cancellation:
 
 1. Refunds through `IOrderRefunder` (Orders.Core, provided by the Orders feature), or staff's own amount.
 2. Waives what's still owed on the balance: all of it when nothing else on the order is still booked, otherwise the canceled bookings' share of it.

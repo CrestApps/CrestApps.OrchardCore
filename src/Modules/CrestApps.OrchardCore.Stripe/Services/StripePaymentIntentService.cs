@@ -664,6 +664,7 @@ public sealed class StripePaymentIntentService : IStripePaymentIntentService
             CustomerId = paymentIntent.CustomerId,
             PaymentMethodId = paymentIntent.PaymentMethodId,
             SetupFutureUsage = paymentIntent.SetupFutureUsage,
+            IsOffSessionCharge = paymentIntent.Metadata?.GetValueOrDefault(StripeCheckoutPaymentProvider.OffSessionMetadataKey) == "true",
             LastPaymentErrorMessage = paymentIntent.LastPaymentError?.Message,
         };
 }
