@@ -1,12 +1,15 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
+using CrestApps.OrchardCore.Banking.BankDebits;
 using CrestApps.OrchardCore.Banking.BankDebits.Core.Services;
 using CrestApps.OrchardCore.Banking.BankDebits.Models;
 using CrestApps.OrchardCore.Banking.BankDebits.Services;
+using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.PaymentAuthorizations.Models;
 using CrestApps.OrchardCore.PaymentAuthorizations.Services;
 using CrestApps.OrchardCore.Tests.AchOrigination;
@@ -114,6 +117,35 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
 
         Assert.Equal(100m, issue.Amount);
         Assert.Equal(BankAccountStatus.Failed, (await _site.InTenantAsync(services => services.GetRequiredService<IBankAccountManager>().FindByIdAsync(invoice.BankAccountId, TestContext.Current.CancellationToken).AsTask())).Status);
+    }
+
+    [Fact]
+    public async Task AskingForSmallDeposits_MakesTwo_AndKeepsOneCopyOfTheAccount()
+    {
+        // Arrange: making the deposits saves the unit of work, which once left a second copy of the account.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var owner = new PartyRef(PartyKinds.Account, "small-deposits");
+        var id = await _site.AddAccountAsync("Checking", "4455667788", owner);
+
+        // Act
+        await _site.InTenantAsync(async services =>
+        {
+            var account = await services.GetRequiredService<IBankAccountManager>().FindByIdAsync(id, cancellationToken);
+            var started = await services.GetRequiredService<IBankAccountService>().StartVerificationAsync(account, BankDebitsConstants.SmallDepositsVerifier, cancellationToken);
+
+            Assert.True(started.Succeeded, started.Message);
+        });
+
+        // Assert
+        await _site.InTenantAsync(async services =>
+        {
+            var account = Assert.Single(await services.GetRequiredService<IBankAccountManager>().GetAllAsync(cancellationToken), entry => entry.ItemId == id);
+            var deposits = (await services.GetRequiredService<IDisbursementManager>().GetAllAsync(cancellationToken)).Where(entry => entry.DestinationBankAccountId == id).ToArray();
+
+            Assert.Equal(BankAccountStatus.VerificationSent, account.Status);
+            Assert.Equal(2, deposits.Length);
+            Assert.All(deposits, deposit => Assert.InRange(deposit.Amount, 0.01m, 0.99m));
+        });
     }
 
     private Task<SavedPaymentMethodChargeResult> ChargeAsync(BankInvoice invoice)

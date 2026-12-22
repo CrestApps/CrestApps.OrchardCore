@@ -79,5 +79,12 @@ internal sealed class InMemoryPaymentAuthorizationService : IPaymentAuthorizatio
         => throw new NotSupportedException();
 
     public Task<PaymentAuthorizationResult> RevokeAsync(PaymentAuthorizationRevoke revoke, CancellationToken cancellationToken = default)
-        => throw new NotSupportedException();
+    {
+        var authorization = Authorizations.Single(candidate => candidate.ItemId == revoke.AuthorizationId);
+
+        authorization.Status = PaymentAuthorizationStatus.Revoked;
+        authorization.EndReason = revoke.Reason;
+
+        return Task.FromResult(new PaymentAuthorizationResult { Authorization = authorization });
+    }
 }

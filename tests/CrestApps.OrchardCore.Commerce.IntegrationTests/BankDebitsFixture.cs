@@ -103,6 +103,12 @@ public sealed class BankDebitsFixture : IAsyncLifetime
             .DoWorkAsync(services, TestContext.Current.CancellationToken));
 
     /// <summary>
+    /// Adds a bank account that is not verified, in a request of its own, and returns its ID.
+    /// </summary>
+    public Task<string> AddAccountAsync(string name, string number, PartyRef owner)
+        => InTenantAsync(async services => (await AddAccountAsync(services, name, number, owner)).ItemId);
+
+    /// <summary>
     /// Issues an invoice of 100 USD to a new account that has a verified bank account and signed that it may be debited, and
     /// schedules its charge.
     /// </summary>
