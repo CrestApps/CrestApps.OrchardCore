@@ -303,6 +303,54 @@ public sealed class ReadDisbursementBatchFileStepTests
     }
 
     [Fact]
+    public async Task AFileThatCannotBeRecorded_IsLoggedByItsBatch_WithoutThePayeeOrTheAmount()
+    {
+        // Arrange: a payment of a batch from before files were recorded is in another file already.
+        using var folder = new TemporaryFolder();
+        var context = new DisbursementsTestContext();
+        var batch = await ReleaseAsync(context, "statement-1");
+        var payment = context.Store.Entries[0];
+        var messages = new List<string>();
+        context.ForgetFiles();
+        context.Ach.Entries.Entries.Add(new AchOriginatedEntry { ItemId = "other", FileId = "other", OwnerKind = DisbursementsConstants.AchOwnerKind, OwnerId = payment.ItemId, TraceNumber = payment.TraceNumber, Name = payment.PayeeName, Amount = payment.Amount });
+
+        // Act
+        var run = await RunAsync(context, new DataPipelineState(), folder.Path, messages: messages);
+
+        // Assert
+        Assert.Empty(run.Files);
+        var message = Assert.Single(messages);
+        Assert.Contains(batch.ItemId, message, StringComparison.Ordinal);
+        Assert.Contains("recorded", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Doe", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("250.50", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AFileFromBeforeFilesWereRecorded_IsNotDelivered_WhileALineSomeoneWithoutAccessImportedCanBeAboutIt()
+    {
+        // Arrange: a person uploaded the file by hand. The batch gets its record long after the bank's answer.
+        using var folder = new TemporaryFolder();
+        var context = new DisbursementsTestContext();
+        var state = new DataPipelineState();
+        await ReleaseAsync(context, "statement-1");
+        context.ForgetFiles();
+        context.Banking.Now = context.Banking.Now.AddMinutes(5);
+        await context.ReturnAsync(context.Store.Entries[0], "R01", access: new SourceAccessFilter(["PayStatement"], []));
+        context.Banking.Now = context.Banking.Now.AddMinutes(5);
+
+        // Act
+        var waiting = await RunAsync(context, state, folder.Path);
+        var answer = await context.Ach.ReturnService.ConfirmNotReturnedAsync(context.Ach.Items.Entries[0].ItemId, [context.Store.Entries[0].ItemId], "Another business", null, TestContext.Current.CancellationToken);
+        var after = await RunAsync(context, state, folder.Path);
+
+        // Assert
+        Assert.Empty(waiting.Files);
+        Assert.True(answer.Succeeded, answer.Message);
+        Assert.Single(after.Files);
+    }
+
+    [Fact]
     public async Task AStepThatNothingReads_TakesNoFile()
     {
         // Arrange
@@ -540,7 +588,8 @@ public sealed class ReadDisbursementBatchFileStepTests
         bool isPreview = false,
         Func<Task> beforeItSucceeds = null,
         Func<DataPipelineFile, string> deliver = null,
-        bool isConnected = true)
+        bool isConnected = true,
+        List<string> messages = null)
     {
         var log = new RecordingLogger<UnconfirmedAchFileNotifier>();
         var clock = new Mock<IClock>();
@@ -576,7 +625,7 @@ public sealed class ReadDisbursementBatchFileStepTests
             new Dictionary<string, DataPipelineInput>(),
             new Dictionary<string, DataPipelineOutput> { [DataPipelinePort.Output] = output },
             new DataPipelineStepMetrics(),
-            _ => { },
+            entry => messages?.Add(entry.Message),
             TestContext.Current.CancellationToken,
             services);
 

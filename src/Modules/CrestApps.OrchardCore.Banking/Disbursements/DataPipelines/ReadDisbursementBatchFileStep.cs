@@ -46,7 +46,7 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
     public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ReadDisbursementBatchFileStep>("Read a disbursement batch file");
 
     /// <inheritdoc />
-    public static LocalizationSource Description { get; } = LocalizationSource.Create<ReadDisbursementBatchFileStep>("Reads the bank files (ACH) of released disbursement batches that wait to be sent, to send them to the bank. Connect it straight to a step that uploads the files to the bank's server (SFTP or FTP) or sends them to its web API. A file that is saved, e-mailed, shared, zipped or renamed on the way is not recorded as sent: a person has to confirm that the bank has it.");
+    public static LocalizationSource Description { get; } = LocalizationSource.Create<ReadDisbursementBatchFileStep>("Reads the bank files (ACH) of released disbursement batches that wait to be sent, to send them to the bank. Connect it straight to a step that uploads the files to the bank's server (SFTP or FTP) or sends them to its web API. A file that is saved, e-mailed, shared, zipped or renamed on the way is not recorded as sent: a person has to confirm that the bank has it. The address of that step must be the bank's own, final one: a file sent anywhere else counts as sent to the bank.");
 
     /// <inheritdoc />
     public static DataPipelineStepCategory Category => DataPipelineStepCategory.Source;
@@ -136,20 +136,19 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
 
             var content = await files.ReadAsync(batch.ItemId, context.CancellationToken);
 
-            string refused = null;
-
             // A batch released before files were recorded gets its record first, so it has a page where a person settles it.
             if (recorded is null && content is not null && !context.Run.IsPreview)
             {
-                var registered = await registrar.FindOrRegisterAsync(batch, context.CancellationToken);
-
-                recorded = registered.File;
-                refused = string.Join(" ", registered.Errors);
+                recorded = (await registrar.FindOrRegisterAsync(batch, context.CancellationToken)).File;
             }
 
             if (content is null || (recorded is null && !context.Run.IsPreview))
             {
-                context.LogWarning($"The file of batch {batch.ItemId} can't be read or recorded. The next run tries it again. {refused}");
+                // The reason can name a payee and an amount, and the run's log is kept. Downloading the file says it to
+                // someone who may see the batch.
+                context.LogWarning(content is null
+                    ? $"The file of batch {batch.ItemId} can't be read. The next run tries it again."
+                    : $"The file of batch {batch.ItemId} could not be recorded. The next run tries it again.");
                 isHeld = true;
 
                 continue;
