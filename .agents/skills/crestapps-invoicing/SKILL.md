@@ -44,7 +44,7 @@ To keep work that something else pays for off invoices, register an `IBillableCo
 
 ## Build on estimates
 
-- An offer a client must sign online is a **proposal**: put `ProposalTerms` on the estimate (`CrestApps.OrchardCore.Proposals.Abstractions`) and send it. Don't write a signing page, and don't make the agreement yourself: `IProposalConversionService.ConvertAsync` does, once, and `IProposalObserver` tells you. See `src/CrestApps.Docs/docs/modules/proposals.md`.
+- An offer a client must sign online is a **proposal**: put `ProposalTerms` on the estimate (`CrestApps.OrchardCore.Proposals.Abstractions`) and send it. Don't write a signing page, and don't make the agreement yourself: `IProposalConversionService.ConvertAsync` does, once, and `IProposalObserver` tells you. What its recurring lines come to is asked of `IAgreementBillingForecaster`, never worked out apart. See `src/CrestApps.Docs/docs/modules/proposals.md`.
 - To turn a section of an accepted estimate into your record, register an `IEstimateConversionTarget` with `AddEstimateConversionTarget<T>()`. It runs in the conversion's unit of work: create your record, don't save the session, return `Kind:Id`, and explain a refusal with `ExplainRefusal`.
 - To freeze or refuse something when an estimate is sent, withdrawn or revised, register an `IEstimateLifecycleHandler`. It runs under the estimate's lock.
 - One-time and recurring lines are apart: read them with `EstimateSections` and `RecurringTotals`, never by adding up `Lines`.
