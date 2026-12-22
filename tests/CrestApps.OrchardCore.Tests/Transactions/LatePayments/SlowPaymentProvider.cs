@@ -1,0 +1,184 @@
+using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Payments;
+
+namespace CrestApps.OrchardCore.Tests.Transactions.LatePayments;
+
+/// <summary>
+/// A payment provider as slow and unreliable as a real one can be: it settles in days, it can lose its answer after it took
+/// the money, and its search doesn't find a new payment for a while. It keeps one charge per idempotency key, as real
+/// gateways do, so <see cref="Charges"/> says how often money was really taken.
+/// </summary>
+internal sealed class SlowPaymentProvider : ICheckoutPaymentProvider
+{
+    public const string ProviderKey = "slow";
+
+    public string Key => ProviderKey;
+
+    public string DisplayName => "Slow";
+
+    public PaymentProviderCapabilities Capabilities { get; } = new()
+    {
+        SupportsOneTimePayments = true,
+        SupportsSavedPaymentMethods = true,
+        SupportsEmbeddedElements = true,
+    };
+
+    /// <summary>
+    /// Gets the charges made, by idempotency key.
+    /// </summary>
+    public Dictionary<string, Charge> Charges { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the idempotency key of every request to charge, in order.
+    /// </summary>
+    public List<string> Requests { get; } = [];
+
+    /// <summary>
+    /// Gets or sets how the connection behaves for the next requests.
+    /// </summary>
+    public Connection Connection { get; set; }
+
+    /// <summary>
+    /// Gets or sets what a new charge starts as.
+    /// </summary>
+    public ChargeState Accepts { get; set; } = ChargeState.Cleared;
+
+    /// <summary>
+    /// Gets or sets whether the search finds a charge the site has no reference of.
+    /// </summary>
+    public bool SearchFinds { get; set; }
+
+    /// <summary>
+    /// Gets or sets what runs while the provider is being asked for a charge, before it answers.
+    /// </summary>
+    public Func<BeginPaymentContext, Task> WhileCharging { get; set; }
+
+    public Charge Only => Assert.Single(Charges.Values);
+
+    public async Task<PaymentBeginResult> BeginAsync(BeginPaymentContext context, CancellationToken cancellationToken = default)
+    {
+        if (!CheckoutPaymentDataKeys.IsSet(context.ProviderData, CheckoutPaymentDataKeys.OffSession))
+        {
+            // The payer pays in their browser: nothing is taken until they do.
+            return PaymentBeginResult.Success("open_" + context.Attempt.ItemId);
+        }
+
+        var key = context.Attempt.IdempotencyKey;
+
+        Requests.Add(key);
+
+        if (Connection == Connection.LostBeforeTheProvider)
+        {
+            throw new HttpRequestException("The request never arrived.");
+        }
+
+        if (!Charges.TryGetValue(key, out var charge))
+        {
+            charge = new Charge
+            {
+                Reference = "charge_" + (Charges.Count + 1),
+                State = Accepts,
+                Amount = context.Attempt.ExpectedAmount,
+                TaxAmount = context.Attempt.ExpectedTaxAmount,
+                Currency = context.Attempt.Currency,
+            };
+
+            Charges[key] = charge;
+        }
+
+        if (WhileCharging is not null)
+        {
+            await WhileCharging(context);
+        }
+
+        if (Connection == Connection.LostAfterTheCharge)
+        {
+            throw new HttpRequestException("The answer never arrived.");
+        }
+
+        return charge.State == ChargeState.Declined
+            ? PaymentBeginResult.Decline("Insufficient funds.", charge.Reference)
+            : PaymentBeginResult.Success(charge.Reference);
+    }
+
+    public Task<PaymentVerificationResult> VerifyAsync(VerifyPaymentContext context, CancellationToken cancellationToken = default)
+    {
+        var charge = Find(context.Attempt.ProviderReference, context.Attempt.IdempotencyKey);
+
+        if (charge is null)
+        {
+            return Task.FromResult(new PaymentVerificationResult { Status = PaymentStatus.Unknown });
+        }
+
+        return Task.FromResult(charge.ToVerification());
+    }
+
+    public Task<PaymentCancelResult> CancelAsync(CancelPaymentContext context, CancellationToken cancellationToken = default)
+    {
+        // As Stripe's did: a charge the search doesn't find is taken for one that was never made.
+        if (Find(context.Attempt.ProviderReference, context.Attempt.IdempotencyKey) is { } charge)
+        {
+            charge.State = ChargeState.Refunded;
+        }
+
+        return Task.FromResult(PaymentCancelResult.Success());
+    }
+
+    private Charge Find(string reference, string idempotencyKey)
+        => !string.IsNullOrEmpty(reference)
+            ? Charges.Values.FirstOrDefault(charge => charge.Reference == reference)
+            : SearchFinds ? Charges.GetValueOrDefault(idempotencyKey) : null;
+
+    internal sealed class Charge
+    {
+        public string Reference { get; init; }
+
+        public ChargeState State { get; set; }
+
+        public decimal Amount { get; init; }
+
+        public decimal TaxAmount { get; init; }
+
+        public string Currency { get; init; }
+
+        public string FailureKind { get; set; }
+
+        public string FailureReason { get; set; }
+
+        public PaymentVerificationResult ToVerification()
+            => new()
+            {
+                Status = State switch
+                {
+                    ChargeState.Settling => PaymentStatus.Processing,
+                    ChargeState.Cleared => PaymentStatus.Succeeded,
+                    _ => PaymentStatus.Failed,
+                },
+                ReportsAuthoritativeAmount = true,
+                TransactionId = Reference,
+                Amount = Amount,
+                TaxAmount = TaxAmount,
+                Currency = Currency,
+                GatewayMode = GatewayMode.Testing,
+                FailureKind = FailureKind,
+                FailureReason = FailureReason,
+            };
+    }
+}
+
+internal enum ChargeState
+{
+    Settling,
+    Cleared,
+    Declined,
+    Failed,
+    Refunded,
+}
+
+internal enum Connection
+{
+    Works,
+    LostBeforeTheProvider,
+    LostAfterTheCharge,
+}

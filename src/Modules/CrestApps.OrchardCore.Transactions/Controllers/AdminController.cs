@@ -407,10 +407,28 @@ public sealed class AdminController : Controller
     }
 
     /// <summary>
-    /// Cancels the scheduled charge of the owner's saved card, so the owner pays the balance themselves.
+    /// Closes a payment the provider never answered, once a person found that no money was taken, so the balance can be
+    /// paid again.
     /// </summary>
     /// <param name="itemId">The transaction identifier.</param>
-    /// <param name="charges">The saved card charges.</param>
+    [HttpPost]
+    public async Task<IActionResult> PaymentNotTaken(string itemId)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, TransactionsPermissions.ManageTransactions))
+        {
+            return Forbid();
+        }
+
+        var result = await _commandService.ConfirmPaymentNotTakenAsync(itemId);
+
+        return await CompleteAsync(result, itemId, H["The payment was closed as not taken. The balance can be paid again."]);
+    }
+
+    /// <summary>
+    /// Cancels the scheduled charge of the owner's saved payment method, so the owner pays the balance themselves.
+    /// </summary>
+    /// <param name="itemId">The transaction identifier.</param>
+    /// <param name="charges">The scheduled charges.</param>
     [HttpPost]
     public async Task<IActionResult> CancelAutoCharge(string itemId, [FromServices] ISavedPaymentMethodChargeService charges)
     {

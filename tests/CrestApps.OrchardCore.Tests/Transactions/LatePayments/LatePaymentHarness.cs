@@ -1,0 +1,314 @@
+using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Core.Handlers;
+using CrestApps.OrchardCore.Checkout.Core.Models;
+using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Checkout.Handlers;
+using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Customers.Models;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Payments;
+using CrestApps.OrchardCore.Tests.Checkout;
+using CrestApps.OrchardCore.Tests.Checkout.Fakes;
+using CrestApps.OrchardCore.Tests.Taxation.Fakes;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Transactions.Core;
+using CrestApps.OrchardCore.Transactions.Core.Models;
+using CrestApps.OrchardCore.Transactions.Core.Services;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Moq;
+using OrchardCore.Entities;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
+using OrchardCore.Settings;
+using ISession = YesSql.ISession;
+
+namespace CrestApps.OrchardCore.Tests.Transactions.LatePayments;
+
+/// <summary>
+/// A transaction, the real checkout engine, charge command, charge schedule and return handling around it, and a
+/// <see cref="SlowPaymentProvider"/>. Only the stores are in memory.
+/// </summary>
+internal sealed class LatePaymentHarness
+{
+    public const string TransactionId = "transaction-1";
+    public const string CardId = "card-1";
+
+    public static readonly DateTime Start = new(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    private readonly ServiceProvider _services;
+
+    public LatePaymentHarness(decimal owed = 100m, int[] chargeRetryDays = null)
+    {
+        Clock = new TestClock(Start);
+        Attempts = new InMemoryPaymentAttemptStore { Clock = Clock };
+        Transactions = new FakeTransactionStore(new Transaction
+        {
+            ItemId = TransactionId,
+            OwnerId = "customer-1",
+            OwnerKind = CustomerOwnerKind.Authenticated,
+            Title = "October hosting",
+            Currency = "USD",
+            Amount = owed,
+            TotalAmount = owed,
+            Status = TransactionStatus.Outstanding,
+            DueUtc = Start,
+            CreatedUtc = Start.AddDays(-10),
+            UpdatedUtc = Start.AddDays(-10),
+            AutoCharge = new TransactionAutoCharge { SavedPaymentMethodId = CardId, NextAttemptUtc = Start },
+        });
+
+        var card = new CustomerPaymentMethod
+        {
+            ItemId = CardId,
+            OwnerId = "customer-1",
+            Owner = new PartyRef(PartyKinds.User, "customer-1"),
+            IsDefault = true,
+            PaymentMethod = new SavedPaymentMethod
+            {
+                ProviderKey = SlowPaymentProvider.ProviderKey,
+                CustomerReference = "cus_1",
+                PaymentMethodReference = "pm_1",
+                Brand = "visa",
+                Last4 = "4242",
+                ExpirationMonth = 12,
+                ExpirationYear = 2030,
+            },
+        };
+
+        var cards = new Mock<ISavedPaymentMethodStore>();
+        cards.Setup(store => store.FindByIdAsync(CardId, It.IsAny<CancellationToken>())).ReturnsAsync(card);
+
+        var site = new SiteSettings();
+
+        if (chargeRetryDays is not null)
+        {
+            site.Put(new TransactionReminderSettings { ChargeRetryDays = chargeRetryDays });
+        }
+
+        var issues = new Mock<IPaymentIssueRecorder>();
+        issues
+            .Setup(recorder => recorder.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((PaymentIssue issue, CancellationToken _) =>
+            {
+                Issues.Add(issue);
+
+                return true;
+            });
+
+        var services = new ServiceCollection();
+        var session = new Mock<ISession>().Object;
+        var distributedLock = new LocalLock(NullLogger<LocalLock>.Instance);
+        var resolver = new CheckoutPaymentProviderResolver([Provider]);
+
+        services.AddSingleton<IPaymentAttemptStore>(Attempts);
+        services.AddSingleton<ICheckoutPaymentProviderResolver>(resolver);
+        services.AddSingleton<ICheckoutPaymentProvider>(Provider);
+        services.AddSingleton(cards.Object);
+        services.AddSingleton(issues.Object);
+        services.AddSingleton<ITransactionStore>(Transactions);
+        services.AddSingleton<ITransactionEventHandler>(Events);
+        services.AddSingleton<IPaymentRefundStore>(Refunds);
+        services.AddSingleton<ITransactionManager>(sp => new TransactionManager(Transactions, [], sp, NullLogger<CrestApps.Core.Services.CatalogManager<Transaction>>.Instance));
+        services.AddSingleton<ITransactionSettlementService>(sp => new TransactionSettlementService(
+            sp.GetRequiredService<ITransactionManager>(),
+            sp,
+            Clock,
+            NullLogger<TransactionSettlementService>.Instance,
+            new PassThroughStringLocalizer<TransactionSettlementService>()));
+        services.AddSingleton<ICheckoutHandler>(sp => new TransactionSettlementCheckoutHandler(
+            sp.GetRequiredService<ITransactionManager>(),
+            Attempts,
+            sp.GetRequiredService<ITransactionSettlementService>(),
+            resolver,
+            sp,
+            NullLogger<TransactionSettlementCheckoutHandler>.Instance,
+            new PassThroughStringLocalizer<TransactionSettlementCheckoutHandler>()));
+        services.AddSingleton<ICheckoutHandler>(new PaymentCheckoutHandler(
+            new CheckoutInvoiceBuilder(
+                Mock.Of<ISiteService>(service => service.GetSiteSettingsAsync() == Task.FromResult<ISite>(site)),
+                new DefaultCheckoutDiscountService([], NullLogger<DefaultCheckoutDiscountService>.Instance),
+                new NullCheckoutTaxService()),
+            CheckoutTestHelpers.CreatePaymentSessionCache(),
+            new PassThroughStringLocalizer<PaymentCheckoutHandler>()));
+        services.AddSingleton<ICheckoutSessionStore>(sp => new InMemoryCheckoutSessionStore(sp.GetServices<ICheckoutHandler>()));
+        services.AddSingleton<ICheckoutRefundService>(sp => new DefaultCheckoutRefundService(
+            sp.GetRequiredService<ICheckoutSessionStore>(),
+            Attempts,
+            Refunds,
+            new CheckoutPaymentRefundProviderResolver([], NullLogger<CheckoutPaymentRefundProviderResolver>.Instance),
+            distributedLock,
+            [],
+            Clock,
+            sp,
+            NullLogger<DefaultCheckoutRefundService>.Instance));
+        services.AddSingleton<ICheckoutEngine>(sp => new DefaultCheckoutEngine(
+            sp.GetRequiredService<ICheckoutSessionStore>(),
+            Attempts,
+            resolver,
+            new CheckoutRecurringPaymentProviderResolver([], NullLogger<CheckoutRecurringPaymentProviderResolver>.Instance),
+            new CheckoutReconciliationService(Attempts, resolver, Clock, NullLogger<CheckoutReconciliationService>.Instance),
+            sp.GetRequiredService<ICheckoutRefundService>(),
+            sp.GetServices<ICheckoutHandler>(),
+            distributedLock,
+            session,
+            Clock,
+            NullLogger<DefaultCheckoutEngine>.Instance,
+            sp.GetServices<ICheckoutPaymentGate>(),
+            issues.Object));
+        services.AddSingleton<ITransactionCommandService>(sp => TransactionCommandServiceFactory.Create(sp.GetRequiredService<ITransactionManager>(), Clock, sp, distributedLock));
+        services.AddSingleton<ISavedPaymentMethodChargeService>(sp => new DefaultSavedPaymentMethodChargeService(
+            sp.GetRequiredService<ITransactionManager>(),
+            sp.GetRequiredService<ITransactionCommandService>(),
+            distributedLock,
+            session,
+            Mock.Of<ISiteService>(service => service.GetSiteSettingsAsync() == Task.FromResult<ISite>(site)),
+            Clock,
+            sp,
+            NullLogger<DefaultSavedPaymentMethodChargeService>.Instance,
+            new PassThroughStringLocalizer<DefaultSavedPaymentMethodChargeService>()));
+
+        // What the Transactions and Checkout features register to resolve payments late.
+        services.AddSingleton<TransactionsBeingCharged>();
+        services.AddSingleton<IPaymentsInFlight>(sp => new PaymentsInFlight(sp, Clock));
+        services.AddSingleton<ICheckoutPaymentGate>(sp => new PaymentInFlightGate(
+            sp.GetRequiredService<IPaymentsInFlight>(),
+            sp.GetRequiredService<TransactionsBeingCharged>(),
+            distributedLock,
+            new PassThroughStringLocalizer<PaymentInFlightGate>()));
+        services.AddSingleton<IPaymentEvent>(sp => new TransactionPaymentReturnedHandler(sp));
+        services.AddSingleton<IPaymentEvent>(PaymentEvents);
+        services.Configure<PaymentFailureRetryOptions>(options =>
+        {
+            options.RetryDays[PaymentFailureKinds.MethodInvalid] = [];
+            options.RetryDays[PaymentFailureKinds.AuthorizationRevoked] = [];
+        });
+        services.AddSingleton<IPaymentResolutionService>(sp => new DefaultPaymentResolutionService(
+            Attempts,
+            sp.GetRequiredService<ICheckoutEngine>(),
+            resolver,
+            sp.GetRequiredService<ICheckoutSessionStore>(),
+            Refunds,
+            distributedLock,
+            session,
+            Clock,
+            Options.Create(new PaymentResolutionOptions()),
+            sp,
+            NullLogger<DefaultPaymentResolutionService>.Instance,
+            new PassThroughStringLocalizer<DefaultPaymentResolutionService>()));
+
+        _services = services.BuildServiceProvider();
+    }
+
+    public TestClock Clock { get; }
+
+    public SlowPaymentProvider Provider { get; } = new();
+
+    public InMemoryPaymentAttemptStore Attempts { get; }
+
+    public FakeTransactionStore Transactions { get; }
+
+    public InMemoryPaymentRefundStore Refunds { get; } = new();
+
+    public RecordingTransactionEventHandler Events { get; } = new();
+
+    public ReturnRecorder PaymentEvents { get; } = new();
+
+    public List<PaymentIssue> Issues { get; } = [];
+
+    public Transaction Transaction => Transactions.Transactions.Single();
+
+    public PaymentAttempt Attempt => Assert.Single(AllAttempts);
+
+    public IReadOnlyCollection<PaymentAttempt> AllAttempts => Attempts.GetAllAsync().AsTask().GetAwaiter().GetResult();
+
+    public ICheckoutEngine Engine => Get<ICheckoutEngine>();
+
+    public ITransactionCommandService Commands => Get<ITransactionCommandService>();
+
+    public IPaymentResolutionService Resolution => Get<IPaymentResolutionService>();
+
+    public T Get<T>()
+        => _services.GetRequiredService<T>();
+
+    /// <summary>
+    /// What the hourly task does for the transaction, when its next charge is due.
+    /// </summary>
+    public async Task<SavedPaymentMethodChargeResult> RunDueChargeAsync()
+        => Transaction.AutoCharge is { } charge && charge.NextAttemptUtc <= Clock.UtcNow
+            ? await Get<ISavedPaymentMethodChargeService>().ChargeAsync(TransactionId, TestContext.Current.CancellationToken)
+            : null;
+
+    /// <summary>
+    /// Lets time pass, with the hourly charge task running all along.
+    /// </summary>
+    public async Task PassAsync(TimeSpan time)
+    {
+        var until = Clock.UtcNow + time;
+
+        while (Clock.UtcNow < until)
+        {
+            Clock.UtcNow += TimeSpan.FromHours(1);
+            await RunDueChargeAsync();
+        }
+    }
+
+    /// <summary>
+    /// The customer opens the transaction's pay link and goes to pay.
+    /// </summary>
+    public async Task<PaymentBeginOutcome> PayByLinkAsync()
+        => await BeginAsync(await OpenPayLinkAsync());
+
+    public async Task<string> OpenPayLinkAsync()
+        => (await Engine.StartAsync(
+            new StartCheckoutRequest { ReferenceType = "Transaction", ReferenceId = TransactionId, OwnerId = "customer-1" },
+            TestContext.Current.CancellationToken)).SessionId;
+
+    public Task<PaymentBeginOutcome> BeginAsync(string sessionId)
+        => Engine.BeginPaymentAsync(sessionId, new BeginPaymentOptions { ProviderKey = SlowPaymentProvider.ProviderKey }, TestContext.Current.CancellationToken);
+
+    /// <summary>
+    /// Counts the entries of a type on the transaction's timeline.
+    /// </summary>
+    public int Count(TransactionEventType type)
+        => Transaction.Events.Count(entry => entry.Type == type);
+
+    /// <summary>
+    /// The provider's notice about the only charge there is.
+    /// </summary>
+    public PaymentResolutionContext Notice(string kind = null, string code = null, string reason = null)
+        => new()
+        {
+            PaymentAttemptId = Attempt.ItemId,
+            ProviderKey = SlowPaymentProvider.ProviderKey,
+            FailureKind = kind,
+            ReasonCode = code,
+            Reason = reason,
+        };
+}
+
+/// <summary>
+/// Hears of returned payments, and can fail the first times it does.
+/// </summary>
+internal sealed class ReturnRecorder : PaymentEventBase
+{
+    public List<PaymentReturnedContext> Returned { get; } = [];
+
+    public Queue<Exception> Failures { get; } = new();
+
+    public override Task PaymentReturnedAsync(PaymentReturnedContext context, CancellationToken cancellationToken = default)
+    {
+        if (Failures.TryDequeue(out var failure))
+        {
+            throw failure;
+        }
+
+        Returned.Add(context);
+
+        return Task.CompletedTask;
+    }
+}

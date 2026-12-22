@@ -54,6 +54,7 @@ public sealed class TransactionToolTests
     private readonly Mock<ITransactionManager> _transactions = new();
     private readonly Mock<ITransactionCommandService> _commands = new();
     private readonly Mock<IPaymentAttemptStore> _attempts = new();
+    private readonly Mock<IPaymentsInFlight> _paymentsInFlight = new();
     private readonly Mock<IPaymentRefundStore> _refunds = new();
     private readonly Mock<IPaymentIssueStore> _issues = new();
     private readonly Mock<ICheckoutRefundService> _refundService = new();
@@ -335,6 +336,7 @@ public sealed class TransactionToolTests
         services.AddSingleton(_transactions.Object);
         services.AddSingleton(_commands.Object);
         services.AddSingleton(_attempts.Object);
+        services.AddSingleton(_paymentsInFlight.Object);
         services.AddSingleton(_refunds.Object);
         services.AddSingleton(_issues.Object);
         services.AddSingleton(_refundService.Object);

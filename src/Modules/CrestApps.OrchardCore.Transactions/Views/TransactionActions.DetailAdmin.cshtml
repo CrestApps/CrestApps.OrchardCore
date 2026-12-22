@@ -5,6 +5,7 @@
 @model TransactionDetailViewModel
 @inject OrchardCore.Modules.ILocalClock LocalClock
 @inject TransactionDisplayText DisplayText
+@inject IPaymentsInFlight PaymentsInFlight
 
 @{
     var transaction = Model.Transaction;
@@ -19,18 +20,53 @@
     var canSendInvoice = TransactionStateMachine.CanSendInvoice(transaction);
 
     var decimalPlaces = CurrencyScale.GetDecimalPlaces(transaction.Currency);
+    var inFlight = await PaymentsInFlight.FindAsync(transaction.ItemId);
     var amountStep = decimalPlaces == 0 ? "1" : "0." + new string('0', decimalPlaces - 1) + "1";
 }
 
 @if (Model.CanManage)
 {
-    @if (transaction.AutoCharge is { } autoCharge)
+    @if (inFlight is not null)
     {
-        <div class="card mb-3">
-            <div class="card-header">@T["Charged to a saved card"]</div>
+        <div class="card mb-3" id="payment-in-flight">
+            <div class="card-header">@T["Payment being processed"]</div>
             <div class="card-body">
                 <p class="mb-1">
-                    @T["{0} is charged on {1}.", transaction.AutoCollection?.PaymentMethodDescription ?? T["The saved card"].Value, (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(autoCharge.NextAttemptUtc, DateTimeKind.Utc))).DateTime.ToString("g")]
+                    @if (inFlight.IsUnanswered)
+                    {
+                        @T["The payment provider hasn't confirmed a payment of {0} {1} started on {2}. It is checked every few minutes, and nothing else is charged for this balance until its outcome is known.", inFlight.Currency, CurrencyScale.Format(inFlight.ExpectedAmount + inFlight.ExpectedTaxAmount, inFlight.Currency), (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(inFlight.CreatedUtc, DateTimeKind.Utc))).DateTime.ToString("g")]
+                    }
+                    else
+                    {
+                        @T["A payment of {0} {1} started on {2} is being processed. It can take a few days to clear. Reminders and late fees wait until it clears or fails.", inFlight.Currency, CurrencyScale.Format(inFlight.ExpectedAmount + inFlight.ExpectedTaxAmount, inFlight.Currency), (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(inFlight.CreatedUtc, DateTimeKind.Utc))).DateTime.ToString("g")]
+                    }
+                </p>
+                @if (inFlight.IsUnanswered)
+                {
+                    <p class="text-muted mb-1">@T["If the provider's dashboard shows that no money was taken, close the payment so the balance can be paid again."]</p>
+                    <form asp-action="PaymentNotTaken" method="post" class="mt-2">
+                        <input type="hidden" name="itemId" value="@transaction.ItemId" />
+                        <button type="submit" class="btn btn-outline-danger"
+                                data-url-af="RemoveUrl" data-title="@T["Close as not taken"]" data-message="@T["Only do this after checking the payment provider's dashboard. If the money was taken after all, the payer could pay twice."]" data-ok-text="@T["Close as not taken"]" data-cancel-text="@T["Keep waiting"]">
+                            @T["Not taken"]
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+
+    @if (transaction.AutoCharge is { } autoCharge)
+    {
+        var chargedMethod = transaction.AutoCollection?.PaymentMethodDescription ?? T["The saved payment method"].Value;
+        var nextCharge = (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(autoCharge.NextAttemptUtc, DateTimeKind.Utc))).DateTime.ToString("g");
+        <div class="card mb-3">
+            <div class="card-header">@T["Charged to a saved payment method"]</div>
+            <div class="card-body">
+                <p class="mb-1">
+                    @(autoCharge.ProcessingAttemptId is null
+                        ? T["{0} is charged on {1}.", chargedMethod, nextCharge]
+                        : T["The payment from {0} is being processed. It is checked again on {1}.", chargedMethod, nextCharge])
                 </p>
                 @if (autoCharge.ChargesDefaultPaymentMethod)
                 {
@@ -43,7 +79,7 @@
                 <form asp-action="CancelAutoCharge" method="post" class="mt-2">
                     <input type="hidden" name="itemId" value="@transaction.ItemId" />
                     <button type="submit" class="btn btn-outline-danger"
-                            data-url-af="RemoveUrl" data-title="@T["Cancel the charge"]" data-message="@T["The card is not charged, and the owner pays the balance themselves."]" data-ok-text="@T["Cancel the charge"]" data-cancel-text="@T["Keep it"]">
+                            data-url-af="RemoveUrl" data-title="@T["Cancel the charge"]" data-message="@(autoCharge.ProcessingAttemptId is null ? T["The payment method is not charged, and the owner pays the balance themselves."] : T["The payment being processed can't be stopped, but it isn't tried again if it fails."])" data-ok-text="@T["Cancel the charge"]" data-cancel-text="@T["Keep it"]">
                         @T["Cancel the charge"]
                     </button>
                 </form>

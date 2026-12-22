@@ -51,6 +51,7 @@ public sealed class TransactionDisplayText
             PaymentAttemptState.Succeeded => S["Succeeded"],
             PaymentAttemptState.Failed => S["Failed"],
             PaymentAttemptState.Canceled => S["Canceled"],
+            PaymentAttemptState.Returned => S["Returned"],
             _ => state.ToString(),
         };
 

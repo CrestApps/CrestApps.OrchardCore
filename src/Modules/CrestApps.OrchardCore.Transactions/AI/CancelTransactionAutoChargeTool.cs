@@ -8,9 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Transactions.AI;
 
 /// <summary>
-/// Cancels the charge of a saved card scheduled on a transaction (a subscription renewal, an installment, a booking's
+/// Cancels the charge of a saved payment method scheduled on a transaction (a subscription renewal, an installment, a booking's
 /// balance) through the Cancel the charge button of its page (<see cref="ISavedPaymentMethodChargeService.CancelAsync"/>,
-/// which takes the charge's lock and commits), so the card is not charged and the owner pays the balance themselves. Only
+/// which takes the charge's lock and commits), so the payment method is not charged and the owner pays the balance themselves. Only
 /// server code schedules a charge, so no admin page can put it back, and the tool asks for approval.
 /// </summary>
 internal sealed class CancelTransactionAutoChargeTool : TransactionAIToolBase
@@ -27,7 +27,7 @@ internal sealed class CancelTransactionAutoChargeTool : TransactionAIToolBase
       "properties": {
         "transactionId": {
           "type": "string",
-          "description": "The transaction's id, from listTransactions; getTransaction's scheduledCharge shows its card charge."
+          "description": "The transaction's id, from listTransactions; getTransaction's scheduledCharge shows it."
         }
       },
       "required": ["transactionId"],
@@ -39,7 +39,7 @@ internal sealed class CancelTransactionAutoChargeTool : TransactionAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Cancels the charge of a saved card scheduled on a transaction (a subscription renewal, an installment, a booking balance), so the card is not charged and the owner pays the balance themselves, for example when the customer asked to pay another way. It can't be scheduled again from the admin.";
+    public override string Description => "Cancels the charge of a saved payment method scheduled on a transaction (a subscription renewal, an installment, a booking balance), so the payment method is not charged and the owner pays the balance themselves, for example when the customer asked to pay another way. It can't be scheduled again from the admin.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -56,12 +56,13 @@ internal sealed class CancelTransactionAutoChargeTool : TransactionAIToolBase
 
         if (transaction.AutoCharge is not { } charge)
         {
-            return "Nothing was canceled: no card charge is scheduled on this transaction.";
+            return "Nothing was canceled: no charge of a saved payment method is scheduled on this transaction.";
         }
 
         var paymentMethod = transaction.AutoCollection?.PaymentMethodDescription;
         var nextAttemptAt = await LocalTimeAsync(services, charge.NextAttemptUtc);
         var declined = charge.Attempts;
+        var processing = !string.IsNullOrEmpty(charge.ProcessingAttemptId);
 
         var result = await services.GetRequiredService<ISavedPaymentMethodChargeService>().CancelAsync(transaction.ItemId, cancellationToken);
 
@@ -80,7 +81,9 @@ internal sealed class CancelTransactionAutoChargeTool : TransactionAIToolBase
         };
         answer["canSendInvoice"] = TransactionStateMachine.CanSendInvoice(current);
         answer["adminPath"] = GetAdminPath(services, "TransactionsDetail", new { action = "Detail", itemId = current.ItemId });
-        answer["message"] = "The scheduled card charge was canceled: the card is not charged, and the owner pays the balance themselves. Send them the invoice with its pay link with sendTransactionNotice if they need it.";
+        answer["message"] = processing
+            ? "The scheduled charge was canceled, but a payment was already being processed and can't be stopped: it is recorded if it clears, and isn't tried again if it fails. Don't ask the owner to pay until its outcome is known."
+            : "The scheduled charge was canceled: the payment method is not charged, and the owner pays the balance themselves. Send them the invoice with its pay link with sendTransactionNotice if they need it.";
 
         return Json(answer);
     }

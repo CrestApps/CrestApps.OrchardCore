@@ -180,11 +180,11 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
                 Values = BuildValues(transaction, amount, due, default),
                 Subject = S["Upcoming payment: {0} on {1:d}", amount, due].Value,
                 Summary = string.IsNullOrEmpty(paymentMethod)
-                    ? S["{0} for {1} will be charged to your card on file on {2:d}.", amount, title, due].Value
+                    ? S["{0} for {1} will be charged to your payment method on file on {2:d}.", amount, title, due].Value
                     : S["{0} for {1} will be charged to {2} on {3:d}.", amount, title, paymentMethod, due].Value,
                 Body = string.IsNullOrEmpty(paymentMethod)
-                    ? S["This is a reminder that your scheduled payment of {0} for {1} will be charged to your card on file on {2:d}. You do not need to do anything. If the card has changed, please contact us before then.", amount, title, due].Value
-                    : S["This is a reminder that your scheduled payment of {0} for {1} will be charged to {2} on {3:d}. You do not need to do anything. If the card has changed, please contact us before then.", amount, title, paymentMethod, due].Value,
+                    ? S["This is a reminder that your scheduled payment of {0} for {1} will be charged to your payment method on file on {2:d}. You do not need to do anything. If that payment method has changed, please contact us before then.", amount, title, due].Value
+                    : S["This is a reminder that your scheduled payment of {0} for {1} will be charged to {2} on {3:d}. You do not need to do anything. If that payment method has changed, please contact us before then.", amount, title, paymentMethod, due].Value,
             };
 
         // A payment the owner makes themselves: the reminder is their invoice, with a link that pays it.
