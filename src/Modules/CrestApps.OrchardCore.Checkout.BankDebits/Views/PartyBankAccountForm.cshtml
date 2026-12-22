@@ -2,15 +2,25 @@
     var form = (AddBankAccountViewModel)Model.Form;
     var state = ViewContext.ViewData.ModelState;
 
+    var fields = new[] { "HolderName", "AccountKind", "RoutingNumber", "AccountNumber", "AccountNumberAgain", "Name" };
+
+    // What no field of the form shows is shown above it, so no refusal goes unsaid.
+    var general = state.Where(entry => !fields.Contains(entry.Key, StringComparer.OrdinalIgnoreCase)).SelectMany(entry => entry.Value.Errors).Select(error => error.ErrorMessage).ToArray();
+
     string Error(string field) => state[field]?.Errors.FirstOrDefault()?.ErrorMessage;
     string Css(string field) => Error(field) is null ? "form-control" : "form-control is-invalid";
 }
 
 <form method="post" class="no-multisubmit" autocomplete="off" data-bank-account-add>
     @Html.AntiForgeryToken()
-    @if (Error(string.Empty) is { } general)
+    @if (general.Length > 0)
     {
-        <div class="alert alert-danger" role="alert">@general</div>
+        <div class="alert alert-danger" role="alert">
+            @foreach (var error in general)
+            {
+                <div>@error</div>
+            }
+        </div>
     }
     <p class="text-body-secondary">@T["Two deposits of less than one dollar are sent to the account to show that it belongs to {0}. Nothing is taken from it before you sign an authorization.", form.PartyName]</p>
     <div class="mb-3">
@@ -20,12 +30,12 @@
         <span class="hint">@T["As your bank knows it."]</span>
     </div>
     <div class="mb-3">
-        <label class="form-label" for="Kind">@T["Kind of account"]</label>
-        <select class="form-select" id="Kind" name="Kind">
-            <option value="@nameof(BankAccountKind.Checking)" selected="@(form.Kind != BankAccountKind.Savings)">@T["Checking"]</option>
-            <option value="@nameof(BankAccountKind.Savings)" selected="@(form.Kind == BankAccountKind.Savings)">@T["Savings"]</option>
+        <label class="form-label" for="AccountKind">@T["Kind of account"]</label>
+        <select class="form-select" id="AccountKind" name="AccountKind">
+            <option value="@nameof(BankAccountKind.Checking)" selected="@(form.AccountKind != BankAccountKind.Savings)">@T["Checking"]</option>
+            <option value="@nameof(BankAccountKind.Savings)" selected="@(form.AccountKind == BankAccountKind.Savings)">@T["Savings"]</option>
         </select>
-        @if (Error("Kind") is { } kindError)
+        @if (Error("AccountKind") is { } kindError)
         {
             <div class="text-danger small">@kindError</div>
         }

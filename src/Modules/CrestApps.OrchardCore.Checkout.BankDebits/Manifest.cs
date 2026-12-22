@@ -2,6 +2,7 @@ using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Banking.BankDebits;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.BankDebits;
+using CrestApps.OrchardCore.Transactions;
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
@@ -20,5 +21,6 @@ using OrchardCore.Modules.Manifest;
     [
         CheckoutConstants.Features.Area,
         BankDebitsConstants.Features.BankDebits,
+        TransactionsConstants.Features.Area,
     ]
 )]

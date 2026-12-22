@@ -43,6 +43,7 @@
     <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.PaymentAuthorizations.Core\CrestApps.OrchardCore.PaymentAuthorizations.Core.csproj" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Banking\CrestApps.OrchardCore.Banking.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Checkout\CrestApps.OrchardCore.Checkout.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Transactions\CrestApps.OrchardCore.Transactions.csproj" PrivateAssets="none" />
   </ItemGroup>
 
 </Project>

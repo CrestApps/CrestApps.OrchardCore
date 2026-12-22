@@ -1,3 +1,4 @@
+using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
@@ -6,6 +7,7 @@ using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Checkout.BankDebits;
 using CrestApps.OrchardCore.Checkout.BankDebits.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Customers.Services;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -17,12 +19,12 @@ using CrestApps.OrchardCore.Signatures.Core.Services;
 using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
-using OrchardCore.Entities;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
 
@@ -41,6 +43,7 @@ public sealed class BankDebitsFixture : IAsyncLifetime
         InvoicingConstants.Features.Area,
         InvoicingConstants.Features.Collections,
         CheckoutBankDebitsConstants.Features.Area,
+        TransactionsConstants.Features.Receipts,
     ];
 
     private OrchardTestHost _host;
@@ -49,6 +52,11 @@ public sealed class BankDebitsFixture : IAsyncLifetime
     /// Gets the clock of the site.
     /// </summary>
     public MovingClock Clock { get; } = new();
+
+    /// <summary>
+    /// Gets what the site told its customers.
+    /// </summary>
+    public CustomerMessageRecorder Messages { get; } = new();
 
     /// <summary>
     /// Gets the ID of the business's ACH originator.
@@ -62,7 +70,9 @@ public sealed class BankDebitsFixture : IAsyncLifetime
             ApplicationAssembly = typeof(BankDebitsFixture).Assembly,
             Name = "bank-debits",
             RunBackgroundTasks = false,
-            ConfigureOrchard = builder => builder.ConfigureServices(services => services.AddSingleton<IClock>(Clock), order: int.MaxValue),
+            ConfigureOrchard = builder => builder.ConfigureServices(services => services
+                .AddSingleton<IClock>(Clock)
+                .AddSingleton<ICustomerOwnerNotifier>(Messages), order: int.MaxValue),
         });
 
         await _host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, _features);
@@ -147,8 +157,10 @@ public sealed class BankDebitsFixture : IAsyncLifetime
             var invoice = await manager.NewAsync(cancellationToken: cancellationToken);
 
             invoice.Currency = "USD";
-            invoice.IssueDate = DateOnly.FromDateTime(Clock.UtcNow);
-            invoice.DueDate = invoice.IssueDate.AddDays(60);
+            var today = DateOnly.FromDateTime(Clock.UtcNow);
+
+            invoice.IssueDate = today;
+            invoice.DueDate = today.AddDays(60);
             invoice.BillTo = new DocumentParty { Party = account, Contact = new() { Name = name, Email = "ap@example.com" } };
             invoice.Lines.Add(new DocumentLine { Id = "line-1", Name = "Consulting", Quantity = 2m, UnitPrice = 50m });
             await manager.CreateAsync(invoice, cancellationToken);
@@ -181,7 +193,10 @@ public sealed class BankDebitsFixture : IAsyncLifetime
         }
     }
 
-    private async Task<string> AuthorizeAsync(PartyRef payer, string payerName, string methodId, string last4)
+    /// <summary>
+    /// Has a payer sign an authorization for one of their payment methods, and returns its ID.
+    /// </summary>
+    public async Task<string> AuthorizeAsync(PartyRef payer, string payerName, string methodId, string last4, PaymentAuthorizationFrequency frequency = PaymentAuthorizationFrequency.AsNeeded)
     {
         var requested = await InTenantAsync(services => services.GetRequiredService<IPaymentAuthorizationService>().RequestAsync(new PaymentAuthorizationCreate
         {
@@ -195,7 +210,8 @@ public sealed class BankDebitsFixture : IAsyncLifetime
             Scope = new PaymentAuthorizationScope
             {
                 SourceScope = PaymentAuthorizationSourceScope.Any,
-                Frequency = PaymentAuthorizationFrequency.AsNeeded,
+                Frequency = frequency,
+                MaxChargesPerPeriod = 1,
                 MaxAmount = 500m,
                 Currency = "USD",
             },

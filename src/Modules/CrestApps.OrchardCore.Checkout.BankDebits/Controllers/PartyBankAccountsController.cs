@@ -128,7 +128,7 @@ public sealed class PartyBankAccountsController : Controller
     /// <param name="kind">The kind of party.</param>
     /// <param name="id">The ID of the party.</param>
     [HttpGet("account/billing/{kind}/{id}/bank-accounts", Name = CheckoutBankDebitsConstants.RouteNames.BankAccounts)]
-    public async Task<IActionResult> Index(string kind, string id)
+    public async Task<IActionResult> Index([FromRoute] string kind, [FromRoute] string id)
     {
         var party = await _access.FindAsync(User, kind, id, HttpContext.RequestAborted);
 
@@ -189,7 +189,7 @@ public sealed class PartyBankAccountsController : Controller
     /// <param name="kind">The kind of party.</param>
     /// <param name="id">The ID of the party.</param>
     [HttpGet("account/billing/{kind}/{id}/bank-accounts/add")]
-    public async Task<IActionResult> Add(string kind, string id)
+    public async Task<IActionResult> Add([FromRoute] string kind, [FromRoute] string id)
     {
         var party = await _access.FindAsync(User, kind, id, HttpContext.RequestAborted);
 
@@ -212,7 +212,7 @@ public sealed class PartyBankAccountsController : Controller
     [HttpPost("account/billing/{kind}/{id}/bank-accounts/add")]
     [ActionName(nameof(Add))]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddPost(string kind, string id, AddBankAccountViewModel model)
+    public async Task<IActionResult> AddPost([FromRoute] string kind, [FromRoute] string id, AddBankAccountViewModel model)
     {
         var party = await _access.FindAsync(User, kind, id, HttpContext.RequestAborted);
 
@@ -229,12 +229,12 @@ public sealed class PartyBankAccountsController : Controller
         var account = await _manager.NewAsync(cancellationToken: HttpContext.RequestAborted);
 
         account.Owner = party;
-        account.Kind = model.Kind;
+        account.Kind = model.AccountKind;
         account.HolderName = Clean(model.HolderName);
 
-        if (model.Kind is not (BankAccountKind.Checking or BankAccountKind.Savings))
+        if (model.AccountKind is not (BankAccountKind.Checking or BankAccountKind.Savings))
         {
-            ModelState.AddModelError(nameof(model.Kind), S["Choose a checking or savings account."]);
+            ModelState.AddModelError(nameof(model.AccountKind), S["Choose a checking or savings account."]);
         }
 
         // A number typed into a name would be shown to everyone who sees the account.
@@ -309,7 +309,7 @@ public sealed class PartyBankAccountsController : Controller
     /// <param name="accountId">The ID of the bank account.</param>
     [HttpPost("account/billing/{kind}/{id}/bank-accounts/{accountId}/check")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Check(string kind, string id, string accountId)
+    public async Task<IActionResult> Check([FromRoute] string kind, [FromRoute] string id, [FromRoute] string accountId)
     {
         var (party, account) = await FindAsync(kind, id, accountId);
 
@@ -346,7 +346,7 @@ public sealed class PartyBankAccountsController : Controller
     /// <param name="second">The second amount, in cents.</param>
     [HttpPost("account/billing/{kind}/{id}/bank-accounts/{accountId}/confirm")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Confirm(string kind, string id, string accountId, int? first, int? second)
+    public async Task<IActionResult> Confirm([FromRoute] string kind, [FromRoute] string id, [FromRoute] string accountId, int? first, int? second)
     {
         var (party, account) = await FindAsync(kind, id, accountId);
 
@@ -387,7 +387,7 @@ public sealed class PartyBankAccountsController : Controller
     /// <param name="accountId">The ID of the bank account.</param>
     [HttpPost("account/billing/{kind}/{id}/bank-accounts/{accountId}/use")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Use(string kind, string id, string accountId)
+    public async Task<IActionResult> Use([FromRoute] string kind, [FromRoute] string id, [FromRoute] string accountId)
     {
         var (party, account) = await FindAsync(kind, id, accountId);
 
@@ -420,7 +420,7 @@ public sealed class PartyBankAccountsController : Controller
     /// <param name="accountId">The ID of the bank account.</param>
     /// <param name="transactionId">The ID of the balance the person was about to pay, or <see langword="null"/>.</param>
     [HttpGet("account/billing/{kind}/{id}/bank-accounts/{accountId}/authorize", Name = CheckoutBankDebitsConstants.RouteNames.Authorize)]
-    public async Task<IActionResult> Authorize(string kind, string id, string accountId, string transactionId = null)
+    public async Task<IActionResult> Authorize([FromRoute] string kind, [FromRoute] string id, [FromRoute] string accountId, string transactionId = null)
     {
         var (party, account) = await FindAsync(kind, id, accountId);
 
@@ -460,7 +460,7 @@ public sealed class PartyBankAccountsController : Controller
     [HttpPost("account/billing/{kind}/{id}/bank-accounts/{accountId}/authorize")]
     [ActionName(nameof(Authorize))]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AuthorizePost(string kind, string id, string accountId, AuthorizeBankPaymentsViewModel model)
+    public async Task<IActionResult> AuthorizePost([FromRoute] string kind, [FromRoute] string id, [FromRoute] string accountId, AuthorizeBankPaymentsViewModel model)
     {
         var (party, account) = await FindAsync(kind, id, accountId);
 
@@ -573,7 +573,7 @@ public sealed class PartyBankAccountsController : Controller
     /// <param name="id">The ID of the party.</param>
     /// <param name="accountId">The ID of the bank account.</param>
     [HttpGet("account/billing/{kind}/{id}/bank-accounts/{accountId}/remove")]
-    public async Task<IActionResult> Remove(string kind, string id, string accountId)
+    public async Task<IActionResult> Remove([FromRoute] string kind, [FromRoute] string id, [FromRoute] string accountId)
     {
         var (party, account) = await FindAsync(kind, id, accountId);
 
@@ -603,7 +603,7 @@ public sealed class PartyBankAccountsController : Controller
     [HttpPost("account/billing/{kind}/{id}/bank-accounts/{accountId}/remove")]
     [ActionName(nameof(Remove))]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RemovePost(string kind, string id, string accountId)
+    public async Task<IActionResult> RemovePost([FromRoute] string kind, [FromRoute] string id, [FromRoute] string accountId)
     {
         var (party, account) = await FindAsync(kind, id, accountId);
 

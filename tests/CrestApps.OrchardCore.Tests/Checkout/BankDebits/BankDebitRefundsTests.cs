@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.BankDebits.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
@@ -129,6 +130,54 @@ public sealed class BankDebitRefundsTests
         Assert.Empty(_disbursements);
     }
 
+    [Theory]
+    [InlineData(false, "account_changed")]
+    [InlineData(true, null)]
+    public async Task RefundAsync_AfterTheNumbersChanged_SendsNothing_UnlessTheBankCorrectedThem(bool isCorrection, string refusal)
+    {
+        // Arrange
+        var debit = await DebitAsync(BankDebitStatus.Cleared);
+        var account = await _context.Ach.Banking.Manager.FindByIdAsync(debit.BankAccountId, TestContext.Current.CancellationToken);
+
+        _context.Ach.Banking.Now = _context.Ach.Banking.Now.AddDays(1);
+        Assert.Empty(isCorrection
+            ? _context.Ach.Banking.Service.ApplyCorrection(account, null, "987654321", null)
+            : _context.Ach.Banking.Service.ApplyNumbers(account, null, "987654321"));
+        account.Status = BankAccountStatus.Verified;
+
+        // Act
+        var result = await Refunds().RefundAsync(Refund(debit, 10m, "1"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(refusal, result.FailureCode);
+        Assert.Equal(isCorrection ? 1 : 0, _disbursements.Count);
+    }
+
+    [Fact]
+    public async Task RefundAsync_WhileAReturnOfTheDebitWaitsForAPerson_SendsNothing()
+    {
+        // Arrange
+        var debit = await DebitAsync(BankDebitStatus.Cleared);
+
+        await _context.Ach.Items.CreateAsync(new AchReturnItem
+        {
+            ItemId = "return-1",
+            Kind = AchReturnItemKind.Return,
+            Status = AchReturnItemStatus.NeedsReview,
+            TraceNumber = debit.Current.TraceNumber,
+            Code = "R10",
+            LineIsDebit = true,
+            ReceivedUtc = _context.Ach.Banking.Now.AddDays(3),
+        }, TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await Refunds().RefundAsync(Refund(debit, 10m, "1"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("return_waiting", result.FailureCode);
+        Assert.Empty(_disbursements);
+    }
+
     [Fact]
     public async Task StopAsync_WhenTheBankReturnsTheDebit_StopsWhatWaitsAndNamesWhatWasSent()
     {
@@ -193,6 +242,8 @@ public sealed class BankDebitRefundsTests
         var debit = _context.Store.Entries.Single();
 
         debit.Status = status;
+        debit.Current.TraceNumber = "021000020000001";
+        debit.Current.BatchedUtc = _context.Ach.Banking.Now;
 
         return debit;
     }
@@ -248,6 +299,7 @@ public sealed class BankDebitRefundsTests
 
         return new BankDebitRefunds(
             _context.Store,
+            _context.Service,
             service.Object,
             store.Object,
             _context.Ach.Banking.Manager,

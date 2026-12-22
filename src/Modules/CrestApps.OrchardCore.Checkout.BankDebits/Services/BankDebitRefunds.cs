@@ -2,6 +2,8 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.BankDebits.Core.Services;
 using CrestApps.OrchardCore.Banking.BankDebits.Models;
+using CrestApps.OrchardCore.Banking.BankDebits.Services;
+using CrestApps.OrchardCore.Banking.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
@@ -32,6 +34,7 @@ internal sealed class BankDebitRefunds
     private static readonly TimeSpan _madeWithin = TimeSpan.FromHours(1);
 
     private readonly IBankDebitStore _debits;
+    private readonly IBankDebitService _debitService;
     private readonly IDisbursementService _disbursements;
     private readonly IDisbursementStore _disbursementStore;
     private readonly IBankAccountManager _bankAccounts;
@@ -48,6 +51,7 @@ internal sealed class BankDebitRefunds
     /// Initializes a new instance of the <see cref="BankDebitRefunds"/> class.
     /// </summary>
     /// <param name="debits">Reads the debits.</param>
+    /// <param name="debitService">Tells whether a return of a debit waits for a person.</param>
     /// <param name="disbursements">Sends the money back.</param>
     /// <param name="disbursementStore">Finds the refunds made so far.</param>
     /// <param name="bankAccounts">Finds the account the money goes back to.</param>
@@ -60,6 +64,7 @@ internal sealed class BankDebitRefunds
     /// <param name="stringLocalizer">The localizer.</param>
     public BankDebitRefunds(
         IBankDebitStore debits,
+        IBankDebitService debitService,
         IDisbursementService disbursements,
         IDisbursementStore disbursementStore,
         IBankAccountManager bankAccounts,
@@ -72,6 +77,7 @@ internal sealed class BankDebitRefunds
         IStringLocalizer<BankDebitRefunds> stringLocalizer)
     {
         _debits = debits;
+        _debitService = debitService;
         _disbursements = disbursements;
         _disbursementStore = disbursementStore;
         _bankAccounts = bankAccounts;
@@ -131,6 +137,12 @@ internal sealed class BankDebitRefunds
                     : S["The bank debit was not collected, so there is nothing to send back."]);
             }
 
+            // What the bank sent back may be the money itself, and then it would leave twice.
+            if (await _debitService.IsHeldAsync(debit, cancellationToken))
+            {
+                return PaymentRefundResult.Failed("return_waiting", S["The bank sent something back about this payment, and somebody has to look at it first. Handle it under Bank returns, then refund what is left."]);
+            }
+
             var amount = CurrencyScale.Round(context.Amount, debit.Currency);
             var left = debit.Amount - earlier.Where(Counts).Sum(refund => refund.Amount);
 
@@ -144,6 +156,12 @@ internal sealed class BankDebitRefunds
             if (account is not { Status: BankAccountStatus.Verified })
             {
                 return PaymentRefundResult.Failed("account_unusable", S["The bank account the money came from is no longer verified. Send the money back another way."]);
+            }
+
+            // Only the account's own bank can say that other numbers are still the account the money came from.
+            if (BankAccountNumberHistory.WasReplacedSince(account, debit.Current?.BatchedUtc ?? debit.CreatedUtc))
+            {
+                return PaymentRefundResult.Failed("account_changed", S["The numbers of the bank account changed after the payment was collected, so the refund could reach somebody else. Send the money back another way, such as by check, and record it."]);
             }
 
             var originator = string.IsNullOrEmpty(debit.OriginatorId) ? null : await _originators.FindByIdAsync(debit.OriginatorId, cancellationToken);

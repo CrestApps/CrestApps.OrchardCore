@@ -65,7 +65,7 @@ public sealed class BankDebitPaymentProviderTests
 
         // Assert
         Assert.Equal((false, true, false), (result.Succeeded, result.Declined, result.OutcomeUnknown));
-        Assert.Equal(PaymentFailureKinds.MethodInvalid, result.FailureKind);
+        Assert.Equal(PaymentFailureKinds.AuthorizationRevoked, result.FailureKind);
         Assert.Empty(_context.Store.Entries);
     }
 
@@ -233,7 +233,7 @@ public sealed class BankDebitPaymentProviderTests
         var issues = new BankAuthorizationIssues(Mock.Of<IPaymentIssueStore>(), Mock.Of<IPaymentIssueRecorder>(), RecipeRoundTrip.Localizer<BankAuthorizationIssues>());
 
         return new OffSessionProvider(
-            new BankDebitPaymentProvider(_context.Service, payments, null, issues, new HttpContextAccessor { HttpContext = _httpContext }, null, clock.Object, RecipeRoundTrip.Localizer<BankDebitPaymentProvider>()),
+            new BankDebitPaymentProvider(_context.Service, payments, null, issues, Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == _httpContext), null, clock.Object, RecipeRoundTrip.Localizer<BankDebitPaymentProvider>()),
             account);
     }
 

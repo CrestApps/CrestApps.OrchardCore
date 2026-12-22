@@ -40,6 +40,7 @@ public sealed class Startup : StartupBase
 
         services.AddBankAccountObserver<BankPaymentMethodObserver>();
         services.AddBankDebitObserver<BankDebitPaymentObserver>();
+        services.AddBankDebitSource<TransactionBankDebitSource>();
         services.AddDisbursementObserver<BankDebitRefundObserver>();
         services.AddSingleton<IBackgroundTask, BankDebitRefundsBackgroundTask>();
 

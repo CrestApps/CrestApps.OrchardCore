@@ -22,7 +22,7 @@ public class AddBankAccountViewModel
     /// <summary>
     /// Gets or sets the kind of account.
     /// </summary>
-    public BankAccountKind Kind { get; set; }
+    public BankAccountKind AccountKind { get; set; }
 
     /// <summary>
     /// Gets or sets the routing number.

@@ -5,14 +5,17 @@ using CrestApps.OrchardCore.Banking.BankDebits;
 using CrestApps.OrchardCore.Banking.BankDebits.Core.Services;
 using CrestApps.OrchardCore.Banking.BankDebits.Models;
 using CrestApps.OrchardCore.Banking.BankDebits.Services;
+using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.PaymentAuthorizations;
 using CrestApps.OrchardCore.PaymentAuthorizations.Models;
 using CrestApps.OrchardCore.PaymentAuthorizations.Services;
 using CrestApps.OrchardCore.Tests.AchOrigination;
+using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -67,6 +70,162 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
         Assert.Equal(BankDebitStatus.Cleared, Assert.Single(await DebitsAsync(invoice)).Status);
         Assert.Equal((TransactionStatus.Paid, 100m), await StateAsync(invoice));
         Assert.Empty(await IssuesAsync(invoice));
+
+        // And only now the customer gets a receipt, once.
+        Assert.Single(_site.Messages.Of(TransactionEmailKinds.PaymentReceipt, invoice.TransactionId));
+    }
+
+    [Theory]
+    [InlineData(100, TransactionStatus.Paid)]
+    [InlineData(40, TransactionStatus.PartiallyPaid)]
+    public async Task AnInvoicePaidAnotherWayMeanwhile_IsNotCollected(int paid, TransactionStatus expected)
+    {
+        // Arrange: the debit waits for a bank file, and a check arrives.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var invoice = await _site.IssueInvoiceAsync();
+
+        await ChargeAsync(invoice);
+        await _site.InTenantAsync(async services =>
+        {
+            var recorded = await services.GetRequiredService<ITransactionCommandService>().RecordOfflinePaymentAsync(invoice.TransactionId, paid, "Check 1001", null, cancellationToken);
+
+            Assert.True(recorded.Succeeded, string.Join(" ", recorded.Errors));
+        });
+
+        // Act
+        var debit = Assert.Single(await DebitsAsync(invoice));
+        var made = await _site.InTenantAsync(services => services.GetRequiredService<IBankDebitService>().CreateFileAsync(
+            new BankDebitFileRequest { OriginatorId = _site.OriginatorId, DebitIds = [debit.ItemId] },
+            cancellationToken));
+
+        await TellAsync();
+        await ChargeAsync(invoice);
+
+        // Assert: a rest is not charged by itself either.
+        Assert.Null(made.FileId);
+
+        var ended = Assert.Single(await DebitsAsync(invoice));
+
+        Assert.Equal((BankDebitStatus.Canceled, BankDebitFailure.NoLongerOwed, true), (ended.Status, ended.Failure, ended.NeedsReview));
+        Assert.Equal((expected, (decimal)paid), await StateAsync(invoice));
+    }
+
+    [Fact]
+    public async Task AnInvoicePaidAnotherWay_WhileTheBankHasTheDebit_AsksAPersonToGiveOneBack()
+    {
+        // Arrange
+        var invoice = await _site.IssueInvoiceAsync();
+
+        await ChargeAsync(invoice);
+        await SendAsync(invoice);
+        await _site.InTenantAsync(async services =>
+        {
+            var recorded = await services.GetRequiredService<ITransactionCommandService>().RecordOfflinePaymentAsync(invoice.TransactionId, 100m, "Check 1002", null, TestContext.Current.CancellationToken);
+
+            Assert.True(recorded.Succeeded, string.Join(" ", recorded.Errors));
+        });
+
+        // Act
+        await PassAsync(TimeSpan.FromDays(17));
+
+        // Assert
+        Assert.Equal(BankDebitStatus.Cleared, Assert.Single(await DebitsAsync(invoice)).Status);
+        Assert.Equal(TransactionStatus.Paid, (await StateAsync(invoice)).Status);
+        Assert.NotEmpty(await IssuesAsync(invoice));
+    }
+
+    [Fact]
+    public async Task AfterThePayersBankCorrectsTheAccount_ThePaymentMethodAsksForANewAuthorization()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var invoice = await _site.IssueInvoiceAsync();
+
+        await ChargeAsync(invoice);
+        await SendAsync(invoice);
+
+        async Task<(BankAccountStatus Status, string MethodId, string Last4)> ReadAsync()
+            => await _site.InTenantAsync(async services =>
+            {
+                var account = await services.GetRequiredService<IBankAccountManager>().FindByIdAsync(invoice.BankAccountId, cancellationToken);
+                var method = Assert.Single(await services.GetRequiredService<ISavedPaymentMethodStore>().ListAsync(account.Owner, cancellationToken));
+
+                return (account.Status, method.ItemId, method.PaymentMethod.Last4);
+            });
+
+        var before = await ReadAsync();
+
+        // A bank corrects an account days after it got the debit.
+        _site.Clock.Ahead += TimeSpan.FromDays(1);
+
+        // Act
+        await _site.InTenantAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IBankAccountManager>();
+            var account = await manager.FindByIdAsync(invoice.BankAccountId, cancellationToken);
+
+            Assert.Empty(services.GetRequiredService<IBankAccountService>().ApplyCorrection(account, null, "5551230987", null));
+            await manager.UpdateAsync(account, cancellationToken: cancellationToken);
+        });
+
+        // Assert: the debit the bank has goes on, and the next one needs a signature for the new numbers.
+        var after = await ReadAsync();
+
+        Assert.Equal((BankAccountStatus.Verified, "0987"), (after.Status, after.Last4));
+        Assert.NotEqual(before.MethodId, after.MethodId);
+        Assert.Null(Assert.Single(await DebitsAsync(invoice)).ReviewNote);
+        await PassAsync(TimeSpan.FromDays(17));
+        Assert.Equal((TransactionStatus.Paid, 100m), await StateAsync(invoice));
+    }
+
+    [Fact]
+    public async Task ACheckWhoseDepositsWereNeverSent_StartsAgain_WithoutTheOldDeposits()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var owner = new PartyRef(PartyKinds.Account, "late-deposits");
+        var id = await _site.AddAccountAsync("Checking", "7766554433", owner);
+
+        async Task StartAsync()
+            => await _site.InTenantAsync(async services =>
+            {
+                var account = await services.GetRequiredService<IBankAccountManager>().FindByIdAsync(id, cancellationToken);
+                var started = await services.GetRequiredService<IBankAccountService>().StartVerificationAsync(account, BankDebitsConstants.SmallDepositsVerifier, cancellationToken);
+
+                Assert.True(started.Succeeded, started.Message);
+            });
+
+        await StartAsync();
+
+        // Act
+        _site.Clock.Ahead += TimeSpan.FromDays(20);
+        await StartAsync();
+
+        // Assert: two of the four go out.
+        var deposits = await _site.InTenantAsync(async services => (await services.GetRequiredService<IDisbursementManager>().GetAllAsync(cancellationToken)).Where(entry => entry.DestinationBankAccountId == id).ToArray());
+
+        Assert.Equal((2, 2), (deposits.Count(deposit => deposit.Status == DisbursementStatus.Canceled), deposits.Count(deposit => deposit.Status == DisbursementStatus.Pending)));
+        Assert.Equal(BankAccountStatus.VerificationSent, (await _site.InTenantAsync(services => services.GetRequiredService<IBankAccountManager>().FindByIdAsync(id, cancellationToken).AsTask())).Status);
+    }
+
+    [Fact]
+    public async Task AChargeThatMovesToAPeriodWithoutRoom_IsToldFromOneThatIsNotAllowed()
+    {
+        // Arrange
+        var payer = new PartyRef(PartyKinds.Account, "monthly");
+
+        await _site.AuthorizeAsync(payer, "Monthly Ltd", "method-monthly", "1234", PaymentAuthorizationFrequency.Monthly);
+        Assert.True((await ReserveAsync(payer, "monthly-1", 50m)).Succeeded);
+        _site.Clock.Ahead += TimeSpan.FromDays(32);
+        Assert.True((await ReserveAsync(payer, "monthly-2", 50m)).Succeeded);
+
+        // Act
+        var late = await ReserveAsync(payer, "monthly-1", 50m);
+        var another = await ReserveAsync(payer, "monthly-1", 60m);
+
+        // Assert
+        Assert.Equal((false, true), (late.Succeeded, late.IsLimitReached));
+        Assert.Equal((false, false), (another.Succeeded, another.IsLimitReached));
     }
 
     [Fact]
@@ -147,6 +306,16 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
             Assert.All(deposits, deposit => Assert.InRange(deposit.Amount, 0.01m, 0.99m));
         });
     }
+
+    private Task<PaymentAuthorizationReservation> ReserveAsync(PartyRef payer, string key, decimal amount)
+        => _site.InTenantAsync(services => services.GetRequiredService<IPaymentAuthorizationService>().ReserveAsync(new PaymentAuthorizationQuery
+        {
+            Payer = payer,
+            Rail = PaymentAuthorizationsConstants.Rails.BankDebit,
+            MethodReference = "method-monthly",
+            Amount = amount,
+            Currency = "USD",
+        }, key, TestContext.Current.CancellationToken));
 
     private Task<SavedPaymentMethodChargeResult> ChargeAsync(BankInvoice invoice)
         => _site.InTenantAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().ChargeAsync(invoice.TransactionId, TestContext.Current.CancellationToken));

@@ -102,7 +102,7 @@
                 }
                 else if (account.Status == BankAccountStatus.VerificationSent && account.Check is { Status: BankAccountCheckStatus.Expired or BankAccountCheckStatus.Returned })
                 {
-                    <p class="mb-2">@(account.Check.Status == BankAccountCheckStatus.Expired ? T["The time to enter the amounts is over."] : T["The bank returned the deposits. Check the numbers of the account."])</p>
+                    <p class="mb-2">@(account.Check.Status == BankAccountCheckStatus.Expired ? T["This check is over. Ask for new deposits and enter their amounts."] : T["The bank returned the deposits. Check the numbers of the account."])</p>
                     @if (account.Check.Status == BankAccountCheckStatus.Expired)
                     {
                         <form method="post" action="@Link("Check", account.Id)" class="no-multisubmit">
