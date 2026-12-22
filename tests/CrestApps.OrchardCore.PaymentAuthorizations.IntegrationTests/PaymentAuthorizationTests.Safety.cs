@@ -607,6 +607,82 @@ public sealed partial class PaymentAuthorizationTests
         }
     }
 
+    [Theory]
+    [InlineData(PartyKinds.Contact)]
+    [InlineData(PartyKinds.Customer)]
+    public async Task ErasingAPayerSomeoneElseSignsFor_FindsThemByTheirRecord_AndKeepsTheSigner(string kind)
+    {
+        // Arrange: nothing on the authorization says who the person is but the record that pays.
+        const string Name = "Nora Record";
+        var party = new PartyRef(kind, Guid.NewGuid().ToString("n")[..26]);
+        var user = await CreatePayerAsync();
+        var waiting = await RequestAsync(user, change: create => Set(create, party));
+        var granted = await RequestAsync(user, change: create => Set(create, party));
+        var other = await RequestAsync(user, change: create => Set(create, new PartyRef(kind, Guid.NewGuid().ToString("n")[..26])));
+        await SignAsync(granted, "Robin Helper");
+        var subject = new PersonalDataSubject(phoneNumber: "+17025550188");
+        subject.AddName(Name);
+        subject.AddParty(party);
+        var export = new PersonalDataExport();
+
+        // Act
+        await _site.InTenantAsync(services => services.GetServices<IPersonalDataContributor>()
+            .Single(contributor => contributor.GetType().Name == "PaymentAuthorizationPersonalDataContributor")
+            .ExportAsync(new PersonalDataExportContext(subject, export), TestContext.Current.CancellationToken));
+        await EraseAsync(subject);
+
+        // Assert: the export has both without the address of the person who signs.
+        Assert.Equal(
+            new[] { waiting.Authorization.ItemId, granted.Authorization.ItemId }.Order(StringComparer.Ordinal),
+            export.Records.Select(record => record.Id).Order(StringComparer.Ordinal));
+        Assert.All(export.Records, record => Assert.Null(record.Fields[nameof(PaymentAuthorization.SignerEmail)]));
+
+        var erased = await FindAsync(waiting);
+        Assert.Equal((PaymentAuthorizationStatus.Cancelled, "(erased)", "Robin Helper", null), (erased.Status, erased.PayerName, erased.SignerName, erased.Text));
+        Assert.Null(await FindSignatureAsync(waiting));
+        Assert.Empty(await ListTimelineAsync(waiting));
+        Assert.Equal((PaymentAuthorizationStatus.Active, Name), ((await FindAsync(granted)).Status, (await FindAsync(granted)).PayerName));
+        Assert.Equal((PaymentAuthorizationStatus.Pending, Name), ((await FindAsync(other)).Status, (await FindAsync(other)).PayerName));
+
+        static void Set(PaymentAuthorizationCreate create, PartyRef payer)
+        {
+            create.Payer = payer;
+            create.PayerName = Name;
+            create.SignerName = "Robin Helper";
+            create.SignerEmail = "robin.helper@example.com";
+            create.SignerUserId = null;
+        }
+    }
+
+    [Fact]
+    public async Task ErasingAContactWhoSignsWithAnUnknownAddress_RemovesThemAsThePayerAndTheSigner_AlsoWhenDoneTwice()
+    {
+        // Arrange: the request for erasure knows the contact, but not the address they sign with.
+        const string Name = "Nell Nomail";
+        var contact = new PartyRef(PartyKinds.Contact, Guid.NewGuid().ToString("n")[..26]);
+        var requested = await RequestAsync(await CreatePayerAsync(), change: create =>
+        {
+            create.Payer = contact;
+            create.PayerName = Name;
+            create.SignerName = Name;
+            create.SignerEmail = "nell.nomail@example.com";
+            create.SignerUserId = null;
+            create.Scope.SourceDescription = "The yearly plan of Nell Nomail";
+        });
+        var subject = new PersonalDataSubject(phoneNumber: "+17025550189");
+        subject.AddParty(contact);
+
+        // Act: the first erasure removes the address, which the second one then can't go by.
+        await EraseAsync(subject);
+        await EraseAsync(subject);
+
+        // Assert
+        var erased = await FindAsync(requested);
+        Assert.Equal(("(erased)", "(erased)", null), (erased.PayerName, erased.SignerName, erased.SignerEmail));
+        Assert.DoesNotContain(Name, erased.Scope.SourceDescription, StringComparison.Ordinal);
+        Assert.Null(await FindSignatureAsync(requested));
+    }
+
     [Fact]
     public async Task ThePurge_DeletesAWholeBatch_NotOnlyTheFirst()
     {

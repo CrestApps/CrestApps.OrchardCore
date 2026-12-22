@@ -64,13 +64,13 @@ internal sealed class PaymentAuthorizationPersonalDataContributor : IPersonalDat
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        foreach (var authorization in await _store.ListForPersonAsync(context.Subject.Emails, context.Subject.UserIds, cancellationToken))
+        foreach (var authorization in await _store.ListForPersonAsync(context.Subject.Emails, context.Subject.UserIds, context.Subject.Parties, cancellationToken))
         {
             var record = context.Add(PaymentAuthorizationsConstants.RecordKind, authorization.ItemId, authorization.TextTitle, authorization.CreatedUtc);
             record.Fields[nameof(PaymentAuthorization.Status)] = authorization.Status.ToString();
             record.Fields[nameof(PaymentAuthorization.PayerName)] = authorization.PayerName;
             record.Fields[nameof(PaymentAuthorization.SignerName)] = authorization.SignerName;
-            record.Fields[nameof(PaymentAuthorization.SignerEmail)] = authorization.SignerEmail;
+            record.Fields[nameof(PaymentAuthorization.SignerEmail)] = IsSigner(authorization, context.Subject) ? authorization.SignerEmail : null;
             record.Fields[nameof(PaymentAuthorization.Rail)] = authorization.Rail;
             record.Fields[nameof(PaymentAuthorization.MethodLabel)] = authorization.MethodLabel;
             record.Fields[nameof(PaymentAuthorization.Last4)] = authorization.Last4;
@@ -89,7 +89,7 @@ internal sealed class PaymentAuthorizationPersonalDataContributor : IPersonalDat
         var kept = 0;
 
         // Each is read again by its id when its turn comes, so what is saved is always the document as it is now.
-        var ids = (await _store.ListForPersonAsync(context.Subject.Emails, context.Subject.UserIds, cancellationToken))
+        var ids = (await _store.ListForPersonAsync(context.Subject.Emails, context.Subject.UserIds, context.Subject.Parties, cancellationToken))
             .Select(found => found.ItemId)
             .ToArray();
 
@@ -157,20 +157,37 @@ internal sealed class PaymentAuthorizationPersonalDataContributor : IPersonalDat
         return true;
     }
 
+    private static bool IsPayer(PaymentAuthorization authorization, PersonalDataSubject subject)
+        => subject.IsParty(authorization.Payer)
+            || (string.Equals(authorization.Payer.Kind, PartyKinds.User, StringComparison.OrdinalIgnoreCase) && subject.IsUser(authorization.Payer.Id));
+
+    // Someone who pays and signs under one name is one person, also when the request doesn't know the address they signed with.
+    private static bool IsSigner(PaymentAuthorization authorization, PersonalDataSubject subject)
+        => subject.IsUser(authorization.SignerUserId)
+            || subject.IsEmail(authorization.SignerEmail)
+            || (IsPayer(authorization, subject) && HasOneName(authorization));
+
+    private static bool HasOneName(PaymentAuthorization authorization)
+        => !string.IsNullOrWhiteSpace(authorization.SignerName)
+            && string.Equals(authorization.PayerName?.Trim(), authorization.SignerName.Trim(), StringComparison.OrdinalIgnoreCase);
+
     private async Task EraseAsync(PaymentAuthorization authorization, PersonalDataAnonymizeContext context, CancellationToken cancellationToken)
     {
         // The signer and the payer can be two people, or a person and a company: only this person's data goes.
         PersonalDataSubject signer = null;
-        var isPayer = string.Equals(authorization.Payer.Kind, PartyKinds.User, StringComparison.OrdinalIgnoreCase) && context.Subject.IsUser(authorization.Payer.Id);
+        var isPayer = IsPayer(authorization, context.Subject);
 
-        if (context.Subject.IsUser(authorization.SignerUserId) || context.Subject.IsEmail(authorization.SignerEmail))
+        if (IsSigner(authorization, context.Subject))
         {
-            // The request may know the person by their e-mail address alone, while the record holds their name.
-            signer = new PersonalDataSubject(authorization.SignerUserId, authorization.SignerEmail);
+            // The request may know the person by their e-mail address alone, while the record holds their name. It is only
+            // used to scrub, which looks at addresses and names, so the payer's id stands in once an earlier
+            // erasure removed both.
+            var hasNoAddress = string.IsNullOrWhiteSpace(authorization.SignerUserId) && string.IsNullOrWhiteSpace(authorization.SignerEmail);
+            signer = new PersonalDataSubject(hasNoAddress ? authorization.Payer.Id : authorization.SignerUserId, authorization.SignerEmail);
             signer.AddName(authorization.SignerName);
 
             // A contact, a customer or a dependent is a person too, and one who signs for themself has the same name twice.
-            isPayer = isPayer || string.Equals(authorization.PayerName?.Trim(), authorization.SignerName?.Trim(), StringComparison.OrdinalIgnoreCase);
+            isPayer = isPayer || HasOneName(authorization);
             authorization.SignerName = context.ReplaceName(authorization.SignerName);
             authorization.SignerEmail = null;
             authorization.SignerUserId = null;

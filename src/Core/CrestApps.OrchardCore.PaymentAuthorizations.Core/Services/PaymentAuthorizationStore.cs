@@ -139,9 +139,10 @@ public sealed class PaymentAuthorizationStore : DocumentCatalog<PaymentAuthoriza
     /// </summary>
     /// <param name="emails">Their e-mail addresses.</param>
     /// <param name="userIds">Their user ids.</param>
+    /// <param name="parties">The records that are the person, such as their contact, which can pay while someone else signs.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The authorizations.</returns>
-    public async Task<IReadOnlyList<PaymentAuthorization>> ListForPersonAsync(IEnumerable<string> emails, IEnumerable<string> userIds, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<PaymentAuthorization>> ListForPersonAsync(IEnumerable<string> emails, IEnumerable<string> userIds, IEnumerable<PartyRef> parties, CancellationToken cancellationToken = default)
     {
         var addresses = (emails ?? [])
             .Where(email => !string.IsNullOrWhiteSpace(email))
@@ -167,6 +168,14 @@ public sealed class PaymentAuthorizationStore : DocumentCatalog<PaymentAuthoriza
 
             Add(await Session.Query<PaymentAuthorization, PaymentAuthorizationIndex>(index => index.SignerUserId.IsIn(users), collection: CollectionName).ListAsync(cancellationToken));
             Add(await Session.Query<PaymentAuthorization, PaymentAuthorizationIndex>(index => index.PayerKind == userKind && index.PayerId.IsIn(users), collection: CollectionName).ListAsync(cancellationToken));
+        }
+
+        foreach (var kind in (parties ?? []).Where(party => !party.IsEmpty).GroupBy(party => party.Kind, StringComparer.Ordinal))
+        {
+            var payerKind = PaymentAuthorizationsIndexSchema.Fit(kind.Key, PaymentAuthorizationsIndexSchema.KindLength);
+            var payerIds = kind.Select(party => PaymentAuthorizationsIndexSchema.Fit(party.Id, PaymentAuthorizationsIndexSchema.IdLength)).Distinct(StringComparer.Ordinal).ToArray();
+
+            Add(await Session.Query<PaymentAuthorization, PaymentAuthorizationIndex>(index => index.PayerKind == payerKind && index.PayerId.IsIn(payerIds), collection: CollectionName).ListAsync(cancellationToken));
         }
 
         return await LoadedAsync(found.Values);
