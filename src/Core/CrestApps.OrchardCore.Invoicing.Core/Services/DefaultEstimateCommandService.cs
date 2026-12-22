@@ -189,7 +189,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
     }
 
     private Task<EstimateCommandResult> AcceptCoreAsync(string estimateId, EstimateAcceptanceRequest request, CancellationToken cancellationToken)
-        => RunAsync(estimateId, async (estimate, result) =>
+        => RunDeductingAsync(estimateId, async (estimate, result) =>
         {
             ArgumentNullException.ThrowIfNull(request);
 
@@ -389,7 +389,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             revision.Currency = estimate.Currency;
             revision.PricesIncludeTax = estimate.PricesIncludeTax;
             revision.Lines = [.. estimate.Lines.Select(line => CopyLine(line, keepId: true))];
-            revision.Charges = [.. estimate.Charges];
+            revision.Charges = [.. estimate.Charges.Select(CopyCharge)];
             revision.Notes = estimate.Notes;
             revision.Terms = estimate.Terms;
             revision.Footer = estimate.Footer;
@@ -424,7 +424,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
     /// <inheritdoc/>
     public Task<EstimateCommandResult> ConvertAsync(string estimateId, EstimateConversion conversion, CancellationToken cancellationToken = default)
-        => RunAsync(estimateId, async (estimate, result) =>
+        => RunDeductingAsync(estimateId, async (estimate, result) =>
         {
             if (conversion == EstimateConversion.None)
             {
@@ -797,7 +797,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         else
         {
             invoice.Lines = [.. EstimateSections.OneTimeLines(estimate).Select(line => CopyLine(line, keepId: false))];
-            invoice.Charges = [.. estimate.Charges];
+            invoice.Charges = [.. estimate.Charges.Select(CopyCharge)];
             invoice.Notes = estimate.Notes;
             invoice.Terms = estimate.Terms;
             invoice.Footer = estimate.Footer;
@@ -808,12 +808,20 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         if (kind == InvoiceKind.Standard)
         {
             // The deposit paid on the estimate's prepayment invoices is deducted from the final invoice.
+            var prepayments = _serviceProvider.GetRequiredService<IInvoicePrepaymentService>();
             var deducted = false;
 
             foreach (var invoiceId in estimate.InvoiceIds)
             {
                 if (await _invoices.FindByIdAsync(invoiceId, cancellationToken) is { Kind: InvoiceKind.Prepayment, Status: InvoiceStatus.Open, AmountPaid: > 0m } prepayment)
                 {
+                    if (await prepayments.IsDeductedAsync(prepayment, cancellationToken))
+                    {
+                        AddHistory(estimate, DocumentEventKinds.Note, S["The deposit paid on invoice {0} was taken off another invoice already, so it isn't taken off this one.", prepayment.Number].Value);
+
+                        continue;
+                    }
+
                     deducted |= InvoicePrepayments.AddDeduction(invoice, prepayment, S);
                 }
             }
@@ -950,6 +958,25 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         }
 
         return null;
+    }
+
+    // Runs a command that may take prepayments off an invoice. No other invoice can take the same ones off until it is saved.
+    private async Task<EstimateCommandResult> RunDeductingAsync(
+        string estimateId,
+        Func<Estimate, EstimateCommandResult, Task<Func<IEstimateObserver, Task>>> command,
+        CancellationToken cancellationToken)
+    {
+        var (locker, locked) = await InvoicePrepayments.TryAcquireLockAsync(_distributedLock);
+
+        if (!locked)
+        {
+            return new EstimateCommandResult().Fail(S["Another invoice is being made right now. Try again in a moment."]);
+        }
+
+        await using (locker)
+        {
+            return await RunAsync(estimateId, command, cancellationToken);
+        }
     }
 
     // Runs one command under the estimate's lock, saves what it changed with the rest of the unit of work, and tells the
@@ -1101,10 +1128,27 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             EstimateOptions = keepId ? CopyOptions(line.EstimateOptions) : null,
         };
 
+    // The calculator writes on the charges it is given, so an invoice and its estimate never share one.
+    private static DocumentCharge CopyCharge(DocumentCharge charge)
+        => charge is null ? null : new()
+        {
+            Id = charge.Id,
+            Kind = charge.Kind,
+            Name = charge.Name,
+            Percent = charge.Percent,
+            Amount = charge.Amount,
+            TaxCategoryCode = charge.TaxCategoryCode,
+            Taxes = [.. charge.Taxes ?? []],
+            TaxTreatment = charge.TaxTreatment,
+            TaxTreatmentReason = charge.TaxTreatmentReason,
+            Net = charge.Net,
+            TaxAmount = charge.TaxAmount,
+        };
+
     private static EstimateLineOptions CopyOptions(EstimateLineOptions options)
         => options is null ? null : new EstimateLineOptions
         {
-            Recurrence = options.Recurrence is null ? null : new EstimateRecurrence { Frequency = options.Recurrence.Frequency, TermMonths = options.Recurrence.TermMonths },
+            Recurrence = options.Recurrence is null ? null : new EstimateRecurrence { Frequency = options.Recurrence.Frequency, TermMonths = options.Recurrence.TermMonths, IsCounted = options.Recurrence.IsCounted },
             ConversionTarget = options.ConversionTarget,
         };
 

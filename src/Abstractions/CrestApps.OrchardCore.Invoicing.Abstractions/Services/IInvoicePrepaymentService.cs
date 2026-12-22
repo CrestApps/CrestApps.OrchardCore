@@ -30,13 +30,21 @@ public interface IInvoicePrepaymentService
 
     /// <summary>
     /// Lists the prepayment invoices a new invoice of a customer could deduct: issued, paid at least in part, in the
-    /// currency, and not deducted by any invoice that is not void. For an offer that promises the deduction before there is
-    /// an invoice.
+    /// currency, and not deducted by any invoice that is not void. One paid for work that is still to be invoiced, on an
+    /// estimate or a draft invoice, is left out: it comes off the invoice of that work. For an offer that promises the
+    /// deduction before there is an invoice.
     /// </summary>
     /// <param name="billTo">The customer.</param>
     /// <param name="currency">The currency.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<IReadOnlyList<Invoice>> ListAvailableAsync(PartyRef billTo, string currency, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tells whether an invoice that is not void deducts a prepayment invoice.
+    /// </summary>
+    /// <param name="prepayment">The prepayment invoice.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<bool> IsDeductedAsync(Invoice prepayment, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deducts what was paid on a prepayment invoice from a draft invoice, as a <see cref="DocumentLineKind.Deposit"/>

@@ -4,7 +4,10 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Taxation.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Settings;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 
@@ -14,20 +17,29 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 public sealed class DefaultInvoicePrepaymentService : IInvoicePrepaymentService
 {
     private readonly IInvoiceManager _invoices;
+    private readonly IEstimateStore _estimates;
     private readonly IDocumentCalculator _calculator;
     private readonly ISiteService _siteService;
+    private readonly IDistributedLock _distributedLock;
+    private readonly ISession _session;
 
     internal readonly IStringLocalizer S;
 
     public DefaultInvoicePrepaymentService(
         IInvoiceManager invoices,
+        IEstimateStore estimates,
         IDocumentCalculator calculator,
         ISiteService siteService,
+        IDistributedLock distributedLock,
+        ISession session,
         IStringLocalizer<DefaultInvoicePrepaymentService> stringLocalizer)
     {
         _invoices = invoices;
+        _estimates = estimates;
         _calculator = calculator;
         _siteService = siteService;
+        _distributedLock = distributedLock;
+        _session = session;
         S = stringLocalizer;
     }
 
@@ -169,7 +181,8 @@ public sealed class DefaultInvoicePrepaymentService : IInvoicePrepaymentService
         foreach (var prepayment in billed.Entries.Where(IsPaidPrepayment))
         {
             if (string.Equals(prepayment.Currency, currency.Trim(), StringComparison.OrdinalIgnoreCase) &&
-                !await IsDeductedElsewhereAsync(prepayment, exceptInvoiceId: null, cancellationToken))
+                !await IsForWorkToInvoiceAsync(prepayment, cancellationToken) &&
+                !await IsDeductedAsync(prepayment, cancellationToken))
             {
                 available.Add(prepayment);
             }
@@ -179,7 +192,38 @@ public sealed class DefaultInvoicePrepaymentService : IInvoicePrepaymentService
     }
 
     /// <inheritdoc/>
+    public Task<bool> IsDeductedAsync(Invoice prepayment, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(prepayment);
+
+        return IsDeductedElsewhereAsync(prepayment, exceptInvoiceId: null, cancellationToken);
+    }
+
+    /// <inheritdoc/>
     public async Task<InvoiceCommandResult> DeductAsync(string invoiceId, string prepaymentInvoiceId, CancellationToken cancellationToken = default)
+    {
+        var (locker, locked) = await InvoicePrepayments.TryAcquireLockAsync(_distributedLock);
+
+        if (!locked)
+        {
+            return new InvoiceCommandResult().Fail(S["Another invoice is being made right now. Try again in a moment."]);
+        }
+
+        await using (locker)
+        {
+            var result = await DeductCoreAsync(invoiceId, prepaymentInvoiceId, cancellationToken);
+
+            if (result.Succeeded)
+            {
+                // Saved before the next one looks what is deducted.
+                await _session.SaveChangesAsync(cancellationToken);
+            }
+
+            return result;
+        }
+    }
+
+    private async Task<InvoiceCommandResult> DeductCoreAsync(string invoiceId, string prepaymentInvoiceId, CancellationToken cancellationToken)
     {
         var result = new InvoiceCommandResult();
         var invoice = string.IsNullOrEmpty(invoiceId) ? null : await _invoices.FindByIdAsync(invoiceId, cancellationToken);
@@ -214,6 +258,21 @@ public sealed class DefaultInvoicePrepaymentService : IInvoicePrepaymentService
 
     private static bool IsPaidPrepayment(Invoice invoice)
         => invoice is { Kind: InvoiceKind.Prepayment, Status: InvoiceStatus.Open or InvoiceStatus.Uncollectible } && invoice.AmountPaid > 0m;
+
+    // What was paid for work of its own that has no final invoice yet: that invoice takes it off. An estimate that is closed
+    // without one gives it free.
+    private async Task<bool> IsForWorkToInvoiceAsync(Invoice prepayment, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrEmpty(prepayment.RelatedInvoiceId) &&
+            await _invoices.FindByIdAsync(prepayment.RelatedInvoiceId, cancellationToken) is { Status: InvoiceStatus.Draft })
+        {
+            return true;
+        }
+
+        return string.Equals(prepayment.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal) &&
+            !string.IsNullOrEmpty(prepayment.SourceId) &&
+            await _estimates.FindByIdAsync(prepayment.SourceId, cancellationToken) is { Status: EstimateStatus.Draft or EstimateStatus.Sent or EstimateStatus.Accepted };
+    }
 
     // Matched by its source alone, so a line whose kind was changed in the editor still counts.
     private static bool IsDeductionOf(DocumentLine line, Invoice prepayment)
@@ -271,6 +330,22 @@ public static class InvoicePrepayments
     /// The source type of a line that deducts a prepayment invoice; its source id is that invoice's id.
     /// </summary>
     public const string SourceType = "Prepayment";
+
+    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// Takes the lock under which prepayments are deducted: looking whether one is deducted already, and saving the invoice
+    /// that deducts it, are one step. Take it before the lock of an estimate or invoice.
+    /// </summary>
+    /// <param name="distributedLock">The distributed lock.</param>
+    /// <returns>The lock, and whether it was taken.</returns>
+    public static Task<(ILocker locker, bool locked)> TryAcquireLockAsync(IDistributedLock distributedLock)
+    {
+        ArgumentNullException.ThrowIfNull(distributedLock);
+
+        return distributedLock.TryAcquireLockAsync("Invoicing:Prepayments", _lockTimeout, _lockExpiration);
+    }
 
     /// <summary>
     /// Adds the line that deducts what was paid on a prepayment invoice, at most what the invoice comes to before it.
