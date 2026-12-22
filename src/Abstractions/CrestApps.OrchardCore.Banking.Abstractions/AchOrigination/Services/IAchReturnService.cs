@@ -54,7 +54,7 @@ public interface IAchReturnService
     Task<AchReturnItem> RetryAsync(string id, SourceAccessFilter access, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Lists the payments a return that waits for a person can be applied to: those with its trace number that were not
+    /// Lists the payments a return that is not applied can be applied to: those with its trace number that were not
     /// returned or rejected.
     /// </summary>
     /// <param name="id">The return's id.</param>
@@ -64,7 +64,7 @@ public interface IAchReturnService
     Task<IReadOnlyList<AchOriginatedEntry>> ListPaymentsAsync(string id, SourceAccessFilter access, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Applies a return that waits for a person to the payment the person says it is about, though its bank, amount or
+    /// Applies a return that is not applied to the payment the person says it is about, though its bank, amount or
     /// account number differ or other payments have its trace number.
     /// </summary>
     /// <param name="id">The return's id.</param>
@@ -76,7 +76,32 @@ public interface IAchReturnService
     Task<AchReturnActionResult> ApplyToPaymentAsync(string id, string ownerId, SourceAccessFilter access, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Records that a person settled a return or notice by hand. It changes no payment and no bank account.
+    /// Lists the payments a return, dishonored return or contested return keeps from being recorded as paid: those it can
+    /// be about, until a person says that they were not returned.
+    /// </summary>
+    /// <param name="id">The return's id.</param>
+    /// <param name="access">The sources the person may act on.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The payments the person may act on; empty when none is held.</returns>
+    Task<IReadOnlyList<AchOriginatedEntry>> ListHeldPaymentsAsync(string id, SourceAccessFilter access, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Records a person's word that payments a return names were not returned, so they may be recorded as paid. The return
+    /// is reviewed once it holds no payment any more.
+    /// </summary>
+    /// <param name="id">The return's id.</param>
+    /// <param name="ownerIds">The payments, each the <see cref="AchOriginatedEntry.OwnerId"/> of one of
+    /// <see cref="ListHeldPaymentsAsync"/>. Nothing is recorded when one of them is not.</param>
+    /// <param name="note">What the person found out.</param>
+    /// <param name="access">The sources the person may act on.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>What happened.</returns>
+    Task<AchReturnActionResult> ConfirmNotReturnedAsync(string id, IReadOnlyCollection<string> ownerIds, string note, SourceAccessFilter access, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Records that a person looked at a return or notice. It changes no payment and no bank account, and says nothing
+    /// about whether a payment came back: a payment the return names is still not recorded as paid
+    /// (<see cref="ListHeldPaymentsAsync"/>). A return a person already answered for a part of its payments is left open.
     /// </summary>
     /// <param name="id">The id.</param>
     /// <param name="note">What the person did.</param>

@@ -15,6 +15,23 @@ public class AchReturnReviewViewModel
     public string Note { get; set; }
 
     /// <summary>
+    /// Gets or sets the payments the person says were not returned.
+    /// </summary>
+    public IList<string> NotReturned { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the payments the return keeps from being recorded as paid, those the person may act on.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<AchOriginatedEntry> Payments { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the return can be applied to one of the payments.
+    /// </summary>
+    [BindNever]
+    public bool CanApply { get; set; }
+
+    /// <summary>
     /// Gets or sets the return or the notice.
     /// </summary>
     [BindNever]

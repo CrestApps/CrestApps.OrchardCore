@@ -80,6 +80,7 @@ internal sealed class AchOriginationRecorder : IAchOriginationObserver
                 Code = item.Code,
                 Kind = item.Kind.ToString(),
                 Status = item.Status.ToString(),
+                NotReturned = item.NotReturned.Count > 0 ? [.. item.NotReturned] : null,
                 Note = item.Note,
             });
     }

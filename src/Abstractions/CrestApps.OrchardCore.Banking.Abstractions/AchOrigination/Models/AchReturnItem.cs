@@ -164,6 +164,13 @@ public sealed class AchReturnItem : CatalogItem
     public string Note { get; set; }
 
     /// <summary>
+    /// Gets or sets the payments with its trace number a person said were not returned, by the id of the record each
+    /// belongs to (<see cref="AchOriginatedEntry.OwnerId"/>). Until a return is applied, any other payment it can be about
+    /// is not recorded as paid, also when the return is reviewed.
+    /// </summary>
+    public List<string> NotReturned { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets a value indicating whether it waits only because the feature its payment belongs to is off, or because
     /// its file is not recorded as sent, so it can be tried again once that changed.
     /// </summary>

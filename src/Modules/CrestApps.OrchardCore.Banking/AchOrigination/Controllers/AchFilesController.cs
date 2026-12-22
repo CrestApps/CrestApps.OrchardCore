@@ -173,7 +173,9 @@ public sealed class AchFilesController : Controller
         var pager = new Pager(pagerParameters, pagerOptions.Value);
         var entries = await _entries.ListByFileAsync(file.ItemId, HttpContext.RequestAborted);
         var canManage = (await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted)).Allows(file.SourceKind, file.AccessScope);
-        var canTransmit = canManage && await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.TransmitAchFiles);
+        var mayTransmit = await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.TransmitAchFiles);
+        var mayDownload = await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles);
+        var canTransmit = mayTransmit && canManage;
         var profile = string.IsNullOrEmpty(file.ProfileId) ? null : await _profiles.FindByIdAsync(file.ProfileId, HttpContext.RequestAborted);
 
         return View(new AchFileDetailsViewModel
@@ -185,7 +187,7 @@ public sealed class AchFilesController : Controller
                 Source = [.. entries.OrderBy(entry => entry.TraceNumber, StringComparer.Ordinal).Skip(pager.GetStartIndex()).Take(pager.PageSize)],
                 Pager = (IShape)await shapeFactory.PagerAsync(pager, entries.Count, RouteDataOf(("id", file.ItemId))),
             },
-            CanDownload = canManage && await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles),
+            CanDownload = mayDownload && canManage,
             CanTransmit = canTransmit,
             IsBeingSent = AchFileStatuses.SendingUntilUtc(file) is { } until && until > _clock.UtcNow,
             CannotSendReason = file.Status == AchFileStatus.Created ? await _files.CheckSendAsync(file, HttpContext.RequestAborted) : null,

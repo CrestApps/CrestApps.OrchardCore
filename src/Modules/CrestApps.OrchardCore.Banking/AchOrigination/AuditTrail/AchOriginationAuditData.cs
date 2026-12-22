@@ -61,6 +61,11 @@ public sealed class AchOriginationAuditData
     public string Status { get; set; }
 
     /// <summary>
+    /// Gets or sets the ids of the payments a person said were not returned.
+    /// </summary>
+    public IReadOnlyList<string> NotReturned { get; set; }
+
+    /// <summary>
     /// Gets or sets why, when the site or a person said.
     /// </summary>
     public string Note { get; set; }

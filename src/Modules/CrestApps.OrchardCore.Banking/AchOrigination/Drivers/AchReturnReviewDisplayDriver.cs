@@ -17,6 +17,8 @@ internal sealed class AchReturnReviewDisplayDriver : DisplayDriver<AchReturnRevi
         {
             model.Item = source.Item;
             model.Note = source.Note;
+            model.NotReturned = source.NotReturned;
+            model.Payments = source.Payments;
         }).Location(l => l.Zone("Content", "1").Card(_reviewSource, "10"));
 
     protected override void BuildPrefix(AchReturnReviewViewModel model, string htmlFieldPrefix)

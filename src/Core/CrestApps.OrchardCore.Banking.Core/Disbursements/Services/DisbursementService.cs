@@ -685,7 +685,7 @@ public sealed class DisbursementService : IDisbursementService
         {
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning("{Count} disbursements of batch {BatchId} were not recorded as paid: a return that waits for a person names them.", held.Count, batch.ItemId);
+                _logger.LogWarning("{Count} disbursements of batch {BatchId} were not recorded as paid: the bank sent a return that names them, and nobody said yet whether they came back.", held.Count, batch.ItemId);
             }
         }
         else
@@ -722,14 +722,22 @@ public sealed class DisbursementService : IDisbursementService
             return problem;
         }
 
-        var held = await ListHeldAsync(batch, await SubmittedAsync(batch, cancellationToken), cancellationToken);
+        var submitted = await SubmittedAsync(batch, cancellationToken);
+        var held = await ListHeldAsync(batch, submitted, cancellationToken);
 
-        return held.Count == 0
-            ? null
-            : S.Plural(
-                held.Count,
-                "A return from the bank that waits for a person names 1 disbursement of the batch. Settle it under ACH returns first.",
-                "Returns from the bank that wait for a person name {0} disbursements of the batch. Settle them under ACH returns first.").Value;
+        if (held.Count == 0)
+        {
+            return null;
+        }
+
+        // What to search for: the return may have been imported by someone who could not see the payment.
+        var traceNumbers = string.Join(", ", submitted.Where(disbursement => held.Contains(disbursement.ItemId)).Select(disbursement => disbursement.TraceNumber ?? disbursement.ItemId).Take(3));
+
+        return S.Plural(
+            held.Count,
+            "The bank sent a return that names 1 disbursement of the batch, and nobody said yet whether it came back. Settle the return under ACH returns first. Its trace number is {1}.",
+            "The bank sent returns that name {0} disbursements of the batch, and nobody said yet whether they came back. Settle the returns under ACH returns first. The first trace numbers are {1}.",
+            traceNumbers).Value;
     }
 
     private async Task<DisbursementSettleCheck> FindSettleProblemAsync(DisbursementBatch batch, CancellationToken cancellationToken)

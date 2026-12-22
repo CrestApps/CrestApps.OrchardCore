@@ -13,20 +13,7 @@
                 <input class="form-check-input" type="radio" asp-for="OwnerId" id="@id" value="@payment.OwnerId" />
                 <label class="form-check-label" for="@id">
                     @T["{0} to {1}", CurrencyScale.FormatForDisplay(payment.Amount, "USD") + " USD", payment.Name]
-                    <span class="hint d-block">
-                        @if (payment.EffectiveDate is { } arrival)
-                        {
-                            <span>@T["Arrives {0}.", arrival.ToString("d")]</span>
-                        }
-                        @if (!string.IsNullOrEmpty(payment.RoutingNumber))
-                        {
-                            <span>@T["Bank {0}.", payment.RoutingNumber]</span>
-                        }
-                        @if (!string.IsNullOrEmpty(payment.AccountNumberLastFour))
-                        {
-                            <span>@T["Account ending in {0}.", payment.AccountNumberLastFour]</span>
-                        }
-                    </span>
+                    <partial name="_AchPaymentHint" model="payment" />
                 </label>
             </div>
         }

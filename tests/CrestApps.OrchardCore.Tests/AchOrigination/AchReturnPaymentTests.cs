@@ -94,6 +94,25 @@ public sealed class AchReturnPaymentTests
     }
 
     [Theory]
+    [InlineData("R61", "A dishonored return changes no payment")]
+    [InlineData("R73", "A contested return changes no payment")]
+    public async Task ADishonoredOrContestedReturn_TriedAgain_SaysWhatItsImportSays(string code, string note)
+    {
+        // Arrange
+        var test = await AchReturnTest.CreateAsync(sent: false);
+        var item = Assert.Single((await test.ImportAsync(AchReturnFiles.Build(AchReturnFiles.Return(test.First, code)))).Items);
+        await test.Context.FileService.MarkTransmittedAsync(test.File.ItemId, "pat", TestContext.Current.CancellationToken);
+
+        // Act
+        await test.Context.ReturnService.RetryAsync(item.ItemId, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.StartsWith(note, item.Note, StringComparison.Ordinal);
+        Assert.Equal((AchReturnItemStatus.NeedsReview, false, test.File.ItemId), (item.Status, item.CanRetry, item.FileId));
+        Assert.Empty(test.Handler.Returned);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ALineForAFileNotRecordedAsSent_IsTakenUp_OnceThePersonMarksTheFileSent(bool byImport)

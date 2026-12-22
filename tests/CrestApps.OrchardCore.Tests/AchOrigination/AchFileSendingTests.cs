@@ -61,6 +61,51 @@ public sealed class AchFileSendingTests
         Assert.Single(context.Observer.Files, AchFileChangeKind.Transmitted);
     }
 
+    [Theory]
+    [InlineData("R01", null)]
+    [InlineData("R61", null)]
+    [InlineData("C01", "987654321")]
+    public async Task AFileNobodySent_IsNotSentByTheSite_WhileALineThatFitsItWaits_UntilAPersonAnswersTheLine(string code, string correctedData)
+    {
+        // Arrange: the bank answers about a file that is not recorded as sent.
+        var transport = new StubAchFileTransport();
+        var (context, file) = await CreateAsync(transport);
+        await AnswerAsync(context, code, correctedData);
+
+        // Act
+        var claimed = await context.FileService.ClaimAsync(file.ItemId, "Nightly", TestContext.Current.CancellationToken);
+        var sent = await context.FileService.TransmitAsync(file.ItemId, TestContext.Current.CancellationToken);
+        var status = file.Status;
+        await context.ReturnService.ReviewAsync(Assert.Single(context.Items.Entries).ItemId, "Another business", SourceAccessFilter.Unrestricted, TestContext.Current.CancellationToken);
+        var after = await context.FileService.TransmitAsync(file.ItemId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.All(new[] { claimed, sent }, result => Assert.False(result.Succeeded));
+        Assert.Contains("ACH returns", sent.Message, StringComparison.Ordinal);
+        Assert.Equal(AchFileStatus.Created, status);
+        Assert.True(after.Succeeded, after.Message);
+        Assert.Equal((AchFileStatus.Transmitted, 1), (file.Status, transport.Calls));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFileALineWaitsFor_CanBeMarkedSentOrRejected(bool reject)
+    {
+        // Arrange
+        var (context, file) = await CreateAsync();
+        await AnswerAsync(context, "R01");
+
+        // Act
+        var result = reject
+            ? await context.FileService.RejectAsync(file.ItemId, "Never sent", cancellationToken: TestContext.Current.CancellationToken)
+            : await context.FileService.MarkTransmittedAsync(file.ItemId, "pat", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded, result.Message);
+        Assert.Equal(reject ? AchFileStatus.Rejected : AchFileStatus.Transmitted, file.Status);
+    }
+
     [Fact]
     public async Task AnAnswerThatFitsTwoPayments_ProvesNothingAboutTheFile_AlsoAfterAPersonReviewedIt()
     {

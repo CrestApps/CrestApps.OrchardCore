@@ -519,6 +519,11 @@ public sealed class AchFileService : IAchFileService
                 : S["{0} downloaded the file {1}, and it may be at the bank. Mark it sent, or record that it was not uploaded.", file.DownloadedBy, await LocalTimeAsync(downloaded)];
         }
 
+        if (await FindWaitingLineAsync(file, cancellationToken) is { } line)
+        {
+            return S["The bank sent back {0} for the trace number {1}, which is a payment of this file. If the bank has the file, mark it sent. If it does not, settle the line under ACH returns first.", line.Code, line.TraceNumber];
+        }
+
         var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
 
         return file.Batches.Any(batch => batch.EffectiveDate < today)
@@ -858,6 +863,16 @@ public sealed class AchFileService : IAchFileService
         => file.ProcessedUtc is not null
             || (entries ?? await _entries.ListByFileAsync(file.ItemId, cancellationToken)).Any(entry => !string.IsNullOrEmpty(entry.ReturnCode))
             || await _returnItems.HasForFileAsync(file.ItemId, cancellationToken);
+
+    // What the bank sent back that fits a payment of a file nobody recorded as sent. The file may be at the bank all the
+    // same, so the site doesn't send it by itself until a person says what the line is about.
+    private async Task<AchReturnItem> FindWaitingLineAsync(AchOriginatedFile file, CancellationToken cancellationToken)
+    {
+        var entries = (await _entries.ListByFileAsync(file.ItemId, cancellationToken)).ToDictionary(entry => entry.ItemId, entry => entry.TraceNumber, StringComparer.Ordinal);
+
+        return (await _returnItems.ListByTraceNumbersAsync([.. entries.Values.Distinct(StringComparer.Ordinal)], cancellationToken))
+            .FirstOrDefault(item => item.Status == AchReturnItemStatus.NeedsReview && item.CanRetry && !string.IsNullOrEmpty(item.EntryId) && entries.ContainsKey(item.EntryId));
+    }
 
     private async Task<string> LocalTimeAsync(DateTime utc)
         => (await _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)))).ToString("g", CultureInfo.CurrentCulture);

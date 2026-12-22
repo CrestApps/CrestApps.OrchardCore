@@ -28,7 +28,7 @@ public sealed class AchReturnFitTests
     [InlineData("not sent", true)]
     [InlineData("notice not sent", false)]
     [InlineData("notice not sent", true)]
-    public async Task ALineThatIsNoAnswer_LeavesTheFileAsItWas_SoItCanStillBeSentOrRejected(string reason, bool reject)
+    public async Task ALineThatIsNoAnswer_LeavesTheFileAsItWas(string reason, bool reject)
     {
         // Arrange
         var test = await AchReturnTest.CreateAsync(sent: false);
@@ -61,8 +61,13 @@ public sealed class AchReturnFitTests
         // Assert
         Assert.Equal((0, 0, 1), (result.Returned, result.Corrected, result.NeedsReview));
         Assert.Equal((AchFileStatus.Created, null), (status, processed));
-        Assert.Null(refusal);
-        Assert.True(after.Succeeded, after.Message);
+
+        // One that fits the payment of a file nobody sent keeps the site from sending the file by itself. A person may
+        // still say that it was never sent.
+        var waits = reason.EndsWith("not sent", StringComparison.Ordinal);
+
+        Assert.Equal(waits, refusal is not null);
+        Assert.Equal(reject || !waits, after.Succeeded);
         Assert.Empty(test.Handler.Returned);
         Assert.Equal("123456789", await test.NumberOfAsync(test.FirstAccount));
     }
@@ -139,6 +144,28 @@ public sealed class AchReturnFitTests
         Assert.Equal((1, 1), (result.Returned, again.AlreadyImported));
         Assert.Equal([("p1", "R01")], test.Handler.Returned);
         Assert.Equal(AchReturnItemStatus.Applied, Assert.Single(test.Context.Items.Entries).Status);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AWaitingLineOfAPayment_StaysAsItIs_WhenSomeoneWhoMayNotSeeThePaymentImportsTheFileAgain(bool isNotice)
+    {
+        // Arrange: it waits for its file to be recorded as sent.
+        var test = await AchReturnTest.CreateAsync(sent: false);
+        var file = AchReturnFiles.Build(isNotice ? AchReturnFiles.Notice(test.First, "C01", "987654321") : AchReturnFiles.Return(test.First, "R01"));
+        var item = Assert.Single((await test.ImportAsync(file)).Items);
+        var before = (item.Status, item.Note, item.CanRetry);
+
+        // Act
+        var result = await test.ImportAsync(file, access: new SourceAccessFilter([AchReturnTest.Source], []));
+
+        // Assert
+        Assert.Equal((1, 0), (result.AlreadyImported, result.Unmatched));
+        Assert.Equal(AchReturnItemStatus.NeedsReview, before.Status);
+        Assert.Equal(before, (item.Status, item.Note, item.CanRetry));
+        Assert.True(item.CanRetry);
+        Assert.Equal("p1", item.OwnerId);
     }
 
     [Fact]

@@ -183,13 +183,15 @@ public sealed class AchReturnsController : Controller
             return View(await ImportEditorAsync(model));
         }
 
+        // A notice changes a bank account, so applying one needs the right to manage them too.
+        var canApplyNotices = await _authorizationService.AuthorizeAsync(User, BankingPermissions.ManageBankAccounts);
+
         model.Result = await _returns.ImportAsync(new AchReturnImportRequest
         {
             Content = content,
             FileName = model.File?.FileName,
-            // A notice changes a bank account, so applying one needs the right to manage them too.
-            ApplyNotices = model.ApplyNotices && await _authorizationService.AuthorizeAsync(User, BankingPermissions.ManageBankAccounts),
-            Access = await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted),
+            ApplyNotices = canApplyNotices && model.ApplyNotices,
+            Access = await GetAccessAsync(),
         }, HttpContext.RequestAborted);
 
         // The file holds account numbers, so what was pasted is not sent back to the page.
@@ -209,7 +211,7 @@ public sealed class AchReturnsController : Controller
             return Forbid();
         }
 
-        var item = await _returns.ApplyNoticeAsync(id, await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted), HttpContext.RequestAborted);
+        var item = await _returns.ApplyNoticeAsync(id, await GetAccessAsync(), HttpContext.RequestAborted);
 
         switch (item)
         {
@@ -245,7 +247,7 @@ public sealed class AchReturnsController : Controller
             return Forbid();
         }
 
-        var item = await _returns.RetryAsync(id, await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted), HttpContext.RequestAborted);
+        var item = await _returns.RetryAsync(id, await GetAccessAsync(), HttpContext.RequestAborted);
 
         if (item is null)
         {
@@ -289,7 +291,7 @@ public sealed class AchReturnsController : Controller
 
         if (model.Payments.Count == 0)
         {
-            await _notifier.WarningAsync(H["No payment you may act on is left for this return. Record it as reviewed once you know what it is about."]);
+            await _notifier.WarningAsync(H["No payment you may act on is left for this return. Settle the return once you know what it is about."]);
 
             return RedirectToAction(nameof(Index));
         }
@@ -321,7 +323,7 @@ public sealed class AchReturnsController : Controller
         }
         else
         {
-            var result = await _returns.ApplyToPaymentAsync(id, model.OwnerId, await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted), HttpContext.RequestAborted);
+            var result = await _returns.ApplyToPaymentAsync(id, model.OwnerId, await GetAccessAsync(), HttpContext.RequestAborted);
 
             if (result.Succeeded)
             {
@@ -353,7 +355,22 @@ public sealed class AchReturnsController : Controller
             return NotFound();
         }
 
-        return View(await ReviewEditorAsync(new AchReturnReviewViewModel { Item = item }));
+        var model = new AchReturnReviewViewModel
+        {
+            Item = item,
+            Payments = await _returns.ListHeldPaymentsAsync(id, await GetAccessAsync(), HttpContext.RequestAborted),
+        };
+
+        if (IsSettled(item, model.Payments))
+        {
+            await _notifier.WarningAsync(item.Status == AchReturnItemStatus.Applied
+                ? H["It was settled already."]
+                : H["It is reviewed, and no payment you may act on waits for it."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(await ReviewEditorAsync(model));
     }
 
     [HttpPost]
@@ -371,25 +388,69 @@ public sealed class AchReturnsController : Controller
             return NotFound();
         }
 
+        var access = await GetAccessAsync();
+
+        model.NotReturned ??= [];
+        model.Payments = await _returns.ListHeldPaymentsAsync(id, access, HttpContext.RequestAborted);
+
+        if (IsSettled(item, model.Payments))
+        {
+            await _notifier.WarningAsync(item.Status == AchReturnItemStatus.Applied
+                ? H["It was settled already."]
+                : H["It is reviewed, and no payment you may act on waits for it."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
         if (string.IsNullOrWhiteSpace(model.Note))
         {
             ModelState.AddModelError(nameof(model.Note), S["Enter what you found out or did."]);
-            model.Item = item;
-
-            return View(await ReviewEditorAsync(model));
         }
 
-        if (await _returns.ReviewAsync(id, model.Note, await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted), HttpContext.RequestAborted))
+        // Looking at a return is not an answer: its payment stays open until someone says what became of it.
+        if (model.Payments.Count > 0 && model.NotReturned.Count == 0)
         {
-            await _notifier.SuccessAsync(H["It is recorded as reviewed."]);
-        }
-        else
-        {
-            await _notifier.WarningAsync(H["It was settled already."]);
+            ModelState.AddModelError(nameof(model.NotReturned), S["Tick the payment the bank says was not returned. If it came back, apply the return to it."]);
         }
 
-        return RedirectToAction(nameof(Index));
+        if (ModelState.IsValid)
+        {
+            if (model.NotReturned.Count == 0)
+            {
+                if (await _returns.ReviewAsync(id, model.Note, access, HttpContext.RequestAborted))
+                {
+                    await _notifier.SuccessAsync(H["It is recorded as reviewed."]);
+                }
+                else
+                {
+                    await _notifier.WarningAsync(H["It was not changed. Someone settled it already, or it waits for someone who may see its payment."]);
+                }
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            var result = await _returns.ConfirmNotReturnedAsync(id, [.. model.NotReturned], model.Note, access, HttpContext.RequestAborted);
+
+            if (result.Succeeded)
+            {
+                await _notifier.SuccessAsync(H.Plural(model.NotReturned.Count, "The payment is recorded as not returned.", "{0} payments are recorded as not returned."));
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            item = result.Item ?? item;
+            ModelState.AddModelError(string.Empty, result.Message);
+            model.Payments = await _returns.ListHeldPaymentsAsync(id, access, HttpContext.RequestAborted);
+        }
+
+        model.Item = item;
+
+        return View(await ReviewEditorAsync(model));
     }
+
+    // One reviewed by someone who said nothing about its payment is still open for whoever may see the payment.
+    private static bool IsSettled(AchReturnItem item, IReadOnlyList<AchOriginatedEntry> payments)
+        => item.Status == AchReturnItemStatus.Applied || (item.Status == AchReturnItemStatus.Reviewed && payments.Count == 0);
 
     private async Task<string> ReadAsync(AchReturnsImportViewModel model)
     {
@@ -426,7 +487,10 @@ public sealed class AchReturnsController : Controller
     }
 
     private async Task<IReadOnlyList<AchOriginatedEntry>> ListPaymentsAsync(string id)
-        => await _returns.ListPaymentsAsync(id, await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted), HttpContext.RequestAborted);
+        => await _returns.ListPaymentsAsync(id, await GetAccessAsync(), HttpContext.RequestAborted);
+
+    private Task<SourceAccessFilter> GetAccessAsync()
+        => _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted);
 
     private async Task<AchReturnPaymentViewModel> PaymentEditorAsync(AchReturnPaymentViewModel model)
     {
@@ -437,6 +501,7 @@ public sealed class AchReturnsController : Controller
 
     private async Task<AchReturnReviewViewModel> ReviewEditorAsync(AchReturnReviewViewModel model)
     {
+        model.CanApply = model.Item.Kind == AchReturnItemKind.Return && !model.Item.CanRetry && model.Payments.Count > 0;
         model.Editor = await _reviewDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
 
         return model;
@@ -449,6 +514,6 @@ public sealed class AchReturnsController : Controller
             return null;
         }
 
-        return (await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted)).Allows(item.SourceKind, item.AccessScope) ? item : null;
+        return (await GetAccessAsync()).Allows(item.SourceKind, item.AccessScope) ? item : null;
     }
 }

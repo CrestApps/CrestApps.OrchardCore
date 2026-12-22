@@ -102,14 +102,16 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
     {
         ArgumentNullException.ThrowIfNull(disbursements);
 
-        // A return that waits for a person may mean that the money came back, whichever payment with its trace number it is
-        // about. One that sends back a collection never means a deposit.
-        var named = (await _returns.ListByTraceNumbersAsync([.. disbursements.Select(disbursement => disbursement.TraceNumber)], cancellationToken))
-            .Where(item => item.Kind != AchReturnItemKind.NoticeOfChange && item.Status is (AchReturnItemStatus.NeedsReview or AchReturnItemStatus.Unmatched) && item.LineIsDebit is not true)
-            .Select(item => item.TraceNumber)
-            .ToHashSet(StringComparer.Ordinal);
+        // The money may have come back, whichever payment with the trace number the bank means.
+        var returns = (await _returns.ListByTraceNumbersAsync([.. disbursements.Select(disbursement => disbursement.TraceNumber)], cancellationToken))
+            .ToLookup(item => item.TraceNumber, StringComparer.Ordinal);
 
-        return [.. disbursements.Where(disbursement => !string.IsNullOrEmpty(disbursement.TraceNumber) && named.Contains(disbursement.TraceNumber)).Select(disbursement => disbursement.ItemId)];
+        return
+        [
+            .. disbursements
+                .Where(disbursement => !string.IsNullOrEmpty(disbursement.TraceNumber) && returns[disbursement.TraceNumber].Any(item => AchReturnHolds.Holds(item, disbursement.ItemId, isDebit: false)))
+                .Select(disbursement => disbursement.ItemId),
+        ];
     }
 
     /// <inheritdoc />

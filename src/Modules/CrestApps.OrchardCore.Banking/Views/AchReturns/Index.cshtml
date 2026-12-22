@@ -31,7 +31,7 @@
 
     @if (!string.IsNullOrEmpty(Model.FileId))
     {
-        <div class="alert alert-info">@T["Only the returns of one bank file are shown."] <a asp-action="Index" asp-route-FileId="">@T["Show all"]</a></div>
+        <div class="alert alert-info">@T["Only the returns of one bank file are shown."] <a asp-action="Index" asp-route-FileId="" class="alert-link">@T["Show all"]</a></div>
     }
 
     <admin-list name="AchReturns" context="Model.List"

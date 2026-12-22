@@ -1,5 +1,7 @@
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
+using CrestApps.OrchardCore.SourceAccess;
 using CrestApps.OrchardCore.Tests.AchOrigination;
 
 namespace CrestApps.OrchardCore.Tests.Disbursements;
@@ -114,7 +116,7 @@ public sealed class DisbursementSettleRaceTests
     [InlineData("dishonored", true)]
     [InlineData("collection", false)]
     [InlineData("notice", false)]
-    public async Task APaymentAnOpenReturnNames_IsNotRecordedAsPaid_UntilAPersonSettlesTheReturn(string line, bool held)
+    public async Task APaymentAReturnNames_IsNotRecordedAsPaid_UntilAPersonSaysThatItWasNotReturned(string line, bool held)
     {
         // Arrange
         var context = new DisbursementsTestContext();
@@ -138,7 +140,9 @@ public sealed class DisbursementSettleRaceTests
 
         foreach (var item in context.Ach.Items.Entries.ToList())
         {
-            await context.Ach.ReturnService.ReviewAsync(item.ItemId, "Another business", CrestApps.OrchardCore.SourceAccess.SourceAccessFilter.Unrestricted, TestContext.Current.CancellationToken);
+            var confirmed = await context.Ach.ReturnService.ConfirmNotReturnedAsync(item.ItemId, [first.ItemId], "Asked the bank", SourceAccessFilter.Unrestricted, TestContext.Current.CancellationToken);
+
+            Assert.Equal(held, confirmed.Succeeded);
         }
 
         await context.Service.SettleReleasedBatchesAsync(3, TestContext.Current.CancellationToken);
@@ -148,6 +152,34 @@ public sealed class DisbursementSettleRaceTests
         Assert.Equal(held ? (DisbursementStatus.Submitted, DisbursementBatchStatus.Released) : (DisbursementStatus.Settled, DisbursementBatchStatus.Settled), (status, batchStatus));
         Assert.Equal(held, reason?.Contains("ACH returns", StringComparison.Ordinal) == true);
         Assert.Equal((DisbursementStatus.Settled, DisbursementStatus.Settled, DisbursementBatchStatus.Settled), (first.Status, second.Status, batch.Status));
+    }
+
+    [Theory]
+    [InlineData("R01", false)]
+    [InlineData("R01", true)]
+    [InlineData("R61", false)]
+    [InlineData("R61", true)]
+    public async Task AReviewedReturn_StillHoldsItsPayment_WhileNobodySaidThatThePaymentStands(string code, bool withoutAccess)
+    {
+        // Arrange: a person who may not see the payment finds no payment for the return.
+        var context = new DisbursementsTestContext();
+        var (batch, first, second) = await ReleaseAsync(context);
+        var access = withoutAccess ? new SourceAccessFilter(["PayStatement"], []) : SourceAccessFilter.Unrestricted;
+        var item = Assert.Single((await context.Ach.ReturnService.ImportAsync(new AchReturnImportRequest
+        {
+            Content = AchReturnFiles.Build(new AchReturnFiles.Line(first.TraceNumber, code, 9999)),
+            Access = access,
+        }, TestContext.Current.CancellationToken)).Items);
+
+        // Act
+        var reviewed = await context.Ach.ReturnService.ReviewAsync(item.ItemId, "Not ours", access, TestContext.Current.CancellationToken);
+        await context.Service.SettleBatchAsync(batch, TestContext.Current.CancellationToken);
+        var reason = await context.Service.CheckSettleAsync(batch, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(reviewed);
+        Assert.Equal((DisbursementStatus.Submitted, DisbursementStatus.Settled, DisbursementBatchStatus.Released), (first.Status, second.Status, batch.Status));
+        Assert.Contains("ACH returns", reason, StringComparison.Ordinal);
     }
 
     [Fact]

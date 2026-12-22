@@ -18,7 +18,7 @@
             }
             @if (result.Pending > 0)
             {
-                <li>@T.Plural(result.Pending, "1 notice of change waits to be applied.", "{0} notices of change wait to be applied.") <a asp-action="Index" asp-route-Status="Pending">@T["Show them"]</a></li>
+                <li>@T.Plural(result.Pending, "1 notice of change waits to be applied.", "{0} notices of change wait to be applied.") <a asp-action="Index" asp-route-Status="Pending" class="alert-link">@T["Show them"]</a></li>
             }
             @if (result.AlreadyImported > 0)
             {

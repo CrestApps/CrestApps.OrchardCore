@@ -349,13 +349,20 @@ public sealed class AchReturnService : IAchReturnService
 
             await AcceptAsync(waiting, entry, [], token);
 
-            if (waiting.Kind == AchReturnItemKind.Return)
+            switch (waiting.Kind)
             {
-                await CloseReturnedAsync(waiting, entry, token);
-            }
-            else
-            {
-                await HoldNoticeAsync(waiting, entry, apply: false, token);
+                case AchReturnItemKind.Return:
+                    await CloseReturnedAsync(waiting, entry, token);
+
+                    break;
+                case AchReturnItemKind.NoticeOfChange:
+                    await HoldNoticeAsync(waiting, entry, apply: false, token);
+
+                    break;
+                default:
+                    ReviewDispute(waiting);
+
+                    break;
             }
 
             return true;
@@ -404,6 +411,8 @@ public sealed class AchReturnService : IAchReturnService
             }
 
             Describe(waiting, entry);
+            Reopen(waiting);
+            waiting.NotReturned.Remove(entry.OwnerId);
             await AcceptAsync(waiting, entry, [], token);
             await CloseReturnedAsync(waiting, entry, token);
 
@@ -422,7 +431,7 @@ public sealed class AchReturnService : IAchReturnService
     // dishonored or contested return never changes a payment.
     private async Task<IReadOnlyList<AchOriginatedEntry>> FindPaymentsAsync(AchReturnItem item, SourceAccessFilter access, CancellationToken cancellationToken)
     {
-        if (item.Kind != AchReturnItemKind.Return || item.Status is not (AchReturnItemStatus.NeedsReview or AchReturnItemStatus.Unmatched))
+        if (item.Kind != AchReturnItemKind.Return || item.Status is not (AchReturnItemStatus.NeedsReview or AchReturnItemStatus.Unmatched or AchReturnItemStatus.Reviewed))
         {
             return [];
         }
@@ -432,11 +441,64 @@ public sealed class AchReturnService : IAchReturnService
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<AchOriginatedEntry>> ListHeldPaymentsAsync(string id, SourceAccessFilter access, CancellationToken cancellationToken = default)
+    {
+        access ??= SourceAccessFilter.Unrestricted;
+
+        return !string.IsNullOrEmpty(id) && await _items.FindByIdAsync(id, cancellationToken) is { } item && access.Allows(item.SourceKind, item.AccessScope)
+            ? [.. (await FindHeldAsync(item, cancellationToken)).Where(entry => access.Allows(entry.SourceKind, entry.AccessScope))]
+            : [];
+    }
+
+    /// <inheritdoc />
+    public async Task<AchReturnActionResult> ConfirmNotReturnedAsync(string id, IReadOnlyCollection<string> ownerIds, string note, SourceAccessFilter access, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ownerIds);
+
+        access ??= SourceAccessFilter.Unrestricted;
+
+        string problem = null;
+        var (changed, item) = await ChangeAsync(id, access, async (named, token) =>
+        {
+            var held = await FindHeldAsync(named, token);
+            var confirmed = ownerIds.Distinct(StringComparer.Ordinal).ToList();
+
+            // The person's word is about the payments they saw and may act on, and about no other.
+            if (confirmed.Count == 0 || confirmed.Exists(ownerId => !held.Any(entry => entry.OwnerId == ownerId && access.Allows(entry.SourceKind, entry.AccessScope))))
+            {
+                problem = S["The return or its payment changed meanwhile. Look at it again."];
+
+                return false;
+            }
+
+            named.NotReturned.AddRange(confirmed);
+            named.CanRetry = false;
+            named.Note = string.IsNullOrWhiteSpace(note) ? named.Note : note.Trim();
+
+            // It stays open while it can be about another payment.
+            if (held.All(entry => named.NotReturned.Contains(entry.OwnerId)))
+            {
+                Close(named, AchReturnItemStatus.Reviewed, named.Note);
+            }
+
+            return true;
+        }, cancellationToken);
+
+        return item is null
+            ? new AchReturnActionResult(false, null, S["The return no longer exists."])
+            : new AchReturnActionResult(changed, item, changed ? null : problem ?? S["Someone else is changing it. Try again in a moment."]);
+    }
+
+    private async Task<IReadOnlyList<AchOriginatedEntry>> FindHeldAsync(AchReturnItem item, CancellationToken cancellationToken)
+        => [.. (await FindByTraceNumberAsync(item.TraceNumber, cancellationToken)).Where(entry => IsOpen(entry) && AchReturnHolds.Holds(item, entry.OwnerId, entry.IsDebit))];
+
+    /// <inheritdoc />
     public async Task<bool> ReviewAsync(string id, string note, SourceAccessFilter access, CancellationToken cancellationToken = default)
     {
         var (changed, _) = await ChangeAsync(id, access, (item, _) =>
         {
-            if (item.Status is AchReturnItemStatus.Applied or AchReturnItemStatus.Reviewed)
+            // One that was answered for a part of its payments stays open for whoever may answer for the others.
+            if (item.Status is AchReturnItemStatus.Applied or AchReturnItemStatus.Reviewed || item.NotReturned.Count > 0)
             {
                 return Task.FromResult(false);
             }
@@ -594,7 +656,7 @@ public sealed class AchReturnService : IAchReturnService
 
         var (match, several, otherDirection) = await MatchAsync(entry.OriginalTraceNumber, line.IsDebit, import.Access, cancellationToken);
 
-        if (match is null && known is { Status: AchReturnItemStatus.Reviewed })
+        if (IsAnswered(known, match))
         {
             import.Result.AlreadyImported++;
 
@@ -645,10 +707,7 @@ public sealed class AchReturnService : IAchReturnService
                 }
                 else
                 {
-                    // The banks disagree about a return, so whether the money is back is for a person to find out.
-                    Review(item, kind == AchReturnItemKind.DishonoredReturn
-                        ? S["A dishonored return changes no payment. Ask the bank where the money is."]
-                        : S["A contested return changes no payment. Ask the bank where the money is."]);
+                    ReviewDispute(item);
                 }
             }
         }
@@ -728,6 +787,14 @@ public sealed class AchReturnService : IAchReturnService
         => item.Status == AchReturnItemStatus.Unmatched
             || WaitsToRetry(item)
             || (item.Status == AchReturnItemStatus.Reviewed && string.IsNullOrEmpty(item.OwnerId));
+
+    // Someone who may not see its payment, or for whom no payment has the trace number, learns nothing new about one that
+    // is reviewed or that already has its payment, so it stays as it is. So does one a person answered for the payment.
+    private static bool IsAnswered(AchReturnItem known, AchOriginatedEntry match)
+        => known is not null
+            && (match is null
+                ? known.Status == AchReturnItemStatus.Reviewed || !string.IsNullOrEmpty(known.OwnerId)
+                : known.NotReturned.Contains(match.OwnerId));
 
     private static bool IsOpen(AchOriginatedEntry entry)
         => !entry.IsRejected && string.IsNullOrEmpty(entry.ReturnCode);
@@ -809,7 +876,7 @@ public sealed class AchReturnService : IAchReturnService
 
         var (match, several, otherDirection) = await MatchAsync(notice.OriginalTraceNumber, line.IsDebit, import.Access, cancellationToken);
 
-        if (match is null && known is { Status: AchReturnItemStatus.Reviewed })
+        if (IsAnswered(known, match))
         {
             import.Result.AlreadyImported++;
 
@@ -1036,6 +1103,12 @@ public sealed class AchReturnService : IAchReturnService
             : null;
         import.Add(item.Note ?? S["No payment you may act on has the trace number {0}.", item.TraceNumber]);
     }
+
+    // The banks disagree about a return, so whether the money is back is for a person to find out.
+    private void ReviewDispute(AchReturnItem item)
+        => Review(item, item.Kind == AchReturnItemKind.DishonoredReturn
+            ? S["A dishonored return changes no payment. Ask the bank where the money is."]
+            : S["A contested return changes no payment. Ask the bank where the money is."]);
 
     private static void Review(AchReturnItem item, string note)
     {
