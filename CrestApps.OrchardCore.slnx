@@ -68,6 +68,7 @@
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Dispatch.Abstractions/CrestApps.OrchardCore.Dispatch.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.TimeTracker.Abstractions/CrestApps.OrchardCore.TimeTracker.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.WorkOrders.Abstractions/CrestApps.OrchardCore.WorkOrders.Abstractions.csproj" />
+    <Project Path="src/Abstractions/CrestApps.OrchardCore.Signatures.Abstractions/CrestApps.OrchardCore.Signatures.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Waivers.Abstractions/CrestApps.OrchardCore.Waivers.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Seo.Abstractions/CrestApps.OrchardCore.Seo.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Customers.Abstractions/CrestApps.OrchardCore.Customers.Abstractions.csproj" />
@@ -151,6 +152,7 @@
     <Project Path="src/Core/CrestApps.OrchardCore.FileStorage.Core/CrestApps.OrchardCore.FileStorage.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.TimeTracker.Core/CrestApps.OrchardCore.TimeTracker.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.WorkOrders.Core/CrestApps.OrchardCore.WorkOrders.Core.csproj" />
+    <Project Path="src/Core/CrestApps.OrchardCore.Signatures.Core/CrestApps.OrchardCore.Signatures.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Waivers.Core/CrestApps.OrchardCore.Waivers.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Customers.Core/CrestApps.OrchardCore.Customers.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.DataConnectors.Core/CrestApps.OrchardCore.DataConnectors.Core.csproj" />
