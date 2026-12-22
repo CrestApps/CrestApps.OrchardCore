@@ -173,6 +173,34 @@ public sealed class BlockedChargeTests
         Assert.Equal(TransactionStatus.Outstanding, harness.Transaction.Status);
     }
 
+    [Fact]
+    public async Task AChargeMovedToAnotherDay_WaitsForThePayerAgainOnThatDay()
+    {
+        // Arrange: the payer had the pay link open when staff charged the balance early, so it goes back to its day.
+        var due = LatePaymentHarness.Start.AddDays(20);
+        var harness = new LatePaymentHarness();
+        await harness.PayByLinkAsync();
+        await harness.RunDueChargeAsync();
+        Assert.NotNull(harness.Transaction.AutoCharge.WaitingSinceUtc);
+        await harness.Get<ISavedPaymentMethodChargeService>().ScheduleAsync(LatePaymentHarness.TransactionId, LatePaymentHarness.CardId, due, TestContext.Current.CancellationToken);
+
+        // Act: what they left open expires, and they open it again shortly before the charge is due.
+        harness.Clock.UtcNow = due.AddDays(-1);
+        await harness.SweepAsync();
+        harness.Clock.UtcNow = due.AddMinutes(-10);
+        await harness.PayByLinkAsync();
+        var closed = harness.Provider.Closed.Count;
+        harness.Clock.UtcNow = due;
+        await harness.RunDueChargeAsync();
+
+        // Assert: it isn't closed under their hands, and nobody is told that it waited for a day.
+        Assert.Empty(harness.Provider.Requests);
+        Assert.Equal(closed, harness.Provider.Closed.Count);
+        Assert.Contains("a moment ago", harness.Transaction.AutoCharge.LastFailure, StringComparison.Ordinal);
+        Assert.Equal((due, (DateTime?)null), (harness.Transaction.AutoCharge.WaitingSinceUtc, harness.Transaction.AutoCharge.WaitingReportedUtc));
+        Assert.Empty(harness.Issues);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

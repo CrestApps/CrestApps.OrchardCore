@@ -144,6 +144,10 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
 
             var description = card.Describe();
 
+            // A charge moved to another day starts waiting again then: a payment the payer opens that day has nothing to do
+            // with the one that was in the way before.
+            var waiting = request.ChargeOnUtc.Date > _clock.UtcNow.Date ? null : transaction.AutoCharge;
+
             // Only a payment method someone named is kept with the charge. The default is looked up again when it is charged,
             // so making another one the default, or removing one, changes what charges already scheduled do.
             // A charge already in flight stays the one waited for: nothing is charged until it has an outcome.
@@ -155,8 +159,8 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 NextAttemptUtc = request.ChargeOnUtc,
                 ProcessingSinceUtc = transaction.AutoCharge?.ProcessingSinceUtc,
                 ProcessingAttemptId = transaction.AutoCharge?.ProcessingAttemptId,
-                WaitingSinceUtc = transaction.AutoCharge?.WaitingSinceUtc,
-                WaitingReportedUtc = transaction.AutoCharge?.WaitingReportedUtc,
+                WaitingSinceUtc = waiting?.WaitingSinceUtc,
+                WaitingReportedUtc = waiting?.WaitingReportedUtc,
                 PlannedUtc = request.PlannedUtc,
             };
             transaction.AutoCollection = new TransactionAutoCollection
