@@ -1,0 +1,70 @@
+@model FollowUpKindSettingsViewModel
+
+@if (!string.IsNullOrEmpty(Model.Description))
+{
+    <p class="hint">@Model.Description</p>
+}
+@if (Model.NothingSends)
+{
+    <div class="alert alert-warning follow-up-nothing-sends" role="alert">
+        <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+        @T["Nothing sends these follow-ups: workflows send them, and the Workflows feature is off. The steps wait until it is turned on."]
+    </div>
+}
+@if (Model.BusinessHoursIgnored)
+{
+    <div class="alert alert-warning follow-up-hours-ignored" role="alert">
+        <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+        @T["The saved business hours don't apply while the Business Hours feature is off, so steps are also sent on weekends and holidays. They apply again when it is turned on."]
+    </div>
+}
+@if (Model.NeverOpen)
+{
+    <div class="alert alert-warning follow-up-never-open" role="alert">
+        <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+        @T["The send window is never open: its times and its business hours don't overlap in the next year. The steps wait until that changes."]
+    </div>
+}
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="Enabled" />
+            <label class="form-check-label" asp-for="Enabled">@T["Send these follow-ups"]</label>
+            <span class="hint dashed">@T["When it is off, no new follow-up starts and the steps of open ones are skipped."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Schedule">
+    <label asp-for="Schedule" class="ocat-label">@T["Schedule"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Schedule" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Schedule"></span>
+        <span class="hint">@T["Days after the start, separated by commas, such as 2, 5, 10; add h for hours, such as 4h. The default is {0}. A change applies to follow-ups that start after it.", string.IsNullOrEmpty(Model.DefaultSchedule) ? T["none"].Value : Model.DefaultSchedule]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="SendFrom">
+    <label asp-for="SendFrom" class="ocat-label">@T["Send from"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SendFrom" type="time" class="form-control" />
+        <span asp-validation-for="SendFrom"></span>
+        <span class="hint">@T["The time of day sending starts, in the site's time zone. Empty for midnight."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="SendUntil">
+    <label asp-for="SendUntil" class="ocat-label">@T["Send until"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SendUntil" type="time" class="form-control" />
+        <span asp-validation-for="SendUntil"></span>
+        <span class="hint">@T["The time of day sending stops. A step that comes due later waits for the next day."]</span>
+    </div>
+</div>
+@if (Model.CanUseBusinessHours)
+{
+    <div class="ocat-limited-wrapper">
+        <label asp-for="HoursScheduleId" class="ocat-label">@T["Business hours"]</label>
+        <div class="ocat-limited">
+            @await Component.InvokeAsync("HoursSchedulePicker", new { name = Html.NameFor(model => model.HoursScheduleId).ToString(), selectedValue = Model.HoursScheduleId, emptyText = T["Any day"].Value })
+            <span class="hint">@T["Steps are only sent while these business hours are open, so weekends and holidays are left out. They are read in the schedule's own time zone."]</span>
+        </div>
+    </div>
+}

@@ -1,0 +1,23 @@
+@model FollowUpsIndexViewModel
+
+<zone Name="Title">
+    <breadcrumb name="FollowUps" title="@T["Follow-ups"]" />
+</zone>
+
+<form asp-action="Index" method="get" id="follow-ups-filter" class="no-multisubmit"></form>
+
+@{
+    Model.List.ToolbarActions = await New.FollowUpsFilter(ViewModel: Model, FormId: "follow-ups-filter");
+}
+
+<admin-list name="FollowUps" context="Model.List"
+            show-select-all="false"
+            empty-message="@T["<strong>Nothing here!</strong> No follow-up matches. Follow-ups start when a feature schedules them, such as after a proposal is sent."]">
+    <admin-list-list item-css-class="list-group-item" />
+    <admin-list-grid>
+        <admin-list-column name="Record" position="10" title="@T["Record"]" />
+        <admin-list-column name="Details" position="20" title="@T["Details"]" />
+        <admin-list-column name="State" position="30" title="@T["State"]" width="auto" />
+        <admin-list-column type="Actions" title="@T["Actions"]" />
+    </admin-list-grid>
+</admin-list>

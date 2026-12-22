@@ -522,6 +522,7 @@ const sidebars = {
                 'user-manual/administration/business-hours-schedules',
                 'user-manual/administration/signatures',
                 'user-manual/administration/payment-authorizations',
+                'user-manual/administration/follow-ups',
                 'user-manual/administration/waivers',
                 'user-manual/administration/wizard',
                 'user-manual/administration/recipes',
@@ -729,6 +730,7 @@ const sidebars = {
                 'modules/service-levels',
                 'modules/agreements',
                 'modules/timeline',
+                'modules/follow-ups',
                 'modules/attachments',
                 { type: 'link', label: 'Business Hours', href: '/docs/modules/business-hours' },
             ],
@@ -916,6 +918,7 @@ const sidebars = {
             },
             items: [
                 'modules/banking',
+                'modules/ach',
                 'modules/plaid',
                 'modules/approvals',
                 'modules/payroll',

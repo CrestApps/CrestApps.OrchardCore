@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.Parties.Models;
 
 namespace CrestApps.OrchardCore.PersonalData;
 
@@ -20,6 +21,7 @@ public sealed class PersonalDataSubject
     private readonly List<string> _emails = [];
     private readonly List<string> _phoneNumbers = [];
     private readonly List<string> _names = [];
+    private readonly List<PartyRef> _parties = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PersonalDataSubject"/> class.
@@ -83,6 +85,14 @@ public sealed class PersonalDataSubject
     /// </summary>
     public IReadOnlyList<string> Names
         => _names;
+
+    /// <summary>
+    /// Gets the records that are the person, such as their customer record or CRM contact. None unless the request started
+    /// from one or a contributor added one. It finds what is kept for the record when the person has no account and no
+    /// email.
+    /// </summary>
+    public IReadOnlyList<PartyRef> Parties
+        => _parties;
 
     /// <summary>
     /// Gets a number that grows each time something new is learned about the person.
@@ -161,6 +171,23 @@ public sealed class PersonalDataSubject
         }
 
         _names.Add(trimmed);
+
+        return Changed();
+    }
+
+    /// <summary>
+    /// Adds a record that is the person. Never add one that others belong to, such as a business account.
+    /// </summary>
+    /// <param name="party">The record.</param>
+    /// <returns><see langword="true"/> when the record was new.</returns>
+    public bool AddParty(PartyRef party)
+    {
+        if (party.IsEmpty || _parties.Any(known => string.Equals(known.Kind, party.Kind, StringComparison.OrdinalIgnoreCase) && string.Equals(known.Id, party.Id, StringComparison.Ordinal)))
+        {
+            return false;
+        }
+
+        _parties.Add(party);
 
         return Changed();
     }
