@@ -35,6 +35,9 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
     private readonly IEnumerable<IAgreementTermsValidator> _terms;
     private readonly IAuthorizationService _authorizationService;
 
+    // Whether the currency was kept by the post, before what was posted could look like prices of the agreement.
+    private bool? _currencyIsKept;
+
     internal readonly IStringLocalizer S;
 
     public AgreementDisplayDriver(
@@ -104,7 +107,7 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
             model.Kind = agreement.Kind;
             model.Currency = agreement.Currency;
             model.CurrencyIsMissing = !context.IsNew && AgreementCurrencyRules.IsMissing(_store.StoredOf(agreement.ItemId) ?? agreement, _terms);
-            model.CurrencyIsKept = !context.IsNew && !await CanChangeCurrencyAsync(agreement);
+            model.CurrencyIsKept = _currencyIsKept ?? !await CanChangeCurrencyAsync(agreement);
             model.Kinds = [.. _kinds.Where(kind => kind.Name == agreement.Kind || AgreementBillingRules.Offers(_billing, kind.Name)).Select(kind => new SelectListItem(_localizerFactory.Localize(kind.DisplayName).Value, kind.Name, string.Equals(kind.Name, agreement.Kind, StringComparison.Ordinal)))];
             model.TimeZones = await _timeZones.GetTimeZoneOptionsAsync(agreement.TimeZoneId, _httpContextAccessor.HttpContext?.RequestAborted ?? default);
 
@@ -145,7 +148,10 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
 
         agreement.Kind = string.IsNullOrWhiteSpace(model.Kind) ? null : model.Kind;
 
-        if (context.IsNew || await CanChangeCurrencyAsync(agreement))
+        // A new agreement made from a type or as a copy has prices too.
+        _currencyIsKept = !await CanChangeCurrencyAsync(agreement);
+
+        if (_currencyIsKept == false)
         {
             agreement.Currency = string.IsNullOrWhiteSpace(model.Currency) ? null : model.Currency.Trim().ToUpperInvariant();
         }

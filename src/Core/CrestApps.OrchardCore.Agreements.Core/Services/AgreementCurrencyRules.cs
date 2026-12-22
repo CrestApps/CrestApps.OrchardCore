@@ -43,12 +43,12 @@ internal static class AgreementCurrencyRules
         => AmountsOf(agreement, terms).Any();
 
     /// <summary>
-    /// Tells whether entitlements have amounts of money.
+    /// Tells whether an agreement type has amounts of money.
     /// </summary>
-    /// <param name="entitlements">The entitlements.</param>
-    /// <returns>Whether they have any.</returns>
-    public static bool HasAmounts(IEnumerable<AgreementEntitlement> entitlements)
-        => AmountsOf(entitlements).Any();
+    /// <param name="type">The type.</param>
+    /// <returns>Whether it has any.</returns>
+    public static bool HasAmounts(AgreementType type)
+        => type.Additions is { Count: > 0 } || AmountsOf(type.Entitlements).Any();
 
     /// <summary>
     /// Finds what is wrong with an agreement's currency.

@@ -95,6 +95,35 @@ public sealed class AgreementsImportTargetTests
     }
 
     [Theory]
+    [InlineData(true, "EUR")]
+    [InlineData(false, "USD")]
+    public async Task ANewAgreementOfAPricedType_KeepsTheTypesCurrency_ForSomeoneWhoDoesNotSeeMoney(bool seesMoney, string expected)
+    {
+        // Arrange
+        await using var kit = await CreateKitAsync(seesMoney);
+        await kit.Harness.RunAsync(async services =>
+        {
+            var types = services.GetRequiredService<IAgreementTypeManager>();
+            var type = await types.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            type.Name = "Managed services";
+            type.Currency = "USD";
+            type.Additions = [new AgreementAddition { Id = "ws", Description = "Workstations", UnitPrice = 25m }];
+            await types.CreateAsync(type, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+        var row = Row(("Type", "Managed services"), ("Amount", "12"), ("StartDate", "2026-11-01"), ("Status", "Draft"), ("Currency", "eur"));
+
+        // Act
+        await ImportAsync(kit, row);
+        var saved = await kit.Harness.RunAsync(async services => (await services.GetRequiredService<IAgreementManager>().GetAllAsync(TestContext.Current.CancellationToken)).ToList(), commit: false);
+
+        // Assert
+        Assert.Equal(expected, Assert.Single(saved).Currency);
+        Assert.Equal(!seesMoney, row.Error?.Contains("Currency was ignored", StringComparison.Ordinal) ?? false);
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("usd")]
     public async Task ANewAgreementWithARate_NeedsItsCurrency(string currency)

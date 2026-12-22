@@ -175,7 +175,7 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
 
             // The currency says what prices the user may not see are worth.
             if (!string.Equals(currency, agreement.Currency, StringComparison.Ordinal) && !AgreementEditorRules.CanChangeCurrency(
-                isNew ? null : agreement,
+                agreement,
                 await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, AgreementsPermissions.ViewAgreementFinancials),
                 services.GetServices<IAgreementTermsValidator>()))
             {

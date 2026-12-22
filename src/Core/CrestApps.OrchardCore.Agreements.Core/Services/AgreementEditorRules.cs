@@ -63,12 +63,17 @@ public static class AgreementEditorRules
     /// <see cref="AgreementsPermissions.ViewAgreementFinancials"/> only while it has no amount of money, or when its
     /// currency is missing.
     /// </summary>
-    /// <param name="stored">The agreement as it is stored; <see langword="null"/> for a new one.</param>
+    /// <param name="before">The agreement before the change: as it is stored, or a new one as it was made, which has the
+    /// prices of its type or of the agreement it copies.</param>
     /// <param name="seesMoney">Whether the person has the permission.</param>
     /// <param name="terms">What checks the terms of other modules, which may have amounts too.</param>
     /// <returns><see langword="true"/> when they may change it.</returns>
-    public static bool CanChangeCurrency(Agreement stored, bool seesMoney, IEnumerable<IAgreementTermsValidator> terms)
-        => stored is null || AgreementCurrencyRules.CanChange(stored.Currency, AgreementCurrencyRules.HasAmounts(stored, terms), seesMoney);
+    public static bool CanChangeCurrency(Agreement before, bool seesMoney, IEnumerable<IAgreementTermsValidator> terms)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+
+        return AgreementCurrencyRules.CanChange(before.Currency, AgreementCurrencyRules.HasAmounts(before, terms), seesMoney);
+    }
 
     /// <summary>
     /// Tells whether an agreement can be deleted: only a draft can; any other is canceled instead.

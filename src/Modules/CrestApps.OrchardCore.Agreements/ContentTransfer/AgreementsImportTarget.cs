@@ -259,7 +259,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
             var activate = isNew;
             var applied = new List<ContentTransferImportRow>();
             var storedCurrency = agreement.Currency;
-            var changesCurrency = AgreementEditorRules.CanChangeCurrency(isNew ? null : agreement, seesMoney, _services.GetServices<IAgreementTermsValidator>());
+            var changesCurrency = AgreementEditorRules.CanChangeCurrency(agreement, seesMoney, _services.GetServices<IAgreementTermsValidator>());
 
             foreach (var row in rows)
             {

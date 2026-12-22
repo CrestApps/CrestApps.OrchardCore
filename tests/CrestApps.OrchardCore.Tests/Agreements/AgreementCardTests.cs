@@ -143,13 +143,47 @@ public sealed class AgreementCardTests
     }
 
     [Theory]
-    [InlineData(true, "EUR")]
-    [InlineData(false, "USD")]
-    public async Task TheCurrencyOfATypesPrices_ChangesOnlyForSomeoneWhoSeesMoney(bool seesMoney, string expected)
+    [InlineData(true, "USD", true, "EUR", false)]
+    [InlineData(false, "USD", true, "USD", true)]
+    [InlineData(false, "USD", false, "EUR", false)]
+    [InlineData(false, null, false, "EUR", false)]
+    public async Task ANewAgreementWithPricesOfItsType_KeepsTheirCurrency_ForSomeoneWhoDoesNotSeeMoney(bool seesMoney, string currency, bool hasLine, string expected, bool kept)
+    {
+        // Arrange: as a type, or the agreement it copies, made it.
+        await using var kit = await CreateKitAsync(seesMoney);
+
+        // Act
+        var (saved, model) = await kit.Harness.RunAsync(async services =>
+        {
+            var agreement = await services.GetRequiredService<IAgreementManager>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            agreement.Currency = currency;
+            agreement.Additions = hasLine ? [new AgreementAddition { Id = "ws", Description = "Workstations", UnitPrice = 25m }] : [];
+            var result = await ((IDisplayDriver<Agreement>)ActivatorUtilities.CreateInstance<AgreementDisplayDriver>(services)).UpdateEditorAsync(agreement, PostedFormUpdateModel.CreateContext(new AgreementViewModel { Name = "Support", Currency = "eur" }, isNew: true));
+            agreement.Additions = [new AgreementAddition { Id = "srv", Description = "Servers", UnitPrice = 90m }];
+
+            return (agreement.Currency, Assert.Single(await DisplayResultModels.BuildAsync<AgreementViewModel>(result)));
+        }, commit: false);
+
+        // Assert: what was posted with it doesn't lock the field when the form comes back.
+        Assert.Equal((expected, kept), (saved, model.CurrencyIsKept));
+    }
+
+    [Theory]
+    [InlineData(true, "rate", "EUR")]
+    [InlineData(false, "rate", "USD")]
+    [InlineData(false, "line", "USD")]
+    [InlineData(false, "none", "EUR")]
+    public async Task TheCurrencyOfATypesPrices_ChangesOnlyForSomeoneWhoSeesMoney(bool seesMoney, string price, string expected)
     {
         // Arrange
         await using var kit = await CreateKitAsync(seesMoney);
-        var type = new AgreementType { Name = "Support", Currency = "USD", Entitlements = [new AgreementEntitlement { Id = "h", Kind = EntitlementKind.Hours, Amount = 600, OverageRate = 150m }] };
+        var type = new AgreementType
+        {
+            Name = "Support",
+            Currency = "USD",
+            Entitlements = [new AgreementEntitlement { Id = "h", Kind = EntitlementKind.Hours, Amount = 600, OverageRate = price == "rate" ? 150m : null }],
+            Additions = price == "line" ? [new AgreementAddition { Id = "ws", Description = "Workstations", UnitPrice = 25m }] : [],
+        };
 
         // Act
         await kit.Harness.RunAsync(

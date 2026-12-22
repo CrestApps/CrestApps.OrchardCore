@@ -76,9 +76,9 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
     }
 
     public override IDisplayResult Edit(AgreementType type, BuildEditorContext context)
-        => BuildEditor(type, []);
+        => BuildEditor(type, [], null);
 
-    private CombinedResult BuildEditor(AgreementType type, IReadOnlyList<string> postedKeys)
+    private CombinedResult BuildEditor(AgreementType type, IReadOnlyList<string> postedKeys, bool? currencyIsKept)
         => Combine(
             Initialize<AgreementTypeViewModel>("AgreementTypeFields_Edit", async model =>
             {
@@ -87,7 +87,7 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
                 model.Kind = type.Kind;
                 model.TermMonths = type.TermMonths;
                 model.Currency = type.Currency;
-                model.CurrencyIsKept = !AgreementCurrencyRules.CanChange(type.Currency, AgreementCurrencyRules.HasAmounts(type.Entitlements), await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor));
+                model.CurrencyIsKept = currencyIsKept ?? !AgreementCurrencyRules.CanChange(type.Currency, AgreementCurrencyRules.HasAmounts(type), await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor));
                 model.Enabled = type.Enabled;
                 model.Kinds = [.. _kinds.Where(kind => kind.Name == type.Kind || AgreementBillingRules.Offers(_billing, kind.Name)).Select(kind => new SelectListItem(KindName(kind.Name), kind.Name, string.Equals(kind.Name, type.Kind, StringComparison.Ordinal)))];
             }).Location(l => l.Zone("Content", "1").Card(_generalSource, "10")),
@@ -112,8 +112,9 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
         type.TermMonths = model.TermMonths;
 
         var seesMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
+        var changesCurrency = AgreementCurrencyRules.CanChange(type.Currency, AgreementCurrencyRules.HasAmounts(type), seesMoney);
 
-        if (AgreementCurrencyRules.CanChange(type.Currency, AgreementCurrencyRules.HasAmounts(type.Entitlements), seesMoney))
+        if (changesCurrency)
         {
             type.Currency = string.IsNullOrWhiteSpace(model.Currency) ? null : model.Currency.Trim().ToUpperInvariant();
         }
@@ -127,7 +128,7 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
         type.RoundingMinutes = entitlements.RoundingMinutes;
         type.Entitlements = AgreementEntitlementRows.Apply(type.Entitlements, rows, null, seesMoney);
 
-        return BuildEditor(type, keys);
+        return BuildEditor(type, keys, !changesCurrency);
     }
 
     private string KindName(string kind)
