@@ -291,9 +291,17 @@ public sealed class EstimatesAdminController : Controller
             }
         }
 
+        var canClose = true;
+
+        foreach (var handler in HttpContext.RequestServices.GetServices<IEstimateLifecycleHandler>())
+        {
+            canClose &= await handler.CanCloseAsync(estimate, HttpContext.RequestAborted);
+        }
+
         return View(new EstimateDetailViewModel
         {
             Estimate = estimate,
+            CanClose = canClose,
             Document = await builder.BuildAsync(estimate, HttpContext.RequestAborted),
             ShareUrl = estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted or EstimateStatus.Invoiced ? await links.CreateUrlAsync(estimate) : null,
             CanManage = await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ManageEstimates),

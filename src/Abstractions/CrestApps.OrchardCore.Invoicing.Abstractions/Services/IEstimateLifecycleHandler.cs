@@ -30,6 +30,15 @@ public interface IEstimateLifecycleHandler
         => Task.FromResult<IReadOnlyList<string>>([]);
 
     /// <summary>
+    /// Whether staff can still decline, cancel or revise the estimate, for the buttons on its page. It changes nothing, and
+    /// <see cref="ClosingAsync"/> has the last word.
+    /// </summary>
+    /// <param name="estimate">The estimate.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<bool> CanCloseAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => Task.FromResult(true);
+
+    /// <summary>
     /// Called with a new revision before it is saved, to carry over what the handler keeps on the original.
     /// </summary>
     /// <param name="original">The estimate revised.</param>

@@ -98,12 +98,15 @@
                             </div>
                         </form>
                     }
-                    <form asp-action="Decline" asp-route-itemId="@estimate.ItemId" method="post">
-                        <div class="input-group">
-                            <input name="reason" class="form-control" maxlength="1000" placeholder="@T["Reason (optional)"]" aria-label="@T["Reason"]" />
-                            <button type="submit" class="btn btn-outline-danger">@T["Mark declined"]</button>
-                        </div>
-                    </form>
+                    @if (Model.CanClose)
+                    {
+                        <form asp-action="Decline" asp-route-itemId="@estimate.ItemId" method="post">
+                            <div class="input-group">
+                                <input name="reason" class="form-control" maxlength="1000" placeholder="@T["Reason (optional)"]" aria-label="@T["Reason"]" />
+                                <button type="submit" class="btn btn-outline-danger">@T["Mark declined"]</button>
+                            </div>
+                        </form>
+                    }
                 }
 
                 @if (Model.CanManage && !needsSignature && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted)
@@ -121,14 +124,14 @@
                     }
                 }
 
-                @if (Model.CanManage && estimate.Status is EstimateStatus.Sent or EstimateStatus.Declined or EstimateStatus.Expired)
+                @if (Model.CanManage && Model.CanClose && estimate.Status is EstimateStatus.Sent or EstimateStatus.Declined or EstimateStatus.Expired)
                 {
                     <form asp-action="Revise" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
                         <button type="submit" class="btn btn-outline-secondary">@T["Revise"]</button>
                     </form>
                 }
 
-                @if (Model.CanManage && estimate.Status is not (EstimateStatus.Draft or EstimateStatus.Canceled or EstimateStatus.Invoiced))
+                @if (Model.CanManage && Model.CanClose && estimate.Status is not (EstimateStatus.Draft or EstimateStatus.Canceled or EstimateStatus.Invoiced))
                 {
                     <form asp-action="Cancel" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
                         <button type="submit" class="btn btn-outline-danger">@T["Cancel the estimate"]</button>

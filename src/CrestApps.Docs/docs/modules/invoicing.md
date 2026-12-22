@@ -231,7 +231,7 @@ An estimate keeps the opportunity it quotes (`OpportunityId`), which only **Crea
 
 A module that adds to estimates uses:
 
-- `IEstimateLifecycleHandler`: called under the estimate's lock and in its transaction. `SendingAsync` can freeze what the module adds, or refuse; `ClosingAsync` can refuse to decline, cancel, replace or expire it; `RevisingAsync` carries the module's data to a revision.
+- `IEstimateLifecycleHandler`: called under the estimate's lock and in its transaction. `SendingAsync` can freeze what the module adds, or refuse; `ClosingAsync` can refuse to decline, cancel, replace or expire it, and `CanCloseAsync` tells the estimate's page beforehand, so that it leaves those buttons out; `RevisingAsync` carries the module's data to a revision.
 - `IEstimatePageProvider`: a page of its own for the customer. Every link of the estimate redirects there.
 - `Estimate.RequiresSignature`: only a signature accepts it. The module passes the `AssentEvidence` to `AcceptAsync`; the page's own acceptance and **Mark accepted** are refused.
 - `Estimate.PrepaymentCredits`: the paid prepayment invoices taken off the first invoice.

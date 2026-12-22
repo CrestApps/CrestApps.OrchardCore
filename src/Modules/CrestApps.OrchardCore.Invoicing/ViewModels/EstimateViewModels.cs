@@ -74,6 +74,11 @@ public class EstimateRowViewModel
 /// </summary>
 public class EstimateDetailViewModel
 {
+    /// <summary>
+    /// Gets or sets a value indicating whether it can still be declined, canceled or revised, as far as its modules say.
+    /// </summary>
+    public bool CanClose { get; set; }
+
     public Estimate Estimate { get; set; }
 
     public BusinessDocument Document { get; set; }

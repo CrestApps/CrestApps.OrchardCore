@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Proposals.Models;
+using CrestApps.OrchardCore.Signatures.Services;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.Proposals.Services;
@@ -13,15 +14,18 @@ internal sealed class ProposalLifecycleHandler : IEstimateLifecycleHandler
 {
     private readonly ProposalOfferBuilder _offers;
     private readonly ProposalSigningService _signing;
+    private readonly ISignatureRequestService _requests;
     internal readonly IStringLocalizer S;
 
     public ProposalLifecycleHandler(
         ProposalOfferBuilder offers,
         ProposalSigningService signing,
+        ISignatureRequestService requests,
         IStringLocalizer<ProposalLifecycleHandler> stringLocalizer)
     {
         _offers = offers;
         _signing = signing;
+        _requests = requests;
         S = stringLocalizer;
     }
 
@@ -49,6 +53,10 @@ internal sealed class ProposalLifecycleHandler : IEstimateLifecycleHandler
             ? []
             : [S["The client signed this proposal, so it can't be withdrawn, declined or revised. Change its agreement instead."]];
     }
+
+    public async Task<bool> CanCloseAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => estimate.GetProposalOffer() is null
+            || estimate.GetProposalConversion() is null && await ProposalSignatures.FindSignedAsync(estimate, _requests, cancellationToken) is null;
 
     public Task RevisingAsync(Estimate original, Estimate revision, CancellationToken cancellationToken = default)
     {

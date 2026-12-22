@@ -67,6 +67,10 @@ public sealed class ProposalJourneyTests
         await Assertions.Expect(admin.Page.GetByLabel("Send as a proposal to sign online", new() { Exact = true })).ToBeCheckedAsync();
         await Assertions.Expect(admin.Page.GetByLabel("Term in months", new() { Exact = true })).ToHaveValueAsync("12");
 
+        // Only the recurring line says how often it is billed, and it isn't in the one-time total.
+        await Assertions.Expect(admin.Page.Locator("select[name$='.Frequency']:visible")).ToHaveCountAsync(1);
+        await Assertions.Expect(admin.Page.Locator("[data-lines-total]")).ToContainTextAsync("500.00");
+
         // A select picker shows no focus in Orchard Core's admin theme, as on Admin/Features.
         await CheckAsync(admin, "Admin/estimates/Edit", $"Proposal-draft-{viewportName}", "focus-visible: button \"Find a person\"", "focus-visible: button \"Choose who it is for\"");
 
@@ -150,6 +154,7 @@ public sealed class ProposalJourneyTests
 
         // Act 1: the form asks for a reason.
         await OpenAsync(admin, $"Admin/estimates/Detail/{estimateId}");
+        await Assertions.Expect(admin.Page.Locator("form[action*='/estimates/Cancel/'], form[action*='/estimates/Revise/'], form[action*='/estimates/Decline/'], form[action*='/estimates/Accept/'], form[action*='/estimates/Convert/'], form[action*='/estimates/Progress/']")).ToHaveCountAsync(0);
         var form = admin.Page.Locator("[data-proposal-close]");
         await form.Locator("summary").ClickAsync();
         await Assertions.Expect(form.GetByLabel("Reason", new() { Exact = true })).ToBeVisibleAsync();
@@ -268,6 +273,7 @@ public sealed class ProposalJourneyTests
             if (status != EstimateStatus.Draft)
             {
                 estimate.SentUtc = DateTime.UtcNow;
+                estimate.RequiresSignature = true;
                 estimate.Put(new ProposalOffer { Signer = new ProposalSigner { Name = "Pat Doe", Email = "pat@example.com" } });
             }
 
@@ -276,6 +282,7 @@ public sealed class ProposalJourneyTests
                 estimate.Put(new ProposalConversion { RequestedUtc = DateTime.UtcNow, NextAttemptUtc = DateTime.UtcNow.AddDays(1), WaitsForClient = true });
             }
 
+            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), estimate, new InvoicingSettings(), issueDate: null, TestContext.Current.CancellationToken);
             await manager.CreateAsync(estimate, TestContext.Current.CancellationToken);
 
             return estimate.ItemId;
