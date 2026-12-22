@@ -117,6 +117,14 @@ its due date (`SendUpcomingReminderAsync`). A transaction that will be collected
 installment charged to a saved card — carries a `TransactionAutoCollection` describing the card, and its notice
 says which card will be charged and when instead of asking the owner to pay.
 
+**When someone else owes it.** A buyer who ordered for an account owns the transaction, but the account owes it. A
+reminder or invoice that asks for a payment then goes to the payer's billing contacts (`TransactionBillingContacts`): the
+users who manage its billing (`PartyAccess.Billing`), or else the e-mail address of its [billing profile](parties.md). The
+buyer gets it only when the payer has none. A guest owner reached at the payer's own contact (`Transaction.PayerContact`),
+such as the bill-to contact of an invoice, still gets it. The buyer is still told that a payment will be charged, but not
+with which payment method, unless it is their own or they manage the payer's billing
+(`TransactionPaymentMethodOwners.MayBeNamedToAsync`). The same rule decides whether the export of a person's data names it.
+
 **Staged reminders.** `TransactionReminderSettings.Steps` lists the days, relative to the due date, a reminder is sent
 on, such as `[-3, 0, 7, 14, 30]`. When it is set it replaces the first delay, interval, maximum and upcoming reminder:
 `TransactionReminderSchedule.GetDueStep` gives the latest step whose day has come and that was not sent
@@ -138,15 +146,16 @@ A step before the due date is sent as the upcoming notice, the others as reminde
 `ISavedPaymentMethodChargeService` (`DefaultSavedPaymentMethodChargeService`, in the module) is the one
 charge-and-retry path for every debt collected with a card: invoices charged automatically, installment plan payments
 and booking balances. It charges a transaction on a day and retries a declined card. The charge is
-`Transaction.AutoCharge` (`TransactionAutoCharge`): the card (`SavedPaymentMethodId`, one of the owner's saved cards, or
-`SourceSessionId`, the checkout that kept it, which also reaches a guest's card), the next attempt, the declined
+`Transaction.AutoCharge` (`TransactionAutoCharge`): the card (`SavedPaymentMethodId`, a saved payment method
+someone chose, or `SourceSessionId`, the checkout that kept it, which also reaches a guest's card; with neither, the
+payer's default on the day it is charged, `ChargesDefaultPaymentMethod`), the next attempt, the declined
 attempts so far, and the debt's own retry days (`RetryDays`, `null` for the reminder settings' ones, empty for none). A
 module that owns a schedule sets it as the charge's inputs: installment plans their payments' due dates and
 `InstallmentPlanSettings.RetryDays`, Bookings the balance's due date and `[1, 1]`.
 
 | Member | What it does |
 | --- | --- |
-| `ScheduleAsync(id, savedPaymentMethodId, chargeOnUtc)` | Sets `Transaction.AutoCharge` (the card, the next attempt) and `AutoCollection` (the card's description, so the upcoming notice names it). `savedPaymentMethodId` `null` takes the owner's default card (`ISavedPaymentMethodStore.GetDefaultAsync`); refused when the owner kept none that can be charged, or without the Checkout feature. |
+| `ScheduleAsync(id, savedPaymentMethodId, chargeOnUtc)` | Sets `Transaction.AutoCharge` (the card, the next attempt) and `AutoCollection` (the card's description, so the upcoming notice names it). `savedPaymentMethodId` `null` charges the default payment method of the first party that pays the transaction and keeps one: its payer, then the parties that pay for the payer (see [Who pays](checkout.md#who-pays-payer-resolution)). That default is looked up again when it is charged, so **Make default** and **Remove** act on charges already scheduled, and the upcoming notice, the transaction's admin page and the `getTransaction` AI tool name the default of the moment, or say that no payment method is left to charge. When the default is removed just as it is charged, the one that takes its place is charged. Refused when none of them keeps one that can be charged now, or without the Checkout feature. |
 | `ScheduleAsync(SavedPaymentMethodChargeRequest)` | The same with every input: `SavedPaymentMethodId` or `SourceSessionId` (the checkout's owner must be the transaction's, a guest's for a guest's transaction), `ChargeOnUtc` and `RetryDays`. It replaces any charge before, so its declined attempts count from zero. A module that creates the transaction can instead set `Transaction.AutoCharge` before saving it, as installment plans and booking balances do. |
 | `ChargeAsync(id)` | Charges now through `ChargeSavedPaymentMethodAsync`, or `ChargeKeptPaymentMethodAsync` for a card a checkout kept. `Succeeded` or `Pending` removes the charge. `Declined` counts an attempt and moves the next one by the charge's `RetryDays`, or else `ChargeRetryDays` (`[1, 3, 5]` by default, **Retry a declined card after (days)** in the settings), and raises `ITransactionEventHandler.AutoChargeDeclinedAsync` with the next attempt; the reason kept is the provider's own, from the failed charge on the timeline. `Failed` (the provider couldn't be reached) tries again in an hour without counting. `RequiresAuthentication`, a refusal before the provider was asked, or a decline with no retry left hands the transaction to its owner: the charge and `AutoCollection` are removed, a note is added, a `PaymentIssueKinds.AutoChargeFailed` payment issue is recorded, and `ITransactionEventHandler.AutoChargeAbandonedAsync` is raised so the module that owns the debt sends its own notice. |
 | `ChargeDueAsync(utcNow)` | Charges up to 100 transactions whose next attempt is due (`TransactionIndex.AutoChargeNextAttemptUtc`), each in a unit of work of its own. The **Saved card charges** background task calls it every hour, at half past. |
@@ -287,7 +296,7 @@ public sealed class RegistrationPayments
 
 `ChargeSavedPaymentMethodAsync` lets a module collect a transaction from the card its owner agreed to keep, for example to renew a subscription charged to the card on file, and fall back to the invoice when that doesn't work:
 
-1. It refuses, without contacting the provider, a transaction that owes nothing or can't take a payment, a kept card that belongs to anyone but the transaction's owner (`Transaction.OwnerId` must match `CustomerPaymentMethod.OwnerId`), and an expired card. `ChargeStatus` is then `NotCharged`.
+1. It refuses, without contacting the provider, a transaction that owes nothing or can't take a payment, a kept payment method that belongs to none of the parties that pay the transaction (its payer and the parties that pay for the payer; see [Who pays](checkout.md#who-pays-payer-resolution)), one kept in the provider's other mode (test or live), and an expired card. `ChargeStatus` is then `NotCharged`.
 2. A charge of the same transaction still settling at the provider is finished (`ICheckoutEngine.TryCompleteAsync`) instead of being repeated, so calling the command twice never charges the owner twice. Charges of one transaction take their own lock, `Transactions:Charge:{id}`.
 3. It starts a checkout for the transaction on the owner's behalf (`StartCheckoutRequest.OwnerId`) and begins the payment with `CheckoutPaymentDataKeys.ForOffSessionCharge(card)`. The money moves through the checkout, so a charge that goes through is verified against the provider, recorded on the transaction as a `PaymentRecorded` event by the settlement handler, receipted, and raised to `ITransactionPaymentHandler` and `ITransactionEventHandler` like any checkout payment.
 4. A charge that is not taken is recorded on the timeline as a `TransactionEventType.PaymentFailed` event (**Payment failed**) with the amount, the card's description, the provider's reason and the failed attempt (`PaymentAttemptId`). The transaction stays as it was.

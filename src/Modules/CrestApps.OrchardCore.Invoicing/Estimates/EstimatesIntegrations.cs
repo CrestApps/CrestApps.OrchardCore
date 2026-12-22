@@ -59,7 +59,7 @@ internal static class EstimateWorkflowInput
             ["BillToName"] = estimate.BillTo?.Contact?.Name,
             ["BillToEmail"] = estimate.BillTo?.Contact?.Email,
             ["ExpiryDate"] = estimate.ExpiryDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["AcceptedBy"] = estimate.Acceptance?.Name,
+            ["AcceptedBy"] = estimate.GetAcceptanceEvidence()?.SignerName,
             ["DeclineReason"] = estimate.DeclineReason,
             ["InvoiceIds"] = estimate.InvoiceIds.ToArray(),
         };
@@ -220,7 +220,7 @@ internal sealed class EstimateWebhookObserver : IEstimateObserver
                 billToId = party.IsEmpty ? null : party.Id,
                 billToName = estimate.BillTo?.Contact?.Name,
                 expiryDate = estimate.ExpiryDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                acceptedBy = estimate.Acceptance?.Name,
+                acceptedBy = estimate.GetAcceptanceEvidence()?.SignerName,
                 invoiceIds = estimate.InvoiceIds.ToArray(),
             },
             details,
@@ -508,7 +508,7 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
         AddField(nameof(Estimate.Reference), S["Reference"], DataFieldType.Text, record => record.Reference, estimate);
         AddField("BillToId", S["Customer ID"], DataFieldType.Text, record => record.BillTo?.Party is { IsEmpty: false } party ? party.Id : null, estimate).Identifier();
         AddField("BillToName", S["Customer"], DataFieldType.Text, record => record.BillTo?.Contact?.Name, estimate);
-        AddField("AcceptedBy", S["Accepted by"], DataFieldType.Text, record => record.Acceptance?.Name, estimate);
+        AddField("AcceptedBy", S["Accepted by"], DataFieldType.Text, record => record.GetAcceptanceEvidence()?.SignerName, estimate);
         AddField("Invoiced", S["Invoiced"], DataFieldType.Boolean, record => record.Status == EstimateStatus.Invoiced, estimate);
 
         AddField(nameof(Estimate.Currency), S["Currency"], DataFieldType.Text, record => record.Currency, money);

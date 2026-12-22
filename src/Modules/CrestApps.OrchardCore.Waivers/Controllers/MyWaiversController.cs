@@ -8,7 +8,9 @@ using CrestApps.OrchardCore.Waivers.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore;
 using OrchardCore.DisplayManagement.Notify;
 
 namespace CrestApps.OrchardCore.Waivers.Controllers;
@@ -208,6 +210,8 @@ public sealed class MyWaiversController : Controller
                 Method = model.Method,
                 TypedSignature = model.TypedSignature,
                 DrawnSignature = model.DrawnSignature,
+                RemoteAddress = (await HttpContext.RequestServices.GetRequiredService<IClientIPAddressAccessor>().GetIPAddressAsync())?.ToString(),
+                UserAgent = Request.Headers.UserAgent.ToString(),
             }, HttpContext.RequestAborted);
 
             if (result.Succeeded)

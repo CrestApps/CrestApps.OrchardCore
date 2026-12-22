@@ -69,6 +69,7 @@ public sealed class TestProviderStartup : StartupBase
         services.AddScoped<ICheckoutPaymentProvider>(sp => sp.GetRequiredService<TestCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutPaymentRefundProvider>(sp => sp.GetRequiredService<TestCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutSavedPaymentMethodProvider>(sp => sp.GetRequiredService<TestCheckoutPaymentProvider>());
+        services.AddScoped<ICheckoutPaymentMethodSetupProvider>(sp => sp.GetRequiredService<TestCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutRecurringPaymentProvider>(sp => sp.GetRequiredService<TestCheckoutPaymentProvider>());
         services.AddDisplayDriver<CheckoutFlowPaymentMethod, TestCheckoutPaymentMethodDisplayDriver>();
     }

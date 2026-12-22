@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Payments;
+
 namespace CrestApps.OrchardCore.Checkout.Services;
 
 /// <summary>
@@ -20,6 +22,12 @@ public sealed class SavedPaymentMethod
     /// Gets or sets the provider's reference for the payment method.
     /// </summary>
     public string PaymentMethodReference { get; set; }
+
+    /// <summary>
+    /// Gets or sets the environment of the provider the payment method was kept in, live or testing, or
+    /// <see langword="null"/> when it is not known. It can only be charged in that one.
+    /// </summary>
+    public GatewayMode? GatewayMode { get; set; }
 
     /// <summary>
     /// Gets or sets the card brand or method type, for example <c>visa</c>.

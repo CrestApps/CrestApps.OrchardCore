@@ -1,5 +1,7 @@
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.PersonalData;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 
 namespace CrestApps.OrchardCore.Transactions.Services;
@@ -19,14 +21,23 @@ public sealed class TransactionPersonalDataContributor : ICommercePersonalDataCo
     internal const int MaxTransactionsPerOwner = 10_000;
 
     private readonly ITransactionManager _transactionManager;
+    private readonly ISavedPaymentMethodStore _savedPaymentMethodStore;
+    private readonly IPartyMembershipService _membership;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TransactionPersonalDataContributor"/> class.
     /// </summary>
     /// <param name="transactionManager">The transaction ledger.</param>
-    public TransactionPersonalDataContributor(ITransactionManager transactionManager)
+    /// <param name="savedPaymentMethodStore">The saved payment method store, or <see langword="null"/> when none is registered.</param>
+    /// <param name="membership">The party membership service, or <see langword="null"/> when none is registered.</param>
+    public TransactionPersonalDataContributor(
+        ITransactionManager transactionManager,
+        ISavedPaymentMethodStore savedPaymentMethodStore = null,
+        IPartyMembershipService membership = null)
     {
         _transactionManager = transactionManager;
+        _savedPaymentMethodStore = savedPaymentMethodStore;
+        _membership = membership;
     }
 
     /// <inheritdoc/>
@@ -80,7 +91,7 @@ public sealed class TransactionPersonalDataContributor : ICommercePersonalDataCo
                 SettledUtc = transaction.SettledUtc,
                 ContactName = transaction.GuestContactName,
                 ContactEmail = transaction.GuestContactEmail,
-                PaymentMethodDescription = transaction.AutoCollection?.PaymentMethodDescription,
+                PaymentMethodDescription = await GetPaymentMethodAsync(transaction, cancellationToken),
             };
 
             foreach (var receiptNumber in transaction.Events?.Select(item => item.ReceiptNumber).Where(number => !string.IsNullOrEmpty(number)) ?? [])
@@ -90,6 +101,23 @@ public sealed class TransactionPersonalDataContributor : ICommercePersonalDataCo
 
             context.Export.Transactions.Add(record);
         }
+    }
+
+    // The payment method that pays for an account isn't the data of the buyer who ordered for it.
+    private async Task<string> GetPaymentMethodAsync(Transaction transaction, CancellationToken cancellationToken)
+    {
+        if (transaction.AutoCollection?.PaymentMethodDescription is not { Length: > 0 } description || string.IsNullOrEmpty(transaction.OwnerId))
+        {
+            return null;
+        }
+
+        var method = _savedPaymentMethodStore is null || string.IsNullOrEmpty(transaction.AutoCharge?.SavedPaymentMethodId)
+            ? null
+            : await _savedPaymentMethodStore.FindByIdAsync(transaction.AutoCharge.SavedPaymentMethodId, cancellationToken);
+
+        return await TransactionPaymentMethodOwners.MayBeNamedToAsync(transaction, method, transaction.GetOwner(), _membership, cancellationToken)
+            ? description
+            : null;
     }
 
     /// <inheritdoc/>
