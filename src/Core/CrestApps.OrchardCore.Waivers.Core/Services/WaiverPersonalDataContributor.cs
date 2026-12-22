@@ -47,7 +47,7 @@ internal sealed class WaiverPersonalDataContributor : IPersonalDataContributor
 
             // The drawing, the browser and the address are the signer's. Someone the waiver was signed for gets the record,
             // not the data of the person who signed it.
-            if (context.Subject.IsUser(signature.SignerUserId))
+            if (IsSigner(context.Subject, signature))
             {
                 record.Fields[nameof(WaiverSignature.DrawnSignature)] = signature.DrawnSignature;
 
@@ -67,7 +67,7 @@ internal sealed class WaiverPersonalDataContributor : IPersonalDataContributor
 
         foreach (var signature in await _signatureStore.ListByUserAsync(context.Subject.UserIds, cancellationToken))
         {
-            if (context.Subject.IsUser(signature.SignerUserId))
+            if (IsSigner(context.Subject, signature))
             {
                 signature.SignerUserId = null;
                 signature.SignerName = context.ReplaceName(signature.SignerName);
@@ -87,4 +87,13 @@ internal sealed class WaiverPersonalDataContributor : IPersonalDataContributor
             context.Result.Count(SignatureKind);
         }
     }
+
+    // A person who signs for themself is the signer, also when they signed through a link without being signed in and no
+    // signer was recorded.
+    private static bool IsSigner(PersonalDataSubject subject, WaiverSignature signature)
+        => subject.IsUser(signature.SignerUserId)
+            || (string.IsNullOrEmpty(signature.SignerUserId)
+                && signature.Relationship == WaiverSignerRelationship.Self
+                && signature.SignedFor.Kind == PartyKinds.User
+                && subject.IsUser(signature.SignedFor.Id));
 }
