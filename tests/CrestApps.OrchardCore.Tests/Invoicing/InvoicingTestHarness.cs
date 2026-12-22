@@ -323,6 +323,7 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
         services.AddSingleton<IInvoiceLedgerSyncScheduler>(_ => harness.Deferred);
         services.AddScoped<ITransactionEventHandler>(_ => new StatusHook(harness));
         services.AddScoped<IInvoiceObserver>(_ => new RecordingObserver(harness.Observed));
+        services.AddScoped<CrestApps.OrchardCore.Invoicing.Services.InvoicePaymentStates>();
         services.AddSingleton<IBusinessDocumentPdfRenderer>(_ => harness.Pdf);
         services.AddSingleton(Mock.Of<IBusinessDocumentTemplateManager>());
         services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());

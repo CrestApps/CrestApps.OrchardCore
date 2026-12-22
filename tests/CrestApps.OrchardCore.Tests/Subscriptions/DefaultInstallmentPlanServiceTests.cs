@@ -521,6 +521,68 @@ public sealed class DefaultInstallmentPlanServiceTests
     }
 
     [Fact]
+    public async Task APaymentBeingProcessed_IsNotChargedAgain_AndKeepsThePlanOpen()
+    {
+        // Arrange: the bank is still settling the payment's charge.
+        var context = new TestContextBuilder();
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service);
+        var payment = plan.Payments[1];
+        var charge = (await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken)).AutoCharge;
+
+        charge.ProcessingAttemptId = "attempt-1";
+        charge.ProcessingSinceUtc = payment.DueUtc;
+        context.Clock.UtcNow = payment.DueUtc.AddDays(3);
+
+        // Act
+        var charged = await service.ChargeAsync(plan.ItemId, payment.Number, TestContext.Current.CancellationToken);
+        var canceled = await service.CancelAsync(plan.ItemId, "Changed their mind", TestContext.Current.CancellationToken);
+        await service.ProcessAsync(plan.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert: its schedule is untouched, and the plan is neither behind nor canceled.
+        Assert.False(charged.Succeeded);
+        Assert.Contains(charged.Errors, error => error.Value.Contains("already being processed", StringComparison.Ordinal));
+        Assert.False(canceled.Succeeded);
+        Assert.Empty(context.Charges.Charged);
+        Assert.Same(charge, (await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken)).AutoCharge);
+        Assert.Equal(InstallmentPlanStatus.Active, plan.Status);
+    }
+
+    [Fact]
+    public async Task APaymentTheBankReturned_IsOwedAgain_AndReopensACompletedPlan()
+    {
+        // Arrange: every payment was received.
+        var context = new TestContextBuilder();
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service);
+
+        foreach (var due in plan.Payments.Where(payment => payment.Number > 0).ToArray())
+        {
+            await service.ChargeAsync(plan.ItemId, due.Number, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(InstallmentPlanStatus.Completed, plan.Status);
+
+        var last = plan.Payments[^1];
+        var transaction = await context.Transactions.FindByIdAsync(last.TransactionId, TestContext.Current.CancellationToken);
+        transaction.AmountPaid = 0m;
+        transaction.Status = TransactionStatus.Outstanding;
+
+        var handler = new InstallmentPlanAutoChargeHandler(service);
+        var reversal = new TransactionEvent { Type = TransactionEventType.Reversed, Reason = "Insufficient funds" };
+
+        // Act: told twice.
+        await handler.PaymentReturnedAsync(transaction, reversal, new TransactionEvent(), TestContext.Current.CancellationToken);
+        await handler.PaymentReturnedAsync(transaction, reversal, new TransactionEvent(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((InstallmentPlanStatus.PastDue, (DateTime?)null), (plan.Status, plan.CompletedUtc));
+        Assert.Equal((InstallmentPaymentStatus.Failed, (DateTime?)null, "Insufficient funds"), (last.Status, last.PaidUtc, last.LastFailureMessage));
+        Assert.Null(last.NextChargeAttemptUtc);
+        Assert.Single(plan.Events, entry => entry.Message.Contains("returned by the customer's bank", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task ChargeAsync_BeforeTheDueDate_CollectsEarly()
     {
         // Arrange

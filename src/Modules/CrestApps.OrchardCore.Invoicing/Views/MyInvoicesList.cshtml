@@ -1,9 +1,13 @@
 @using CrestApps.OrchardCore.Invoicing.ViewModels
 @inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
+@inject CrestApps.OrchardCore.Invoicing.Services.InvoicePaymentStates PaymentStates
 
 @{
     var model = (MyInvoicesViewModel)Model.Invoices;
-    var payable = model.Payable.Count > 0;
+    var processing = await PaymentStates.GetProcessingAsync(model.Invoices);
+
+    // One being processed isn't paid again.
+    var payable = model.Payable.Any(itemId => !processing.Contains(itemId));
 }
 
 @* The customer's invoices; those still owed can be ticked and paid together in one checkout, except an order's invoice,
@@ -36,7 +40,8 @@ else
                 <tbody>
                     @foreach (var invoice in model.Invoices)
                     {
-                        var owed = model.Payable.Contains(invoice.ItemId);
+                        var isProcessing = processing.Contains(invoice.ItemId);
+                        var owed = !isProcessing && model.Payable.Contains(invoice.ItemId);
 
                         <tr>
                             @if (payable)
@@ -54,9 +59,18 @@ else
                             <td class="text-nowrap">@invoice.DueDate?.ToString("d")</td>
                             <td class="text-end text-nowrap">@MoneyFormatter.Format(invoice.Totals?.Total ?? 0m, invoice.Currency)</td>
                             <td class="text-end text-nowrap">@MoneyFormatter.Format(invoice.AmountDue, invoice.Currency)</td>
-                            <td><partial name="_InvoiceStatusBadge" model="invoice" /></td>
+                            <td>
+                                @if (isProcessing)
+                                {
+                                    <span class="badge text-bg-info">@T["Processing"]</span>
+                                }
+                                else
+                                {
+                                    <partial name="_InvoiceStatusBadge" model="invoice" />
+                                }
+                            </td>
                             <td class="text-end text-nowrap">
-                                @if (model.PaidElsewhere.TryGetValue(invoice.ItemId, out var ownPayUrl))
+                                @if (!isProcessing && model.PaidElsewhere.TryGetValue(invoice.ItemId, out var ownPayUrl))
                                 {
                                     <a href="@ownPayUrl" class="btn btn-sm btn-success" title="@T["Paid through its order's checkout, so it isn't paid with other invoices."]">@T["Pay"]</a>
                                 }

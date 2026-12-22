@@ -91,6 +91,32 @@ public sealed class OrderDisputeRecorderTests
         Assert.Empty(_notes);
     }
 
+    [Fact]
+    public async Task APaymentTheBankReturned_IsNotedOnItsOrderOnce_AndIsNotADispute()
+    {
+        // Arrange
+        var order = PaidOrder();
+        var returned = new PaymentReturnedContext
+        {
+            GatewayId = "Stripe",
+            PaymentAttemptId = "attempt-1",
+            CheckoutSessionId = "session-1",
+            Amount = 54m,
+            Currency = "USD",
+            ReasonCode = "R01",
+            Reason = "Insufficient funds",
+        };
+        var recorder = CreateRecorder();
+
+        // Act: the provider reports it twice.
+        await recorder.PaymentReturnedAsync(returned, TestContext.Current.CancellationToken);
+        await recorder.PaymentReturnedAsync(returned, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("Insufficient funds", Assert.Single(_notes), StringComparison.Ordinal);
+        Assert.Empty(order.Disputes);
+    }
+
     private Order PaidOrder()
     {
         var order = new Order { ItemId = "order-1", OrderNumber = "261018-ABC123", Currency = "USD", Status = OrderStatus.Paid, CheckoutSessionId = "session-1" };
