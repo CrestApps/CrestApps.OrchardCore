@@ -67,7 +67,7 @@ internal sealed class SavedPaymentMethodCheckoutHandler : CheckoutHandlerBase
                     continue;
                 }
 
-                await _store.SaveAsync(new PartyRef(PartyKinds.User, session.OwnerId), paymentMethod, session.SessionId);
+                await _store.SaveAsync(new PartyRef(PartyKinds.User, session.OwnerId), paymentMethod, session.SessionId, session.OwnerId);
             }
             catch (Exception exception)
             {

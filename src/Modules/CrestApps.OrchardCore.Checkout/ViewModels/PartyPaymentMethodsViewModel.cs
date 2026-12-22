@@ -24,6 +24,17 @@ public class PartyPaymentMethodsViewModel
     public IReadOnlyList<CustomerPaymentMethod> PaymentMethods { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the names of the users who added the payment methods, by user id, for those whose name is known.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> AddedByNames { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Gets or sets the identifiers of the payment methods kept in their provider's other mode, such as a test card on a
+    /// live site, which can't be charged now.
+    /// </summary>
+    public IReadOnlySet<string> OtherModeIds { get; set; } = new HashSet<string>();
+
+    /// <summary>
     /// Gets or sets the providers a payment method can be added with, by key, with their names.
     /// </summary>
     public IReadOnlyList<PaymentMethodSetupOption> SetupProviders { get; set; } = [];

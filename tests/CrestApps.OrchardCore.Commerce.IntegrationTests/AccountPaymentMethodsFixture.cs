@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Stripe.Core;
+using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Identity;
@@ -32,6 +33,7 @@ public sealed class AccountPaymentMethodsFixture : IAsyncLifetime
         CheckoutConstants.Features.TestProvider,
         InvoicingConstants.Features.Area,
         StripeConstants.Feature.ModuleId,
+        SubscriptionConstants.Features.Installments,
     ];
 
     private OrchardTestHost _host;

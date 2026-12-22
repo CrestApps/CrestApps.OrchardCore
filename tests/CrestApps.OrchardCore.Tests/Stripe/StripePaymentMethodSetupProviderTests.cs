@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Stripe.Core;
 using CrestApps.OrchardCore.Stripe.Core.Models;
 using CrestApps.OrchardCore.Stripe.Services;
@@ -25,6 +26,7 @@ public sealed class StripePaymentMethodSetupProviderTests
     private readonly Mock<IStripeCustomerService> _customers = new();
     private readonly Mock<IStripeWalletService> _wallet = new();
     private readonly Mock<ISavedPaymentMethodStore> _store = new();
+    private readonly Mock<IStripePartyCustomerStore> _partyCustomers = new();
     private CreatePaymentMethodSetupRequest _begun;
     private CreateCustomerRequest _customerRequest;
 
@@ -79,6 +81,55 @@ public sealed class StripePaymentMethodSetupProviderTests
 
         // Assert
         Assert.Equal(expected, _begun.CustomerId);
+    }
+
+    [Fact]
+    public async Task BeginSetupAsync_UsesTheCustomerRemembered_AlsoWhenNoCardIsLeft()
+    {
+        // Arrange: the account removed every card.
+        _partyCustomers.Setup(store => store.FindAsync(_account, false, It.IsAny<CancellationToken>())).ReturnsAsync("cus_remembered");
+        _customers.Setup(service => service.GetAsync("cus_remembered")).ReturnsAsync(new CustomerResponse { Id = "cus_remembered" });
+
+        // Act
+        await Provider().BeginSetupAsync(Context(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("cus_remembered", _begun.CustomerId);
+        Assert.Null(_customerRequest);
+    }
+
+    [Fact]
+    public async Task BeginSetupAsync_AfterGoingLive_MakesALiveCustomer_AndNeverAsksForTheTestOne()
+    {
+        // Arrange: a card and a customer of the time the site was tested.
+        _partyCustomers.Setup(store => store.FindAsync(_account, false, It.IsAny<CancellationToken>())).ReturnsAsync("cus_test");
+        _store
+            .Setup(store => store.ListAsync(_account, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new CustomerPaymentMethod { PaymentMethod = new SavedPaymentMethod { ProviderKey = StripeConstants.ProcessorKey, CustomerReference = "cus_test", GatewayMode = GatewayMode.Testing } }]);
+
+        // Act
+        await Provider(isLive: true).BeginSetupAsync(Context(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("cus_new", _begun.CustomerId);
+        _customers.Verify(service => service.GetAsync(It.IsAny<string>()), Times.Never);
+        _partyCustomers.Verify(store => store.SaveAsync(_account, true, "cus_new", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task BeginSetupAsync_ForACustomerDeletedAtStripe_AsksForANewOne_WithAnotherKey()
+    {
+        // Arrange
+        await Provider().BeginSetupAsync(Context(), TestContext.Current.CancellationToken);
+        var firstKey = _customerRequest.IdempotencyKey;
+        _partyCustomers.Setup(store => store.FindAsync(_account, false, It.IsAny<CancellationToken>())).ReturnsAsync("cus_deleted");
+
+        // Act: Stripe no longer knows it.
+        await Provider().BeginSetupAsync(Context(), TestContext.Current.CancellationToken);
+
+        // Assert: the same key would give the deleted customer back.
+        Assert.Equal("cus_new", _begun.CustomerId);
+        Assert.NotEqual(firstKey, _customerRequest.IdempotencyKey);
     }
 
     [Fact]
@@ -137,6 +188,21 @@ public sealed class StripePaymentMethodSetupProviderTests
     }
 
     [Theory]
+    [InlineData(true, GatewayMode.Live)]
+    [InlineData(false, GatewayMode.Testing)]
+    public async Task CompleteSetupAsync_KeepsTheModeStripeKeptTheCardIn(bool isLive, GatewayMode expected)
+    {
+        // Arrange
+        SetupAtStripe(Kept(isLive));
+
+        // Act
+        var result = await Provider().CompleteSetupAsync(Context(setupId: "cs_1"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, result.PaymentMethod.GatewayMode);
+    }
+
+    [Theory]
     [InlineData("owner_id", "account-2")]
     [InlineData("owner_kind", "User")]
     [InlineData("user_id", "user-2")]
@@ -182,11 +248,12 @@ public sealed class StripePaymentMethodSetupProviderTests
     private void SetupAtStripe(PaymentMethodSetupDetails setup)
         => _setups.Setup(service => service.RetrieveAsync("cs_1")).ReturnsAsync(setup);
 
-    private static PaymentMethodSetupDetails Kept()
+    private static PaymentMethodSetupDetails Kept(bool isLive = false)
         => new()
         {
             Id = "cs_1",
             IsComplete = true,
+            LiveMode = isLive,
             CustomerId = "cus_new",
             PaymentMethodId = "pm_1",
             Metadata = new Dictionary<string, string> { ["owner_kind"] = PartyKinds.Account, ["owner_id"] = "account-1", ["user_id"] = "user-1" },
@@ -204,7 +271,7 @@ public sealed class StripePaymentMethodSetupProviderTests
             ProviderData = setupId is null ? new Dictionary<string, string>() : new Dictionary<string, string> { [StripePaymentMethodSetupProvider.SetupIdDataKey] = setupId },
         };
 
-    private StripePaymentMethodSetupProvider Provider(string apiKey = "sk_test")
+    private StripePaymentMethodSetupProvider Provider(string apiKey = "sk_test", bool isLive = false)
     {
         var methods = new Mock<IStripePaymentMethodService>();
         methods
@@ -212,7 +279,7 @@ public sealed class StripePaymentMethodSetupProviderTests
             .ReturnsAsync(new StripePaymentMethodInfoResponse { Card = new StripePaymentCardInfoResponse { Brand = "visa", LastFour = "4242", ExpirationMonth = 12, ExpirationYear = 2034 } });
 
         var options = new Mock<IOptionsMonitor<StripeOptions>>();
-        options.Setup(monitor => monitor.CurrentValue).Returns(new StripeOptions { ApiKey = apiKey });
+        options.Setup(monitor => monitor.CurrentValue).Returns(new StripeOptions { ApiKey = apiKey, IsLive = isLive });
 
         return new StripePaymentMethodSetupProvider(
             _setups.Object,
@@ -220,6 +287,7 @@ public sealed class StripePaymentMethodSetupProviderTests
             _customers.Object,
             _wallet.Object,
             _store.Object,
+            _partyCustomers.Object,
             options.Object,
             NullLogger<StripePaymentMethodSetupProvider>.Instance,
             new PassThroughStringLocalizer<StripePaymentMethodSetupProvider>());

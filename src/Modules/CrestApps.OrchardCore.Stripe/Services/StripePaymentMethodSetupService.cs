@@ -80,6 +80,7 @@ public sealed class StripePaymentMethodSetupService : IStripePaymentMethodSetupS
                 intent.Usage == OffSessionUsage,
             CustomerId = intent?.CustomerId ?? session.CustomerId,
             PaymentMethodId = intent?.PaymentMethodId,
+            LiveMode = session.Livemode,
             Metadata = session.Metadata,
         };
     }

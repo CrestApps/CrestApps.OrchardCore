@@ -961,6 +961,11 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
             return result.Fail(S["The saved payment method has expired, so it was not charged."]);
         }
 
+        if (!card.IsOfCurrentMode(_serviceProvider.GetServices<ICheckoutGatewayModeProvider>()))
+        {
+            return result.Fail(S["The saved payment method was kept in the payment provider's other mode, test or live, so it was not charged."]);
+        }
+
         // A charge already handed to the provider is finished rather than repeated: charging again while it is settling is
         // how an owner gets charged twice.
         var previous = await sessionStore.GetByReferenceAsync(TransactionsConstants.ReferenceTypes.Transaction, transaction.ItemId, cancellationToken: cancellationToken);

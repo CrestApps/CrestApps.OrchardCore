@@ -1,4 +1,5 @@
 @using CrestApps.OrchardCore.Checkout.ViewModels
+@using CrestApps.OrchardCore.Payments
 @using Microsoft.AspNetCore.Html
 @model PartyPaymentMethodsViewModel
 
@@ -58,13 +59,19 @@ else
         {
             var method = kept.PaymentMethod;
             var description = method?.Describe();
+            var isOtherMode = Model.OtherModeIds.Contains(kept.ItemId);
+            var addedBy = string.IsNullOrEmpty(kept.AddedById) ? null : Model.AddedByNames.GetValueOrDefault(kept.AddedById);
             <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2 py-3" data-payment-method="@kept.ItemId">
                 <div class="d-flex align-items-center gap-3">
                     <span class="fa-regular fa-credit-card fa-lg text-body-secondary" aria-hidden="true"></span>
                     <div>
                         <div class="fw-semibold">
                             @description
-                            @if (kept.IsDefault)
+                            @if (isOtherMode)
+                            {
+                                <span class="badge text-bg-secondary ms-1">@(method.GatewayMode == GatewayMode.Testing ? T["Test mode"] : T["Live mode"])</span>
+                            }
+                            else if (kept.IsDefault)
                             {
                                 <span class="badge text-bg-primary ms-1">@T["Default"]</span>
                             }
@@ -75,17 +82,24 @@ else
                                 <span>@T["Expires {0:00}/{1}", month, year]</span>
                                 <span aria-hidden="true">·</span>
                             }
-                            <span>@T["Added"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(kept.CreatedUtc, DateTimeKind.Utc), Format: "d"))</span>
+                            <span>@T["Added"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(kept.CreatedUtc, DateTimeKind.Utc), Format: "d"))@if (addedBy is not null)
+                            {
+                                @:&#32;@T["by {0}", addedBy]
+                            }</span>
                             @if (kept.LastChargedUtc is DateTime lastCharged)
                             {
                                 <span aria-hidden="true">·</span>
                                 <span>@T["Last charged"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(lastCharged, DateTimeKind.Utc), Format: "d"))</span>
                             }
                         </div>
+                        @if (isOtherMode)
+                        {
+                            <div class="small text-body-secondary">@(method.GatewayMode == GatewayMode.Testing ? T["It was added while payments were in test mode, so it is not charged."] : T["It was added while payments were live, so it is not charged in test mode."])</div>
+                        }
                     </div>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    @if (!kept.IsDefault)
+                    @if (!kept.IsDefault && !isOtherMode)
                     {
                         <form method="post" action="@Url.Action("MakeDefault", "PartyPaymentMethods", new { area = "CrestApps.OrchardCore.Checkout", kind = Model.Party.Kind, id = Model.Party.Id, methodId = kept.ItemId })">
                             @Html.AntiForgeryToken()

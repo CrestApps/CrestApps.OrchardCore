@@ -26,6 +26,11 @@ public sealed class PaymentMethodSetupDetails
     public string PaymentMethodId { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the card is kept in Stripe's live mode. It can only be charged in the mode it is kept in.
+    /// </summary>
+    public bool LiveMode { get; set; }
+
+    /// <summary>
     /// Gets or sets the metadata stored on the setup when it was created.
     /// </summary>
     public Dictionary<string, string> Metadata { get; set; }

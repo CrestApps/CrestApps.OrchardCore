@@ -21,6 +21,7 @@ using CrestApps.OrchardCore.Checkout.Deployments;
 using CrestApps.OrchardCore.Checkout.Recipes;
 using OrchardCore.Deployment;
 using OrchardCore.Recipes;
+using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Checkout.Api;
 using Microsoft.AspNetCore.Builder;
@@ -142,6 +143,7 @@ public sealed class Startup : StartupBase
 
         // The storefront page where the people who pay for a party, such as an account's billing admins, manage its
         // saved payment methods, and its entries in the account menu.
+        services.AddPartyDirectory();
         services.AddScoped<PartyPaymentMethodsAccess>();
         services.AddNavigationProvider<PartyPaymentMethodsAccountMenu>();
         services.AddScoped<ICheckoutHandler, SavedPaymentMethodCheckoutHandler>();

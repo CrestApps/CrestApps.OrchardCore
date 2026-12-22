@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Stripe.Core;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 using Stripe;
@@ -39,7 +40,7 @@ public interface IStripeWalletService
 }
 
 /// <summary>
-/// A signed-in buyer's saved cards: the one Stripe customer that holds them, kept on their user, and the cards
+/// A signed-in buyer's saved cards: the one Stripe customer per Stripe mode that holds them, kept on their user, and the cards
 /// themselves, read from Stripe each time so the list is never out of date.
 /// </summary>
 /// <remarks>
@@ -54,15 +55,22 @@ public sealed class StripeWalletService : IStripeWalletService
     public const string WalletUserMetadataKey = "wallet_user_id";
 
     private const string UserPropertyName = "StripeWallet";
+    private const string AnyModePropertyName = "CustomerId";
 
     private readonly UserManager<IUser> _userManager;
     private readonly StripeClient _stripeClient;
+    private readonly IOptionsMonitor<StripeOptions> _options;
     private readonly ILogger _logger;
 
-    public StripeWalletService(UserManager<IUser> userManager, StripeClient stripeClient, ILogger<StripeWalletService> logger)
+    public StripeWalletService(
+        UserManager<IUser> userManager,
+        StripeClient stripeClient,
+        IOptionsMonitor<StripeOptions> options,
+        ILogger<StripeWalletService> logger)
     {
         _userManager = userManager;
         _stripeClient = stripeClient;
+        _options = options;
         _logger = logger;
     }
 
@@ -70,7 +78,7 @@ public sealed class StripeWalletService : IStripeWalletService
     /// Returns the Stripe customer holding the user's saved cards, or <see langword="null"/> when they have none.
     /// </summary>
     public async Task<string> GetCustomerIdAsync(string userId)
-        => await FindUserAsync(userId) is { } user ? ReadCustomerId(user) : null;
+        => await FindUserAsync(userId) is { } user ? ReadCustomerId(user, ModePropertyName) ?? ReadCustomerId(user, AnyModePropertyName) : null;
 
     /// <summary>
     /// Returns the Stripe customer holding the user's saved cards, making one the first time.
@@ -82,20 +90,31 @@ public sealed class StripeWalletService : IStripeWalletService
             return null;
         }
 
-        if (ReadCustomerId(user) is { Length: > 0 } existing)
+        if (ReadCustomerId(user, ModePropertyName) is { } existing)
         {
             return existing;
         }
 
-        var customer = await new CustomerService(_stripeClient).CreateAsync(new CustomerCreateOptions
+        var customers = new CustomerService(_stripeClient);
+        var earlier = ReadCustomerId(user, AnyModePropertyName);
+
+        // A customer kept before modes were told apart is used only in the mode Stripe knows it in. A site that went live
+        // after it was tested keeps one its live mode has never seen.
+        if (earlier is not null && await ExistsAsync(customers, earlier))
+        {
+            await KeepCustomerIdAsync(user, earlier);
+
+            return earlier;
+        }
+
+        var customer = await customers.CreateAsync(new CustomerCreateOptions
         {
             Name = name,
             Email = email ?? user.Email,
             Metadata = new Dictionary<string, string> { [WalletUserMetadataKey] = userId },
-        }, new RequestOptions { IdempotencyKey = "wallet_" + userId });
+        }, new RequestOptions { IdempotencyKey = "wallet_" + userId + (earlier is null ? null : "_" + earlier) });
 
-        user.Properties[UserPropertyName] = new System.Text.Json.Nodes.JsonObject { ["CustomerId"] = customer.Id };
-        await _userManager.UpdateAsync(user);
+        await KeepCustomerIdAsync(user, customer.Id);
 
         return customer.Id;
     }
@@ -165,10 +184,40 @@ public sealed class StripeWalletService : IStripeWalletService
     private async Task<IUser> FindUserAsync(string userId)
         => string.IsNullOrEmpty(userId) ? null : await _userManager.FindByIdAsync(userId);
 
-    private static string ReadCustomerId(IUser user)
+    private string ModePropertyName
+        => _options.CurrentValue.IsLive ? "LiveCustomerId" : "TestCustomerId";
+
+    private static async Task<bool> ExistsAsync(CustomerService customers, string customerId)
+    {
+        try
+        {
+            return (await customers.GetAsync(customerId)).Deleted != true;
+        }
+        catch (StripeException exception) when (exception.StripeError?.Code == "resource_missing")
+        {
+            return false;
+        }
+    }
+
+    // The customer of the other mode, and one kept before modes were told apart, stay.
+    private async Task KeepCustomerIdAsync(User user, string customerId)
+    {
+        var wallet = user.Properties[UserPropertyName] as System.Text.Json.Nodes.JsonObject ?? [];
+
+        wallet[ModePropertyName] = customerId;
+
+        if (wallet.Parent is null)
+        {
+            user.Properties[UserPropertyName] = wallet;
+        }
+
+        await _userManager.UpdateAsync(user);
+    }
+
+    private static string ReadCustomerId(IUser user, string propertyName)
         => user is User { Properties: { } properties } &&
             properties[UserPropertyName] is System.Text.Json.Nodes.JsonObject wallet &&
-            wallet["CustomerId"]?.GetValue<string>() is { Length: > 0 } customerId
+            wallet[propertyName]?.GetValue<string>() is { Length: > 0 } customerId
                 ? customerId
                 : null;
 }

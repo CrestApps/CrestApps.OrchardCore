@@ -29,6 +29,7 @@ public sealed class PartyPaymentMethodsController : Controller
     private readonly PartyPaymentMethodsAccess _access;
     private readonly IEnumerable<ICheckoutPaymentMethodSetupProvider> _setupProviders;
     private readonly IEnumerable<ICheckoutPaymentProvider> _paymentProviders;
+    private readonly IEnumerable<ICheckoutGatewayModeProvider> _modeProviders;
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly IShapeFactory _shapeFactory;
     private readonly INotifier _notifier;
@@ -41,6 +42,7 @@ public sealed class PartyPaymentMethodsController : Controller
         PartyPaymentMethodsAccess access,
         IEnumerable<ICheckoutPaymentMethodSetupProvider> setupProviders,
         IEnumerable<ICheckoutPaymentProvider> paymentProviders,
+        IEnumerable<ICheckoutGatewayModeProvider> modeProviders,
         IDataProtectionProvider dataProtectionProvider,
         IShapeFactory shapeFactory,
         INotifier notifier,
@@ -51,6 +53,7 @@ public sealed class PartyPaymentMethodsController : Controller
         _access = access;
         _setupProviders = setupProviders;
         _paymentProviders = paymentProviders;
+        _modeProviders = modeProviders;
         _dataProtectionProvider = dataProtectionProvider;
         _shapeFactory = shapeFactory;
         _notifier = notifier;
@@ -70,6 +73,7 @@ public sealed class PartyPaymentMethodsController : Controller
 
         var name = await _access.GetNameAsync(party, HttpContext.RequestAborted);
         var methods = await _store.ListAsync(party, HttpContext.RequestAborted);
+        var addedByNames = await _access.GetUserNamesAsync(methods.Select(method => method.AddedById), HttpContext.RequestAborted);
 
         // The list is the PartyPaymentMethods shape, so a theme can override it.
         return View(await _shapeFactory.CreateAsync<PartyPaymentMethodsViewModel>("PartyPaymentMethods", model =>
@@ -77,6 +81,11 @@ public sealed class PartyPaymentMethodsController : Controller
             model.Party = party;
             model.PartyName = name;
             model.PaymentMethods = methods;
+            model.AddedByNames = addedByNames;
+            model.OtherModeIds = methods
+                .Where(method => !method.PaymentMethod.IsOfCurrentMode(_modeProviders))
+                .Select(method => method.ItemId)
+                .ToHashSet(StringComparer.Ordinal);
             model.SetupProviders = GetSetupOptions();
         }));
     }
@@ -238,7 +247,7 @@ public sealed class PartyPaymentMethodsController : Controller
             return RedirectToList(party);
         }
 
-        var kept = await _store.SaveAsync(party, method, cancellationToken: HttpContext.RequestAborted);
+        var kept = await _store.SaveAsync(party, method, addedById: User.FindFirstValue(ClaimTypes.NameIdentifier), cancellationToken: HttpContext.RequestAborted);
 
         await _notifier.SuccessAsync(kept.IsDefault
             ? H["{0} was added. It is the default for automatic payments.", method.Describe()]

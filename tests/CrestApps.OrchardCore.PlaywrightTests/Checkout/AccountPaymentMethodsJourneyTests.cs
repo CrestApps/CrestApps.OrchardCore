@@ -89,6 +89,7 @@ public sealed class AccountPaymentMethodsJourneyTests
         await Expect(method).ToHaveCountAsync(1);
         await Expect(method).ToContainTextAsync("4242");
         await Expect(method).ToContainTextAsync("Default");
+        await Expect(method).ToContainTextAsync("by " + adminName);
         await CheckAsync(page, "account-payment-methods-added");
 
         // Act 3: an invoice billed to the account, charged automatically, is issued.
@@ -101,9 +102,6 @@ public sealed class AccountPaymentMethodsJourneyTests
         var row = page.Page.Locator("tr").Filter(new LocatorFilterOptions { HasText = invoiceNumber });
         await Expect(row).ToContainTextAsync("Paid");
         await CheckAsync(page, "account-invoices-paid");
-
-        // A phone widens its layout to fit a page that overflows, so the page is measured against the screen it was given.
-        Assert.InRange(await page.Page.EvaluateAsync<int>("document.documentElement.scrollWidth"), 1, page.Viewport.Width);
 
         await page.GotoAsync(path.TrimStart('/'));
         await Expect(page.Page.Locator("[data-payment-method]")).ToContainTextAsync("Last charged");

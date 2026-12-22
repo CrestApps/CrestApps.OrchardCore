@@ -29,6 +29,7 @@ public sealed class SavedPaymentMethodCheckoutHandlerTests
                 new PartyRef(PartyKinds.User, "user-1"),
                 It.Is<SavedPaymentMethod>(method => method.ProviderKey == TestCheckoutPaymentProvider.ProviderKey && method.PaymentMethodReference == "test_pm_attempt-1"),
                 "session-1",
+                "user-1",
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -79,7 +80,7 @@ public sealed class SavedPaymentMethodCheckoutHandlerTests
         var (handler, store) = CreateHandler(CreateAttempt("test_save_1", PaymentAttemptState.Succeeded));
 
         store
-            .Setup(saved => saved.SaveAsync(It.IsAny<PartyRef>(), It.IsAny<SavedPaymentMethod>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(saved => saved.SaveAsync(It.IsAny<PartyRef>(), It.IsAny<SavedPaymentMethod>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("The database is unavailable."));
 
         // Act
@@ -91,7 +92,7 @@ public sealed class SavedPaymentMethodCheckoutHandlerTests
 
     private static void VerifyNothingKept(Mock<ISavedPaymentMethodStore> store)
         => store.Verify(
-            saved => saved.SaveAsync(It.IsAny<PartyRef>(), It.IsAny<SavedPaymentMethod>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            saved => saved.SaveAsync(It.IsAny<PartyRef>(), It.IsAny<SavedPaymentMethod>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
 
     private static (SavedPaymentMethodCheckoutHandler Handler, Mock<ISavedPaymentMethodStore> Store) CreateHandler(params PaymentAttempt[] attempts)

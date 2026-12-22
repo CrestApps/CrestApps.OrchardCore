@@ -64,6 +64,10 @@ public sealed class AccountPaymentMethodsController : Controller
         {
             model.Cards = [.. cards.Where(card => !keptReferences.Contains(card.Id))];
             model.KeptPaymentMethods = kept;
+            model.OtherModeIds = kept
+                .Where(method => !method.PaymentMethod.IsOfCurrentMode(_serviceProvider.GetServices<ICheckoutGatewayModeProvider>()))
+                .Select(method => method.ItemId)
+                .ToHashSet(StringComparer.Ordinal);
         }));
     }
 

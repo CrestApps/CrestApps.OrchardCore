@@ -68,7 +68,14 @@ public sealed class CustomerPaymentMethod
     public string SourceSessionId { get; set; }
 
     /// <summary>
-    /// Gets or sets when the payment method was first kept.
+    /// Gets or sets the identifier of the user who added the payment method, or <see langword="null"/> when nobody signed in
+    /// did, or when it was kept before this was recorded. It is a record only: the payment method belongs to
+    /// <see cref="Owner"/>, also after this user left it.
+    /// </summary>
+    public string AddedById { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the payment method was first kept, by <see cref="AddedById"/> when it is known.
     /// </summary>
     public DateTime CreatedUtc { get; set; }
 

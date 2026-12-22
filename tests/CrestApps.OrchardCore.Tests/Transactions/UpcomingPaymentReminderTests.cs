@@ -1,4 +1,7 @@
+using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Customers.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -85,6 +88,41 @@ public sealed class UpcomingPaymentReminderTests
         Assert.Contains(transaction.Events, evt => evt.Type == TransactionEventType.ReminderSent);
     }
 
+    [Theory]
+    [InlineData(true, "Visa •••• 1881")]
+    [InlineData(false, "no payment method on file")]
+    public async Task SendUpcomingReminderAsync_ForAChargeOfTheDefault_NamesTheOneItIsNow_OrSaysThereIsNone(bool keepsOne, string expected)
+    {
+        // Arrange: another card was the default when the charge was scheduled.
+        var owner = new PartyRef(PartyKinds.User, "customer-1");
+        var cards = new Mock<ISavedPaymentMethodStore>();
+        cards
+            .Setup(store => store.GetDefaultAsync(owner, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(keepsOne ? new CustomerPaymentMethod { ItemId = "card-2", Owner = owner, PaymentMethod = new SavedPaymentMethod { ProviderKey = "Stripe", Brand = "Visa", Last4 = "1881" } } : null);
+
+        INotificationMessage sent = null;
+        var service = CreateService(message => sent = message, cards.Object);
+        var transaction = new Transaction
+        {
+            ItemId = "tx-1",
+            Title = "Invoice INV-7",
+            OwnerId = "customer-1",
+            Currency = "USD",
+            TotalAmount = 150m,
+            Status = TransactionStatus.Outstanding,
+            DueUtc = _now.AddDays(3),
+            AutoCharge = new TransactionAutoCharge { NextAttemptUtc = _now.AddDays(3) },
+            AutoCollection = new TransactionAutoCollection { ProviderKey = "Stripe", PaymentMethodDescription = "Visa •••• 4242" },
+        };
+
+        // Act
+        await service.SendUpcomingReminderAsync(transaction, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains(expected, sent.TextBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("4242", sent.TextBody, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task SendUpcomingReminderAsync_ForAPaymentTheCustomerMakes_AsksThemToPay()
     {
@@ -143,8 +181,15 @@ public sealed class UpcomingPaymentReminderTests
         Assert.Equal(1, sent);
     }
 
-    private static DefaultTransactionReminderService CreateService(Action<INotificationMessage> onSend)
+    private static DefaultTransactionReminderService CreateService(Action<INotificationMessage> onSend, ISavedPaymentMethodStore cards = null)
     {
+        var services = new ServiceCollection();
+
+        if (cards is not null)
+        {
+            services.AddSingleton(cards);
+        }
+
         var user = Mock.Of<IUser>();
 
         var userService = new Mock<IUserService>();
@@ -158,7 +203,7 @@ public sealed class UpcomingPaymentReminderTests
 
         return new DefaultTransactionReminderService(
             TestCustomerOwnerNotifier.Create(notifications.Object, userService.Object, Mock.Of<ICustomerContactResolver>(), new ServiceCollection().BuildServiceProvider()),
-            new ServiceCollection().BuildServiceProvider(),
+            services.BuildServiceProvider(),
             new TestClock(_now),
             null,
             NullLogger<DefaultTransactionReminderService>.Instance,

@@ -20,13 +20,16 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore
 
     private readonly ISession _session;
     private readonly IClock _clock;
+    private readonly IEnumerable<ICheckoutGatewayModeProvider> _modeProviders;
 
     public SavedPaymentMethodStore(
         ISession session,
-        IClock clock)
+        IClock clock,
+        IEnumerable<ICheckoutGatewayModeProvider> modeProviders)
     {
         _session = session;
         _clock = clock;
+        _modeProviders = modeProviders;
     }
 
     /// <inheritdoc/>
@@ -81,12 +84,13 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore
         var now = _clock.UtcNow;
         var methods = await ListAsync(owner, cancellationToken);
 
-        // The list puts the default first, then the newest; an expired method is skipped because charging it can only fail.
-        return methods.FirstOrDefault(method => method.PaymentMethod is not null && !method.PaymentMethod.IsExpired(now));
+        // The list puts the default first, then the newest; an expired method, or one kept in the provider's other mode, is
+        // skipped because charging it can only fail.
+        return methods.FirstOrDefault(method => method.PaymentMethod is not null && !method.PaymentMethod.IsExpired(now) && method.PaymentMethod.IsOfCurrentMode(_modeProviders));
     }
 
     /// <inheritdoc/>
-    public async Task<CustomerPaymentMethod> SaveAsync(PartyRef owner, SavedPaymentMethod paymentMethod, string sourceSessionId = null, CancellationToken cancellationToken = default)
+    public async Task<CustomerPaymentMethod> SaveAsync(PartyRef owner, SavedPaymentMethod paymentMethod, string sourceSessionId = null, string addedById = null, CancellationToken cancellationToken = default)
     {
         if (owner.IsEmpty)
         {
@@ -119,17 +123,30 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore
             return existing;
         }
 
-        var hasAny = await _session
-            .QueryIndex(OwnedBy(owner))
-            .CountAsync(cancellationToken) > 0;
+        // The first one is the default, and so is the first one of the provider's current mode: a test card must not stay the
+        // default of a site that went live.
+        var defaults = (await ListAsync(owner, cancellationToken)).Where(other => other.IsDefault).ToArray();
+        var isDefault = !defaults.Any(other => other.PaymentMethod.IsOfCurrentMode(_modeProviders));
+
+        if (isDefault)
+        {
+            foreach (var other in defaults)
+            {
+                other.IsDefault = false;
+                other.UpdatedUtc = now;
+
+                await _session.SaveAsync(other, cancellationToken: cancellationToken);
+            }
+        }
 
         var method = new CustomerPaymentMethod
         {
             ItemId = IdGenerator.GenerateId(),
             Owner = owner,
             PaymentMethod = paymentMethod,
-            IsDefault = !hasAny,
+            IsDefault = isDefault,
             SourceSessionId = sourceSessionId,
+            AddedById = addedById,
             CreatedUtc = now,
             UpdatedUtc = now,
         };
@@ -145,7 +162,7 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore
         var methods = await ListAsync(owner, cancellationToken);
         var chosen = methods.FirstOrDefault(method => string.Equals(method.ItemId, id, StringComparison.Ordinal));
 
-        if (chosen is null)
+        if (chosen is null || !chosen.PaymentMethod.IsOfCurrentMode(_modeProviders))
         {
             return false;
         }
@@ -198,7 +215,7 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore
 
         _session.Delete(removed);
 
-        if (removed.IsDefault && methods.FirstOrDefault(method => !ReferenceEquals(method, removed)) is { } next)
+        if (removed.IsDefault && methods.FirstOrDefault(method => !ReferenceEquals(method, removed) && method.PaymentMethod.IsOfCurrentMode(_modeProviders)) is { } next)
         {
             next.IsDefault = true;
             next.UpdatedUtc = _clock.UtcNow;

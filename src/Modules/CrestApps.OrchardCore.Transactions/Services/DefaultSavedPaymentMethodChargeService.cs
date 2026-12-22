@@ -129,7 +129,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 card = saved?.PaymentMethod;
             }
 
-            if (card is null || card.IsExpired(_clock.UtcNow))
+            if (card is null || card.IsExpired(_clock.UtcNow) || !card.IsOfCurrentMode(_serviceProvider.GetServices<ICheckoutGatewayModeProvider>()))
             {
                 result.Fail(S["The payer kept no saved payment method that can be charged."]);
 

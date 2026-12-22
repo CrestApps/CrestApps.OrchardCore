@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.DataSources;
+using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer.Module;
 using CrestApps.OrchardCore.Tests.Utilities;
@@ -56,7 +57,7 @@ public sealed class TransactionReportDataSourceTests : IAsyncLifetime
             var schemaBuilder = new SchemaBuilder(_store.Configuration, transaction);
 
             await new TransactionMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
-            await new CheckoutMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
+            await CheckoutMigrationTestHelper.Create(schemaBuilder).CreateAsync();
 
             await transaction.CommitAsync(cancellationToken);
         }

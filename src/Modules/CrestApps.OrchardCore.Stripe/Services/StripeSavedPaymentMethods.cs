@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Stripe.Core;
 
 namespace CrestApps.OrchardCore.Stripe.Services;
@@ -16,14 +17,16 @@ internal static class StripeSavedPaymentMethods
     /// <param name="paymentMethodService">The service the card's details are read with.</param>
     /// <param name="customerId">The Stripe customer the card is kept on.</param>
     /// <param name="paymentMethodId">The Stripe payment method.</param>
+    /// <param name="isLive">Whether Stripe says the card is kept in live mode.</param>
     /// <returns>The saved payment method.</returns>
-    public static async Task<SavedPaymentMethod> DescribeAsync(IStripePaymentMethodService paymentMethodService, string customerId, string paymentMethodId)
+    public static async Task<SavedPaymentMethod> DescribeAsync(IStripePaymentMethodService paymentMethodService, string customerId, string paymentMethodId, bool isLive)
     {
         var savedPaymentMethod = new SavedPaymentMethod
         {
             ProviderKey = StripeConstants.ProcessorKey,
             CustomerReference = customerId,
             PaymentMethodReference = paymentMethodId,
+            GatewayMode = isLive ? GatewayMode.Live : GatewayMode.Testing,
         };
 
         var information = await paymentMethodService.GetInformationAsync(paymentMethodId);

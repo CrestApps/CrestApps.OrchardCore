@@ -102,6 +102,33 @@ public sealed class PartyPaymentMethodsAccess
     }
 
     /// <summary>
+    /// Gets the names of the users who added payment methods, by user id. A user no source names, such as one deleted since,
+    /// is left out.
+    /// </summary>
+    /// <param name="userIds">The user ids; empty ones and repeats are ignored.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    public async Task<IReadOnlyDictionary<string, string>> GetUserNamesAsync(IEnumerable<string> userIds, CancellationToken cancellationToken = default)
+    {
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        if (_directory is null)
+        {
+            return names;
+        }
+
+        foreach (var id in (userIds ?? []).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
+        {
+            // The contact's name alone: the name in a list of users to pick from also shows their e-mail address.
+            if (await _directory.GetContactInfoAsync(new PartyRef(PartyKinds.User, id), cancellationToken) is { Name: { Length: > 0 } name })
+            {
+                names[id] = name;
+            }
+        }
+
+        return names;
+    }
+
+    /// <summary>
     /// Gets the name and billing e-mail address to give a payment provider for the party.
     /// </summary>
     /// <param name="party">The party.</param>

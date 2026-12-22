@@ -43,7 +43,8 @@ public interface ISavedPaymentMethodStore
 
     /// <summary>
     /// Gets the owner's default payment method: the one marked default, or else the newest one that has not expired.
-    /// Returns <see langword="null"/> when the owner kept none that can still be charged.
+    /// One kept in the provider's other mode (a test card on a live site) is never the default. Returns
+    /// <see langword="null"/> when the owner kept none that can still be charged.
     /// </summary>
     /// <param name="owner">The party the payment methods belong to.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -51,18 +52,20 @@ public interface ISavedPaymentMethodStore
 
     /// <summary>
     /// Keeps a payment method for the owner. A payment method the owner already kept with the same provider and
-    /// reference is updated rather than added twice. The owner's first payment method becomes their default.
+    /// reference is updated rather than added twice. The owner's first payment method becomes their default, and so does
+    /// the first one kept after the provider changed from testing to live, or back.
     /// </summary>
     /// <param name="owner">The party the payment method belongs to.</param>
     /// <param name="paymentMethod">The payment method as the provider reported it.</param>
     /// <param name="sourceSessionId">The checkout session that kept it, or <see langword="null"/>.</param>
+    /// <param name="addedById">The user who added it, or <see langword="null"/> when nobody signed in did. The payment method is the owner's whatever becomes of this user. Whoever added it first stays recorded when it is kept again.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The kept payment method.</returns>
-    Task<CustomerPaymentMethod> SaveAsync(PartyRef owner, SavedPaymentMethod paymentMethod, string sourceSessionId = null, CancellationToken cancellationToken = default);
+    Task<CustomerPaymentMethod> SaveAsync(PartyRef owner, SavedPaymentMethod paymentMethod, string sourceSessionId = null, string addedById = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Makes one of the owner's payment methods their default. Returns <see langword="false"/> when the owner has none
-    /// with that identifier.
+    /// with that identifier, or when it was kept in the provider's other mode and can't be charged now.
     /// </summary>
     /// <param name="owner">The party the payment method belongs to.</param>
     /// <param name="id">The identifier of the kept payment method.</param>
@@ -79,7 +82,8 @@ public interface ISavedPaymentMethodStore
 
     /// <summary>
     /// Forgets one of the owner's payment methods, so it is no longer offered or charged from this store. When it was
-    /// the default, the newest remaining one becomes the default. The provider is not asked to delete the method, and a
+    /// the default, the newest remaining one that can be charged in the provider's
+    /// current mode becomes the default. The provider is not asked to delete the method, and a
     /// record that keeps its own copy, such as an installment plan, keeps charging it. Returns
     /// <see langword="false"/> when the owner has none with that identifier.
     /// </summary>
@@ -125,7 +129,7 @@ public interface ISavedPaymentMethodStore
         => GetDefaultAsync(ForUser(ownerId), cancellationToken);
 
     /// <summary>
-    /// Keeps a payment method for a user. Use <see cref="SaveAsync(PartyRef, SavedPaymentMethod, string, CancellationToken)"/>.
+    /// Keeps a payment method for a user. Use <see cref="SaveAsync(PartyRef, SavedPaymentMethod, string, string, CancellationToken)"/>.
     /// </summary>
     /// <param name="ownerId">The identifier of the user the payment method belongs to.</param>
     /// <param name="paymentMethod">The payment method as the provider reported it.</param>
@@ -136,7 +140,7 @@ public interface ISavedPaymentMethodStore
     {
         ArgumentException.ThrowIfNullOrEmpty(ownerId);
 
-        return SaveAsync(ForUser(ownerId), paymentMethod, sourceSessionId, cancellationToken);
+        return SaveAsync(ForUser(ownerId), paymentMethod, sourceSessionId, ownerId, cancellationToken);
     }
 
     /// <summary>

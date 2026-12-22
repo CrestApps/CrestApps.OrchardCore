@@ -487,7 +487,7 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
             return null;
         }
 
-        return await StripeSavedPaymentMethods.DescribeAsync(_paymentMethodService, intent.CustomerId, intent.PaymentMethodId);
+        return await StripeSavedPaymentMethods.DescribeAsync(_paymentMethodService, intent.CustomerId, intent.PaymentMethodId, intent.LiveMode);
     }
 
     // Charges a card kept on a customer, server-side. There is no browser to confirm anything, so the result is
