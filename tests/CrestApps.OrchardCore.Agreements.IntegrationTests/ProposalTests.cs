@@ -82,7 +82,7 @@ public sealed class ProposalTests
 
         // Assert: what the page showed, with the merge fields filled in.
         Assert.Contains("data-proposal-page=\"Open\"", page, StringComparison.Ordinal);
-        Assert.Contains("Fabrikam pays 750.00 each month and 120.00 for each hour past what is included.", WebUtility.HtmlDecode(page).Replace("$", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Contains("Fabrikam pays USD 750.00 each month and USD 120.00 for each hour past what is included.", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
         Assert.Contains("data-proposal-page=\"Signed\"", await GetAsync(client, url), StringComparison.Ordinal);
 
         // Assert: one agreement, exactly as signed.
@@ -388,7 +388,10 @@ public sealed class ProposalTests
         using var clerk = await _host.Host.CreateClientAsync(tenant.BaseAddress, "clerk", cancellationToken: TestContext.Current.CancellationToken);
 
         // Act 1: the clerk saves the editor, with terms their page doesn't let them change, and sends it.
-        var (action, fields) = TestForm.Read(await GetAsync(clerk, $"Admin/estimates/Edit/{estimateId}"), "/estimates/edit/");
+        // The editor's form has no action: a browser posts it to the page's own address.
+        var path = $"Admin/estimates/Edit/{estimateId}";
+        var editor = (await GetAsync(clerk, path)).Replace("<form method=\"post\" class=\"no-multisubmit\">", $"<form method=\"post\" action=\"{path}\">", StringComparison.Ordinal);
+        var (action, fields) = TestForm.Read(editor, "/estimates/edit/");
         await PostAsync(clerk, (action, [.. fields, new("ProposalTerms.OverageRate", "1"), new("ProposalTerms.TermMonths", "99"), new("ProposalTerms.CollectionMode", nameof(AgreementCollectionMode.AutoPay)), new("ProposalTerms.IssueFirstInvoice", "true")]));
         var token = OrchardTestHost.AntiforgeryToken(await GetAsync(clerk, $"Admin/estimates/Detail/{estimateId}"));
         await PostAsync(clerk, ($"Admin/estimates/Send/{estimateId}", [new("__RequestVerificationToken", token)]));
@@ -553,7 +556,7 @@ public sealed class ProposalTests
 
         // Act
         var (action, fields) = TestForm.Read(await GetAsync(client, path), $"/Settings/{ProposalsConstants.SettingsGroupId}");
-        await PostAsync(client, (action, [.. fields.Where(field => field.Key != "ProposalSettings.MasterAgreementDocumentId"), new("ProposalSettings.MasterAgreementDocumentId", documentId)]));
+        await PostAsync(client, (action, [.. fields.Where(field => field.Key != "ISite.ProposalSettings.MasterAgreementDocumentId"), new("ISite.ProposalSettings.MasterAgreementDocumentId", documentId)]));
         var saved = await ReadSettingsAsync(tenant);
         await _host.Host.RunRecipeAsync(tenant.Name, new JsonObject
         {
