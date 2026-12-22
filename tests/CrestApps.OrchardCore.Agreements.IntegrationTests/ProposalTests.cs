@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
@@ -249,8 +250,105 @@ public sealed class ProposalTests
         Assert.Null(begun);
         Assert.Contains("data-proposal-problem", signed, StringComparison.Ordinal);
         Assert.Contains("data-proposal-close", signed, StringComparison.Ordinal);
+
+        // Assert: nothing is offered that would be refused, or that goes around the signature.
+        AssertOffers(unsigned, estimateId, canClose: true);
+        AssertOffers(signed, estimateId, canClose: false);
         Assert.True(closed.Error is null, closed.Error);
         Assert.Equal(EstimateStatus.Canceled, (await FindAsync(tenant, estimateId)).Status);
+    }
+
+    [Fact]
+    public async Task ADraftThatIsOpenedAndSavedUnchanged_KeepsItsLinesAndTotals()
+    {
+        // Arrange: setup once, support each quarter, and a revision of it.
+        var tenant = await CreateTenantAsync();
+        var estimateId = await CreateProposalAsync(tenant, await CreateAccountAsync(tenant), (estimate, _) => estimate.Lines[2].EstimateOptions.Recurrence.Frequency = EstimateRecurringFrequency.Quarter);
+        using var admin = await _host.CreateAdminClientAsync(tenant);
+
+        // Act
+        var page = await SaveDraftAsync(admin, estimateId);
+        var saved = await FindAsync(tenant, estimateId);
+        await SendAsync(tenant, estimateId);
+        var revision = (await _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateCommandService>().ReviseAsync(estimateId, TestContext.Current.CancellationToken))).Revision;
+        var stored = await FindAsync(tenant, revision.ItemId);
+
+        // Assert: a line that is billed once says nothing about months, nor does a heading.
+        var rows = page.Split("data-line-row").Skip(1).ToArray();
+        Assert.Equal([true, true, false], rows.Take(3).Select(row => row[row.IndexOf("data-line-for-kinds=\"Recurring\"", StringComparison.Ordinal)..].Split('>')[0].Contains("hidden", StringComparison.Ordinal)));
+        Assert.DoesNotMatch("class=\"[^\"]*d-flex[^\"]*\"[^>]*data-line-for-kinds", page);
+
+        foreach (var estimate in new[] { saved, stored })
+        {
+            Assert.Equal([DocumentLineKind.Item, DocumentLineKind.Section, DocumentLineKind.Recurring], estimate.Lines.Select(line => line.Kind));
+            Assert.Equal([null, null, EstimateRecurringFrequency.Quarter], estimate.Lines.Select(line => line.EstimateOptions?.Recurrence?.Frequency));
+            Assert.Equal((500m, EstimateRecurringFrequency.Quarter, 750m), (estimate.Totals.Total, estimate.RecurringTotals[0].Frequency, estimate.RecurringTotals[0].Total));
+        }
+    }
+
+    [Theory]
+    [InlineData(-1, AgreementCollectionMode.AutoPay, false)]
+    [InlineData(0, AgreementCollectionMode.AutoPay, true)]
+    [InlineData(-1, AgreementCollectionMode.Manual, true)]
+    public async Task AStartBeforeToday_ThatIsChargedAutomatically_NeedsThePermissionToIssueInvoices(int days, AgreementCollectionMode mode, bool sends)
+    {
+        // Arrange: the site charges agreements as given, and someone who may do everything but issue invoices types the day.
+        var tenant = await CreateTenantAsync();
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var siteService = services.GetRequiredService<ISiteService>();
+            var site = await siteService.LoadSiteSettingsAsync();
+            site.Put(new AgreementBillingSettings { DefaultCollectionMode = mode });
+            await siteService.UpdateSiteSettingsAsync(site);
+
+            var role = new Role { RoleName = "Seller" };
+            role.RoleClaims.Add(new RoleClaim { ClaimType = Permission.ClaimType, ClaimValue = "AccessAdminPanel" });
+            role.RoleClaims.Add(new RoleClaim { ClaimType = Permission.ClaimType, ClaimValue = InvoicingPermissions.ManageEstimates.Name });
+            role.RoleClaims.Add(new RoleClaim { ClaimType = Permission.ClaimType, ClaimValue = AgreementsPermissions.ManageAgreements.Name });
+            Assert.True((await services.GetRequiredService<RoleManager<IRole>>().CreateAsync(role)).Succeeded);
+        });
+        await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "seller", "Seller"));
+        using var seller = await _host.Host.CreateClientAsync(tenant.BaseAddress, "seller", cancellationToken: TestContext.Current.CancellationToken);
+        var start = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(days);
+        var accountId = await CreateAccountAsync(tenant);
+        var typedId = await CreateProposalAsync(tenant, accountId);
+        var writtenId = await CreateProposalAsync(tenant, accountId, (_, terms) => terms.StartDate = start);
+
+        // Act: typed in the editor, and sent as someone else wrote it.
+        var page = await SaveDraftAsync(seller, typedId, new KeyValuePair<string, string>("ProposalTerms.StartDate", start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+        var token = OrchardTestHost.AntiforgeryToken(await GetAsync(seller, $"Admin/estimates/Detail/{writtenId}"));
+        await PostAsync(seller, ($"Admin/estimates/Send/{writtenId}", [new("__RequestVerificationToken", token)]));
+        var answer = await GetAsync(seller, $"Admin/estimates/Detail/{writtenId}");
+
+        // Assert
+        Assert.Equal((sends ? start : null, sends ? EstimateStatus.Sent : EstimateStatus.Draft), ((await FindAsync(tenant, typedId)).GetProposalTerms().StartDate, (await FindAsync(tenant, writtenId)).Status));
+
+        if (!sends)
+        {
+            Assert.Matches("data-valmsg-for=\"ProposalTerms.StartDate\"[^>]*>[^<]*You need permission to issue invoices", page);
+            Assert.Contains("You need permission to issue invoices", answer, StringComparison.Ordinal);
+
+            // Whoever may issue invoices sends it.
+            await SendAsync(tenant, writtenId);
+        }
+    }
+
+    [Fact]
+    public async Task AStartThatPassedBeforeTheClientSigned_IsConvertedAsAgreed()
+    {
+        // Arrange: it is charged automatically from a day that is over by the time the client signs.
+        var tenant = await CreateTenantAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var estimateId = await CreateProposalAsync(tenant, await CreateAccountAsync(tenant), (_, terms) => (terms.StartDate, terms.CollectionMode) = (today.AddDays(-3), AgreementCollectionMode.AutoPay));
+        await SendAsync(tenant, estimateId);
+
+        // Act: nobody is signed in when it is converted.
+        await SignAsync(tenant, estimateId);
+        var result = await ConvertAsync(tenant, estimateId);
+
+        // Assert
+        Assert.True(result.IsConverted, result.Error);
+        Assert.Equal((AgreementStatus.Active, today.AddDays(-3)), Assert.Single(await ListAgreementsAsync(tenant)) is { } agreement ? (agreement.Status, agreement.StartDate) : default);
     }
 
     [Fact]
@@ -1292,6 +1390,30 @@ public sealed class ProposalTests
     }
 
     // Posts a form that is expected to answer with a redirect.
+    // Saves a draft as its editor draws it, with other values for some fields.
+    private static async Task<string> SaveDraftAsync(HttpClient client, string estimateId, params KeyValuePair<string, string>[] changes)
+    {
+        // The editor's form has no action: a browser posts it to the page's own address.
+        var path = $"Admin/estimates/Edit/{estimateId}";
+        var page = await GetAsync(client, path);
+        var (action, fields) = TestForm.Read(page.Replace("<form method=\"post\" class=\"no-multisubmit\">", $"<form method=\"post\" action=\"{path}\">", StringComparison.Ordinal), "/estimates/edit/");
+        using var content = new FormUrlEncodedContent([.. fields.Where(field => changes.All(change => change.Key != field.Key)), .. changes]);
+        using var response = await client.PostAsync(action, content, TestContext.Current.CancellationToken);
+
+        Assert.True(changes.Length > 0 || response.StatusCode == HttpStatusCode.Redirect, $"{action} answered {response.StatusCode}.");
+
+        return changes.Length == 0 ? page : await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+    }
+
+    private static void AssertOffers(string page, string estimateId, bool canClose)
+    {
+        string[] around = ["Accept", "Convert", "Progress"];
+        string[] closing = ["Decline", "Revise", "Cancel"];
+
+        Assert.All(around, action => Assert.DoesNotContain($"/estimates/{action}/{estimateId}", page, StringComparison.OrdinalIgnoreCase));
+        Assert.All(closing, action => Assert.Equal(canClose, page.Contains($"/estimates/{action}/{estimateId}", StringComparison.OrdinalIgnoreCase)));
+    }
+
     private static async Task PostAsync(HttpClient client, (string Action, List<KeyValuePair<string, string>> Fields) form)
     {
         using var content = new FormUrlEncodedContent(form.Fields);

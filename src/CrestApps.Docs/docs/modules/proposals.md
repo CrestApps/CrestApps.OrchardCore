@@ -29,6 +29,7 @@ description: "Lets a client sign an estimate online, with the master agreement w
 - The agreement gets the estimate's lines and currency, and the type's entitlements, renewal, coverage and rounding where the proposal says nothing. The recurring lines and milestones of the **type** are left out, since the client isn't shown them.
 - What the recurring lines come to is asked of [Agreement Billing](agreements-invoicing.md#what-an-agreement-will-be-billed) itself, for the agreement as it would be made: the document shows how a part of a period is billed, the first and the last charge of each line, and all of them together with tax. The amounts, quantities and taxes of the lines are those of that forecast, so what the client signs is what the invoices come to.
 - A **new line is billed by the day** for a part of a month, quarter or year. A line of a renewal goes on as its agreement bills it.
+- A start **before today** on an agreement that is charged automatically, because the proposal or the settings say so, needs **Issue invoices** of whoever sends it: the days that are over are charged as soon as the client signs. A day that was still to come when it was sent, and is over when the client signs, is what they agreed to and is converted.
 - A line that can't be billed at the amount shown stops the proposal: no quantity, or a discount that doesn't divide over its quantity.
 - **Terms** are rendered with restricted Liquid (no scripts, no site content) and the merge fields below. A field that doesn't exist, or has nothing to say in this proposal, stops it from being sent, with the field named.
 - The **fingerprint** is a SHA-256 of every value of the offer and of the estimate's lines, totals, dates, credits and terms. It is printed in the document the client signs as **Document code**, so the signature covers it. The conversion works it out again and makes nothing when it differs. An [erasure](#follow-ups-workflows-and-personal-data) may take a person's name out of the frozen agreement (`AgreementErasedUtc`); prices, days, hours and lines are still compared.
@@ -73,6 +74,8 @@ A step that fails is tried again after 2, 4, 8 minutes and so on, up to every 6 
 A prepayment the client paid is on one open proposal at a time: another proposal sent meanwhile doesn't promise it again. The deposit of an estimate whose own work is still to be invoiced isn't offered.
 
 ### Closing one that can't be converted
+
+Only the signature request tells whether a proposal is signed; the acceptance and the conversion come after it. Once it is signed, the estimate's page offers no **Mark declined**, **Revise** or **Cancel the estimate** (`IEstimateLifecycleHandler.CanCloseAsync`), and the commands refuse them.
 
 A signed proposal can stay stuck: the client never signs the master agreement, or the agreement it renews was canceled or renewed another way. `IProposalConversionService.CloseAsync(estimateId, reason, userId)` closes it for good. It needs **Manage estimates** and **Manage agreements**, and a reason.
 

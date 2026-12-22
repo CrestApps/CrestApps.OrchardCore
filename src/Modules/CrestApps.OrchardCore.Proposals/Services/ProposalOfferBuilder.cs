@@ -29,7 +29,6 @@ internal sealed class ProposalOfferBuilder
     private readonly IAgreementTypeService _types;
     private readonly IAgreementManager _agreements;
     private readonly IAgreementRenewalService _renewals;
-    private readonly IAgreementBillingService _billing;
     private readonly IAgreementBillingForecaster _forecaster;
     private readonly IInvoicePrepaymentService _prepayments;
     private readonly IInvoiceDocumentBuilder _documents;
@@ -48,7 +47,6 @@ internal sealed class ProposalOfferBuilder
         IAgreementTypeService types,
         IAgreementManager agreements,
         IAgreementRenewalService renewals,
-        IAgreementBillingService billing,
         IAgreementBillingForecaster forecaster,
         IInvoicePrepaymentService prepayments,
         IInvoiceDocumentBuilder documents,
@@ -66,7 +64,6 @@ internal sealed class ProposalOfferBuilder
         _types = types;
         _agreements = agreements;
         _renewals = renewals;
-        _billing = billing;
         _forecaster = forecaster;
         _prepayments = prepayments;
         _documents = documents;
@@ -122,7 +119,7 @@ internal sealed class ProposalOfferBuilder
 
         if (section is not null)
         {
-            (mode, usualMode) = await GetCollectionModeAsync(terms, cancellationToken);
+            (mode, usualMode) = await _access.GetCollectionModeAsync(terms, cancellationToken);
             agreement = await BuildAgreementAsync(estimate, terms, offer, section, mode, errors, cancellationToken);
 
             if (agreement is not null && errors.Count == 0)
@@ -131,7 +128,7 @@ internal sealed class ProposalOfferBuilder
             }
         }
 
-        errors.AddRange(await _access.CheckAsync(terms, section is not null, mode, usualMode));
+        errors.AddRange(await _access.CheckAsync(terms, section is not null, mode, usualMode, offer.StartDate));
 
         if (errors.Count > 0)
         {
@@ -261,16 +258,6 @@ internal sealed class ProposalOfferBuilder
         }
 
         return sections.FirstOrDefault(section => section.Lines.Any(line => line.HasAmount));
-    }
-
-    private async Task<(AgreementCollectionMode Mode, AgreementCollectionMode Usual)> GetCollectionModeAsync(ProposalTerms terms, CancellationToken cancellationToken)
-    {
-        // A renewal goes on being collected as the agreement it renews, whatever the site's default is by now.
-        var usual = !string.IsNullOrEmpty(terms.RenewsAgreementId)
-            ? (await _billing.FindAsync(terms.RenewsAgreementId, cancellationToken))?.CollectionMode ?? AgreementCollectionMode.Manual
-            : (await _siteService.GetSettingsAsync<AgreementBillingSettings>()).DefaultCollectionMode;
-
-        return (terms.CollectionMode ?? usual, usual);
     }
 
     private async Task<Agreement> BuildAgreementAsync(

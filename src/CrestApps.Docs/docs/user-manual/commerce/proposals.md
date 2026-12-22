@@ -30,7 +30,7 @@ The proposal shows the client what each recurring line comes to over the term, w
 
 From then on the proposal doesn't change, whatever you change on the agreement type, the terms template or the settings. To change it, choose **Revise**: the client gets a new link, and the old one stops working.
 
-When the site can't send it, it says why, for example that a merge field is empty or that you may not set how the client is charged.
+When the site can't send it, it says why, for example that a merge field is empty or that you may not set how the client is charged. An agreement that is charged automatically can start before today only when you may issue invoices, because the client is charged for those days as soon as they sign.
 
 ## What the client sees
 

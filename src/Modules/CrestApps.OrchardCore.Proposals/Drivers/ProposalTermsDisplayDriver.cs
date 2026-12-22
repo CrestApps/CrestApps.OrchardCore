@@ -74,6 +74,7 @@ internal sealed class ProposalTermsDisplayDriver : DisplayDriver<Estimate>
     {
         var terms = estimate.GetProposalTerms();
         var isProposal = terms is not null;
+        var startBefore = terms?.StartDate;
 
         terms ??= new ProposalTerms();
 
@@ -100,6 +101,15 @@ internal sealed class ProposalTermsDisplayDriver : DisplayDriver<Estimate>
         {
             terms.CollectionMode = model.CollectionMode is { } mode && !Enum.IsDefined(mode) ? null : model.CollectionMode;
             terms.IssueFirstInvoice = model.IssueFirstInvoice;
+        }
+
+        // Said where they type it; the sending asks again, whoever typed it.
+        if (terms.RequiresSignature
+            && terms.StartDate != startBefore
+            && !await _access.CanIssueInvoicesAsync()
+            && await _access.ChargesThePastAsync((await _access.GetCollectionModeAsync(terms)).Mode, terms.StartDate))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(ProposalTermsViewModel.StartDate), _access.PastStart);
         }
 
         terms.DeductPrepayments = model.DeductPrepayments;

@@ -1,11 +1,15 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.Core;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Proposals.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Proposals.Services;
 
@@ -17,15 +21,24 @@ internal sealed class ProposalSenderAccess
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
+    private readonly IAgreementBillingService _billing;
+    private readonly ISiteService _siteService;
+    private readonly IClock _clock;
     internal readonly IStringLocalizer S;
 
     public ProposalSenderAccess(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
+        IAgreementBillingService billing,
+        ISiteService siteService,
+        IClock clock,
         IStringLocalizer<ProposalSenderAccess> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
+        _billing = billing;
+        _siteService = siteService;
+        _clock = clock;
         S = stringLocalizer;
     }
 
@@ -45,7 +58,8 @@ internal sealed class ProposalSenderAccess
     /// <param name="makesAgreement">Whether signing it makes an agreement.</param>
     /// <param name="collectionMode">How the agreement is collected.</param>
     /// <param name="usualMode">How it is collected when nobody chooses: the site's default, or as the agreement it renews.</param>
-    public async Task<List<string>> CheckAsync(ProposalTerms terms, bool makesAgreement, AgreementCollectionMode collectionMode, AgreementCollectionMode usualMode)
+    /// <param name="startDate">The day the agreement starts, or <see langword="null"/> for the day the client signs.</param>
+    public async Task<List<string>> CheckAsync(ProposalTerms terms, bool makesAgreement, AgreementCollectionMode collectionMode, AgreementCollectionMode usualMode, DateOnly? startDate)
     {
         ArgumentNullException.ThrowIfNull(terms);
 
@@ -82,7 +96,42 @@ internal sealed class ProposalSenderAccess
             errors.Add(S["This proposal issues an invoice or changes how the client is charged, and you can't issue invoices. Ask someone who can to send it."]);
         }
 
+        if (makesAgreement && await ChargesThePastAsync(collectionMode, startDate) && !await CanIssueInvoicesAsync(user))
+        {
+            errors.Add(PastStart);
+        }
+
         return errors;
+    }
+
+    /// <summary>
+    /// What someone is told who may not have days that are over charged.
+    /// </summary>
+    public string PastStart
+        => S["The agreement starts before today and is charged automatically, so the days before today are charged as soon as the client signs. You need permission to issue invoices for that. Choose today or a later day, or ask someone who can to send it."];
+
+    /// <summary>
+    /// Whether the agreement charges days that are over already. A day that is still to come when the proposal is sent, and
+    /// over when the client signs, is what they agreed to and isn't asked about again.
+    /// </summary>
+    public async Task<bool> ChargesThePastAsync(AgreementCollectionMode collectionMode, DateOnly? startDate)
+        => collectionMode == AgreementCollectionMode.AutoPay
+            && startDate is { } start
+            && start < await SiteDates.GetTodayAsync(_siteService, _clock);
+
+    /// <summary>
+    /// How the agreement of a proposal is collected, and how it is when nobody chooses.
+    /// </summary>
+    public async Task<(AgreementCollectionMode Mode, AgreementCollectionMode Usual)> GetCollectionModeAsync(ProposalTerms terms, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(terms);
+
+        // A renewal goes on being collected as the agreement it renews, whatever the site's default is by now.
+        var usual = !string.IsNullOrEmpty(terms.RenewsAgreementId)
+            ? (await _billing.FindAsync(terms.RenewsAgreementId, cancellationToken))?.CollectionMode ?? AgreementCollectionMode.Manual
+            : (await _siteService.GetSettingsAsync<AgreementBillingSettings>()).DefaultCollectionMode;
+
+        return (terms.CollectionMode ?? usual, usual);
     }
 
     /// <summary>
