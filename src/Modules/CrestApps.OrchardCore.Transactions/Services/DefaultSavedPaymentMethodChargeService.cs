@@ -355,6 +355,14 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         charge.ProcessingAttemptId = null;
         charge.ProcessingSinceUtc = null;
         charge.LastAttemptUtc = now;
+
+        if (charged.ChargeStatus == SavedPaymentMethodChargeStatus.Declined && charged.FailureKind == PaymentFailureKinds.AmountChanged)
+        {
+            ChargeTheRest(transaction, charge, result, now);
+
+            return true;
+        }
+
         charge.Attempts += charged.ChargeStatus == SavedPaymentMethodChargeStatus.Declined ? 1 : 0;
 
         switch (charged.ChargeStatus)
@@ -414,6 +422,26 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         await RecordIssueAsync(transaction, charge.LastFailure, needsNewMethod, cancellationToken);
 
         return true;
+    }
+
+    // The payer paid a part another way while the charge was on its way, so it ended before it took anything. Nobody hears
+    // of a failure and no retry is used up. The next run charges what is owed then, and checks as for every charge that the
+    // payer allowed it; when they didn't, the balance is handed to them and a person is told why.
+    private void ChargeTheRest(Transaction transaction, TransactionAutoCharge charge, SavedPaymentMethodChargeResult result, DateTime now)
+    {
+        if (!TransactionStateMachine.CanRecordPayment(transaction) || transaction.OutstandingAmount <= 0m)
+        {
+            transaction.AutoCharge = null;
+
+            return;
+        }
+
+        charge.LastFailure = null;
+        charge.NextAttemptUtc = charge.PlannedUtc is { } plannedUtc && plannedUtc > now ? plannedUtc : now.Add(_transientRetryDelay);
+        charge.PlannedUtc = null;
+        result.NextAttemptUtc = charge.NextAttemptUtc;
+
+        AddNote(transaction, S["The balance changed before {0} was charged, so nothing was taken from it. What is still owed is charged next.", transaction.AutoCollection?.PaymentMethodDescription ?? S["the saved payment method"].Value].Value);
     }
 
     private static bool NeedsNewMethod(string failureKind)

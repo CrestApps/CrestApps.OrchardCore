@@ -178,6 +178,20 @@ internal sealed class BankDebitPayments
     }
 
     /// <summary>
+    /// Says what a debit that ended means for what comes next.
+    /// </summary>
+    /// <param name="debit">The debit.</param>
+    /// <returns>One of the <see cref="PaymentFailureKinds"/>.</returns>
+    public static string KindOf(BankDebit debit)
+        => debit.Failure != BankDebitFailure.NoLongerOwed
+            ? KindOf(debit.Failure)
+            : debit.Presentments.Any(presentment => !string.IsNullOrEmpty(presentment.ReturnCode))
+
+                // The bank returned it before, and presenting it again for another amount is not the same debit.
+                ? PaymentFailureKinds.NotRepeatable
+                : PaymentFailureKinds.AmountChanged;
+
+    /// <summary>
     /// Says what a failed debit means for what comes next. Apart from a missing authorization, the payment method is not
     /// charged again by itself: the bank already got every presentment the rules allow.
     /// </summary>

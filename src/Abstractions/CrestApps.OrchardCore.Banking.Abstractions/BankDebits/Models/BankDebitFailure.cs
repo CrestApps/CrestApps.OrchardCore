@@ -37,8 +37,8 @@ public enum BankDebitFailure
     AuthorizationMismatch,
 
     /// <summary>
-    /// The balance was settled another way, or less is owed than the debit takes. Nothing was collected, and the rest is
-    /// never collected by itself.
+    /// The balance was settled another way, or less is owed than the debit takes. Nothing was collected. The debit is never
+    /// made smaller: whoever asked for it decides whether to ask for the rest.
     /// </summary>
     NoLongerOwed,
 }

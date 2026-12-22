@@ -161,6 +161,70 @@ public sealed class LateOutcomeTests
     }
 
     [Fact]
+    public async Task Failed_BecauseAPartWasPaidAnotherWay_ChargesTheRestOnTheNextRun_AndTellsNobodyOfAFailure()
+    {
+        // Arrange
+        var harness = await SettleAsync();
+        await harness.Commands.RecordOfflinePaymentAsync(LatePaymentHarness.TransactionId, 40m, "Check 12", null, TestContext.Current.CancellationToken);
+        Fail(harness, PaymentFailureKinds.AmountChanged);
+
+        // Act
+        await harness.Resolution.FailedAsync(harness.Notice(), TestContext.Current.CancellationToken);
+        var waiting = harness.Transaction.AutoCharge;
+        var (attempts, next) = (waiting.Attempts, waiting.NextAttemptUtc);
+
+        harness.Provider.Accepts = ChargeState.Cleared;
+        await harness.PassAsync(TimeSpan.FromHours(1));
+
+        // Assert
+        Assert.Equal((0, LatePaymentHarness.Start.AddHours(1)), (attempts, next));
+        Assert.Equal([100m, 60m], harness.Provider.Charges.Values.Select(charge => charge.Amount));
+        Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
+        Assert.Empty(harness.Issues);
+        Assert.Empty(harness.Events.DeclineReasons);
+    }
+
+    [Fact]
+    public async Task Failed_BecauseAllOfItWasPaidAnotherWay_ChargesNothingMore()
+    {
+        // Arrange
+        var harness = await SettleAsync();
+        await harness.Commands.RecordOfflinePaymentAsync(LatePaymentHarness.TransactionId, 100m, "Check 12", null, TestContext.Current.CancellationToken);
+        Fail(harness, PaymentFailureKinds.AmountChanged);
+
+        // Act
+        await harness.Resolution.FailedAsync(harness.Notice(), TestContext.Current.CancellationToken);
+        await harness.PassAsync(TimeSpan.FromDays(10));
+
+        // Assert
+        Assert.Single(harness.Provider.Requests);
+        Assert.Null(harness.Transaction.AutoCharge);
+        Assert.Empty(harness.Issues);
+        Assert.Empty(harness.Events.DeclineReasons);
+    }
+
+    [Fact]
+    public async Task Failed_WhenItMayNotBeRepeated_AsksThePayerToPay_AndNotForAnotherPaymentMethod()
+    {
+        // Arrange
+        var harness = await SettleAsync();
+        await harness.Commands.RecordOfflinePaymentAsync(LatePaymentHarness.TransactionId, 40m, "Check 12", null, TestContext.Current.CancellationToken);
+        Fail(harness, PaymentFailureKinds.NotRepeatable);
+
+        // Act
+        await harness.Resolution.FailedAsync(harness.Notice(), TestContext.Current.CancellationToken);
+        await harness.PassAsync(TimeSpan.FromDays(10));
+
+        // Assert
+        Assert.Single(harness.Provider.Requests);
+        Assert.Null(harness.Transaction.AutoCharge);
+
+        var issue = Assert.Single(harness.Issues);
+        Assert.Equal((PaymentIssueKinds.AutoChargeFailed, "The bank refused it."), (issue.Kind, issue.Error));
+        Assert.DoesNotContain("new payment method", issue.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ADeclinedCard_IsStillRetriedAfterOneThreeAndFiveDays()
     {
         // Arrange

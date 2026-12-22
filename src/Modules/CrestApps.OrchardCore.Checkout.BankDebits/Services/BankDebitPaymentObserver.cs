@@ -61,7 +61,7 @@ internal sealed class BankDebitPaymentObserver : IBankDebitObserver
         }
         else
         {
-            payment.FailureKind = BankDebitPayments.KindOf(debit.Failure);
+            payment.FailureKind = BankDebitPayments.KindOf(debit);
             payment.ReasonCode = debit.ReturnCode;
             payment.Reason = debit.FailureReason;
             payment.OccurredUtc = debit.EndedUtc;

@@ -79,9 +79,9 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
     }
 
     [Theory]
-    [InlineData(100, TransactionStatus.Paid)]
-    [InlineData(40, TransactionStatus.PartiallyPaid)]
-    public async Task AnInvoicePaidAnotherWayMeanwhile_IsNotCollected(int paid, TransactionStatus expected)
+    [InlineData(100, TransactionStatus.Paid, new int[0])]
+    [InlineData(40, TransactionStatus.PartiallyPaid, new[] { 60 })]
+    public async Task AnInvoicePaidAnotherWayMeanwhile_IsNotCollected_AndOnlyTheRestIsAskedForAgain(int paid, TransactionStatus expected, int[] next)
     {
         // Arrange: the debit waits for a bank file, and a check arrives.
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -104,10 +104,13 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
         await TellAsync();
         await ChargeAsync(invoice);
 
-        // Assert: a rest is not charged by itself either.
+        // Assert: the rest is a debit of its own, for what the invoice says it owes now.
         Assert.Null(made.FileId);
 
-        var ended = Assert.Single(await DebitsAsync(invoice));
+        var debits = await DebitsAsync(invoice);
+        var ended = Assert.Single(debits, entry => entry.ItemId == debit.ItemId);
+
+        Assert.Equal(next.Select(amount => (BankDebitStatus.Created, (decimal)amount)), debits.Where(entry => entry.ItemId != debit.ItemId).Select(entry => (entry.Status, entry.Amount)));
 
         Assert.Equal((BankDebitStatus.Canceled, BankDebitFailure.NoLongerOwed, true), (ended.Status, ended.Failure, ended.NeedsReview));
         Assert.Equal((expected, (decimal)paid), await StateAsync(invoice));

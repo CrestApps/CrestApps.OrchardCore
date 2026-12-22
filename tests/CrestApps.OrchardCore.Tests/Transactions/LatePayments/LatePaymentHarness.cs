@@ -190,6 +190,7 @@ internal sealed class LatePaymentHarness
         {
             options.RetryDays[PaymentFailureKinds.MethodInvalid] = [];
             options.RetryDays[PaymentFailureKinds.AuthorizationRevoked] = [];
+            options.RetryDays[PaymentFailureKinds.NotRepeatable] = [];
         });
         services.AddSingleton<IPaymentResolutionService>(sp => new DefaultPaymentResolutionService(
             Attempts,

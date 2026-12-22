@@ -180,7 +180,7 @@ internal sealed class BankDebitPaymentProvider :
                 TransactionId = debit.ItemId,
                 Currency = debit.Currency,
                 GatewayMode = GatewayMode.Live,
-                FailureKind = BankDebitPayments.KindOf(debit.Failure),
+                FailureKind = BankDebitPayments.KindOf(debit),
                 FailureReason = ReasonOf(debit),
             },
             _ => new PaymentVerificationResult
@@ -245,7 +245,7 @@ internal sealed class BankDebitPaymentProvider :
         {
             var ended = PaymentBeginResult.Decline(ReasonOf(debit), debit.ItemId);
 
-            ended.FailureKind = BankDebitPayments.KindOf(debit.Failure);
+            ended.FailureKind = BankDebitPayments.KindOf(debit);
 
             return ended;
         }
