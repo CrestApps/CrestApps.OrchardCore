@@ -32,7 +32,46 @@ internal sealed class BusinessDocumentPdfRenderer : IBusinessDocumentPdfRenderer
     /// </summary>
     internal PdfFontSet Fonts { get; set; } = PdfFontSet.GetInstalled(BusinessDocumentPdfTheme.FontFamily);
 
-    public async Task<byte[]> RenderAsync(BusinessDocument document, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Gets or sets how a font with all of some characters is found; among the installed fonts unless a test sets another.
+    /// </summary>
+    internal Func<IEnumerable<char>, PdfFontSet> FindFonts { get; set; } = PdfFontSet.FindInstalled;
+
+    public Task<byte[]> RenderAsync(BusinessDocument document, CancellationToken cancellationToken = default)
+        => WriteAsync(document, Fonts, coverage: null, cancellationToken);
+
+    public async Task<BusinessDocumentPdfResult> RenderExactAsync(BusinessDocument document, CancellationToken cancellationToken = default)
+    {
+        var coverage = new PdfTextCoverage();
+        var content = await WriteAsync(document, Fonts, coverage, cancellationToken);
+
+        // The characters are known once the document is laid out, labels and page numbers included.
+        if (!coverage.IsComplete && !coverage.HasUnsupportedText && FindFonts(coverage.Characters) is { } fonts)
+        {
+            coverage = new PdfTextCoverage();
+            content = await WriteAsync(document, fonts, coverage, cancellationToken);
+        }
+
+        if (coverage.IsComplete)
+        {
+            return new BusinessDocumentPdfResult { Content = content };
+        }
+
+        return new BusinessDocumentPdfResult
+        {
+            Problem = coverage.HasUnsupportedText ? BusinessDocumentPdfProblem.UnsupportedText : BusinessDocumentPdfProblem.MissingCharacters,
+            MissingCharacters = coverage.Missing,
+        };
+    }
+
+    public bool CanWrite(string text)
+    {
+        using var writer = new PdfDocumentWriter();
+
+        return writer.AddRegularFont(Fonts).CanWrite(text) && writer.AddBoldFont(Fonts).CanWrite(text);
+    }
+
+    private async Task<byte[]> WriteAsync(BusinessDocument document, PdfFontSet fonts, PdfTextCoverage coverage, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(document);
 
@@ -40,8 +79,8 @@ internal sealed class BusinessDocumentPdfRenderer : IBusinessDocumentPdfRenderer
             ? null
             : await _logoLoader.LoadAsync(document.LogoUrl, cancellationToken);
 
-        // Without a TrueType font the PDF falls back to Helvetica, which shows only Latin-1 text.
-        if (Fonts.Regular is null)
+        // Without a TrueType font the PDF falls back to Helvetica, which writes only the characters of ASCII.
+        if (fonts.Regular is null)
         {
             BusinessDocumentPdfTelemetry.RecordFontFallback(_logger);
         }
@@ -56,14 +95,14 @@ internal sealed class BusinessDocumentPdfRenderer : IBusinessDocumentPdfRenderer
 
         try
         {
-            return new BusinessDocumentPdfWriter(document, labels, Fonts, logo).Build();
+            return new BusinessDocumentPdfWriter(document, labels, fonts, logo) { Coverage = coverage }.Build();
         }
         catch (Exception exception) when ((logo is not null || document.Sections?.Any(section => section?.Image is not null) == true) && exception is not OperationCanceledException)
         {
             // An image PdfPig cannot embed, such as an unusual PNG, never stops the document: it is written without it.
             BusinessDocumentPdfTelemetry.ImageNotDrawn(_logger, exception);
 
-            return new BusinessDocumentPdfWriter(document, labels, Fonts, logo: null, drawSectionImages: false).Build();
+            return new BusinessDocumentPdfWriter(document, labels, fonts, logo: null, drawSectionImages: false) { Coverage = coverage }.Build();
         }
     }
 }

@@ -8,7 +8,7 @@ namespace CrestApps.OrchardCore.BusinessDocuments.Services;
 /// <summary>
 /// The telemetry of the business document PDF renderer, on the meter <c>CrestApps.OrchardCore.BusinessDocuments</c>:
 /// the documents written with the built-in Helvetica font because no TrueType font could be used, which cannot show
-/// text outside Latin-1.
+/// text outside ASCII.
 /// </summary>
 internal static partial class BusinessDocumentPdfTelemetry
 {
@@ -50,7 +50,7 @@ internal static partial class BusinessDocumentPdfTelemetry
     [LoggerMessage(
         EventId = CrestAppsEventIds.Commerce + 900,
         Level = LogLevel.Warning,
-        Message = "No TrueType font could be used for business document PDFs, so they use the built-in Helvetica font, which cannot show text outside Latin-1. Install a font such as DejaVu Sans or Noto Sans on the server. This is logged once.")]
+        Message = "No TrueType font could be used for business document PDFs, so they use the built-in Helvetica font, which cannot show text outside ASCII. Install a font such as DejaVu Sans or Noto Sans on the server. This is logged once.")]
     private static partial void FontFallbackUsed(ILogger logger);
 
     [LoggerMessage(
