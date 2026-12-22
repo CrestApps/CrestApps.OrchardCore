@@ -19,7 +19,10 @@ The ACH Origination feature of Banking owns every ACH file the site makes. Read 
 - Hold a payment back from being recorded as paid while a return names it. A person who may act on the payment ends the hold by applying the return or by `ConfirmNotReturnedAsync`; recording the return as reviewed never does. Settle under the file's lock on records read again inside it.
 - A page that downloads a file posts (`data-url-af="UnsafeUrl"`): the download changes the file. Encode names once more in `data-message` (`Html.Encode(name)`): the confirm dialog writes it as HTML.
 - Never give out a file's content when recording it was refused: show the reason instead. Nothing would keep a pipeline from sending it again.
-- A data pipeline delivered a file only when a step uploaded it to a server or sent it to a web API. Media, e-mail and share links leave it for a person to confirm.
+- A data pipeline delivered a file only when a step uploaded it to a server or sent it to a web API. Media, e-mail and share links leave it for a person to confirm. The address must be the bank's own, final one: an archive or a redirected post counts as sent.
+- Ask before a page gives out a file `MayBeAtBankAsync` says yes to, also one nobody downloaded.
+- A line received before the payment's file was made is never about it. Give `AchOriginatedEntry.CreatedUtc` the time the payment was sent, not the time it was recorded.
+- Keep a refusal of `RegisterAsync` or `CreateAsync` out of logs: it can name a payee and an amount.
 - Find files to deliver with `ListWaitingAsync`, not only by date: a person may let an old file go out again.
 - A file may be recorded as paid or settled only after it was sent.
 - Register an `IAchEntryHandler` for your `OwnerKind`. `ReturnAsync` runs once per return and gets plain returns only: dishonored and contested ones wait for a person. Return the reason when your record can't be returned.

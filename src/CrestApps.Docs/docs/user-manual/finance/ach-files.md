@@ -49,6 +49,8 @@ A file is made when a [batch of disbursements](./disbursements.md#send-a-batch) 
 3. Once the bank has it, choose **Mark sent**. If you did not upload it, choose **Not uploaded, let it be sent**: until you choose one of them, the site does not send the file.
 4. When the bank says it took the file, choose **Mark accepted**.
 
+If **Download** asks whether you are sure, the bank may have the file already: someone downloaded it before, or the bank sent something back that can be about one of its payments. Ask your bank first. Uploading a file twice pays or collects everything twice. While such an answer waits, the site does not send the file either: mark the file sent if the bank has it, or settle the line under **Banking** → **ACH returns**.
+
 If the bank refuses the file, or you decide not to send it, choose **Mark rejected or not sent** and say why. For a file that was downloaded or sent, or may have been, ask your bank first and tick that it did not process it. The payments are closed as failed, and this can't be undone. A file the bank sent returns for was processed, so it can't be marked rejected.
 
 | Status | Means |
@@ -70,14 +72,14 @@ Your bank sends a file when payments come back, or when an account's details mus
 
 The page says how many payments were marked returned, how many corrections wait, and what a person must look at. Importing the same file again changes nothing.
 
-A line must fit its payment: the trace number, the bank, the amount, and the account number when the bank gives it. The site never decides about a line that doesn't fit. A payment a return names is not marked paid until someone says whether it came back.
+A line must fit its payment: the trace number, the bank, the amount, and the account number when the bank gives it. The site never decides about a line that doesn't fit. A payment a return names is not marked paid until someone says whether it came back. A return that came before the payment was made is about something else, and holds nothing.
 
 | Status | Means | What to do |
 | --- | --- | --- |
 | **Applied** | The payment was marked returned, or the bank account was corrected. | For a return, ask the payee for another account. For a correction, verify the account again. |
 | **Waiting to be applied** | A notice of change: the payment went through, but the account's details must change before the next one. | Choose **Apply the change** by the day shown. |
 | **Needs a person** | The site changed nothing. The reason is shown with it. | When the menu shows **Try again**, do what the reason says first: turn the payment's feature on, or mark its file sent if the bank has it. For a return that doesn't fit its payment, ask your bank. If the payment did come back, choose **Apply to this payment**, pick the payment if there are several, and confirm. If it did not, choose **Settle the return**, tick the payment, write what the bank said, and choose **Record as not returned**: the payment is then marked paid with its batch. |
-| **No payment found** | No payment has this trace number, or the one that has it goes the other way: the bank sent back a debit and the payment is a deposit, or the reverse. | Check that the file is for this business. If you may not see every payment, ask someone who may to settle the return or to import the file too. |
+| **No payment found** | No payment has this trace number, or the one that has it goes the other way: the bank sent back a debit and the payment is a deposit, or the reverse. | Check that the file is for this business. If you may not see every payment, ask someone who may to settle the return or to import the file too. Until then, a file with a payment that has the trace number is not sent. |
 | **Reviewed** | A person looked at it. | Nothing, unless the menu still shows **Settle the return**. Someone who may see the payment then says there whether it came back. |
 
 Applying a change also needs the **Manage bank accounts** permission.

@@ -42,7 +42,7 @@ Recording the same payment twice gives the same disbursement, so a feature that 
 2. Choose **Batch to send by** and how they are sent. Payments sent another way, or from another account, stay pending.
 3. Open **Banking** → **Disbursement batches**, and in the batch's menu choose **Release**.
 
-For a bank file, choose **Show its ACH file** in the batch's menu, then **Download** it, send it to your bank and choose **Mark sent**, or let your administrator set up a data pipeline that uploads it to the bank's server. A pipeline that e-mails or saves the file leaves it for you to mark sent. The file holds account numbers: keep it safe. A batch paid by bank file must arrive on a banking day, and today only when your bank agreed to same-day payments. For checks, print them from **Banking** → **Checks**.
+For a bank file, choose **Show its ACH file** in the batch's menu, then **Download** it, send it to your bank and choose **Mark sent**, or let your administrator set up a data pipeline that uploads it to the bank's server. A pipeline that e-mails or saves the file leaves it for you to mark sent. A pipeline that uploads the file anywhere else than to the bank marks it sent all the same, so its address must be the bank's own. The file holds account numbers: keep it safe. A batch paid by bank file must arrive on a banking day, and today only when your bank agreed to same-day payments. For checks, print them from **Banking** → **Checks**.
 
 ## When the bank pays or returns a payment
 

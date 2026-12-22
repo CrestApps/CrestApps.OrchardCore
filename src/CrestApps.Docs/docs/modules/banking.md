@@ -421,6 +421,8 @@ The Direct Deposit feature adds one pipeline step, **Read a disbursement batch f
 
 Connect the step straight to the one that sends the files. A file that a run saved to the media library, e-mailed or shared with a link, or that was put in a ZIP file or renamed on the way, is not known to be at the bank. It stays **Being sent**, and the publisher is asked to check with the bank and mark it sent. When nothing is connected to the step, it takes no file and says so in the run's log.
 
+The address in the upload or web API step must be the bank's own, final one. The site sees only that a file went to a server, so an upload to an archive, or a post to another web API, marks the file sent although the bank never got it. A web API address that redirects can lose the file and still answer `200`: ask the bank for the address that takes the file itself. To keep a copy, download the file from its page once it was sent.
+
 A file is never delivered twice by itself. When a run fails, its files stay **Being sent**, because the bank may have them: someone asks the bank and then chooses **Mark sent**, **Let it be sent again** (the next run delivers it) or **Mark rejected or not sent**. When a run delivered a file and could not record it as sent, or no step uploaded it to a server or sent it to a web API, the pipeline's publisher gets a notification (type **AchFileUnconfirmed**) and the log an error.
 
 ### Recipes and deployment
