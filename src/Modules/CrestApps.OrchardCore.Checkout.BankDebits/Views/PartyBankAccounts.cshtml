@@ -95,7 +95,7 @@
                             @T.Plural(check.TriesLeft, "You have 1 try left.", "You have {0} tries left.")
                             @if (check.ExpiresUtc is { } expires)
                             {
-                                @T["Enter them by"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(expires, DateTimeKind.Utc), Format: "D"))
+                                <text>@T["Enter them by"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(expires, DateTimeKind.Utc), Format: "D"))</text>
                             }
                         </p>
                     </form>
@@ -133,7 +133,7 @@
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2" data-bank-account-authorization="@authorization.Status">
                             <span class="badge @(authorization.Status == PaymentAuthorizationStatus.Active ? "text-bg-success" : "text-bg-warning")">@(authorization.Status == PaymentAuthorizationStatus.Active ? T["Allowed"] : T["Waiting for a signature"])</span>
                             <span>@authorization.Summary</span>
-                            <a href="@Url.RouteUrl(PaymentAuthorizationsConstants.RouteNames.MyAuthorization, new { id = authorization.Id })">@(authorization.Status == PaymentAuthorizationStatus.Active ? T["View or revoke"] : T["Read and sign"])</a>
+                            <a class="link-primary" href="@Url.RouteUrl(PaymentAuthorizationsConstants.RouteNames.MyAuthorization, new { id = authorization.Id })">@(authorization.Status == PaymentAuthorizationStatus.Active ? T["View or revoke"] : T["Read and sign"])</a>
                         </div>
                     }
                     @if (!isReady)
