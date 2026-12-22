@@ -116,6 +116,11 @@ public sealed class TicketIndex : MapIndex
     public DateTime? SolvedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets when it was first solved, in UTC; empty for a ticket not saved since this was kept.
+    /// </summary>
+    public DateTime? FirstSolvedUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets the user who last solved the ticket.
     /// </summary>
     public string SolvedById { get; set; }

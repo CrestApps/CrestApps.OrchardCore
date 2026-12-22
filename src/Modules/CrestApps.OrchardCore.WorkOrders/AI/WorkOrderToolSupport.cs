@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -338,7 +339,7 @@ internal static class WorkOrderToolSupport
     {
         if (record is not null)
         {
-            services.GetRequiredService<ISession>().Detach(record, WorkOrdersConstants.CollectionName);
+            services.GetRequiredService<ISession>().Detach(record, record is Agreement ? AgreementsConstants.CollectionName : WorkOrdersConstants.CollectionName);
         }
     }
 

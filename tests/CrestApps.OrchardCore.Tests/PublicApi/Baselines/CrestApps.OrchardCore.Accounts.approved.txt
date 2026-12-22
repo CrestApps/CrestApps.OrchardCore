@@ -199,6 +199,17 @@ namespace CrestApps.OrchardCore.Accounts
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
 }
+namespace CrestApps.OrchardCore.Accounts.Agreements
+{
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Agreements",
+            "CrestApps.OrchardCore.Accounts.Members"})]
+    public sealed class AgreementsStartup : OrchardCore.Modules.StartupBase
+    {
+        public AgreementsStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+}
 namespace CrestApps.OrchardCore.Accounts.Controllers
 {
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]

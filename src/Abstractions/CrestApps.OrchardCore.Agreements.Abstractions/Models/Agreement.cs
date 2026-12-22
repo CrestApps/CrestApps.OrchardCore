@@ -71,6 +71,115 @@ public sealed class Agreement : CatalogItem
     public string Notes { get; set; }
 
     /// <summary>
+    /// Gets or sets what the agreement gives: hours, money, incidents or unlimited work, each with its period, rollover
+    /// and purchases. When it is empty, the agreement's earlier <see cref="Hours"/> are read as one Hours entitlement.
+    /// </summary>
+    public List<AgreementEntitlement> Entitlements { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the agreement kind, one registered with <c>AddAgreementKind</c> (such as
+    /// <see cref="AgreementKinds.Retainer"/>); empty for an agreement made before kinds.
+    /// </summary>
+    public string Kind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the agreement type it was made from, if any.
+    /// </summary>
+    public string TypeId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the currency of its money entitlements and recurring lines, such as USD.
+    /// </summary>
+    public string Currency { get; set; }
+
+    /// <summary>
+    /// Gets or sets the rules of the work the agreement covers or leaves out (plan M09 C). Until the
+    /// rules written from the terms other modules keep on agreements (such as Tickets' ticket terms) are verified, those
+    /// terms are read instead; from then on an agreement without rules covers nothing.
+    /// </summary>
+    public List<CoverageRule> CoverageRules { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether it is the account's default agreement: it wins ties of specificity and start date, and never
+    /// covers work its rules don't.
+    /// </summary>
+    public bool IsAccountDefault { get; set; }
+
+    /// <summary>
+    /// Gets or sets the recurring lines billed each period (plan M09 C).
+    /// </summary>
+    public List<AgreementAddition> Additions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the agreement's version: 1, then one more for each renewal.
+    /// </summary>
+    public int VersionNumber { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets the earlier version this one renewed, if any.
+    /// </summary>
+    public string ParentAgreementId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the version that renewed this one, if any.
+    /// </summary>
+    public string RenewedById { get; set; }
+
+    /// <summary>
+    /// Gets or sets when it was signed, in UTC.
+    /// </summary>
+    public DateTime? SignedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets when it was cancelled, in UTC: the end of its recurring revenue. <see cref="EndDate"/> keeps the
+    /// last day it was agreed to run.
+    /// </summary>
+    public DateTime? CanceledUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets how it renews.
+    /// </summary>
+    public AgreementRenewalPolicy RenewalPolicy { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets the milestones of a fixed-price agreement.
+    /// </summary>
+    public List<AgreementMilestone> Milestones { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the 80% and 100% notices sent for each entitlement's current period, by entitlement.
+    /// </summary>
+    public Dictionary<string, AgreementHoursWarnings> EntitlementWarnings { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets the times it was suspended, the earliest first.
+    /// </summary>
+    public List<AgreementSuspension> Suspensions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the periods of its entitlements that are over, as they closed. A closed period never changes:
+    /// a change of the agreement counts from the first period still open.
+    /// </summary>
+    public List<AgreementClosedPeriod> ClosedPeriods { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether it is past its end, suspended or not, and its last periods are closed, so there is nothing left
+    /// to close.
+    /// </summary>
+    public bool PeriodsSettled { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last day usage logged late for its closed periods is still looked for, once it ended and its
+    /// periods are closed; <see langword="null"/> otherwise.
+    /// </summary>
+    public DateOnly? LateWorkUntil { get; set; }
+
+    /// <summary>
+    /// Gets or sets the usage logged after its last period closed that no renewal counts, the earliest record first.
+    /// </summary>
+    public List<AgreementLateAdjustment> LateAdjustments { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets when it was made, in UTC.
     /// </summary>
     public DateTime CreatedUtc { get; set; }

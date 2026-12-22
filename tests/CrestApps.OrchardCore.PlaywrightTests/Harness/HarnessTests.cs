@@ -146,6 +146,30 @@ public sealed class HarnessTests
         }
     }
 
+    [Theory]
+    [InlineData("<p>Due at 5:00 PM UTC</p>", true)]
+    [InlineData("<select><option>5:00 PM UTC</option></select>", true)]
+    [InlineData("<select name=\"Agreement.TimeZoneId\"><option selected>(GMT+00:00) UTC</option></select>", false)]
+    [InlineData("<div class=\"bootstrap-select\"><select id=\"SiteTimeZone\"><option>UTC</option></select><button type=\"button\">UTC</button></div>", false)]
+    [InlineData("<select name=\"TimeZoneId\"><option>UTC</option></select><p>Due at 5:00 PM UTC</p>", true)]
+    public async Task UtcCheck_FailsATimeShownAsUtc_NotTheZoneChosenInATimeZonePicker(string body, bool found)
+    {
+        // Arrange
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
+        await page.Page.SetContentAsync($"""
+            <!DOCTYPE html>
+            <html lang="en"><head><title>Times</title></head><body>{body}</body></html>
+            """);
+
+        // Act
+        var findings = await page.CheckUxAsync();
+        var hidden = await page.Page.EvaluateAsync<int>("[...document.querySelectorAll('select, .bootstrap-select')].filter(el => getComputedStyle(el).display === 'none').length");
+
+        // Assert: the pickers are shown again, too.
+        Assert.Equal(found, findings.Any(finding => finding.StartsWith("utc-shown: ", StringComparison.Ordinal)));
+        Assert.Equal(0, hidden);
+    }
+
     [Fact]
     public async Task MissingPage_IsRecordedAsAProblem()
     {
