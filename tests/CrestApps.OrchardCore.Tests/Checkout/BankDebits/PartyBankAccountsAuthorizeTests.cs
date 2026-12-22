@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Checkout.BankDebits;
 using CrestApps.OrchardCore.Checkout.BankDebits.Controllers;
@@ -30,12 +31,14 @@ namespace CrestApps.OrchardCore.Tests.Checkout.BankDebits;
 public sealed class PartyBankAccountsAuthorizeTests
 {
     private const string UserId = "pat";
+    private const string LoginName = "pat.d";
 
     private static readonly PartyRef _party = new(PartyKinds.User, UserId);
 
     private readonly BankingTestContext _banking = new();
     private readonly InMemoryPaymentAuthorizationService _authorizations = new(() => new DateOnly(2026, 11, 13));
     private readonly Mock<ISavedPaymentMethodStore> _methods = new();
+    private readonly Mock<IPartyDirectory> _parties = new();
 
     [Fact]
     public async Task AuthorizePost_FillsReferenceLabelAndDigits_FromTheKeptAccount()
@@ -58,6 +61,39 @@ public sealed class PartyBankAccountsAuthorizeTests
         Assert.Equal(_party, request.Payer);
     }
 
+    [Theory]
+    [InlineData("Pat Doe", null, "Pat Doe")]
+    [InlineData("Pat Doe", "Sam Roe", "Pat Doe")]
+    [InlineData(null, " Pat Doe ", "Pat Doe")]
+    [InlineData(LoginName, "Pat Doe", "Pat Doe")]
+    [InlineData(LoginName, " ", null)]
+    [InlineData(null, null, null)]
+    public async Task AuthorizePost_NeverSignsWithTheLoginName(string contactName, string typedName, string expected)
+    {
+        // Arrange
+        var account = await _banking.CreateAsync("123456789", _party);
+        var form = Form();
+
+        Keep(account, last4: "6789");
+        form.SignerName = typedName;
+        _parties
+            .Setup(parties => parties.GetContactInfoAsync(_party, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(contactName is null ? null : new ContactInfo { Name = contactName, Email = "pat@example.com" });
+
+        // Act
+        var controller = Controller();
+        var answer = await controller.AuthorizePost(PartyKinds.User, UserId, account.ItemId, form);
+
+        // Assert
+        Assert.Equal(expected, _authorizations.Requests.SingleOrDefault()?.SignerName);
+
+        if (expected is null)
+        {
+            Assert.True(Assert.IsType<AuthorizeBankPaymentsViewModel>(Assert.IsType<ViewResult>(answer).Model).AsksSignerName);
+            Assert.True(controller.ModelState.ContainsKey(nameof(AuthorizeBankPaymentsViewModel.SignerName)));
+        }
+    }
+
     [Fact]
     public async Task AuthorizePost_ForAnotherPartysAccount_FindsNothing()
     {
@@ -75,7 +111,7 @@ public sealed class PartyBankAccountsAuthorizeTests
     }
 
     private static AuthorizeBankPaymentsViewModel Form()
-        => new() { HolderType = BankAccountHolderType.Consumer, AllowsAll = true, MaxAmount = "500.00" };
+        => new() { HolderType = BankAccountHolderType.Consumer, AllowsAll = true, MaxAmount = "500.00", SignerName = "Pat Doe" };
 
     private void Keep(BankAccount account, string last4)
         => _methods
@@ -115,7 +151,7 @@ public sealed class PartyBankAccountsAuthorizeTests
             null,
             null,
             null,
-            Mock.Of<IPartyDirectory>(),
+            _parties.Object,
             null,
             null,
             null,
@@ -128,7 +164,7 @@ public sealed class PartyBankAccountsAuthorizeTests
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, UserId), new Claim(ClaimTypes.Name, "Pat Doe")], "test")),
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, UserId), new Claim(ClaimTypes.Name, LoginName)], "test")),
                 },
             },
         };

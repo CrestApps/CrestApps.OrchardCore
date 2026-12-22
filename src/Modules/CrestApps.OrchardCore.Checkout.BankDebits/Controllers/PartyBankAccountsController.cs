@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Banking.BankDebits;
 using CrestApps.OrchardCore.Banking.BankDebits.Services;
 using CrestApps.OrchardCore.Banking.Models;
@@ -446,6 +447,7 @@ public sealed class PartyBankAccountsController : Controller
 
         await DescribeAsync(model, party, account);
         model.AllowsAll = model.TransactionId is null;
+        model.AsksSignerName = SignerNameOf(await FindSignerAsync()) is null;
 
         return View(model);
     }
@@ -477,6 +479,20 @@ public sealed class PartyBankAccountsController : Controller
         KeepPrivate();
 
         var balance = await DescribeAsync(model, party, account);
+        var signer = await FindSignerAsync();
+        var signerName = SignerNameOf(signer);
+
+        if (signerName is null)
+        {
+            model.AsksSignerName = true;
+            signerName = model.SignerName?.Trim();
+
+            if (string.IsNullOrEmpty(signerName))
+            {
+                ModelState.AddModelError(nameof(model.SignerName), S["Enter your full name."]);
+            }
+        }
+
         var scope = new PaymentAuthorizationScope { Currency = BankDebitsConstants.Currency };
 
         if (model.HolderType is not { } holder || !Enum.IsDefined(holder))
@@ -530,7 +546,6 @@ public sealed class PartyBankAccountsController : Controller
             return RedirectToRoute(PaymentAuthorizationsConstants.RouteNames.MyAuthorization, new { id = waiting.ItemId });
         }
 
-        var signer = await _parties.GetContactInfoAsync(new PartyRef(PartyKinds.User, UserId), HttpContext.RequestAborted);
         var result = await _authorizations.RequestAsync(new PaymentAuthorizationCreate
         {
             Payer = party,
@@ -542,7 +557,7 @@ public sealed class PartyBankAccountsController : Controller
             Last4 = BankAccountNumbers.LastDigits(account),
             Scope = scope,
             HolderType = model.HolderType,
-            SignerName = string.IsNullOrWhiteSpace(signer?.Name) ? User.Identity?.Name : signer.Name,
+            SignerName = signerName,
             SignerEmail = signer?.Email,
             SignerUserId = UserId,
             RequestedByUserId = UserId,
@@ -708,6 +723,13 @@ public sealed class PartyBankAccountsController : Controller
         return transaction;
     }
 
+    private Task<ContactInfo> FindSignerAsync()
+        => _parties.GetContactInfoAsync(new PartyRef(PartyKinds.User, UserId), HttpContext.RequestAborted);
+
+    // A user without a name of their own is known by the login name, which is not a name anyone signs with.
+    private string SignerNameOf(ContactInfo signer)
+        => string.IsNullOrWhiteSpace(signer?.Name) || string.Equals(signer.Name.Trim(), User.Identity?.Name, StringComparison.OrdinalIgnoreCase) ? null : signer.Name.Trim();
+
     private ViewResult ShowForm(AddBankAccountViewModel model)
     {
         // The numbers are typed again rather than sent back to the browser.
@@ -731,8 +753,11 @@ public sealed class PartyBankAccountsController : Controller
     private static bool IsClosedOnRemoval(BankAccount account)
         => account.TryGet<BankPaymentAccount>(out var use) && use.WasAddedToPay;
 
+    // An account nobody named is called by its last digits already.
     private static string NameOf(BankAccount account)
-        => $"{account.Name} ({BankAccountNumbers.Masked(account)})";
+        => BankAccountNumbers.LastDigits(account) is { Length: > 0 } digits && account.Name?.EndsWith(digits, StringComparison.Ordinal) == true
+            ? account.Name
+            : $"{account.Name} ({BankAccountNumbers.Masked(account)})";
 
     private static string Clean(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

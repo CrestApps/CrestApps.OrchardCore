@@ -47,6 +47,13 @@
             <label class="form-check-label" for="holder-consumer">@T["A person: it is a personal account"]</label>
         </div>
     </fieldset>
+    @if (form.AsksSignerName)
+    {
+        <div class="mb-4">
+            <label class="form-label" for="SignerName">@T["Your full name"]</label>
+            <input class="form-control" id="SignerName" name="SignerName" type="text" autocomplete="name" required maxlength="200" value="@form.SignerName" />
+        </div>
+    }
     <p class="text-body-secondary">@T["On the next page you read the authorization and sign it. Nothing can be taken before that, and you can revoke it at any time. Go back to your payment once it is signed."]</p>
     <div class="d-flex flex-wrap gap-2">
         <button type="submit" class="btn btn-primary">@T["Read and sign"]</button>

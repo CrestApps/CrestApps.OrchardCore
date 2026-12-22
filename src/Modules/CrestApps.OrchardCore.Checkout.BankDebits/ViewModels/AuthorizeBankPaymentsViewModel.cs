@@ -30,6 +30,17 @@ public class AuthorizeBankPaymentsViewModel
     public string TransactionId { get; set; }
 
     /// <summary>
+    /// Gets or sets the full name of the person who signs, asked for when the site only knows their login name.
+    /// </summary>
+    public string SignerName { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the form asks who signs.
+    /// </summary>
+    [BindNever]
+    public bool AsksSignerName { get; set; }
+
+    /// <summary>
     /// Gets or sets the title of the balance.
     /// </summary>
     [BindNever]
