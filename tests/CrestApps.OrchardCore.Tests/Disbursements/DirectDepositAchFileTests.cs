@@ -307,8 +307,8 @@ public sealed class DirectDepositAchFileTests
         context.ForgetFiles();
 
         // Act
-        var first = await context.Registrar.FindOrRegisterAsync(batch, TestContext.Current.CancellationToken);
-        var second = await context.Registrar.FindOrRegisterAsync(batch, TestContext.Current.CancellationToken);
+        var first = (await context.Registrar.FindOrRegisterAsync(batch, TestContext.Current.CancellationToken)).File;
+        var second = (await context.Registrar.FindOrRegisterAsync(batch, TestContext.Current.CancellationToken)).File;
         await context.Ach.FileService.ClaimAsync(first.ItemId, "Nightly", TestContext.Current.CancellationToken);
         context.Banking.Now = context.Banking.Now.AddDays(30);
         var settled = await context.Service.SettleReleasedBatchesAsync(3, TestContext.Current.CancellationToken);
@@ -337,7 +337,7 @@ public sealed class DirectDepositAchFileTests
         await context.ReturnAsync(ach, "R02");
 
         // Act
-        var file = await context.Registrar.FindOrRegisterAsync(batch, TestContext.Current.CancellationToken);
+        var file = (await context.Registrar.FindOrRegisterAsync(batch, TestContext.Current.CancellationToken)).File;
         var claimed = await context.Ach.FileService.ClaimAsync(file.ItemId, "Nightly", TestContext.Current.CancellationToken);
 
         // Assert
@@ -362,8 +362,11 @@ public sealed class DirectDepositAchFileTests
         var settled = await context.Registrar.FindOrRegisterAsync(batch, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Null(delivered);
-        Assert.Null(settled);
+        Assert.All(new[] { delivered, settled }, result =>
+        {
+            Assert.Null(result.File);
+            Assert.Empty(result.Errors);
+        });
         Assert.Empty(context.Ach.Files.Entries);
     }
 

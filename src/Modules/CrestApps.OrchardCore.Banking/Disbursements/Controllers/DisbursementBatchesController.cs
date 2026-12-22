@@ -187,13 +187,29 @@ public sealed class DisbursementBatchesController : Controller
 
             // A recorded file has its own history. Its page warns before one the bank may have is downloaded. A batch that
             // waits without a record gets one, so no pipeline sends the file after this download.
-            if (HttpContext.RequestServices.GetService<DisbursementBatchFileRegistrar>() is { } registrar
-                && await registrar.FindOrRegisterAsync(batch, HttpContext.RequestAborted) is { } recorded)
+            var registrar = HttpContext.RequestServices.GetService<DisbursementBatchFileRegistrar>();
+            var found = registrar is null ? null : await registrar.FindOrRegisterAsync(batch, HttpContext.RequestAborted);
+
+            if (found?.File is { } recorded)
             {
                 // The recorded file's own download is a post too, so the browser posts again, with the same token.
                 return recorded is { Status: AchFileStatus.Created, DownloadedUtc: null }
                     ? RedirectToActionPreserveMethod("Download", "AchFiles", new { id = recorded.ItemId })
                     : RedirectToAction("Details", "AchFiles", new { id = recorded.ItemId });
+            }
+
+            // Without a record, nothing would keep a pipeline from sending the file once more. Only a file that was sent or
+            // settled before files were recorded is given out without one.
+            if (DisbursementBatchFileRegistrar.CanRegister(batch))
+            {
+                await _notifier.WarningAsync(found switch
+                {
+                    null => H["The bank file was not downloaded. Turn on Direct Deposit first, so the download is recorded."],
+                    { Errors.Count: > 0 } => H["The bank file was not downloaded. {0}", string.Join(" ", found.Errors)],
+                    _ => H["The bank file can't be read on this site, so it was not downloaded."],
+                });
+
+                return RedirectToAction(nameof(Index));
             }
         }
 

@@ -16,12 +16,13 @@ namespace CrestApps.OrchardCore.Banking.Disbursements.DataPipelines;
 
 /// <summary>
 /// A data pipeline source of files: the bank files (Nacha) of released batches that wait to be sent, so Orchard's SFTP,
-/// FTP, web API or e-mail steps deliver them to the bank. The run's user (who published the pipeline) needs
+/// FTP or web API steps deliver them to the bank. The run's user (who published the pipeline) needs
 /// <see cref="DisbursementsPermissions.ManageDisbursements"/>, and, since a bank file holds account numbers and is sent,
 /// <see cref="AchOriginationPermissions.DownloadAchFiles"/> and <see cref="AchOriginationPermissions.TransmitAchFiles"/>,
 /// and must be allowed to act on every disbursement of a batch for its file to be read. Each file is taken before it is
 /// handed over, so a run that fails after the bank has it never sends it again: a person settles it. It is recorded as
-/// sent only when a step of the run says that it delivered a file with its name.
+/// sent only when a step of the run says that it delivered a file with its name to a server or a web API. Any other
+/// destination, such as an e-mail or the media library, leaves it for a person to confirm.
 /// </summary>
 public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDisbursementBatchFileStep>, IDataPipelineStepType
 {
@@ -35,6 +36,9 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
     /// </summary>
     public const string WatermarkKey = "lastReleasedUtc";
 
+    // The addresses of what takes a file for the bank: a server a file is uploaded to, or a web API.
+    private static readonly string[] _destinations = ["sftp://", "ftps://", "ftp://", "https://", "http://"];
+
     /// <inheritdoc />
     public static string Name => StepName;
 
@@ -42,7 +46,7 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
     public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ReadDisbursementBatchFileStep>("Read a disbursement batch file");
 
     /// <inheritdoc />
-    public static LocalizationSource Description { get; } = LocalizationSource.Create<ReadDisbursementBatchFileStep>("Reads the bank files (ACH) of released disbursement batches that wait to be sent, to send them to the bank. Connect it straight to the step that sends the files, such as SFTP: a file that no step reports as delivered under its own name is not recorded as sent, and a person has to check it.");
+    public static LocalizationSource Description { get; } = LocalizationSource.Create<ReadDisbursementBatchFileStep>("Reads the bank files (ACH) of released disbursement batches that wait to be sent, to send them to the bank. Connect it straight to a step that uploads the files to the bank's server (SFTP or FTP) or sends them to its web API. A file that is saved, e-mailed, shared, zipped or renamed on the way is not recorded as sent: a person has to confirm that the bank has it.");
 
     /// <inheritdoc />
     public static DataPipelineStepCategory Category => DataPipelineStepCategory.Source;
@@ -132,15 +136,20 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
 
             var content = await files.ReadAsync(batch.ItemId, context.CancellationToken);
 
+            string refused = null;
+
             // A batch released before files were recorded gets its record first, so it has a page where a person settles it.
             if (recorded is null && content is not null && !context.Run.IsPreview)
             {
-                recorded = await registrar.FindOrRegisterAsync(batch, context.CancellationToken);
+                var registered = await registrar.FindOrRegisterAsync(batch, context.CancellationToken);
+
+                recorded = registered.File;
+                refused = string.Join(" ", registered.Errors);
             }
 
             if (content is null || (recorded is null && !context.Run.IsPreview))
             {
-                context.LogWarning($"The file of batch {batch.ItemId} can't be read or recorded. The next run tries it again.");
+                context.LogWarning($"The file of batch {batch.ItemId} can't be read or recorded. The next run tries it again. {refused}");
                 isHeld = true;
 
                 continue;
@@ -206,8 +215,8 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
             return;
         }
 
-        // Once the run succeeds, each file a step delivered is recorded as sent, which stamps its batch, and the delivery is
-        // recorded. A run can succeed without delivering a file, so the others stay being sent, for a person to settle.
+        // Once the run succeeds, each file a step sent to a server or a web API is recorded as sent, which stamps its batch,
+        // and the delivery is recorded. A run can succeed without that, so the others stay being sent, for a person to settle.
         var run = context.Run;
         var pipeline = context.Run.PipelineName;
         var publisherId = context.Run.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -237,9 +246,14 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
         });
     }
 
-    // Every step that sends files records what it delivered, with the file's name. Two files with one name need two.
+    // Every step that sends files records what it delivered, with the file's name. Two files with one name need two. A
+    // delivery holds the id of its step and not the step's kind, so what counts is the address it names: only a step that
+    // uploads to a server or calls a web API gives one. A file saved, e-mailed or shared may never reach the bank.
     private static bool IsDelivered(DataPipelineRunContext run, string fileName, int sameName)
-        => run.Deliveries.Count(delivery => delivery.Description?.Contains(fileName, StringComparison.Ordinal) == true) >= sameName;
+        => run.Deliveries.Count(delivery => string.IsNullOrEmpty(delivery.Url)
+            && delivery.Description is { } description
+            && description.Contains(fileName, StringComparison.Ordinal)
+            && _destinations.Any(destination => description.Contains(destination, StringComparison.OrdinalIgnoreCase))) >= sameName;
 
     // The batches released since the last run, and those whose recorded file still waits, however long ago they were
     // released: one that was let go out again, or that no run could send before.

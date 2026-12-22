@@ -64,19 +64,21 @@ public sealed class DisbursementBatchFileRegistrar
     /// </summary>
     /// <param name="batch">The batch.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The file, or <see langword="null"/> when the batch has none to record or its file can't be read.</returns>
-    public async Task<AchOriginatedFile> FindOrRegisterAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
+    /// <returns>The file, or why it was not recorded. Without either, the batch has no file to record or its file can't be
+    /// read. While <see cref="CanRegister"/> is <see langword="true"/> for the batch, its file must not leave the site
+    /// without a record.</returns>
+    public async Task<AchFileCreateResult> FindOrRegisterAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
 
         if (await _achFiles.FindByGroupAsync(DisbursementsConstants.AchOwnerKind, batch.ItemId, cancellationToken) is { } recorded)
         {
-            return recorded;
+            return new AchFileCreateResult { File = recorded, AlreadyExisted = true };
         }
 
         if (!CanRegister(batch) || await _files.ReadAsync(batch.ItemId, cancellationToken) is not { } content)
         {
-            return null;
+            return new AchFileCreateResult();
         }
 
         var source = string.IsNullOrEmpty(batch.SourceBankAccountId) ? null : await _bankAccounts.FindByIdAsync(batch.SourceBankAccountId, cancellationToken);
@@ -103,6 +105,6 @@ public sealed class DisbursementBatchFileRegistrar
             }
         }
 
-        return (await _achFiles.RegisterAsync(request, cancellationToken)).File;
+        return await _achFiles.RegisterAsync(request, cancellationToken);
     }
 }

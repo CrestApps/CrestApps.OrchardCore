@@ -1,6 +1,8 @@
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Banking.AchOrigination;
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Controllers;
@@ -156,12 +158,18 @@ public sealed class DisbursementsAuthorizationTests
         var (context, _, groupA) = await SeedAsync();
         var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [groupA.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
-        var batches = BatchesController(context, "pat");
+        context.ForgetFiles();
+        var notifier = new RecordingNotifier();
+        var batches = BatchesController(context, "pat", notifier: notifier);
 
-        // Act
+        // Act: nothing can record the file while Direct Deposit is off, and it left the site before files were recorded.
+        var waiting = await batches.Download(batch.ItemId);
+        batch.DeliveredUtc = context.Banking.Now;
         var result = await batches.Download(batch.ItemId);
 
         // Assert
+        Assert.IsType<RedirectToActionResult>(waiting);
+        Assert.Equal(NotifyType.Warning, Assert.Single(notifier.Entries).Type);
         Assert.IsType<FileContentResult>(result);
         Assert.Equal("no-store", batches.Response.Headers.CacheControl.ToString());
     }
@@ -186,6 +194,41 @@ public sealed class DisbursementsAuthorizationTests
         Assert.Equal(("Download", "AchFiles"), (redirect.ActionName, redirect.ControllerName));
         Assert.True(redirect.PreserveMethod);
         Assert.Equal(Assert.Single(context.Ach.Files.Entries).ItemId, redirect.RouteValues!["id"]);
+    }
+
+    [Theory]
+    [InlineData("other file", "is in another bank file already")]
+    [InlineData("not readable", "not a bank file")]
+    public async Task Download_OfAWaitingBatchWhoseFileIsNotRecorded_GivesOutNothing_AndSaysWhy(string reason, string message)
+    {
+        // Arrange: released before files were recorded.
+        var (context, _, groupA) = await SeedAsync();
+        var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [groupA.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
+        await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
+        context.ForgetFiles();
+
+        if (reason == "other file")
+        {
+            context.Ach.Entries.Entries.Add(new AchOriginatedEntry { ItemId = "other", FileId = "other", OwnerKind = DisbursementsConstants.AchOwnerKind, OwnerId = groupA.ItemId, TraceNumber = groupA.TraceNumber, Name = "Pat Doe", Amount = groupA.Amount });
+        }
+        else
+        {
+            context.Files.Files[batch.ItemId] = Encoding.ASCII.GetBytes("damaged");
+        }
+
+        var notifier = new RecordingNotifier();
+        var batches = BatchesController(context, "pat", notifier: notifier);
+        batches.HttpContext.RequestServices = new ServiceCollection().AddSingleton(context.Registrar).BuildServiceProvider();
+
+        // Act
+        var result = await batches.Download(batch.ItemId);
+
+        // Assert
+        Assert.Equal(nameof(DisbursementBatchesController.Index), Assert.IsType<RedirectToActionResult>(result).ActionName);
+        using var said = new StringWriter();
+        Assert.Single(notifier.Entries).Message.WriteTo(said, HtmlEncoder.Default);
+        Assert.Contains(message, said.ToString(), StringComparison.Ordinal);
+        Assert.Empty(context.Ach.Files.Entries);
     }
 
     [Theory]

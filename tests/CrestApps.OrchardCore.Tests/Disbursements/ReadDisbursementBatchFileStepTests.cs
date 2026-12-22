@@ -239,6 +239,9 @@ public sealed class ReadDisbursementBatchFileStepTests
     [Theory]
     [InlineData(null)]
     [InlineData("Uploaded 'files.zip' to sftp://bank/files.zip")]
+    [InlineData("Saved '{0}' to the media library.")]
+    [InlineData("Sent '{0}' by email to bank@example.com")]
+    [InlineData("Shared '{0}' with bank@example.com until 2026-11-30 00:00:00Z.")]
     public async Task ARunThatDoesNotSayItDeliveredTheFile_LeavesItBeingSent_AndIsReported(string delivery)
     {
         // Arrange
@@ -249,7 +252,7 @@ public sealed class ReadDisbursementBatchFileStepTests
         var file = context.Ach.Files.Entries[0];
 
         // Act
-        var run = await RunAsync(context, state, folder.Path, deliver: _ => delivery);
+        var run = await RunAsync(context, state, folder.Path, deliver: file => delivery?.Replace("{0}", file.FileName, StringComparison.Ordinal));
         var next = await RunAsync(context, state, folder.Path);
 
         // Assert
@@ -257,6 +260,46 @@ public sealed class ReadDisbursementBatchFileStepTests
         Assert.Empty(next.Files);
         Assert.Equal((AchFileStatus.Transmitting, null), (file.Status, batch.DeliveredUtc));
         Assert.Contains(file.ItemId, Assert.Single(run.Log.At(LogLevel.Error)), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Uploaded '{0}' to sftp://bank.example:22/in/{0}")]
+    [InlineData("Uploaded '{0}' to ftp://bank.example:21/in/{0}")]
+    [InlineData("Uploaded '{0}' to ftps://bank.example:21/in/{0}")]
+    [InlineData("Sent '{0}' to https://bank.example/files (200)")]
+    public async Task AFileAStepSentToAServerOrAWebApi_IsRecordedAsSent(string delivery)
+    {
+        // Arrange
+        using var folder = new TemporaryFolder();
+        var context = new DisbursementsTestContext();
+        await ReleaseAsync(context, "statement-1");
+
+        // Act
+        var run = await RunAsync(context, new DataPipelineState(), folder.Path, deliver: file => delivery.Replace("{0}", file.FileName, StringComparison.Ordinal));
+
+        // Assert
+        Assert.Equal(AchFileStatus.Transmitted, context.Ach.Files.Entries[0].Status);
+        Assert.Empty(run.Log.Entries);
+    }
+
+    [Fact]
+    public async Task AFileALineOfTheBankWaitsFor_IsNotDelivered_UntilAPersonAnswersTheLine()
+    {
+        // Arrange: the bank answers about a file that is not recorded as sent.
+        using var folder = new TemporaryFolder();
+        var context = new DisbursementsTestContext();
+        var state = new DataPipelineState();
+        await ReleaseAsync(context, "statement-1");
+        await context.ReturnAsync(context.Store.Entries[0], "R01", markSent: false);
+
+        // Act
+        var waiting = await RunAsync(context, state, folder.Path);
+        await context.Ach.ReturnService.ReviewAsync(context.Ach.Items.Entries[0].ItemId, "Another business", SourceAccessFilter.Unrestricted, TestContext.Current.CancellationToken);
+        var after = await RunAsync(context, state, folder.Path);
+
+        // Assert
+        Assert.Empty(waiting.Files);
+        Assert.Single(after.Files);
     }
 
     [Fact]
@@ -467,7 +510,7 @@ public sealed class ReadDisbursementBatchFileStepTests
 
         // Assert
         Assert.Equal(2, sent.Count);
-        Assert.Contains("none of its steps says that it delivered it", sent[1].Message.Summary, StringComparison.Ordinal);
+        Assert.Contains("none of its steps uploaded it to a server or sent it to a web API", sent[1].Message.Summary, StringComparison.Ordinal);
         Assert.Contains("could not be recorded as sent", sent[0].Message.Summary, StringComparison.Ordinal);
         var (user, message) = sent[0];
         Assert.Same(publisher, user);
