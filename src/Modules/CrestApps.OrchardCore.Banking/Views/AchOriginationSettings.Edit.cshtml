@@ -1,0 +1,19 @@
+@model AchOriginationSettingsViewModel
+
+<p class="hint">@T["These follow the Nacha Operating Rules, which change. Confirm both with your bank."]</p>
+<div class="ocat-limited-wrapper" asp-validation-class-for="SameDayEntryLimit">
+    <label asp-for="SameDayEntryLimit" class="ocat-label ocat-label-required">@T["Largest same-day entry"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SameDayEntryLimit" class="form-control" inputmode="decimal" autocomplete="off" />
+        <span asp-validation-for="SameDayEntryLimit" class="text-danger"></span>
+        <span class="hint">@T["In US dollars. A file with a larger payment that should arrive the same day is not made."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="NoticeWindowDays">
+    <label asp-for="NoticeWindowDays" class="ocat-label ocat-label-required">@T["Banking days to apply a notice of change"]</label>
+    <div class="ocat-limited">
+        <input asp-for="NoticeWindowDays" class="form-control" type="number" min="1" max="60" step="1" />
+        <span asp-validation-for="NoticeWindowDays" class="text-danger"></span>
+        <span class="hint">@T["Each notice of change shows the day to apply it by, counted from the day it was imported."]</span>
+    </div>
+</div>

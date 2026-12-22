@@ -32,7 +32,7 @@ public static class MailingListsCoreServiceCollectionExtensions
         // The e-mails go through the durable templated e-mail outbox, which the E-mail Outbox feature (a dependency of
         // Mailing Lists) registers.
         services.AddSignedLinks();
-        services.AddTenantRemoteAddressProtector();
+        services.AddEvidenceAddresses();
         services.TryAddScoped<MailingListConsentAddresses>();
         services.TryAddScoped<MailingListConsentProof>();
         services.AddResumableStep<MailingListConsentAddressesStep>()

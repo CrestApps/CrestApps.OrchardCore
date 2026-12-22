@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CrestApps.OrchardCore.Parties.Abstractions\CrestApps.OrchardCore.Parties.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Signatures.Abstractions\CrestApps.OrchardCore.Signatures.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

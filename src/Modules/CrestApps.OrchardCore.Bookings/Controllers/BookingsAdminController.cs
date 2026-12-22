@@ -163,6 +163,7 @@ public sealed class BookingsAdminController : Controller
             Cancellation = booking.Status is BookingStatus.Confirmed or BookingStatus.Requested or BookingStatus.Held
                 ? await _service.QuoteCancellationAsync(booking, HttpContext.RequestAborted)
                 : null,
+            IsBalanceBeingPaid = await _service.IsBalanceBeingPaidAsync(booking, HttpContext.RequestAborted),
             TimeZone = await _capacity.GetTimeZoneAsync(),
             OrderUrl = Url.RouteUrl("OrdersDetail", new { orderId = booking.OrderId }),
         };
@@ -334,7 +335,11 @@ public sealed class BookingsAdminController : Controller
 
         if (await _charger.ChargeNowAsync(balance, HttpContext.RequestAborted) is { } failure)
         {
-            await _notifier.ErrorAsync(H["The card wasn't charged: {0}", failure]);
+            await _notifier.ErrorAsync(H["The balance wasn't charged: {0}", failure]);
+        }
+        else if ((await _balances.FindByIdAsync(balance.ItemId, HttpContext.RequestAborted))?.Status == BookingBalanceStatus.Scheduled)
+        {
+            await _notifier.InformationAsync(H["The payment is being processed. The balance is marked as paid when it clears."]);
         }
         else
         {

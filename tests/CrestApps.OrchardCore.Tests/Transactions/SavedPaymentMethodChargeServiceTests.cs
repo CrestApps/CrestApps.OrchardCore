@@ -1,10 +1,14 @@
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Tests.Invoicing;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Transactions;
 
@@ -92,8 +96,132 @@ public sealed class SavedPaymentMethodChargeServiceTests
         Assert.Equal(TransactionStatus.Paid, (await harness.FindTransactionAsync(transactionId)).Status);
     }
 
+    [Fact]
+    public async Task ADebtAnAccountOwes_IsNotScheduledOnTheCardOfTheUserWhoPlacedIt()
+    {
+        // Arrange: a buyer ordered for their account, which owes the debt and keeps no payment method. The buyer keeps one.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        KeepDefault(harness, _user, "buyers-own-card", "4242");
+        var transactionId = await SeedDebtAsync(harness, charge: null, transaction =>
+        {
+            transaction.OwnerId = _user.Id;
+            transaction.OwnerKind = CustomerOwnerKind.Authenticated;
+            transaction.SetPayer(_account);
+        });
+
+        // Act
+        var scheduled = await ScheduleAsync(harness, transactionId, savedPaymentMethodId: null);
+
+        // Assert
+        Assert.False(scheduled.Succeeded);
+        Assert.Null((await harness.FindTransactionAsync(transactionId)).AutoCharge);
+    }
+
+    [Fact]
+    public async Task AScheduledCharge_ThatNamedNoPaymentMethod_ChargesTheDefaultOfItsDay()
+    {
+        // Arrange: the invoice is scheduled while one card is the default, and another is made the default before its day.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        KeepDefault(harness, _user, "card-1", "4242");
+        var transactionId = await SeedDebtAsync(harness, charge: null);
+        var scheduled = await ScheduleAsync(harness, transactionId, savedPaymentMethodId: null);
+        KeepDefault(harness, _user, "card-2", "1881");
+        harness.ChargeOutcomes.Enqueue(SavedPaymentMethodChargeStatus.Declined);
+
+        // Act
+        await ChargeAsync(harness, transactionId);
+
+        // Assert: the new default is charged, and is the card the transaction names from now on.
+        Assert.True(scheduled.Succeeded, string.Join(" ", scheduled.Errors));
+        Assert.Equal(["card-2"], harness.ChargedCards);
+        Assert.Contains("1881", (await harness.FindTransactionAsync(transactionId)).AutoCollection.PaymentMethodDescription, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AScheduledCharge_ThatNamedNoPaymentMethod_IsHandedOver_WhenTheLastOneWasRemoved()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        KeepDefault(harness, _user, "card-1", "4242");
+        var transactionId = await SeedDebtAsync(harness, charge: null);
+        await ScheduleAsync(harness, transactionId, savedPaymentMethodId: null);
+        harness.SavedCards.Setup(store => store.GetDefaultAsync(_user, It.IsAny<CancellationToken>())).ReturnsAsync((CustomerPaymentMethod)null);
+        harness.ChargeOutcomes.Enqueue(SavedPaymentMethodChargeStatus.NotCharged);
+
+        // Act
+        var charged = await ChargeAsync(harness, transactionId);
+
+        // Assert: the removed card is not charged, and the payer pays the balance themselves.
+        Assert.True(charged.HandedOver);
+        Assert.DoesNotContain("card-1", harness.ChargedCards);
+        Assert.Null((await harness.FindTransactionAsync(transactionId)).AutoCharge);
+    }
+
+    [Fact]
+    public async Task ADefaultRemovedAsItIsCharged_IsReplacedByTheOneThatFollows()
+    {
+        // Arrange: the default is removed after it was looked up, so charging it is refused, and another card follows.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var removed = KeepDefault(harness, _user, "card-1", "4242");
+        var transactionId = await SeedDebtAsync(harness, charge: null);
+        await ScheduleAsync(harness, transactionId, savedPaymentMethodId: null);
+        var next = KeepDefault(harness, _user, "card-2", "1881");
+        harness.SavedCards.SetupSequence(store => store.GetDefaultAsync(_user, It.IsAny<CancellationToken>())).ReturnsAsync(removed).ReturnsAsync(next);
+        harness.ChargeOutcomes.Enqueue(SavedPaymentMethodChargeStatus.NotCharged);
+
+        // Act
+        var charged = await ChargeAsync(harness, transactionId);
+
+        // Assert
+        Assert.Equal(["card-1", "card-2"], harness.ChargedCards);
+        Assert.False(charged.HandedOver);
+        var transaction = await harness.FindTransactionAsync(transactionId);
+        Assert.Equal(TransactionStatus.Paid, transaction.Status);
+        Assert.Contains("1881", transaction.AutoCollection.PaymentMethodDescription, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AScheduledCharge_ThatNamedAPaymentMethod_KeepsIt_WhateverTheDefaultBecomes()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var named = KeepDefault(harness, _user, "card-1", "4242");
+        harness.SavedCards.Setup(store => store.FindByIdAsync("card-1", It.IsAny<CancellationToken>())).ReturnsAsync(named);
+        var transactionId = await SeedDebtAsync(harness, charge: null);
+        var scheduled = await ScheduleAsync(harness, transactionId, "card-1");
+        KeepDefault(harness, _user, "card-2", "1881");
+
+        // Act
+        await ChargeAsync(harness, transactionId);
+
+        // Assert
+        Assert.True(scheduled.Succeeded, string.Join(" ", scheduled.Errors));
+        Assert.Equal(["card-1"], harness.ChargedCards);
+    }
+
+    private static readonly PartyRef _user = new(PartyKinds.User, "user-1");
+    private static readonly PartyRef _account = new(PartyKinds.Account, "account-1");
+
+    private static CustomerPaymentMethod KeepDefault(InvoicingTestHarness harness, PartyRef owner, string id, string last4)
+    {
+        var method = new CustomerPaymentMethod
+        {
+            ItemId = id,
+            Owner = owner,
+            PaymentMethod = new SavedPaymentMethod { ProviderKey = "test", Brand = "visa", Last4 = last4, ExpirationMonth = 12, ExpirationYear = 2030 },
+            IsDefault = true,
+        };
+
+        harness.SavedCards.Setup(store => store.GetDefaultAsync(owner, It.IsAny<CancellationToken>())).ReturnsAsync(method);
+
+        return method;
+    }
+
+    private static Task<SavedPaymentMethodChargeResult> ScheduleAsync(InvoicingTestHarness harness, string transactionId, string savedPaymentMethodId)
+        => harness.InScopeAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().ScheduleAsync(transactionId, savedPaymentMethodId, InvoicingTestHarness.Now.AddDays(3), TestContext.Current.CancellationToken));
+
     // An issued invoice's debt, given the charge a module sets on the transaction it owns.
-    private static async Task<string> SeedDebtAsync(InvoicingTestHarness harness, TransactionAutoCharge charge)
+    private static async Task<string> SeedDebtAsync(InvoicingTestHarness harness, TransactionAutoCharge charge, Action<Transaction> configure = null)
     {
         var draft = await harness.CreateDraftAsync(invoice => invoice.BillTo = new DocumentParty
         {
@@ -110,6 +238,7 @@ public sealed class SavedPaymentMethodChargeServiceTests
             var transaction = await manager.FindByIdAsync(issued.Invoice.TransactionId, TestContext.Current.CancellationToken);
 
             transaction.AutoCharge = charge;
+            configure?.Invoke(transaction);
             await manager.UpdateAsync(transaction, data: null, TestContext.Current.CancellationToken);
             await services.GetRequiredService<global::YesSql.ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
 

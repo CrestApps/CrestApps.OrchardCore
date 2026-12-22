@@ -62,6 +62,31 @@ public sealed class TransactionCommandResult
     public IList<string> Warnings { get; } = [];
 
     /// <summary>
+    /// Gets or sets what can be done about a charge that was not taken, one of
+    /// <see cref="CrestApps.OrchardCore.Payments.PaymentFailureKinds"/> or a provider's own kind, when the provider said.
+    /// </summary>
+    public string FailureKind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the payment attempt still in flight, when <see cref="ChargeStatus"/> is
+    /// <see cref="SavedPaymentMethodChargeStatus.Pending"/> because one is.
+    /// </summary>
+    public PaymentAttempt InFlightAttempt { get; set; }
+
+    /// <summary>
+    /// Gets or sets the payment that kept a charge from being made although it is not in flight: one the payer opened in
+    /// their browser and may still be finishing, or one that couldn't be checked or closed at the provider. Nothing was
+    /// charged, and the charge can be tried again.
+    /// </summary>
+    public PaymentAttempt BlockingAttempt { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the charge that is reported was made before: it was finished, or is still
+    /// waited for, and the payment method the command was given was not charged.
+    /// </summary>
+    public bool IsEarlierPayment { get; set; }
+
+    /// <summary>
     /// Adds an error to the result.
     /// </summary>
     /// <param name="message">The message to show.</param>

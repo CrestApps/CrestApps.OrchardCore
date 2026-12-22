@@ -1,0 +1,34 @@
+@model AchFilesIndexViewModel
+
+<zone Name="Title">
+    <breadcrumb name="AchFiles" title="@T["ACH files"]" />
+</zone>
+
+<form asp-action="Index" method="post" class="no-multisubmit" id="ach-files-filter" data-list-management data-client-side-search="false">
+    <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
+    <input type="hidden" asp-for="ProfileId" />
+    <input type="hidden" asp-for="Status" />
+
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="input-group">
+                <input id="search-box" asp-for="Search" class="form-control" placeholder="@T["Search by file name"]" type="search" autofocus autocomplete="off" />
+                <button type="submit" name="submit.Filter" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <admin-list name="AchFiles" context="Model.List"
+                show-select-all="false"
+                empty-message="@T["<strong>Nothing here!</strong> No bank file matches. Direct Deposit makes one when a batch is released."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="File" position="20" title="@T["File"]" />
+            <admin-list-column name="Details" position="30" title="@T["Details"]" />
+            <admin-list-column name="Status" position="40" title="@T["Status"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<script asp-name="list-management-ui" at="Foot"></script>

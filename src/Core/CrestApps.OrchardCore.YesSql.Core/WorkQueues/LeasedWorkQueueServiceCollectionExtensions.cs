@@ -34,4 +34,32 @@ public static class LeasedWorkQueueServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Adds a <see cref="LeasedWorkRunner{T}"/> that drains the queue of <typeparamref name="T"/> with a handler. Add the
+    /// queue itself with <see cref="AddLeasedWorkQueue{T}"/>, and a background task that calls
+    /// <see cref="LeasedWorkRunner{T}.RunDueAsync"/>.
+    /// </summary>
+    /// <typeparam name="T">The work item type.</typeparam>
+    /// <typeparam name="THandler">What does the work.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configure">Sets how the queue is drained; optional.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddLeasedWorkRunner<T, THandler>(this IServiceCollection services, Action<LeasedWorkRunnerOptions<T>> configure = null)
+        where T : CatalogItem, ILeasedWorkItem
+        where THandler : class, ILeasedWorkHandler<T>
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        if (configure is not null)
+        {
+            services.Configure(configure);
+        }
+
+        services.AddOptions<LeasedWorkRunnerOptions<T>>();
+        services.TryAddScoped<ILeasedWorkHandler<T>, THandler>();
+        services.TryAddScoped<LeasedWorkRunner<T>>();
+
+        return services;
+    }
 }

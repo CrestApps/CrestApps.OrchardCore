@@ -189,13 +189,6 @@ const AREAS = [
     user: '/docs/user-manual/reports',
     technical: '/docs/modules/report-builder',
   },
-  {
-    title: 'Site Administration',
-    icon: 'shield-check',
-    text: 'Users and roles, import and export, Do Not Call lists, phone number checks and time zones.',
-    user: '/docs/user-manual/site-administration',
-    technical: '/docs/modules',
-  },
 ];
 
 /** What the site and the modules are, in the schema.org vocabulary that search engines and AI assistants read. */

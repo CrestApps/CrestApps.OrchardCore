@@ -258,6 +258,64 @@ public sealed class LeasedWorkQueueTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Update_ChangesAnItemWhoeverHoldsIt_AndLeavesTheClaim()
+    {
+        // Arrange
+        await EnqueueAsync("held", _clock.UtcNow);
+        var claim = await WithQueueAsync(queue => queue.TryClaimAsync("held", _lease, TestContext.Current.CancellationToken));
+
+        // Act
+        var updated = await WithQueueAsync(queue => queue.UpdateAsync("held", item => Record(item, "recorded"), TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal("recorded", updated.Payload);
+        Assert.Equal("recorded", (await LoadAsync("held")).Payload);
+        Assert.True(await WithQueueAsync(queue => queue.CompleteAsync(claim, cancellationToken: TestContext.Current.CancellationToken)));
+    }
+
+    [Fact]
+    public async Task Update_AppliesTheChangeAgain_WhenAnotherSaveWins()
+    {
+        // Arrange: someone else changes the item after it was loaded and before it is saved.
+        await EnqueueAsync("raced", _clock.UtcNow);
+        var payloads = new List<string>();
+
+        // Act
+        var updated = await WithQueueAsync(queue => queue.UpdateAsync("raced", item =>
+        {
+            payloads.Add(item.Payload);
+
+            if (payloads.Count == 1)
+            {
+                ChangeInAnotherSession("raced");
+            }
+
+            return Record(item, item.Payload + "+mine");
+        }, TestContext.Current.CancellationToken));
+
+        // Assert: the second try started from what the other one saved.
+        Assert.Equal(["raced", "theirs"], payloads);
+        Assert.Equal("theirs+mine", updated.Payload);
+        Assert.Equal("theirs+mine", (await LoadAsync("raced")).Payload);
+    }
+
+    [Fact]
+    public async Task Update_ReturnsNothing_WhenTheChangeIsDeclined_OrTheItemIsGone()
+    {
+        // Arrange
+        await EnqueueAsync("kept", _clock.UtcNow);
+
+        // Act
+        var declined = await WithQueueAsync(queue => queue.UpdateAsync("kept", _ => false, TestContext.Current.CancellationToken));
+        var missing = await WithQueueAsync(queue => queue.UpdateAsync("missing", item => Record(item, "never"), TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Null(declined);
+        Assert.Null(missing);
+        Assert.Equal("kept", (await LoadAsync("kept")).Payload);
+    }
+
+    [Fact]
     public async Task Retry_WithAnExponentialPolicy_WaitsLongerAfterEachFailure()
     {
         // Arrange
@@ -296,6 +354,17 @@ public sealed class LeasedWorkQueueTests : IAsyncLifetime
         // Assert
         Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), backoff);
     }
+
+    private static bool Record(TestWorkItem item, string payload)
+    {
+        item.Payload = payload;
+
+        return true;
+    }
+
+    // The change of an update is synchronous, so the other worker's save is waited for.
+    private void ChangeInAnotherSession(string itemId)
+        => Task.Run(() => WithQueueAsync(queue => queue.UpdateAsync(itemId, item => Record(item, "theirs")))).GetAwaiter().GetResult();
 
     private async Task EnqueueAsync(string itemId, DateTime dueUtc)
     {

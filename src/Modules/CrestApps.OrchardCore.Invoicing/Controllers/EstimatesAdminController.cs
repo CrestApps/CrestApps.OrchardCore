@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
@@ -353,10 +354,11 @@ public sealed class EstimatesAdminController : Controller
             return Forbid();
         }
 
+        // The customer accepted somewhere else: the evidence records who on the staff recorded it, not their address.
         var result = await _commands.AcceptAsync(itemId, new EstimateAcceptanceRequest
         {
             Name = name,
-            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+            RecordedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier),
             Today = await GetTodayAsync(),
         }, HttpContext.RequestAborted);
 

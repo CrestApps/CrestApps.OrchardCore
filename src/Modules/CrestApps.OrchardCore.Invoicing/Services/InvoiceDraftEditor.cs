@@ -126,6 +126,12 @@ internal static class InvoiceDraftEditor
 
         invoice.BillTo ??= new DocumentParty();
         invoice.BillTo.Party = PartyRef.TryParse(model.BillTo?.Trim(), out var party) ? party : default;
+        if (!string.Equals(invoice.BillTo.Contact?.Email, Clean(model.ContactEmail), StringComparison.OrdinalIgnoreCase))
+        {
+            // Someone else, whom the store chose to bill.
+            invoice.BillTo.ContactOnlyReceives = false;
+        }
+
         invoice.BillTo.Contact = (invoice.BillTo.Contact ?? new ContactInfo()) with
         {
             Name = Clean(model.ContactName),

@@ -93,4 +93,10 @@ public static class DisbursementsConstants
     /// The source kind of the zero-amount test entries that verify bank accounts.
     /// </summary>
     public const string PrenoteSourceKind = "Prenote";
+
+    /// <summary>
+    /// The kind of record a disbursement is to ACH Origination, which names the handler that closes it when the bank
+    /// returns its entry. Never change it: files and entries are stored with it.
+    /// </summary>
+    public const string AchOwnerKind = "Disbursement";
 }

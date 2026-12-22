@@ -16,6 +16,10 @@ bug to fix later:
 - **A charge that nothing knows about.** Contacting a gateway before writing anything down means a crash
   between the two leaves real money with no local record. So a durable attempt is written *first*, and the
   gateway's reference is stored the moment it comes back.
+- **Charging again because no answer came.** A connection can break after the provider took the money. A charge without
+  an answer stays open, is looked up or repeated with the same idempotency key, and no other charge is made for the same
+  debt until its outcome is known. A bank debit that takes days works the same way, and `IPaymentResolutionService` takes
+  its late outcome, a return by the payer's bank included.
 - **Trusting a notification.** A webhook can be replayed, delayed, or forged. Completion therefore asks the
   gateway's own API what happened rather than believing what arrived.
 - **Half a purchase.** When one obligation settles and another fails, the customer has paid for something
@@ -31,7 +35,8 @@ bug to fix later:
 - **Test payments** (`CrestApps.OrchardCore.Checkout.TestProvider`) — a payment method for development and
   automated tests. It confirms every payment at once and moves no money, supports refunds, saved payment
   methods and recurring agreements, and simulates a decline (amounts ending in `.02`) or a payment that stays
-  pending for the reconciliation sweep (amounts ending in `.05`). It is registered only in the Development
+  pending for the reconciliation sweep (amounts ending in `.05`), and makes a charge of a saved payment method take
+  its time, be returned or stay unanswered (`.06` to `.09`). It is registered only in the Development
   environment unless `CrestApps:Checkout:TestProvider:AllowOutsideDevelopment` is `true`.
 
 ## Key contracts
@@ -44,7 +49,11 @@ bug to fix later:
 | `ICheckoutRecurringPaymentProvider` | Establish, change, and cancel a recurring agreement. |
 | `ICheckoutPaymentRefundProvider` | Give money back at the gateway. |
 | `ICheckoutRefundService` | The only way to issue a refund, so the ledger, tax allocation, and over-refund protection always apply. |
-| `ISavedPaymentMethodStore` | The cards each customer kept for charges made without them, filled by every checkout that keeps one. Charge one with `ITransactionCommandService.ChargeSavedPaymentMethodAsync`. |
+| `ISavedPaymentMethodStore` | The payment methods each party (a user, an account...) kept for charges made without them, filled by every checkout that keeps one and by an account's **Payment methods** page. Charge one with `ITransactionCommandService.ChargeSavedPaymentMethodAsync`. |
+| `IPaymentMethodOwnerResolver` | The parties whose payment methods pay what a party owes: the party, then the one its billing profile names (`PaymentMethodOwner`). |
+| `TransactionPaymentMethodOwners` | Whose payment methods pay a transaction, and the default to charge: the one place every module that charges without anyone present asks. |
+| `ICheckoutGatewayModeProvider` | Implemented by a provider with a test and a live mode, so payment methods kept in the other one are never charged. |
+| `ICheckoutPaymentMethodSetupProvider` | Implemented by a provider that keeps a payment method without a payment, for an account's **Payment methods** page. |
 
 ## Adding a step
 

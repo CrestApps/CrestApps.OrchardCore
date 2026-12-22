@@ -41,11 +41,13 @@ Open **Child tenants** → **All child tenants**. Each row shows the name, the a
 | --- | --- |
 | **Setting up** | The site is being created. The list refreshes on its own and shows **Running** after a few seconds. |
 | **Running** | The site is open for business. |
-| **Suspended** | Nobody can use the site, including its own staff, until you resume it. |
-| **Removal scheduled** | The site is suspended and is removed when its waiting period ends. You can still restore it. |
+| **Suspended** | Nobody can use the site, including its own staff, until you resume it. The row says who suspended it, when and why. |
+| **Removal scheduled** | The site is suspended and is removed when its waiting period ends. You can still restore it. When the row says that its site is on again, your platform administrator turned it on, and it is not removed. |
 | **Removing** | The site and its data are being removed. |
-| **Setup failed** | The site could not be created. Click **Retry**, or **Discard** to give up on it. Its address becomes free again. |
+| **Setup failed** | The site could not be created. Click **Retry**, or **Discard** to give up on it. Its address becomes free again. When the row says that its site exists, see [Troubleshooting](#troubleshooting). |
 | **Changed by platform** | Your platform administrator removed this site or moved it to another organization. Click **Remove from list** to clear it. |
+
+When a child tenant belongs to a record on your site, such as a customer, its row names the record and links to it. A record that you may not see is shown as **Owner not available**.
 
 Your plan sets how many child tenants you may have. When you reach it, **Add child tenant** is greyed out, and pointing at it tells you the limit. Use the search box to find one by name or address, and the **State** and **Sort** menus to narrow and order the list.
 
@@ -95,17 +97,48 @@ Open **Child tenants** → **All child tenants**, click **Manage** next to the c
 
 | Choice | What it does |
 | --- | --- |
-| **Edit** | Change the name, the address or the description. If you change the address, the old address stops working at once, so tell the people who use it. |
+| **Edit** | Change the name, the address, the description or the record it [belongs to](#link-a-child-tenant-to-a-customer). If you change the address, the old address stops working at once, so tell the people who use it. |
 | **Features** | Turn features of the child tenant on or off. Changing a feature restarts the child tenant, which takes a few seconds. Features that could reach other sites are hidden, and some features are always on. |
 | **Access** | Rules for this child tenant only. See [Decide who may open child tenants](#decide-who-may-open-child-tenants). |
 | **Activity** | Everything that happened to this child tenant, in the Audit Trail. |
 | **Reload** | Restarts the child tenant, for example after a change that has not shown up yet. |
-| **Suspend** | Closes the child tenant to everybody until you **Resume** it. Its address then shows that the site is not available. |
+| **Suspend** | Closes the child tenant to everybody until you **Resume** it. Its address then shows that the site is not available. You can type a reason, which your team sees in the list. |
+| **Keep suspended** | Only for a child tenant that a workflow suspended. It stays suspended until a person resumes it, also when the workflow would resume it, for example after a payment. |
 | **Remove** | Only for a suspended child tenant. See below. |
 
 <YouTube video="tenant-hierarchy-operations" title="Video of suspending and resuming several clients at once" start={102} end={142} />
 
 To change several child tenants at once, tick them in the list and use the bulk action menu: **Suspend**, **Resume**, **Reload** and **Remove** (a child tenant must be suspended before it can be removed).
+
+### Link a child tenant to a customer
+
+You can note which record on your site a child tenant was made for, such as a customer, an account or a contract.
+
+1. Click **Manage** → **Edit** next to the child tenant.
+2. Under **Belongs to**, choose the kind of record, then search for the record and pick it. You can pick only records that you may see.
+3. Click **Save**.
+
+The page of that customer in the admin then shows the child tenant with its state and address, and workflows can find the child tenant by its customer. Choose **No owner** to take the link away. One customer can have several child tenants.
+
+### Let workflows look after child tenants
+
+When **Workflows** is on, a workflow can do some of this work for you. Add these tasks to a workflow, under **Tenant hierarchy**:
+
+| Task | What it does |
+| --- | --- |
+| **Create Child Tenant** | Adds a child tenant and sets it up. Fill in the name, the address and, if you like, the owner. |
+| **Suspend Child Tenant** | Suspends the child tenant you name, or the one of an owner. |
+| **Resume Child Tenant** | Resumes it, when a workflow suspended it. |
+
+For example, suspend a client's site when an invoice is overdue, and resume it when the invoice is paid and no other one is overdue. The [example in the module's documentation](../../modules/tenant-hierarchy.md#example-close-a-site-while-an-invoice-is-overdue) shows how. If a workflow runs twice, nothing happens twice.
+
+A task has three outcomes. Connect **Failed** to something that tells your team, such as a notification: the task writes the reason to its result. **Busy** means that the child tenant is being set up, started for the first time or changed right now, so let the workflow wait a minute and try again.
+
+When more than one child tenant of an owner can be changed, the suspend and resume tasks stop and change none, unless you turn on **Suspend every child tenant of the owner** or **Resume every child tenant of the owner**. One whose setup failed or that is being removed does not count.
+
+A child tenant that someone on your team suspended stays suspended, whatever a workflow finds out. So does one that someone removed and then restored. The same goes for child tenants suspended before this was recorded. Turn on **Also resume sites suspended by a person** in the resume task if you want the workflow to resume them too.
+
+The [Activity](#see-what-happened) shows the name of the workflow as the one who made the change.
 
 ### Remove a child tenant
 
@@ -160,6 +193,9 @@ Your platform may host many organizations, each with its own child tenants. They
 | **Add child tenant** is greyed out | You reached the number of child tenants your plan allows. Point at the button to see the limit, and ask your platform administrator to raise it, or remove a child tenant you no longer need. |
 | **This address is already in use** or **This address is reserved** | Another of your child tenants uses the address, or it is kept for the system. Pick another one. |
 | **Setup failed** | The site could not be created. Click **Retry**. If it fails again, click **Discard** and tell your platform administrator. |
+| **Setup failed**, but there is no **Retry** or **Discard** | The site exists and may hold data, so it is not deleted that way. Click **Manage** → **Suspend**, then **Manage** → **Resume** to finish the setup. To delete the site, suspend it and click **Manage** → **Remove**. |
+| **The child tenant is being set up, changed or removed right now** | Someone else, or a workflow, is changing the same child tenant. Try again in a moment. |
+| A paid client's site stays suspended | Someone on your team suspended it, or keeps it suspended. The list says who and why. Click **Manage** → **Resume** when it may open again. |
 | **You cannot open this** | You have no access rule for the child tenant, it is suspended, or it is not one of yours. Ask the person who manages access in your organization. |
 | **Two-factor sign-in required** | Your organization requires it before you open a child tenant. Sign out of your own site, and sign in again with two-factor authentication. |
 | You are signed out of a child tenant | Your session ended: you were idle too long, it reached its maximum length, you signed out of your own site, or your access rule changed. Open the child tenant again from your site. |

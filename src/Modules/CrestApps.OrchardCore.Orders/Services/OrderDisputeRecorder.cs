@@ -12,7 +12,8 @@ namespace CrestApps.OrchardCore.Orders.Services;
 
 /// <summary>
 /// Records the disputes, or chargebacks, a gateway reports against an order's payment on the order, with a note, so
-/// the store sees them on the order's page and in its list, and answers them in time.
+/// the store sees them on the order's page and in its list, and answers them in time. A payment the payer's bank returned
+/// gets a note too: the order was fulfilled, or is about to be, for money that is gone.
 /// </summary>
 internal sealed class OrderDisputeRecorder : PaymentEventBase
 {
@@ -52,6 +53,31 @@ internal sealed class OrderDisputeRecorder : PaymentEventBase
         ArgumentNullException.ThrowIfNull(context);
 
         await RecordAsync(context.GatewayId, context.OriginalTransactionId, context.DisputeReference, context.Amount, context.Currency, context.Reason, context.Status, context.IsClosed, cancellationToken);
+    }
+
+    public override async Task PaymentReturnedAsync(PaymentReturnedContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (string.IsNullOrEmpty(context.CheckoutSessionId) || await FindOrderOfCheckoutAsync(context.CheckoutSessionId, cancellationToken) is not { } order)
+        {
+            return;
+        }
+
+        order.ReturnedPaymentAttemptIds ??= [];
+
+        // Told again after something else failed, it notes nothing twice. The note saves the order.
+        if (order.ReturnedPaymentAttemptIds.Contains(context.PaymentAttemptId))
+        {
+            return;
+        }
+
+        order.ReturnedPaymentAttemptIds.Add(context.PaymentAttemptId);
+
+        var formatted = ProductPriceFormatter.Format(context.Amount, context.Currency ?? order.Currency);
+        var note = S["The payer's bank returned the payment of {0} made on this order ({1}). It is owed again; hold what hasn't been delivered yet.", formatted, context.Reason ?? context.ReasonCode];
+
+        await _orderService.AddNoteAsync(order, note, OrderNoteKind.Event, null, cancellationToken);
     }
 
     private async Task RecordAsync(string gateway, string transactionId, string reference, decimal? amount, string currency, string reason, string status, bool isClosed, CancellationToken cancellationToken)
@@ -123,7 +149,12 @@ internal sealed class OrderDisputeRecorder : PaymentEventBase
             return null;
         }
 
-        var matches = await _sessionStore.GetManyAsync([attempt.SessionId], cancellationToken);
+        return await FindOrderOfCheckoutAsync(attempt.SessionId, cancellationToken);
+    }
+
+    private async Task<Order> FindOrderOfCheckoutAsync(string sessionId, CancellationToken cancellationToken)
+    {
+        var matches = await _sessionStore.GetManyAsync([sessionId], cancellationToken);
         var session = matches.Count > 0 ? matches[0] : null;
 
         return session is not null &&

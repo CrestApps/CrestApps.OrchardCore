@@ -93,6 +93,8 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
             });
         }
 
+        var (inFlight, returned) = await services.GetRequiredService<InvoicePaymentStates>().GetAsync(invoice, cancellationToken);
+
         return Json(new
         {
             id = invoice.ItemId,
@@ -176,6 +178,23 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
             lateFeesExempt = invoice.LateFeesExempt,
             remindersPaused = invoice.RemindersPaused,
             transactionId = invoice.TransactionId,
+
+            // Still owed until it clears, but nobody should pay it again or be chased for it meanwhile.
+            paymentBeingProcessed = inFlight is null
+                ? null
+                : new
+                {
+                    amount = inFlight.ExpectedAmount + inFlight.ExpectedTaxAmount,
+                    startedAt = await LocalTimeAsync(services, inFlight.CreatedUtc),
+                },
+            lastPaymentReturnedByTheBank = returned is null
+                ? null
+                : new
+                {
+                    amount = returned.Amount,
+                    reason = returned.Reason,
+                    returnedAt = await LocalTimeAsync(services, returned.CreatedUtc),
+                },
             ledgerMissing = ledgerMissing,
             canDo = await GetActionsAsync(services, invoice, ledgerMissing),
             adminUrl = InvoiceAdminPath(services, invoice.ItemId),

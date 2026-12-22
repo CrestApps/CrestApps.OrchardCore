@@ -1,7 +1,11 @@
+using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Customers.Models;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
@@ -24,6 +28,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.Email;
 using OrchardCore.Entities;
 using OrchardCore.Locking;
 using OrchardCore.Notifications;
@@ -518,6 +523,68 @@ public sealed class DefaultInstallmentPlanServiceTests
     }
 
     [Fact]
+    public async Task APaymentBeingProcessed_IsNotChargedAgain_AndKeepsThePlanOpen()
+    {
+        // Arrange: the bank is still settling the payment's charge.
+        var context = new TestContextBuilder();
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service);
+        var payment = plan.Payments[1];
+        var charge = (await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken)).AutoCharge;
+
+        charge.ProcessingAttemptId = "attempt-1";
+        charge.ProcessingSinceUtc = payment.DueUtc;
+        context.Clock.UtcNow = payment.DueUtc.AddDays(3);
+
+        // Act
+        var charged = await service.ChargeAsync(plan.ItemId, payment.Number, TestContext.Current.CancellationToken);
+        var canceled = await service.CancelAsync(plan.ItemId, "Changed their mind", TestContext.Current.CancellationToken);
+        await service.ProcessAsync(plan.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert: its schedule is untouched, and the plan is neither behind nor canceled.
+        Assert.False(charged.Succeeded);
+        Assert.Contains(charged.Errors, error => error.Value.Contains("already being processed", StringComparison.Ordinal));
+        Assert.False(canceled.Succeeded);
+        Assert.Empty(context.Charges.Charged);
+        Assert.Same(charge, (await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken)).AutoCharge);
+        Assert.Equal(InstallmentPlanStatus.Active, plan.Status);
+    }
+
+    [Fact]
+    public async Task APaymentTheBankReturned_IsOwedAgain_AndReopensACompletedPlan()
+    {
+        // Arrange: every payment was received.
+        var context = new TestContextBuilder();
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service);
+
+        foreach (var due in plan.Payments.Where(payment => payment.Number > 0).ToArray())
+        {
+            await service.ChargeAsync(plan.ItemId, due.Number, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(InstallmentPlanStatus.Completed, plan.Status);
+
+        var last = plan.Payments[^1];
+        var transaction = await context.Transactions.FindByIdAsync(last.TransactionId, TestContext.Current.CancellationToken);
+        transaction.AmountPaid = 0m;
+        transaction.Status = TransactionStatus.Outstanding;
+
+        var handler = new InstallmentPlanAutoChargeHandler(service);
+        var reversal = new TransactionEvent { Type = TransactionEventType.Reversed, Reason = "Insufficient funds" };
+
+        // Act: told twice.
+        await handler.PaymentReturnedAsync(transaction, reversal, new TransactionEvent(), TestContext.Current.CancellationToken);
+        await handler.PaymentReturnedAsync(transaction, reversal, new TransactionEvent(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((InstallmentPlanStatus.PastDue, (DateTime?)null), (plan.Status, plan.CompletedUtc));
+        Assert.Equal((InstallmentPaymentStatus.Failed, (DateTime?)null, "Insufficient funds"), (last.Status, last.PaidUtc, last.LastFailureMessage));
+        Assert.Null(last.NextChargeAttemptUtc);
+        Assert.Single(plan.Events, entry => entry.Message.Contains("returned by the customer's bank", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task ChargeAsync_BeforeTheDueDate_CollectsEarly()
     {
         // Arrange
@@ -559,6 +626,82 @@ public sealed class DefaultInstallmentPlanServiceTests
         Assert.Null(transaction.AutoCharge);
         Assert.Equal(TransactionStatus.Outstanding, transaction.Status);
         Assert.Equal(InstallmentPaymentStatus.Failed, payment.Status);
+    }
+
+    [Fact]
+    public async Task ChargeAsync_ForAPaymentHandedToTheCustomer_LeavesNoChargeBehind_WhenNothingWasCharged()
+    {
+        // Arrange: the customer has the pay link open, so the charge steps aside and would be made an hour later.
+        const string Waiting = "The payer opened a payment of this balance a moment ago, so nothing was charged.";
+        var context = new TestContextBuilder();
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service);
+        var payment = plan.Payments[1];
+        var transaction = await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken);
+
+        transaction.AutoCharge = null;
+        transaction.AutoCollection = null;
+        transaction.Status = TransactionStatus.Outstanding;
+        context.Clock.UtcNow = payment.DueUtc.AddHours(1);
+        context.Charges.OnCharge = charged =>
+        {
+            charged.AutoCharge.LastFailure = Waiting;
+            charged.AutoCharge.NextAttemptUtc = context.Clock.UtcNow.AddHours(1);
+
+            return Task.FromResult(new SavedPaymentMethodChargeResult { Transaction = charged, ChargeStatus = SavedPaymentMethodChargeStatus.Failed, NextAttemptUtc = charged.AutoCharge.NextAttemptUtc });
+        };
+
+        // Act
+        var result = await service.ChargeAsync(plan.ItemId, payment.Number, TestContext.Current.CancellationToken);
+
+        // Assert: staff read that nothing was charged, and nothing is charged later either.
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Errors, error => error.Value == Waiting);
+        Assert.Null(transaction.AutoCharge);
+        Assert.Null(transaction.AutoCollection);
+    }
+
+    [Fact]
+    public async Task AnEarlyChargeThatFailsDaysLater_IsToldToTheCustomer()
+    {
+        // Arrange: charged early by staff, and processed by the bank for days.
+        var context = new TestContextBuilder();
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service);
+        var payment = plan.Payments[1];
+        var transaction = await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken);
+
+        // Act
+        await new InstallmentPlanAutoChargeHandler(service).AutoChargeDeclinedAsync(transaction, "Insufficient funds.", payment.DueUtc, TestContext.Current.CancellationToken);
+
+        // Assert: still scheduled for its due date, and the customer knows it didn't go through.
+        Assert.Equal((InstallmentPaymentStatus.Scheduled, 0), (payment.Status, payment.ChargeAttempts));
+        context.Notifications.Verify(
+            notifications => notifications.SendAsync(It.IsAny<object>(), It.Is<INotificationMessage>(message => message.Subject == "We could not take your payment" && message.TextBody.Contains("Insufficient funds.", StringComparison.Ordinal)), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task AnEarlyChargeThatFailsDaysLater_NamesTheDueDateThePlanShows_WestOfUtc()
+    {
+        // Arrange: a due date is a day, kept as midnight, which is the evening before in Denver.
+        var context = new TestContextBuilder();
+        context.LocalClock = new FixedOffsetLocalClock(() => context.Clock.UtcNow, TimeSpan.FromHours(-7));
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service);
+        var payment = plan.Payments[1];
+        payment.DueUtc = payment.DueUtc.Date;
+        var transaction = await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken);
+
+        // Act
+        await new InstallmentPlanAutoChargeHandler(service).AutoChargeDeclinedAsync(transaction, "Insufficient funds.", payment.DueUtc, TestContext.Current.CancellationToken);
+
+        // Assert: the notice and the plan's history name the day the plan's page shows.
+        var due = $" on {payment.DueUtc:d}.";
+        context.Notifications.Verify(
+            notifications => notifications.SendAsync(It.IsAny<object>(), It.Is<INotificationMessage>(message => message.TextBody.Contains(due, StringComparison.Ordinal)), It.IsAny<CancellationToken>()),
+            Times.Once);
+        Assert.Contains(due, plan.Events[^1].Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -618,6 +761,29 @@ public sealed class DefaultInstallmentPlanServiceTests
         await service.ProcessAsync(plan.ItemId, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Single(context.Engine.Begun);
+    }
+
+    [Fact]
+    public async Task CancelAsync_WhileThePayersOwnPaymentIsOnItsWay_IsRefusedBeforeAnythingChanges()
+    {
+        // Arrange: the customer paid the next one by its link, so the schedule knows nothing of it.
+        var context = new TestContextBuilder();
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service);
+        context.InFlight.Add(plan.Payments[2].TransactionId);
+        var before = plan.Payments.Select(payment => payment.Status).ToArray();
+
+        // Act
+        var canceled = await service.CancelAsync(plan.ItemId, "Changed their mind", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(canceled.Succeeded);
+        Assert.Equal(InstallmentPlanStatus.Active, plan.Status);
+        Assert.Equal(before, plan.Payments.Select(payment => payment.Status));
+
+        // Act and assert: once it ended, the plan can be canceled.
+        context.InFlight.Clear();
+        Assert.True((await service.CancelAsync(plan.ItemId, "Changed their mind", TestContext.Current.CancellationToken)).Succeeded);
     }
 
     [Fact]
@@ -976,6 +1142,210 @@ public sealed class DefaultInstallmentPlanServiceTests
     }
 
     [Fact]
+    public async Task CreateScheduleAsync_ChargedAutomatically_ForAnAccount_ChargesTheAccountsPaymentMethod_AndTellsItWhenDeclined()
+    {
+        // Arrange: an invoice billed to an account, which keeps a card; the invoice itself owns the debt.
+        var payLinks = new Mock<ITransactionPayLinkService>();
+        payLinks
+            .Setup(links => links.CreatePayUrlAsync(It.IsAny<Transaction>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Transaction transaction, CancellationToken _) => "https://site.example/pay/" + transaction.ItemId);
+        var context = new TestContextBuilder { PayLinks = payLinks.Object };
+        KeepDefault(context, _acme, "acme-card", "1881");
+        var service = context.Build();
+        var balance = await SeedAccountBalanceAsync(context);
+
+        // Act
+        var created = await service.CreateScheduleAsync(ScheduleRequest(balance), TestContext.Current.CancellationToken);
+
+        // Assert: each payment is charged on its day, for the account, to whichever payment method is its default then.
+        Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Value)));
+        Assert.Equal(InstallmentCollectionMethod.AutoCharge, created.Plan.CollectionMethod);
+
+        foreach (var payment in created.Plan.Payments)
+        {
+            var transaction = await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken);
+
+            Assert.Equal((TransactionStatus.Pending, _acme), (transaction.Status, transaction.GetPayer()));
+            Assert.Equal((payment.DueUtc, null, null), (transaction.AutoCharge.NextAttemptUtc, transaction.AutoCharge.SavedPaymentMethodId, transaction.AutoCharge.SourceSessionId));
+            Assert.Contains("1881", transaction.AutoCollection.PaymentMethodDescription, StringComparison.Ordinal);
+        }
+
+        // Act: another payment method becomes the default, and the first payment is declined for good.
+        KeepDefault(context, _acme, "acme-new-card", "5454");
+        context.Clock.UtcNow = created.Plan.Payments[0].DueUtc;
+        await service.ProcessAsync(created.Plan.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+        var first = await context.Transactions.FindByIdAsync(created.Plan.Payments[0].TransactionId, TestContext.Current.CancellationToken);
+        first.AutoCharge.RetryDays = [];
+        await context.DeclineAsync(first, "The card was declined.");
+
+        // Assert: the account is told at the invoice's contact, about the card that was charged.
+        Assert.Contains("5454", created.Plan.PaymentMethod.Describe(), StringComparison.Ordinal);
+        Assert.Equal(TransactionStatus.Outstanding, first.Status);
+        var told = Assert.Single(context.GuestMails);
+        Assert.Equal("ap@acme.example", told.To);
+        Assert.Contains("5454", told.TextBody, StringComparison.Ordinal);
+
+        // They have no account to sign in to, so the notice carries the link that pays it.
+        Assert.Contains("https://site.example/pay/" + first.ItemId, told.TextBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("sign in and pay", told.TextBody, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task CreateScheduleAsync_ChargedAutomatically_ForAnAccountWithoutOne_NeverUsesTheBuyersCard()
+    {
+        // Arrange: the buyer who placed it keeps a card of their own; the account that owes it keeps none.
+        var context = new TestContextBuilder();
+        KeepDefault(context, new PartyRef(PartyKinds.User, CustomerId), "buyers-own-card", "4242");
+        var service = context.Build();
+        var balance = await SeedAccountBalanceAsync(context, transaction =>
+        {
+            transaction.OwnerId = CustomerId;
+            transaction.OwnerKind = CustomerOwnerKind.Authenticated;
+        });
+
+        // Act
+        var created = await service.CreateScheduleAsync(ScheduleRequest(balance), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(created.Succeeded);
+        Assert.Equal(nameof(CreateInstallmentScheduleRequest.CollectionMethod), Assert.Single(created.Errors).Key);
+        Assert.Equal(TransactionStatus.Outstanding, balance.Status);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADeclinedChargeOfAnAccountsCard_TellsTheBuyerWithoutTheCard_AndAsksTheAccountsBillingContactsToPay(bool hasContacts)
+    {
+        // Arrange: a user ordered for an account, whose payment method is charged.
+        var sent = new List<(string UserId, INotificationMessage Message)>();
+        var context = new TestContextBuilder { BillingUserIds = hasContacts ? ["admin-1"] : [] };
+        context.Notifications
+            .Setup(notifications => notifications.SendAsync(It.IsAny<object>(), It.IsAny<INotificationMessage>(), It.IsAny<CancellationToken>()))
+            .Callback((object user, INotificationMessage message, CancellationToken _) => sent.Add((((User)user).UserId, message)))
+            .ReturnsAsync(new NotificationSendResult { SuccessfulCount = 1 });
+        KeepDefault(context, _acme, "acme-card", "1881");
+        var service = context.Build();
+        var balance = await SeedAccountBalanceAsync(context, transaction =>
+        {
+            transaction.OwnerId = CustomerId;
+            transaction.OwnerKind = CustomerOwnerKind.Authenticated;
+        });
+        var plan = (await service.CreateScheduleAsync(ScheduleRequest(balance), TestContext.Current.CancellationToken)).Plan;
+        var first = await context.Transactions.FindByIdAsync(plan.Payments[0].TransactionId, TestContext.Current.CancellationToken);
+        context.Clock.UtcNow = plan.Payments[0].DueUtc;
+        first.AutoCharge.RetryDays = [1];
+
+        // Act: declined with a retry, then for good.
+        await context.DeclineAsync(first, "Declined.");
+        await context.DeclineAsync(first, "Declined.");
+
+        // Assert
+        Assert.Equal(hasContacts ? [CustomerId, "admin-1", "admin-1"] : [CustomerId, CustomerId], sent.Select(item => item.UserId));
+        Assert.DoesNotContain(sent, item => item.UserId == CustomerId && item.Message.TextBody.Contains("1881", StringComparison.Ordinal));
+        Assert.All(sent.SkipLast(1), item => Assert.Contains("try again", item.Message.TextBody, StringComparison.Ordinal));
+        Assert.All(sent.Where(item => item.UserId == "admin-1"), item => Assert.Contains("1881", item.Message.TextBody, StringComparison.Ordinal));
+        Assert.Contains("sign in and pay", sent[^1].Message.TextBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ADeclinedChargeOfAnAccount_WithNobodyToTell_IsReportedToStaffOnce()
+    {
+        // Arrange: the account has no billing contact, and its debt has no buyer to reach.
+        var context = new TestContextBuilder();
+        KeepDefault(context, _acme, "acme-card", "1881");
+        var service = context.Build();
+        var balance = await SeedAccountBalanceAsync(context, transaction =>
+        {
+            transaction.GuestContactEmail = null;
+            transaction.PayerContact = null;
+        });
+        var plan = (await service.CreateScheduleAsync(ScheduleRequest(balance), TestContext.Current.CancellationToken)).Plan;
+        var first = await context.Transactions.FindByIdAsync(plan.Payments[0].TransactionId, TestContext.Current.CancellationToken);
+        context.Clock.UtcNow = plan.Payments[0].DueUtc;
+        first.AutoCharge.RetryDays = [1];
+
+        // Act: declined with a retry, then for good.
+        await context.DeclineAsync(first, "Declined.");
+        await context.DeclineAsync(first, "Declined.");
+
+        // Assert
+        var issue = Assert.Single(context.Issues);
+        Assert.Equal((PaymentIssueKinds.PayerNotTold, first.ItemId), (issue.Kind, issue.ReferenceId));
+        Assert.Empty(context.GuestMails);
+    }
+
+    [Fact]
+    public async Task ADeclineWithNoPaymentMethodLeft_NamesNone()
+    {
+        // Arrange: the account removed its only payment method after the plan was made.
+        var context = new TestContextBuilder();
+        KeepDefault(context, _acme, "acme-card", "1881");
+        var service = context.Build();
+        var balance = await SeedAccountBalanceAsync(context);
+        var plan = (await service.CreateScheduleAsync(ScheduleRequest(balance), TestContext.Current.CancellationToken)).Plan;
+        var first = await context.Transactions.FindByIdAsync(plan.Payments[0].TransactionId, TestContext.Current.CancellationToken);
+        context.SavedCards.Setup(store => store.GetDefaultAsync(_acme, It.IsAny<CancellationToken>())).ReturnsAsync((CustomerPaymentMethod)null);
+        context.Clock.UtcNow = plan.Payments[0].DueUtc;
+        first.AutoCharge.RetryDays = [];
+
+        // Act
+        await context.DeclineAsync(first, "No payment method is on file.");
+
+        // Assert
+        Assert.DoesNotContain("1881", Assert.Single(context.GuestMails).TextBody, StringComparison.Ordinal);
+    }
+
+    private static readonly PartyRef _acme = new(PartyKinds.Account, "acme");
+
+    private static void KeepDefault(TestContextBuilder context, PartyRef owner, string id, string last4)
+        => context.SavedCards
+            .Setup(store => store.GetDefaultAsync(owner, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CustomerPaymentMethod
+            {
+                ItemId = id,
+                Owner = owner,
+                IsDefault = true,
+                PaymentMethod = new SavedPaymentMethod { ProviderKey = ProviderKey, CustomerReference = "cus_" + owner.Id, PaymentMethodReference = "pm_" + id, Brand = "visa", Last4 = last4 },
+            });
+
+    private static CreateInstallmentScheduleRequest ScheduleRequest(Transaction balance)
+        => new()
+        {
+            TransactionId = balance.ItemId,
+            CollectionMethod = InstallmentCollectionMethod.AutoCharge,
+            Payments = [new() { DueUtc = _now.AddDays(10), Amount = 100m }, new() { DueUtc = _now.AddDays(40), Amount = 200m }],
+        };
+
+    private static async Task<Transaction> SeedAccountBalanceAsync(TestContextBuilder context, Action<Transaction> configure = null)
+    {
+        var balance = new Transaction
+        {
+            ItemId = "tx-invoice",
+            Title = "Invoice INV-1001",
+            OwnerId = "invoice-1",
+            OwnerKind = CustomerOwnerKind.Guest,
+            GuestContactName = "Acme Ltd.",
+            GuestContactEmail = "ap@acme.example",
+            PayerContact = new ContactInfo { Name = "Acme Ltd.", Email = "ap@acme.example" },
+            ReferenceType = "Invoice",
+            ReferenceId = "invoice-1",
+            Currency = "USD",
+            Amount = 300m,
+            TotalAmount = 300m,
+            Status = TransactionStatus.Outstanding,
+            CreatedUtc = _now,
+            UpdatedUtc = _now,
+        };
+
+        balance.SetPayer(_acme);
+        configure?.Invoke(balance);
+        await context.Transactions.CreateAsync(balance, TestContext.Current.CancellationToken);
+
+        return balance;
+    }
+
+    [Fact]
     public async Task CreateFromTransactionAsync_AfterTheFirstPayment_KeepsTheCardReplacesTheBalanceAndChargesTheRestAutomatically()
     {
         // Arrange
@@ -1128,6 +1498,7 @@ public sealed class DefaultInstallmentPlanServiceTests
     [InlineData("partly-paid")]
     [InlineData("plan-payment")]
     [InlineData("recurring")]
+    [InlineData("account-owes")]
     public async Task CreateFromTransactionAsync_ForABalanceThatCannotBeSplit_IsRefused(string kind)
     {
         // Arrange
@@ -1149,6 +1520,9 @@ public sealed class DefaultInstallmentPlanServiceTests
             case "recurring":
                 transaction.Recurrence = new TransactionRecurrence();
                 break;
+            case "account-owes":
+                transaction.SetPayer(_acme);
+                break;
         }
 
         var checkout = SeedSettlementCheckout(context, transaction);
@@ -1161,6 +1535,38 @@ public sealed class DefaultInstallmentPlanServiceTests
         Assert.Empty(context.Plans.Plans);
         Assert.Equal(transaction.ItemId, checkout.ReferenceId);
         Assert.False(checkout.SavePaymentMethod);
+    }
+
+    [Fact]
+    public async Task CreateFromTransactionAsync_EveryPayment_IsOwedByWhoeverOwedTheBalance()
+    {
+        // Arrange: a customer record owes it, and the buyer who placed it is the user that record belongs to.
+        var customer = new PartyRef(PartyKinds.Customer, "customer-record-1");
+        var context = new TestContextBuilder
+        {
+            PaymentMethodOwners = Mock.Of<IPaymentMethodOwnerResolver>(resolver =>
+                resolver.GetOwnersAsync(customer, It.IsAny<CancellationToken>()) == Task.FromResult<IReadOnlyList<PartyRef>>(new[] { customer, new PartyRef(PartyKinds.User, CustomerId) })),
+        };
+        var service = context.Build();
+        var transaction = await SeedSeasonFeeAsync(context);
+        transaction.SetPayer(customer);
+        var checkout = SeedSettlementCheckout(context, transaction);
+
+        // Act
+        var created = await service.CreateFromTransactionAsync(ConvertRequest(transaction, checkout), TestContext.Current.CancellationToken);
+        Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Value)));
+        await context.Engine.BeginPaymentAsync(checkout.SessionId, new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        await context.Engine.TryCompleteAsync(checkout.SessionId, TestContext.Current.CancellationToken);
+        await service.ProcessAsync(created.Plan.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert: the payment taken now and the later ones are the customer record's, not the buyer's.
+        Assert.Equal(InstallmentPlanStatus.Active, created.Plan.Status);
+        Assert.Equal(3, created.Plan.Payments.Count);
+
+        foreach (var payment in created.Plan.Payments)
+        {
+            Assert.Equal(customer, (await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken)).GetPayer());
+        }
     }
 
     [Fact]
@@ -1344,11 +1750,23 @@ public sealed class DefaultInstallmentPlanServiceTests
 
         public TestClock Clock { get; } = new(_now);
 
+        public FixedOffsetLocalClock LocalClock { get; set; }
+
         public FakePlanCheckoutEngine Engine { get; private set; }
 
         public Mock<UserManager<IUser>> UserManager { get; } = new(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
 
         public bool HasCardProvider { get; set; } = true;
+
+        public IPaymentMethodOwnerResolver PaymentMethodOwners { get; set; }
+
+        // The transactions with a payment on its way that their schedule doesn't know of, such as one paid by link.
+        public HashSet<string> InFlight { get; } = [];
+
+        public ITransactionPayLinkService PayLinks { get; set; }
+
+        // The users who manage the billing of the account Acme.
+        public string[] BillingUserIds { get; set; } = [];
 
         public SavedPaymentMethod KeptCard { get; set; } = new()
         {
@@ -1362,6 +1780,12 @@ public sealed class DefaultInstallmentPlanServiceTests
         public InstallmentPlanSettings Settings { get; set; } = new();
 
         public Mock<INotificationService> Notifications { get; } = new();
+
+        public Mock<ISavedPaymentMethodStore> SavedCards { get; } = new();
+
+        public List<MailMessage> GuestMails { get; } = [];
+
+        public List<PaymentIssue> Issues { get; } = [];
 
         public FakeChargeService Charges { get; private set; }
 
@@ -1439,11 +1863,38 @@ public sealed class DefaultInstallmentPlanServiceTests
 
             var userService = new Mock<IUserService>();
             userService.Setup(service => service.GetUserByUniqueIdAsync(CustomerId)).ReturnsAsync(customer);
+            userService.Setup(service => service.GetUserByUniqueIdAsync(It.IsIn(BillingUserIds))).ReturnsAsync((string userId) => new User { UserId = userId });
+
+            var members = new Mock<IPartyMemberSource>();
+            members.SetupGet(source => source.Kind).Returns(PartyKinds.Account);
+            members.Setup(source => source.GetMemberUserIdsAsync(_acme, PartyAccess.Billing, It.IsAny<CancellationToken>())).ReturnsAsync(BillingUserIds);
 
             UserManager.Setup(manager => manager.GetUserIdAsync(It.IsAny<IUser>())).ReturnsAsync((IUser user) => ((User)user).UserId ?? "new-user");
             UserManager.Setup(manager => manager.CreateAsync(It.IsAny<IUser>())).ReturnsAsync(IdentityResult.Success);
 
             var transactionManager = TransactionManagerFactory.Create(Transactions, TransactionEvents);
+
+            var email = new Mock<IEmailService>();
+            email
+                .Setup(service => service.SendAsync(It.IsAny<MailMessage>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Callback((MailMessage message, string _, CancellationToken _) => GuestMails.Add(message))
+                .ReturnsAsync(global::OrchardCore.Infrastructure.Result.Success());
+
+            var inFlight = new Mock<IPaymentsInFlight>();
+            inFlight
+                .Setup(payments => payments.FindAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((string transactionId, CancellationToken _) => InFlight.Contains(transactionId) ? new PaymentAttempt { ItemId = "attempt-1" } : null);
+
+            var membership = new PartyMembershipService([members.Object]);
+            var issues = new Mock<IPaymentIssueRecorder>();
+            issues
+                .Setup(recorder => recorder.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((PaymentIssue issue, CancellationToken _) =>
+                {
+                    Issues.Add(issue);
+
+                    return true;
+                });
 
             Service = new DefaultInstallmentPlanService(
                 Plans,
@@ -1468,12 +1919,23 @@ public sealed class DefaultInstallmentPlanServiceTests
                 new LocalLock(NullLogger<LocalLock>.Instance),
                 SiteServiceFactory.Create(Settings),
                 new HttpContextAccessor(),
-                TestCustomerOwnerNotifier.Create(Notifications.Object, userService.Object),
+                TestCustomerOwnerNotifier.Create(Notifications.Object, userService.Object, services: new ServiceCollection().AddSingleton(email.Object).BuildServiceProvider()),
                 new Mock<ISession>().Object,
                 Clock,
                 NullLogger<DefaultInstallmentPlanService>.Instance,
                 new PassThroughStringLocalizer<DefaultInstallmentPlanService>(),
-                chargeService: Charges);
+                savedPaymentMethodStore: SavedCards.Object,
+                localClock: LocalClock,
+                chargeService: Charges,
+                paymentMethodOwnerResolver: PaymentMethodOwners,
+                membership: membership,
+                paymentsInFlight: inFlight.Object,
+                payLinks: PayLinks,
+                unreachablePayers: new DefaultUnreachablePayerReporter(
+                    transactionManager,
+                    new ServiceCollection().AddSingleton(issues.Object).AddSingleton<IPartyMembershipService>(membership).BuildServiceProvider(),
+                    Clock,
+                    new PassThroughStringLocalizer<DefaultUnreachablePayerReporter>()));
 
             return Service;
         }
@@ -1530,7 +1992,14 @@ public sealed class DefaultInstallmentPlanServiceTests
         public Task<int> ChargeDueAsync(DateTime utcNow, CancellationToken cancellationToken = default)
             => Task.FromResult(0);
 
-        public Task<SavedPaymentMethodChargeResult> CancelAsync(string transactionId, CancellationToken cancellationToken = default)
-            => Task.FromResult(new SavedPaymentMethodChargeResult());
+        public async Task<SavedPaymentMethodChargeResult> CancelAsync(string transactionId, CancellationToken cancellationToken = default)
+        {
+            var transaction = await _context.Transactions.FindByIdAsync(transactionId, cancellationToken);
+
+            transaction.AutoCharge = null;
+            transaction.AutoCollection = null;
+
+            return new SavedPaymentMethodChargeResult { Transaction = transaction };
+        }
     }
 }

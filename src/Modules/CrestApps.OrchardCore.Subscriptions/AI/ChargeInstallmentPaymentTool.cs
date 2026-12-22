@@ -14,9 +14,9 @@ using OrchardCore.Locking.Distributed;
 namespace CrestApps.OrchardCore.Subscriptions.AI;
 
 /// <summary>
-/// Charges one scheduled payment of a plan to the saved card now, through the service the plan's Charge action uses
+/// Charges one scheduled payment of a plan to the saved payment method now, through the service the plan's Charge action uses
 /// (<see cref="IInstallmentPlanService.ChargeAsync"/>), which refuses a plan that is not active or past due, a payment
-/// already paid or canceled, and a plan without a saved card, and commits the plan itself.
+/// already paid or canceled, and a plan without a saved payment method, and commits the plan itself.
 /// </summary>
 /// <remarks>
 /// Stricter than the page, under the owner's money rules: the amount and currency must be given and equal the payment's,
@@ -71,7 +71,7 @@ internal sealed class ChargeInstallmentPaymentTool : InstallmentPlanToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Charges the customer's saved card for one scheduled payment of a plan now, by payment number, with the payment's amount and currency to confirm it and a new idempotency key. Use it for a due or failed payment; it fails when the plan has no saved card. A charge cannot be undone.";
+    public override string Description => "Charges the customer's saved payment method for one scheduled payment of a plan now, by payment number, with the payment's amount and currency to confirm it and a new idempotency key. Use it for a due or failed payment; it fails when the plan has no saved payment method. A charge cannot be undone.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -174,8 +174,8 @@ internal sealed class ChargeInstallmentPaymentTool : InstallmentPlanToolBase
                 errors = result.Errors.Select(entry => entry.Value).ToList(),
                 message = state switch
                 {
-                    "received" => $"Payment {paymentNumber} of plan '{plan.Title}' was charged to the saved card and received: {Format(payment.Amount, plan.Currency)}.",
-                    "pending" => $"Payment {paymentNumber} of plan '{plan.Title}' was sent to the saved card and is still being confirmed by the payment provider. It is not received yet; do not charge it again. Read the plan with getInstallmentPlan later.",
+                    "received" => $"Payment {paymentNumber} of plan '{plan.Title}' was charged to the saved payment method and received: {Format(payment.Amount, plan.Currency)}.",
+                    "pending" => $"Payment {paymentNumber} of plan '{plan.Title}' was sent to the saved payment method and is still being confirmed by the payment provider. It is not received yet; do not charge it again. Read the plan with getInstallmentPlan later.",
                     _ => $"Payment {paymentNumber} of plan '{plan.Title}' was not charged; read the errors.",
                 },
             });

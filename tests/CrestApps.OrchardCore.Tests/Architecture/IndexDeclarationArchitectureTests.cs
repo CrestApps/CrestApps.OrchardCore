@@ -28,6 +28,7 @@ public sealed partial class IndexDeclarationArchitectureTests
         "AccountMemberIndex",
         "AgentAllowedQueueIndex",
         "AgentQueueMembershipIndex",
+        "AgreementCoverageIndex",
         "AppointmentResourceIndex",
         "BankQuestionTagIndex",
         "BookingAttendeeIndex",

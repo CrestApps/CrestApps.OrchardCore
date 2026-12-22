@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Models;
+using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.Localization;
@@ -41,10 +42,14 @@ public sealed class BookingSeriesTests : IDisposable
     private readonly List<decimal> _refunds = [];
     private readonly List<decimal> _waived = [];
     private readonly Transaction _balanceTransaction = new() { ItemId = "tx1", Currency = "USD" };
+    private readonly LocalLock _lock = new(NullLogger<LocalLock>.Instance);
     private readonly CultureInfo _culture = CultureInfo.CurrentCulture;
     private BookingBalance _balance;
     private Order _order;
     private decimal _paid;
+    private PaymentAttempt _paymentInFlight;
+    private Func<Task> _whileRefunding;
+
     // Dates and times read the same on every machine.
     public BookingSeriesTests()
     {
@@ -393,6 +398,97 @@ public sealed class BookingSeriesTests : IDisposable
         Assert.Equal([100m, 100m], _refunds);
     }
 
+    [Fact]
+    public async Task ABooking_IsNotCanceled_WhileAPaymentOfItsBalanceIsBeingProcessed()
+    {
+        // Arrange: the bank is still settling the charge of the balance.
+        var service = CreateService(Field());
+
+        _order = NewOrder(lineTotal: 400m, repeat: "FREQ=WEEKLY;COUNT=4");
+        await service.BookAsync(_order, TestContext.Current.CancellationToken);
+        PayWithBalance(paid: 100m, owed: 300m);
+        _paymentInFlight = new PaymentAttempt { ItemId = "attempt-1" };
+
+        // Act
+        var one = await service.CancelAsync(_bookings[1], refund: null, null, "admin", TestContext.Current.CancellationToken);
+        var rest = await service.CancelRestOfSeriesAsync(_bookings[0], refund: null, null, "admin", TestContext.Current.CancellationToken);
+
+        // Assert: nothing is given back, waived or canceled, and staff read why.
+        Assert.Equal((false, false), (one.Succeeded, rest.Succeeded));
+        Assert.Contains("still being processed", Assert.Single(one.Errors), StringComparison.Ordinal);
+        Assert.Empty(_refunds);
+        Assert.Empty(_waived);
+        Assert.All(_bookings, booking => Assert.Equal(BookingStatus.Confirmed, booking.Status));
+        Assert.Equal(BookingBalanceStatus.Scheduled, _balance.Status);
+
+        // Act and assert: once it failed, it can be canceled.
+        _paymentInFlight = null;
+        Assert.True((await service.CancelRestOfSeriesAsync(_bookings[0], refund: null, null, "admin", TestContext.Current.CancellationToken)).Succeeded);
+        Assert.Equal([300m], _waived);
+    }
+
+    [Fact]
+    public async Task AChargeOfTheBalance_CannotStart_WhileItsBookingIsBeingCanceled()
+    {
+        // Arrange: the balance falls due while the provider gives the deposit back.
+        var service = CreateService(Field());
+
+        _order = NewOrder(lineTotal: 400m, repeat: "FREQ=WEEKLY;COUNT=4");
+        await service.BookAsync(_order, TestContext.Current.CancellationToken);
+        PayWithBalance(paid: 100m, owed: 300m);
+
+        var charged = false;
+
+        _whileRefunding = async () => charged = await TryChargeAsync();
+
+        // Act
+        var (succeeded, _) = await service.CancelRestOfSeriesAsync(_bookings[0], refund: null, null, "admin", TestContext.Current.CancellationToken);
+
+        // Assert: it is made neither before nor after, since nothing is owed any more.
+        Assert.True(succeeded);
+        Assert.False(charged);
+        Assert.Equal([100m], _refunds);
+        Assert.Equal([300m], _waived);
+
+        // Act and assert: the balance isn't kept from other charges longer than that.
+        Assert.True(await TryChargeAsync());
+
+        async Task<bool> TryChargeAsync()
+        {
+            var (locker, locked) = await _lock.TryAcquireLockAsync(TransactionsConstants.ChargeLockPrefix + _balanceTransaction.ItemId, TimeSpan.FromMilliseconds(50), TimeSpan.FromMinutes(1));
+
+            if (locked)
+            {
+                await locker.DisposeAsync();
+            }
+
+            return locked;
+        }
+    }
+
+    [Fact]
+    public async Task ABooking_IsNotCanceled_WhileAChargeOfItsBalanceIsBeingSent()
+    {
+        // Arrange: the charge isn't recorded yet, only under way.
+        var service = CreateService(Field());
+
+        _order = NewOrder(lineTotal: 400m, repeat: "FREQ=WEEKLY;COUNT=4");
+        await service.BookAsync(_order, TestContext.Current.CancellationToken);
+        PayWithBalance(paid: 100m, owed: 300m);
+
+        var (locker, _) = await _lock.TryAcquireLockAsync(TransactionsConstants.ChargeLockPrefix + _balanceTransaction.ItemId, TimeSpan.FromMilliseconds(50), TimeSpan.FromMinutes(1));
+
+        // Act
+        var (succeeded, errors) = await service.CancelRestOfSeriesAsync(_bookings[0], refund: null, null, "admin", TestContext.Current.CancellationToken);
+        await locker.DisposeAsync();
+
+        // Assert
+        Assert.False(succeeded);
+        Assert.Contains("Try again in a moment", Assert.Single(errors), StringComparison.Ordinal);
+        Assert.Empty(_refunds);
+        Assert.Empty(_waived);
+    }
+
     private static ContentItem Field(Action<BookingPart> configure = null)
     {
         var item = new ContentItem { ContentItemId = "field", DisplayText = "Field 1" };
@@ -584,8 +680,13 @@ public sealed class BookingSeriesTests : IDisposable
         refunder.Setup(service => service.GetMoneyAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Order order, CancellationToken _) => (Math.Max(0m, _paid - order.RefundedAmount), 0m));
         refunder.Setup(service => service.RefundAsync(It.IsAny<Order>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Order order, decimal amount, string reason, string _, CancellationToken _) =>
+            .Returns(async (Order order, decimal amount, string reason, string _, CancellationToken _) =>
             {
+                if (_whileRefunding is not null)
+                {
+                    await _whileRefunding();
+                }
+
                 _refunds.Add(amount);
                 order.Refunds.Add(new OrderRefund { Amount = amount, Currency = order.Currency, Reason = reason, CreatedUtc = _now });
 
@@ -617,6 +718,10 @@ public sealed class BookingSeriesTests : IDisposable
                 return new TransactionCommandResult { Transaction = _balanceTransaction };
             });
 
+        var inFlight = new Mock<IPaymentsInFlight>();
+
+        inFlight.Setup(payments => payments.FindAsync(_balanceTransaction.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(() => _paymentInFlight);
+
         var site = new Mock<ISite>();
 
         site.SetupGet(settings => settings.TimeZoneId).Returns("America/New_York");
@@ -642,7 +747,9 @@ public sealed class BookingSeriesTests : IDisposable
             transactions.Object,
             commands.Object,
             [],
-            pricing ?? new BookingPricing([], Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>()));
+            pricing ?? new BookingPricing([], Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>()),
+            inFlight.Object,
+            _lock);
     }
 
     private sealed class FreeFirstTimePriceProvider : IBookingPriceProvider

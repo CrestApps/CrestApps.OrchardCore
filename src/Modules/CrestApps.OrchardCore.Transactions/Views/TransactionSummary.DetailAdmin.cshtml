@@ -4,18 +4,35 @@
 @model TransactionDetailViewModel
 @inject OrchardCore.Modules.ILocalClock LocalClock
 @inject TransactionDisplayText DisplayText
+@inject IPaymentsInFlight PaymentsInFlight
 
 @{
     var transaction = Model.Transaction;
     var payer = transaction.GetPayer();
+    var inFlight = await PaymentsInFlight.FindAsync(transaction.ItemId);
+    var returned = transaction.GetReturnedPayment();
 }
 
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>@T["Summary"]</span>
-        <partial name="_TransactionStatusBadge" model="transaction.Status" />
+        <span>
+            @if (inFlight is not null)
+            {
+                <span class="badge text-bg-info">@T["Payment processing"]</span>
+            }
+            else if (returned is not null)
+            {
+                <span class="badge text-bg-danger">@T["Payment returned"]</span>
+            }
+            <partial name="_TransactionStatusBadge" model="transaction.Status" />
+        </span>
     </div>
     <div class="card-body">
+        @if (returned is not null && inFlight is null)
+        {
+            <p class="text-danger">@T["The payer's bank returned a payment of {0} {1} on {2}: {3}", transaction.Currency, CurrencyScale.Format(returned.Amount ?? 0m, transaction.Currency), (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(returned.CreatedUtc, DateTimeKind.Utc))).DateTime.ToString("d"), returned.Reason]</p>
+        }
         <dl class="row mb-0">
             <dt class="col-sm-4">@T["Owner"]</dt>
             <dd class="col-sm-8">@(Model.OwnerName ?? T["Unknown"].Value)</dd>

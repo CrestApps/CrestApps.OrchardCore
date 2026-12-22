@@ -225,10 +225,14 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Skills.IssuedCertificates` | Skills: Issued Certificates | [Skills](modules/skills.md#issued-certificates) |
 | `CrestApps.OrchardCore.Teams` | Teams | [Teams](modules/teams.md) |
 | `CrestApps.OrchardCore.Agreements` | Agreements | [Agreements](modules/agreements.md) |
+| `CrestApps.OrchardCore.Signatures` | Signatures | [Signatures](modules/signatures.md) |
+| `CrestApps.OrchardCore.PaymentAuthorizations` | Payment Authorizations | [Payment Authorizations](modules/payment-authorizations.md) |
 | `CrestApps.OrchardCore.Waivers` | Waivers and Consent Forms | [Waivers](modules/waivers.md) |
+| `CrestApps.OrchardCore.Waivers.SigningLinks` | Waiver Signing Links | [Waivers](modules/waivers.md#signing-links) |
 | `CrestApps.OrchardCore.BusinessHours` | Business Hours | [Business Hours](modules/business-hours.md#the-business-hours-feature) |
 | `CrestApps.OrchardCore.ServiceLevels` | Service Levels | [Service Levels](modules/service-levels.md) |
 | `CrestApps.OrchardCore.Timeline` | Timeline | [Timeline](modules/timeline.md) |
+| `CrestApps.OrchardCore.FollowUps` | Follow-ups | [Follow-ups](modules/follow-ups.md) |
 | `CrestApps.OrchardCore.Tickets` | Tickets | [Tickets](modules/tickets.md) |
 | `CrestApps.OrchardCore.Tickets.Api` | Tickets API | [Tickets](modules/tickets/api.md) |
 | `CrestApps.OrchardCore.Tickets.Portal` | Tickets Portal | [Tickets](modules/tickets/portal-and-web-form.md#portal) |
@@ -260,6 +264,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Banking` | Bank Accounts | [Banking](modules/banking.md#bank-accounts) |
 | `CrestApps.OrchardCore.Banking.Checks` | Checks | [Banking](modules/banking.md#checks) |
 | `CrestApps.OrchardCore.Banking.Disbursements` | Disbursements | [Banking](modules/banking.md#disbursements-and-direct-deposit) |
+| `CrestApps.OrchardCore.Banking.AchOrigination` | ACH Origination | [ACH Origination](modules/ach-origination.md) |
 | `CrestApps.OrchardCore.Banking.DirectDeposit` | Direct Deposit | [Banking](modules/banking.md#providers) |
 | `CrestApps.OrchardCore.Plaid` | Plaid Bank Account Linking | [Plaid](modules/plaid.md) |
 

@@ -22,3 +22,4 @@ using OrchardCore.Modules.Manifest;
         ResourcesConstants.Feature.Area,
     ]
 )]
+

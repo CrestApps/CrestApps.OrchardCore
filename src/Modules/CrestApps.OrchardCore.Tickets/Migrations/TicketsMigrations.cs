@@ -99,7 +99,7 @@ internal sealed class TicketsMigrations : DataMigration
         await DefineCategoriesAsync();
         await SeedAsync();
 
-        return 19;
+        return 20;
     }
 
     /// <summary>
@@ -367,6 +367,18 @@ internal sealed class TicketsMigrations : DataMigration
         await _steps.RequestAsync(TicketEmailHandOverStep.StepName);
 
         return 19;
+    }
+
+    /// <summary>
+    /// Adds when each ticket was first solved to the ticket index. A ticket not saved since has none, and is read by when
+    /// it was last solved.
+    /// </summary>
+    /// <returns>The version.</returns>
+    public async Task<int> UpdateFrom19Async()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<TicketIndex>(table => table.AddColumn<DateTime>("FirstSolvedUtc", column => column.Nullable()));
+
+        return 20;
     }
 
     // The part a ticket category's term carries, and a term type with it for taxonomies of ticket categories.

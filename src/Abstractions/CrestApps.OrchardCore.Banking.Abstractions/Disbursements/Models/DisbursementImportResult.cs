@@ -16,7 +16,13 @@ public sealed class DisbursementImportResult
     public int Corrected { get; set; }
 
     /// <summary>
-    /// Gets or sets the lines that matched nothing or could not be applied, and why.
+    /// Gets or sets what could not be read or applied, and why: lines that matched nothing, dishonored returns, and
+    /// controls that do not match the file. Only the first ones are kept.
     /// </summary>
     public List<string> Problems { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets how many problems there are beyond those in <see cref="Problems"/>.
+    /// </summary>
+    public int MoreProblems { get; set; }
 }

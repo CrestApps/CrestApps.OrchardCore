@@ -148,12 +148,14 @@ Payments already received stay received and can be refunded from **Commerce** �
 When the plan charges the card, each payment is charged on its due date. If the card is declined:
 
 1. The payment is marked **Failed**, and its transaction in **Commerce** → **Transactions** shows **Failed** too. The plan becomes **Past due**, and the customer is notified that the payment could not be taken and when it will be tried again.
-2. The card is tried again after the number of days set in **Retry a declined card after (days)**, by default 1, 3 and 5 days after each failure.
+2. The card is tried again after the number of days set in **Retry a declined charge after (days)**, by default 1, 3 and 5 days after each failure.
 3. After the last retry, the payment becomes **Due**: an outstanding balance the customer pays themselves from **My transactions**. The customer is told the payment is overdue, and the site's overdue payment reminders take over (see [Transactions](transactions.md)).
 
 If the payment service could not be reached at all, nothing is known about the card, so the charge is simply tried again shortly and does not use up a retry.
 
-Cards are charged the same way for invoices, payment plans and booking balances: each payment's transaction shows **Charged to a saved card** with the time of its next charge, and a declined charge is on its timeline with the card's reason. A **Charge now** on a payment that is already due counts as one of its tries, and its retries carry on as set.
+A payment that takes a few days to go through stays **Scheduled** meanwhile. **Charge now** is refused, and the plan can't be canceled until the payment goes through or fails. When it fails, the customer is told, also when it was charged before its due date. When the customer's bank takes a payment back, the payment is **Failed** and owed again, also on a plan that was completed. See [A payment being processed](transactions.md#a-payment-being-processed).
+
+Cards are charged the same way for invoices, payment plans and booking balances: each payment's transaction shows **Charged to a saved payment method** with the time of its next charge, and a declined charge is on its timeline with the card's reason. A **Charge now** on a payment that is already due counts as one of its tries, and its retries carry on as set. A **Charge now** on a payment the customer pays themselves is made once: when nothing is charged, for example because the customer is just paying it from its link, nothing is charged later either.
 
 ## Find a plan
 
@@ -219,7 +221,7 @@ The plan settings are on **Settings** → **Installment plans**, which needs the
 | Field | What it does |
 | --- | --- |
 | **Collect scheduled payments by** | What a new plan starts with: **Charging the saved card on each due date** or **Invoicing the customer for each payment**. You can still change it on each plan. |
-| **Retry a declined card after (days)** | When charging the saved card fails, it is tried again this many days after each failure, in order, for example *1, 3, 5*. Enter up to 10 whole numbers between 1 and 60, separated by commas. Leave it empty to hand a declined payment to the customer straight away. |
+| **Retry a declined charge after (days)** | When charging the saved card fails, it is tried again this many days after each failure, in order, for example *1, 3, 5*. Enter up to 10 whole numbers between 1 and 60, separated by commas. Leave it empty to hand a declined payment to the customer straight away. |
 
 ### Installments at checkout
 
