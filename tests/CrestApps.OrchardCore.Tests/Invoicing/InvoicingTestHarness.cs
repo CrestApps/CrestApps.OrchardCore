@@ -23,6 +23,7 @@ using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -346,6 +347,9 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
         services.AddSingleton<CrestApps.OrchardCore.Taxation.Services.ITaxBreakdownCalculator, CrestApps.OrchardCore.Taxation.Core.Services.DefaultTaxBreakdownCalculator>();
         services.AddInvoicingCore();
         services.AddInvoicingEstimates();
+
+        // The site's key for hashed addresses is in the tenant's database, which this harness has none of.
+        services.Replace(ServiceDescriptor.Singleton<CrestApps.Core.Security.IRemoteAddressProtector>(CrestApps.OrchardCore.Tests.MailingLists.ConsentAddressesDoubles.Protector()));
         services.AddInvoicingRecurring();
         services.AddInvoicingCollections();
         services.AddInvoicingBilling();

@@ -97,9 +97,9 @@ var result = await waiverLinks.CreateAsync(new WaiverSigningLinkCreate
 
 Always use it rather than a signature request of your own: only its requests say who the waiver signature is for. A signed waiver request without that is logged, and no waiver signature is recorded.
 
-`WaiverSigningLinkObserver` records the waiver signature when the link is signed, with the request's evidence and under the request's id, so it is recorded once. When recording fails, it is tried again later. The signature is of the version that was sent, even when a newer one was published or the waiver was retired since: the person signed that text. A newer version that asks for new signatures then asks them again, as it asks anyone.
+`WaiverSigningLinkObserver` records the waiver signature when the link is signed, with the request's evidence and under the request's id, so it is recorded once. When recording fails, or the feature is off when the link is signed, it is tried again later: turn the feature back on within about a week, or use **Try again now** on the signature request. The signature is of the version that was sent, even when a newer one was published or the waiver was retired since: the person signed that text. A newer version that asks for new signatures then asks them again, as it asks anyone.
 
-A waiver that someone still has a link to, or that was signed through one, can't be deleted from its page: revoke the request first, or retire the waiver. When other code deletes it, its open links are revoked.
+A waiver that someone still has a link to, or that was signed through one, can't be deleted from its page: revoke the request first, or retire the waiver. When other code deletes it, its open links are revoked. Both need the feature to be on, so don't delete a waiver while the feature is off and its links are still open.
 
 ## Personal data
 

@@ -102,7 +102,12 @@ internal sealed class WaiverSignaturesRecipeStepSchema : RecipeStepSchemaBase
                                     ("DocumentVersion", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The version of the document signed.")),
                                     ("DocumentSha256", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The SHA-256 of the exact text signed, as lowercase hex.")),
                                     ("ConsentText", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The statement the person agreed to, as shown.")),
-                                    ("Address", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The network address it was signed from, protected or hashed the way the Signatures settings say. A protected address can only be read on the site that protected it.")),
+                                    ("Address", new JsonSchemaBuilder()
+                                        .Type(SchemaValueType.Object | SchemaValueType.Null)
+                                        .Properties(
+                                            ("Mode", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Disabled", "Hashed", "PlainText", "Encrypted").Description("How the address is kept.")),
+                                            ("Value", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The address, kept that way.")))
+                                        .Description("The network address it was signed from, kept the way the Signatures settings said then. An encrypted address can only be read on the site that encrypted it.")),
                                     ("UserAgent", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The browser it was signed with.")),
                                     ("SignedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.DateTime).Description("When it was signed, in UTC.")))
                                 .AdditionalProperties(true)

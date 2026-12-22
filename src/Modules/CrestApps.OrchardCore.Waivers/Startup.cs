@@ -35,6 +35,7 @@ public sealed class Startup : StartupBase
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(WaiversConstants.CollectionName));
         services.AddWaiversCore();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<WaiverDocument>, WaiverDocumentHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<WaiverDocument>, WaiverDocumentSigningLinkHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<WaiverSignature>, WaiverSignatureHandler>());
         services.AddPermissionProvider<WaiversPermissionsProvider>();
         services.AddIndexProvider<WaiverDocumentIndexProvider>();
@@ -93,7 +94,7 @@ internal sealed class WaiversPermissionsProvider : IPermissionProvider
 
 /// <summary>
 /// Waiver signing links: the service and the page that send a waiver as a single-use link, the action on a waiver's row,
-/// the observer that records the waiver signature a link brings, and what revokes the links of a deleted waiver.
+/// and the observer that records the waiver signature a link brings.
 /// </summary>
 [Feature(WaiversConstants.Features.SigningLinks)]
 public sealed class SigningLinksStartup : StartupBase
@@ -103,7 +104,6 @@ public sealed class SigningLinksStartup : StartupBase
     {
         services.AddWaiverSigningLinks();
         services.AddSignatureObserver<WaiverSigningLinkObserver>();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<WaiverDocument>, WaiverDocumentSigningLinkHandler>());
         services.AddDisplayDriver<RequestWaiverSignatureViewModel, RequestWaiverSignatureDisplayDriver>();
         services.AddDisplayDriver<WaiverDocument, WaiverDocumentSigningLinkDisplayDriver>();
     }
