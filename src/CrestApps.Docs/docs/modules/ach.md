@@ -126,7 +126,7 @@ Each classification also says whether the code counts toward the unauthorized re
 
 ## File transport
 
-`IAchFileTransport` moves files between the originator and its bank: `SendAsync` sends a file and says where it stands (`AchTransmissionResult`, `AchTransmissionStatus`), and `ReceiveAsync` gives the files the bank sent back. The library ships only `ManualAchFileTransport`, which leaves both to a person: a file waits to be downloaded and uploaded to the bank's portal (`AwaitingManualUpload`), and return files are uploaded by hand.
+`IAchFileTransport` moves files between the originator and its bank: `SendAsync` sends a file and says where it stands (`AchTransmissionResult`, `AchTransmissionStatus`), `ReceiveAsync` gives the files the bank sent back, and `AcknowledgeAsync` records that a received file was imported, so it is not given again. Each call names the originator (`AchTransportOriginator`) it is made for. The library ships only `ManualAchFileTransport`, which leaves both to a person: a file waits to be downloaded and uploaded to the bank's portal (`AwaitingManualUpload`), and return files are uploaded by hand.
 
 ## Rules to confirm with your bank
 

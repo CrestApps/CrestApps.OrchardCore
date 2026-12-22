@@ -72,7 +72,7 @@ var result = await achFileService.CreateAsync(new AchFileCreateRequest
 
 | Rule | How `IAchFileService` keeps it |
 | --- | --- |
-| A file is made once | `OwnerKind` and `GroupId` name the record the file is made for. Asking again returns the same file, and two requests at once make one. A payment that is in another file that was not rejected is refused. |
+| A file is made once | `OwnerKind` and `GroupId` name the record the file is made for. Asking again returns the same file, and two requests at once make one. A payment that is in another file that was not rejected is refused, so each new attempt to collect or pay needs an `OwnerId` of its own. |
 | Trace numbers never repeat | Every file of one originating bank takes its trace numbers from one number series, whichever module asks. Never take them yourself. |
 | File id modifiers | `A` to `Z`, then `0` to `9`, for the files of one origin and destination on the business's day. A thirty-seventh file in a day is refused. |
 | Numbers | Routing numbers must pass their check digit, and an amount must be more than zero unless the entry is a test entry. |
@@ -83,12 +83,17 @@ var result = await achFileService.CreateAsync(new AchFileCreateRequest
 
 | Member | Does |
 | --- | --- |
-| `DownloadAsync` | Reads the content. Every download is recorded. |
-| `TransmitAsync` | Hands the file to the profile's `IAchFileTransport`. `Transmitting` is saved first, so a send that stops half way is never repeated by itself: a person checks with the bank. A transport that waits for a person (`AwaitingManualUpload`) leaves the file `Created`: it was not sent. |
+| `DownloadAsync` | Reads the content. Every download is recorded. A rejected file is not given: its payments may be in another file. |
+| `TransmitAsync` | Hands the file to the profile's `IAchFileTransport`. `Transmitting` is saved first, so a send that stops half way is never repeated by itself. A transport that waits for a person (`AwaitingManualUpload`) leaves the file `Created`: it was not sent. |
+| `ClaimAsync` | Takes a file for something other than its transport, such as a data pipeline. The file is saved as `Transmitting` before anything leaves the site, and only one caller gets it. |
+| `ReopenAsync` | Lets a `Transmitting` file be sent again, once a person asked the bank and it does not have the file. |
 | `MarkTransmittedAsync` | Records that the file reached the bank. A second call changes nothing and raises no event. |
-| `AcknowledgeAsync`, `RejectAsync` | Record what the bank said. A rejected file closes its payments through their `IAchEntryHandler`, and its payments may go in another file. |
+| `AcknowledgeAsync` | Records that the bank accepted the file. |
+| `RejectAsync` | Records that the bank refused the file, or that it was never sent. It closes the payments through their `IAchEntryHandler`, and they may go in another file. Any file but a waiting one needs `notProcessed`: the person confirmed that the bank did not process it. It is refused when the bank sent back anything about the file, which proves it was processed, and while the feature of the payments is off. |
 
-The library ships the manual transport. To deliver files another way, implement `IAchFileTransport`, register it with `AddAchFileTransport<T>()`, and choose it in the profile's **Files are sent**.
+A file left `Transmitting` waits for a person, who asks the bank and then marks it sent, lets it be sent again, or rejects it.
+
+The library ships the manual transport. To deliver files another way, implement `IAchFileTransport`, register it with `AddAchFileTransport<T>()`, and choose it in the profile's **Files are sent**. Each call names the originator (`AchTransportOriginator`), so one transport can serve several banks. `ReceiveAsync` gives a file on every call until `AcknowledgeAsync` is called for it, which happens only after what the file changed is saved.
 
 ## Returns and notices of change
 
@@ -100,6 +105,7 @@ The library ships the manual transport. To deliver files another way, implement 
 | Dishonored (`R61`...) and contested (`R71`...) return | Waits for a person (`NeedsReview`). It never marks a payment returned, settled or retryable. |
 | Notice of change (`C01`, `C02`, `C03`, `C05`, `C06`, `C07`) | Waits to be applied (`Pending`), or is applied at once when the import asks for it. |
 | Another change code, or a return of a payment that can't be returned | Waits for a person, with the reason. |
+| A return while the feature of its payment is off | Waits for a person (`CanRetry`). Turn the feature on and choose **Try again** (`RetryAsync`). |
 | A trace number no entry has | Recorded as `Unmatched`. Importing the file again looks once more. |
 
 Each line has a key made of its trace number, code and details, so the same line is recorded and applied once, however often its file is imported, also when two people import it at the same time. The trace number finds the entry; the receiving bank, and for a return the amount, must fit it too. A line that names another bank or amount, a payment that was already returned, and a trace number several entries have (the series starts over after 9,999,999) go to a person.
@@ -121,8 +127,8 @@ Applying a notice changes the bank account the entry was sent to, only while it 
 | Permission | Allows |
 | --- | --- |
 | `ManageAchOriginators` | Originators, and **Settings** → **Banking**. |
-| `TransmitAchFiles` | Send a file, mark it sent, accepted or rejected. |
-| `DownloadAchFiles` | Download a file, with every account number in it. Security critical. |
+| `TransmitAchFiles` | Send a file, mark it sent, accepted or rejected, or let it be sent again. |
+| `DownloadAchFiles` | Download a file, with every account number in it, from its page or from its disbursement batch. Security critical. |
 | `ManageAchReturns` | Import a file of returns and record a line as reviewed. Applying a notice also needs `ManageBankAccounts`. |
 | `ViewAchFiles` | Files, returns and the report. The other four imply it. |
 
@@ -139,7 +145,7 @@ A person who may not see the records of a source (see [who sees which disburseme
 
 ## Report
 
-**ACH return rates** (`ach-return-rates`) needs the Reports feature and `ViewAchFiles`. It counts the entries of the files sent in the period and those of them the bank returned, credits and debits apart, for each originator, with an alert when its debits pass one of the originator's limits. Test entries and rejected files are not counted.
+**ACH return rates** (`ach-return-rates`) needs the Reports feature and `ViewAchFiles`. It counts the entries of the files sent in the period and those of them the bank returned, credits and debits apart, for each originator, with an alert when its debits pass one of the originator's limits. Test entries, and files that were not sent or were rejected, are not counted.
 
 ## Workflows
 

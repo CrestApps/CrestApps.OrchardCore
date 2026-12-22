@@ -49,15 +49,15 @@ A file is made when a [batch of disbursements](./disbursements.md#send-a-batch) 
 3. Once the bank has it, choose **Mark sent**.
 4. When the bank says it took the file, choose **Mark accepted**.
 
-If the bank refuses the file, or you decide not to send it, choose **Mark rejected or not sent** and say why. Check with your bank first that it did not process the file: the payments are closed as failed, and this can't be undone.
+If the bank refuses the file, or you decide not to send it, choose **Mark rejected or not sent** and say why. For a file that was sent, or may have been, ask your bank first and tick that it did not process it. The payments are closed as failed, and this can't be undone. A file the bank sent returns for was processed, so it can't be marked rejected.
 
 | Status | Means |
 | --- | --- |
 | **Not sent** | The file is made and waits for you. |
-| **Being sent: check with the bank** | The site started to send it and did not hear back. Ask the bank whether it has the file, then choose **Mark sent** or **Mark rejected or not sent**. |
+| **Being sent: check with the bank** | The site started to send it and did not hear back. Ask the bank whether it has the file. If it does, choose **Mark sent**. If it does not, choose **Let it be sent again**, or **Mark rejected or not sent** when you don't want to send it. |
 | **Sent** | The bank has the file. |
 | **Accepted by the bank** | The bank said it took the file. |
-| **Rejected or not sent** | No money moved for it. |
+| **Rejected or not sent** | No money moved for it. It can't be downloaded any more. |
 
 ## Import what the bank sends back
 
@@ -72,7 +72,7 @@ The page says how many payments were marked returned, how many corrections wait,
 | --- | --- | --- |
 | **Applied** | The payment was marked returned, or the bank account was corrected. | For a return, ask the payee for another account. For a correction, verify the account again. |
 | **Waiting to be applied** | A notice of change: the payment went through, but the account's details must change before the next one. | Choose **Apply the change** by the day shown. |
-| **Needs a person** | The site changed nothing. The reason is shown with it. | Settle it with your bank, then choose **Record as reviewed**. |
+| **Needs a person** | The site changed nothing. The reason is shown with it. | When the menu shows **Try again**, turn the payment's feature on and choose it. Otherwise settle it with your bank, then choose **Record as reviewed**. |
 | **No payment found** | No payment has this trace number. | Check that the file is for this business. |
 | **Reviewed** | A person settled it. | Nothing. |
 

@@ -13,6 +13,8 @@ The ACH Origination feature of Banking owns every ACH file the site makes. Read 
 - Set `OwnerKind` to a constant of your module and `GroupId` to the record the file is made for. Calling again returns the same file.
 - Release your own record and create the file in one unit of work. The file, its entries and your changes are saved together.
 - Never treat `AchTransmissionResult.Succeeded` as sent: it is also true for `AwaitingManualUpload`. A file is sent when its status is `Transmitted`.
+- Anything that delivers a file without its transport calls `ClaimAsync` first and `MarkTransmittedAsync` after. Never send a `Transmitting` file by yourself: the bank may have it, so a person decides.
+- A file may be recorded as paid or settled only after it was sent.
 - Register an `IAchEntryHandler` for your `OwnerKind`. `ReturnAsync` runs once per return and gets plain returns only: dishonored and contested ones wait for a person. Return the reason when your record can't be returned.
 - Do not call `SaveChangesAsync` in a handler or an observer: the import saves everything together.
 - Never log, show, or put in an exception, event or audit entry a full account number or the content of a file. Show `AchOriginatedEntry.AccountNumberLastFour`.
@@ -22,6 +24,6 @@ The ACH Origination feature of Banking owns every ACH file the site makes. Read 
 
 1. Depend on `AchOriginationConstants.Features.AchOrigination`.
 2. Find the profile with `IAchOriginatorProfileService.FindForAccountAsync`, and check the arrival day with `CheckArrivalDateAsync` before you save a batch.
-3. Create the file, and keep each `TraceNumbers` value on your record.
+3. Create the file, and keep each `TraceNumbers` value on your record. A new attempt after a return needs a new `OwnerId`.
 4. Add the `IAchEntryHandler`.
 5. Test: the same group twice gives one file, the same return twice closes the payment once, a dishonored return changes nothing.

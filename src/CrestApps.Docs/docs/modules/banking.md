@@ -365,7 +365,8 @@ A `DisbursementBatch` holds the disbursements sent together: provider, source ac
 | `CancelAsync` | Cancels a pending disbursement. |
 | `CreateBatchAsync(provider, ids, effectiveDate[, entryDescription])` | Batches pending disbursements of the provider's method from one source account, currency, source kind and access scope (so who may see a batch is one rule the list queries); the others are listed as problems. The arrival date can't be in the past (the site's day). The provider checks the batch too (`CheckBatchAsync`): a bank file needs an ACH originator that is on and an arrival date that is a banking day, and accepts today only when the originator allows same-day entries. The entry description, such as PAYROLL, is what a bank file prints for the batch instead of the originator's own. |
 | `ReleaseBatchAsync` | Hands the batch to its provider: the file is stored encrypted (`IDisbursementFileStore`, purpose `Disbursements.Files`), trace numbers and check ids are kept, statuses move. One release at a time per batch (a lock, and the batch read again inside it); the batch is saved as `Releasing` before the provider is called, and a provider uses the batch id (or each disbursement's key) as its idempotency key. A refusal reopens the batch; a throw leaves it `Releasing`, which is never sent again until someone checks with the provider and reopens it (`ReopenReleasingBatchAsync`, **Reopen after checking** on the batch list). |
-| `CancelBatchAsync`, `SettleBatchAsync`, `SettleReleasedBatchesAsync(ageInDays)` | Cancel an open batch (its disbursements are pending again, reported as `Unbatched`); record a released batch as paid; settle every released batch whose age, counted in the site's days from the later of its arrival date and its release, is reached. |
+| `CancelBatchAsync`, `SettleBatchAsync`, `SettleReleasedBatchesAsync(ageInDays)` | Cancel an open batch (its disbursements are pending again, reported as `Unbatched`); record a released batch as paid; settle every released batch whose age, counted in the site's days from the later of its arrival date and its release, is reached. A batch is settled only when its provider allows it (`CheckSettleAsync`): a batch paid by a bank file waits until the file is marked sent. |
+| `ClaimFileAsync` | Takes the bank file of a batch made before files were recorded, so it is delivered once. |
 | `MarkSettledAsync`, `MarkClosedAsync` | Move one disbursement. |
 | `RejectBatchAsync` | Fails the disbursements of a released batch whose bank file the bank refused, or that was never sent. ACH Origination calls it when a person records it. |
 
@@ -383,7 +384,7 @@ The service checks no permission; the caller does. Observers (`IDisbursementObse
 | **Printed check** (`Check`) | Disbursements, when Checks is on | Issues one check per disbursement for the same record and access scope, dated the effective date. A cleared check settles the disbursement, a voided or stopped one cancels it, and a reissue moves it onto the new check. |
 | **Paid outside the system** (`Manual`) | Disbursements | Releasing records the payments as settled. |
 
-A module adds a provider with `AddDisbursementProvider<T>()` (`IDisbursementProvider`: name, display name, method, `SubmitAsync`).
+A module adds a provider with `AddDisbursementProvider<T>()` (`IDisbursementProvider`: name, display name, method, `SubmitAsync`, and the optional `CheckBatchAsync` and `CheckSettleAsync`, which say why a batch can't be made or recorded as paid).
 
 What the bank gave to send the files (immediate origin and destination, company name and identification, entry description, offset) is an ACH originator of the business's bank account: **Banking** → **ACH originators**. Settings kept on the account by an earlier version [move there by themselves](./ach-origination.md#upgrading-from-bank-file-settings).
 
@@ -403,7 +404,8 @@ Like Checks, Disbursements applies the shared source access seam (`ISourceAccess
 
 | Permission | Allows |
 | --- | --- |
-| `ManageDisbursements` | **Record a disbursement**, batch (the list's bulk action **Batch to send by** and the provider's name, with the arrival date), cancel, **Banking** → **Disbursement batches** (release, download the bank file, mark paid, cancel, import a return file). Security critical. |
+| `ManageDisbursements` | **Record a disbursement**, batch (the list's bulk action **Batch to send by** and the provider's name, with the arrival date), cancel, **Banking** → **Disbursement batches** (release, mark paid, cancel, import a return file). Security critical. |
+| `DownloadAchFiles` | Also needed to download a batch's bank file. See the [permissions of ACH Origination](./ach-origination.md#permissions). |
 | `ViewDisbursements` | **Banking** → **Disbursements**, filtered by method and status and searched by payee or trace number. |
 
 A bank file is downloaded with `Cache-Control: no-store`. A bank account money was sent from or to can't be deleted (`DisbursementBankAccountUsage`), nor can one an ACH originator sends files from.
@@ -412,7 +414,9 @@ A bank file is downloaded with `Cache-Control: no-store`. A bank account money w
 
 With Data Pipelines on, the **Disbursements** data source has a **Disbursements** data set (requires `ViewDisbursements`, restricted by source access, date column the indexed `ModifiedUtc`): payee, amount, currency, method, provider, status, test entry, accounts' ids, source, batch, trace number, return code, memo and dates. No account number is a column.
 
-The Direct Deposit feature adds one pipeline step, **Read a disbursement batch file** (`ReadDisbursementBatchFile`, a source of files): the bank files of the batches released since the last successful run, for Orchard's **Upload to an SFTP server**, FTP, web API or e-mail steps. The publisher needs `ManageDisbursements`, and a batch is read only when the publisher may act on all its disbursements. The step skips a batch whose file was already marked sent or rejected, and marks the files it read as sent when the run succeeds. The watermark is saved only then, so a failed delivery sends the same files again.
+The Direct Deposit feature adds one pipeline step, **Read a disbursement batch file** (`ReadDisbursementBatchFile`, a source of files): the bank files of the batches released since the last successful run, for Orchard's **Upload to an SFTP server**, FTP, web API or e-mail steps. The publisher needs `ManageDisbursements`, and a batch is read only when the publisher may act on all its disbursements. The step reads only the files that wait to be sent. It takes each one before the pipeline delivers it (**Being sent**), and marks it sent when the run succeeds.
+
+A file is never delivered twice by itself. When a run fails, its files stay **Being sent**, because the bank may have them: someone asks the bank and then chooses **Mark sent**, **Let it be sent again** (the next run delivers it) or **Mark rejected or not sent**. When a run delivered a file and could not record it as sent, the pipeline's publisher gets a notification (type **AchFileUnconfirmed**) and the log an error.
 
 ### Recipes and deployment
 
