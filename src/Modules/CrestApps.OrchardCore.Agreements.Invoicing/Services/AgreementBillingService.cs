@@ -445,7 +445,8 @@ internal sealed class AgreementBillingService : IAgreementBillingService
         }
     }
 
-    // An agreement that ended, with its periods closed and its invoices paid, isn't looked at every hour any more.
+    // An agreement that ended, with its periods closed and its invoices paid, isn't looked at every hour any more. It is
+    // while late work is still counted, so what is recorded while this feature is off is found once it is on again.
     private Task SettleAsync(string agreementId, CancellationToken cancellationToken)
         => _work.RunAsync(async services =>
         {
@@ -453,7 +454,9 @@ internal sealed class AgreementBillingService : IAgreementBillingService
             var isSettled = AgreementBillingReader.HasEnded(agreement)
                 && record.MilestonesToRelease.Count == 0
                 && !record.Charges.Exists(charge => charge.IsDrafted)
-                && agreement.PeriodsSettled
+                && agreement is { PeriodsSettled: true, LateWorkUntil: null }
+                && !(agreement.Milestones ?? []).Exists(milestone => milestone.Status != MilestoneStatus.Billed
+                    && record.Charges.Exists(charge => charge.InvoiceId is not null && charge.Key == AgreementBillingReader.KeyOfMilestone(milestone.Id)))
                 && record.Problem is null
                 && record.Notices.Count == 0
                 && record.Invoices.TrueForAll(invoice => invoice.IsClosed);

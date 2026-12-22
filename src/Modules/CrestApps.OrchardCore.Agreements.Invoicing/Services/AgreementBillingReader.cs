@@ -367,54 +367,66 @@ internal sealed class AgreementBillingReader
         return CurrencyScale.Round(invoiced.Sum(charge => charge.Amount) * Math.Min(period.DayCount, days) / days, currency);
     }
 
-    private static void AddOverage(AgreementBillingDue due, Agreement agreement, AgreementBillingRecord record, DateOnly today)
+    private void AddOverage(AgreementBillingDue due, Agreement agreement, AgreementBillingRecord record, DateOnly today)
     {
+        // What a closed period holds never changes: neither its amounts and rate, nor its days, which are those of its
+        // StartUtc and EndUtc in the time zone the agreement had, so they aren't worked out again. One closed early, by a
+        // change of terms, is billed for what was used until then. Time logged after a period closed counts in the first
+        // period still open, also in that of a renewal, and is billed with that one only. Its id names the agreement and the
+        // entitlement: agreements made from the same type share their entitlements' ids.
         foreach (var period in agreement.ClosedPeriods ?? [])
         {
-            // What a closed period holds never changes: neither its amounts and rate, nor its days, which are those of its
-            // StartUtc and EndUtc in the time zone the agreement had, so they aren't worked out again. One closed early,
-            // by a change of terms, is billed for what was used until then. Time recorded after a period closed counts in
-            // the period it is recorded in, and is billed with that one.
-            if (period.IsHistory
-                || period is not { Kind: EntitlementKind.Hours, Overage: > 0, OverageRate: > 0 }
-                || record.Charges.Exists(charge => charge.Key == OveragePrefix + period.Id))
+            if (period is { IsHistory: false, Kind: EntitlementKind.Hours, OverageRate: { } rate })
             {
-                continue;
+                AddHours(period.Id, period.EntitlementName, period.Overage, rate, period.Start, period.End, note: null);
+            }
+        }
+
+        // Time logged after the last period closed, which no renewal counts. Each record of it is billed once.
+        foreach (var late in agreement.LateAdjustments ?? [])
+        {
+            if (late is { Kind: EntitlementKind.Hours, OverageRate: { } rate })
+            {
+                AddHours(late.Id, late.EntitlementName, late.Overage, rate, late.PeriodStart, late.PeriodEnd, S["Logged after the period closed"].Value);
+            }
+        }
+
+        void AddHours(string id, string name, decimal minutes, decimal rate, DateOnly start, DateOnly end, string note)
+        {
+            var key = OveragePrefix + id;
+            var amount = CurrencyScale.Round(minutes * rate / 60m, record.Currency);
+
+            if (minutes <= 0 || amount <= 0 || record.Charges.Exists(charge => charge.Key == key))
+            {
+                return;
             }
 
-            var rate = period.OverageRate.Value;
-            var hours = Math.Round(period.Overage / 60m, 4, MidpointRounding.AwayFromZero);
-            var amount = CurrencyScale.Round(period.Overage * rate / 60m, record.Currency);
-
-            if (amount <= 0)
+            if (IsLimited(agreement, record) && end < record.BillFrom)
             {
-                continue;
+                due.Skip(name, end);
+
+                return;
             }
 
-            if (IsLimited(agreement, record) && period.End < record.BillFrom)
-            {
-                due.Skip(period.EntitlementName, period.End);
-
-                continue;
-            }
+            var hours = Math.Round(minutes / 60m, 4, MidpointRounding.AwayFromZero);
 
             due.Items.Add(new AgreementBillingItem(
                 new AgreementBillingCharge
                 {
-                    Key = OveragePrefix + period.Id,
+                    Key = key,
                     Kind = AgreementBillingChargeKind.Overage,
-                    Description = period.EntitlementName,
+                    Description = name,
                     Quantity = hours,
                     Amount = amount,
-                    ServiceStart = period.Start,
-                    ServiceEnd = period.End,
+                    ServiceStart = start,
+                    ServiceEnd = end,
                     DueDate = today,
                 },
                 null,
                 null,
                 CurrencyScale.Round(hours * rate, record.Currency) == amount ? rate : amount,
                 "h",
-                null));
+                note));
         }
     }
 

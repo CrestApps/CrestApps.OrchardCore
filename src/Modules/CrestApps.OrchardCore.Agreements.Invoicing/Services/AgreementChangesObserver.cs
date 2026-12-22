@@ -68,6 +68,10 @@ internal sealed class AgreementChangesObserver : IAgreementObserver
         => SyncAsync(agreement, cancellationToken);
 
     /// <inheritdoc/>
+    public Task OnLateUsageAsync(Agreement agreement, AgreementLateAdjustment adjustment, CancellationToken cancellationToken = default)
+        => SyncAsync(agreement, cancellationToken);
+
+    /// <inheritdoc/>
     public Task OnToppedUpAsync(Agreement agreement, AgreementEntitlement entitlement, EntitlementPurchase purchase, CancellationToken cancellationToken = default)
         => SyncAsync(agreement, cancellationToken);
 

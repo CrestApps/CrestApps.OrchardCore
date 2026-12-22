@@ -78,16 +78,29 @@ internal sealed class AgreementBillingReleases
             return;
         }
 
+        var waiting = new HashSet<string>(StringComparer.Ordinal);
+
         foreach (var (milestoneId, invoiceId) in released)
         {
-            await _work.RunAsync(services => services.GetRequiredService<IAgreementMilestoneService>().ReleaseAsync(agreementId, milestoneId, invoiceId, cancellationToken));
+            await _work.RunAsync(async services =>
+            {
+                // One that failed only because someone changed the agreement at the same time is tried again on the next run.
+                if (await services.GetRequiredService<IAgreementMilestoneService>().ReleaseAsync(agreementId, milestoneId, invoiceId, cancellationToken) is { CanRetry: true })
+                {
+                    waiting.Add(milestoneId);
+                }
+            });
         }
 
         await _work.RunAsync(async services =>
         {
             var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
 
-            record.MilestonesToRelease.Clear();
+            foreach (var (milestoneId, _) in released.Where(pair => !waiting.Contains(pair.Key)))
+            {
+                record.MilestonesToRelease.Remove(milestoneId);
+            }
+
             await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
         });
     }
