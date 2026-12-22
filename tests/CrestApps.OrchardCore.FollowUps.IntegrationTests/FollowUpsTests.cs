@@ -274,8 +274,9 @@ public sealed class FollowUpsTests
         using var admin = await _site.CreateClientAsync();
         using var reader = await _site.CreateClientAsync("reader");
         var before = await admin.GetStringAsync($"Admin/follow-ups/{followUpId}", TestContext.Current.CancellationToken);
-        TestRecordSource.Delete("removed");
         var list = $"Admin/follow-ups?Kind={TestFollowUpHandler.AccessKind}&pagesize=100";
+        var listedBefore = await admin.GetStringAsync(list, TestContext.Current.CancellationToken);
+        TestRecordSource.Delete("removed");
 
         // Act
         var listed = await admin.GetStringAsync(list, TestContext.Current.CancellationToken);
@@ -283,8 +284,10 @@ public sealed class FollowUpsTests
         using var readerPage = await reader.GetAsync($"Admin/follow-ups/{followUpId}", TestContext.Current.CancellationToken);
         using var response = await admin.GetAsync($"Admin/follow-ups/{followUpId}", TestContext.Current.CancellationToken);
 
-        // Assert: the administrator sees the follow-up and that its record is gone, not who it was for.
+        // Assert: the administrator sees the follow-up and that its record is gone, not who it was for. While the record was
+        // there both pages named the user, though no feature of this site registers a source of users.
         Assert.Contains("secret.recipient", before, StringComparison.Ordinal);
+        Assert.Contains("secret.recipient", listedBefore, StringComparison.Ordinal);
         Assert.Contains("TestRecord:removed", listed, StringComparison.Ordinal);
         Assert.DoesNotContain("TestRecord:removed", readerList, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.NotFound, readerPage.StatusCode);

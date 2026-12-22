@@ -2,7 +2,6 @@ using CrestApps.OrchardCore.FollowUps.Core.Services;
 using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
 using CrestApps.OrchardCore.FollowUps.ViewModels;
-using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Records;
 using Microsoft.AspNetCore.Mvc;
 using OrchardCore.Modules;
@@ -21,7 +20,7 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
 {
     private readonly IFollowUpService _followUps;
     private readonly FollowUpKindNames _kindNames;
-    private readonly IPartyDirectory _parties;
+    private readonly FollowUpRecipientNames _recipientNames;
     private readonly FollowUpUserNames _userNames;
     private readonly FollowUpAccess _access;
     private readonly FollowUpRecords _records;
@@ -36,7 +35,7 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
     public FollowUpTimelineViewComponent(
         IFollowUpService followUps,
         FollowUpKindNames kindNames,
-        IPartyDirectory parties,
+        FollowUpRecipientNames recipientNames,
         FollowUpUserNames userNames,
         FollowUpAccess access,
         FollowUpRecords records,
@@ -47,7 +46,7 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
     {
         _followUps = followUps;
         _kindNames = kindNames;
-        _parties = parties;
+        _recipientNames = recipientNames;
         _userNames = userNames;
         _access = access;
         _records = records;
@@ -105,7 +104,7 @@ public sealed class FollowUpTimelineViewComponent : ViewComponent
             {
                 FollowUp = followUp,
                 KindName = _kindNames.Get(followUp.Kind),
-                RecipientName = followUp.Recipient.IsEmpty || model.RecordDeleted ? null : await _parties.GetNameAsync(followUp.Recipient, HttpContext.RequestAborted),
+                RecipientName = model.RecordDeleted ? null : await _recipientNames.GetAsync(followUp.Recipient, HttpContext.RequestAborted),
                 Anchor = await ToLocalAsync(followUp.AnchorUtc),
                 ScheduledByName = await _userNames.GetAsync(followUp.CreatedBy, HttpContext.RequestAborted),
                 ChangedByName = await _userNames.GetAsync(followUp.StateChangedBy, HttpContext.RequestAborted),

@@ -41,6 +41,7 @@ public sealed class Startup : StartupBase
         services.AddFollowUpsCore();
         services.TryAddScoped<FollowUpKindNames>();
         services.TryAddScoped<FollowUpUserNames>();
+        services.TryAddScoped<FollowUpRecipientNames>();
         services.AddPermissionProvider<FollowUpsPermissionProvider>();
         services
             .AddIndexProvider<FollowUpIndexProvider>()

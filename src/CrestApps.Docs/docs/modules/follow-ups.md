@@ -155,7 +155,7 @@ Any admin page shows the follow-ups of its record with the `FollowUpTimeline` vi
 
 It renders nothing for a reader without **View follow-ups** or who [may not see the record](#who-sees-which-follow-ups), and nothing for a record without follow-ups unless `showEmpty` is `true`. People with **Manage follow-ups** get **Pause**, **Resume** and **Cancel**, which come back to the page (or to `returnUrl`). Call it only while the Follow-ups feature is on: from a shape that a `[RequireFeatures("CrestApps.OrchardCore.FollowUps")]` startup registers, for example.
 
-The list and the timeline show a record by the title and link the `IRecordSource` of its kind gives (`services.AddRecordSource<T>()`); without one they show `Kind:Id`.
+The list and the timeline show a record by the title and link the `IRecordSource` of its kind gives (`services.AddRecordSource<T>()`); without one they show `Kind:Id`. They name the recipient through the [`IPartySource`](parties.md) of its kind; without one, a user is shown by their name. A party that nothing names, such as a user who is gone, is shown as `Kind:Id`.
 
 ## Workflows
 
