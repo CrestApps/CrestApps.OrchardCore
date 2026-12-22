@@ -2,12 +2,14 @@ using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
+using CrestApps.OrchardCore.Agreements.Core.Models;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Modules;
@@ -200,6 +202,7 @@ public sealed class AgreementsTests
                     services.AddScoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>();
                     services.AddScoped<ICatalogEntryHandler<AgreementAmendment>, AgreementAmendmentHandler>();
                     services.AddScoped<ICatalogEntryHandler<Agreement>, AgreementHandler>();
+                    services.AddScoped<ICatalogEntryHandler<Agreement>, AgreementObserversHandler>();
                     services.AddSingleton(clock.Object);
                     services.AddSingleton<INumberSequence, InMemoryNumberSequence>();
                     services.AddSingleton(provider.Object);
@@ -207,7 +210,7 @@ public sealed class AgreementsTests
                     configure?.Invoke(services);
                 },
                 AgreementsIndexSchema.CreateAsync,
-                [new AgreementIndexProvider(), new AgreementTypeIndexProvider(), new AgreementCoverageIndexProvider(), new AgreementAmendmentIndexProvider()],
+                [new AgreementIndexProvider(), new AgreementTypeIndexProvider(), new AgreementCoverageIndexProvider(), new AgreementAmendmentIndexProvider(), new LeasedWorkItemIndexProvider<AgreementNotice>(AgreementsConstants.CollectionName)],
                 [AgreementsConstants.CollectionName]);
 
             return kit;

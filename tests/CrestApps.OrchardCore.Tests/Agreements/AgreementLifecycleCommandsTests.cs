@@ -69,7 +69,7 @@ public sealed class AgreementLifecycleCommandsTests
         Assert.Equal((0, 1, 0), (early, renewed, again));
         Assert.Equal(AgreementStatus.Renewed, old.Status);
         Assert.Equal(AgreementStatus.Active, renewal.Status);
-        Assert.Equal((2, agreement.ItemId), (renewal.Version, renewal.ParentAgreementId));
+        Assert.Equal((2, agreement.ItemId), (renewal.VersionNumber, renewal.ParentAgreementId));
         Assert.Equal((new DateOnly(2026, 12, 1), new DateOnly(2027, 11, 30)), (renewal.StartDate, renewal.EndDate));
         Assert.Equal(78.75m, Assert.Single(renewal.Additions).UnitPrice);
         Assert.Empty(Assert.Single(renewal.Entitlements).Purchases);
@@ -80,7 +80,7 @@ public sealed class AgreementLifecycleCommandsTests
     public async Task AnAmendment_RecordsWhatChangedAndWhy_AndASuspendedAgreementResumes()
     {
         // Arrange
-        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services.AddAgreementBilling(billing => billing.MoneyEntitlements = true));
         var agreement = await kit.CreateAsync(item =>
         {
             item.Name = "Retainer";
@@ -178,6 +178,7 @@ public sealed class AgreementLifecycleCommandsTests
             .Returns(Task.CompletedTask);
 
         await using var kit = await AgreementsTests.Kit.CreateAsync(services => services
+            .AddAgreementBilling(billing => billing.PricedTopUps = true)
             .AddSingleton(charger.Object)
             .AddSingleton(observer.Object));
         var agreement = await kit.CreateAsync(item =>

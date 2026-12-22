@@ -604,9 +604,9 @@ public sealed class WorkOrderAIToolTests
         public Task OnHoursUsedAsync(Agreement agreement, int percent, AgreementBalance balance, CancellationToken cancellationToken = default)
             => Task.CompletedTask;
 
-        public Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, CancellationToken cancellationToken = default)
+        public Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, AgreementStatus to, CancellationToken cancellationToken = default)
         {
-            Moves.Add((from, agreement.Status));
+            Moves.Add((from, to));
 
             return Task.CompletedTask;
         }

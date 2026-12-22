@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Modules;
@@ -191,6 +192,97 @@ public sealed class AgreementEntitlementsStepTests
         Assert.Single(sent);
     }
 
+    [Fact]
+    public async Task ARun_GoesOnFromItsCursor_AsOfTheTimeThePassStarted_AndKeepsOnlyWhatDiffers()
+    {
+        // Arrange: three agreements, the first done by an earlier run of the pass, and a timer that runs all the while, so
+        // each reading of the clock counts a second more.
+        var now = AgreementFixtures.MigrationNow;
+        var clock = new Mock<IClock>();
+        clock.SetupGet(value => value.UtcNow).Returns(() => now = now.AddSeconds(1));
+        var timer = new RunningTimerProvider(clock.Object);
+        await using var harness = await CreateHarnessAsync([Block("a"), Block("b"), Block("c")], observer: null, services => services
+            .AddSingleton(clock.Object)
+            .AddSingleton<IAgreementUsageProvider>(timer));
+        var context = new ResumableStepContext { Cursor = "a" };
+        context.Data["PassUtc"] = "2026-12-01T08:00:00.0000000Z";
+        context.Data["Report"] = """{ "AgreementsRead": 1, "Written": 1, "BalancesCompared": 1 }""";
+
+        // Act
+        var done = await harness.RunAsync(services => services.GetRequiredService<AgreementEntitlementsStep>().RunAsync(context, TestContext.Current.CancellationToken));
+        var (report, first) = await harness.RunAsync(async services => (
+            await services.GetRequiredService<IAgreementShapeState>().GetEntitlementsReportAsync(),
+            await services.GetRequiredService<ICatalog<Agreement>>().FindByIdAsync("a", TestContext.Current.CancellationToken)), commit: false);
+        var stored = System.Text.Json.JsonSerializer.Serialize(report);
+
+        // Assert: verified though the clock moved, with every agreement counted; the first wasn't read again.
+        Assert.True(done);
+        Assert.Equal((3, 3, 3, 0), (report.AgreementsRead, report.Written, report.BalancesCompared, report.Mismatches));
+        Assert.Empty(first.Entitlements);
+        Assert.Equal([new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc)], timer.Read.Distinct());
+        Assert.Null(context.Cursor);
+        Assert.Empty(context.Data);
+        Assert.DoesNotContain("\"b\"", stored, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ADifference_IsKept_AndThePassIsMadeAgainAnHourLater_NotEachMinute()
+    {
+        // Arrange
+        var now = AgreementFixtures.MigrationNow;
+        var clock = new Mock<IClock>();
+        clock.SetupGet(value => value.UtcNow).Returns(() => now);
+        var flipping = new FlippingUsageProvider();
+        await using var harness = await CreateHarnessAsync([Block("block")], observer: null, services => services
+            .AddSingleton(clock.Object)
+            .AddSingleton<IAgreementUsageProvider>(flipping));
+        var context = new ResumableStepContext();
+
+        async Task<bool> RunStepAsync()
+            => await harness.RunAsync(services => services.GetRequiredService<AgreementEntitlementsStep>().RunAsync(context, TestContext.Current.CancellationToken));
+
+        // Act
+        var first = await RunStepAsync();
+        var report = await harness.RunAsync(services => services.GetRequiredService<IAgreementShapeState>().GetEntitlementsReportAsync(), commit: false);
+        var reads = flipping.Reads;
+        now = now.AddMinutes(1);
+        var aMinuteLater = await RunStepAsync();
+        var readsAMinuteLater = flipping.Reads;
+        now = now.AddHours(1);
+        await RunStepAsync();
+
+        // Assert
+        Assert.False(first);
+        Assert.False(aMinuteLater);
+        Assert.Equal((1, "block"), (report.Mismatches, Assert.Single(report.Differences).AgreementId));
+        Assert.Equal(reads, readsAMinuteLater);
+        Assert.True(flipping.Reads > reads);
+    }
+
+    [Fact]
+    public async Task TheUpgrade_LeavesNoAmendment()
+    {
+        // Arrange
+        await using var harness = await CreateHarnessAsync();
+
+        // Act
+        await RunAsync(harness);
+        var amendments = await harness.RunAsync(async services => await services.GetRequiredService<AgreementAmendmentStore>().GetAllAsync(TestContext.Current.CancellationToken), commit: false);
+
+        // Assert
+        Assert.Empty(amendments);
+    }
+
+    private static Agreement Block(string id)
+        => new()
+        {
+            ItemId = id,
+            Name = id,
+            Status = AgreementStatus.Active,
+            StartDate = new DateOnly(2026, 1, 1),
+            Hours = new AgreementHours { Kind = AgreementHoursKind.Block, Hours = 10 },
+        };
+
     private static string Line(string agreementId, string date, System.Text.Json.Nodes.JsonNode after)
         => after is null
             ? $"{agreementId} {date} none"
@@ -210,7 +302,7 @@ public sealed class AgreementEntitlementsStepTests
     private static Task<CalendarTestHarness> CreateHarnessAsync()
         => CreateHarnessAsync(AgreementFixtures.MigrationAgreements(), observer: null);
 
-    private static async Task<CalendarTestHarness> CreateHarnessAsync(IEnumerable<Agreement> agreements, IAgreementShapeReportObserver observer)
+    private static async Task<CalendarTestHarness> CreateHarnessAsync(IEnumerable<Agreement> agreements, IAgreementShapeReportObserver observer, Action<IServiceCollection> configure = null)
     {
         var harness = await CalendarTestHarness.CreateAsync(
             services =>
@@ -226,9 +318,11 @@ public sealed class AgreementEntitlementsStepTests
                 {
                     services.AddSingleton(observer);
                 }
+
+                configure?.Invoke(services);
             },
             AgreementsIndexSchema.CreateAsync,
-            [new AgreementIndexProvider()],
+            [new AgreementIndexProvider(), new AgreementAmendmentIndexProvider()],
             [AgreementsConstants.CollectionName]);
 
         await harness.RunAsync(async services =>
@@ -252,10 +346,32 @@ public sealed class AgreementEntitlementsStepTests
 
         public string Name => "Flipping";
 
+        public int Reads => _reads;
+
         public Task<IReadOnlyList<AgreementUsage>> ListAsync(Agreement agreement, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<AgreementUsage>>(_reads++ % 2 == 0
                 ? [new AgreementUsage { Source = Name, SourceRef = "entry", StartUtc = new DateTime(2026, 2, 2, 10, 0, 0, DateTimeKind.Utc), Minutes = 60 }]
                 : []);
+    }
+
+    // A timer that started on 2 February and still runs: its minutes are those up to the time it is read as of.
+    private sealed class RunningTimerProvider(IClock clock) : ITimedAgreementUsageProvider
+    {
+        private static readonly DateTime _start = new(2026, 2, 2, 10, 0, 0, DateTimeKind.Utc);
+
+        public string Name => "Timer";
+
+        public List<DateTime> Read { get; } = [];
+
+        public Task<IReadOnlyList<AgreementUsage>> ListAsync(Agreement agreement, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+            => ListAsync(agreement, fromUtc, toUtc, clock.UtcNow, cancellationToken);
+
+        public Task<IReadOnlyList<AgreementUsage>> ListAsync(Agreement agreement, DateTime fromUtc, DateTime toUtc, DateTime nowUtc, CancellationToken cancellationToken = default)
+        {
+            Read.Add(nowUtc);
+
+            return Task.FromResult<IReadOnlyList<AgreementUsage>>([new AgreementUsage { Source = Name, SourceRef = "entry", StartUtc = _start, Minutes = (nowUtc - _start).TotalMinutes }]);
+        }
     }
 
     internal sealed class InMemoryShapeState : IAgreementShapeState
