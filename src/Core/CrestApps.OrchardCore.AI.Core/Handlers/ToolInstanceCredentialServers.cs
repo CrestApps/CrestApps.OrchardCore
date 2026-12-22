@@ -1,4 +1,7 @@
+using CrestApps.Core;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
+using CrestApps.Core.AI.Tooling.Parameters;
 using CrestApps.OrchardCore.Core.Security;
 
 namespace CrestApps.OrchardCore.AI.Core.Handlers;
@@ -38,6 +41,78 @@ public static class ToolInstanceCredentialServers
         return current.AuthenticationType != HttpApiRequestAuthenticationType.OAuth2 ||
             string.IsNullOrWhiteSpace(current.TokenEndpoint) ||
             !CredentialDestination.IsSameServer(current.TokenEndpoint, tokenEndpoint);
+    }
+
+    /// <summary>
+    /// Whether the stored password of an HTTP API request tool would go to another server. It goes to the token endpoint
+    /// with OAuth 2.0 and to the API itself with Basic authentication, so one kept for a token endpoint moves as soon as the
+    /// tool stops using OAuth 2.0.
+    /// </summary>
+    /// <param name="current">The stored settings.</param>
+    /// <param name="baseUrl">The new base URL.</param>
+    /// <param name="authenticationType">The new authentication type.</param>
+    /// <param name="tokenEndpoint">The new token endpoint.</param>
+    /// <returns><see langword="true"/> when the password moves.</returns>
+    public static bool HasPasswordMoved(HttpApiRequestToolSettings current, string baseUrl, HttpApiRequestAuthenticationType authenticationType, string tokenEndpoint)
+        => HasMoved(current, baseUrl, authenticationType, tokenEndpoint) ||
+            (current.AuthenticationType == HttpApiRequestAuthenticationType.OAuth2 && authenticationType != HttpApiRequestAuthenticationType.OAuth2);
+
+    /// <summary>
+    /// Whether the secret parameters of an HTTP API request tool would go to another server. They are only sent to the API,
+    /// so another way of signing in doesn't move them.
+    /// </summary>
+    /// <param name="current">The stored settings.</param>
+    /// <param name="baseUrl">The new base URL.</param>
+    /// <returns><see langword="true"/> when the parameters move.</returns>
+    public static bool HaveParametersMoved(HttpApiRequestToolSettings current, string baseUrl)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+
+        return !CredentialDestination.IsSameServer(current.BaseUrl, baseUrl);
+    }
+
+    /// <summary>
+    /// Gets the values of a tool instance's secret parameters, which are sent to its server as a header, a query string value
+    /// or a part of the path or body.
+    /// </summary>
+    /// <param name="instance">The tool instance.</param>
+    /// <returns>The protected values, keyed by the name of the parameter.</returns>
+    public static IReadOnlyDictionary<string, string> GetSecretParameters(AIToolInstance instance)
+    {
+        ArgumentNullException.ThrowIfNull(instance);
+
+        var secrets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var parameter in AIToolParameterBinder.GetParameters(instance))
+        {
+            if (parameter is { IsSecret: true, Name: not null } && ProtectedSettingExtensions.HasSecret(parameter.DefaultValue?.ToString()))
+            {
+                secrets[parameter.Name] = parameter.DefaultValue.ToString();
+            }
+        }
+
+        return secrets;
+    }
+
+    /// <summary>
+    /// Removes the values of a tool instance's secret parameters, because the instance moves to another server. The instance
+    /// can't be saved until they are entered again.
+    /// </summary>
+    /// <param name="instance">The tool instance.</param>
+    public static void RemoveSecretParameters(AIToolInstance instance)
+    {
+        if (GetSecretParameters(instance).Count == 0)
+        {
+            return;
+        }
+
+        instance.Alter<AIToolInstanceParametersMetadata>(metadata =>
+        {
+            foreach (var parameter in metadata.Parameters.Where(parameter => parameter?.IsSecret == true))
+            {
+                parameter.DefaultValue = null;
+            }
+        });
     }
 
     /// <summary>

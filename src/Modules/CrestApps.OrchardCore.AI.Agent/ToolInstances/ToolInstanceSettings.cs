@@ -5,6 +5,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
 using CrestApps.Core.AI.Tooling.Instances.DataSources;
 using CrestApps.Core.AI.Tooling.Instances.Documentation;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.Core.Http;
 
 namespace CrestApps.OrchardCore.AI.Agent.ToolInstances;
@@ -159,9 +160,10 @@ internal static class ToolInstanceSettings
     /// one: a header such as Authorization carries a token.
     /// </summary>
     /// <param name="instance">The tool instance as stored.</param>
-    /// <returns><see langword="true"/> when a credential or a default header is stored.</returns>
+    /// <returns><see langword="true"/> when a credential, a secret parameter or a default header is stored.</returns>
     public static bool HasStoredCredential(AIToolInstance instance)
         => Read(instance).Credentials.Values.Any(stored => stored) ||
+            ToolInstanceCredentialServers.GetSecretParameters(instance).Count > 0 ||
             (string.Equals(instance.Source, HttpApiRequestToolConstants.SourceName, StringComparison.OrdinalIgnoreCase) &&
             instance.TryGet<HttpApiRequestToolSettings>(out var http) &&
             http.DefaultHeaders is { Count: > 0 });

@@ -55,7 +55,7 @@ internal sealed partial class HttpApiDataConnector : IDataConnector
 
     public static DataConnectorCapabilities Capabilities => DataConnectorCapabilities.Live | DataConnectorCapabilities.Import;
 
-    public IReadOnlyList<string> GetSecretDestinations(DataConnection connection)
+    public IReadOnlyDictionary<string, string> GetSecretDestinations(DataConnection connection)
         => DataConnectionSecretDestinations.GetHttp(connection);
 
     public async Task<DataConnectorTestResult> TestAsync(DataConnectorContext context, CancellationToken cancellationToken = default)

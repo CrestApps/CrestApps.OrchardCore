@@ -450,6 +450,10 @@ public sealed class AIQACohortEvaluator
     /// <returns><see langword="true"/> when it was scored or has nothing to score; <see langword="false"/> when it failed.</returns>
     private async Task<bool> TryScoreAsync(AIQACohort cohort, AIChatSession chatSession, CohortPass pass, CancellationToken cancellationToken)
     {
+        // Stores the previous evaluation here, where a failure ends the pass. The next query would store it otherwise, and a
+        // failure there would count as one of this conversation, while YesSql stores nothing more in this session.
+        await _session.FlushAsync(cancellationToken);
+
         try
         {
             var turns = AIConversationTranscript.GetTurns(await _promptStore.GetPromptsAsync(chatSession.SessionId));

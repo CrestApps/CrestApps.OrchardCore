@@ -5,10 +5,12 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
 using CrestApps.Core.AI.Tooling.Instances.Documentation;
+using CrestApps.Core.AI.Tooling.Parameters;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Handlers;
+using CrestApps.OrchardCore.AI.Recipes;
 using CrestApps.OrchardCore.AI.Tools.Handlers;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -16,7 +18,9 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Recipes.Models;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Handlers;
 
@@ -183,6 +187,166 @@ public sealed class AIToolInstanceRecipeCredentialTests
         Assert.Equal(expected is null ? 1 : 0, warnings.Count);
     }
 
+    [Theory]
+    [InlineData(HttpApiRequestAuthenticationType.OAuth2, HttpApiRequestAuthenticationType.Basic, false)]
+    [InlineData(HttpApiRequestAuthenticationType.OAuth2, HttpApiRequestAuthenticationType.ApiKey, false)]
+    [InlineData(HttpApiRequestAuthenticationType.Basic, HttpApiRequestAuthenticationType.ApiKey, true)]
+    public async Task APasswordForATokenEndpoint_NeverGoesToTheApi(HttpApiRequestAuthenticationType current, HttpApiRequestAuthenticationType next, bool kept)
+    {
+        // Arrange
+        var stored = CreateHttp(settings => (settings.AuthenticationType, settings.TokenEndpoint) = (current, "https://login.example.com/token"));
+
+        // Act
+        var (settings, warnings) = await ImportHttpAsync(stored, new() { ["AuthenticationType"] = (int)next });
+
+        // Assert
+        Assert.Equal(kept ? "stored-password" : null, Read(settings.Password));
+        Assert.Equal("stored-key", Read(settings.ApiKey));
+        Assert.Equal(kept ? 0 : 1, warnings.Count);
+    }
+
+    [Theory]
+    [InlineData("https://api.example.com/v2", null, "stored-parameter")]
+    [InlineData("https://api.example.com/v2", "", "stored-parameter")]
+    [InlineData(OtherServer, null, null)]
+    [InlineData(OtherServer, "", null)]
+    [InlineData(OtherServer, "new-value", "new-value")]
+    public async Task ASecretParameter_StaysWithItsServer(string baseUrl, string given, string expected)
+    {
+        // Arrange
+        var stored = CreateHttp(settings => (settings.ApiKey, settings.BearerToken, settings.Password, settings.ClientSecret) = (null, null, null, null));
+        stored.Put(SecretParameter(Protect("stored-parameter")));
+        var recipe = HttpRecipe(new() { ["BaseUrl"] = baseUrl });
+
+        if (given is not null)
+        {
+            recipe["Properties"][nameof(AIToolInstanceParametersMetadata)] = JsonSerializer.SerializeToNode(SecretParameter(given));
+        }
+
+        // Act
+        var (instance, warnings) = await ImportAsync(stored, recipe);
+
+        // Assert
+        Assert.Equal(expected, Read(Assert.Single(AIToolParameterBinder.GetParameters(instance)).DefaultValue?.ToString()));
+        Assert.Equal(expected is null ? 1 : 0, warnings.Count);
+    }
+
+    [Theory]
+    [InlineData(OtherServer, null, null)]
+    [InlineData(Server, "", "stored-key")]
+    public async Task ARecipeThatNamesTheTool_FollowsTheSameRule(string baseUrl, string apiKey, string expected)
+    {
+        // Arrange: the entry has no ID, so the step finds the instance by its name, in the store.
+        var stored = CreateHttp();
+        var settings = new JsonObject { ["BaseUrl"] = baseUrl };
+
+        if (apiKey is not null)
+        {
+            settings["ApiKey"] = apiKey;
+        }
+
+        var entry = HttpRecipe(settings);
+        entry["Name"] = "orders";
+
+        // Act
+        await RunStepAsync(stored, entry);
+
+        // Assert
+        var saved = stored.GetOrCreate<HttpApiRequestToolSettings>();
+        Assert.Equal(baseUrl, saved.BaseUrl);
+        Assert.Equal(expected, Read(saved.ApiKey));
+    }
+
+    [Fact]
+    public async Task ProtectedText_IsNotTakenAsACredentialEnteredAgain()
+    {
+        // Arrange: the encrypted value of "key", under another name and as the API key, for another server.
+        var stored = CreateHttp(settings => (settings.ApiKey, settings.BearerToken, settings.Password, settings.ClientSecret) = (null, null, null, null));
+        var protectedText = Protect("stored-parameter");
+        stored.Put(SecretParameter(protectedText));
+        var renamed = SecretParameter(protectedText);
+        renamed.Parameters[0].Name = "key2";
+        var recipe = HttpRecipe(new() { ["BaseUrl"] = OtherServer, ["ApiKey"] = protectedText });
+        recipe["Properties"][nameof(AIToolInstanceParametersMetadata)] = JsonSerializer.SerializeToNode(renamed);
+        recipe["Source"] = HttpApiRequestToolConstants.SourceName;
+        recipe["Name"] = "orders";
+
+        // Act
+        var (updated, updateWarnings) = await ImportAsync(stored, (JsonObject)recipe.DeepClone());
+        var (manager, logger) = CreateManager(stored: null);
+        var created = await manager.NewAsync(HttpApiRequestToolConstants.SourceName, recipe, TestContext.Current.CancellationToken);
+
+        // Assert
+        foreach (var instance in new[] { updated, created })
+        {
+            Assert.Null(instance.GetOrCreate<HttpApiRequestToolSettings>().ApiKey);
+            Assert.All(AIToolParameterBinder.GetParameters(instance), parameter => Assert.Null(parameter.DefaultValue));
+        }
+
+        Assert.Single(updateWarnings);
+        Assert.Single(logger.At(LogLevel.Warning));
+    }
+
+    [Fact]
+    public async Task ACopyMadeToCheckAChange_KeepsTheStoredCredentials()
+    {
+        // Arrange
+        var stored = CreateHttp();
+        stored.Put(SecretParameter(Protect("stored-parameter")));
+        var (manager, logger) = CreateManager(stored);
+        await manager.FindByIdAsync(InstanceId, TestContext.Current.CancellationToken);
+
+        // Act
+        var copy = await manager.NewAsync(stored.Source, JsonSerializer.SerializeToNode(stored), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("stored-key", Read(copy.GetOrCreate<HttpApiRequestToolSettings>().ApiKey));
+        Assert.Equal("stored-parameter", Read(Assert.Single(AIToolParameterBinder.GetParameters(copy)).DefaultValue?.ToString()));
+        Assert.Empty(logger.At(LogLevel.Warning));
+    }
+
+    [Theory]
+    [InlineData(Server, "stored-parameter")]
+    [InlineData(OtherServer, null)]
+    public async Task AnExport_HoldsNoSecretParameter_AndIsImportedWithoutIt(string baseUrl, string expected)
+    {
+        // Arrange
+        var stored = CreateHttp(settings => (settings.ApiKey, settings.BearerToken, settings.Password, settings.ClientSecret) = (null, null, null, null));
+        stored.Description = "Finds orders";
+        stored.Put(SecretParameter(Protect("stored-parameter")));
+        var export = (JsonObject)JsonSerializer.SerializeToNode(stored);
+        new HttpApiRequestToolInstanceExportHandler().Exporting(new ExportingAIToolInstanceContext(stored, export));
+        var exported = export.ToJsonString();
+        export["Properties"][nameof(HttpApiRequestToolSettings)]["BaseUrl"] = baseUrl;
+
+        // Act
+        var errors = await RunStepAsync(stored, export);
+
+        // Assert
+        Assert.DoesNotContain("CfDJ8", exported, StringComparison.Ordinal);
+        Assert.Empty(errors);
+        Assert.Equal(expected, Read(Assert.Single(AIToolParameterBinder.GetParameters(stored)).DefaultValue?.ToString()));
+    }
+
+    [Fact]
+    public async Task ASecretParameter_IsKept_WhenOnlyTheWayOfSigningInChanges()
+    {
+        // Arrange
+        var stored = CreateHttp(settings => (settings.ApiKey, settings.BearerToken, settings.Password, settings.ClientSecret) = (null, null, null, null));
+        stored.Put(SecretParameter(Protect("stored-parameter")));
+
+        // Act
+        var (instance, warnings) = await ImportAsync(stored, HttpRecipe(new()
+        {
+            ["AuthenticationType"] = (int)HttpApiRequestAuthenticationType.OAuth2,
+            ["TokenEndpoint"] = "https://login.example.com/token",
+        }));
+
+        // Assert
+        Assert.Equal("stored-parameter", Read(Assert.Single(AIToolParameterBinder.GetParameters(instance)).DefaultValue?.ToString()));
+        Assert.Empty(warnings);
+    }
+
     [Fact]
     public async Task ANewTool_SavesTheKeyOfTheRecipeProtected()
     {
@@ -236,6 +400,25 @@ public sealed class AIToolInstanceRecipeCredentialTests
         return instance;
     }
 
+    private async Task<IList<string>> RunStepAsync(AIToolInstance stored, JsonObject entry)
+    {
+        var (manager, _) = CreateManager(stored);
+        var names = new Mock<INamedCatalog<AIToolInstance>>();
+        names.Setup(x => x.FindByNameAsync(stored.Name, It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult(stored));
+        var context = new RecipeExecutionContext
+        {
+            Name = "AIToolInstances",
+            Step = new JsonObject { ["name"] = "AIToolInstances", ["Instances"] = new JsonArray(entry) },
+        };
+
+        await new AIToolInstanceStep(manager, names.Object, Options.Create(new AIOptions()), new PassThroughStringLocalizer<AIToolInstanceStep>()).ExecuteAsync(context);
+
+        return context.Errors;
+    }
+
+    private static AIToolInstanceParametersMetadata SecretParameter(string value)
+        => new() { Parameters = [new() { Name = "key", Fill = AIToolParameterFill.Fixed, IsSecret = true, Binding = "Query", DefaultValue = value }] };
+
     private static JsonObject HttpRecipe(JsonObject settings)
         => new() { ["Properties"] = new JsonObject { [nameof(HttpApiRequestToolSettings)] = settings } };
 
@@ -280,6 +463,7 @@ public sealed class AIToolInstanceRecipeCredentialTests
             .AddHttpContextAccessor()
             .AddSingleton(TimeProvider.System)
             .AddCoreAIToolInstances()
+            .Configure<AIOptions>(options => options.AddToolInstanceSource(HttpApiRequestToolConstants.SourceName, entry => entry.Parameters = HttpApiRequestParameterBindings.CreateCapabilities()))
             .BuildServiceProvider();
 
         return (new SourceCatalogManager<AIToolInstance>(

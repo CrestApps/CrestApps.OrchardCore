@@ -124,20 +124,20 @@ internal sealed class SqlServerDataConnector : RelationalDataConnector, IDataCon
         DataConnectorCapabilities.Discovery |
         DataConnectorCapabilities.ConditionPushdown;
 
-    public IReadOnlyList<string> GetSecretDestinations(DataConnection connection)
+    public IReadOnlyDictionary<string, string> GetSecretDestinations(DataConnection connection)
     {
         ArgumentNullException.ThrowIfNull(connection);
 
         var settings = connection.GetOrCreate<SqlServerConnectionSettings>();
-        var places = new List<string> { $"server {settings.Server?.Trim()}" };
+        var server = $"server {settings.Server?.Trim()}";
 
-        if (settings.Authentication == SqlServerAuthenticationType.EntraServicePrincipal)
+        return settings.Authentication switch
         {
-            // The secret goes to Microsoft Entra, not to the server.
-            places.Add("entra");
-        }
-
-        return places;
+            SqlServerAuthenticationType.SqlLogin => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [PasswordSecret] = server },
+            // The client secret goes to Microsoft Entra, and the token it buys to the server.
+            SqlServerAuthenticationType.EntraServicePrincipal => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [PasswordSecret] = $"entra, {server}" },
+            _ => new Dictionary<string, string>(),
+        };
     }
 
     protected override string ListResourcesSql =>

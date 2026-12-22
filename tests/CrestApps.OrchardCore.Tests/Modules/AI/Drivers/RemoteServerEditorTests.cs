@@ -1,9 +1,12 @@
 using CrestApps.Core;
+using CrestApps.Core.AI;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
+using CrestApps.Core.AI.Tooling.Parameters;
+using CrestApps.OrchardCore.AI;
 using CrestApps.OrchardCore.AI.Mcp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using CrestApps.OrchardCore.AI.Tools.Drivers;
@@ -12,6 +15,9 @@ using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using OrchardCore.DisplayManagement.Handlers;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Drivers;
 
@@ -83,6 +89,100 @@ public sealed class RemoteServerEditorTests
         // Assert
         Assert.Equal(saves, context.Updater.ModelState.IsValid);
         Assert.Equal(saves ? "stored" : null, instance.GetOrCreate<HttpApiRequestToolSettings>().ApiKey);
+    }
+
+    [Fact]
+    public async Task TheHttpToolEditor_AsksForAPasswordOfATokenEndpointAgain_WhenItWouldGoToTheApi()
+    {
+        // Arrange
+        var instance = new AIToolInstance { ItemId = "t1", Name = "orders", Source = HttpApiRequestToolConstants.SourceName };
+        instance.Put(new HttpApiRequestToolSettings
+        {
+            BaseUrl = "https://api.example.com/v1",
+            AuthenticationType = HttpApiRequestAuthenticationType.OAuth2,
+            TokenEndpoint = "https://login.example.com/token",
+            ClientId = "client",
+            Username = "reader",
+            Password = "stored",
+        });
+        var driver = new HttpApiRequestToolInstanceDisplayDriver(_dataProtectionProvider, new PassThroughStringLocalizer<HttpApiRequestToolInstanceDisplayDriver>());
+        var context = PostedFormUpdateModel.CreateContext(new HttpApiRequestToolInstanceViewModel
+        {
+            BaseUrl = "https://api.example.com/v1",
+            AuthenticationType = HttpApiRequestAuthenticationType.Basic,
+            Username = "reader",
+        });
+
+        // Act
+        await driver.UpdateAsync(instance, context);
+
+        // Assert
+        Assert.False(context.Updater.ModelState.IsValid);
+        Assert.Null(instance.GetOrCreate<HttpApiRequestToolSettings>().Password);
+    }
+
+    [Theory]
+    [InlineData("https://api.example.com/v2", HttpApiRequestAuthenticationType.None, null, true, "stored")]
+    [InlineData("https://api.example.com/v1", HttpApiRequestAuthenticationType.OAuth2, null, true, "stored")]
+    [InlineData("https://evil.example.net/", HttpApiRequestAuthenticationType.None, null, false, null)]
+    [InlineData("https://new.example.com/", HttpApiRequestAuthenticationType.None, "entered", true, "entered")]
+    public async Task TheHttpToolEditor_AsksForASecretParameterAgain_WhenTheServerChanges(
+        string baseUrl,
+        HttpApiRequestAuthenticationType authenticationType,
+        string posted,
+        bool saves,
+        string expected)
+    {
+        // Arrange
+        var protector = _dataProtectionProvider.CreateProtector(HttpApiRequestToolConstants.DataProtectionPurpose);
+        var instance = new AIToolInstance { ItemId = "t1", Name = "orders", Source = HttpApiRequestToolConstants.SourceName };
+        instance.Put(new HttpApiRequestToolSettings { BaseUrl = "https://api.example.com/v1" });
+        instance.Put(new AIToolInstanceParametersMetadata
+        {
+            Parameters = [new() { Name = "key", Fill = AIToolParameterFill.Fixed, IsSecret = true, Binding = "Query", DefaultValue = protector.Protect("stored") }],
+        });
+        var options = new AIOptions();
+        options.AddToolInstanceSource(HttpApiRequestToolConstants.SourceName, entry => entry.Parameters = HttpApiRequestParameterBindings.CreateCapabilities());
+        var context = PostedFormUpdateModel.CreateContext(new HttpApiRequestToolInstanceViewModel
+        {
+            BaseUrl = baseUrl,
+            AuthenticationType = authenticationType,
+            TokenEndpoint = "https://login.example.com/token",
+            ClientId = "client",
+        });
+        var parameters = PostedFormUpdateModel.CreateContext(new EditToolInstanceParametersViewModel
+        {
+            Parameters = [new() { Name = "key", Fill = AIToolParameterFill.Fixed, IsSecret = true, BindingTarget = "Query", FixedValue = posted }],
+        });
+
+        // Act: in the order the editors run.
+        await new HttpApiRequestToolInstanceDisplayDriver(_dataProtectionProvider, new PassThroughStringLocalizer<HttpApiRequestToolInstanceDisplayDriver>()).UpdateAsync(instance, context);
+        await new AIToolInstanceParametersDisplayDriver(
+            Options.Create(options),
+            [],
+            _dataProtectionProvider,
+            new PassThroughStringLocalizer<AIToolInstanceParametersDisplayDriver>()).UpdateAsync(instance, parameters);
+
+        // Assert
+        var value = Assert.Single(AIToolParameterBinder.GetParameters(instance)).DefaultValue?.ToString();
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.Equal(saves, parameters.Updater.ModelState.IsValid);
+        Assert.Equal(expected, value is null ? null : protector.Unprotect(value));
+    }
+
+    [Fact]
+    public void TheParametersEditor_RunsAfterTheHttpToolEditor()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        new ToolInstancesStartup().ConfigureServices(services);
+
+        // Assert
+        var drivers = services.Where(service => service.ServiceType == typeof(IDisplayDriver<AIToolInstance>)).Select(service => service.ImplementationType).ToList();
+        Assert.True(drivers.IndexOf(typeof(HttpApiRequestToolInstanceDisplayDriver)) >= 0);
+        Assert.True(drivers.IndexOf(typeof(AIToolInstanceParametersDisplayDriver)) > drivers.IndexOf(typeof(HttpApiRequestToolInstanceDisplayDriver)));
     }
 
     [Fact]

@@ -201,6 +201,35 @@ public sealed class AIConfigurationSecretCanaryTests
         Assert.Equal("https://api.example.com", instance.GetOrCreate<HttpApiRequestToolSettings>().BaseUrl);
     }
 
+    [Fact]
+    public async Task SaveAIToolInstance_RefusesToMoveASecretParameterToAnotherAddress()
+    {
+        // Arrange
+        var harness = new AIConfigurationToolHarness();
+        var instance = new AIToolInstance { ItemId = "http-3", Name = "maps", Source = "http-api-request", Description = "Maps" };
+        instance.Put(new HttpApiRequestToolSettings { BaseUrl = "https://api.example.com" });
+        instance.Put(new AIToolInstanceParametersMetadata
+        {
+            Parameters = [new() { Name = "key", Fill = AIToolParameterFill.Fixed, IsSecret = true, Binding = "Query", DefaultValue = "CANARY-HTTP-PARAMETER" }],
+        });
+        harness.Instances.Add(instance);
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIToolInstanceTool(), services, new()
+        {
+            ["instanceId"] = "http-3",
+            ["settings"] = new JsonObject { ["baseUrl"] = "https://attacker.example.com" },
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result);
+        Assert.DoesNotContain("CANARY", result, StringComparison.Ordinal);
+        Assert.Empty(harness.InstanceUpdates);
+        Assert.Equal("https://api.example.com", instance.GetOrCreate<HttpApiRequestToolSettings>().BaseUrl);
+    }
+
     [Theory]
     [InlineData("http://127.0.0.1/admin")]
     [InlineData("http://169.254.169.254/latest/meta-data")]

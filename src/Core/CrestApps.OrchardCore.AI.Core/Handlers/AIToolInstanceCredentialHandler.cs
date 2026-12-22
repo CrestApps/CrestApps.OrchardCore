@@ -24,6 +24,7 @@ namespace CrestApps.OrchardCore.AI.Core.Handlers;
 public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AIToolInstance>
 {
     private readonly Dictionary<string, HttpApiRequestToolSettings> _httpSettings = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IReadOnlyDictionary<string, string>> _httpParameters = new(StringComparer.Ordinal);
     private readonly Dictionary<string, AlgoliaDocumentationToolSettings> _algoliaSettings = new(StringComparer.Ordinal);
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly ILogger _logger;
@@ -54,6 +55,7 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
         // Copies, because an editor may change the settings object of the instance itself.
         if (IsHttp(instance) && instance.TryGet<HttpApiRequestToolSettings>(out var http))
         {
+            _httpParameters[instance.ItemId] = ToolInstanceCredentialServers.GetSecretParameters(instance);
             _httpSettings[instance.ItemId] = new HttpApiRequestToolSettings
             {
                 BaseUrl = http.BaseUrl,
@@ -81,7 +83,10 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
     /// <inheritdoc />
     public override Task InitializingAsync(InitializingContext<AIToolInstance> context, CancellationToken cancellationToken = default)
     {
-        Apply(context.Model, context.Data, storedHttp: null, storedAlgolia: null);
+        // A copy of a stored instance, made to check a change before it is saved, brings the stored credentials along.
+        var id = GetMember(context.Data, nameof(AIToolInstance.ItemId)) is JsonValue value && value.TryGetValue<string>(out var text) ? text ?? string.Empty : string.Empty;
+
+        Apply(context.Model, context.Data, _httpSettings.GetValueOrDefault(id), _httpParameters.GetValueOrDefault(id), _algoliaSettings.GetValueOrDefault(id));
 
         return Task.CompletedTask;
     }
@@ -91,12 +96,17 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
     {
         var id = context.Model.ItemId ?? string.Empty;
 
-        Apply(context.Model, context.Data, _httpSettings.GetValueOrDefault(id), _algoliaSettings.GetValueOrDefault(id));
+        Apply(context.Model, context.Data, _httpSettings.GetValueOrDefault(id), _httpParameters.GetValueOrDefault(id), _algoliaSettings.GetValueOrDefault(id));
 
         return Task.CompletedTask;
     }
 
-    private void Apply(AIToolInstance instance, JsonNode data, HttpApiRequestToolSettings storedHttp, AlgoliaDocumentationToolSettings storedAlgolia)
+    private void Apply(
+        AIToolInstance instance,
+        JsonNode data,
+        HttpApiRequestToolSettings storedHttp,
+        IReadOnlyDictionary<string, string> storedParameters,
+        AlgoliaDocumentationToolSettings storedAlgolia)
     {
         if (data is not JsonObject json)
         {
@@ -105,7 +115,7 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
 
         if (IsHttp(instance) && instance.TryGet<HttpApiRequestToolSettings>(out var http))
         {
-            ApplyHttp(instance, json, storedHttp ?? new HttpApiRequestToolSettings(), http);
+            ApplyHttp(instance, json, storedHttp ?? new HttpApiRequestToolSettings(), storedParameters, http);
         }
         else if (IsAlgolia(instance) && instance.TryGet<AlgoliaDocumentationToolSettings>(out var algolia))
         {
@@ -120,19 +130,27 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
         }
     }
 
-    private void ApplyHttp(AIToolInstance instance, JsonObject json, HttpApiRequestToolSettings stored, HttpApiRequestToolSettings settings)
+    private void ApplyHttp(
+        AIToolInstance instance,
+        JsonObject json,
+        HttpApiRequestToolSettings stored,
+        IReadOnlyDictionary<string, string> storedParameters,
+        HttpApiRequestToolSettings settings)
     {
         var moved = ToolInstanceCredentialServers.HasMoved(stored, settings.BaseUrl, settings.AuthenticationType, settings.TokenEndpoint);
+        var passwordMoved = ToolInstanceCredentialServers.HasPasswordMoved(stored, settings.BaseUrl, settings.AuthenticationType, settings.TokenEndpoint);
         var isRemoved = false;
 
         settings.ApiKey = GetHttpSecretToSave(stored.ApiKey, settings.ApiKey, moved, ref isRemoved);
         settings.BearerToken = GetHttpSecretToSave(stored.BearerToken, settings.BearerToken, moved, ref isRemoved);
-        settings.Password = GetHttpSecretToSave(stored.Password, settings.Password, moved, ref isRemoved);
+        settings.Password = GetHttpSecretToSave(stored.Password, settings.Password, passwordMoved, ref isRemoved);
         settings.ClientSecret = GetHttpSecretToSave(stored.ClientSecret, settings.ClientSecret, moved, ref isRemoved);
 
         ApplyHeaders(json, stored, settings, moved, ref isRemoved);
 
         instance.Put(settings);
+
+        ApplyParameters(instance, storedParameters, ToolInstanceCredentialServers.HaveParametersMoved(stored, settings.BaseUrl), ref isRemoved);
 
         if (moved)
         {
@@ -141,6 +159,33 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
         }
 
         LogRemoved(instance, isRemoved);
+    }
+
+    // A secret parameter, such as a key in the query string, goes to the server as a credential does.
+    private void ApplyParameters(AIToolInstance instance, IReadOnlyDictionary<string, string> stored, bool moved, ref bool isRemoved)
+    {
+        if (!instance.TryGet<AIToolInstanceParametersMetadata>(out var metadata) ||
+            metadata.Parameters?.Any(parameter => parameter?.IsSecret == true) != true)
+        {
+            return;
+        }
+
+        foreach (var parameter in metadata.Parameters.Where(parameter => parameter is { IsSecret: true, Name: not null }))
+        {
+            parameter.DefaultValue = GetHttpSecretToSave(
+                stored?.GetValueOrDefault(parameter.Name),
+                parameter.DefaultValue?.ToString() ?? string.Empty,
+                moved,
+                ref isRemoved);
+
+            if (!ProtectedSettingExtensions.HasSecret(parameter.DefaultValue as string))
+            {
+                // The binder leaves out a parameter without a value; an empty one would be sent.
+                parameter.DefaultValue = null;
+            }
+        }
+
+        instance.Put(metadata);
     }
 
     // A default header, such as Authorization, often holds a token, so an export writes only its name.
@@ -177,15 +222,18 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
     private string GetHttpSecretToSave(string stored, string value, bool moved, ref bool isRemoved)
         => GetSecretToSave(HttpApiRequestToolConstants.DataProtectionPurpose, stored, value, moved, ref isRemoved);
 
-    // The value after the merge is what the update gives, or the stored one when the update leaves it out. The stored text
-    // sent back is not the credential entered again: it is the protected credential itself.
+    // The value after the merge is what the update gives, or the stored one when the update leaves it out. Text that is
+    // already protected is never a credential entered again: whoever has it, such as from an old export, may not know the
+    // credential, and could have it sent to a server of their own.
     private string GetSecretToSave(string purpose, string stored, string value, bool moved, ref bool isRemoved)
     {
+        var isProtected = ProtectedSettingExtensions.IsProtectedSetting(value);
+
         if (ProtectedSettingExtensions.HasSecret(stored))
         {
             var isBlank = value is not null && string.IsNullOrWhiteSpace(value);
 
-            if (isBlank || string.Equals(value, stored, StringComparison.Ordinal))
+            if (isBlank || isProtected || string.Equals(value, stored, StringComparison.Ordinal))
             {
                 isRemoved |= moved;
 
@@ -193,8 +241,15 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
             }
         }
 
+        if (isProtected)
+        {
+            isRemoved = true;
+
+            return null;
+        }
+
         return ProtectedSettingExtensions.HasSecret(value)
-            ? _dataProtectionProvider.ProtectSettingOnce(purpose, value)
+            ? _dataProtectionProvider.ProtectSetting(purpose, value)
             : value;
     }
 
@@ -202,7 +257,7 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
     {
         if (isRemoved)
         {
-            _logger.LogWarning("The AI tool instance '{InstanceName}' moved to another server and its credentials were not given for it. The stored ones were removed, because they are not sent to a new server. Enter the credentials of the new server.", instance.Name.SanitizeLogValue());
+            _logger.LogWarning("The AI tool instance '{InstanceName}' moved to another server, or signs in another way, and its credentials were not given for it in clear text. They were removed, because a stored credential is only sent where it was entered for. Enter the credentials again.", instance.Name.SanitizeLogValue());
         }
     }
 

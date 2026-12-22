@@ -69,7 +69,7 @@ internal sealed class ElasticsearchDataConnector : IDataConnector
         DataConnectorCapabilities.Discovery |
         DataConnectorCapabilities.ConditionPushdown;
 
-    public IReadOnlyList<string> GetSecretDestinations(DataConnection connection)
+    public IReadOnlyDictionary<string, string> GetSecretDestinations(DataConnection connection)
         => DataConnectionSecretDestinations.GetHttp(connection);
 
     public async Task<DataConnectorTestResult> TestAsync(DataConnectorContext context, CancellationToken cancellationToken = default)

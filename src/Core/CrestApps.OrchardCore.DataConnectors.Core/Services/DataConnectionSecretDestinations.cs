@@ -13,47 +13,59 @@ namespace CrestApps.OrchardCore.DataConnectors.Services;
 public static class DataConnectionSecretDestinations
 {
     /// <summary>
-    /// Gets the places a connection's secrets are sent to, as its connector names them.
+    /// Gets where each secret of a connection is sent, as its connector names the places.
     /// </summary>
     /// <param name="connectorManager">The registered connectors.</param>
     /// <param name="connection">The connection.</param>
-    /// <returns>The places, as text that is only compared.</returns>
-    public static IReadOnlyList<string> Get(IDataConnectorManager connectorManager, DataConnection connection)
+    /// <returns>The places, as text that is only compared, keyed by the name of the secret.</returns>
+    public static IReadOnlyDictionary<string, string> Get(IDataConnectorManager connectorManager, DataConnection connection)
     {
         ArgumentNullException.ThrowIfNull(connectorManager);
         ArgumentNullException.ThrowIfNull(connection);
 
-        return connectorManager.GetConnector(connection.Connector)?.GetSecretDestinations(connection)
-            // A connector that doesn't tell where its secrets go: any other setting may name the place.
-            ?? [JsonSerializer.Serialize(connection.Properties ?? new Dictionary<string, object>())];
+        if (connectorManager.GetConnector(connection.Connector)?.GetSecretDestinations(connection) is { } destinations)
+        {
+            return destinations;
+        }
+
+        // A connector that doesn't tell where its secrets go: any other setting may name the place.
+        var settings = JsonSerializer.Serialize(connection.Properties ?? new Dictionary<string, object>());
+
+        var places = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var name in GetStoredNames(connection))
+        {
+            // Two recipes may have stored a secret under names that differ only in case.
+            places[name] = settings;
+        }
+
+        return places;
     }
 
     /// <summary>
-    /// Removes the stored secrets of a connection that moved: one of the places they are sent to is new.
+    /// Removes the stored secrets a change of the connection would send to another place than before.
     /// </summary>
     /// <param name="secretManager">The manager of the connection's secrets.</param>
     /// <param name="connection">The changed connection.</param>
-    /// <param name="before">The places before the change.</param>
-    /// <param name="after">The places after the change.</param>
-    /// <returns>The names of the removed secrets, empty when the connection stays where it was.</returns>
+    /// <param name="before">Where the secrets were sent before the change.</param>
+    /// <param name="after">Where they are sent after the change.</param>
+    /// <returns>The names of the removed secrets, empty when every secret stays where it was.</returns>
     public static IReadOnlyList<string> RemoveMoved(
         IDataConnectionSecretManager secretManager,
         DataConnection connection,
-        IReadOnlyList<string> before,
-        IReadOnlyList<string> after)
+        IReadOnlyDictionary<string, string> before,
+        IReadOnlyDictionary<string, string> after)
     {
         ArgumentNullException.ThrowIfNull(secretManager);
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
 
-        if (after.All(place => before.Contains(place, StringComparer.OrdinalIgnoreCase)))
-        {
-            return [];
-        }
-
-        var names = (connection.Secrets?.Keys ?? Enumerable.Empty<string>())
-            .Where(name => secretManager.Has(connection, name))
+        // A secret that was stored but not sent anywhere has no place either: nobody knows what it was entered for.
+        var names = GetStoredNames(connection)
+            .Where(name => secretManager.Has(connection, name) &&
+                after.TryGetValue(name, out var next) &&
+                !(before.TryGetValue(name, out var current) && string.Equals(current, next, StringComparison.OrdinalIgnoreCase)))
             .ToArray();
 
         foreach (var name in names)
@@ -65,32 +77,59 @@ public static class DataConnectionSecretDestinations
     }
 
     /// <summary>
-    /// Gets the places the secrets of an HTTP-based connection are sent to: its server, and the token endpoint or issuer it
+    /// Gets where the secrets of an HTTP-based connection are sent: to its server, or to the token endpoint or issuer it
     /// signs in at.
     /// </summary>
     /// <param name="connection">The connection.</param>
-    /// <returns>The places.</returns>
-    public static IReadOnlyList<string> GetHttp(DataConnection connection)
+    /// <returns>The places, keyed by the name of the secret.</returns>
+    public static IReadOnlyDictionary<string, string> GetHttp(DataConnection connection)
     {
         ArgumentNullException.ThrowIfNull(connection);
 
         var settings = connection.GetOrCreate<HttpConnectionSettings>();
-        var places = new List<string> { $"api {GetServer(settings.BaseUrl)}" };
+        var authentication = settings.Authentication ?? new HttpAuthenticationSettings();
+        var destinations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var api = $"api {GetServer(settings.BaseUrl)}";
 
-        // A place is named with what is sent there, so a password kept for the API isn't sent to a token endpoint.
-        switch (settings.Authentication?.Type)
+        switch (authentication.Type)
         {
+            case HttpAuthenticationType.ApiKey:
+                destinations[HttpAuthenticationSecrets.ApiKey] = api;
+                break;
+
+            case HttpAuthenticationType.Basic:
+                destinations[HttpAuthenticationSecrets.Password] = api;
+                break;
+
+            case HttpAuthenticationType.Bearer:
+                destinations[HttpAuthenticationSecrets.BearerToken] = api;
+                break;
+
+            // The token these secrets buy is sent to the API, so its server counts too.
             case HttpAuthenticationType.OAuth2:
-                places.Add($"token {GetServer(settings.Authentication.TokenUrl)}");
+                AddSignIn($"token {GetServer(authentication.TokenUrl)}, {api}");
                 break;
 
             case HttpAuthenticationType.OpenIdConnect:
-                places.Add($"issuer {GetServer(settings.Authentication.Authority)}");
+                AddSignIn($"issuer {GetServer(authentication.Authority)}, {api}");
                 break;
         }
 
-        return places;
+        return destinations;
+
+        void AddSignIn(string place)
+        {
+            destinations[HttpAuthenticationSecrets.ClientSecret] = place;
+
+            if (authentication.GrantType == OAuthGrantType.Password)
+            {
+                destinations[HttpAuthenticationSecrets.Password] = place;
+            }
+        }
     }
+
+    private static IEnumerable<string> GetStoredNames(DataConnection connection)
+        => connection.Secrets?.Keys ?? Enumerable.Empty<string>();
 
     private static string GetServer(string address)
         => Uri.TryCreate(address?.Trim(), UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.IdnHost)

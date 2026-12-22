@@ -673,12 +673,13 @@ public sealed class ToolInstancesStartup : StartupBase
         services
             .AddDataMigration<AIToolInstanceIndexMigrations>()
             .AddDisplayDriver<AIToolInstance, AIToolInstanceDisplayDriver>()
-            .AddDisplayDriver<AIToolInstance, AIToolInstanceParametersDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, HttpApiRequestToolInstanceDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, SitemapDocumentationToolInstanceDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, SearchIndexDocumentationToolInstanceDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, AlgoliaDocumentationToolInstanceDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, WebsiteSearchToolInstanceDisplayDriver>()
+            // Has to follow the HTTP API request editor, which removes the secret parameters of a tool that moves.
+            .AddDisplayDriver<AIToolInstance, AIToolInstanceParametersDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, AIToolInstanceAccessDisplayDriver>()
             .AddDisplayDriver<AIProfile, AIProfileToolInstancesDisplayDriver>()
             .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateToolInstancesDisplayDriver>()

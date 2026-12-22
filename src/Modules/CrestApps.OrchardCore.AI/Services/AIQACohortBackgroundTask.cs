@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.BackgroundTasks;
+using OrchardCore.Environment.Shell.Scope;
 using YesSql;
 
 namespace CrestApps.OrchardCore.AI.Services;
@@ -30,8 +31,6 @@ public sealed class AIQACohortBackgroundTask : IBackgroundTask
     private static async Task DoWorkCoreAsync(MeasuredTaskRun run, IServiceProvider serviceProvider, CancellationToken cancellationToken)
     {
         var store = serviceProvider.GetRequiredService<IAIQACohortStore>();
-        var evaluator = serviceProvider.GetRequiredService<AIQACohortEvaluator>();
-        var session = serviceProvider.GetRequiredService<ISession>();
         var logger = serviceProvider.GetRequiredService<ILogger<AIQACohortBackgroundTask>>();
 
         foreach (var listed in await store.ListEnabledAsync(cancellationToken))
@@ -41,29 +40,30 @@ public sealed class AIQACohortBackgroundTask : IBackgroundTask
                 break;
             }
 
+            IReadOnlyList<AIConversationEvaluation> evaluations = [];
+
             try
             {
-                // YesSql stops tracking every document once the session commits, and saving an untracked instance adds
-                // a second document with the same identifier. The cohort listed above was loaded before the previous
-                // cohort committed, so it is loaded again here.
-                var cohort = await store.FindByIdAsync(listed.ItemId, cancellationToken);
-
-                if (cohort is null)
+                // Each cohort has its own session. YesSql cancels a session whose save failed: it stores nothing more and
+                // doesn't say so, and the cohorts after it would be scored for nothing.
+                await ShellScope.UsingChildScopeAsync(async scope =>
                 {
-                    continue;
-                }
+                    var cohorts = scope.ServiceProvider.GetRequiredService<IAIQACohortStore>();
+                    var session = scope.ServiceProvider.GetRequiredService<ISession>();
+                    var cohort = await cohorts.FindByIdAsync(listed.ItemId, cancellationToken);
 
-                var evaluations = await evaluator.EvaluateNextAsync(cohort, cancellationToken);
+                    if (cohort is null)
+                    {
+                        return;
+                    }
 
-                await session.SaveChangesAsync(cancellationToken);
-                await SaveProgressAsync(store, session, cohort, logger, cancellationToken);
+                    var scored = await scope.ServiceProvider.GetRequiredService<AIQACohortEvaluator>().EvaluateNextAsync(cohort, cancellationToken);
 
-                foreach (var evaluation in evaluations)
-                {
-                    await AIConversationEvaluatedEvent.TriggerAsync(serviceProvider, evaluation, logger);
-                }
+                    await session.SaveChangesAsync(cancellationToken);
+                    evaluations = scored;
 
-                run.AddItems(evaluations.Count, "evaluated");
+                    await SaveProgressAsync(cohorts, session, cohort, logger, cancellationToken);
+                });
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -72,12 +72,32 @@ public sealed class AIQACohortBackgroundTask : IBackgroundTask
                 run.AddItems(1, "cohort_failed");
                 run.ReportError(ex);
             }
+
+            run.AddItems(evaluations.Count, "evaluated");
+
+            foreach (var evaluation in evaluations)
+            {
+                await TriggerAsync(evaluation, logger);
+            }
         }
 
         if (run.Items.Count == 0)
         {
             // No cohort had a closed conversation to score.
             run.Skip();
+        }
+    }
+
+    // The workflows of an evaluation run in a session of their own, so one that fails to save takes nothing else with it.
+    private static async Task TriggerAsync(AIConversationEvaluation evaluation, ILogger logger)
+    {
+        try
+        {
+            await ShellScope.UsingChildScopeAsync(scope => AIConversationEvaluatedEvent.TriggerAsync(scope.ServiceProvider, evaluation, logger));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "What the workflows of evaluation '{EvaluationId}' changed could not be saved.", evaluation.ItemId.SanitizeLogValue());
         }
     }
 

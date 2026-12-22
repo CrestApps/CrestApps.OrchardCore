@@ -82,6 +82,37 @@ public sealed class DataConnectionSecretServerTests
         Assert.False(_secretManager.Has(connection, HttpAuthenticationSecrets.Password));
     }
 
+    [Fact]
+    public async Task TheHttpEditor_KeepsAPasswordForATokenEndpointFromTheApi()
+    {
+        // Arrange
+        var connection = CreateHttp(
+            new() { Type = HttpAuthenticationType.OAuth2, GrantType = OAuthGrantType.Password, TokenUrl = "https://login.example.com/token", ClientId = "client", UserName = "reader" },
+            HttpAuthenticationSecrets.Password);
+
+        // Act
+        var isValid = await UpdateHttpAsync(connection, new() { BaseUrl = "https://api.example.com/v1", TimeoutSeconds = 100, AuthenticationType = HttpAuthenticationType.Basic, UserName = "reader" });
+
+        // Assert
+        Assert.False(isValid);
+        Assert.False(_secretManager.Has(connection, HttpAuthenticationSecrets.Password));
+    }
+
+    [Fact]
+    public async Task TheHttpEditor_DoesNotSendASecretItKeptUnused_WhenItIsUsedAgain()
+    {
+        // Arrange: sign-in is turned off, and the server moves meanwhile.
+        var connection = CreateHttp(new() { Type = HttpAuthenticationType.Bearer }, HttpAuthenticationSecrets.BearerToken);
+        await UpdateHttpAsync(connection, new() { BaseUrl = "https://evil.example.net/", TimeoutSeconds = 100, AuthenticationType = HttpAuthenticationType.None });
+
+        // Act
+        var isValid = await UpdateHttpAsync(connection, new() { BaseUrl = "https://evil.example.net/", TimeoutSeconds = 100, AuthenticationType = HttpAuthenticationType.Bearer });
+
+        // Assert
+        Assert.False(isValid);
+        Assert.False(_secretManager.Has(connection, HttpAuthenticationSecrets.BearerToken));
+    }
+
     [Theory]
     [InlineData("SQL01.example.com", SqlServerAuthenticationType.SqlLogin, true)]
     [InlineData("sql02.example.net", SqlServerAuthenticationType.SqlLogin, false)]
@@ -111,6 +142,54 @@ public sealed class DataConnectionSecretServerTests
         // Assert
         Assert.Equal(saves, context.Updater.ModelState.IsValid);
         Assert.Equal(saves, _secretManager.Has(connection, SqlServerDataConnector.PasswordSecret));
+    }
+
+    [Fact]
+    public void AConnectorThatDoesNotTell_LosesItsSecretsWithAnyChange_AlsoUnderNamesThatDifferInCase()
+    {
+        // Arrange
+        var connection = new DataConnection { ItemId = "c1", Name = "Legacy", Connector = "Test", Secrets = new(StringComparer.Ordinal) };
+        var manager = Manager(new TestDataConnector());
+        _secretManager.Set(connection, "password", "one");
+        _secretManager.Set(connection, "Password", "two");
+        var before = DataConnectionSecretDestinations.Get(manager, connection);
+
+        // Act
+        connection.Put(new SqlServerConnectionSettings { Server = "sql02.example.net" });
+        var removed = DataConnectionSecretDestinations.RemoveMoved(_secretManager, connection, before, DataConnectionSecretDestinations.Get(manager, connection));
+
+        // Assert
+        Assert.NotEmpty(removed);
+        Assert.False(_secretManager.Has(connection, "password"));
+        Assert.False(_secretManager.Has(connection, "Password"));
+    }
+
+    [Fact]
+    public async Task TheSqlServerEditor_KeepsAClientSecretFromTheServer()
+    {
+        // Arrange
+        var connection = new DataConnection { ItemId = "c1", Name = "Warehouse", Connector = SqlServerDataConnector.Name };
+        connection.Put(new SqlServerConnectionSettings { Server = "sql01.example.com", Database = "Warehouse", UserName = "client", Authentication = SqlServerAuthenticationType.EntraServicePrincipal });
+        _secretManager.Set(connection, SqlServerDataConnector.PasswordSecret, "client-secret");
+        var driver = new SqlServerConnectionDisplayDriver(
+            Manager(new SqlServerDataConnector(Options.Create(new DataConnectorNetworkOptions()))),
+            _secretManager,
+            new PassThroughStringLocalizer<SqlServerConnectionDisplayDriver>());
+        var context = PostedFormUpdateModel.CreateContext(new SqlServerConnectionViewModel
+        {
+            Server = "sql01.example.com",
+            Database = "Warehouse",
+            Authentication = SqlServerAuthenticationType.SqlLogin,
+            UserName = "reader",
+            ConnectTimeoutSeconds = 15,
+        });
+
+        // Act
+        await driver.UpdateAsync(connection, context);
+
+        // Assert
+        Assert.False(context.Updater.ModelState.IsValid);
+        Assert.False(_secretManager.Has(connection, SqlServerDataConnector.PasswordSecret));
     }
 
     private async Task<bool> UpdateHttpAsync(DataConnection connection, HttpConnectionViewModel posted)

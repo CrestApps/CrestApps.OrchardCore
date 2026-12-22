@@ -42,15 +42,16 @@ public interface IDataConnector
     static abstract DataConnectorCapabilities Capabilities { get; }
 
     /// <summary>
-    /// Names the places the connection's secrets are sent to, such as the server and the token endpoint. A stored secret
-    /// stays with them: when a change of the connection adds a place, its secrets are asked for again or removed.
+    /// Names where each of the connection's secrets is sent with its current settings, such as the server or the token
+    /// endpoint, keyed by the secret's name. A secret that isn't sent is left out. A stored secret stays with its place: when
+    /// a change of the connection would send it to another one, it is asked for again or removed.
     /// </summary>
     /// <param name="connection">The connection.</param>
     /// <returns>
     /// The places, as text that is only compared, or <see langword="null"/> when the connector doesn't tell. Any change of
     /// the connection's settings then counts as a move.
     /// </returns>
-    IReadOnlyList<string> GetSecretDestinations(DataConnection connection)
+    IReadOnlyDictionary<string, string> GetSecretDestinations(DataConnection connection)
         => null;
 
     /// <summary>

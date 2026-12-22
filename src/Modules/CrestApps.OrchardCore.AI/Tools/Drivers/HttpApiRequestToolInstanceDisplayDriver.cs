@@ -94,6 +94,13 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
         // The editor never shows a stored credential, so whoever changes the address may not know it. Moving the tool to
         // another server must not hand the credential to that server.
         var moved = ToolInstanceCredentialServers.HasMoved(existing, model.BaseUrl, model.AuthenticationType, model.TokenEndpoint);
+        var passwordMoved = ToolInstanceCredentialServers.HasPasswordMoved(existing, model.BaseUrl, model.AuthenticationType, model.TokenEndpoint);
+
+        if (ToolInstanceCredentialServers.HaveParametersMoved(existing, model.BaseUrl))
+        {
+            // The parameters' own editor runs after this one. A secret it finds no value for has to be entered again.
+            ToolInstanceCredentialServers.RemoveSecretParameters(instance);
+        }
 
         var settings = new HttpApiRequestToolSettings
         {
@@ -132,7 +139,7 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
                 break;
             case HttpApiRequestAuthenticationType.Basic:
                 settings.Username = model.Username?.Trim();
-                settings.Password = ApplySecret(context, moved, existing.Password, model.Password, nameof(model.Password));
+                settings.Password = ApplySecret(context, passwordMoved, existing.Password, model.Password, nameof(model.Password));
 
                 if (string.IsNullOrEmpty(settings.Username))
                 {

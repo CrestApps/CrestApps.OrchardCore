@@ -109,9 +109,10 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
         _secretManager.Set(connection, HttpAuthenticationSecrets.BearerToken, model.BearerToken?.Trim());
         _secretManager.Set(connection, HttpAuthenticationSecrets.ClientSecret, model.ClientSecret);
 
-        foreach (var secret in removed.Where(name => IsUsed(model, name) && !_secretManager.Has(connection, name)))
+        // The fields of the secrets are named after them.
+        foreach (var secret in removed.Where(name => !_secretManager.Has(connection, name)))
         {
-            context.Updater.ModelState.AddModelError(Prefix, secret, S["The address changed to another server, so enter this credential again. The saved one is not sent to a new server."]);
+            context.Updater.ModelState.AddModelError(Prefix, secret, S["The server or the way of signing in changed, so enter this credential again. The saved one is only sent where it was entered for."]);
         }
 
         if (model.AuthenticationType == HttpAuthenticationType.ApiKey && !removed.Contains(HttpAuthenticationSecrets.ApiKey) && !_secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey))
@@ -126,18 +127,6 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
 
         return Edit(connection, context);
     }
-
-    // The fields of the secrets are named after them.
-    private static bool IsUsed(HttpConnectionViewModel model, string secret)
-        => model.AuthenticationType switch
-        {
-            HttpAuthenticationType.ApiKey => secret == HttpAuthenticationSecrets.ApiKey,
-            HttpAuthenticationType.Basic => secret == HttpAuthenticationSecrets.Password,
-            HttpAuthenticationType.Bearer => secret == HttpAuthenticationSecrets.BearerToken,
-            HttpAuthenticationType.OAuth2 or HttpAuthenticationType.OpenIdConnect => secret == HttpAuthenticationSecrets.ClientSecret ||
-                (secret == HttpAuthenticationSecrets.Password && model.GrantType == OAuthGrantType.Password),
-            _ => false,
-        };
 
     private static bool Applies(DataConnection connection)
         => string.Equals(connection.Connector, HttpApiDataConnector.Name, StringComparison.OrdinalIgnoreCase) || DataConnectionEditor.IsElasticsearch(connection);
