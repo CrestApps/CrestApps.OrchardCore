@@ -37,7 +37,7 @@ public sealed class UnansweredChargeTests
         var harness = new LatePaymentHarness();
         harness.Provider.Connection = Connection.LostBeforeTheProvider;
         var first = await harness.RunDueChargeAsync();
-        var waiting = harness.Transaction.AutoCharge;
+        var waiting = (harness.Transaction.AutoCharge.Attempts, harness.Transaction.AutoCharge.ProcessingAttemptId);
         harness.Provider.Connection = Connection.Works;
 
         // Act
@@ -45,7 +45,7 @@ public sealed class UnansweredChargeTests
 
         // Assert: it used up none of the card's retries, and the second request was the first one again.
         Assert.Equal(SavedPaymentMethodChargeStatus.Pending, first.ChargeStatus);
-        Assert.Equal((0, harness.Attempt.ItemId), (waiting.Attempts, waiting.ProcessingAttemptId));
+        Assert.Equal((0, harness.Attempt.ItemId), waiting);
         Assert.Equal(2, harness.Provider.Requests.Count);
         Assert.Single(harness.Provider.Requests.Distinct());
         Assert.Equal(TransactionStatus.Paid, harness.Transaction.Status);

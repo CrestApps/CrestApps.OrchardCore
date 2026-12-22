@@ -339,7 +339,7 @@ The command spends a card without its owner present, so only server code may cal
 
 A debt has one open payment at a time. `IPaymentsInFlight` (`Transactions.Abstractions`) finds it: `FindAsync(transactionId)` for one transaction, `ListAsync()` for a sweep. It covers a payment that is settling, a charge the provider hasn't answered, and an invoice paid together with others. While there is one:
 
-- charging the transaction again asks the provider about that payment, or repeats the unanswered request with the same idempotency key, and never starts another charge;
+- charging the transaction again asks the provider about that payment, or repeats the unanswered request with the same idempotency key and the payment method it was made to, even when the payer's default is another one by now, and never starts another charge (`TransactionCommandResult.IsEarlierPayment` says when that is what a command reports);
 - the pay link, **My transactions** and **My invoices** say the payment is being processed and take no other payment;
 - the transaction is not reminded, not reported overdue, and gets no late fee;
 - it can't be canceled, since the money may arrive.
