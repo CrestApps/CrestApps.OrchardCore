@@ -101,7 +101,8 @@
 
                 <div class="mb-3">
                     <label asp-for="SignerName" class="form-label">@T["Your full name"]</label>
-                    <input asp-for="SignerName" class="form-control form-control-lg" autocomplete="name" required maxlength="@SignaturesConstants.MaxNameLength" />
+                    <input asp-for="SignerName" class="form-control form-control-lg" autocomplete="name" required maxlength="@SignaturesConstants.MaxNameLength" aria-describedby="signer-name-error" />
+                    <span asp-validation-for="SignerName" class="text-danger" id="signer-name-error"></span>
                 </div>
 
                 @if (choices > 1)

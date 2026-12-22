@@ -26,4 +26,14 @@ public sealed class SignatureSigner
     /// Gets or sets the party the person signs as or for, such as their contact or their organization's account.
     /// </summary>
     public PartyRef Party { get; set; }
+
+    /// <summary>
+    /// Gets the user the document is for: <see cref="UserId"/>, or the <see cref="Party"/> when that is a user, such as a
+    /// member who signs their own waiver.
+    /// </summary>
+    /// <returns>The user's id, or <see langword="null"/> when no user is named.</returns>
+    public string GetUserId()
+        => !string.IsNullOrEmpty(UserId)
+            ? UserId
+            : Party.Kind == PartyKinds.User && !string.IsNullOrEmpty(Party.Id) ? Party.Id : null;
 }

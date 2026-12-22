@@ -128,7 +128,8 @@ public sealed class SignController : Controller
         {
             foreach (var error in result.Errors)
             {
-                ModelState.AddModelError(string.Empty, error);
+                // The page names its fields as the submission does.
+                ModelState.AddModelError(result.GetMemberName(error), error);
             }
         }
 
@@ -190,7 +191,9 @@ public sealed class SignController : Controller
 
         var opened = await _requests.OpenAsync(SigningLinkCookies.Read(HttpContext, link), await GetVisitorAsync(), HttpContext.RequestAborted);
 
-        if (opened.State != SignatureLinkState.Signed)
+        // A copy that can't be made isn't tried here, or each visit would look through every font of the server. The
+        // background task and Try again now on the request's page make it.
+        if (opened.State != SignatureLinkState.Signed || !opened.Request.HasSignedCopy())
         {
             return NotFound();
         }
