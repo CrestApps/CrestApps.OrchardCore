@@ -80,7 +80,9 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
     /// <inheritdoc/>
     public Task<EstimateCommandResult> SendAsync(string estimateId, CancellationToken cancellationToken = default)
-        => RunAsync(estimateId, async (estimate, result) =>
+
+        // An offer can promise to deduct a prepayment. Looking which are free, and saving the promise, are one step.
+        => RunDeductingAsync(estimateId, async (estimate, result) =>
         {
             if (estimate.Status == EstimateStatus.Sent)
             {
@@ -972,7 +974,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
         if (!locked)
         {
-            return new EstimateCommandResult().Fail(S["Another invoice is being made right now. Try again in a moment."]);
+            return new EstimateCommandResult().Fail(S["Another estimate or invoice is being saved right now. Try again in a moment."]);
         }
 
         await using (locker)

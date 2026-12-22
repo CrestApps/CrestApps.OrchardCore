@@ -322,6 +322,62 @@ public sealed class ProposalTests
     }
 
     [Fact]
+    public async Task APaymentIsPromisedByOneProposalOnly_AlsoWhenItIsOldOrAccepted_OrBothAreSentAtOnce()
+    {
+        // Arrange: a payment of 200, and three proposals to the same client.
+        var tenant = await CreateTenantAsync();
+        var accountId = await CreateAccountAsync(tenant);
+        var auditId = await PayAuditAsync(tenant, accountId, 200m);
+        var (first, second, third) = (await CreateProposalAsync(tenant, accountId), await CreateProposalAsync(tenant, accountId), await CreateProposalAsync(tenant, accountId));
+
+        // Act 1: a proposal that is being sent, and waits for its own lock, holds the payments meanwhile.
+        var isHeld = false;
+        Task sending;
+        var (locker, locked) = await _host.InTenantAsync(tenant, services => EstimateLocks.TryAcquireAsync(services.GetRequiredService<IDistributedLock>(), first));
+        Assert.True(locked);
+
+        await using (locker)
+        {
+            sending = SendAsync(tenant, first);
+
+            for (var i = 0; i < 80 && !isHeld; i++)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
+                isHeld = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IDistributedLock>().IsLockAcquiredAsync("Invoicing:Prepayments"));
+            }
+        }
+
+        await sending;
+
+        // Act 2: accepted, and its invoice isn't made yet.
+        await ChangeAsync(tenant, first, estimate => estimate.Status = EstimateStatus.Accepted);
+        await SendAsync(tenant, second);
+
+        // Act 3: many newer ones are open.
+        await ChangeAsync(tenant, first, estimate => estimate.Status = EstimateStatus.Sent);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IEstimateManager>();
+
+            for (var i = 0; i < 200; i++)
+            {
+                var estimate = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+                estimate.Currency = "USD";
+                estimate.Status = EstimateStatus.Sent;
+                estimate.BillTo.Party = new PartyRef(PartyKinds.Account, accountId);
+                await manager.CreateAsync(estimate, TestContext.Current.CancellationToken);
+            }
+        });
+        await SendAsync(tenant, third);
+
+        // Assert
+        Assert.True(isHeld);
+        Assert.Equal(auditId, Assert.Single((await FindAsync(tenant, first)).PrepaymentCredits).InvoiceId);
+        Assert.Empty((await FindAsync(tenant, second)).PrepaymentCredits ?? []);
+        Assert.Empty((await FindAsync(tenant, third)).PrepaymentCredits ?? []);
+    }
+
+    [Fact]
     public async Task ASignedProposalWhoseConversionNeverBegan_IsShownAsSigned_AndCanBeClosed()
     {
         // Arrange: signed while the proposal could not be changed, as when the site stops right after the signature.

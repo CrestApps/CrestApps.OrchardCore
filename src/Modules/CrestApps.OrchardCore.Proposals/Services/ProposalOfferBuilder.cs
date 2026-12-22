@@ -82,6 +82,8 @@ internal sealed class ProposalOfferBuilder
     // How far ahead the amounts of an agreement without an end are worked out.
     private const int OpenEndedMonths = 24;
 
+    private const int PageSize = 200;
+
     /// <summary>
     /// Freezes the offer onto an estimate that is being sent. The estimate has its number and dates already.
     /// </summary>
@@ -597,15 +599,31 @@ internal sealed class ProposalOfferBuilder
         return null;
     }
 
-    // The prepayments another proposal the client can still sign deducts already: one payment isn't promised twice.
+    // The prepayments another proposal deducts already, one the client can still sign or one that is accepted and not
+    // converted yet: one payment isn't promised twice.
     private async Task<HashSet<string>> ListPromisedAsync(Estimate estimate, PartyRef party, CancellationToken cancellationToken)
     {
-        var open = await _estimates.PageAsync(1, 200, new EstimateQuery { BillTo = [party], Status = EstimateStatus.Sent }, cancellationToken);
+        var promised = new HashSet<string>(StringComparer.Ordinal);
 
-        return [.. (open.Entries ?? [])
-            .Where(other => !string.Equals(other.ItemId, estimate.ItemId, StringComparison.Ordinal))
-            .SelectMany(other => other.PrepaymentCredits ?? [])
-            .Select(credit => credit.InvoiceId)];
+        foreach (var status in new[] { EstimateStatus.Sent, EstimateStatus.Accepted })
+        {
+            for (var page = 1; ; page++)
+            {
+                var entries = ((await _estimates.PageAsync(page, PageSize, new EstimateQuery { BillTo = [party], Status = status }, cancellationToken)).Entries ?? []).ToList();
+
+                promised.UnionWith(entries
+                    .Where(other => !string.Equals(other.ItemId, estimate.ItemId, StringComparison.Ordinal) && other.GetProposalConversion() is not { ConvertedUtc: not null })
+                    .SelectMany(other => other.PrepaymentCredits ?? [])
+                    .Select(credit => credit.InvoiceId));
+
+                if (entries.Count < PageSize)
+                {
+                    break;
+                }
+            }
+        }
+
+        return promised;
     }
 
     // The type's term: it is kept as days on the new agreement, which are known only once the client signs.
