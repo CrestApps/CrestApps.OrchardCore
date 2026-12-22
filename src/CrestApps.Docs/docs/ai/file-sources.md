@@ -106,7 +106,7 @@ Both connectors share the remote folder fields:
 **FTP** adds the host, port (21 when empty), username, password, encryption mode, data connection type, an
 *accept any certificate* switch, connect and read timeouts in milliseconds, and a retry count.
 
-**SFTP** adds the host, port, the [fingerprint of the server's host key](./mcp/sftp#host-key-fingerprint), username, and either a password or a private key with an optional passphrase,
+**SFTP** adds the host, port, the [fingerprint of the server's host key](./mcp/sftp.md#host-key-fingerprint), username, and either a password or a private key with an optional passphrase,
 plus optional proxy settings, a connection timeout, and a keep-alive interval.
 
 A stored password, private key, or passphrase is never sent back to the editor. Leaving the field blank on

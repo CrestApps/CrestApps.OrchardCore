@@ -51,7 +51,7 @@ Some providers keep the credential in memory after its first use:
 | Agent feeds | SFTP password, private key passphrase, feed API keys | `AgentFeedSettings.Sftp.PasswordSecretName`, `PrivateKeyPassphraseSecretName`; `FeedApiTargets[].BearerTokenSecretName` |
 | **Send Signed Webhook** workflow task | Signing secret | `SecretName` |
 
-[Plaid](./plaid) and [Mailchimp](./mailing-lists-mailchimp) keep their credentials only in a secret, so they need the feature.
+[Plaid](./plaid.md) and [Mailchimp](./mailing-lists-mailchimp.md) keep their credentials only in a secret, so they need the feature.
 
 The Twilio SMS webhook and picture messages also read the auth token of Orchard Core's own Twilio settings from the secret those settings name.
 

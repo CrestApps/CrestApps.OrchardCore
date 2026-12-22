@@ -109,7 +109,7 @@ Ask the server's administrator for it, or read it yourself and check it with the
 ssh-keyscan sftp.example.com | ssh-keygen -lf -
 ```
 
-Copy the part that starts with `SHA256:`. To change the server's key without an interruption, enter the old and the new fingerprint, separated by a comma. SFTP [file sources](../file-sources#ftp-and-sftp-connectors) have the same field.
+Copy the part that starts with `SHA256:`. To change the server's key without an interruption, enter the old and the new fingerprint, separated by a comma. SFTP [file sources](../file-sources.md#ftp-and-sftp-connectors) have the same field.
 
 ## Authentication Methods
 
