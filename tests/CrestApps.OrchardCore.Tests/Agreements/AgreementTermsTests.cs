@@ -161,6 +161,27 @@ public sealed class AgreementTermsTests
     }
 
     [Fact]
+    public async Task ChangingAMigratedEntitlement_DoesNotTellOfTheHoursItWasCopiedFrom()
+    {
+        // Arrange (10 hours, copied to an entitlement by the upgrade)
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var agreement = await CreateMigratedAsync(kit);
+
+        // Act
+        await kit.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var stored = await manager.FindByIdAsync(agreement.ItemId);
+            stored.Entitlements[0].Amount = 1200;
+            await manager.UpdateAsync(stored);
+        });
+        var amendments = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementAmendmentService>().ListAsync(agreement.ItemId), commit: false);
+
+        // Assert
+        Assert.Equal(["Entitlements: Hours: Amount: 10 hours → 20 hours"], Assert.Single(amendments).Changes);
+    }
+
+    [Fact]
     public async Task ImportedLinesWithoutIds_GetTheSameIdsEachTime()
     {
         // Arrange
@@ -186,6 +207,34 @@ public sealed class AgreementTermsTests
         Assert.All(stored.Additions, addition => Assert.False(string.IsNullOrEmpty(addition.Id)));
         Assert.Equal(agreement.Additions.Select(addition => addition.Id), stored.Additions.Select(addition => addition.Id));
         Assert.Equal(agreement.Entitlements.Select(entitlement => entitlement.Id), stored.Entitlements.Select(entitlement => entitlement.Id));
+    }
+
+    [Fact]
+    public async Task ALineAddedInPlaceOfOneThatSaysTheSame_IsANewLine()
+    {
+        // Arrange
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Managed services";
+            item.Status = AgreementStatus.Active;
+            item.Additions = [new AgreementAddition { Description = "Workstations", UnitPrice = 75m }];
+        });
+
+        // Act: removed, and added again at another price, checked and saved as the editor does.
+        await kit.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var stored = await manager.FindByIdAsync(agreement.ItemId);
+            stored.Additions = [new AgreementAddition { Description = "Workstations", UnitPrice = 80m }];
+            await manager.ValidateAsync(stored);
+            await manager.UpdateAsync(stored);
+        });
+        var line = Assert.Single((await FindAsync(kit, agreement.ItemId)).Additions);
+
+        // Assert
+        Assert.False(string.IsNullOrEmpty(line.Id));
+        Assert.NotEqual(agreement.Additions[0].Id, line.Id);
     }
 
     [Fact]

@@ -186,6 +186,167 @@ public sealed class AgreementPeriodsTests
     }
 
     [Fact]
+    public async Task AnExpiredAgreement_ThatRunsLonger_IsInForceAgain_AndGivesTheMonthOnce()
+    {
+        // Arrange: 10 hours a month to 20 November, 7 of them used; it expired and its last period closed.
+        var moves = new List<(AgreementStatus, AgreementStatus)>();
+        var observer = new Mock<IAgreementObserver>();
+        observer.Setup(value => value.OnStatusChangedAsync(It.IsAny<Agreement>(), It.IsAny<AgreementStatus>(), It.IsAny<AgreementStatus>(), It.IsAny<CancellationToken>()))
+            .Callback((Agreement _, AgreementStatus from, AgreementStatus to, CancellationToken _) => moves.Add((from, to)))
+            .Returns(Task.CompletedTask);
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services.AddSingleton(observer.Object));
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Support";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2026, 11, 1);
+            item.EndDate = new DateOnly(2026, 11, 20);
+            item.Entitlements = [new AgreementEntitlement { Id = AnHour, Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }];
+        });
+        kit.Usage.Add((agreement.ItemId, At(11, 10), 420));
+        kit.Now = At(11, 25);
+        await kit.RunLifecycleAsync();
+        var expired = await FindAsync(kit, agreement.ItemId);
+
+        // Act
+        var amended = await AmendAsync(kit, agreement.ItemId, item => item.EndDate = new DateOnly(2027, 1, 31));
+        var extended = await FindAsync(kit, agreement.ItemId);
+        var november = await PeriodAsync(kit, agreement.ItemId, new DateOnly(2026, 11, 25));
+        var december = await PeriodAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 5));
+
+        // Assert
+        Assert.Equal((AgreementStatus.Expired, true), (expired.Status, expired.PeriodsSettled));
+        Assert.True(amended.Succeeded, string.Join(" ", amended.Errors));
+        Assert.Equal((AgreementStatus.Active, false), (extended.Status, extended.PeriodsSettled));
+        Assert.Equal([(AgreementStatus.Active, AgreementStatus.Expired), (AgreementStatus.Expired, AgreementStatus.Active)], moves);
+        Assert.Equal((new DateOnly(2026, 11, 21), 180m), (november.Start, november.Allowance));
+        Assert.Equal(600m, december.Allowance);
+    }
+
+    [Theory]
+    [InlineData("Asia/Tokyo", "2026-10-31T23:30:00Z")]
+    [InlineData("America/New_York", "2026-11-01T02:00:00Z")]
+    public async Task AnotherTimeZone_CountsNoUsageTwice_NorLosesAny(string timeZoneId, string usedUtc)
+    {
+        // Arrange: an hour close to midnight on 31 October, by the time zone the agreement had (UTC).
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var agreement = await CreateAsync(kit);
+        var used = DateTime.Parse(usedUtc, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal);
+        kit.Usage.Add((agreement.ItemId, used, 60));
+
+        // Act: October closes with the change.
+        var amended = await AmendAsync(kit, agreement.ItemId, item => item.TimeZoneId = timeZoneId);
+        var stored = await FindAsync(kit, agreement.ItemId);
+        var october = await PeriodAsync(kit, agreement.ItemId, new DateOnly(2026, 10, 15));
+        var november = await PeriodAsync(kit, agreement.ItemId, new DateOnly(2026, 11, 16));
+
+        // Assert: the hour is in the one period it was in, and no late work of October.
+        Assert.True(amended.Succeeded, string.Join(" ", amended.Errors));
+        Assert.Equal(new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc), stored.ClosedPeriods.Single(period => period.Start == new DateOnly(2026, 10, 1)).EndUtc);
+        Assert.Equal(used.Month == 10 ? (60m, 0m) : (0m, 60m), (october.Used, november.Used));
+        Assert.Equal(used.Month == 10 ? 1 : 0, october.Entries.Count);
+        Assert.DoesNotContain(november.Entries, entry => entry.LateForPeriod is not null);
+    }
+
+    [Fact]
+    public async Task ARemovedEntitlement_ClosesItsOpenPeriodAtTheChange()
+    {
+        // Arrange: 12 of 10 hours used this month.
+        var (observer, told) = Listen();
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services.AddSingleton(observer));
+        var agreement = await CreateAsync(kit);
+        kit.Usage.Add((agreement.ItemId, At(11, 10), 720));
+
+        // Act
+        var amended = await AmendAsync(kit, agreement.ItemId, item => item.Entitlements = []);
+
+        // Assert: its overage is kept, and told to whoever bills it.
+        Assert.True(amended.Succeeded, string.Join(" ", amended.Errors));
+        var closed = Assert.Single(told);
+        Assert.Equal((new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 16)), (closed.Start, closed.End));
+        Assert.Equal((720m, 120m), (closed.Used, closed.Overage));
+    }
+
+    [Fact]
+    public async Task ABlockReplacedByAMonthlyAllowance_ClosesBeforeTheAllowanceStarts()
+    {
+        // Arrange: a block since 1 September with an hour used in October and two in November.
+        var (observer, told) = Listen();
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services.AddSingleton(observer));
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Block";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2026, 9, 1);
+            item.Entitlements = [new AgreementEntitlement { Id = "block", Kind = EntitlementKind.Hours, Amount = 6000, Period = EntitlementPeriod.Term }];
+        });
+        kit.Usage.Add((agreement.ItemId, At(10, 10), 60));
+        kit.Usage.Add((agreement.ItemId, At(11, 10), 120));
+
+        // Act
+        await AmendAsync(kit, agreement.ItemId, item => item.Entitlements = [new AgreementEntitlement { Id = "month", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }]);
+        var stored = await FindAsync(kit, agreement.ItemId);
+        var november = await PeriodAsync(kit, agreement.ItemId, new DateOnly(2026, 11, 16));
+
+        // Assert: each hour counts once.
+        var block = Assert.Single(stored.ClosedPeriods);
+        Assert.Equal((new DateOnly(2026, 9, 1), new DateOnly(2026, 10, 31), 60m, EntitlementPeriod.Term), (block.Start, block.End, block.Used, block.Period));
+        Assert.Equal((new DateOnly(2026, 11, 1), 120m), (november.Start, november.Used));
+    }
+
+    [Fact]
+    public async Task ARenewalMadeLate_ClosesItsPeriodsAsTheSitesOwn()
+    {
+        // Arrange: the agreement ends on 30 November, and the site is next up on 10 January.
+        var (observer, told) = Listen();
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services.AddSingleton(observer));
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Support";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2026, 11, 1);
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.RenewalPolicy = new AgreementRenewalPolicy { AutoRenew = true, TermMonths = 12 };
+            item.Entitlements = [new AgreementEntitlement { Id = AnHour, Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }];
+        });
+        kit.Now = new DateTime(2027, 1, 10, 12, 0, 0, DateTimeKind.Utc);
+
+        // Act: the first run renews it, the second works on the renewal.
+        await kit.RunLifecycleAsync();
+        var renewalId = (await FindAsync(kit, agreement.ItemId)).RenewedById;
+        kit.Usage.Add((renewalId, At(12, 10), 720));
+        await kit.RunLifecycleAsync();
+
+        // Assert
+        var december = Assert.Single(told, period => period.Id.StartsWith(renewalId, StringComparison.Ordinal));
+        Assert.Equal((new DateOnly(2026, 12, 1), 120m, false), (december.Start, december.Overage, december.IsHistory));
+    }
+
+    [Fact]
+    public async Task ChangingTerms_WhenTheUsageCantBeRead_IsRefusedWithTheReason()
+    {
+        // Arrange
+        var broken = true;
+        var provider = new Mock<IAgreementUsageProvider>();
+        provider.SetupGet(value => value.Name).Returns("Broken");
+        provider.Setup(value => value.ListAsync(It.IsAny<Agreement>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .Returns(() => broken ? throw new InvalidOperationException("Broken") : Task.FromResult<IReadOnlyList<AgreementUsage>>([]));
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services.AddSingleton(provider.Object));
+        var agreement = await CreateAsync(kit);
+
+        // Act
+        var refused = await AmendAsync(kit, agreement.ItemId, item => item.Entitlements[0].Amount = 1200);
+        var unchanged = await FindAsync(kit, agreement.ItemId);
+        broken = false;
+        var amended = await AmendAsync(kit, agreement.ItemId, item => item.Entitlements[0].Amount = 1200);
+
+        // Assert
+        Assert.Contains("can't be read now", Assert.Single(refused.Errors), StringComparison.Ordinal);
+        Assert.Equal((600m, 0), (unchanged.Entitlements[0].Amount, unchanged.ClosedPeriods.Count));
+        Assert.True(amended.Succeeded, string.Join(" ", amended.Errors));
+    }
+
+    [Fact]
     public async Task ASaveThatChangesNoTerm_LeavesNoAmendment()
     {
         // Arrange
@@ -280,6 +441,9 @@ public sealed class AgreementPeriodsTests
         var result = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(id, action, TestContext.Current.CancellationToken));
         Assert.True(result.Succeeded, string.Join(" ", result.Errors));
     }
+
+    private static Task<AgreementCommandResult> AmendAsync(AgreementsTests.Kit kit, string id, Action<Agreement> change)
+        => kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementAmendmentService>().AmendAsync(id, change, "Agreed with the client", cancellationToken: TestContext.Current.CancellationToken));
 
     private static Task<Agreement> FindAsync(AgreementsTests.Kit kit, string id)
         => kit.Harness.RunAsync(async services => await services.GetRequiredService<IAgreementManager>().FindByIdAsync(id, TestContext.Current.CancellationToken), commit: false);

@@ -7,6 +7,8 @@ using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.AuditTrail.Indexes;
+using OrchardCore.AuditTrail.Models;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Agreements.IntegrationTests;
@@ -72,7 +74,7 @@ public sealed class AgreementWorkflowTests
 
             return (onTicket, onProject, forNew);
         });
-        var topUp = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IAgreementTopUpService>().TopUpAsync(managed.ItemId, (await services.GetRequiredService<IAgreementManager>().FindByIdAsync(managed.ItemId, TestContext.Current.CancellationToken)).Entitlements[0].Id, cancellationToken: TestContext.Current.CancellationToken));
+        var topUp = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IAgreementTopUpService>().TopUpAsync(managed.ItemId, (await services.GetRequiredService<IAgreementManager>().FindByIdAsync(managed.ItemId, TestContext.Current.CancellationToken)).Entitlements[0].Id, "w3-top-up", cancellationToken: TestContext.Current.CancellationToken));
         var renewed = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(managed.ItemId, cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -88,6 +90,24 @@ public sealed class AgreementWorkflowTests
         // Renewed before its end, it stays in force until then; the renewal starts the day after.
         Assert.Equal((AgreementStatus.Active, renewed.Created.ItemId), (renewed.Agreement.Status, renewed.Agreement.RenewedById));
         Assert.Equal(managed.EndDate.Value.AddDays(1), renewed.Created.StartDate);
+    }
+
+    [Fact]
+    public async Task OnASite_TheObserversAreToldOfAStatusChange()
+    {
+        // Arrange: the audit trail is one of the observers.
+        var tenant = await _host.CreateTenantAsync(AgreementsConstants.Features.Agreements, "OrchardCore.AuditTrail");
+        var agreement = await AgreementUsageUnitsTests.CreateAgreementAsync(_host, tenant, AgreementKinds.TimeAndMaterials);
+
+        // Act
+        var suspended = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreement.ItemId, AgreementAction.Suspend, TestContext.Current.CancellationToken));
+        var told = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<global::YesSql.ISession>()
+            .Query<AuditTrailEvent, AuditTrailEventIndex>(index => index.Category == "Agreements" && index.CorrelationId == agreement.ItemId, collection: AuditTrailEvent.Collection)
+            .ListAsync(TestContext.Current.CancellationToken)).Select(item => item.Name).ToList());
+
+        // Assert
+        Assert.True(suspended.Succeeded, string.Join(" ", suspended.Errors));
+        Assert.Single(told, "AgreementStatusChanged");
     }
 
     [Fact]
