@@ -219,15 +219,29 @@ public sealed class SeoStartup : StartupBase
             .AddScoped<IStructuredDataProvider, EditorJsonLdStructuredDataProvider>()
             .AddScoped<IContentHandler, SeoAspectJsonLdHandler>();
 
-        // What robots.txt tells AI crawlers, added to Orchard Core's robots.txt.
+        // What robots.txt tells AI crawlers. AICrawlerRobotsStartup adds it to Orchard Core's robots.txt.
         services
             .AddTransient<IConfigureOptions<AICrawlerOptions>, AICrawlerCatalog>()
-            .AddScoped<RobotsTxtReader>()
-            .AddTransient<IRobotsProvider, AICrawlerRobotsProvider>()
             .AddSiteDisplayDriver<AICrawlerSettingsDisplayDriver>();
 
         // The AI crawler cards are on Orchard Core's Robots page, so the Advanced SEO permission opens that page too.
         services.AddSiteSettingsPermission(SeoConstants.RobotsSettingsGroupId, AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings);
+    }
+}
+
+/// <summary>
+/// Adds the AI crawler rules to Orchard Core's <c>robots.txt</c>, after the rules of every other feature: robots
+/// handlers run in the order of their registration, and allowed AI crawlers get a copy of the rules written so far for
+/// all robots.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Seo)]
+public sealed class AICrawlerRobotsStartup : StartupBase
+{
+    public override int Order => 10_000;
+
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddTransient<IRobotsHandler, AICrawlerRobotsHandler>();
     }
 }
 
