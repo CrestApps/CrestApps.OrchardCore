@@ -37,6 +37,7 @@ internal sealed class ProposalOfferBuilder
     private readonly ICatalog<WaiverDocument> _waivers;
     private readonly ProposalSenderAccess _access;
     private readonly ProposalTermsRenderer _terms;
+    private readonly IEnumerable<IAgreementPartDescriber> _parts;
     private readonly ProposalSummary _summary;
     private readonly ProposalDocumentWriter _writer;
     private readonly ISiteService _siteService;
@@ -55,6 +56,7 @@ internal sealed class ProposalOfferBuilder
         ICatalog<WaiverDocument> waivers,
         ProposalSenderAccess access,
         ProposalTermsRenderer terms,
+        IEnumerable<IAgreementPartDescriber> parts,
         ProposalSummary summary,
         ProposalDocumentWriter writer,
         ISiteService siteService,
@@ -72,6 +74,7 @@ internal sealed class ProposalOfferBuilder
         _waivers = waivers;
         _access = access;
         _terms = terms;
+        _parts = parts;
         _summary = summary;
         _writer = writer;
         _siteService = siteService;
@@ -155,7 +158,7 @@ internal sealed class ProposalOfferBuilder
 
         if (agreement is not null)
         {
-            offer.Summary = _summary.Describe(agreement, offer, forecast, await SiteDates.GetTodayAsync(_siteService, _clock), mode, waiverName);
+            offer.Summary = _summary.Describe(agreement, offer, forecast, await SiteDates.GetTodayAsync(_siteService, _clock), mode, waiverName, await DescribePartsAsync(agreement, cancellationToken));
         }
         else if (waiverName is not null)
         {
@@ -180,6 +183,18 @@ internal sealed class ProposalOfferBuilder
         estimate.Put(offer);
 
         return [];
+    }
+
+    private async Task<List<string>> DescribePartsAsync(Agreement agreement, CancellationToken cancellationToken)
+    {
+        var lines = new List<string>();
+
+        foreach (var part in _parts.Where(part => agreement.Properties?.ContainsKey(part.PartName) == true))
+        {
+            lines.AddRange(await part.DescribeTermsAsync(agreement, cancellationToken) ?? []);
+        }
+
+        return lines;
     }
 
     private async Task<ProposalSigner> GetSignerAsync(Estimate estimate, ProposalTerms terms, CancellationToken cancellationToken)

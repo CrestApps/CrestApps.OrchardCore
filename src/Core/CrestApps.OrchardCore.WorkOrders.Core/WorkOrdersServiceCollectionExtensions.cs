@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.ServiceLevels;
 using CrestApps.OrchardCore.WorkOrders.Core.Indexes;
 using CrestApps.OrchardCore.WorkOrders.Core.Legacy;
@@ -55,6 +56,7 @@ public static class WorkOrdersServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.Agreements.Services.IAgreementTermsValidator, WorkOrderAgreementTermsValidator>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.Agreements.Services.IAgreementUsageProvider, WorkOrderAgreementUsageProvider>());
         services.AddAgreementPartPersonalData<WorkOrderAgreementPersonalData>();
+        services.AddAgreementPartDescriber<WorkOrderAgreementPartDescriber>();
 
         return services;
     }

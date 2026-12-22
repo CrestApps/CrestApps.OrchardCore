@@ -19,7 +19,7 @@ internal sealed class ProposalSummary
         S = stringLocalizer;
     }
 
-    public List<string> Describe(Agreement agreement, ProposalOffer offer, AgreementBillingForecast forecast, DateOnly today, AgreementCollectionMode collectionMode, string waiverName)
+    public List<string> Describe(Agreement agreement, ProposalOffer offer, AgreementBillingForecast forecast, DateOnly today, AgreementCollectionMode collectionMode, string waiverName, IEnumerable<string> partTerms = null)
     {
         ArgumentNullException.ThrowIfNull(agreement);
         ArgumentNullException.ThrowIfNull(offer);
@@ -40,6 +40,8 @@ internal sealed class ProposalSummary
                 : S["Included: {0} hours each month", Number(hours.Hours)]);
         }
 
+        // What other modules keep on the agreement, such as its visits and what each costs.
+        lines.AddRange(partTerms ?? []);
         lines.AddRange(DescribeRecurring(agreement, offer, forecast, today));
         lines.Add(Renewal(agreement));
         lines.Add(collectionMode == AgreementCollectionMode.AutoPay
