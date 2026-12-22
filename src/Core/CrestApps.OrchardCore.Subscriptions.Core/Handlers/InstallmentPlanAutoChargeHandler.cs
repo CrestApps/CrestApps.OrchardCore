@@ -42,6 +42,21 @@ public sealed class InstallmentPlanAutoChargeHandler : TransactionEventHandlerBa
         }
     }
 
+    /// <inheritdoc/>
+    public override async Task PaymentReturnedAsync(Transaction transaction, TransactionEvent reversal, TransactionEvent payment, CancellationToken cancellationToken = default)
+    {
+        if (IsPlanPayment(transaction) && _planService is DefaultInstallmentPlanService plans)
+        {
+            var recorded = await plans.RecordReturnedPaymentAsync(transaction, reversal?.Reason, cancellationToken);
+
+            if (!recorded.Succeeded)
+            {
+                // Not only logged: whoever posts the return records what wasn't done for a person to see.
+                throw new InvalidOperationException($"The returned payment of transaction '{transaction.ItemId}' could not be recorded on its installment plan.");
+            }
+        }
+    }
+
     private static bool IsPlanPayment(Transaction transaction)
         => transaction is not null &&
             string.Equals(transaction.ReferenceType, SubscriptionConstants.InstallmentPlans.ReferenceType, StringComparison.Ordinal) &&

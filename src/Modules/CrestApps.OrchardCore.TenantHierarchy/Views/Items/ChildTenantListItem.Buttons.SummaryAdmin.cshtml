@@ -13,7 +13,7 @@
     </a>
 }
 
-@if (entry.Status == ChildTenantStatus.Failed && item.CanCreate)
+@if (entry.Status == ChildTenantStatus.Failed && item.CanCreate && !item.Info.HasSite)
 {
     <a class="btn btn-success btn-sm" asp-action="Retry" asp-route-id="@entryId" data-url-af="UnsafeUrl">@T["Retry"]</a>
     <a class="btn btn-danger btn-sm" asp-action="Discard" asp-route-id="@entryId" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Discard"]" data-message="@T["Discard {0}? Its address becomes free again.", entry.DisplayName]">@T["Discard"]</a>

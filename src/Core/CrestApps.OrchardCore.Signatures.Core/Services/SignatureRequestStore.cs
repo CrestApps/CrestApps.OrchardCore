@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Signatures.Core.Indexes;
 using CrestApps.OrchardCore.Signatures.Models;
@@ -69,14 +70,15 @@ public sealed class SignatureRequestStore : DocumentCatalog<SignatureRequest, Si
     }
 
     /// <summary>
-    /// Returns the requests of a person: those sent to any of the given e-mail addresses, and those made for or signed by
-    /// any of the given users.
+    /// Returns the requests of a person: those sent to any of the given e-mail addresses, those made for or signed by any
+    /// of the given users, and those someone was asked to sign as or for any of the given parties.
     /// </summary>
     /// <param name="emails">The person's addresses.</param>
     /// <param name="userIds">The ids of the person's users.</param>
+    /// <param name="parties">The records that are the person, such as their contact. Someone else may have signed for them.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The requests.</returns>
-    public async Task<IReadOnlyList<SignatureRequest>> ListBySignerAsync(IEnumerable<string> emails, IEnumerable<string> userIds, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SignatureRequest>> ListBySignerAsync(IEnumerable<string> emails, IEnumerable<string> userIds, IEnumerable<PartyRef> parties, CancellationToken cancellationToken = default)
     {
         var normalized = emails?
             .Where(email => !string.IsNullOrWhiteSpace(email))
@@ -89,7 +91,7 @@ public sealed class SignatureRequestStore : DocumentCatalog<SignatureRequest, Si
             .Distinct(StringComparer.Ordinal)
             .ToArray() ?? [];
 
-        // One query each: both columns have their own index, which one condition over the two can't use.
+        // One query each: every column has its own index, which one condition over them all can't use.
         var found = new Dictionary<string, SignatureRequest>(StringComparer.Ordinal);
 
         if (normalized.Length > 0)
@@ -103,6 +105,17 @@ public sealed class SignatureRequestStore : DocumentCatalog<SignatureRequest, Si
         if (users.Length > 0)
         {
             foreach (var request in await Session.Query<SignatureRequest, SignatureRequestIndex>(index => index.SignerUserId.IsIn(users), collection: CollectionName).ListAsync(cancellationToken))
+            {
+                found.TryAdd(request.ItemId, request);
+            }
+        }
+
+        foreach (var kind in (parties ?? []).Where(party => !party.IsEmpty).GroupBy(party => party.Kind, StringComparer.Ordinal))
+        {
+            var partyKind = SignaturesIndexSchema.Fit(kind.Key, SignaturesIndexSchema.KindLength);
+            var partyIds = kind.Select(party => SignaturesIndexSchema.Fit(party.Id, SignaturesIndexSchema.IdLength)).Distinct(StringComparer.Ordinal).ToArray();
+
+            foreach (var request in await Session.Query<SignatureRequest, SignatureRequestIndex>(index => index.SignerPartyKind == partyKind && index.SignerPartyId.IsIn(partyIds), collection: CollectionName).ListAsync(cancellationToken))
             {
                 found.TryAdd(request.ItemId, request);
             }

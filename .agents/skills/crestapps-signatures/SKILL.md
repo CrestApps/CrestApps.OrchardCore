@@ -38,6 +38,7 @@ Signatures owns the proof that someone agreed to something. Never add another si
 - Store only what was shown: an empty `ConsentText` when the page showed no statement.
 - Never put the token of a link in the address of a page: any script on the page reads it. The signing page swaps it for a cookie first (`SigningLinkCookies`).
 - Print a certificate only through `ISignatureCertificateService`, which refuses a text that no longer matches; `VerifyAsync` says whether a request is intact.
+- When staff need a permission of your own to revoke the request of your record or make a new link for it, register an `ISignatureOwnerProvider` with `AddSignatureOwnerProvider<T>()`. Its `LinkShownAsync` tells you when a link is shown to staff.
 - Never edit `AssentEvidence` after it is made, and never set a request's `Status` or `Evidence` yourself: every change goes through `ISignatureRequestService`, which holds the request's lock.
 - An agreement staff write down for someone is `AssentMethod.Recorded` with `RecordedByUserId`, without an address or a browser: those would be the staff member's.
 - Read the visitor's address with `IClientIPAddressAccessor` and pass it as `RemoteAddress`; the factory keeps it the way the settings say. `RevealAddress(evidence)` returns it when it can be read back.

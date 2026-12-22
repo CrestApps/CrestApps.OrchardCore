@@ -292,7 +292,7 @@ public sealed class PaymentReceiptTests
         Assert.Equal(new DateTime(2026, 10, 12, 19, 30, 0), receipt.IssuedAt);
     }
 
-    private static TransactionReceiptBuilder CreateBuilder(IServiceProvider services = null)
+    internal static TransactionReceiptBuilder CreateBuilder(IServiceProvider services = null)
     {
         var contacts = new Mock<ICustomerContactResolver>();
         contacts

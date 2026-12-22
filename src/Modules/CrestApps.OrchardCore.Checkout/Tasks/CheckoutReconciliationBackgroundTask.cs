@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
+using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 
 namespace CrestApps.OrchardCore.Checkout.Tasks;
@@ -89,8 +90,24 @@ public sealed class CheckoutReconciliationBackgroundTask : IBackgroundTask
 
         CheckoutTelemetry.RecordPending(sessionIds.Count, now - oldestUtc);
 
+        var settings = await siteService.GetSettingsAsync<CheckoutSettings>();
+        var expiresBefore = now - TimeSpan.FromHours(Math.Max(1, settings.SessionLifetimeHours));
+
+        // Checkouts whose customer opened a payment, left it unfinished and hasn't come back to it for a checkout's lifetime.
+        // Nothing of them is in flight, so nobody is waiting for the provider either.
+        var abandoned = pending
+            .GroupBy(attempt => attempt.SessionId, StringComparer.Ordinal)
+            .Where(attempts => !string.IsNullOrEmpty(attempts.Key) && attempts.All(attempt => !attempt.IsInFlight() && (attempt.AskedUtc ?? attempt.UpdatedUtc) < expiresBefore))
+            .Select(attempts => attempts.Key)
+            .ToHashSet(StringComparer.Ordinal);
+
         var completed = 0;
         var failed = 0;
+        var expired = 0;
+
+        // It completes the checkout through the engine, then lets a scheduled charge that waited for the payment go on and
+        // has a person look at a payment whose outcome stays unknown.
+        var resolution = serviceProvider.GetService<IPaymentResolutionService>();
 
         foreach (var sessionId in sessionIds)
         {
@@ -108,9 +125,22 @@ public sealed class CheckoutReconciliationBackgroundTask : IBackgroundTask
                 // unfulfilled purchase; verifying the attempt without running completion would leave it that
                 // way forever. The engine is idempotent, so a session the customer finished in the meantime is
                 // reported as already completed and nothing runs twice.
-                var result = await engine.TryCompleteAsync(sessionId, cancellationToken);
+                var result = resolution is null
+                    ? await engine.TryCompleteAsync(sessionId, cancellationToken)
+                    : await resolution.CheckAsync(sessionId, cancellationToken);
 
                 run.AddItems(1, CheckoutTelemetry.GetResult(result.Status));
+
+                // Asked a moment ago, the provider still has no payment. It is closed at the provider before the checkout is,
+                // so an old pay page can't take money for it later.
+                if (result.Status == CheckoutCompletionStatus.Pending &&
+                    abandoned.Contains(sessionId) &&
+                    (await engine.ExpireAsync(sessionId, cancellationToken)) is { Status: CheckoutCompletionStatus.Canceled } ended &&
+                    string.IsNullOrEmpty(ended.ErrorMessage))
+                {
+                    expired++;
+                    run.AddItems(1, "expired");
+                }
 
                 if (result.Status == CheckoutCompletionStatus.Completed)
                 {
@@ -130,7 +160,12 @@ public sealed class CheckoutReconciliationBackgroundTask : IBackgroundTask
             }
         }
 
-        var expired = await ExpireAbandonedAsync(sessionStore, siteService, engine, logger, run, cancellationToken);
+        if (resolution is not null)
+        {
+            run.AddItems(await resolution.PostWaitingReturnsAsync(cancellationToken), "returns_posted");
+        }
+
+        expired += await ExpireAbandonedAsync(sessionStore, expiresBefore, engine, logger, run, cancellationToken);
 
         if (sessionIds.Count > 0 || expired > 0)
         {
@@ -142,24 +177,21 @@ public sealed class CheckoutReconciliationBackgroundTask : IBackgroundTask
     // pending intent, a subscription waiting on confirmation. Releasing those after the configured lifetime
     // is what keeps the provider's side from filling with the site's forgotten checkouts. The engine refuses
     // to expire anything that actually collected money, so this can never close a paid purchase.
-    private async Task<int> ExpireAbandonedAsync(
+    private static async Task<int> ExpireAbandonedAsync(
         ICheckoutSessionStore sessionStore,
-        ISiteService siteService,
+        DateTime before,
         ICheckoutEngine engine,
         ILogger logger,
         MeasuredTaskRun run,
         CancellationToken cancellationToken)
     {
-        var settings = await siteService.GetSettingsAsync<CheckoutSettings>();
-        var lifetime = TimeSpan.FromHours(Math.Max(1, settings.SessionLifetimeHours));
-        var before = _clock.UtcNow - lifetime;
         var expired = 0;
 
         foreach (var status in new[] { CheckoutSessionStatus.Pending, CheckoutSessionStatus.AwaitingProvider })
         {
-            var abandoned = await sessionStore.GetStaleAsync(status, before, MaxSessionsPerRun, cancellationToken);
+            var stale = await sessionStore.GetStaleAsync(status, before, MaxSessionsPerRun, cancellationToken);
 
-            foreach (var session in abandoned)
+            foreach (var session in stale)
             {
                 if (cancellationToken.IsCancellationRequested)
                 {

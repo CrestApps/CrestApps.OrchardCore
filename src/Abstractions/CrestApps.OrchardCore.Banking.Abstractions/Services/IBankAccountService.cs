@@ -42,6 +42,16 @@ public interface IBankAccountService
     IReadOnlyList<BankAccountNumberError> ApplyNumbers(BankAccount account, string routingNumber, string accountNumber);
 
     /// <summary>
+    /// Returns whether an account already has the given numbers, without giving its own away. A blank value is not
+    /// compared.
+    /// </summary>
+    /// <param name="account">The account.</param>
+    /// <param name="routingNumber">The routing number, or blank.</param>
+    /// <param name="accountNumber">The account number, or blank.</param>
+    /// <returns><see langword="true"/> when each given number is the stored one.</returns>
+    bool HasNumbers(BankAccount account, string routingNumber, string accountNumber);
+
+    /// <summary>
     /// Moves an account that is not saved yet to another status, when <see cref="BankAccountStatuses.Transitions"/>
     /// allows it. The save tells the observers.
     /// </summary>

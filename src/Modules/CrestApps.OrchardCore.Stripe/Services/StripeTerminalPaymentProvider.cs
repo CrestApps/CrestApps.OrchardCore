@@ -157,7 +157,7 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
         {
             _logger.LogWarning(exception, "The Stripe reader payment '{PaymentIntentId}' couldn't be checked.", attempt.ProviderReference);
 
-            return new PaymentVerificationResult { Status = PaymentStatus.Unknown, Currency = attempt.Currency };
+            return new PaymentVerificationResult { Status = PaymentStatus.Unknown, CouldNotCheck = true, Currency = attempt.Currency };
         }
     }
 
@@ -177,6 +177,11 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
         catch (StripeException exception)
         {
             _logger.LogWarning(exception, "The Stripe reader payment '{PaymentIntentId}' couldn't be canceled.", context.Attempt.ProviderReference);
+
+            if (context.VoidOnly)
+            {
+                return PaymentCancelResult.Pending();
+            }
         }
 
         return PaymentCancelResult.Success();

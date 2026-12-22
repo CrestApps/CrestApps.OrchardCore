@@ -35,6 +35,8 @@ To merge several at once, select them in the ticket list and choose **Merge into
 
 **Links** relate a ticket to another ticket or to any record, such as an order or a work order, with a relation: **Related**, **Parent of this ticket**, **Part of this ticket**, **Duplicate** or **Its problem**. Choose the record and the relation, then select **Add link**. To link two tickets you must be able to see both.
 
+A linked record that you may not see is shown as **A record you can't see**. A link to a conversation or a contact center activity shows only what it is, without a name.
+
 ## Problems and incidents
 
 <YouTube video="service-desk-plan-link-and-merge-tickets" title="Video of a problem ticket and its incidents" start={230} end={289} />

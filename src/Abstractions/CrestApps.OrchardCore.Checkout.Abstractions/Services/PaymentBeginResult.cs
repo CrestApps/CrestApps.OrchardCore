@@ -47,6 +47,13 @@ public sealed class PaymentBeginResult
     public bool Declined { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether <see cref="Declined"/> is about the request rather than the money, such as a
+    /// parameter the provider doesn't accept: the provider answered without looking at an earlier request with the same
+    /// idempotency key. It ends a charge asked for the first time, but not one that was asked before and never answered.
+    /// </summary>
+    public bool RefusedBeforeCharging { get; set; }
+
+    /// <summary>
     /// Whether the gateway refused a charge made without the payer present because the card's bank asked the
     /// cardholder to approve it (for example a 3-D Secure challenge). Such a payment can only be taken with the payer
     /// present, so the caller asks them to pay it themselves instead of trying the card again. It is always also
@@ -62,6 +69,22 @@ public sealed class PaymentBeginResult
     public string CardBrand { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the provider was asked for a charge that needs nothing more from the payer
+    /// and it isn't known whether it was taken: the connection was lost, or the provider answered with an error that
+    /// decides nothing. The checkout keeps the payment open, repeats it only with the same idempotency key, and charges
+    /// nothing else for the same debt until the provider answers.
+    /// </summary>
+    public bool OutcomeUnknown { get; set; }
+
+    /// <summary>
+    /// Gets or sets what can be done about a refused payment, one of
+    /// <see cref="CrestApps.OrchardCore.Payments.PaymentFailureKinds"/> or the provider's own kind, when
+    /// <see cref="Declined"/> is <see langword="true"/>. <see langword="null"/> is handled like
+    /// <see cref="CrestApps.OrchardCore.Payments.PaymentFailureKinds.Retryable"/>.
+    /// </summary>
+    public string FailureKind { get; set; }
+
+    /// <summary>
     /// Creates a successful result.
     /// </summary>
     /// <param name="providerReference">The provider's authoritative reference.</param>
@@ -69,7 +92,8 @@ public sealed class PaymentBeginResult
         => new() { Succeeded = true, ProviderReference = providerReference };
 
     /// <summary>
-    /// Creates a failed result.
+    /// Creates a failed result: the payment was not started and nothing was charged. A provider that can't tell uses
+    /// <see cref="Unresolved"/> instead.
     /// </summary>
     /// <param name="errorMessage">The error message.</param>
     public static PaymentBeginResult Failure(string errorMessage)
@@ -91,4 +115,12 @@ public sealed class PaymentBeginResult
     /// <param name="providerReference">The reference of the refused payment, when the gateway created one.</param>
     public static PaymentBeginResult AuthenticationRequired(string errorMessage, string providerReference = null)
         => new() { Succeeded = false, Declined = true, RequiresAuthentication = true, ErrorMessage = errorMessage, ProviderReference = providerReference };
+
+    /// <summary>
+    /// Creates a result for a charge that may or may not have been taken (<see cref="OutcomeUnknown"/>).
+    /// </summary>
+    /// <param name="errorMessage">What went wrong, for an operator.</param>
+    /// <param name="providerReference">The reference of the payment, when the provider gave one.</param>
+    public static PaymentBeginResult Unresolved(string errorMessage, string providerReference = null)
+        => new() { Succeeded = false, OutcomeUnknown = true, ErrorMessage = errorMessage, ProviderReference = providerReference };
 }

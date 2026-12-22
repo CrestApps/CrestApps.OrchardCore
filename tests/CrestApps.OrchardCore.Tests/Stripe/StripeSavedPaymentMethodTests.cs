@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Stripe.Core;
 using CrestApps.OrchardCore.Stripe.Core.Models;
 using CrestApps.OrchardCore.Stripe.Services;
@@ -142,9 +143,10 @@ public sealed class StripeSavedPaymentMethodTests
         // Act
         var result = await provider.BeginAsync(CreateContext(OffSessionData()), TestContext.Current.CancellationToken);
 
-        // Assert
+        // Assert: the money may have been taken, so the caller keeps the charge open.
         Assert.False(result.Succeeded);
         Assert.False(result.Declined);
+        Assert.True(result.OutcomeUnknown);
     }
 
     [Fact]
@@ -180,9 +182,10 @@ public sealed class StripeSavedPaymentMethodTests
         // Act
         var result = await provider.BeginAsync(CreateContext(OffSessionData()), TestContext.Current.CancellationToken);
 
-        // Assert
+        // Assert: the money may have been taken, so the caller keeps the charge open.
         Assert.False(result.Succeeded);
         Assert.False(result.Declined);
+        Assert.True(result.OutcomeUnknown);
     }
 
     [Fact]
@@ -372,6 +375,99 @@ public sealed class StripeSavedPaymentMethodTests
         Assert.True(result.Succeeded);
         intents.Verify(service => service.CancelAsync(It.IsAny<CancelPaymentIntentRequest>()), Times.Never);
     }
+
+    [Theory]
+    [InlineData(false, 120, true)]
+    [InlineData(true, 5, true)]
+    [InlineData(true, 120, false)]
+    public async Task CancelAsync_AnUnansweredCharge_IsOnlyCanceledOnceStripesSearchCanBeTrusted(bool searchWorks, int minutesOld, bool expectedPending)
+    {
+        // Arrange: the charge was sent and never answered, and Stripe's search has nothing for it.
+        var intents = new Mock<IStripePaymentIntentService>();
+        var search = intents.Setup(service => service.FindByCheckoutAttemptAsync("attempt1"));
+
+        if (searchWorks)
+        {
+            search.ReturnsAsync((string)null);
+        }
+        else
+        {
+            search.ThrowsAsync(new HttpRequestException("connection reset"));
+        }
+
+        var provider = CreateProvider(intents.Object);
+        var attempt = CreateUnanswered(TimeSpan.FromMinutes(minutesOld));
+
+        // Act
+        var result = await provider.CancelAsync(new CancelPaymentContext { Session = new CheckoutSession { SessionId = "session-1" }, Attempt = attempt }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((expectedPending, !expectedPending), (result.IsPending, result.Succeeded));
+    }
+
+    [Theory]
+    [InlineData(true, 2, PaymentStatus.Unknown)]
+    [InlineData(false, 25, PaymentStatus.Unknown)]
+    [InlineData(true, 25, PaymentStatus.Failed)]
+    public async Task VerifyAsync_AnUnansweredChargeStripeHasNothingFor_FailsOnlyAfterTheIdempotencyKeyExpired(bool searchWorks, int hoursOld, PaymentStatus expected)
+    {
+        // Arrange
+        var intents = new Mock<IStripePaymentIntentService>();
+        var search = intents.Setup(service => service.FindByCheckoutAttemptAsync("attempt1"));
+
+        if (searchWorks)
+        {
+            search.ReturnsAsync((string)null);
+        }
+        else
+        {
+            search.ThrowsAsync(new HttpRequestException("connection reset"));
+        }
+
+        var provider = CreateProvider(intents.Object);
+
+        // Act
+        var result = await provider.VerifyAsync(new VerifyPaymentContext { Session = new CheckoutSession { SessionId = "session-1" }, Attempt = CreateUnanswered(TimeSpan.FromHours(hoursOld)) }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, result.Status);
+        Assert.Equal(expected == PaymentStatus.Failed ? PaymentFailureKinds.Retryable : null, result.FailureKind);
+    }
+
+    [Theory]
+    [InlineData("processing", true, PaymentStatus.Processing)]
+    [InlineData("processing", false, PaymentStatus.Unknown)]
+    [InlineData("requires_payment_method", true, PaymentStatus.Failed)]
+    [InlineData("requires_payment_method", false, PaymentStatus.Unknown)]
+    public async Task VerifyAsync_SaysASettlingOrRefusedCharge_OnlyWhenNoBuyerCanStillFinishIt(string status, bool offSession, PaymentStatus expected)
+    {
+        // Arrange
+        var intents = new Mock<IStripePaymentIntentService>();
+        intents
+            .Setup(service => service.RetrieveAsync(It.IsAny<RetrievePaymentIntentRequest>()))
+            .ReturnsAsync(new PaymentIntentDetails { Id = "pi_1", Status = status, Amount = 5000, Currency = "usd" });
+
+        var provider = CreateProvider(intents.Object);
+        var attempt = new PaymentAttempt { ItemId = "attempt1", SessionId = "session-1", ProviderReference = "pi_1", Currency = "USD", ExpectedAmount = 50m, IsOffSession = offSession };
+
+        // Act
+        var result = await provider.VerifyAsync(new VerifyPaymentContext { Session = new CheckoutSession { SessionId = "session-1" }, Attempt = attempt }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, result.Status);
+    }
+
+    private static PaymentAttempt CreateUnanswered(TimeSpan age)
+        => new()
+        {
+            ItemId = "attempt1",
+            SessionId = "session-1",
+            Currency = "USD",
+            ExpectedAmount = 50m,
+            IsOffSession = true,
+            IsUnanswered = true,
+            CreatedUtc = DateTime.UtcNow - age,
+        };
 
     private static Dictionary<string, string> DelegatedData()
         => new()

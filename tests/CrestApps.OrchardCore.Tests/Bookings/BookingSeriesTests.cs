@@ -45,6 +45,8 @@ public sealed class BookingSeriesTests : IDisposable
     private BookingBalance _balance;
     private Order _order;
     private decimal _paid;
+    private PaymentAttempt _paymentInFlight;
+
     // Dates and times read the same on every machine.
     public BookingSeriesTests()
     {
@@ -393,6 +395,35 @@ public sealed class BookingSeriesTests : IDisposable
         Assert.Equal([100m, 100m], _refunds);
     }
 
+    [Fact]
+    public async Task ABooking_IsNotCanceled_WhileAPaymentOfItsBalanceIsBeingProcessed()
+    {
+        // Arrange: the bank is still settling the charge of the balance.
+        var service = CreateService(Field());
+
+        _order = NewOrder(lineTotal: 400m, repeat: "FREQ=WEEKLY;COUNT=4");
+        await service.BookAsync(_order, TestContext.Current.CancellationToken);
+        PayWithBalance(paid: 100m, owed: 300m);
+        _paymentInFlight = new PaymentAttempt { ItemId = "attempt-1" };
+
+        // Act
+        var one = await service.CancelAsync(_bookings[1], refund: null, null, "admin", TestContext.Current.CancellationToken);
+        var rest = await service.CancelRestOfSeriesAsync(_bookings[0], refund: null, null, "admin", TestContext.Current.CancellationToken);
+
+        // Assert: nothing is given back, waived or canceled, and staff read why.
+        Assert.Equal((false, false), (one.Succeeded, rest.Succeeded));
+        Assert.Contains("still being processed", Assert.Single(one.Errors), StringComparison.Ordinal);
+        Assert.Empty(_refunds);
+        Assert.Empty(_waived);
+        Assert.All(_bookings, booking => Assert.Equal(BookingStatus.Confirmed, booking.Status));
+        Assert.Equal(BookingBalanceStatus.Scheduled, _balance.Status);
+
+        // Act and assert: once it failed, it can be canceled.
+        _paymentInFlight = null;
+        Assert.True((await service.CancelRestOfSeriesAsync(_bookings[0], refund: null, null, "admin", TestContext.Current.CancellationToken)).Succeeded);
+        Assert.Equal([300m], _waived);
+    }
+
     private static ContentItem Field(Action<BookingPart> configure = null)
     {
         var item = new ContentItem { ContentItemId = "field", DisplayText = "Field 1" };
@@ -617,6 +648,10 @@ public sealed class BookingSeriesTests : IDisposable
                 return new TransactionCommandResult { Transaction = _balanceTransaction };
             });
 
+        var inFlight = new Mock<IPaymentsInFlight>();
+
+        inFlight.Setup(payments => payments.FindAsync(_balanceTransaction.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(() => _paymentInFlight);
+
         var site = new Mock<ISite>();
 
         site.SetupGet(settings => settings.TimeZoneId).Returns("America/New_York");
@@ -642,7 +677,8 @@ public sealed class BookingSeriesTests : IDisposable
             transactions.Object,
             commands.Object,
             [],
-            pricing ?? new BookingPricing([], Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>()));
+            pricing ?? new BookingPricing([], Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>()),
+            inFlight.Object);
     }
 
     private sealed class FreeFirstTimePriceProvider : IBookingPriceProvider

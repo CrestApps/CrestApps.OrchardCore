@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.PaymentAuthorizations</RootNamespace>
+    <Title>CrestApps OrchardCore Payment Authorizations Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for payment authorizations: a payer's signed permission to charge a saved payment method, with
+      its scope (what it covers, the most one charge may take, how often and until when), the exact text the payer
+      signed, the service that finds and reserves an authorization before a charge, the payment rails modules register,
+      and the observers they react with.
+    </Description>
+    <PackageTags>$(PackageTags) Payments Authorization ACH Mandate Recurring Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CrestApps.Core.Abstractions" />
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Parties.Abstractions\CrestApps.OrchardCore.Parties.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Signatures.Abstractions\CrestApps.OrchardCore.Signatures.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

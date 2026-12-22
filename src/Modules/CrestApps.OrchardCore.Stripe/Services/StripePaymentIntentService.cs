@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Stripe.Core;
@@ -230,7 +231,7 @@ public sealed class StripePaymentIntentService : IStripePaymentIntentService
         }
         catch (StripeException ex) when (ex.StripeError is not null)
         {
-            return ToResponse(ex.StripeError, ex.Message);
+            return ToResponse(ex.StripeError, ex.HttpStatusCode, ex.Message);
         }
     }
 
@@ -354,7 +355,7 @@ public sealed class StripePaymentIntentService : IStripePaymentIntentService
         }
         catch (StripeException ex) when (ex.StripeError is not null)
         {
-            return await FromErrorAsync(ex.StripeError, ex.Message, paymentIntentId);
+            return await FromErrorAsync(ex.StripeError, ex.HttpStatusCode, ex.Message, paymentIntentId);
         }
 
         if ((int)response.StatusCode >= 400)
@@ -363,7 +364,7 @@ public sealed class StripePaymentIntentService : IStripePaymentIntentService
 
             return error is null
                 ? new ChargeDelegatedCredentialResponse { ErrorMessage = $"Stripe answered {(int)response.StatusCode}." }
-                : await FromErrorAsync(error, error.Message, paymentIntentId);
+                : await FromErrorAsync(error, response.StatusCode, error.Message, paymentIntentId);
         }
 
         return await WithCardBrandAsync(ToResponse(StripeEntity.FromJson<PaymentIntent>(response.Content)));
@@ -371,7 +372,7 @@ public sealed class StripePaymentIntentService : IStripePaymentIntentService
 
     // A confirm Stripe refuses because the PaymentIntent already moved on, such as one an earlier try confirmed, answers
     // with where it stands now rather than a failure, so a retry never reports a payment that went through as refused.
-    private async Task<ChargeDelegatedCredentialResponse> FromErrorAsync(StripeError error, string fallbackMessage, string paymentIntentId)
+    private async Task<ChargeDelegatedCredentialResponse> FromErrorAsync(StripeError error, HttpStatusCode statusCode, string fallbackMessage, string paymentIntentId)
     {
         if (paymentIntentId is not null && string.Equals(error.Code, "payment_intent_unexpected_state", StringComparison.Ordinal))
         {
@@ -390,7 +391,7 @@ public sealed class StripePaymentIntentService : IStripePaymentIntentService
             }
         }
 
-        return ToResponse(error, fallbackMessage);
+        return ToResponse(error, statusCode, fallbackMessage);
     }
 
     // The bank asked the buyer to approve the payment: the card's brand tells an agent that authenticates the buyer itself
@@ -449,8 +450,11 @@ public sealed class StripePaymentIntentService : IStripePaymentIntentService
             CardBrand = paymentIntent.PaymentMethod?.Card?.Brand,
         };
 
-    private static ChargeDelegatedCredentialResponse ToResponse(StripeError error, string fallbackMessage)
-        => new()
+    private static ChargeDelegatedCredentialResponse ToResponse(StripeError error, HttpStatusCode statusCode, string fallbackMessage)
+    {
+        var declined = IsFinal(error, statusCode);
+
+        return new ChargeDelegatedCredentialResponse
         {
             PaymentIntentId = error.PaymentIntent?.Id,
             Status = error.PaymentIntent?.Status,
@@ -458,21 +462,40 @@ public sealed class StripePaymentIntentService : IStripePaymentIntentService
             DeclineCode = error.DeclineCode,
 
             // A used, expired or revoked token, or one issued to another account, is refused before any card is asked.
-            InvalidCredential = error.Type == "invalid_request_error",
+            InvalidCredential = declined && error.Type == "invalid_request_error",
 
-            Declined = IsFinal(error),
+            Declined = declined,
+            RefusedBeforeCharging = declined && IsRefusedBeforeCharging(error),
             // Stripe was asked not to start its own authentication, and the bank wants the buyer to approve the payment.
-            RequiresAuthentication = string.Equals(error.Code, "authentication_required", StringComparison.Ordinal),
+            RequiresAuthentication = declined && string.Equals(error.Code, "authentication_required", StringComparison.Ordinal),
             CardBrand = error.PaymentMethod?.Card?.Brand,
         };
+    }
 
-    // Whether Stripe's error is its final answer, with no money taken: a card error (the bank refused), or a request it
-    // refused outright (a used token, a bad parameter), which Stripe answers before it charges anything. A new try is
-    // then a new charge and needs a new idempotency key, or Stripe keeps replaying the refusal. Everything else (a
-    // server error, a rate limit, an idempotency conflict) leaves the outcome unknown, and only a retry with the same
-    // key is safe: Stripe replays what it did instead of charging again.
-    internal static bool IsFinal(StripeError error)
-        => error?.Type is "card_error" or "invalid_request_error";
+    // Whether Stripe's error is its final answer to this request, with no money taken: a card error (the bank refused),
+    // or a request it refused outright (a used token, a bad parameter), which Stripe answers before it charges anything.
+    // A new try is then a new charge and needs a new idempotency key, or Stripe keeps replaying the refusal. Everything
+    // else leaves the outcome unknown, and only a retry with the same key is safe: Stripe replays what it did instead of
+    // charging again.
+    internal static bool IsFinal(StripeError error, HttpStatusCode statusCode)
+    {
+        // Answered before Stripe looks at the idempotency key: a revoked or restricted key, the same key still in use, a
+        // lock held by another request, a rate limit. They decide nothing about a charge, whatever type Stripe gives them,
+        // and neither does a server error or a payment that was taken or is still being processed.
+        if (statusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.Conflict or HttpStatusCode.TooManyRequests or HttpStatusCode.FailedDependency ||
+            (int)statusCode >= 500 ||
+            error?.PaymentIntent?.Status is "succeeded" or "processing" or "requires_capture")
+        {
+            return false;
+        }
+
+        return error?.Type is "card_error" or "invalid_request_error";
+    }
+
+    // Whether a final answer is about the request rather than the money. Stripe can give it without looking for an earlier
+    // request with the same idempotency key, so it says nothing about what became of that one.
+    internal static bool IsRefusedBeforeCharging(StripeError error)
+        => error?.Type != "card_error" && error?.PaymentIntent?.Status is not ("requires_payment_method" or "canceled");
 
     // A Google Pay token whose gateway is Stripe is a JSON object holding the card token Stripe made for it.
     internal static string GetGooglePayCardToken(string credential)
@@ -551,6 +574,8 @@ public sealed class StripePaymentIntentService : IStripePaymentIntentService
         {
             // A declined card is an answer, not a fault: report it so the caller can record why and retry later.
             // Only a card error is that answer; a server error or a rate limit says nothing about the money.
+            var declined = IsFinal(ex.StripeError, ex.HttpStatusCode);
+
             return new ChargeOffSessionResponse
             {
                 Succeeded = false,
@@ -558,8 +583,9 @@ public sealed class StripePaymentIntentService : IStripePaymentIntentService
                 Status = ex.StripeError.PaymentIntent?.Status,
                 ErrorMessage = ex.StripeError.Message ?? ex.Message,
                 DeclineCode = ex.StripeError.DeclineCode,
-                RequiresAuthentication = string.Equals(ex.StripeError.Code, "authentication_required", StringComparison.Ordinal),
-                Declined = IsFinal(ex.StripeError),
+                RequiresAuthentication = declined && string.Equals(ex.StripeError.Code, "authentication_required", StringComparison.Ordinal),
+                Declined = declined,
+                RefusedBeforeCharging = declined && IsRefusedBeforeCharging(ex.StripeError),
             };
         }
     }

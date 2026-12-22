@@ -157,7 +157,47 @@ public sealed class TransactionPaymentMethodOwnersTests
         var person = CustomerOwner.ForUser(who == "a billing admin" ? "admin-1" : "user-1");
 
         // Act
-        var named = await TransactionPaymentMethodOwners.MayBeNamedToAsync(transaction, method, person, membership, TestContext.Current.CancellationToken);
+        var named = await TransactionPaymentMethodOwners.MayBeNamedToAsync(transaction, method, person, membership, resolver: null, keptAtCheckout: false, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, named);
+    }
+
+    [Theory]
+    [InlineData("the buyer's, kept at their checkout", "user-1", true)]
+    [InlineData("the buyer's, kept at their checkout", "admin-1", false)]
+    [InlineData("the buyer's", "admin-1", false)]
+    [InlineData("a party's that pays for the account", "admin-1", true)]
+    [InlineData("a party's that pays for the account", "user-1", false)]
+    [InlineData("unknown", "admin-1", false)]
+    public async Task MayBeNamedToAsync_NamesABillingManagerOnlyWhatThePayerOrAPartyPayingForItOwns(string whose, string userId, bool expected)
+    {
+        // Arrange: user-1 ordered for the account, whose billing admin-1 manages.
+        var parent = new PartyRef(PartyKinds.Account, "parent-1");
+        var transaction = new Transaction { OwnerId = "user-1", OwnerKind = CustomerOwnerKind.Authenticated };
+        transaction.SetPayer(_account);
+
+        var resolver = new Mock<IPaymentMethodOwnerResolver>();
+        resolver
+            .Setup(value => value.GetOwnersAsync(It.IsAny<PartyRef>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([_account, parent]);
+
+        var method = whose switch
+        {
+            "the buyer's" => new CustomerPaymentMethod { ItemId = "card", Owner = _user },
+            "a party's that pays for the account" => new CustomerPaymentMethod { ItemId = "card", Owner = parent },
+            _ => null,
+        };
+
+        // Act
+        var named = await TransactionPaymentMethodOwners.MayBeNamedToAsync(
+            transaction,
+            method,
+            CustomerOwner.ForUser(userId),
+            Membership(["admin-1"]),
+            resolver.Object,
+            keptAtCheckout: whose == "the buyer's, kept at their checkout",
+            TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(expected, named);

@@ -31,14 +31,15 @@ public sealed class ChildTenantListItemDisplayDriver : DisplayDriver<ChildTenant
         }
 
         var hasButtons = item.CanEnter
-            || (entry.Status == ChildTenantStatus.Failed && item.CanCreate)
+            || (entry.Status == ChildTenantStatus.Failed && item.CanCreate && !item.Info.HasSite)
             || (entry.Status == ChildTenantStatus.PendingRemoval && item.CanRemove)
             || (item.Info.State == ChildTenantRuntimeState.ChangedByPlatform && item.CanManage);
 
-        // The settings menu is offered once the child tenant is set up and still owned by this parent.
-        var hasMenu = !item.IsBusy
-            && item.Info.State != ChildTenantRuntimeState.ChangedByPlatform
-            && entry.Status != ChildTenantStatus.Failed;
+        // The settings menu is offered once the site of the child tenant exists and still belongs to this parent, also when
+        // its setup was not finished, so a person can always suspend it.
+        var hasMenu = item.IsBusy || entry.Status == ChildTenantStatus.Failed
+            ? item.Info.HasSite && entry.Status != ChildTenantStatus.Removing
+            : item.Info.State != ChildTenantRuntimeState.ChangedByPlatform;
 
         return CombineAsync(
             View("ChildTenantListItem_Checkbox_SummaryAdmin", item)
@@ -52,7 +53,10 @@ public sealed class ChildTenantListItemDisplayDriver : DisplayDriver<ChildTenant
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Description:5")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Name:5")
                 .RenderWhen(() => Task.FromResult(!string.IsNullOrEmpty(entry.Description)
-                    || (entry.Status == ChildTenantStatus.Failed && !string.IsNullOrEmpty(entry.Error)))),
+                    || (entry.Status == ChildTenantStatus.Failed && !string.IsNullOrEmpty(entry.Error))
+                    || (entry.Status == ChildTenantStatus.Failed && item.Info.HasSite)
+                    || (entry.Status == ChildTenantStatus.PendingRemoval && item.Info.State == ChildTenantRuntimeState.Running)
+                    || item.Info.Suspension is not null)),
             View("ChildTenantListItem_Status_SummaryAdmin", item)
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Tags:5")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "State:5"),
@@ -60,6 +64,10 @@ public sealed class ChildTenantListItemDisplayDriver : DisplayDriver<ChildTenant
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Meta:5")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Address:5")
                 .RenderWhen(() => Task.FromResult(!string.IsNullOrEmpty(entry.Host))),
+            View("ChildTenantListItem_Owner_SummaryAdmin", item)
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Meta:7")
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Owner:5")
+                .RenderWhen(() => Task.FromResult(item.Owner is not null)),
             View("ChildTenantListItem_Buttons_SummaryAdmin", item)
                 .Location("Actions:5")
                 .RenderWhen(() => Task.FromResult(hasButtons)),

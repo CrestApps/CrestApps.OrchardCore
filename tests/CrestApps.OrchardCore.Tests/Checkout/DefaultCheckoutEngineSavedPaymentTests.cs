@@ -289,7 +289,7 @@ public sealed class DefaultCheckoutEngineSavedPaymentTests
             attempts,
             providerResolver.Object,
             Mock.Of<ICheckoutRecurringPaymentProviderResolver>(),
-            new CheckoutReconciliationService(attempts, providerResolver.Object, NullLogger<CheckoutReconciliationService>.Instance),
+            new CheckoutReconciliationService(attempts, providerResolver.Object, new TestClock(DateTime.UtcNow), NullLogger<CheckoutReconciliationService>.Instance),
             Mock.Of<ICheckoutRefundService>(),
             [],
             distributedLock.Object,

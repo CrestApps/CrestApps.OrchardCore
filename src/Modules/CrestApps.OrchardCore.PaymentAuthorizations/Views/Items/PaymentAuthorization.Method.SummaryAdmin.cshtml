@@ -1,0 +1,13 @@
+@model ShapeViewModel<PaymentAuthorizationRow>
+
+@{
+    var authorization = Model.Value.Authorization;
+}
+
+<div class="small text-break">
+    @Model.Value.RailName: @authorization.MethodLabel
+    @if (!string.IsNullOrEmpty(authorization.Last4))
+    {
+        <span class="text-nowrap">@T["ending in {0}", authorization.Last4]</span>
+    }
+</div>

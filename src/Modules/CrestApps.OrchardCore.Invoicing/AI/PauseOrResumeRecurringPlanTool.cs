@@ -47,7 +47,7 @@ internal sealed class PauseOrResumeRecurringPlanTool : InvoiceAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Pauses a recurring invoice plan (the invoices due while it is paused are skipped, not made later) or resumes a paused one from its next date on or after today. Returns its status, its next run date and what each run does (draft, issue, issue and e-mail, or issue and charge the saved card). Once resumed, the next invoice is made, and issued, e-mailed or charged as the plan says, as soon as it is due, today included.";
+    public override string Description => "Pauses a recurring invoice plan (the invoices due while it is paused are skipped, not made later) or resumes a paused one from its next date on or after today. Returns its status, its next run date and what each run does (draft, issue, issue and e-mail, or issue and charge the saved payment method). Once resumed, the next invoice is made, and issued, e-mailed or charged as the plan says, as soon as it is due, today included.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
