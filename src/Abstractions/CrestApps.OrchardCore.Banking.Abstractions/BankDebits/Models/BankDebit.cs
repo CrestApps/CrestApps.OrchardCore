@@ -134,7 +134,7 @@ public sealed class BankDebit : CatalogItem
     public DateTime CreatedUtc { get; set; }
 
     /// <summary>
-    /// Gets or sets who asked for it, or <see langword="null"/> for the site itself.
+    /// Gets or sets the user name of who asked for it, or <see langword="null"/> for the site itself.
     /// </summary>
     public string CreatedBy { get; set; }
 

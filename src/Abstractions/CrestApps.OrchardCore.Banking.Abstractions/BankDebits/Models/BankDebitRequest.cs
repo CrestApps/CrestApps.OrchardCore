@@ -71,7 +71,7 @@ public sealed class BankDebitRequest
     public string StatementReference { get; set; }
 
     /// <summary>
-    /// Gets or sets who asks for it, or <see langword="null"/> for the site itself.
+    /// Gets or sets the user name of who asks for it, or <see langword="null"/> for the site itself.
     /// </summary>
     public string CreatedBy { get; set; }
 }

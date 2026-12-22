@@ -9,13 +9,16 @@
 
 @{
     var debit = Model.Value;
+    var tags = new ShapeViewModel<BankDebit>(debit);
+
+    tags.Metadata.Type = "BankDebit_Tags_SummaryAdmin";
 
     async Task<string> LocalAsync(DateTime utc) => (await LocalClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)))).ToString("g");
 }
 <div class="card mb-3">
     <div class="card-header d-flex flex-wrap align-items-center gap-2">
         <span class="me-auto">@T["The debit"]</span>
-        <shape type="BankDebit_Tags_SummaryAdmin" prop-Value="@debit" />
+        @await DisplayAsync(tags)
     </div>
     <div class="card-body">
         <div class="row row-cols-2 row-cols-md-4 g-3">

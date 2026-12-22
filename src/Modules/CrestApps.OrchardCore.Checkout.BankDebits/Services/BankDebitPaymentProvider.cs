@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using CrestApps.OrchardCore.Banking.BankDebits.Models;
 using CrestApps.OrchardCore.Banking.BankDebits.Services;
 using CrestApps.OrchardCore.Checkout.Models;
@@ -128,7 +127,7 @@ internal sealed class BankDebitPaymentProvider :
             owners,
             attempt.ExpectedAmount + attempt.ExpectedTaxAmount,
             attempt.IdempotencyKey,
-            user?.FindFirstValue(ClaimTypes.NameIdentifier),
+            user?.Identity?.Name,
             cancellationToken);
         var result = await _debits.CreateAsync(request, cancellationToken);
 

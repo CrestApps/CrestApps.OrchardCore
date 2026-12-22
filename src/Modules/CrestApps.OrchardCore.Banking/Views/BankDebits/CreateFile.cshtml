@@ -17,6 +17,7 @@
     else
     {
         @T.Plural(Model.WaitingCount, "One debit of {1} waits.", "{0} debits of {1} together wait.", CurrencyScale.FormatForDisplay(Model.WaitingTotal, BankDebitsConstants.Currency) + " " + BankDebitsConstants.Currency)
+        <text> </text>
         @T["Each account and authorization is checked again. The file takes as many as the originator's limits allow; the others wait for the next one."]
     }
 </div>

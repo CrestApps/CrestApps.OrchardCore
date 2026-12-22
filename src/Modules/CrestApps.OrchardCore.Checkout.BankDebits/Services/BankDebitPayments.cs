@@ -132,7 +132,7 @@ internal sealed class BankDebitPayments
     /// <param name="owners">The parties whose accounts pay the balance.</param>
     /// <param name="amount">What is taken.</param>
     /// <param name="idempotencyKey">Names the debit, so asking twice makes it once.</param>
-    /// <param name="createdBy">Who asked for it, or <see langword="null"/> when nobody did, as for an automatic payment.</param>
+    /// <param name="createdBy">The user name of who asked for it, or <see langword="null"/> when nobody did, as for an automatic payment.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation.</param>
     /// <returns>The request.</returns>
     public async Task<BankDebitRequest> DescribeAsync(
