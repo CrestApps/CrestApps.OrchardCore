@@ -1,13 +1,16 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.ViewModels;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -130,7 +133,13 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
             return await EditAsync(agreement, context);
         }
 
-        terms.CollectionMode = model.CollectionMode;
+        // Chosen for the account the agreement is saved with (AgreementCollectionHandler). Left as it was, it isn't chosen
+        // for another account that comes with the same save.
+        if (terms.CollectionMode != model.CollectionMode)
+        {
+            terms.CollectionMode = model.CollectionMode;
+            terms.CollectionAccountId = null;
+        }
 
         // The day billing starts from is the site's choice until someone names another, and stays once something is billed.
         if (record is null)
@@ -215,6 +224,9 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
 
         var mode = AgreementBillingReader.CollectionModeOf(agreement, record);
 
+        await AddUnchargedAsync(model, agreement, record, mode);
+        await AddWaitingAsync(model, agreement);
+
         model.AgreementId = agreement.ItemId;
         model.AccountId = agreement.AccountId;
         model.CollectionMode = mode;
@@ -237,5 +249,67 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
         model.CanBill = user is not null
             && await _authorizationService.AuthorizeAsync(user, AgreementsPermissions.ManageAgreements)
             && await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.IssueInvoices);
+    }
+
+    // The open invoices that aren't charged however the agreement is collected, so someone collects them.
+    private async Task AddUnchargedAsync(AgreementBillingStatusViewModel model, Agreement agreement, AgreementBillingRecord record, AgreementCollectionMode mode)
+    {
+        var others = new List<Invoice>();
+        var paused = new List<Invoice>();
+
+        foreach (var entry in record.Invoices.Where(entry => !entry.IsClosed).Reverse())
+        {
+            if (await _invoices.FindByIdAsync(entry.InvoiceId) is not { Status: InvoiceStatus.Open, AmountDue: > 0 } invoice)
+            {
+                continue;
+            }
+
+            if (AgreementInvoiceBuilder.BillsSomeoneElse(invoice, agreement))
+            {
+                others.Add(invoice);
+
+                continue;
+            }
+
+            foreach (var transactionId in mode == AgreementCollectionMode.AutoPay ? AgreementBillingPayments.TransactionsOf(invoice) : [])
+            {
+                if (await _services.GetRequiredService<ITransactionManager>().FindByIdAsync(transactionId) is { AutoCharge: null, OutstandingAmount: > 0 } transaction
+                    && AgreementBillingPayments.IsPaused(invoice, transaction))
+                {
+                    paused.Add(invoice);
+
+                    break;
+                }
+            }
+        }
+
+        model.OtherAccountInvoices = others;
+        model.PausedInvoices = paused;
+    }
+
+    // Time logged for the days of a renewal that isn't active yet is kept off other invoices (AgreementTimeCoverage), so it
+    // is shown where people look: on the agreement that ended.
+    private async Task AddWaitingAsync(AgreementBillingStatusViewModel model, Agreement agreement)
+    {
+        if (string.IsNullOrEmpty(agreement.RenewedById)
+            || await _services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreement.RenewedById) is not { Status: AgreementStatus.Draft or AgreementStatus.PendingSignature } renewal)
+        {
+            return;
+        }
+
+        var usage = new List<AgreementUsage>();
+
+        foreach (var provider in _services.GetServices<IAgreementUsageProvider>())
+        {
+            usage.AddRange(await provider.ListAsync(renewal, AgreementPeriods.StartOfDayUtc(renewal, renewal.StartDate), _clock.UtcNow));
+        }
+
+        var minutes = usage.Where(entry => entry.Unit == AgreementUsageUnit.Minutes && AgreementTimeCoverage.CountingOn(renewal, AgreementPeriods.DayOf(renewal, entry.StartUtc)).Count > 0).Sum(entry => entry.Amount);
+
+        if (minutes > 0)
+        {
+            model.PendingRenewal = renewal;
+            model.WaitingHours = minutes / 60m;
+        }
     }
 }

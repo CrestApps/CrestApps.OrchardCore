@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -36,9 +37,10 @@ internal sealed class AgreementBillingPayments
         S = stringLocalizer;
     }
 
-    // Has the automatic charge of each open invoice follow the agreement: taken off while the agreement is collected by hand
-    // or days on the invoice are to be credited, put back after, and made once a payment method is there again. A charge
-    // someone else took off stays off. Then keeps whether the account can be charged.
+    // Has the automatic charge of each open invoice follow the agreement: taken off while the agreement is collected by
+    // hand, the invoice bills another account than it now has, or days on it are to be credited; put back after; and made
+    // once a payment method is there again, or its reminders are resumed. A charge someone else took off stays off. Then
+    // keeps whether the account can be charged.
     public async Task FollowChargesAsync(string agreementId, AgreementBillingResult result, CancellationToken cancellationToken)
     {
         var (isAutomatic, isNeeded, canCharge, wasMissing) = (false, false, false, false);
@@ -53,7 +55,7 @@ internal sealed class AgreementBillingPayments
             isNeeded = isAutomatic && (agreement.Status is AgreementStatus.Active or AgreementStatus.Paused || record.Invoices.Exists(invoice => !invoice.IsClosed));
             canCharge = isNeeded && await services.GetRequiredService<AgreementPaymentSetup>().CanChargeAsync(agreement, cancellationToken);
             wasMissing = record.PaymentSetupMissingSinceUtc is not null;
-            open = [.. record.Invoices.Where(invoice => !invoice.IsClosed && (isAutomatic || invoice.KeepsCharge)).Select(invoice => invoice.InvoiceId)];
+            open = [.. record.Invoices.Where(invoice => isAutomatic && !invoice.IsClosed).Select(invoice => invoice.InvoiceId)];
         });
 
         foreach (var invoiceId in open)
@@ -110,7 +112,7 @@ internal sealed class AgreementBillingPayments
 
             if (record is not null && (isGone || record.CollectionMode == AgreementCollectionMode.Manual))
             {
-                open = [.. record.Invoices.Where(invoice => !invoice.IsClosed && (isGone || !invoice.KeepsCharge)).Select(invoice => invoice.InvoiceId)];
+                open = [.. record.Invoices.Where(invoice => !invoice.IsClosed).Select(invoice => invoice.InvoiceId)];
             }
         });
 
@@ -121,36 +123,57 @@ internal sealed class AgreementBillingPayments
     }
 
     // Writes down the revisions people drafted, which the record doesn't know yet, while nothing of the agreement may be
-    // charged, or not all of it: one drafted then has its charge taken off, and gets it back once that is over.
+    // charged, or not all of it: one drafted then has its charge taken off, and gets it back once that is over. So does one
+    // of an account the agreement had before: issuing it asks no handler, so it is seen to while it is a draft.
     private Task AdoptRevisionsAsync(string agreementId, CancellationToken cancellationToken)
         => _work.RunAsync(async services =>
         {
             var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
             var agreement = await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, cancellationToken);
-            var isAutomatic = agreement is not null && record?.CollectionMode == AgreementCollectionMode.AutoPay;
 
-            if (record is null
-                || isAutomatic && agreement.Status != AgreementStatus.Paused
-                    && !record.Charges.Exists(charge => charge.IsDrafted)
-                    && !record.Invoices.Exists(invoice => !invoice.IsClosed && (invoice.AwaitsCredit || invoice.ChargeState == AgreementInvoiceChargeState.Held)))
+            if (record is null)
             {
                 return;
             }
 
-            var off = isAutomatic ? AgreementInvoiceChargeState.Held : AgreementInvoiceChargeState.Stopped;
+            var isAutomatic = agreement is not null && record.CollectionMode == AgreementCollectionMode.AutoPay;
+            var mayHold = isAutomatic
+                && (agreement.Status == AgreementStatus.Paused
+                    || record.Charges.Exists(charge => charge.IsDrafted)
+                    || record.Invoices.Exists(invoice => !invoice.IsClosed && (invoice.AwaitsCredit || invoice.ChargeState == AgreementInvoiceChargeState.Held)));
+            var account = new PartyRef(PartyKinds.Account, record.AccountId);
+            var others = new HashSet<PartyRef>();
+
+            foreach (var entry in record.Invoices.Where(entry => !entry.IsClosed))
+            {
+                if (await services.GetRequiredService<IInvoiceStore>().FindByIdAsync(entry.InvoiceId, cancellationToken) is { BillTo.Party: { IsEmpty: false } payer } && payer != account)
+                {
+                    others.Add(payer);
+                }
+            }
+
+            if (isAutomatic && !mayHold && others.Count == 0)
+            {
+                return;
+            }
+
             var changed = false;
 
-            foreach (var invoice in await ListUnissuedAsync(services, agreementId, record.AccountId, cancellationToken))
+            foreach (var invoice in await ListUnissuedAsync(services, agreementId, [account, .. others], cancellationToken))
             {
-                if (record.Invoices.Exists(entry => entry.InvoiceId == invoice.ItemId))
+                var isByHand = !isAutomatic || AgreementInvoiceBuilder.BillsSomeoneElse(invoice, agreement);
+
+                if (!isByHand && !mayHold || record.Invoices.Exists(entry => entry.InvoiceId == invoice.ItemId))
                 {
                     continue;
                 }
 
+                var off = isByHand ? AgreementInvoiceChargeState.Stopped : AgreementInvoiceChargeState.Held;
+
                 // The charge of a revision that asks for days to be credited is taken off as it is drafted
                 // (AgreementInvoiceHandler).
                 var isOff = record.Invoices.Exists(entry => entry.InvoiceId == invoice.RevisionOfId && entry.ChargeState == off)
-                    || (isAutomatic ? !invoice.AutoCharge && await IsHeldAsync(services, agreement, record, invoice, cancellationToken) : invoice.AutoCharge);
+                    || (isByHand ? invoice.AutoCharge : !invoice.AutoCharge && await IsHeldAsync(services, agreement, record, invoice, cancellationToken));
 
                 record.Invoices.Add(new AgreementBillingInvoice
                 {
@@ -217,16 +240,9 @@ internal sealed class AgreementBillingPayments
                 return;
             }
 
-            // One that bills another account than the agreement now has goes on as that account was collected.
-            var isOtherAccount = agreement is not null && invoice.BillTo?.Party is { IsEmpty: false } payer && payer != AgreementInvoiceBuilder.PayerOf(agreement);
-            var isByHand = agreement is null || !entry.KeepsCharge && (isOtherAccount || record.CollectionMode == AgreementCollectionMode.Manual);
+            // Automatically was chosen for the account the agreement has now, not for the one before.
+            var isByHand = agreement is null || record.CollectionMode == AgreementCollectionMode.Manual || AgreementInvoiceBuilder.BillsSomeoneElse(invoice, agreement);
             var isHeld = !isByHand && await IsHeldAsync(services, agreement, record, invoice, cancellationToken);
-
-            if (entry.KeepsCharge && !isByHand)
-            {
-                canCharge = await services.GetRequiredService<AgreementPaymentSetup>().CanChargeAsync(invoice.BillTo.Party, cancellationToken);
-                isBack = false;
-            }
             var before = entry.ChargeState;
 
             isStopped = isByHand || isHeld;
@@ -307,7 +323,6 @@ internal sealed class AgreementBillingPayments
                     if (!canCharge)
                     {
                         entry.ChargeState = AgreementInvoiceChargeState.Awaiting;
-                        entry.RetriesCharge |= entry.KeepsCharge;
                         put = [];
                     }
                 }
@@ -378,6 +393,7 @@ internal sealed class AgreementBillingPayments
     {
         var isScheduled = true;
         List<string> due = [];
+        List<string> paused = [];
 
         foreach (var transactionId in transactionIds)
         {
@@ -388,6 +404,14 @@ internal sealed class AgreementBillingPayments
 
                 if (transaction is null or { OutstandingAmount: <= 0 })
                 {
+                    return;
+                }
+
+                // The customer disputes it, or arranged to pay later. It is looked at again on each run.
+                if (IsPaused(invoice, transaction))
+                {
+                    paused.Add(transactionId);
+
                     return;
                 }
 
@@ -427,12 +451,18 @@ internal sealed class AgreementBillingPayments
 
             if (record.Invoices.Find(item => item.InvoiceId == invoiceId) is { } entry)
             {
-                entry.ChargeState = isScheduled ? AgreementInvoiceChargeState.Scheduled : AgreementInvoiceChargeState.Awaiting;
-                entry.StoppedTransactionIds = isScheduled ? [] : transactionIds;
+                // The ledger was busy, say, or reminders are paused. A charge that is given up for want of a payment method isn't
+                // retried.
+                var left = isScheduled ? paused : transactionIds;
+                var state = left.Count == 0 ? AgreementInvoiceChargeState.Scheduled : AgreementInvoiceChargeState.Awaiting;
 
-                // The ledger was busy, say. A charge that is given up for want of a payment method isn't retried.
-                entry.RetriesCharge = !isScheduled;
-                await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
+                if (entry.ChargeState != state || entry.RetriesCharge != left.Count > 0 || !entry.StoppedTransactionIds.SequenceEqual(left, StringComparer.Ordinal))
+                {
+                    entry.ChargeState = state;
+                    entry.StoppedTransactionIds = left;
+                    entry.RetriesCharge = left.Count > 0;
+                    await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
+                }
             }
         });
 
@@ -443,7 +473,21 @@ internal sealed class AgreementBillingPayments
         }
     }
 
-    private static IEnumerable<string> TransactionsOf(Invoice invoice)
+    /// <summary>
+    /// Tells whether someone paused the reminders of what an invoice asks for, so it isn't charged either.
+    /// </summary>
+    /// <param name="invoice">The invoice.</param>
+    /// <param name="transaction">What it asks for, or a part of it.</param>
+    /// <returns>Whether someone did.</returns>
+    internal static bool IsPaused(Invoice invoice, Transaction transaction)
+        => invoice.RemindersPaused || transaction.RemindersPaused;
+
+    /// <summary>
+    /// Gives what an invoice asks for on the ledger: the whole, or each part of its payment schedule.
+    /// </summary>
+    /// <param name="invoice">The invoice.</param>
+    /// <returns>The ids.</returns>
+    internal static IEnumerable<string> TransactionsOf(Invoice invoice)
         => (invoice.Schedule is { Count: > 0 } parts ? parts.Select(part => part.TransactionId) : [invoice.TransactionId]).Where(id => !string.IsNullOrEmpty(id));
 
     // Whether days on an invoice are to be given back, so charging it whole would take too much: they are on a draft credit
@@ -487,7 +531,7 @@ internal sealed class AgreementBillingPayments
 
     // The invoices of an agreement nobody issued yet: drafts, those sent back by their approver, those waiting for approval
     // and revisions.
-    private static async Task<List<Invoice>> ListUnissuedAsync(IServiceProvider services, string agreementId, string accountId, CancellationToken cancellationToken)
+    private static async Task<List<Invoice>> ListUnissuedAsync(IServiceProvider services, string agreementId, IReadOnlyList<PartyRef> payers, CancellationToken cancellationToken)
     {
         const int PageSize = 100;
 
@@ -497,7 +541,7 @@ internal sealed class AgreementBillingPayments
         {
             for (var page = 1; ; page++)
             {
-                var query = new InvoiceQuery { Status = status, BillTo = [new PartyRef(PartyKinds.Account, accountId)] };
+                var query = new InvoiceQuery { Status = status, BillTo = [.. payers] };
                 var entries = (await services.GetRequiredService<IInvoiceManager>().PageAsync(page, PageSize, query, cancellationToken)).Entries.ToList();
 
                 found.AddRange(entries.Where(invoice => AgreementInvoicesObserver.AgreementsOf(invoice).Contains(agreementId, StringComparer.Ordinal)));

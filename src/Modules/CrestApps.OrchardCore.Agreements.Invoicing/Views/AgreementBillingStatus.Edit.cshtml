@@ -1,4 +1,5 @@
 @using System.Globalization
+@using Microsoft.AspNetCore.Mvc.Rendering
 @using CrestApps.OrchardCore.Checkout
 @using CrestApps.OrchardCore.Parties.Models
 @model AgreementBillingStatusViewModel
@@ -34,6 +35,24 @@
             _ => T["Unpaid"].Value,
         },
     };
+
+    Microsoft.AspNetCore.Html.IHtmlContent OpenInvoices(IReadOnlyList<Invoice> invoices)
+    {
+        var list = new TagBuilder("ul");
+        list.AddCssClass("list-unstyled mb-0");
+
+        foreach (var invoice in invoices)
+        {
+            var link = new TagBuilder("a");
+            link.Attributes["href"] = Url.Action("Detail", "InvoicesAdmin", new { area = InvoicingConstants.Features.Area, itemId = invoice.ItemId });
+            link.InnerHtml.Append(invoice.Number);
+            var item = new TagBuilder("li");
+            item.InnerHtml.AppendHtml(link).Append(" ").Append(MoneyFormatter.Format(invoice.AmountDue, invoice.Currency));
+            list.InnerHtml.AppendHtml(item);
+        }
+
+        return list;
+    }
 }
 <hr />
 <div class="ocat-wrapper">
@@ -58,7 +77,7 @@
         }
         @if (Model.IsAccountChanged)
         {
-            <div class="alert alert-info" role="status" data-agreement-account-changed>@T["This agreement got another account, so it is collected by hand. Someone who may issue invoices can have the new account charged automatically."]</div>
+            <div class="alert alert-info" role="status" data-agreement-account-changed>@T["This agreement got another account, so nothing of it is charged automatically any more, neither to the new account nor to the one before. Someone who may issue invoices can choose Automatically again, for the new account."]</div>
         }
         @if (Model.IsOverdue)
         {
@@ -110,6 +129,30 @@
                     </ul>
                 </dd>
             }
+            @if (Model.OtherAccountInvoices.Count > 0)
+            {
+                <dt class="col-sm-4">@T["Owed by another account"]</dt>
+                <dd class="col-sm-8" data-agreement-other-account>
+                    <span class="d-block text-body-secondary">@T["These bill another account than the agreement has now. They are never charged automatically, so collect them by hand."]</span>
+                    @OpenInvoices(Model.OtherAccountInvoices)
+                </dd>
+            }
+            @if (Model.PausedInvoices.Count > 0)
+            {
+                <dt class="col-sm-4">@T["Reminders paused"]</dt>
+                <dd class="col-sm-8" data-agreement-paused>
+                    <span class="d-block text-body-secondary">@T["These aren't charged while their payment reminders are paused. They are once someone resumes the reminders."]</span>
+                    @OpenInvoices(Model.PausedInvoices)
+                </dd>
+            }
+            @if (Model.PendingRenewal is { } renewal)
+            {
+                <dt class="col-sm-4">@T["Waiting for the renewal"]</dt>
+                <dd class="col-sm-8" data-agreement-waiting>
+                    <span>@T["{0} h", Model.WaitingHours.ToString("0.##", CultureInfo.CurrentCulture)]</span>
+                    <span class="d-block text-body-secondary">@T["Logged for the days of the renewal {0}, which isn't active yet. The renewal counts them once it is; until then they are on no invoice.", renewal.Number]</span>
+                </dd>
+            }
             @if (Model.Skipped.Count > 0)
             {
                 <dt class="col-sm-4">@T["Not billed"]</dt>
@@ -118,7 +161,7 @@
                     {
                         <div data-agreement-skipped-reason="@group.Key">
                             <span class="d-block text-body-secondary">@(group.Key == AgreementBillingSkipReason.NoOverageRate
-                                ? T["Hours past what is included, without an overage rate. They are billed once the hours have one:"]
+                                ? T["Hours past what is included, without an overage rate. They stay unbilled; a rate that takes effect on the first day of their period, or earlier, bills them:"]
                                 : T["Due before {0}, the first day billed:", Model.BillFrom.ToString("d", CultureInfo.CurrentCulture)])</span>
                             <ul class="list-unstyled mb-0">
                                 @foreach (var skipped in group)

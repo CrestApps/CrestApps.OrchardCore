@@ -42,21 +42,33 @@ internal sealed class AgreementBillingReader
     }
 
     /// <summary>
-    /// Tells how an agreement is collected: as its terms say, or as the site did when its billing started. One that got
-    /// another account to bill is collected by hand until someone has that one charged.
+    /// Tells how an agreement is collected: as its terms say, or as the site did when its billing started. Automatically goes
+    /// for the account it was chosen for: one that got another to bill is collected by hand until someone has that one
+    /// charged.
     /// </summary>
     /// <param name="agreement">The agreement.</param>
     /// <param name="record">What was billed of it.</param>
     /// <returns>How it is collected.</returns>
     public static AgreementCollectionMode CollectionModeOf(Agreement agreement, AgreementBillingRecord record)
     {
-        if (!string.IsNullOrEmpty(record.AccountId) && !string.Equals(record.AccountId, agreement.AccountId, StringComparison.Ordinal))
+        var isOtherAccount = !string.IsNullOrEmpty(record.AccountId) && !string.Equals(record.AccountId, agreement.AccountId, StringComparison.Ordinal);
+
+        if (agreement.TryGet<AgreementBillingTerms>(out var terms) && terms.CollectionMode is { } mode)
         {
-            return AgreementCollectionMode.Manual;
+            return mode == AgreementCollectionMode.AutoPay && !(IsForItsAccount(agreement, terms) ?? !isOtherAccount) ? AgreementCollectionMode.Manual : mode;
         }
 
-        return agreement.TryGet<AgreementBillingTerms>(out var terms) && terms.CollectionMode is { } mode ? mode : record.DefaultCollectionMode;
+        return isOtherAccount ? AgreementCollectionMode.Manual : record.DefaultCollectionMode;
     }
+
+    /// <summary>
+    /// Tells whether collecting automatically was chosen for the account an agreement now has.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="terms">Its billing terms.</param>
+    /// <returns>Whether it was, or <see langword="null"/> when the terms don't say for which account.</returns>
+    public static bool? IsForItsAccount(Agreement agreement, AgreementBillingTerms terms)
+        => string.IsNullOrEmpty(terms.CollectionAccountId) ? null : string.Equals(terms.CollectionAccountId, agreement.AccountId, StringComparison.Ordinal);
 
     /// <summary>
     /// Tells whether an agreement ended.

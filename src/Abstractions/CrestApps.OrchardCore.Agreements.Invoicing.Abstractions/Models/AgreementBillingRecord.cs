@@ -73,8 +73,9 @@ public sealed class AgreementBillingRecord : CatalogItem
     public DateTime? PaymentSetupMissingSinceUtc { get; set; }
 
     /// <summary>
-    /// Gets or sets when the agreement, collected automatically until then, got another account to bill, in UTC. It is
-    /// collected by hand since, until someone has the new account charged automatically; <see langword="null"/> otherwise.
+    /// Gets or sets when the agreement, collected automatically until then, got another account to bill, in UTC. Nothing of
+    /// it is charged since, whichever account it bills, until someone has the new account charged automatically;
+    /// <see langword="null"/> otherwise.
     /// </summary>
     public DateTime? AccountChangedUtc { get; set; }
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
@@ -272,6 +273,51 @@ public sealed class AgreementBillingTests
         Assert.Single(before);
         Assert.Equal([InvoiceStatus.Open, InvoiceStatus.Void], (await ListInvoicesAsync(tenant)).Select(item => item.Status).Order());
         Assert.DoesNotContain("data-agreement-void-invoice", await GetAsync(client, $"Admin/agreements/edit/{id}"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnotherAccount_IsSaidOnTheCard_WithWhatTheOneBeforeOwes_AndTheEditorKeepsWhyAndFromWhen()
+    {
+        // Arrange: charged automatically, but the first account keeps no payment method.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var (first, second) = (await CreateAccountAsync(tenant), await CreateAccountAsync(tenant));
+        await KeepCardAsync(tenant, second);
+        var id = await CreateAgreementAsync(tenant, first, AgreementCollectionMode.AutoPay, AgreementStatus.Active);
+        await BillAsync(tenant, id);
+        var invoice = Assert.Single(await ListInvoicesAsync(tenant));
+        using var client = await _host.CreateAdminClientAsync(tenant);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var agreement = await manager.FindByIdAsync(id, TestContext.Current.CancellationToken);
+            agreement.AccountId = second;
+            await manager.UpdateAsync(agreement, cancellationToken: TestContext.Current.CancellationToken);
+        });
+        await BillAsync(tenant, id);
+        await BillAsync(tenant, id);
+        var changed = await ReadAsync(tenant, id);
+
+        // Act: the page, then a save of it that says why and from when.
+        var page = await GetAsync(client, $"Admin/agreements/edit/{id}");
+        var (action, fields) = TestForm.Read(page, "/agreements/edit/");
+        const string reason = "AgreementLifecycle.AmendmentReason";
+        const string date = "AgreementLifecycle.AmendmentDate";
+        Assert.Single(fields, field => field.Key == reason);
+        Assert.Single(fields, field => field.Key == date);
+        await PostAsync(client, action, [.. fields.Where(field => field.Key is not (reason or date)), new(reason, "Moved to the parent company"), new(date, changed.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))]);
+
+        // Assert
+        Assert.Contains("data-agreement-account-changed", page, StringComparison.Ordinal);
+        Assert.Contains("data-agreement-other-account", page, StringComparison.Ordinal);
+        Assert.Contains(invoice.Number, page, StringComparison.Ordinal);
+        var still = Assert.Single(await ListInvoicesAsync(tenant));
+        Assert.Equal((invoice.ItemId, InvoiceSettlement.Unpaid), (still.ItemId, still.Settlement));
+        Assert.True(changed.TryGet<AgreementBillingTerms>(out var terms));
+        Assert.Equal(AgreementCollectionMode.Manual, terms.CollectionMode);
+
+        var amendments = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementAmendmentService>().ListAsync(id, TestContext.Current.CancellationToken));
+        var amendment = amendments[0];
+        Assert.Equal(("Moved to the parent company", changed.StartDate), (amendment.Reason, amendment.EffectiveDate));
     }
 
     [Fact]

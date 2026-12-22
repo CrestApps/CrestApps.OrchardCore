@@ -46,6 +46,12 @@ internal sealed class AgreementBillingPartDescriber : IAgreementPartDescriber
             changes.Add(new AgreementPartChange(S["Collected: {0} → {1}", NameOf(was.CollectionMode), NameOf(now.CollectionMode)].Value));
         }
 
+        // Chosen again, for the account it got since. Which one isn't said: the change of the account says it.
+        if (was.CollectionMode == AgreementCollectionMode.AutoPay && now.CollectionMode == was.CollectionMode && was.CollectionAccountId != now.CollectionAccountId)
+        {
+            changes.Add(new AgreementPartChange(S["Collected automatically from the new account"].Value));
+        }
+
         if (was.BillFrom != now.BillFrom)
         {
             changes.Add(new AgreementPartChange(S["Billed from: {0} → {1}", NameOf(was.BillFrom), NameOf(now.BillFrom)].Value));

@@ -196,7 +196,9 @@ internal sealed class AgreementBillingInvoices
 
             foreach (var entry in record.Invoices.Where(invoice => !invoice.IsHandled))
             {
-                var state = !isAutomatic ? AgreementInvoiceChargeState.Stopped
+                // One that was drafted for the account before is collected from it by hand.
+                var isByHand = !isAutomatic || (await services.GetRequiredService<IInvoiceStore>().FindByIdAsync(entry.InvoiceId, cancellationToken))?.BillTo?.Party.Id is { } payer && payer != accountId;
+                var state = isByHand ? AgreementInvoiceChargeState.Stopped
                     : entry.AwaitsCredit ? AgreementInvoiceChargeState.Held
                     : AgreementInvoiceChargeState.None;
 
