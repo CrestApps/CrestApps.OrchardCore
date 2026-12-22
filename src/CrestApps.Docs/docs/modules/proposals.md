@@ -1,0 +1,110 @@
+---
+sidebar_label: Proposals
+title: Proposals
+user_manual: user-manual/commerce/proposals
+description: "Lets a client sign an estimate online, with the master agreement when it isn't signed yet, and turns it once into an active agreement and its first invoice. Agreements can renew by a proposal too."
+---
+
+**Proposals** (`CrestApps.OrchardCore.Proposals`) makes an [estimate](invoicing.md#estimates) something a client signs online. What they sign becomes an active [agreement](agreements.md), billed by [Agreement Billing](agreements-invoicing.md), and a first invoice. A proposal is an estimate with more kept on it: there is no second quote record, number or list.
+
+| Project | Holds |
+| --- | --- |
+| `CrestApps.OrchardCore.Proposals.Abstractions` | `ProposalTerms`, `ProposalOffer`, `ProposalSigning`, `ProposalConversion`, `ProposalSettings`, `IProposalConversionService`, `IProposalRenewalService`, `IProposalObserver`, `ProposalsPermissions`, and `GetProposalTerms()`, `GetProposalOffer()`, `GetProposalSigning()` and `GetProposalConversion()` of an `Estimate` |
+| `CrestApps.OrchardCore.Proposals` | The **Proposals** feature, which depends on **Agreement Billing**, **Invoicing Estimates**, **Signatures** and **Waiver Signing Links** |
+
+## What a proposal keeps
+
+| Part of the estimate | Written | Holds |
+| --- | --- | --- |
+| `ProposalTerms` | While it is a draft | What staff chose: the signer, the agreement type, term, included hours, overage rate, renewal, how it is collected, and what the first invoice does |
+| `ProposalOffer` | Once, when it is sent | The offer the client signs: the whole agreement as JSON, its days, the terms with their merge fields filled in, the master agreement it needs, what the first invoice comes to, the document as HTML, and a fingerprint |
+| `ProposalSigning` | When the client first opens it | The signature requests: the proposal's own and the master agreement's |
+| `ProposalConversion` | When it is signed | How far the conversion is, its next try and what it made |
+
+## Sending freezes the offer
+
+`IEstimateCommandService.SendAsync` runs the module's `IEstimateLifecycleHandler` before it saves, so the offer is frozen in the same transaction or the estimate isn't sent. Nothing reads the agreement type, the settings or `ProposalTerms` after that.
+
+- The section with the **recurring** lines becomes the agreement. A proposal has at most one, and every recurring line must be in it. One-time lines go on the first invoice.
+- The agreement gets the estimate's lines and currency, and the type's entitlements, renewal, coverage and rounding where the proposal says nothing. The recurring lines and milestones of the **type** are left out, since the client isn't shown them.
+- **Terms** are rendered with restricted Liquid (no scripts, no site content) and the merge fields below. A field that doesn't exist, or has nothing to say in this proposal, stops it from being sent, with the field named.
+- The **fingerprint** is a SHA-256 of every value of the offer and of the estimate's lines, totals, dates, credits and terms. It is printed in the document the client signs as **Document code**, so the signature covers it. The conversion works it out again and makes nothing when it differs.
+
+| Merge field | Text |
+| --- | --- |
+| `{{ Client.Name }}`, `{{ Client.SignerName }}`, `{{ Client.Email }}` | The client, the person who signs and their e-mail |
+| `{{ Proposal.Number }}`, `{{ Proposal.Date }}`, `{{ Proposal.ValidUntil }}`, `{{ Proposal.OneTimeTotal }}` | The proposal |
+| `{{ Plan.Name }}`, `{{ Plan.Price }}`, `{{ Plan.IncludedHours }}`, `{{ Plan.OverageRate }}` | The agreement's name, its recurring total per period, its hours and the price of an hour past them |
+| `{{ Term.StartDate }}`, `{{ Term.Length }}`, `{{ Term.Renewal }}` | When it starts, how long it runs and how it renews |
+
+### Who may send what
+
+A proposal needs **Manage estimates**. Sending one that becomes an agreement also needs **Manage agreements**, or **Renew agreements** for a renewal; charging automatically, or issuing the first invoice, needs **Issue invoices**. The editor shows the terms a person may not set as read-only, ignores them when posted, and sending checks again. The client's request never decides anything but who signed: how the agreement is collected comes from the frozen offer.
+
+## Signing
+
+The estimate's link opens `/proposals/view/{token}`: the same signed token as the estimate's page, which redirects there. The page shows the proposal and, when this client hasn't signed the current version, the **master agreement** (a [waiver document](waivers.md) chosen in the settings), and takes one signature for both. The signatures, their evidence and the signed copies are those of [Signatures](signatures.md).
+
+- The two are separate signature requests. When only one is signed, because the client closed the page or used another link, the page shows what is left, and nothing is converted until both are signed.
+- Whether the master agreement is asked is decided when the client opens the proposal, with `IWaiverComplianceService`. A new version that needs signing again asks everyone again with their next proposal.
+- Someone signed in with an e-mail address other than the signer's can't open it, and learns nothing about it.
+- An expired, withdrawn, declined or revised proposal shows only that. Its signature requests are revoked first, under the estimate's lock, so a link that is still open can't sign it.
+- A signed proposal can't be withdrawn, declined, revised or expired any more. **Mark accepted** is refused for a proposal: only the signature accepts it.
+
+## The conversion
+
+`IProposalConversionService.ConvertAsync(estimateId)` runs after the client signs, from whichever page, and again from the **Signed proposals** background task (every two minutes) while something is due. It holds a distributed lock of the proposal, saves its next try before it makes anything, and gives each step its own unit of work. Each step finds what an earlier try made:
+
+1. Check that the proposal, and the master agreement when it needs one, are signed, that the signed document is the frozen one, and that the fingerprint matches.
+2. For a renewal, `IAgreementRenewalService.RenewWithAsync` saves the frozen agreement as the next version. The agreement's id was chosen when the proposal was sent, so asking again finds it.
+3. Accept the estimate with the evidence of the signature. That makes the first invoice (or deposit invoice) once, less the prepayments the proposal shows.
+4. Convert the recurring section into the agreement, by its frozen id, and record it on the estimate.
+5. Activate the agreement and start its billing with `IAgreementBillingService.StartAsync`.
+6. Issue the first invoice when the proposal says so and its total is the one the client signed. Otherwise it stays a draft, and the estimate's page says why.
+7. Tell the `IProposalObserver`s, each of which must do nothing the second time.
+
+A step that fails is tried again after 2, 4, 8 minutes and so on, up to every 6 hours. The **Proposal** card of the estimate shows the reason, and **Try again now** runs it at once.
+
+A prepayment the client paid is on one open proposal at a time: another proposal sent meanwhile doesn't promise it again.
+
+## Renewal by a proposal
+
+An agreement, or its type, can say **Renew by a proposal the client signs** (`AgreementRenewalPolicy.ByProposal`) instead of **Renew on its own at its end**. It then never renews by itself. When it comes within its notice, `IProposalRenewalService.CreateAsync` drafts a proposal with the next version's terms, its recurring prices raised by the uplift, for the person who signed before. **Settings** → **Proposals** can send it at once; one a person changed is never sent by itself. Signing it renews the agreement as a new version (`ParentAgreementId`). Without a signature, the agreement expires at its end.
+
+A quantity that comes from a quantity source becomes the quantity of the day the renewal proposal is made: the client signs a number.
+
+## Settings, recipes and deployment
+
+| Setting (`ProposalSettings`) | Meaning |
+| --- | --- |
+| `MasterAgreementDocumentId` | The waiver document each client signs with their first proposal. Empty means none |
+| `SendRenewalProposals` | Whether renewal proposals are sent as soon as they are made. Off by default |
+
+```json
+{
+  "name": "Settings",
+  "ProposalSettings": {
+    "MasterAgreementDocumentId": "4xmasteragreement000000000",
+    "SendRenewalProposals": false
+  }
+}
+```
+
+The **Proposal settings** deployment step exports them. Import the waiver document with the same id first. Proposals are estimates, and are exported nowhere else.
+
+| Permission | Allows |
+| --- | --- |
+| `ManageProposalSettings` | Changing the proposal settings |
+
+## Follow-ups, workflows and personal data
+
+- With [Follow-ups](follow-ups.md) on, the **Unsigned proposal** kind (`ProposalFollowUp`) e-mails the signer 2, 5 and 10 days after the proposal was sent, inside the kind's send window. It stops when the proposal is signed, declined, withdrawn or expired, and when the person opted out of e-mail.
+- With Workflows on, **Proposal Converted** (`ProposalConvertedEvent`, category **Invoicing**) starts when a signed proposal became its agreement and invoice, correlated by the estimate's id, with `EstimateId`, `Number`, `Client`, `SignerName`, `SignerEmail`, `SignedUtc`, `AgreementId`, `InvoiceId` and `RenewsAgreementId` in the input.
+- `ProposalPersonalDataContributor` exports and erases the signer of a proposal, found by their e-mail address and by the record the proposal names. The document they signed stays with [Signatures](signatures.md), which keeps what proves the agreement.
+
+## What it doesn't do
+
+- One proposal makes one agreement. Send two proposals for two agreements.
+- The client takes the proposal or leaves it: there are no optional lines to choose.
+- Coverage rules and notes of the agreement type apply to the agreement, but aren't printed. Say what matters in the terms.
+- Agreement Billing takes whether prices include tax from Invoicing's settings. A proposal whose estimate says otherwise isn't sent.

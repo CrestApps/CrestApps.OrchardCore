@@ -1,0 +1,68 @@
+---
+sidebar_label: Proposals
+title: Proposals
+description: Send a client a proposal to sign online, and get the agreement and the first invoice when they do.
+technical_manual:
+  - modules/proposals
+---
+
+A **proposal** is an [estimate](invoicing.md#estimates) your client signs online. When they sign, the site makes the agreement, starts its billing and prepares the first invoice. You enter nothing twice.
+
+| | |
+| --- | --- |
+| **Menu** | **Commerce** → **Estimates**; **Settings** → **Proposals** |
+| **Permission** | Manage estimates and Manage agreements to write and send one; Issue invoices to choose how the client is charged; Manage the proposal settings |
+| **Feature** | Proposals |
+
+<AskYourAdmin />
+
+## Write a proposal
+
+1. Open **Commerce** → **Estimates**, choose **New estimate**, and choose who it is for.
+2. Add a **Section heading** line, such as "Monthly care", and under it the lines of the agreement. Set each to **Recurring** and choose how often it is billed.
+3. Add what is billed once, such as the onboarding, in another section. It goes on the first invoice.
+4. On the **Online signature** card, tick **Send as a proposal to sign online**. Choose the person who signs under **Signed by**, or enter their name and e-mail.
+5. On the **Agreement** card, choose the agreement type and change what is different for this client: the start, the term, the included hours, the price of an hour past them, and what happens at the end of the term. What you leave empty comes from the type.
+6. Write the **Terms**. Open **Merge fields for the terms** to see what is filled in for you, such as the client's name, the price and the term.
+7. Choose **Save and send**, then send it by e-mail, or copy the **Link for the customer**.
+
+From then on the proposal doesn't change, whatever you change on the agreement type, the terms template or the settings. To change it, choose **Revise**: the client gets a new link, and the old one stops working.
+
+When the site can't send it, it says why, for example that a merge field is empty or that you may not set how the client is charged.
+
+## What the client sees
+
+The client opens the link on a phone or a computer; no account is needed. They read the proposal, what they agree to in a few lines, and your master agreement when they haven't signed its current version yet. They enter their name, draw or type their signature, tick what they agree to, and choose **Sign**. After that the page offers the signed copies.
+
+A client who signs only one of the two documents finds the other one when they open the link again. The agreement starts once both are signed.
+
+They can also choose **I don't want to sign** and tell you why.
+
+## After they sign
+
+The estimate's page has a **Proposal** card with links to the agreement and the first invoice.
+
+- The agreement is active and [billed](../administration/agreement-billing.md) from its start.
+- The first invoice is a draft for you to check, unless you ticked **Issue the first invoice when the client signs**. It stays a draft as well when it doesn't come to the amount the client signed; the card says why.
+- With **Deduct what the client prepaid** ticked, a prepayment they paid before, such as for an audit, is taken off the first invoice. The proposal shows it.
+
+When something gets in the way, the card shows what. The site tries again by itself, and **Try again now** does it at once. Nothing is made twice.
+
+A signed proposal can't be withdrawn. To end the agreement, cancel the agreement itself.
+
+## Renew by a proposal
+
+On an [agreement or its type](../administration/agreements.md), choose **Renew by a proposal the client signs** when the client must sign each new term. When the end comes near, a proposal for the next term is drafted with its new prices. Check it and send it. The agreement is renewed when the client signs, and ends when they don't.
+
+To make it earlier, open the agreement and choose **Create the renewal proposal**.
+
+## Settings
+
+Open **Settings** → **Proposals**:
+
+- **Master agreement**: the waiver document each client signs with their first proposal. Write it under **Content** → **Waivers** first. For business clients it must allow signing for someone else. When you publish a new version that must be signed again, clients sign it with their next proposal.
+- **Send renewal proposals by themselves**: sends them as soon as they are drafted. One that somebody changed always waits for you.
+
+## Reminders
+
+With [Follow-ups](../administration/follow-ups.md) on, clients who haven't signed are reminded by e-mail after 2, 5 and 10 days. Change the days, or turn it off, under **Settings** → **Follow-ups**, kind **Unsigned proposal**.

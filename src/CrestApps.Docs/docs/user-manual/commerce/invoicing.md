@@ -179,6 +179,10 @@ With **Invoicing Estimates** enabled, **Commerce** → **Estimates** lists the q
 3. The customer opens the link, reads the estimate, and types their name to **Accept** it, or **Decline** it. If they answer by phone or e-mail, use **Mark accepted** or **Mark declined** on its page. **E-mail it again** sends it once more, and **Cancel the estimate** cancels it.
 4. **Make the invoice** puts the estimate on a draft invoice; **Invoice the deposit** makes a deposit invoice first. Check the draft and issue it.
 
+To group the lines, add a **Section heading** line: the lines under it are its section. For a service you bill each month, quarter or year, set the line to **Recurring**. Recurring lines are shown under the one-time total and are never on the invoice of the estimate.
+
+To have the customer sign online and to get an agreement from the recurring lines, send it as a [proposal](proposals.md).
+
 To bill a large job as it goes, use **Invoice in part** on the estimate's page: enter the percent of each line done (for example 30), and click **Invoice these percents**. A draft invoice bills that share; the card shows how much of each line is invoiced, and no line can be billed past 100%. Voiding one of these invoices makes its share billable again.
 
 To change a sent estimate, click **Revise**: you get a copy to change, sent as **EST-1001-2**, and the old one is canceled; its page then offers **Open the revision that replaced it**. An estimate nobody answered expires the day after **Valid until**. How long estimates are valid by default is set under **Settings** → **Commerce** → **Invoicing**.

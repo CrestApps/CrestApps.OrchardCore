@@ -214,6 +214,26 @@ With **Invoicing Estimates** enabled, `Estimate` (Invoicing.Abstractions) is a c
 
 `IEstimateObserver` hears sent, accepted, declined, expired and converted. The admin pages are **Commerce** → **Estimates** (an `AdminList`, the draft editor with the invoice's line rows, and the estimate's page with the document, its history, the actions and the customer's link). The customer's page is `estimates/view/{token}` (`EstimateShareLinkService`, signed), where they read it, download its PDF, and accept or decline it while it is valid. `EstimateSender` e-mails it (the `estimate-sent` kind, with the PDF and the link); without e-mail, **Mark sent** numbers it so its link can be shared. The PDF and pages render through `IInvoiceDocumentBuilder` (business document kind `Estimate`, with **Valid until**, the deposit asked and the acceptance). Workflows get **Estimate sent**, **Accepted**, **Declined** and **Expired**; webhooks get `estimate.sent`, `estimate.accepted`, `estimate.declined`, `estimate.expired` and `estimate.converted`; recipes and deployment plans the `Estimates` step; the Invoicing data source the **Estimates** data set. Permission: **Manage estimates** (create, send, revise, cancel, record an answer, invoice; making the invoice also needs **Create invoices and change drafts**).
 
+### Sections, recurring lines and conversion targets
+
+A `Section` line is a heading, and the lines after it up to the next heading are its section; the lines before the first heading are the main section (`EstimateSections`). A line's `EstimateOptions` (`EstimateLineOptions`, empty on invoices) holds what only an estimate needs:
+
+- Kind `Recurring` with `Recurrence` (`Frequency` `Month`, `Quarter` or `Year`, and `TermMonths`): billed each period, never in the one-time total and never on the invoice of the estimate. `EstimateCalculation` works out `RecurringTotals` per frequency and what they come to each month.
+- `ConversionTarget`, on a heading: what the section becomes once the estimate is accepted.
+
+`IEstimateConversionTarget` (registered with `AddEstimateConversionTarget`) turns a section of an accepted estimate into another record. `ConvertSectionAsync(estimateId, sectionId, targetName)` runs a target once per section, under the estimate's lock, and records an `EstimateConversionRecord`; converting again returns it. A target that makes nothing is recorded as failed, with its reason (`ExplainRefusal`), and can be tried again from the **Sections** card. A target with `CanBeChosen` `false` is run by its module and isn't offered. No target ships with Invoicing; [Proposals](proposals.md) registers `Agreement`.
+
+An estimate keeps the opportunity it quotes (`OpportunityId`); see [CRM](../omnichannel/crm.md#quotes).
+
+A module that adds to estimates uses:
+
+- `IEstimateLifecycleHandler`: called under the estimate's lock and in its transaction. `SendingAsync` can freeze what the module adds, or refuse; `ClosingAsync` can refuse to decline, cancel, replace or expire it; `RevisingAsync` carries the module's data to a revision.
+- `IEstimatePageProvider`: a page of its own for the customer. Every link of the estimate redirects there.
+- `Estimate.RequiresSignature`: only a signature accepts it. The module passes the `AssentEvidence` to `AcceptAsync`; the page's own acceptance and **Mark accepted** are refused.
+- `Estimate.PrepaymentCredits`: the paid prepayment invoices taken off the first invoice.
+
+Customers signed in find their estimates under **My estimates** (`/my-estimates`, **View own invoices**). `EstimatePersonalDataContributor` exports and erases the contact of an estimate.
+
 ### Progress invoicing
 
 <YouTube video="invoicing-estimates" title="Video of turning an estimate into an invoice" start={324} end={374} />

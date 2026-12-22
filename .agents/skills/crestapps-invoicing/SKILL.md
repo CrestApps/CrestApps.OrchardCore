@@ -4,7 +4,7 @@ description: How to build on the CrestApps Invoicing building block (CrestApps.O
 license: Apache-2.0
 metadata:
   author: CrestApps Team
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Building on Invoicing
@@ -41,6 +41,14 @@ Agreements are billed by that module already, their overage included: call `IAgr
 To credit part of an invoice, use `ICreditNoteCommandService.CreateDraftAsync(invoiceId, amounts, reason, creditNoteId)`, with an amount before tax per line id. Pass an id of your own to save it on your record in the same transaction.
 
 To keep work that something else pays for off invoices, register an `IBillableCoverage`; don't filter in each billable source. Take days from `SiteDates` (Invoicing.Core), not `ILocalClock`, for what is dated, due or charged.
+
+## Build on estimates
+
+- An offer a client must sign online is a **proposal**: put `ProposalTerms` on the estimate (`CrestApps.OrchardCore.Proposals.Abstractions`) and send it. Don't write a signing page, and don't make the agreement yourself: `IProposalConversionService.ConvertAsync` does, once, and `IProposalObserver` tells you. See `src/CrestApps.Docs/docs/modules/proposals.md`.
+- To turn a section of an accepted estimate into your record, register an `IEstimateConversionTarget` with `AddEstimateConversionTarget<T>()`. It runs in the conversion's unit of work: create your record, don't save the session, return `Kind:Id`, and explain a refusal with `ExplainRefusal`.
+- To freeze or refuse something when an estimate is sent, withdrawn or revised, register an `IEstimateLifecycleHandler`. It runs under the estimate's lock.
+- One-time and recurring lines are apart: read them with `EstimateSections` and `RecurringTotals`, never by adding up `Lines`.
+- Never set `EstimateAcceptanceRequest.Evidence` from a request.
 
 ## React to what happens
 
