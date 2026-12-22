@@ -104,6 +104,8 @@ The library ships the manual transport. To deliver files another way, implement 
 
 Each line has a key made of its trace number, code and details, so the same line is recorded and applied once, however often its file is imported, also when two people import it at the same time. The trace number finds the entry; the receiving bank, and for a return the amount, must fit it too. A line that names another bank or amount, a payment that was already returned, and a trace number several entries have (the series starts over after 9,999,999) go to a person.
 
+What a person must look at (a cut file, control counts that do not match, a line that needs review) is in `AchReturnImportResult.Problems`, on the import page, in the log, and in `IAchEntryHandler.ImportedAsync`, also when the file returned no payment. Direct Deposit passes it on to its batch observers, which start **Disbursement returns applied**.
+
 Applying a notice changes the bank account the entry was sent to, only while it still has the numbers the entry was sent with. When the numbers changed since, the notice waits for a person. A corrected account becomes **Unverified**. `AchReturnItem.DueDate` is the banking day to apply it by, counted from the day it was imported.
 
 ## Extension points
