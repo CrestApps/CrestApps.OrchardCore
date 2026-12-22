@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
+using CrestApps.OrchardCore.Signatures.Core.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
@@ -59,10 +60,13 @@ public sealed class EstimateController : Controller
         var today = await GetTodayAsync();
         var expired = estimate.Status == EstimateStatus.Expired || estimate.Status == EstimateStatus.Sent && estimate.ExpiryDate is { } expiry && expiry < today;
 
+        var document = await builder.BuildAsync(estimate, HttpContext.RequestAborted);
+
         return View(new EstimatePublicViewModel
         {
             Estimate = estimate,
-            Document = await builder.BuildAsync(estimate, HttpContext.RequestAborted),
+            Document = document,
+            DocumentSha256 = AssentHashing.Sha256(EstimateAcceptanceText.Write(estimate, document)),
             Token = token,
             PdfUrl = Url.RouteUrl(InvoicingConstants.RouteNames.EstimateView + "Pdf", new { token }),
             CanAnswer = estimate.Status == EstimateStatus.Sent && !expired,
@@ -93,7 +97,7 @@ public sealed class EstimateController : Controller
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Accept(string token, string name)
+    public async Task<IActionResult> Accept(string token, string name, string shown)
     {
         var estimate = await FindAsync(token);
 
@@ -109,6 +113,7 @@ public sealed class EstimateController : Controller
             UserAgent = Request.Headers.UserAgent.ToString(),
             UserId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null,
             StatementShown = GetAcceptanceStatement(estimate),
+            DocumentShownSha256 = shown,
             Today = await GetTodayAsync(),
         }, HttpContext.RequestAborted);
 

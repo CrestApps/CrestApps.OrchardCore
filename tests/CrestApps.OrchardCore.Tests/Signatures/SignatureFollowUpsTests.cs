@@ -1,3 +1,7 @@
+using CrestApps.Core;
+using CrestApps.OrchardCore.BusinessDocuments.Models;
+using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Signatures;
@@ -8,14 +12,22 @@ using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.MailingLists;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
+using CrestApps.OrchardCore.Waivers.Core.Services;
+using CrestApps.OrchardCore.Waivers.Models;
 using CrestApps.OrchardCore.WorkQueues;
 using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.Infrastructure.Html;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Tests.Signatures;
@@ -165,6 +177,122 @@ public sealed class SignatureFollowUpsTests
         Assert.Equal("Annual plan: signature of 'Annex' requested from [erased] ([erased]).", scrubbed);
     }
 
+    [Fact]
+    public async Task ACertificateNoFontCanWrite_IsNotedOnTheRequest_AndMadeOnceItCanBe()
+    {
+        // Arrange
+        await using var kit = await Kit.CreateAsync();
+        kit.StoreCertificate = request =>
+        {
+            request.CertificateProblem = BusinessDocumentPdfProblem.MissingCharacters;
+            request.CertificateMissingCharacters = "\u00A3";
+
+            return null;
+        };
+        var requestId = await kit.CreateRequestAsync();
+
+        // Act
+        await kit.SignAsync(requestId);
+        var refused = await kit.FindAsync(requestId);
+        var waiting = await kit.OutstandingAsync(requestId);
+
+        kit.StoreCertificate = request =>
+        {
+            request.CertificateProblem = BusinessDocumentPdfProblem.None;
+            request.CertificateMissingCharacters = null;
+
+            return request.CertificateAttachmentId = "copy1";
+        };
+        var left = await kit.RetryAsync(requestId);
+        var made = await kit.FindAsync(requestId);
+
+        // Assert: the request says why there is no copy, and the signature stands; trying again makes it.
+        Assert.Equal((SignatureRequestStatus.Signed, BusinessDocumentPdfProblem.MissingCharacters, "\u00A3"), (refused.Status, refused.CertificateProblem, refused.CertificateMissingCharacters));
+        Assert.False(refused.HasSignedCopy());
+        Assert.Equal(LeasedWorkItemStatus.Pending, Assert.Single(waiting).Status);
+        Assert.Equal(0, left);
+        Assert.Equal((BusinessDocumentPdfProblem.None, "copy1"), (made.CertificateProblem, made.CertificateAttachmentId));
+        Assert.True(made.HasSignedCopy());
+    }
+
+    [Fact]
+    public async Task ACertificateNoFontHelps_IsNotTriedAgainByItself()
+    {
+        // Arrange
+        await using var kit = await Kit.CreateAsync();
+        kit.StoreCertificate = request =>
+        {
+            request.CertificateProblem = BusinessDocumentPdfProblem.UnsupportedText;
+
+            return null;
+        };
+        var requestId = await kit.CreateRequestAsync();
+
+        // Act
+        await kit.SignAsync(requestId);
+
+        // Assert
+        Assert.Equal(LeasedWorkItemStatus.DeadLettered, Assert.Single(await kit.OutstandingAsync(requestId)).Status);
+        Assert.Equal(BusinessDocumentPdfProblem.UnsupportedText, (await kit.FindAsync(requestId)).CertificateProblem);
+    }
+
+    [Theory]
+    [InlineData(null, "clerk@example.com", null, "u9")]
+    [InlineData("pat@example.com", null, null, "u9")]
+    [InlineData("pat@example.com", "PAT@example.com", "u9", null)]
+    public async Task ASignedInBystander_IsKeptInTheEvidence_ButNeverAsTheSigner(string sentTo, string visitorEmail, string signerUserId, string otherUserId)
+    {
+        // Arrange
+        await using var kit = await Kit.CreateAsync();
+        var requestId = await kit.CreateRequestAsync(new SignatureSigner { Name = "Pat Doe", Email = sentTo });
+
+        // Act
+        var result = await kit.SignThroughLinkAsync(requestId, new SignatureSubmission { Method = AssentMethod.Typed, SignerName = "Pat Doe", TypedName = "Pat Doe", Agreed = true, UserId = "u9", UserEmail = visitorEmail });
+        var signed = await kit.FindAsync(requestId);
+        var foundByUser = await kit.Harness.RunAsync(services => services.GetRequiredService<SignatureRequestStore>().ListBySignerAsync([], ["u9"], TestContext.Current.CancellationToken), commit: false);
+
+        // Assert: a search for the bystander's own data, as an erasure does, doesn't find the signature either.
+        Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+        Assert.Equal((signerUserId, otherUserId), (signed.Evidence.SignerUserId, signed.Evidence.OtherSignedInUserId));
+        Assert.Equal(signerUserId is null ? 0 : 1, foundByUser.Count);
+    }
+
+    [Fact]
+    public async Task ErasingASigner_ClearsTheTextTheTitleAndTheWaiverOfARequestNeverSigned_AndKeepsASignedOneWhole()
+    {
+        // Arrange: a waiver sent to a parent for their child, and a document they signed.
+        await using var kit = await Kit.CreateAsync();
+        var signer = new SignatureSigner { Name = "Ann Doe", Email = "ann@example.com" };
+        var waitingId = await kit.CreateRequestAsync(signer, request =>
+        {
+            request.DocumentTitle = "Waiver of Ann Doe";
+            request.Put(new WaiverSigningLinkMetadata { DocumentId = "waiver1", VersionNumber = 2, SignedFor = new PartyRef("Dependent", "child1"), SignedForName = "Billy Doe" });
+        });
+        var signedId = await kit.CreateRequestAsync(signer);
+        await kit.SignAsync(signedId);
+
+        // Act
+        await kit.Harness.RunAsync(services => new SignaturePersonalDataContributor(
+            services.GetRequiredService<SignatureRequestStore>(),
+            Mock.Of<IAssentEvidenceFactory>(),
+            [new WaiverSignatureRequestEraser()],
+            services.GetRequiredService<IClock>(),
+            new PassThroughStringLocalizer<SignaturePersonalDataContributor>())
+            .AnonymizeAsync(new PersonalDataAnonymizeContext(new PersonalDataSubject(email: "ann@example.com"), "[erased]", new PersonalDataAnonymizeResult()), TestContext.Current.CancellationToken));
+        var waiting = await kit.FindAsync(waitingId);
+        var signed = await kit.FindAsync(signedId);
+
+        // Assert
+        Assert.Equal((SignatureRequestStatus.Revoked, "[erased]", "Erased document", null, null), (waiting.Status, waiting.Signer.Name, waiting.DocumentTitle, waiting.DocumentText, waiting.DocumentSha256));
+        Assert.False(waiting.TryGet<WaiverSigningLinkMetadata>(out _));
+        Assert.True(waiting.IsErased());
+
+        // Its page doesn't take the missing text for one that was changed.
+        Assert.True(DefaultSignatureCertificateService.IsDocumentIntact(waiting));
+        Assert.Equal(("Ann Doe", "I agree."), (signed.Evidence.SignerName, signed.DocumentText));
+        Assert.True(AssentHashing.Matches(signed.DocumentText, signed.Evidence.DocumentSha256));
+    }
+
     private sealed class Observer : ISignatureObserver
     {
         public List<string> Signed { get; } = [];
@@ -201,6 +329,8 @@ public sealed class SignatureFollowUpsTests
 
         public Action OnNextClockRead { get; set; }
 
+        public Func<SignatureRequest, string> StoreCertificate { get; set; } = request => request.CertificateAttachmentId = "copy-of-" + request.ItemId;
+
         public static async Task<Kit> CreateAsync()
         {
             var kit = new Kit();
@@ -218,7 +348,7 @@ public sealed class SignatureFollowUpsTests
             certificates.Setup(service => service.VerifyAsync(It.IsAny<SignatureRequest>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new SignatureIntegrity { IsDocumentIntact = true });
             certificates.Setup(service => service.StoreAsync(It.IsAny<SignatureRequest>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync((SignatureRequest request, CancellationToken _) => request.CertificateAttachmentId = "copy-of-" + request.ItemId);
+                .ReturnsAsync((SignatureRequest request, CancellationToken _) => kit.StoreCertificate(request));
 
             kit.Harness = await CalendarTestHarness.CreateAsync(
                 services =>
@@ -249,7 +379,7 @@ public sealed class SignatureFollowUpsTests
             return kit;
         }
 
-        public async Task<string> CreateRequestAsync(SignatureSigner signer = null)
+        public async Task<string> CreateRequestAsync(SignatureSigner signer = null, Action<SignatureRequest> configure = null)
         {
             var request = new SignatureRequest
             {
@@ -259,10 +389,12 @@ public sealed class SignatureFollowUpsTests
                 DocumentText = "I agree.",
                 DocumentSha256 = AssentHashing.Sha256("I agree."),
                 Signer = signer ?? new SignatureSigner { Name = "Pat Doe" },
+                LinkNonce = "nonce1",
                 CreatedUtc = Now,
                 ExpiresUtc = Now.AddDays(30),
             };
 
+            configure?.Invoke(request);
             await FollowAsync(request, SignatureRequestEvent.Requested, isNew: true);
 
             return request.ItemId;
@@ -277,6 +409,38 @@ public sealed class SignatureFollowUpsTests
 
             await FollowAsync(request, SignatureRequestEvent.Signed, isNew: false);
         }
+
+        public Task<SignatureRequest> FindAsync(string requestId)
+            => Harness.RunAsync(services => services.GetRequiredService<SignatureRequestStore>().FindByIdAsync(requestId, TestContext.Current.CancellationToken).AsTask(), commit: false);
+
+        // Signs as the signing page does, through the request service.
+        public Task<SignatureRequestResult> SignThroughLinkAsync(string requestId, SignatureSubmission submission)
+            => Harness.RunAsync(async services =>
+            {
+                var clock = services.GetRequiredService<IClock>();
+                var store = services.GetRequiredService<SignatureRequestStore>();
+                var tokens = new SignatureLinkTokens(new SignedTokenService(new EphemeralDataProtectionProvider(), clock));
+                var site = Mock.Of<ISite>(value => value.GetOrCreate<SignatureSettings>() == new SignatureSettings());
+                var siteService = Mock.Of<ISiteService>(service => service.GetSiteSettingsAsync() == Task.FromResult(site));
+                var requests = new DefaultSignatureRequestService(
+                    store,
+                    tokens,
+                    links: null,
+                    services.GetRequiredService<SignatureFollowUps>(),
+                    new DefaultAssentEvidenceFactory(new EvidenceAddresses(ConsentAddressesDoubles.Protector()), siteService, clock, new PassThroughStringLocalizer<DefaultAssentEvidenceFactory>()),
+                    Mock.Of<IHtmlSanitizerService>(),
+                    siteService,
+                    services.GetRequiredService<IDistributedLock>(),
+                    Mock.Of<ILocalClock>(),
+                    services,
+                    services.GetRequiredService<ISession>(),
+                    clock,
+                    NullLogger<DefaultSignatureRequestService>.Instance,
+                    new PassThroughStringLocalizer<DefaultSignatureRequestService>());
+                var request = await store.FindByIdAsync(requestId, TestContext.Current.CancellationToken);
+
+                return await requests.SignAsync(tokens.Create(requestId, request.LinkNonce, TimeSpan.FromDays(1)), submission, TestContext.Current.CancellationToken);
+            }, commit: false);
 
         public Task<IReadOnlyList<SignatureWork>> OutstandingAsync(string requestId)
             => WithRequestAsync(requestId, (followUps, request) => followUps.ListOutstandingAsync(request, TestContext.Current.CancellationToken));

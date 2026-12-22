@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Attachments.Services;
+using CrestApps.OrchardCore.BusinessDocuments.Models;
 using CrestApps.OrchardCore.Signatures.Core.Services;
 using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Signatures.Services;
@@ -427,11 +428,24 @@ public sealed class SignatureFollowUps
             return WorkOutcome.GiveUp("The text kept is no longer the text that was signed.");
         }
 
+        var known = (request.CertificateProblem, request.CertificateMissingCharacters);
         var attachmentId = await certificates.StoreAsync(request, CancellationToken.None);
 
         if (string.IsNullOrEmpty(attachmentId))
         {
-            return WorkOutcome.Retry("The certificate could not be kept.");
+            if (known != (request.CertificateProblem, request.CertificateMissingCharacters))
+            {
+                // Kept on the request, so its pages say why there is no signed copy without making it.
+                await services.GetRequiredService<SignatureRequestStore>().UpdateAsync(request, CancellationToken.None);
+            }
+
+            return request.CertificateProblem switch
+            {
+                // Tried again, because a font may be installed meanwhile.
+                BusinessDocumentPdfProblem.MissingCharacters => WorkOutcome.Retry($"No installed font has all of the characters: {request.CertificateMissingCharacters}"),
+                BusinessDocumentPdfProblem.UnsupportedText => WorkOutcome.GiveUp("The text can't be written as a PDF with any font."),
+                _ => WorkOutcome.Retry("The certificate could not be kept."),
+            };
         }
 
         try

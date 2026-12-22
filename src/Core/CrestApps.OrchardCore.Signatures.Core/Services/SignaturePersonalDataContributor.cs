@@ -15,8 +15,9 @@ namespace CrestApps.OrchardCore.Signatures.Core.Services;
 /// An erasure keeps a signed request whole: the text signed, its SHA-256, the evidence of who signed it and the signed
 /// copy are the proof of an agreement, which the business may have to show, and the proof is worth nothing once it no
 /// longer says who signed. It adds a warning that says how many were kept, so the person who handles the request decides
-/// what to do with them. A request that was never signed proves nothing: its name, e-mail address, user, note and reasons
-/// are removed, and one that still waits is revoked, so its link can no longer be signed.
+/// what to do with them. A request that was never signed proves nothing: its text, title, name, e-mail address, user, note
+/// and reasons are removed, each <see cref="ISignatureRequestEraser"/> removes what its module put on it, and one that
+/// still waits is revoked, so its link can no longer be signed.
 /// </remarks>
 internal sealed class SignaturePersonalDataContributor : IPersonalDataContributor
 {
@@ -24,6 +25,7 @@ internal sealed class SignaturePersonalDataContributor : IPersonalDataContributo
 
     private readonly SignatureRequestStore _store;
     private readonly IAssentEvidenceFactory _evidence;
+    private readonly IEnumerable<ISignatureRequestEraser> _erasers;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
@@ -31,11 +33,13 @@ internal sealed class SignaturePersonalDataContributor : IPersonalDataContributo
     public SignaturePersonalDataContributor(
         SignatureRequestStore store,
         IAssentEvidenceFactory evidence,
+        IEnumerable<ISignatureRequestEraser> erasers,
         IClock clock,
         IStringLocalizer<SignaturePersonalDataContributor> stringLocalizer)
     {
         _store = store;
         _evidence = evidence;
+        _erasers = erasers;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -96,9 +100,19 @@ internal sealed class SignaturePersonalDataContributor : IPersonalDataContributo
             {
                 Name = context.ReplaceName(request.Signer.Name),
             };
+
+            // A text made for one person can name them in every line, so it goes whole, with its SHA-256.
+            request.DocumentTitle = S["Erased document"].Value;
+            request.DocumentText = null;
+            request.DocumentSha256 = null;
             request.Message = null;
             request.DeclineReason = context.Scrub(request.DeclineReason);
             request.RevokeReason = context.Scrub(request.RevokeReason);
+
+            foreach (var eraser in _erasers)
+            {
+                await eraser.EraseAsync(request, cancellationToken);
+            }
 
             await _store.UpdateAsync(request, cancellationToken);
             context.Result.Count(RequestKind);

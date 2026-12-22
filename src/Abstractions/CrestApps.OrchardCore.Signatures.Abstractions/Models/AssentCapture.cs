@@ -24,9 +24,14 @@ public sealed class AssentCapture
     public string SignerEmail { get; set; }
 
     /// <summary>
-    /// Gets or sets the id of the signed-in user who signed.
+    /// Gets or sets the id of the user who signed, when the module knows that the user signed in is the signer.
     /// </summary>
     public string SignerUserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the user signed in on the browser, when nothing says that they are the signer.
+    /// </summary>
+    public string OtherSignedInUserId { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the staff member who records an assent given somewhere else (<see cref="AssentMethod.Recorded"/>).

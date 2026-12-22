@@ -280,12 +280,17 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
                 return result;
             }
 
+            // Whoever is signed in counts as the signer only when the request names them. The computer may be someone else's.
+            var signedInUserId = Clean(submission.UserId);
+            var isSigner = IsSigner(request, submission);
+
             request.Evidence = await _evidence.CreateAsync(new AssentCapture
             {
                 Method = submission.Method,
                 SignerName = signerName,
                 SignerEmail = request.Signer.Email,
-                SignerUserId = Clean(submission.UserId),
+                SignerUserId = isSigner ? signedInUserId : null,
+                OtherSignedInUserId = isSigner ? null : signedInUserId,
                 SignerParty = request.Signer.Party,
                 DocumentTitle = request.DocumentTitle,
                 DocumentVersion = request.DocumentVersion,
@@ -576,6 +581,29 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
         return !string.IsNullOrEmpty(request.Signer.Email)
             && !string.IsNullOrEmpty(submission.UserEmail)
             && !string.Equals(request.Signer.Email, submission.UserEmail.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Gets whether the signed-in user is the person the request is for: the user it names or, when it names none, a user
+    /// with the e-mail address it was sent to.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <param name="submission">Who uses the link.</param>
+    /// <returns><see langword="true"/> when the request says so; <see langword="false"/> also when nothing tells.</returns>
+    internal static bool IsSigner(SignatureRequest request, SignatureSubmission submission)
+    {
+        if (string.IsNullOrWhiteSpace(submission?.UserId))
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrEmpty(request.Signer.UserId))
+        {
+            return string.Equals(request.Signer.UserId, submission.UserId.Trim(), StringComparison.Ordinal);
+        }
+
+        return !string.IsNullOrEmpty(request.Signer.Email)
+            && string.Equals(request.Signer.Email, submission.UserEmail?.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     private void Validate(SignatureRequest request, SignatureSubmission submission, string signerName, SignatureRequestResult result)

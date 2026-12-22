@@ -55,4 +55,20 @@ public static class SignaturesServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Registers what removes a module's personal data from a signature request that was never signed.
+    /// </summary>
+    /// <typeparam name="TEraser">The eraser.</typeparam>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddSignatureRequestEraser<TEraser>(this IServiceCollection services)
+        where TEraser : class, ISignatureRequestEraser
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ISignatureRequestEraser, TEraser>());
+
+        return services;
+    }
 }

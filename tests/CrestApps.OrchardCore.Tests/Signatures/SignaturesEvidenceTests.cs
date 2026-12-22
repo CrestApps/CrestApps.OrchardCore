@@ -1,4 +1,9 @@
+using System.Text.Encodings.Web;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Attachments.Models;
+using CrestApps.OrchardCore.Attachments.Services;
+using CrestApps.OrchardCore.BusinessDocuments.Models;
+using CrestApps.OrchardCore.BusinessDocuments.Services;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Signatures;
@@ -131,6 +136,7 @@ public sealed class SignaturesEvidenceTests
             SignerName = "Pat Doe",
             SignerEmail = "pat@example.com",
             SignerUserId = "u1",
+            OtherSignedInUserId = "u2",
             SignerParty = new PartyRef(PartyKinds.User, "u1"),
             DrawnImage = "data:image/png;base64,AAAA",
             UserAgent = "Browser",
@@ -145,6 +151,7 @@ public sealed class SignaturesEvidenceTests
         // Assert
         Assert.Equal(("[erased]", null, null, null, null, null), (evidence.SignerName, evidence.SignerEmail, evidence.SignerUserId, evidence.DrawnImage, evidence.UserAgent, evidence.Address));
         Assert.True(evidence.SignerParty.IsEmpty);
+        Assert.Null(evidence.OtherSignedInUserId);
         Assert.Equal(("abc", _now, AssentMethod.Drawn), (evidence.DocumentSha256, evidence.SignedUtc, evidence.Method));
     }
 
@@ -196,6 +203,24 @@ public sealed class SignaturesEvidenceTests
         => Assert.Equal(expected, HiddenContent.Remove(html));
 
     [Theory]
+    [InlineData("<div class=\"collapse\"><p>And $900 more.</p></div>", "<div><p>And $900 more.</p></div>")]
+    [InlineData("<div class=\"border collapse show\"><p>More.</p></div>", "<div class=\"border show\"><p>More.</p></div>")]
+    [InlineData("<div class=\"tab-content\"><div class=\"tab-pane fade\">Two</div></div>", "<div class=\"tab-content\"><div>Two</div></div>")]
+    [InlineData("<p class=\"fade\">More.</p>", "<p>More.</p>")]
+    [InlineData("<div class=\"modal\"><p>More.</p></div>", "<div><p>More.</p></div>")]
+    [InlineData("<ul class=\"dropdown-menu\"><li>More.</li></ul>", "<ul><li>More.</li></ul>")]
+    [InlineData("<div class=\"carousel-item\">More.</div>", "<div>More.</div>")]
+    [InlineData("<div class=\"toast\">More.</div>", "<div>More.</div>")]
+    [InlineData("<div class=\"offcanvas-md\">More.</div>", "<div>More.</div>")]
+    [InlineData("<details><summary>Fees</summary>$900 more.</details>", "<details open=\"\"><summary>Fees</summary>$900 more.</details>")]
+    [InlineData("<div class=\"collapse\"><p>Shown.</p><p class=\"d-none\">Hidden.</p></div>", "<div><p>Shown.</p></div>")]
+    [InlineData("<dialog>$900 more.</dialog>", "<dialog open=\"\">$900 more.</dialog>")]
+    [InlineData("<p>Pay.</p><datalist><option>$900 more.</option></datalist>", "<p>Pay.</p>")]
+    public void WhatAPageShowsOnlyAfterAClick_IsShownAndSigned(string html, string expected)
+        => Assert.Equal(expected, HiddenContent.Remove(html));
+
+    [Theory]
+    [InlineData("<details open><summary>Fees</summary>None.</details>")]
     [InlineData("<p style=\"display: block; color: red\">A &amp; B<br/>C &nbsp; <b>D</p>")]
     [InlineData("<ul><li>One<li>Two</ul>")]
     [InlineData("  <p class='lead'>Quoted another way</p>\r\n")]
@@ -212,6 +237,25 @@ public sealed class SignaturesEvidenceTests
     [InlineData("<table><tr><td>Roof</td><td style=\"text-decoration: line-through\">$9</td></tr><tr style=\"text-decoration: line-through\"><td>Gutter</td><td>$3</td></tr></table>", "Roof | [struck out: $9]\n[struck out: Gutter] | [struck out: $3]")]
     public void CertificateText_MarksWhatAnInlineStyleStrikesOut(string html, string expected)
         => Assert.Equal(expected, ToText(html));
+
+    [Theory]
+    [InlineData("Pay <span class=\"text-decoration-line-through\">$100</span> $80", "Pay [struck out: $100] $80")]
+    [InlineData("Pay <span class=\"text-decoration-line-through\" style=\"text-decoration: none\">$100</span> $80", "Pay [struck out: $100] $80")]
+    [InlineData("Pay <s class=\"text-decoration-none\">$100</s>", "Pay $100")]
+    [InlineData("<ol><li>Pay</li><li class=\"text-decoration-line-through\">Work</li></ol>", "1. Pay\n2. [struck out: Work]")]
+    [InlineData("<table><tr class=\"text-decoration-line-through\"><td>Gutter</td><td>$3</td></tr></table>", "[struck out: Gutter] | [struck out: $3]")]
+    public void CertificateText_MarksWhatABootstrapClassStrikesOut(string html, string expected)
+        => Assert.Equal(expected, ToText(html));
+
+    [Fact]
+    public void CertificateText_WritesItsOwnMarksInAscii_WhenTheFontLacksThem_AndKeepsTheCharactersOfTheDocument()
+    {
+        // Act
+        var text = CertificateText.FromHtml("<ul><li>\u2022 one \u201Cterm\u201D</li></ul><hr><p><q>Pay</q></p>", new PassThroughStringLocalizer<SignaturesEvidenceTests>(), mark => mark.All(char.IsAscii));
+
+        // Assert
+        Assert.Equal("-\u00A0\u2022 one \u201Cterm\u201D\n\n---\n\n\"Pay\"", text);
+    }
 
     [Theory]
     [InlineData("<ol style=\"list-style-type: lower-alpha\"><li>Pay</li><li>Work</li></ol>", "a. Pay\nb. Work")]
@@ -315,6 +359,28 @@ public sealed class SignaturesEvidenceTests
         Assert.Equal(wrong, result);
     }
 
+    [Theory]
+    [InlineData(null, null, "u1", "pat@example.com", false)]
+    [InlineData("u1", null, "u1", null, true)]
+    [InlineData("u1", "pat@example.com", "u2", "pat@example.com", false)]
+    [InlineData(null, "pat@example.com", "u2", " PAT@example.com", true)]
+    [InlineData(null, "pat@example.com", "u2", null, false)]
+    [InlineData(null, "pat@example.com", null, null, false)]
+    public void ASignedInUser_IsTheSigner_OnlyWhenTheRequestSaysSo(string signerUserId, string signerEmail, string visitorUserId, string visitorEmail, bool signer)
+    {
+        // Arrange
+        var request = new SignatureRequest
+        {
+            Signer = new SignatureSigner { Name = "Pat", UserId = signerUserId, Email = signerEmail },
+        };
+
+        // Act
+        var result = DefaultSignatureRequestService.IsSigner(request, new SignatureSubmission { UserId = visitorUserId, UserEmail = visitorEmail });
+
+        // Assert
+        Assert.Equal(signer, result);
+    }
+
     [Fact]
     public void APendingRequest_ReadsAsExpired_OnceItsTimePasses()
     {
@@ -378,6 +444,115 @@ public sealed class SignaturesEvidenceTests
         Assert.Contains(task.GetPossibleOutcomes(context, null), possible => possible.Name == outcome);
     }
 
+    [Fact]
+    public async Task TheWorkflowTask_EncodesTheValuesInTheHtmlToSign_AndNotThePlainFields()
+    {
+        // Arrange: a visitor typed markup in a form that would close the clause and hide the next one.
+        const string typed = "Pat</p><div hidden>";
+        SignatureRequestCreate asked = null;
+        var requests = new Mock<ISignatureRequestService>();
+        requests.Setup(service => service.CreateAsync(It.IsAny<SignatureRequestCreate>(), It.IsAny<CancellationToken>()))
+            .Callback((SignatureRequestCreate request, CancellationToken _) => asked = request)
+            .ReturnsAsync(new SignatureRequestResult { Request = new SignatureRequest { ItemId = "request1" } });
+
+        // As the evaluator does: the value is encoded with the encoder it is given, the text around it is not.
+        var evaluator = new Mock<IWorkflowExpressionEvaluator>();
+        evaluator.Setup(value => value.EvaluateAsync(It.IsAny<WorkflowExpression<string>>(), It.IsAny<WorkflowExecutionContext>(), It.IsAny<TextEncoder>()))
+            .ReturnsAsync((WorkflowExpression<string> expression, WorkflowExecutionContext _, TextEncoder encoder) => expression.Expression.Replace("{{ Name }}", encoder?.Encode(typed) ?? typed, StringComparison.Ordinal));
+
+        var task = new RequestSignatureTask(evaluator.Object, requests.Object, new PassThroughStringLocalizer<RequestSignatureTask>())
+        {
+            Properties = [],
+        };
+        task.DocumentTitle = "Agreement of {{ Name }}";
+        task.DocumentText = "<p>{{ Name }} pays.</p><p>Late fees apply.</p>";
+        task.SignerName = "{{ Name }}";
+
+        // Act
+        await task.ExecuteAsync(new WorkflowExecutionContext(new WorkflowType(), new Workflow(), null, null, null, null, null, [], null), new ActivityContext());
+
+        // Assert
+        Assert.Equal("<p>Pat&lt;/p&gt;&lt;div hidden&gt; pays.</p><p>Late fees apply.</p>", asked.DocumentText);
+        Assert.Equal(("Agreement of " + typed, typed), (asked.DocumentTitle, asked.Signer.Name));
+        Assert.Equal(asked.DocumentText, HiddenContent.Remove(asked.DocumentText));
+    }
+
+    [Fact]
+    public async Task TheCertificate_IsNeverKeptOrReturned_WhenACharacterWouldBeLost_AndIsMadeOnceAFontHasIt()
+    {
+        // Arrange: a server without a TrueType font, and a document in pounds.
+        var renderer = new BusinessDocumentPdfRenderer(new NullBusinessDocumentLogoLoader(), new PassThroughStringLocalizer<BusinessDocumentPdfRenderer>(), NullLogger<BusinessDocumentPdfRenderer>.Instance)
+        {
+            Fonts = new CrestApps.OrchardCore.Pdf.PdfFontSet(null, null),
+            FindFonts = _ => null,
+        };
+        var attachments = CreateAttachments();
+        await using var services = new ServiceCollection()
+            .AddSingleton<IBusinessDocumentPdfRenderer>(renderer)
+            .AddSingleton(attachments.Object)
+            .BuildServiceProvider();
+        var certificates = CreateCertificates(services);
+        var request = CreateSigned("Pay \u00A35,000.");
+
+        // Act
+        var stored = await certificates.StoreAsync(request, TestContext.Current.CancellationToken);
+        var read = await certificates.GetAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert: nothing is kept, and the request says why, so a page hides the download without making the PDF.
+        Assert.Null(stored);
+        Assert.Null(read);
+        Assert.Equal((BusinessDocumentPdfProblem.MissingCharacters, "\u00A3", null), (request.CertificateProblem, request.CertificateMissingCharacters, request.CertificateAttachmentId));
+        Assert.False(request.HasSignedCopy());
+        attachments.Verify(service => service.AddAsync(It.IsAny<IReadOnlyList<AttachmentUpload>>(), It.IsAny<CancellationToken>()), Times.Never);
+
+        // Act: the same request, once its text can be written.
+        request.DocumentText = "Pay $5,000.";
+        request.DocumentSha256 = request.Evidence.DocumentSha256 = AssentHashing.Sha256(request.DocumentText);
+        stored = await certificates.StoreAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("copy1", stored);
+        Assert.Equal((BusinessDocumentPdfProblem.None, null), (request.CertificateProblem, request.CertificateMissingCharacters));
+        Assert.True(request.HasSignedCopy());
+    }
+
+    [Fact]
+    public async Task ReadingTheCertificate_ReturnsNothing_WhenItCantBeMade()
+    {
+        // Arrange
+        var renderer = new Mock<IBusinessDocumentPdfRenderer>();
+        renderer.Setup(value => value.RenderExactAsync(It.IsAny<BusinessDocument>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("The renderer failed on purpose."));
+        await using var services = new ServiceCollection().AddSingleton(renderer.Object).BuildServiceProvider();
+
+        // Act
+        var read = await CreateCertificates(services).GetAsync(CreateSigned("I agree."), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(read);
+    }
+
+    [Fact]
+    public async Task TheCertificate_PrintsTheSendersNoteApart_AndThatAnotherAccountWasSignedIn()
+    {
+        // Arrange
+        await using var services = new ServiceCollection().BuildServiceProvider();
+        var request = CreateSigned("I agree.");
+        request.Message = "Please sign by Friday.";
+        request.Evidence.ConsentText = "I sign electronically.";
+        request.Evidence.OtherSignedInUserId = "clerk1";
+
+        // Act
+        var document = await CreateCertificates(services).BuildAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(
+            ["Agreement", "Consent to sign electronically", "Note from the sender (not part of the document signed)", "Certificate of signature"],
+            document.Sections.Select(section => section.Title));
+        Assert.Equal(("I agree.", "Please sign by Friday."), (document.Sections[0].Text, document.Sections[2].Text));
+        Assert.Contains("Another account was signed in", document.Sections[3].Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("clerk1", document.Sections[3].Text, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(AssentMethod.Drawn, true)]
     [InlineData(AssentMethod.Typed, false)]
@@ -385,19 +560,8 @@ public sealed class SignaturesEvidenceTests
     {
         // Arrange
         var drawing = SignaturePng.Create();
-        var settings = Mock.Of<ISite>(site => site.SiteName == "Contoso");
-        var siteService = Mock.Of<ISiteService>(service => service.GetSiteSettingsAsync() == Task.FromResult(settings));
-        var localClock = new Mock<ILocalClock>();
-        localClock.Setup(value => value.GetLocalTimeZoneAsync()).ReturnsAsync(Mock.Of<ITimeZone>(zone => zone.TimeZoneId == "UTC"));
-        localClock.Setup(value => value.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => utc);
         await using var services = new ServiceCollection().BuildServiceProvider();
-        var certificates = new DefaultSignatureCertificateService(
-            CreateFactory(new SignatureSettings()),
-            siteService,
-            localClock.Object,
-            services,
-            NullLogger<DefaultSignatureCertificateService>.Instance,
-            new PassThroughStringLocalizer<DefaultSignatureCertificateService>());
+        var certificates = CreateCertificates(services);
         var request = new SignatureRequest
         {
             ItemId = "request1",
@@ -422,6 +586,51 @@ public sealed class SignaturesEvidenceTests
             shown ? ["Agreement", "Signature of Pat Doe", "Certificate of signature"] : ["Agreement", "Certificate of signature"],
             document.Sections.Select(section => section.Title));
         Assert.Equal(shown ? drawing : null, document.Sections[1].Image);
+    }
+
+    private static SignatureRequest CreateSigned(string text)
+        => new()
+        {
+            ItemId = "request1",
+            Status = SignatureRequestStatus.Signed,
+            DocumentTitle = "Agreement",
+            DocumentText = text,
+            DocumentSha256 = AssentHashing.Sha256(text),
+            Signer = new SignatureSigner { Name = "Pat Doe" },
+            Evidence = new AssentEvidence
+            {
+                Method = AssentMethod.Typed,
+                SignerName = "Pat Doe",
+                TypedName = "Pat Doe",
+                DocumentSha256 = AssentHashing.Sha256(text),
+                SignedUtc = _now,
+            },
+        };
+
+    private static Mock<IAttachmentService> CreateAttachments()
+    {
+        var attachments = new Mock<IAttachmentService>();
+        attachments.Setup(service => service.AddAsync(It.IsAny<IReadOnlyList<AttachmentUpload>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AttachmentResult { Attachments = [new Attachment { ItemId = "copy1" }] });
+
+        return attachments;
+    }
+
+    private static DefaultSignatureCertificateService CreateCertificates(IServiceProvider services)
+    {
+        var settings = Mock.Of<ISite>(site => site.SiteName == "Contoso");
+        var siteService = Mock.Of<ISiteService>(service => service.GetSiteSettingsAsync() == Task.FromResult(settings));
+        var localClock = new Mock<ILocalClock>();
+        localClock.Setup(value => value.GetLocalTimeZoneAsync()).ReturnsAsync(Mock.Of<ITimeZone>(zone => zone.TimeZoneId == "UTC"));
+        localClock.Setup(value => value.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => utc);
+
+        return new DefaultSignatureCertificateService(
+            CreateFactory(new SignatureSettings()),
+            siteService,
+            localClock.Object,
+            services,
+            NullLogger<DefaultSignatureCertificateService>.Instance,
+            new PassThroughStringLocalizer<DefaultSignatureCertificateService>());
     }
 
     // Indents and numbers use a no-break space, which the PDF keeps where a line wraps.

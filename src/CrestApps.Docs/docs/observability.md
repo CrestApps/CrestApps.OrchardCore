@@ -1028,7 +1028,7 @@ Commerce owns EventIds 12000-12999, split by area: checkout 12000-12099, Stripe 
 | 12900 | `BusinessDocumentPdfTelemetry.FontFallbackUsed` (Business Documents) | Warning | No TrueType font could be used for business document PDFs, so they use the built-in Helvetica font. Logged once. |
 | 12901 | `BusinessDocumentPdfTelemetry.ImageNotDrawn` (Business Documents) | Warning | An image of a business document, its logo or a section's picture, could not be drawn in its PDF, which is written without its images. |
 
-Business document PDFs count `crestapps.business_document.pdf.font_fallbacks` (Counter, `{document}`, meter `CrestApps.OrchardCore.BusinessDocuments`): the PDFs written with the built-in Helvetica font, which shows Latin-1 text only.
+Business document PDFs count `crestapps.business_document.pdf.font_fallbacks` (Counter, `{document}`, meter `CrestApps.OrchardCore.BusinessDocuments`): the PDFs written with the built-in Helvetica font, which writes ASCII only.
 
 New log scopes: `CheckoutSessionId` (reconciliation sweep, per session), `StripeEventId`/`StripeEventType` (webhook), `ProvisioningJobId` (tenant provisioning), `InstallmentPlanId` (installment sweep).
 

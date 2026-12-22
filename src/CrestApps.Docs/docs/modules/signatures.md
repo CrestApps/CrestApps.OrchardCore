@@ -13,7 +13,7 @@ It is three projects:
 
 | Project | Holds |
 | --- | --- |
-| `CrestApps.OrchardCore.Signatures.Abstractions` | `AssentEvidence`, `AssentCapture`, `AssentMethod`, `IAssentEvidenceFactory`, `SignatureRequest`, `SignatureRequestCreate`, `ISignatureRequestService`, `ISignatureObserver`, `ISignatureCertificateService`, `ISignatureCertificateContributor`, `SignatureIntegrity`, `SignatureSettings`, `SignaturesPermissions`, `SignaturesConstants` |
+| `CrestApps.OrchardCore.Signatures.Abstractions` | `AssentEvidence`, `AssentCapture`, `AssentMethod`, `IAssentEvidenceFactory`, `SignatureRequest`, `SignatureRequestCreate`, `ISignatureRequestService`, `ISignatureObserver`, `ISignatureCertificateService`, `ISignatureCertificateContributor`, `ISignatureRequestEraser`, `SignatureIntegrity`, `SignatureSettings`, `SignaturesPermissions`, `SignaturesConstants` |
 | `CrestApps.OrchardCore.Signatures.Core` | The YesSql store and index, the request, evidence and certificate services, the queue of what follows an answer (`SignatureFollowUps`), `AssentHashing`, `EvidenceAddresses`, the personal data contributor, `AddSignaturesCore()`, `AddAssentEvidence()` |
 | `CrestApps.OrchardCore.Signatures` | The **Signatures** feature: the signing page, the admin pages, the settings, the e-mail with the link, the background task, the timeline entries and the workflow activities |
 
@@ -41,7 +41,9 @@ if (!result.Succeeded)
 
 `result.SignUrl` is the only time the link is given. The site keeps a nonce, not the link, so a lost link is replaced with `RenewLinkAsync`, which makes the earlier one stop working.
 
-- **`DocumentText` is what is signed.** The request keeps its own copy with its SHA-256. HTML is sanitized, and content the page would hide is removed: `display: none`, `visibility: hidden` or `collapse`, the `hidden` attribute, and Bootstrap's `d-none` (`d-md-none` and the like included), `invisible` and `visually-hidden` classes. So what is shown, hashed and printed is one text. Text hidden in other ways, such as white on white, isn't detected: whoever writes the document answers for it. A later change of your record doesn't change a request already sent. `Initialize` keeps your own data on the request (`request.Put(...)`); changing the text there throws.
+- **`DocumentText` is what is signed.** The request keeps its own copy with its SHA-256. HTML is sanitized, and content the page would hide is removed: `display: none`, `visibility: hidden` or `collapse`, the `hidden` attribute, and Bootstrap's `d-none` (`d-md-none` and the like included), `invisible` and `visually-hidden` classes. Content that Bootstrap shows only after a click is not hidden but waiting, so it is opened and signed with the rest: the classes that close it (`collapse`, `tab-pane`, `fade`, `modal`, `dropdown-menu`, `carousel-item`, `toast` and the like) are removed, and `<details>` gets `open`. So what is shown, hashed and printed is one text. Text hidden in other ways, such as white on white, isn't detected: whoever writes the document answers for it. A later change of your record doesn't change a request already sent. `Initialize` keeps your own data on the request (`request.Put(...)`); changing the text there throws.
+- **`Message`** is a note to the signer, shown above the document. The page and the certificate say that it isn't part of the document, and its SHA-256 doesn't cover it: put nothing there the person has to agree to.
+- **Values in HTML are yours to encode.** Encode what a visitor typed before you put it in `DocumentText`, or their markup could close a clause or add one. The **Request Signature** workflow task encodes the values its Liquid writes.
 - **`Methods`** limits the ways to sign (`Typed`, `Drawn`, `Click`); all three when left out.
 - **`ConsentText`** replaces the site's consent text for this request, and `Lifetime` how long its link works. A new link made later lasts as long.
 - **`CreateAsync` saves your session**, and only then sends the e-mail and tells the observers, so no one gets a link to a request that was never kept. Make the changes that belong with the request before you call it. `result.EmailSent` says whether the e-mail went out; when it didn't, the request and its link still work.
@@ -100,6 +102,7 @@ It is asked on top of the permission of Signatures, never instead of it. `LinkSh
 - **A later change shows.** `ISignatureCertificateService.VerifyAsync` compares the text with the SHA-256 of the evidence, and the signed copy with its own SHA-256 kept on the request (`CertificateSha256`). The request's admin page warns when either doesn't match, and no certificate is ever made of a text that isn't the one signed.
 - **The signature comes first.** It is saved before the signed copy is made and before anyone is told. When the copy can't be made, the signature stands, and the copy is made later.
 - **A closed link stays closed.** An expired, revoked, declined, replaced or signed link says what happened and never signs, even when its form was opened before. Expiry is worked out from `ExpiresUtc`; opening a link never writes anything.
+- **A bystander is never the signer.** Someone may be signed in on the browser the link is opened in, such as staff at a counter. They count as the signer (`SignerUserId`) only when the request was made for their account, or was sent to their account's e-mail address. Otherwise the evidence keeps them apart as `OtherSignedInUserId`: they aren't found as the signer, become nobody's guardian, and an erasure of their data doesn't touch the signature.
 - **A link says little to the wrong person.** Someone signed in as another person, or holding a replaced link, sees neither the signer's name nor the document, and can't open the signed copy. A visitor who isn't signed in is taken for the person the link was sent to: whoever holds the link can sign, as with any signing link sent by e-mail.
 - **The page is private.** It is sent with `no-store`, `noindex` and `no-referrer`, and the link's token is protected with the site's data protection keys. The link in the e-mail puts its token in a cookie that scripts can't read and redirects to an address without it, so analytics scripts and the browser's history never see what opens the document. Each link has its own cookie, so several documents can be open in one browser. The cookie lasts 8 hours from the last time the page was opened; after that, or in another browser, the page asks to open the link from the e-mail again.
 
@@ -109,6 +112,7 @@ The evidence (`AssentEvidence`):
 | --- | --- |
 | `Method` | `Drawn`, `Typed`, `Click`, or `Recorded` when staff write down an agreement given elsewhere (`RecordedByUserId`) |
 | `SignerName`, `SignerEmail`, `SignerUserId`, `SignerParty` | Who signed. The name is the one the person entered; the certificate also says who the link was sent to when they differ |
+| `OtherSignedInUserId` | The account signed in on that browser when nothing links it to the signer. It isn't the signer |
 | `SignedUtc` | When |
 | `DocumentTitle`, `DocumentVersion`, `DocumentSha256` | What was signed |
 | `DocumentText`, `DocumentFormat` | The text itself, for evidence that keeps it (`AssentCapture.KeepDocumentText`), and the name of its format. A signature request keeps its text on the request instead |
@@ -136,16 +140,36 @@ record.Evidence = await evidence.CreateAsync(new AssentCapture
 Call `services.AddAssentEvidence()` (Signatures.Core) in your startup; the Signatures feature doesn't have to be on. Three things decide what it is worth later:
 
 - **Store only what was shown.** Leave `ConsentText` out for the site's consent text when your page shows that text. Pass your page's own statement when it shows another, or an empty string when it shows none.
-- **Hash something that stays.** When the record keeps the exact text, its hash can be checked at any time. When what the person saw is made of many values, write them as one text with a fixed, versioned format and set `KeepDocumentText`: the text stays with its hash, and a field added to your model later can't make an old agreement look changed. Estimates do this with `EstimateAcceptanceText` (`estimate/1`).
+- **Hash something that stays.** When the record keeps the exact text, its hash can be checked at any time. When what the person saw is made of many values, write them as one text with a fixed, versioned format and set `KeepDocumentText`: the text stays with its hash, and a field added to your model later can't make an old agreement look changed. Estimates do this with `EstimateAcceptanceText` (`estimate/2`), written from the document the page showed; when the page posts back the SHA-256 it showed, one that reads differently by then isn't accepted.
 - **`DocumentSha256`** can be passed instead of `DocumentText` when the text itself is kept elsewhere for good.
 
 ## The certificate
 
-Signing renders a PDF of the business document kind `SignatureCertificate`: the document's text, the signature, the evidence and the hash. Tables keep their cells apart, clauses the numbers or letters they were shown with (`list-style-type` included), links their addresses, and an image leaves its description. Struck-out text, by element or by inline `text-decoration`, prints as `[struck out: …]`, so an old price never reads as a valid one. A drawn signature is printed under the document. A drawing the PDF can't show safely is left out there; its image is always kept in the evidence and shown on the request's admin page. `AddSignatureCertificateContributor<T>()` adds sections of your own.
+Signing renders a PDF of the business document kind `SignatureCertificate`: the document's text, the signature, the evidence and the hash. Tables keep their cells apart, clauses the numbers or letters they were shown with (`list-style-type` included), links their addresses, and an image leaves its description. Struck-out text, by element, by inline `text-decoration` or by Bootstrap's `text-decoration-line-through`, prints as `[struck out: …]`, so an old price never reads as a valid one. A drawn signature is printed under the document. A drawing the PDF can't show safely is left out there; its image is always kept in the evidence and shown on the request's admin page. The sender's note has a section of its own that says it isn't part of the document. `AddSignatureCertificateContributor<T>()` adds sections of your own.
 
 It is kept as an encrypted [attachment](attachments.md) of the **signature request** (`new RecordRef("SignatureRequest", request.ItemId)`), not of the record signed, so neither the people who edit that record nor the timeline's clean-up of files it doesn't list can remove it. Staff read it with **View signature requests and their evidence** and, when the kind of the record signed has an [`IAttachmentAccessProvider`](attachments.md), the right to read that record's files too. No one can replace or delete it. The signer downloads it from the signing page.
 
-`GetAsync` returns that file as long as it matches `CertificateSha256`. When it is missing or was changed, the certificate is made again from the evidence.
+`GetAsync` returns that file as long as it matches `CertificateSha256`. When it is missing or was changed, the certificate is made again from the evidence. It returns `null` when no certificate can be made, and doesn't throw. To hide a download button without making the PDF, ask `request.HasSignedCopy()`.
+
+### Fonts the certificate needs
+
+A certificate with a character missing would misstate what was signed: `£5,000` could print as `?5,000`. So before it is written, all of its text is checked, names included. When a character can't be written, no copy is made or kept, `request.CertificateProblem` says why, and the request's page says so. The signature and its evidence stay valid.
+
+| `CertificateProblem` | Why | What helps |
+| --- | --- | --- |
+| `MissingCharacters` | No installed TrueType font has all the characters. `CertificateMissingCharacters` lists them | Install a font that has them, then choose **Try again now** on the request's page. The background task also tries again for about a week |
+| `UnsupportedText` | The text runs from right to left (Hebrew, Arabic), joins or stacks its letters (Hindi, Thai and other scripts), or has characters such as emoji. The PDF writer doesn't lay these out | No font helps. Keep the evidence, which has the whole text |
+
+The usual font is Arial or the one that stands in for it. When it lacks a character, another installed font that has all of them is used. A server without a TrueType font has only the PDF's built-in Helvetica, which writes ASCII: no `£`, no `€`, no `é`.
+
+Minimal Linux containers usually have no fonts. Install one in the image that runs the site:
+
+```dockerfile
+# Debian and Ubuntu images
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-liberation fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+```
+
+On Alpine use `apk add --no-cache font-liberation font-dejavu`. For Chinese, Japanese or Korean, add a TrueType font that has the characters.
 
 ## Pages
 
@@ -166,7 +190,8 @@ With **Timeline** on, the record signed gets one entry when a signature is reque
 
 - **Export** lists every request with its evidence, and the address when it can be read back.
 - **Erasure keeps signed requests whole**: the text, its SHA-256, the evidence of who signed it and the signed copy. They prove an agreement, and a proof that no longer says who signed proves little. The erasure's result has a warning with how many were kept.
-- **Erasure clears requests that were never signed**: the name, e-mail address, user and note are removed, and one that still waits is revoked, so its link can't be signed.
+- **Erasure clears requests that were never signed**: the name, e-mail address, user and note are removed, and so are the document's title, text and SHA-256, because a text made for one person can name them in every line. One that still waits is revoked, so its link can't be signed.
+- **What your module keeps on the request** (`request.Put(...)`) is yours to clear. Implement `ISignatureRequestEraser` and register it with `AddSignatureRequestEraser<T>()`, in a feature that is on whenever your data is; Waivers clears who the waiver was for this way. It is called only for requests that were never signed.
 
 :::warning[Have a lawyer review this]
 

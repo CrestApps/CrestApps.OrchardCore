@@ -1,4 +1,5 @@
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.BusinessDocuments.Models;
 using CrestApps.OrchardCore.Records;
 
 namespace CrestApps.OrchardCore.Signatures.Models;
@@ -63,7 +64,8 @@ public sealed class SignatureRequest : CatalogItem
     public AssentMethod Methods { get; set; } = AssentMethod.All;
 
     /// <summary>
-    /// Gets or sets a note to the signer, shown on the signing page and in the e-mail.
+    /// Gets or sets a note to the signer, shown on the signing page and in the e-mail. It is not part of the document, so
+    /// the SHA-256 doesn't cover it; the page and the certificate say so.
     /// </summary>
     public string Message { get; set; }
 
@@ -127,6 +129,18 @@ public sealed class SignatureRequest : CatalogItem
     public string CertificateSha256 { get; set; }
 
     /// <summary>
+    /// Gets or sets why no certificate can be made of the signed document, when its text can't be written as a PDF without
+    /// losing a character. The signature and its evidence stay valid. It is cleared once the certificate is made.
+    /// </summary>
+    public BusinessDocumentPdfProblem CertificateProblem { get; set; }
+
+    /// <summary>
+    /// Gets or sets the first characters no installed font has, separated by spaces, with
+    /// <see cref="CertificateProblem"/>.
+    /// </summary>
+    public string CertificateMissingCharacters { get; set; }
+
+    /// <summary>
     /// Gets or sets when the request was answered, revoked or found expired, in UTC.
     /// </summary>
     public DateTime? ClosedUtc { get; set; }
@@ -145,6 +159,22 @@ public sealed class SignatureRequest : CatalogItem
     /// Gets or sets why the request was revoked.
     /// </summary>
     public string RevokeReason { get; set; }
+
+    /// <summary>
+    /// Gets whether a personal data erasure removed the text of the request, which only happens to one never signed.
+    /// </summary>
+    /// <returns><see langword="true"/> when it did.</returns>
+    public bool IsErased()
+        => Evidence is null && string.IsNullOrEmpty(DocumentText) && string.IsNullOrEmpty(DocumentSha256);
+
+    /// <summary>
+    /// Gets whether a signed copy can be offered: the document is signed, and its certificate is kept or nothing is known
+    /// that stops it from being made. A page uses it to show or hide its download without rendering the certificate.
+    /// </summary>
+    /// <returns><see langword="true"/> when it can.</returns>
+    public bool HasSignedCopy()
+        => Evidence is not null
+            && (CertificateProblem == BusinessDocumentPdfProblem.None || !string.IsNullOrEmpty(CertificateAttachmentId));
 
     /// <summary>
     /// Gets where the request stands at a time: a pending request past its expiry is expired.

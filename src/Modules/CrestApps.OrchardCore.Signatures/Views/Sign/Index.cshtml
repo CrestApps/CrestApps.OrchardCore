@@ -28,7 +28,7 @@
             var (icon, tone, heading, text) = state switch
             {
                 SignatureLinkState.Signed => ("fa-circle-check", "success", T["Signed"], T["Thank you, {0}. The document is signed.", request.Evidence?.SignerName ?? request.Signer.Name]),
-                SignatureLinkState.Declined => ("fa-circle-xmark", "secondary", T["Declined"], T["You declined to sign this document. If that was a mistake, ask the sender for a new link."]),
+                SignatureLinkState.Declined => ("fa-circle-xmark", "secondary", T["Declined"], T["You declined to sign this document. If that was a mistake, ask the sender for a new request."]),
                 SignatureLinkState.Expired => ("fa-clock", "warning", T["This link has expired"], T["The time to sign this document has passed. Ask the sender for a new link."]),
                 SignatureLinkState.Revoked => ("fa-ban", "secondary", T["This request was withdrawn"], T["The sender took back this request, so there is nothing to sign."]),
                 SignatureLinkState.Replaced => ("fa-envelope-open-text", "info", T["A newer link was sent"], T["This link was replaced by a newer one. Open the newest link you received."]),
@@ -57,6 +57,10 @@
                                 <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> @T["Download your signed copy"]
                             </a>
                         }
+                        else
+                        {
+                            <p class="mt-3 mb-0" data-no-signed-copy>@T["A copy to download isn't ready. Your signature is saved; ask the sender for a copy."]</p>
+                        }
                     }
 
                     @if (Model.NotMe)
@@ -80,7 +84,10 @@
 
             @if (!string.IsNullOrEmpty(request.Message))
             {
-                <div class="alert alert-info text-break" role="note">@request.Message</div>
+                <div class="alert alert-info text-break" role="note" data-signature-note>
+                    <div class="small fw-semibold">@T["Note from the sender. It is not part of the document you sign."]</div>
+                    @request.Message
+                </div>
             }
 
             @await DisplayAsync(await New.SignatureDocument(Request: request, Tinted: true))

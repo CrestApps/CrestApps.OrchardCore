@@ -34,6 +34,7 @@
         <div class="card mb-3 no-print">
             <div class="card-body">
                 <form method="post" asp-route="@(InvoicingConstants.RouteNames.EstimateView + "Accept")" asp-route-token="@Model.Token" class="mb-3">
+                    <input type="hidden" name="shown" value="@Model.DocumentSha256" />
                     <label for="estimate-accept-name" class="form-label">@T["To accept this estimate, type your name:"]</label>
                     <div class="input-group">
                         <input id="estimate-accept-name" name="name" class="form-control" maxlength="255" required autocomplete="name" />

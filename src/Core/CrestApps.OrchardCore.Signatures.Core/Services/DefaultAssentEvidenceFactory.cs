@@ -66,6 +66,7 @@ public sealed class DefaultAssentEvidenceFactory : IAssentEvidenceFactory
             SignerName = Clean(capture.SignerName),
             SignerEmail = Clean(capture.SignerEmail),
             SignerUserId = Clean(capture.SignerUserId),
+            OtherSignedInUserId = Clean(capture.OtherSignedInUserId),
             RecordedByUserId = Clean(capture.RecordedByUserId),
             SignerParty = capture.SignerParty,
             SignedUtc = DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc),

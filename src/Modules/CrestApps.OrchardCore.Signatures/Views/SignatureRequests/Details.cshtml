@@ -3,6 +3,8 @@
 @{
     var request = Model.Request;
     var evidence = request.Evidence;
+    var signedAsSent = evidence is null || string.Equals(evidence.SignerName, request.Signer.Name, StringComparison.OrdinalIgnoreCase);
+    var lacksSignedCopy = evidence is not null && !request.HasSignedCopy();
     var method = evidence?.Method switch
     {
         AssentMethod.Drawn => T["Drew their signature"],
@@ -41,6 +43,26 @@
     </div>
 }
 
+@if (lacksSignedCopy)
+{
+    <div class="alert alert-warning" role="alert" data-signed-copy-problem="@request.CertificateProblem">
+        <strong>@T["There is no signed copy of this document."]</strong>
+        @if (request.CertificateProblem == CrestApps.OrchardCore.BusinessDocuments.Models.BusinessDocumentPdfProblem.MissingCharacters)
+        {
+            @T["No font installed on the server can write all of its text, names included, and a copy with characters missing is never made. Install a TrueType font that has the characters below, then choose Try again now."]
+        }
+        else
+        {
+            @T["Its text can't be written as a PDF: text that runs from right to left, text whose letters are joined or stacked, and characters such as emoji are not supported, whatever font is installed."]
+        }
+        @T["The signature and its evidence below are complete and stay valid."]
+        @if (!string.IsNullOrEmpty(request.CertificateMissingCharacters))
+        {
+            <div class="mt-1">@T["Characters that can't be written:"] <bdi class="fw-semibold text-break">@request.CertificateMissingCharacters</bdi></div>
+        }
+    </div>
+}
+
 @if (Model.Outstanding.Count > 0)
 {
     <div class="alert alert-warning" role="status" data-signature-outstanding>
@@ -58,7 +80,7 @@
                     {
                         <span>@T["It is tried again automatically."]</span>
                     }
-                    @if (!string.IsNullOrEmpty(work.LastError))
+                    @if (!string.IsNullOrEmpty(work.LastError) && !(work.IsCertificate && lacksSignedCopy))
                     {
                         <div class="small text-break">@work.LastError</div>
                     }
@@ -133,7 +155,7 @@
         </div>
 
         <div class="ocat-wrapper">
-            <span class="ocat-label">@T["Signer"]</span>
+            <span class="ocat-label">@T["Sent to"]</span>
             <div class="ocat-end">
                 @request.Signer.Name
                 @if (!string.IsNullOrEmpty(request.Signer.Email))
@@ -142,6 +164,17 @@
                 }
             </div>
         </div>
+
+        @if (!string.IsNullOrEmpty(request.Message))
+        {
+            <div class="ocat-wrapper">
+                <span class="ocat-label">@T["Note to the signer"]</span>
+                <div class="ocat-end text-break">
+                    @request.Message
+                    <div class="hint">@T["Not part of the document, so its SHA-256 doesn't cover it."]</div>
+                </div>
+            </div>
+        }
 
         <div class="ocat-wrapper">
             <span class="ocat-label">@T["Requested"]</span>
@@ -167,6 +200,18 @@
             </div>
 
             <div class="ocat-wrapper">
+                <span class="ocat-label">@T["Signed by"]</span>
+                <div class="ocat-end text-break" data-signed-name>
+                    @evidence.SignerName
+                    @if (!signedAsSent)
+                    {
+                        <span class="badge text-bg-warning" data-other-name>@T["Another name"]</span>
+                        <div class="hint">@T["The link was sent to {0}.", request.Signer.Name]</div>
+                    }
+                </div>
+            </div>
+
+            <div class="ocat-wrapper">
                 <span class="ocat-label">@T["Signature"]</span>
                 <div class="ocat-end">
                     @if (evidence.Method == AssentMethod.Drawn && !string.IsNullOrEmpty(evidence.DrawnImage))
@@ -179,7 +224,7 @@
                     }
                     else
                     {
-                        <span>@evidence.SignerName</span>
+                        <span>@T["No drawing or typed name"]</span>
                     }
                     <div class="hint">@method</div>
                 </div>
@@ -205,7 +250,13 @@
 
             <div class="ocat-wrapper">
                 <span class="ocat-label">@T["Browser"]</span>
-                <div class="ocat-end text-break">@(evidence.UserAgent ?? T["Not known"].Value)</div>
+                <div class="ocat-end text-break">
+                    @(evidence.UserAgent ?? T["Not known"].Value)
+                    @if (!string.IsNullOrEmpty(evidence.OtherSignedInUserId))
+                    {
+                        <div class="hint" data-other-account>@T["{0} was signed in on this browser. Nothing links that account to the signer, so it doesn't count as the person who signed.", Model.OtherSignedInName ?? T["A user who no longer exists"].Value]</div>
+                    }
+                </div>
             </div>
         </div>
     </div>
@@ -214,7 +265,14 @@
 <div class="card text-bg-theme mb-3">
     <div class="card-header">@T["Document text"]</div>
     <div class="card-body">
-        @await DisplayAsync(await New.SignatureDocument(Request: request))
+        @if (request.IsErased())
+        {
+            <p class="mb-0" data-erased-document>@T["The text was erased with the personal data of the person it was sent to. It was never signed."]</p>
+        }
+        else
+        {
+            @await DisplayAsync(await New.SignatureDocument(Request: request))
+        }
     </div>
 </div>
 
@@ -242,7 +300,7 @@
 }
 
 <div class="action-bar-bottom">
-    @if (evidence is not null && (Model.Integrity.IsDocumentIntact || Model.Integrity.IsCertificateIntact == true))
+    @if (request.HasSignedCopy() && (Model.Integrity.IsDocumentIntact || Model.Integrity.IsCertificateIntact == true))
     {
         <a class="btn btn-primary" asp-action="SignedCopy" asp-route-id="@request.ItemId" data-signed-copy><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> @T["Download signed copy"]</a>
     }

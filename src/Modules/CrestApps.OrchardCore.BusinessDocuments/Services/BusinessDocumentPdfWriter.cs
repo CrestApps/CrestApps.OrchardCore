@@ -55,6 +55,11 @@ internal sealed class BusinessDocumentPdfWriter
     }
 
     /// <summary>
+    /// Gets where the text written is noted, with what the font can't write of it, or <see langword="null"/>.
+    /// </summary>
+    public PdfTextCoverage Coverage { get; init; }
+
+    /// <summary>
     /// Builds the document.
     /// </summary>
     /// <returns>The PDF file.</returns>
@@ -66,6 +71,10 @@ internal sealed class BusinessDocumentPdfWriter
 
         var regular = writer.AddRegularFont(_fonts);
         var bold = writer.AddBoldFont(_fonts);
+
+        regular.Coverage = Coverage;
+        bold.Coverage = Coverage;
+
         var size = BusinessDocumentStyle.GetPaperSize(_document.PaperSize) == BusinessDocumentPaperSize.A4
             ? PdfPageSize.A4
             : PdfPageSize.Letter;
@@ -333,7 +342,7 @@ internal sealed class BusinessDocumentPdfWriter
 
     private void WriteFooter()
     {
-        var contacts = string.Join(" · ", new[] { _document.Issuer?.Email, _document.Issuer?.Phone, _document.Issuer?.Website }
+        var contacts = string.Join(_flow.Regular.CanWrite("·") ? " · " : " - ", new[] { _document.Issuer?.Email, _document.Issuer?.Phone, _document.Issuer?.Website }
             .Where(value => !string.IsNullOrWhiteSpace(value)));
         var lines = new List<string>();
 
