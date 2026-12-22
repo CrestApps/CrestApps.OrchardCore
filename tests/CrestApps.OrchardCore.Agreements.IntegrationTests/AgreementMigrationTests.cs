@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Dapper;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -210,6 +211,7 @@ public sealed class AgreementMigrationTests
             transaction: transaction)).ToList();
 
         var schema = new SchemaBuilder(configuration, transaction);
+        await schema.DropMapIndexTableAsync<LeasedWorkItemIndex>(collection);
         await schema.DropMapIndexTableAsync<AgreementAmendmentIndex>(collection);
         await schema.DropMapIndexTableAsync<AgreementCoverageIndex>(collection);
         await schema.DropMapIndexTableAsync<AgreementTypeIndex>(collection);

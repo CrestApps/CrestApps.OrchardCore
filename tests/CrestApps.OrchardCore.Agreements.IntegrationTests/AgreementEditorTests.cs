@@ -65,6 +65,9 @@ public sealed class AgreementEditorTests
         saved = await PostAsync(client, action, fields);
         Assert.True(saved.Status == HttpStatusCode.Redirect, $"The second save was refused ({saved.Status}): {Errors(saved.Html)}");
         Assert.Equal(Json(before.Entitlements), Json((await ReadAsync(tenant, id)).Entitlements));
+
+        // Neither save left an amendment.
+        Assert.Empty(await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementAmendmentService>().ListAsync(id, TestContext.Current.CancellationToken)));
     }
 
     [Fact]
@@ -158,7 +161,10 @@ public sealed class AgreementEditorTests
         var id = await StoreAsync(tenant, agreement =>
         {
             agreement.Status = AgreementStatus.Renewed;
-            agreement.Version = 2;
+            agreement.VersionNumber = 2;
+            agreement.CanceledUtc = new DateTime(2026, 5, 2, 0, 0, 0, DateTimeKind.Utc);
+            agreement.Suspensions = [new AgreementSuspension { FromUtc = new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc) }];
+            agreement.ClosedPeriods = [new AgreementClosedPeriod { Id = "closed" }];
             agreement.ParentAgreementId = "earlier";
             agreement.RenewedById = "later";
             agreement.SignedUtc = new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc);
@@ -194,13 +200,127 @@ public sealed class AgreementEditorTests
         Assert.Equal("Workstations", Assert.Single(copy.Additions).Description);
         Assert.Null(copy.RenewedById);
         Assert.Null(copy.ParentAgreementId);
-        Assert.Equal(1, copy.Version);
+        Assert.Equal(1, copy.VersionNumber);
+        Assert.Null(copy.CanceledUtc);
+        Assert.Empty(copy.Suspensions ?? []);
+        Assert.Empty(copy.ClosedPeriods ?? []);
         Assert.Null(copy.SignedUtc);
 
         // The source keeps all of it.
         var source = await ReadAsync(tenant, id);
         Assert.Equal("later", source.RenewedById);
     }
+
+    [Fact]
+    public async Task ASaveOverSomeoneElsesChange_IsRefused_AndTheirChangeStays()
+    {
+        // Arrange: another save of the agreement is committed after this one has read it.
+        var tenant = await CreateTenantAsync();
+        var id = await StoreAsync(tenant, agreement => agreement.Status = AgreementStatus.Active);
+
+        // Act: this request has read the agreement when it is canceled.
+        var refused = await _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var edited = await manager.FindByIdAsync(id, TestContext.Current.CancellationToken);
+            await _host.InTenantAsync(tenant, other => other.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(id, AgreementAction.Cancel, TestContext.Current.CancellationToken));
+            edited.Notes = "Changed";
+            await manager.UpdateAsync(edited, cancellationToken: TestContext.Current.CancellationToken);
+            var session = services.GetRequiredService<global::YesSql.ISession>();
+
+            try
+            {
+                await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+                return false;
+            }
+            catch (global::YesSql.ConcurrencyException)
+            {
+                await session.CancelAsync();
+
+                return true;
+            }
+        });
+
+        // Assert
+        Assert.True(refused);
+        var after = await ReadAsync(tenant, id);
+        Assert.Equal((AgreementStatus.Canceled, (string)null), (after.Status, after.Notes));
+    }
+
+    [Fact]
+    public async Task ChangingAnAllowance_InTheEditor_LeavesAnAmendment()
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync();
+        var id = await StoreAsync(tenant, agreement =>
+        {
+            agreement.Status = AgreementStatus.Active;
+            agreement.Entitlements = [new AgreementEntitlement { Id = "ent-1", Name = "Support hours", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }];
+        });
+        using var client = await _host.CreateAdminClientAsync(tenant);
+
+        // Act: 20 hours in place of 10.
+        var (_, html) = await GetAsync(client, $"Admin/agreements/edit/{id}");
+        var (action, fields) = TestForm.Read(html, "/agreements/edit/");
+        var amount = Assert.Single(fields, field => field.Key.EndsWith("].Amount", StringComparison.Ordinal) && field.Value == "10");
+        fields = [.. fields.Select(field => field.Key == amount.Key ? new KeyValuePair<string, string>(field.Key, "20") : field)];
+        var saved = await PostAsync(client, action, fields);
+
+        // Assert
+        Assert.True(saved.Status == HttpStatusCode.Redirect, $"The save was refused ({saved.Status}): {Errors(saved.Html)}");
+        Assert.Equal(1200, (await ReadAsync(tenant, id)).Entitlements[0].Amount);
+        var amendments = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementAmendmentService>().ListAsync(id, TestContext.Current.CancellationToken));
+        Assert.Equal(["Entitlements: Support hours: Amount: 10 hours → 20 hours"], Assert.Single(amendments).Changes);
+    }
+
+    [Fact]
+    public async Task TheEditor_OffersWhatABillingFeatureBills_OnlyWhenOneIsOn()
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync();
+        using var client = await _host.CreateAdminClientAsync(tenant);
+
+        // Act
+        var (_, without) = await GetAsync(client, "Admin/agreements/create");
+        await BillAsync(_host, tenant);
+        var (_, with) = await GetAsync(client, "Admin/agreements/create");
+
+        // Assert: money, fixed-price and retainer agreements, a top-up's price and the milestones.
+        foreach (var offered in new[] { "value=\"Retainer\"", "value=\"FixedPrice\"", "value=\"Money\"", ".TopUpPrice", "AgreementLifecycle.Milestones" })
+        {
+            Assert.DoesNotContain(offered, without, StringComparison.Ordinal);
+            Assert.Contains(offered, with, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task ThePortalPage_Answers_WithOnlyAgreementsOn()
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync();
+        using var client = await _host.CreateAdminClientAsync(tenant);
+
+        // Act
+        var (status, html) = await GetAsync(client, "account/agreements");
+
+        // Assert
+        Assert.True(status == HttpStatusCode.OK, $"account/agreements answered {status}.");
+        Assert.Contains("agreements", html, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Says a feature bills agreements, as Agreements Billing does with AddAgreementBilling. The options are the tenant's
+    // own, read once when it starts.
+    internal static Task BillAsync(AgreementsTestHost host, TestTenant tenant)
+        => host.InTenantAsync(tenant, services =>
+        {
+            var billing = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<AgreementBillingOptions>>().Value;
+            billing.PricedTopUps = true;
+            billing.MoneyEntitlements = true;
+            billing.Milestones = true;
+
+            return Task.CompletedTask;
+        });
 
     private Task<TestTenant> CreateTenantAsync()
         => _host.CreateTenantAsync(AgreementsConstants.Features.Agreements);

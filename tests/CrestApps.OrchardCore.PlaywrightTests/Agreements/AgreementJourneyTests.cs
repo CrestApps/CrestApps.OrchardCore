@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.PlaywrightTests.Agreements;
 
 /// <summary>
 /// The agreement contract model end to end: an administrator writes an agreement with an hours entitlement and a recurring
-/// line for an account, activates it from the Lifecycle card, and a member of the account sees it, with its balance, on
+/// line for an account, activates it from the Lifecycle card and changes its allowance, and a member of the account sees it, with its balance, on
 /// the customer portal's <c>account/agreements</c> pages.
 /// </summary>
 public sealed class AgreementJourneyTests
@@ -121,6 +121,16 @@ public sealed class AgreementJourneyTests
 
         await admin.GotoAsync(editPath);
         await CheckAsync(admin, "Admin/agreements/edit", "agreement-edit-active");
+
+        // Act: change what the agreement in force gives; the save leaves an amendment that says so.
+        var saved = Repeater(admin, "Add entitlement").Locator("[data-repeater-rows] > *").First;
+        await saved.GetByRole(AriaRole.Button, new() { Name = "Edit", Exact = true }).ClickAsync();
+        await saved.Locator("input[name$='.Amount']").FillAsync("20");
+        await admin.Page.Locator(".action-bar-bottom button[type='submit']").ClickAsync();
+        await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await admin.GotoAsync(editPath);
+        await Assertions.Expect(admin.Page.GetByText("Entitlements: Support hours: Amount: 10 hours → 20 hours")).ToBeVisibleAsync();
+        await CheckAsync(admin, "Admin/agreements/edit", "agreement-edit-amended");
 
         // Act: the account's member opens the portal.
         await using var member = await _site.OpenAsync(viewport, signedIn: false);

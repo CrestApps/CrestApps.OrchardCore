@@ -84,7 +84,7 @@ public sealed class AgreementWorkflowTests
         Assert.True(topUp.Succeeded, string.Join(" ", topUp.Errors));
         Assert.Single(topUp.Agreement.Entitlements[0].Purchases);
         Assert.True(renewed.Succeeded, string.Join(" ", renewed.Errors));
-        Assert.Equal((2, AgreementStatus.Active, 78.75m), (renewed.Created.Version, renewed.Created.Status, renewed.Created.Additions[0].UnitPrice));
+        Assert.Equal((2, AgreementStatus.Active, 78.75m), (renewed.Created.VersionNumber, renewed.Created.Status, renewed.Created.Additions[0].UnitPrice));
         // Renewed before its end, it stays in force until then; the renewal starts the day after.
         Assert.Equal((AgreementStatus.Active, renewed.Created.ItemId), (renewed.Agreement.Status, renewed.Agreement.RenewedById));
         Assert.Equal(managed.EndDate.Value.AddDays(1), renewed.Created.StartDate);
@@ -95,6 +95,7 @@ public sealed class AgreementWorkflowTests
     {
         // Arrange: one agreement of each of the six industry contract models, and an Unlimited one, each for its own account.
         var tenant = await _host.CreateTenantAsync(AgreementsConstants.Features.Agreements);
+        await AgreementEditorTests.BillAsync(_host, tenant);
         var models = new (string Kind, AgreementEntitlement Entitlement)[]
         {
             (AgreementKinds.RecurringService, new AgreementEntitlement { Id = "e", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }),
