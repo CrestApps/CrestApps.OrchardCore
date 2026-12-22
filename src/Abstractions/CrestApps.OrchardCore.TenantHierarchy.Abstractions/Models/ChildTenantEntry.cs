@@ -77,6 +77,12 @@ public sealed class ChildTenantEntry
     public ChildTenantSuspension Suspension { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the removal that is under way discards a child tenant whose setup failed.
+    /// Such a removal never takes a site that exists.
+    /// </summary>
+    public bool IsDiscarded { get; set; }
+
+    /// <summary>
     /// Gets or sets the last error, when <see cref="Status"/> is <see cref="ChildTenantStatus.Failed"/>.
     /// </summary>
     public string Error { get; set; }

@@ -9,7 +9,7 @@
 
 @{
     var entry = Model.Value.Info.Entry;
-    var suspension = Model.Value.Info.State == ChildTenantRuntimeState.Suspended ? entry.Suspension : null;
+    var suspension = Model.Value.Info.Suspension;
 }
 
 @if (!string.IsNullOrEmpty(entry.Description))
@@ -20,6 +20,11 @@
 @if (entry.Status == ChildTenantStatus.Failed && !string.IsNullOrEmpty(entry.Error))
 {
     <div class="admin-list-secondary text-danger"><i class="fa-solid fa-circle-exclamation me-1" aria-hidden="true"></i>@entry.Error</div>
+}
+
+@if (entry.Status == ChildTenantStatus.Failed && Model.Value.Info.HasSite)
+{
+    <div class="admin-list-secondary text-break"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>@T["Its site exists. Suspend and resume it to finish the setup, or suspend and remove it."]</div>
 }
 
 @if (suspension is not null)

@@ -38,8 +38,6 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
 {
     private const int MaxRoleCatalogChildren = 10;
 
-    private static readonly TimeSpan _callTimeout = TimeSpan.FromSeconds(30);
-
     // Setup needs an administrator. Its name tells it apart from the people of the child tenant.
     private const string BootstrapUserPrefix = "hierarchy-bootstrap-";
 
@@ -71,6 +69,9 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
+
+    // How long a call waits for the other tenant.
+    internal TimeSpan CallTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantHierarchyBroker"/> class.
@@ -188,11 +189,6 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
             return ChildTenantLinkResult.Missing;
         }
 
-        if (!string.IsNullOrEmpty(entry.TenantId))
-        {
-            return ChildTenantLinkResult.Linked;
-        }
-
         using var stored = await LoadStoredSettingsAsync(entry.TenantName);
 
         if (stored is null)
@@ -200,9 +196,14 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
             return ChildTenantLinkResult.Missing;
         }
 
-        if (!stored.IsChildOf(_shellSettings) || !string.Equals(stored.GetHierarchyEntryId(), entry.EntryId, StringComparison.Ordinal))
+        if (!IsTenantOf(stored, entry))
         {
             return ChildTenantLinkResult.Refused;
+        }
+
+        if (!string.IsNullOrEmpty(entry.TenantId))
+        {
+            return ChildTenantLinkResult.Linked;
         }
 
         await SynchronizeAsync(stored);
@@ -236,26 +237,31 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
     }
 
     /// <inheritdoc/>
-    public async Task<bool> IsHostInUseAsync(string host)
+    public async Task<bool> IsHostInUseAsync(string host, string exceptEntryId = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(host);
 
+        var except = string.IsNullOrEmpty(exceptEntryId) ? null : await GetEntryStore().FindByEntryIdAsync(exceptEntryId);
+
         if (_shellHost is GuardedShellHost guarded)
         {
-            return guarded.Inner.GetAllSettings().Any(settings => settings.RequestUrlHosts.Any(candidate => HostsMatch(candidate, host)));
+            return guarded.Inner.GetAllSettings().Any(UsesHost);
         }
 
         foreach (var name in await _shellSettingsManager.LoadSettingsNamesAsync())
         {
             using var settings = (await _shellSettingsManager.LoadSettingsAsync(name)).AsDisposable();
 
-            if (settings.RequestUrlHosts.Any(candidate => HostsMatch(candidate, host)))
+            if (UsesHost(settings))
             {
                 return true;
             }
         }
 
         return false;
+
+        bool UsesHost(ShellSettings settings)
+            => settings.RequestUrlHosts.Any(candidate => HostsMatch(candidate, host)) && (except is null || !IsTenantOf(settings, except));
     }
 
     /// <inheritdoc/>
@@ -345,6 +351,19 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
         {
             // The setup was interrupted after the tenant started.
             return await FinishSetupAsync(store, entryId, child.Name);
+        }
+
+        if (child?.IsDisabled() == true && entry.Status == ChildTenantStatus.Provisioning)
+        {
+            // The tenant started, so its site exists, and was suspended before the setup was finished. A suspended tenant
+            // runs no code: its setup account is turned off when it is resumed.
+            TenantHierarchySettingsWriter.EnsureAlwaysEnabledFeature(child, TenantHierarchyConstants.Features.Child);
+            await UpdateSettingsAsync(store, entry, child);
+            entry.Status = ChildTenantStatus.Ready;
+            entry.Error = null;
+            await store.SaveAsync(entry);
+
+            return TenantHierarchyResult.Success;
         }
 
         if (child is null || !child.IsUninitialized())
@@ -441,12 +460,19 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
             await RunForAsync(setUp.Name, () => _shellHost.UpdateShellSettingsAsync(setUp));
         }
 
+        // The first start of a tenant can take longer than a call waits. It goes on meanwhile, so a repeat succeeds.
+        var isTimedOut = false;
         var bootstrapUserId = _shellHost.TryGetSettings(tenantName, out var running)
-            ? await InScopeAsync(running, DisableBootstrapUsersAsync)
+            ? await InScopeAsync(running, DisableBootstrapUsersAsync, ex => isTimedOut = ex is TimeoutException)
             : null;
 
         if (bootstrapUserId is null)
         {
+            if (isTimedOut)
+            {
+                return TenantHierarchyResult.Busy(S["The {0} is still starting for the first time. Try again in a moment.", GetChildLabel()]);
+            }
+
             // The entry stays as it is, so the maintenance task or a repeated request tries again.
             return TenantHierarchyResult.Failure(S["The setup of the {0} is not finished yet, because its setup account could not be turned off. It is tried again in a few minutes.", GetChildLabel()]);
         }
@@ -516,7 +542,7 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
         child[TenantHierarchyConstants.SettingsKeys.Description] = entry.DisplayName;
         child[TenantHierarchyConstants.SettingsKeys.Category] = _shellSettings.GetHierarchyDisplayName();
 
-        await RunForAsync(child.Name, () => _shellHost.UpdateShellSettingsAsync(child));
+        await UpdateSettingsAsync(GetEntryStore(), entry, child);
 
         return TenantHierarchyResult.Success;
     }
@@ -554,7 +580,7 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
     {
         EnsureParent();
 
-        var (_, child) = await ResolveChildAsync(entryId);
+        var (entry, child) = await ResolveChildAsync(entryId);
 
         if (child is null)
         {
@@ -566,9 +592,43 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
             return TenantHierarchyResult.Failure(S["Only a suspended {0} can be resumed.", GetChildLabel()]);
         }
 
+        // One that was suspended before its setup was finished still has its setup account.
+        var isUnfinished = entry.Status != ChildTenantStatus.Ready || string.IsNullOrEmpty(entry.BootstrapUserId);
+        var suspendedVersionId = child.VersionId;
+
         await RunForAsync(child.Name, () => _shellHost.UpdateShellSettingsAsync(child.AsRunning()));
 
-        return TenantHierarchyResult.Success;
+        if (!isUnfinished)
+        {
+            return TenantHierarchyResult.Success;
+        }
+
+        var store = GetEntryStore();
+        var tenantName = entry.TenantName;
+        var finished = await FinishSetupAsync(store, entryId, tenantName);
+
+        if (finished.Succeeded)
+        {
+            return finished;
+        }
+
+        // It does not run with a setup account that is on, so it is suspended again, for the same reason as before.
+        (entry, child) = await ResolveChildAsync(entryId);
+
+        if (child?.IsRunning() == true)
+        {
+            await RunForAsync(tenantName, () => _shellHost.UpdateShellSettingsAsync(child.AsDisabled()));
+
+            if (entry.Suspension is { } suspension && string.Equals(suspension.SettingsVersionId, suspendedVersionId, StringComparison.Ordinal))
+            {
+                suspension.SettingsVersionId = child.VersionId;
+                await store.SaveAsync(entry);
+            }
+        }
+
+        string error = S["The {0} stays suspended, because its setup account could not be turned off. Try again later.", GetChildLabel()];
+
+        return finished.IsBusy ? TenantHierarchyResult.Busy(error) : TenantHierarchyResult.Failure(error);
     }
 
     /// <inheritdoc/>
@@ -599,24 +659,47 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
     {
         EnsureParent();
 
-        var (entry, child) = await ResolveChildAsync(entryId);
+        var entry = await GetEntryStore().FindByEntryIdAsync(entryId);
 
-        if (child is null)
+        if (string.IsNullOrEmpty(entry?.TenantName))
         {
-            if (entry?.Status != ChildTenantStatus.Removing || await IsStoredAsync(entry.TenantName))
+            return NotFound();
+        }
+
+        // What is stored now decides, not the copy this server loaded earlier.
+        using var stored = await LoadStoredSettingsAsync(entry.TenantName);
+
+        if (stored is null || !IsTenantOf(stored, entry))
+        {
+            if (entry.Status != ChildTenantStatus.Removing)
             {
                 return NotFound();
             }
 
-            // The tenant is gone already, or was never written. Only what was made for it is left.
-            await DeprovisionAsync(entry);
+            if (stored is null)
+            {
+                // The tenant is gone already, or was never written. Only what was made for it is left.
+                await DeprovisionAsync(entry);
+            }
 
+            // A tenant the platform moved or made an ordinary one keeps its database: it is not this parent's any more.
             return TenantHierarchyResult.Success;
         }
 
-        if (!child.IsDisabled() && !child.IsUninitialized())
+        if (!await SynchronizeAsync(stored) || !_shellHost.TryGetSettings(entry.TenantName, out var child))
+        {
+            return TenantHierarchyResult.Busy(S["The {0} is being changed right now. Try again in a moment.", GetChildLabel()]);
+        }
+
+        if (!stored.IsDisabled() && !stored.IsUninitialized())
         {
             return TenantHierarchyResult.Failure(S["Suspend the {0} before you remove it.", GetChildLabel()]);
+        }
+
+        // Discarding a failed setup, or repeating it, never removes a site that exists.
+        if (stored.IsDisabled() && (entry.IsDiscarded || entry.Status is ChildTenantStatus.Provisioning or ChildTenantStatus.Failed))
+        {
+            return TenantHierarchyResult.Failure(S["The site of the {0} exists, so it is not removed with its failed setup.", GetChildLabel()]);
         }
 
         var context = await RunForAsync(child.Name, () => _shellRemovalManager.RemoveAsync(child));
@@ -1108,6 +1191,7 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
                 _ => ChildTenantRuntimeState.Uninitialized,
             },
             Address = GetChildAddress(child),
+            SettingsVersionId = child.VersionId,
         };
     }
 
@@ -1144,6 +1228,29 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
 
         bool IsCurrent()
             => _shellHost.TryGetSettings(stored.Name, out var loaded) && string.Equals(loaded.VersionId, stored.VersionId, StringComparison.Ordinal);
+    }
+
+    // Whether a tenant is the one of a registry entry. The link must hold both ways, as in ResolveChildSettings. An entry
+    // whose creation was interrupted does not name its tenant yet, but the tenant names the entry.
+    private bool IsTenantOf(ShellSettings settings, ChildTenantEntry entry)
+        => settings.IsChildOf(_shellSettings) &&
+            (string.IsNullOrEmpty(entry.TenantId)
+                ? string.Equals(settings.GetHierarchyEntryId(), entry.EntryId, StringComparison.Ordinal)
+                : string.Equals(settings.TenantId, entry.TenantId, StringComparison.Ordinal));
+
+    // Writes the settings of a child tenant without changing its state. A suspension counts only for the settings it was
+    // made with, so a change this parent makes takes it along.
+    private async Task UpdateSettingsAsync(ChildTenantEntryStore store, ChildTenantEntry entry, ShellSettings child)
+    {
+        var previousVersionId = child.VersionId;
+
+        await RunForAsync(child.Name, () => _shellHost.UpdateShellSettingsAsync(child));
+
+        if (entry.Suspension is { } suspension && string.Equals(suspension.SettingsVersionId, previousVersionId, StringComparison.Ordinal))
+        {
+            suspension.SettingsVersionId = child.VersionId;
+            await store.SaveAsync(entry);
+        }
     }
 
     private async Task<(ChildTenantEntry Entry, ShellSettings Child)> ResolveChildAsync(string entryId)
@@ -1197,12 +1304,15 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
         return parent;
     }
 
-    private async Task<T> InScopeAsync<T>(ShellSettings target, Func<IServiceProvider, Task<T>> operation)
+    private async Task<T> InScopeAsync<T>(ShellSettings target, Func<IServiceProvider, Task<T>> operation, Action<Exception> onFailed = null)
     {
         try
         {
             return await RunForAsync(target.Name, async () =>
             {
+                // A database such as SQLite works on the calling thread. The call has to leave it, or it is never timed out.
+                await Task.Yield();
+
                 var scope = await _shellHost.GetScopeAsync(target);
                 var result = default(T);
 
@@ -1212,7 +1322,7 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
                 });
 
                 return result;
-            }).WaitAsync(_callTimeout);
+            }).WaitAsync(CallTimeout);
         }
         catch (Exception ex) when (ex is not TenantHierarchyAccessDeniedException && !ex.IsFatal())
         {
@@ -1223,6 +1333,7 @@ public sealed class TenantHierarchyBroker : ITenantHierarchyBroker
                 target.Name,
                 target.TenantId,
                 SecretRedactor.Describe(ex, target["ConnectionString"]));
+            onFailed?.Invoke(ex);
 
             return default;
         }

@@ -66,6 +66,31 @@ internal sealed class ParentToolHarness : IAsyncDisposable
 
     public Dictionary<string, ChildTenantRuntimeState> States { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Gets the version of the settings of each child tenant. Every change of its state gives it another one.
+    /// </summary>
+    public Dictionary<string, string> Versions { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the entries whose tenant exists, but belongs to another parent now.
+    /// </summary>
+    public HashSet<string> MovedTenants { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the entries whose next removal throws.
+    /// </summary>
+    public HashSet<string> ThrowingRemovals { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the entries whose next suspension throws.
+    /// </summary>
+    public HashSet<string> ThrowingSuspensions { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the hosts another tenant took.
+    /// </summary>
+    public HashSet<string> TakenHosts { get; } = new(StringComparer.Ordinal);
+
     public List<string> BrokerCalls { get; } = [];
 
     public List<ChildFeatureInfo> Features { get; } = [];
@@ -104,6 +129,11 @@ internal sealed class ParentToolHarness : IAsyncDisposable
     /// Gets or sets why the next setups fail, or <see langword="null"/> when they succeed.
     /// </summary>
     public string SetupError { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the tenant of the next setups is still starting when the setup stops waiting.
+    /// </summary>
+    public bool IsSetupSlow { get; set; }
 
     public static async Task<ParentToolHarness> CreateAsync(Action<ParentTenantPolicy> configurePolicy = null)
     {
@@ -172,7 +202,7 @@ internal sealed class ParentToolHarness : IAsyncDisposable
 
         await EntryStore.SaveAsync(entry);
         await EntryStore.SaveChangesAsync();
-        States[entry.EntryId] = state;
+        SetState(entry.EntryId, state);
 
         return entry;
     }
@@ -256,7 +286,17 @@ internal sealed class ParentToolHarness : IAsyncDisposable
                     ? state
                     : entry.Status == ChildTenantStatus.Ready ? ChildTenantRuntimeState.Running : ChildTenantRuntimeState.Uninitialized,
                 Address = $"https://{entry.Host}",
+                SettingsVersionId = Versions.GetValueOrDefault(entry.EntryId),
             };
+
+    /// <summary>
+    /// Changes the state of a child tenant the way anybody does, such as a platform administrator.
+    /// </summary>
+    public void SetState(string entryId, ChildTenantRuntimeState state)
+    {
+        States[entryId] = state;
+        Versions[entryId] = Guid.NewGuid().ToString("N");
+    }
 
     private ITenantHierarchyBroker CreateBroker()
     {
@@ -270,8 +310,8 @@ internal sealed class ParentToolHarness : IAsyncDisposable
             .Returns((string id) => GetChildAsync(id));
         broker.Setup(value => value.LinkChildAsync(It.IsAny<string>()))
             .Returns((string id) => LinkChildAsync(id));
-        broker.Setup(value => value.IsHostInUseAsync(It.IsAny<string>()))
-            .ReturnsAsync((string host) => host.StartsWith("taken.", StringComparison.Ordinal));
+        broker.Setup(value => value.IsHostInUseAsync(It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync((string host, string _) => host.StartsWith("taken.", StringComparison.Ordinal) || TakenHosts.Contains(host));
         broker.Setup(value => value.CreateChildSettingsAsync(It.IsAny<string>(), It.IsAny<ChildDatabaseProvisioningResult>()))
             .Returns(async (string id, ChildDatabaseProvisioningResult _) =>
             {
@@ -285,7 +325,7 @@ internal sealed class ParentToolHarness : IAsyncDisposable
                 var entry = await EntryStore.FindByEntryIdAsync(id);
                 entry.TenantId = $"tenant-{id}";
                 await EntryStore.SaveAsync(entry);
-                States[id] = ChildTenantRuntimeState.Uninitialized;
+                SetState(id, ChildTenantRuntimeState.Uninitialized);
 
                 return TenantHierarchyResult.Success;
             });
@@ -304,22 +344,38 @@ internal sealed class ParentToolHarness : IAsyncDisposable
                     return TenantHierarchyResult.Failure(SetupError);
                 }
 
+                if (IsSetupSlow)
+                {
+                    SetState(id, ChildTenantRuntimeState.Running);
+
+                    return TenantHierarchyResult.Busy("Still starting.");
+                }
+
                 entry.Status = ChildTenantStatus.Ready;
                 await EntryStore.SaveAsync(entry);
-                States[id] = ChildTenantRuntimeState.Running;
+
+                // A site that is suspended stays suspended.
+                if (States.GetValueOrDefault(id) != ChildTenantRuntimeState.Suspended)
+                {
+                    SetState(id, ChildTenantRuntimeState.Running);
+                }
 
                 return TenantHierarchyResult.Success;
             });
         broker.Setup(value => value.UpdateChildSettingsAsync(It.IsAny<string>()))
             .ReturnsAsync((string id) => Record($"update:{id}"));
         broker.Setup(value => value.SuspendChildAsync(It.IsAny<string>()))
-            .ReturnsAsync((string id) => ChangeState(id, "suspend", ChildTenantRuntimeState.Running, ChildTenantRuntimeState.Suspended));
+            .ReturnsAsync((string id) => ThrowingSuspensions.Contains(id)
+                ? throw new InvalidOperationException("The settings could not be saved.")
+                : ChangeState(id, "suspend", ChildTenantRuntimeState.Running, ChildTenantRuntimeState.Suspended));
         broker.Setup(value => value.ResumeChildAsync(It.IsAny<string>()))
             .ReturnsAsync((string id) => ChangeState(id, "resume", ChildTenantRuntimeState.Suspended, ChildTenantRuntimeState.Running));
         broker.Setup(value => value.ReloadChildAsync(It.IsAny<string>()))
             .ReturnsAsync((string id) => Record($"reload:{id}"));
         broker.Setup(value => value.RemoveChildAsync(It.IsAny<string>()))
-            .ReturnsAsync((string id) => Record($"remove:{id}"));
+            .ReturnsAsync((string id) => ThrowingRemovals.Contains(id)
+                ? throw new InvalidOperationException("The database is not reachable. Password=hunter2")
+                : Record($"remove:{id}"));
         broker.Setup(value => value.GetChildFeaturesAsync(It.IsAny<string>()))
             .ReturnsAsync(() => Features);
         broker.Setup(value => value.SetChildFeaturesAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), It.IsAny<bool>()))
@@ -337,9 +393,16 @@ internal sealed class ParentToolHarness : IAsyncDisposable
     {
         var entry = await EntryStore.FindByEntryIdAsync(id);
 
+        if (MovedTenants.Contains(id))
+        {
+            return ChildTenantLinkResult.Refused;
+        }
+
         if (!string.IsNullOrEmpty(entry.TenantId))
         {
-            return ChildTenantLinkResult.Linked;
+            return States.GetValueOrDefault(id) == ChildTenantRuntimeState.ChangedByPlatform
+                ? ChildTenantLinkResult.Missing
+                : ChildTenantLinkResult.Linked;
         }
 
         if (!WrittenTenants.Contains(id))
@@ -367,7 +430,7 @@ internal sealed class ParentToolHarness : IAsyncDisposable
             return TenantHierarchyResult.Failure($"Cannot {call} the child tenant in its state.");
         }
 
-        States[id] = to;
+        SetState(id, to);
 
         return Record($"{call}:{id}");
     }

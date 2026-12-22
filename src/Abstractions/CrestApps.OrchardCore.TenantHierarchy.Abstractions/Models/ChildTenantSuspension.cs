@@ -35,6 +35,12 @@ public sealed class ChildTenantSuspension
     public DateTime SuspendedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets the version of the tenant's settings the suspension was made with. The suspension counts only while the
+    /// tenant has that version. <see cref="ChildTenantInfo.Suspension"/> compares them.
+    /// </summary>
+    public string SettingsVersionId { get; set; }
+
+    /// <summary>
     /// Gets or sets the name of the person who keeps a child tenant suspended that an automation suspended.
     /// </summary>
     public string HeldByName { get; set; }

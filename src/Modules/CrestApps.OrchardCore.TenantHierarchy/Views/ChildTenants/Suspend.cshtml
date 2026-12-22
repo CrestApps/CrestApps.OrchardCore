@@ -3,9 +3,8 @@
 @{
     var labels = Model.Labels;
     var entry = Model.Info.Entry;
-    var isReady = entry.Status == ChildTenantStatus.Ready;
-    var canSuspend = isReady && Model.Info.State == ChildTenantRuntimeState.Running;
-    var canHold = isReady && Model.Info.State == ChildTenantRuntimeState.Suspended && entry.Suspension?.CanBeLiftedByAutomation == true;
+    var canSuspend = Model.Info.State == ChildTenantRuntimeState.Running && entry.Status != ChildTenantStatus.Removing;
+    var canHold = entry.Status != ChildTenantStatus.Removing && Model.Info.Suspension?.CanBeLiftedByAutomation == true;
     var title = canHold ? T["Keep {0} suspended", entry.DisplayName] : T["Suspend {0}", entry.DisplayName];
 }
 

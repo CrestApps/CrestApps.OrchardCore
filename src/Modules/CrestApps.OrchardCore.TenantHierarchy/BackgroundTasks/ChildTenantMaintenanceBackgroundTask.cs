@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.TenantHierarchy.Core;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,11 +35,11 @@ public sealed class ChildTenantMaintenanceBackgroundTask : IBackgroundTask
 
             var logger = serviceProvider.GetRequiredService<ILogger<ChildTenantMaintenanceBackgroundTask>>();
 
+            // Each step has its own try, so removals that cannot be read do not keep interrupted setups from being ended.
             try
             {
                 // Expired delegated sign-in codes are removed by the platform retention task (DelegatedAccessCodeRetentionPolicy).
-                var manager = serviceProvider.GetRequiredService<ChildTenantManager>();
-                var removed = await manager.RemoveDueAsync();
+                var removed = await serviceProvider.GetRequiredService<ChildTenantManager>().RemoveDueAsync();
 
                 run.AddItems(removed, "removed");
 
@@ -46,8 +47,15 @@ public sealed class ChildTenantMaintenanceBackgroundTask : IBackgroundTask
                 {
                     logger.LogInformation("Removed {Count} child tenants whose removal grace period ended.", removed);
                 }
+            }
+            catch (Exception ex) when (!ex.IsFatal())
+            {
+                ReportError(ex);
+            }
 
-                var continued = await manager.ContinueInterruptedAsync();
+            try
+            {
+                var continued = await serviceProvider.GetRequiredService<ChildTenantManager>().ContinueInterruptedAsync();
 
                 run.AddItems(continued, "continued");
 
@@ -58,8 +66,13 @@ public sealed class ChildTenantMaintenanceBackgroundTask : IBackgroundTask
             }
             catch (Exception ex) when (!ex.IsFatal())
             {
+                ReportError(ex);
+            }
+
+            void ReportError(Exception ex)
+            {
                 run.ReportError(ex);
-                logger.LogError(ex, "The tenant hierarchy maintenance failed.");
+                logger.LogError("The tenant hierarchy maintenance failed: {Error}", SecretRedactor.Describe(ex, null));
             }
         });
     }

@@ -625,6 +625,259 @@ public sealed class ChildTenantWorkflowTests : IAsyncLifetime
         Assert.Equal(entry.EntryId, Assert.Single(await ListByOwnerAsync(owner)).EntryId);
     }
 
+    [Theory]
+    [InlineData(ChildTenantStatus.Provisioning, false)]
+    [InlineData(ChildTenantStatus.Failed, true)]
+    [InlineData(ChildTenantStatus.Failed, false)]
+    public async Task ASiteThatExists_IsNeverRemovedWithItsSetup(ChildTenantStatus status, bool isRunning)
+    {
+        // Arrange: the site was set up, and the entry says that its setup was not finished or that it failed.
+        var owner = NewOwner();
+        var slug = NewSlug("site");
+        await RunCreateAsync(owner, slug);
+        var entry = await FindBySlugAsync(slug);
+        var accountId = entry.BootstrapUserId;
+
+        if (!isRunning)
+        {
+            await RunAsync(nameof(SuspendChildTenantTask), new JsonObject { ["TenantName"] = slug, ["Reason"] = "Invoice 12 is overdue" });
+        }
+
+        await UpdateEntryAsync(entry.EntryId, stored =>
+        {
+            stored.Status = status;
+            stored.BootstrapUserId = null;
+            stored.CreatedUtc = DateTime.UtcNow.AddHours(-1);
+        });
+
+        // Act
+        await ContinueInterruptedAsync();
+        var afterMaintenance = await FindBySlugAsync(slug);
+        var retried = await _fixture.Host.InTenantAsync(Parent, async services => (await services.GetRequiredService<ChildTenantManager>().RetryAsync(entry.EntryId)).Result);
+        var discarded = await _fixture.Host.InTenantAsync(Parent, services => services.GetRequiredService<ChildTenantManager>().DiscardAsync(entry.EntryId));
+        var repeated = await RunCreateAsync(owner, slug);
+
+        // Assert
+        var isInterrupted = status == ChildTenantStatus.Provisioning;
+        var left = Assert.Single(await ListByOwnerAsync(owner));
+
+        Assert.Equal(isInterrupted ? ChildTenantStatus.Ready : ChildTenantStatus.Failed, afterMaintenance.Status);
+        Assert.Equal(isRunning ? null : "Invoice 12 is overdue", afterMaintenance.Suspension?.Reason);
+        Assert.False(retried.Succeeded);
+        Assert.False(discarded.Succeeded);
+        Assert.False((bool)repeated["Created"]);
+        Assert.Equal(isInterrupted, repeated["Error"] is null);
+        Assert.Equal(entry.EntryId, left.EntryId);
+        Assert.Equal(entry.TenantId, left.TenantId);
+        Assert.Equal(isRunning, _fixture.Host.GetSettings(entry.TenantName).IsRunning());
+
+        // The site and its database are still there, so it can be put back into use.
+        if (!isInterrupted)
+        {
+            using var admin = await SignInAsync(Admin);
+            var list = await GetHtmlAsync(admin, $"{_parentAddress}/Admin/children?Options.Search={slug}");
+
+            Assert.Contains("Suspend and resume it to finish the setup", list, StringComparison.Ordinal);
+            Assert.DoesNotContain($"/children/{entry.EntryId}/retry", list, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain($"/children/{entry.EntryId}/discard", list, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var finished = await _fixture.Host.InTenantAsync(Parent, async services =>
+        {
+            var manager = services.GetRequiredService<ChildTenantManager>();
+
+            if (isRunning)
+            {
+                var suspended = await manager.SuspendAsync(entry.EntryId);
+                Assert.True(suspended.Succeeded, suspended.Error);
+            }
+
+            return await manager.ResumeAsync(entry.EntryId);
+        });
+
+        Assert.True(finished.Succeeded, finished.Error);
+        Assert.Equal(ChildTenantStatus.Ready, (await FindBySlugAsync(slug)).Status);
+        Assert.False(await IsUserEnabledAsync(entry.TenantName, accountId));
+    }
+
+    [Theory]
+    [InlineData(ChildTenantStatus.Failed, true, false)]
+    [InlineData(ChildTenantStatus.Failed, false, false)]
+    [InlineData(ChildTenantStatus.Provisioning, false, false)]
+    [InlineData(ChildTenantStatus.Removing, false, true)]
+    [InlineData(ChildTenantStatus.Ready, true, false)]
+    public async Task TheBroker_RefusesToRemoveASiteThatExists_WhoeverAsks(ChildTenantStatus status, bool isRunning, bool isDiscarded)
+    {
+        // Arrange
+        var slug = NewSlug("kept");
+        await RunCreateAsync(NewOwner(), slug);
+        var entry = await FindBySlugAsync(slug);
+
+        if (!isRunning)
+        {
+            await RunAsync(nameof(SuspendChildTenantTask), new JsonObject { ["TenantName"] = slug });
+        }
+
+        await UpdateEntryAsync(entry.EntryId, stored =>
+        {
+            stored.Status = status;
+            stored.IsDiscarded = isDiscarded;
+        });
+
+        // Act
+        var result = await _fixture.Host.InTenantAsync(Parent, services => services.GetRequiredService<ITenantHierarchyBroker>().RemoveChildAsync(entry.EntryId));
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.NotNull(_fixture.Host.GetSettings(entry.TenantName));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnEntryThatIsBeingRemoved_WhoseTenantThePlatformTookAway_IsDismissed_AndTheTenantStays(bool byMaintenance)
+    {
+        // Arrange
+        var owner = NewOwner();
+        var slug = NewSlug("moved");
+        await RunCreateAsync(owner, slug);
+        await RunAsync(nameof(SuspendChildTenantTask), new JsonObject { ["TenantName"] = slug });
+        var entry = await FindBySlugAsync(slug);
+        await UpdateEntryAsync(entry.EntryId, stored => stored.Status = ChildTenantStatus.Removing);
+        await _fixture.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+        {
+            var detached = await services.GetRequiredService<TenantHierarchyPlatformService>().DetachChildAsync(entry.TenantName);
+            Assert.True(detached.Succeeded, detached.Error);
+        });
+
+        // Act
+        if (byMaintenance)
+        {
+            await ContinueInterruptedAsync();
+        }
+        else
+        {
+            var dismissed = await _fixture.Host.InTenantAsync(Parent, services => services.GetRequiredService<ChildTenantManager>().DismissAsync(entry.EntryId));
+            Assert.True(dismissed.Succeeded, dismissed.Error);
+        }
+
+        // Assert
+        Assert.Empty(await ListByOwnerAsync(owner));
+        Assert.Equal(entry.TenantId, _fixture.Host.GetSettings(entry.TenantName)?.TenantId);
+    }
+
+    [Fact]
+    public async Task ARunningSiteWhoseSetupWasNotFinished_IsSuspended_AndItsAccountIsTurnedOffWhenItRuns()
+    {
+        // Arrange
+        var slug = NewSlug("stuck");
+        await RunCreateAsync(NewOwner(), slug);
+        var entry = await FindBySlugAsync(slug);
+        var accountId = entry.BootstrapUserId;
+        await SetBootstrapUserEnabledAsync(entry.TenantName, accountId);
+        await UpdateEntryAsync(entry.EntryId, stored =>
+        {
+            stored.Status = ChildTenantStatus.Provisioning;
+            stored.BootstrapUserId = null;
+        });
+
+        // Act
+        var suspended = await RunAsync(nameof(SuspendChildTenantTask), new JsonObject { ["TenantName"] = slug });
+        var afterSuspend = await FindBySlugAsync(slug);
+        var isDisabled = _fixture.Host.GetSettings(entry.TenantName).IsDisabled();
+        var resumed = await RunAsync(nameof(ResumeChildTenantTask), new JsonObject { ["TenantName"] = slug });
+
+        // Assert
+        Assert.Null(suspended["Error"]);
+        Assert.True(isDisabled);
+        Assert.Equal(ChildTenantStatus.Ready, afterSuspend.Status);
+        Assert.True(afterSuspend.Suspension.IsByAutomation);
+        Assert.Null(resumed["Error"]);
+        Assert.True(_fixture.Host.GetSettings(entry.TenantName).IsRunning());
+        Assert.False(await IsUserEnabledAsync(entry.TenantName, accountId));
+        Assert.Equal(accountId, (await FindBySlugAsync(slug)).BootstrapUserId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ResumeTask_LiftsOnlyTheSuspensionItsWorkflowMade(bool isSuspendedAgainByPlatform)
+    {
+        // Arrange: the workflow suspends the child tenant. What this parent and its policy change afterwards keeps that.
+        var slug = NewSlug("again");
+        await RunCreateAsync(NewOwner(), slug);
+        await RunAsync(nameof(SuspendChildTenantTask), new JsonObject { ["TenantName"] = slug });
+        var entry = await FindBySlugAsync(slug);
+        await _fixture.Host.InTenantAsync(Parent, async services =>
+        {
+            var (result, _) = await services.GetRequiredService<ChildTenantManager>().UpdateAsync(entry.EntryId, "Renamed", slug, null);
+            Assert.True(result.Succeeded, result.Error);
+        });
+        await UpdatePolicyAsync(_ => { });
+
+        if (isSuspendedAgainByPlatform)
+        {
+            await _fixture.Host.ShellHost.UpdateShellSettingsAsync(_fixture.Host.GetSettings(entry.TenantName).AsRunning());
+            await _fixture.Host.ShellHost.UpdateShellSettingsAsync(_fixture.Host.GetSettings(entry.TenantName).AsDisabled());
+        }
+
+        // Act
+        var paid = await RunAsync(nameof(ResumeChildTenantTask), new JsonObject { ["TenantName"] = slug });
+
+        // Assert
+        Assert.Equal(isSuspendedAgainByPlatform, paid["Error"] is not null);
+        Assert.Equal(!isSuspendedAgainByPlatform, _fixture.Host.GetSettings(entry.TenantName).IsRunning());
+    }
+
+    [Fact]
+    public async Task ARetry_WhoseHostAnotherTenantTook_KeepsTheFailedEntry()
+    {
+        // Arrange
+        var owner = NewOwner();
+        var slug = NewSlug("host");
+        var failed = await CreateWithoutSetupAsync(owner, slug);
+        await UpdateEntryAsync(failed.EntryId, entry => entry.Status = ChildTenantStatus.Failed);
+        await _fixture.Host.CreateTenantAsync($"taker{slug}".Replace("-", string.Empty, StringComparison.Ordinal), failed.Host);
+
+        // Act
+        var retried = await _fixture.Host.InTenantAsync(Parent, async services => (await services.GetRequiredService<ChildTenantManager>().RetryAsync(failed.EntryId)).Result);
+
+        // Assert
+        Assert.False(retried.Succeeded);
+        Assert.Equal(failed.EntryId, Assert.Single(await ListByOwnerAsync(owner)).EntryId);
+    }
+
+    [Fact]
+    public async Task ASetupThatStopsWaitingForTheFirstStart_IsBusy_AndTheTaskFinishesIt()
+    {
+        // Arrange
+        var owner = NewOwner();
+        var slug = NewSlug("slow");
+        var created = await CreateWithoutSetupAsync(owner, slug);
+
+        // Act
+        var slow = await _fixture.Host.InTenantAsync(Parent, services =>
+        {
+            Assert.IsType<TenantHierarchyBroker>(services.GetRequiredService<ITenantHierarchyBroker>()).CallTimeout = TimeSpan.Zero;
+
+            return services.GetRequiredService<ChildTenantManager>().SetupAsync(created.EntryId);
+        });
+        var statusAfterSlow = (await FindBySlugAsync(slug)).Status;
+        var repeated = await RunCreateAsync(owner, slug);
+
+        // Assert
+        var events = await AuditTrailHelper.GetEventsAsync(_fixture.Host, Parent, created.EntryId);
+
+        Assert.True(slow.IsBusy, slow.Error);
+        Assert.Equal(ChildTenantStatus.Provisioning, statusAfterSlow);
+        Assert.Null(repeated["Error"]);
+        Assert.Equal(ChildTenantStatus.Ready, (await FindBySlugAsync(slug)).Status);
+        Assert.DoesNotContain(HierarchyAuditEventNames.SetupFailed, events.Select(item => item.Event.Name));
+    }
+
+    private Task<int> ContinueInterruptedAsync()
+        => _fixture.Host.InTenantAsync(Parent, services => services.GetRequiredService<ChildTenantManager>().ContinueInterruptedAsync());
+
     // What a creation leaves behind before its setup runs.
     private Task<ChildTenantEntry> CreateWithoutSetupAsync(RecordRef owner, string slug)
         => _fixture.Host.InTenantAsync(Parent, async services =>

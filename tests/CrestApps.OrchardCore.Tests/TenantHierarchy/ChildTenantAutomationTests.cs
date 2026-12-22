@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.TenantHierarchy.BackgroundTasks;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
 using CrestApps.OrchardCore.Tests.TenantHierarchy.AI;
@@ -698,6 +699,293 @@ public sealed class ChildTenantAutomationTests
         Assert.False(missing.Succeeded);
         Assert.Equal("entry-north", Assert.Single(await harness.EntryStore.ListByOwnerAsync(_owner)).EntryId);
         Assert.Contains("Contract:c1", Assert.Single(harness.AuditEvents).AuditTrailEventItem.Details, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(ChildTenantStatus.Provisioning, ChildTenantRuntimeState.Suspended)]
+    [InlineData(ChildTenantStatus.Failed, ChildTenantRuntimeState.Running)]
+    [InlineData(ChildTenantStatus.Failed, ChildTenantRuntimeState.Suspended)]
+    public async Task ASiteThatExists_IsNotRemovedByARetry_ADiscardOrARepeatedRequest(ChildTenantStatus status, ChildTenantRuntimeState state)
+    {
+        // Arrange: the maintenance runs first, which once marked a suspended site as a setup that failed.
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north", status, state);
+        await using var services = harness.Build();
+        var manager = services.GetRequiredService<ChildTenantManager>();
+        await manager.ContinueInterruptedAsync();
+
+        // Act
+        var (retried, _) = await manager.RetryAsync("entry-north");
+        var discarded = await manager.DiscardAsync("entry-north");
+        var requested = await Automation(services).CreateAsync(Request(), _actor);
+
+        // Assert
+        var isInterrupted = status == ChildTenantStatus.Provisioning;
+        var left = Assert.Single(await harness.EntryStore.ListAsync());
+
+        Assert.False(retried.Succeeded);
+        Assert.False(discarded.Succeeded);
+        Assert.Equal(isInterrupted, requested.Result.Succeeded);
+        Assert.False(requested.Created);
+        Assert.Equal("entry-north", left.EntryId);
+        Assert.Equal(isInterrupted ? ChildTenantStatus.Ready : ChildTenantStatus.Failed, left.Status);
+        Assert.Equal(state, harness.States["entry-north"]);
+        Assert.DoesNotContain(harness.BrokerCalls, call => call.StartsWith("remove:", StringComparison.Ordinal) || call.StartsWith("create:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Maintenance_FinishesTheSetupOfASuspendedSite_AndKeepsWhoSuspendedIt()
+    {
+        // Arrange: the workflow suspended a site whose setup is not recorded as finished.
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north");
+        await using var services = harness.Build();
+        var target = new ChildTenantTarget(null, _owner);
+        await Automation(services).SuspendAsync(target, _actor, "Invoice 12 is overdue");
+        var entry = await harness.EntryStore.FindByEntryIdAsync("entry-north");
+        entry.Status = ChildTenantStatus.Provisioning;
+        await harness.EntryStore.SaveAsync(entry);
+        await harness.EntryStore.SaveChangesAsync();
+
+        // Act
+        await services.GetRequiredService<ChildTenantManager>().ContinueInterruptedAsync();
+        entry = await harness.EntryStore.FindByEntryIdAsync("entry-north");
+        var (status, reason) = (entry.Status, entry.Suspension?.Reason);
+        var paid = await Automation(services).ResumeAsync(target, _actor);
+
+        // Assert
+        Assert.Equal(ChildTenantStatus.Ready, status);
+        Assert.Equal("Invoice 12 is overdue", reason);
+        Assert.True(paid.Succeeded, paid.GetError());
+    }
+
+    [Fact]
+    public async Task ARunningSiteWhoseSetupWasNotFinished_CanBeSuspended()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north", ChildTenantStatus.Provisioning);
+        await AddOwnedAsync(harness, "south", ChildTenantStatus.Provisioning);
+        await using var services = harness.Build();
+
+        // Act
+        var byWorkflow = await Automation(services).SuspendAsync(new ChildTenantTarget("north", default), _actor);
+        var byPerson = await services.GetRequiredService<ChildTenantManager>().SuspendAsync("entry-south");
+
+        // Assert
+        Assert.True(byWorkflow.Succeeded, byWorkflow.GetError());
+        Assert.True(byPerson.Succeeded, byPerson.Error);
+        Assert.All(await harness.EntryStore.ListAsync(), entry =>
+        {
+            Assert.Equal(ChildTenantStatus.Ready, entry.Status);
+            Assert.Equal(entry.EntryId == "entry-north", entry.Suspension.IsByAutomation);
+            Assert.Equal(ChildTenantRuntimeState.Suspended, harness.States[entry.EntryId]);
+        });
+    }
+
+    [Fact]
+    public async Task ASetupThatCannotBeFinished_EndsWithItsReason_NotAsBusy()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north", ChildTenantStatus.Provisioning);
+        harness.SetupError = "Its setup account could not be turned off.";
+        await using var services = harness.Build();
+
+        // Act
+        var resumed = await Automation(services).ResumeAsync(new ChildTenantTarget(null, _owner), _actor);
+        var reloaded = await services.GetRequiredService<ChildTenantManager>().ReloadAsync("entry-north");
+
+        // Assert
+        Assert.False(resumed.Succeeded);
+        Assert.False(resumed.IsBusy);
+        Assert.Contains("could not be turned off", resumed.GetError(), StringComparison.Ordinal);
+        Assert.False(reloaded.IsBusy);
+    }
+
+    [Fact]
+    public async Task Create_WhoseFirstStartIsSlow_IsBusy_AndARepeatFinishesIt()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        harness.IsSetupSlow = true;
+        await using var services = harness.Build();
+
+        // Act
+        var slow = await Automation(services).CreateAsync(Request(), _actor);
+        var eventsOfSlow = harness.AuditEvents.Select(item => item.Name).ToList();
+        harness.IsSetupSlow = false;
+        var repeated = await Automation(services).CreateAsync(Request(), _actor);
+
+        // Assert
+        Assert.True(slow.Result.IsBusy, slow.Result.Error);
+        Assert.Equal([HierarchyAuditEventNames.Created], eventsOfSlow);
+        Assert.True(repeated.Result.Succeeded, repeated.Result.Error);
+        Assert.False(repeated.Created);
+        Assert.Equal(slow.Entry.EntryId, Assert.Single(await harness.EntryStore.ListAsync()).EntryId);
+    }
+
+    [Fact]
+    public async Task Resume_LeavesASiteThePlatformSuspendedAgain()
+    {
+        // Arrange: the workflow suspends it, then a platform administrator turns it on and off again.
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north");
+        await using var services = harness.Build();
+        var target = new ChildTenantTarget(null, _owner);
+        await Automation(services).SuspendAsync(target, _actor, "Invoice 12 is overdue");
+        harness.SetState("entry-north", ChildTenantRuntimeState.Running);
+        harness.SetState("entry-north", ChildTenantRuntimeState.Suspended);
+
+        // Act
+        var paid = await Automation(services).ResumeAsync(target, _actor);
+
+        // Assert
+        Assert.False(paid.Succeeded);
+        Assert.False(paid.IsBusy);
+        Assert.DoesNotContain("Invoice 12", paid.GetError(), StringComparison.Ordinal);
+        Assert.Equal(ChildTenantRuntimeState.Suspended, harness.States["entry-north"]);
+    }
+
+    [Fact]
+    public async Task ASuspensionThatThrows_LeavesNoRecordForALaterOne()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north");
+        harness.ThrowingSuspensions.Add("entry-north");
+        await using var services = harness.Build();
+        var target = new ChildTenantTarget(null, _owner);
+
+        // Act
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Automation(services).SuspendAsync(target, _actor));
+        var suspension = (await harness.EntryStore.FindByEntryIdAsync("entry-north")).Suspension;
+        harness.SetState("entry-north", ChildTenantRuntimeState.Suspended);
+        var paid = await Automation(services).ResumeAsync(target, _actor);
+
+        // Assert
+        Assert.Null(suspension);
+        Assert.False(paid.Succeeded);
+    }
+
+    [Fact]
+    public async Task AChildSeenRunning_LosesTheRecordOfAnEarlierSuspension()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north");
+        await using var services = harness.Build();
+        await Automation(services).SuspendAsync(new ChildTenantTarget(null, _owner), _actor);
+        harness.SetState("entry-north", ChildTenantRuntimeState.Running);
+
+        // Act
+        await services.GetRequiredService<ChildTenantManager>().ReloadAsync("entry-north");
+
+        // Assert
+        Assert.Null((await harness.EntryStore.FindByEntryIdAsync("entry-north")).Suspension);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Suspend_OfAChildThatIsBeingRemovedAndStillOnline_Fails(bool byName)
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north", ChildTenantStatus.Removing);
+        await AddOwnedAsync(harness, "south");
+        await using var services = harness.Build();
+
+        // Act
+        var changes = await Automation(services).SuspendAsync(byName ? new ChildTenantTarget("north", default) : new ChildTenantTarget(null, _owner), _actor);
+
+        // Assert: the one that is in use is suspended, and the task does not say that everything is offline.
+        string[] expectedCalls = byName ? [] : ["suspend:entry-south"];
+
+        Assert.False(changes.Succeeded);
+        Assert.Contains("is being removed", changes.GetError(), StringComparison.Ordinal);
+        Assert.Equal(expectedCalls, harness.BrokerCalls);
+    }
+
+    [Fact]
+    public async Task Maintenance_WithOneChildThatThrows_HandlesTheOthers()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddDueAsync(harness, "east");
+        await AddDueAsync(harness, "south");
+        await harness.AddChildAsync("removing", ChildTenantStatus.Removing, ChildTenantRuntimeState.Suspended);
+        await harness.AddChildAsync("halfway", ChildTenantStatus.Provisioning);
+        harness.ThrowingRemovals.Add("entry-east");
+        harness.ThrowingRemovals.Add("entry-removing");
+        await using var services = harness.Build();
+
+        // Act
+        await new ChildTenantMaintenanceBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken);
+
+        // Assert: those that threw are tried again by the next run.
+        var entries = (await harness.EntryStore.ListAsync()).ToDictionary(entry => entry.EntryId, entry => entry.Status, StringComparer.Ordinal);
+
+        Assert.Equal(3, entries.Count);
+        Assert.Equal(ChildTenantStatus.Removing, entries["entry-east"]);
+        Assert.Equal(ChildTenantStatus.Removing, entries["entry-removing"]);
+        Assert.Equal(ChildTenantStatus.Ready, entries["entry-halfway"]);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARemovalAPersonCanceled_KeepsTheChildSuspendedForThem(bool isScheduledByPerson)
+    {
+        // Arrange: a workflow suspends the child tenant. A removal that was scheduled before removals held it is restored too.
+        await using var harness = await ParentToolHarness.CreateAsync(policy => policy.RemovalGraceDays = 7);
+        await AddOwnedAsync(harness, "north");
+        await using var services = harness.Build();
+        var manager = services.GetRequiredService<ChildTenantManager>();
+        var target = new ChildTenantTarget(null, _owner);
+        await Automation(services).SuspendAsync(target, _actor, "Invoice 12 is overdue");
+
+        if (isScheduledByPerson)
+        {
+            await manager.RemoveAsync("entry-north");
+            Assert.False((await harness.EntryStore.FindByEntryIdAsync("entry-north")).Suspension.CanBeLiftedByAutomation);
+        }
+        else
+        {
+            var entry = await harness.EntryStore.FindByEntryIdAsync("entry-north");
+            entry.Status = ChildTenantStatus.PendingRemoval;
+            await harness.EntryStore.SaveAsync(entry);
+            await harness.EntryStore.SaveChangesAsync();
+        }
+
+        // Act
+        var restored = await manager.RestoreAsync("entry-north");
+        var paid = await Automation(services).ResumeAsync(target, _actor);
+        var byPerson = await manager.ResumeAsync("entry-north");
+
+        // Assert
+        Assert.True(restored.Succeeded, restored.Error);
+        Assert.False(paid.Succeeded);
+        Assert.False(paid.IsBusy);
+        Assert.True(byPerson.Succeeded, byPerson.Error);
+    }
+
+    [Fact]
+    public async Task Retry_WhoseHostAnotherTenantTook_IsRefused()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        var failed = await AddOwnedAsync(harness, "north", ChildTenantStatus.Failed, ChildTenantRuntimeState.Uninitialized);
+        harness.TakenHosts.Add(failed.Host);
+        await using var services = harness.Build();
+
+        // Act
+        var (result, _) = await services.GetRequiredService<ChildTenantManager>().RetryAsync("entry-north");
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Empty(harness.BrokerCalls);
+        Assert.Equal("entry-north", Assert.Single(await harness.EntryStore.ListAsync()).EntryId);
     }
 
     private static ChildTenantAutomationService Automation(IServiceProvider services)

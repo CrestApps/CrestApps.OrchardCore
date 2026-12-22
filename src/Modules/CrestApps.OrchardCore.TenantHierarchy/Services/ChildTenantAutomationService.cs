@@ -77,7 +77,11 @@ public sealed class ChildTenantAutomationService
             target,
             actor,
             entryId => _manager.EnsureResumedAsync(entryId, includeSuspendedByPerson),
-            info => info.CanEnter ? Obstacle.InWantedState : Obstacle.From(_manager.GetResumeRefusal(info, includeSuspendedByPerson)));
+            info => info.CanEnter
+                ? Obstacle.InWantedState
+                : info.HasSite && info.Entry.Status == ChildTenantStatus.Provisioning
+                ? default
+                : Obstacle.From(_manager.GetResumeRefusal(info, includeSuspendedByPerson)));
 
     private async Task<ChildTenantChanges> ChangeAsync(
         ChildTenantTarget target,
@@ -158,7 +162,7 @@ public sealed class ChildTenantAutomationService
 
             if (obstacle.Reason is not null)
             {
-                skipped.Add(new ChildTenantChange(entry, obstacle.Reason, false, entry.Suspension));
+                skipped.Add(new ChildTenantChange(entry, obstacle.Reason, false, info.Suspension));
                 isWanted &= obstacle.IsInWantedState;
             }
             else if (obstacle.IsInWantedState)
@@ -195,14 +199,23 @@ public sealed class ChildTenantAutomationService
     {
         var child = _labelsProvider.GetLabels().ChildLower;
 
-        if (info.Entry.Status == ChildTenantStatus.Removing || info.Entry.Status == ChildTenantStatus.PendingRemoval)
-        {
-            return new Obstacle(true, TenantHierarchyResult.Failure(S["The {0} is being removed.", child]));
-        }
-
         if (ChildTenantManager.IsOffline(info))
         {
-            return new Obstacle(true, info.Entry.Status == ChildTenantStatus.Failed ? TenantHierarchyResult.Failure(S["The setup of the {0} failed.", child]) : null);
+            return new Obstacle(true, info.Entry.Status switch
+            {
+                ChildTenantStatus.Failed => TenantHierarchyResult.Failure(S["The setup of the {0} failed.", child]),
+                ChildTenantStatus.Removing or ChildTenantStatus.PendingRemoval => TenantHierarchyResult.Failure(S["The {0} is being removed.", child]),
+                _ => null,
+            });
+        }
+
+        if (info.Entry.Status == ChildTenantStatus.Removing)
+        {
+            // One whose removal began and that is still online is not skipped: the change is tried, so the automation is told
+            // that it could not be suspended. It does not make unclear which other child tenant is meant.
+            return info.State == ChildTenantRuntimeState.ChangedByPlatform
+                ? new Obstacle(false, TenantHierarchyResult.Failure(S["The {0} is being removed.", child]))
+                : Obstacle.InWantedState;
         }
 
         return info.State == ChildTenantRuntimeState.ChangedByPlatform && !string.IsNullOrEmpty(info.Entry.TenantId)

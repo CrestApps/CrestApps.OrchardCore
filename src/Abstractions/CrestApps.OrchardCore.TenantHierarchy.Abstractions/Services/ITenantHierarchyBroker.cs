@@ -31,7 +31,8 @@ public interface ITenantHierarchyBroker
 
     /// <summary>
     /// Links a registry entry to the tenant that was written for it, when the creation was interrupted before the entry
-    /// was told which tenant is its own. The tenant must name both this parent and the entry.
+    /// was told which tenant is its own. The tenant must name both this parent and the entry. For an entry that names its
+    /// tenant, it tells whether that tenant still exists and still belongs to this parent.
     /// </summary>
     /// <param name="entryId">The registry entry identifier.</param>
     Task<ChildTenantLinkResult> LinkChildAsync(string entryId);
@@ -45,7 +46,11 @@ public interface ITenantHierarchyBroker
     /// Returns whether a host is already used by any tenant of the application. It reveals nothing else.
     /// </summary>
     /// <param name="host">The host.</param>
-    Task<bool> IsHostInUseAsync(string host);
+    /// <param name="exceptEntryId">
+    /// The registry entry of a child tenant of the current parent tenant whose own tenant may use the host, or
+    /// <see langword="null"/>.
+    /// </param>
+    Task<bool> IsHostInUseAsync(string host, string exceptEntryId = null);
 
     /// <summary>
     /// Writes the shell settings of a new child tenant of the current parent tenant. The registry entry must already
@@ -58,7 +63,8 @@ public interface ITenantHierarchyBroker
     /// <summary>
     /// Runs the setup of a child tenant of the current parent tenant. It needs an HTTP context, so it normally runs
     /// in a background job after the request that created the tenant. A setup that was interrupted after the tenant
-    /// started is finished: the setup account is turned off and the child tenant becomes ready.
+    /// started is finished: the setup account is turned off and the child tenant becomes ready. One that is suspended
+    /// becomes ready as well, and its setup account is turned off when it is resumed.
     /// </summary>
     /// <param name="entryId">The registry entry identifier.</param>
     Task<TenantHierarchyResult> SetupChildAsync(string entryId);
@@ -76,7 +82,8 @@ public interface ITenantHierarchyBroker
     Task<TenantHierarchyResult> SuspendChildAsync(string entryId);
 
     /// <summary>
-    /// Enables a suspended child tenant of the current parent tenant.
+    /// Enables a suspended child tenant of the current parent tenant, and finishes its setup when that was interrupted. It
+    /// stays suspended when the setup account cannot be turned off.
     /// </summary>
     /// <param name="entryId">The registry entry identifier.</param>
     Task<TenantHierarchyResult> ResumeChildAsync(string entryId);
@@ -90,7 +97,8 @@ public interface ITenantHierarchyBroker
     /// <summary>
     /// Removes a suspended or uninitialized child tenant of the current parent tenant, then removes its database
     /// through the provisioner. When the tenant is gone already, because a removal or a creation was interrupted, only
-    /// its database is removed.
+    /// its database is removed. When the tenant belongs to another parent or to none by now, nothing is removed. A
+    /// suspended child tenant is not removed while its entry says that its setup did not succeed, or that it is discarded.
     /// </summary>
     /// <param name="entryId">The registry entry identifier.</param>
     Task<TenantHierarchyResult> RemoveChildAsync(string entryId);
