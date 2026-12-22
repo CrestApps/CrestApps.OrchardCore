@@ -21,12 +21,12 @@ Signatures owns the proof that someone agreed to something. Never add another si
 ## Send a request
 
 1. Check the user's permission first; the service trusts its caller.
-2. `CreateAsync(new SignatureRequestCreate { Owner, DocumentTitle, DocumentVersion, DocumentText, DocumentIsHtml, Signer, Methods, SendEmail, Initialize })`. `Owner` is a `RecordRef` of your record. The request keeps its own copy of the text and its SHA-256.
+2. `CreateAsync(new SignatureRequestCreate { Owner, DocumentTitle, DocumentVersion, DocumentText, DocumentIsHtml, Signer, Methods, SendEmail, Initialize })`. `Owner` is a `RecordRef` of your record. The request keeps its own copy of the text, sanitized and without what the page would hide (`display: none`, `visibility: hidden`, `d-none`…), and its SHA-256.
 3. Keep your data on the request with `Initialize = request => request.Put(new YourMetadata { ... })`. Never change the text there: it throws.
 4. Show `result.SignUrl` once when no e-mail was sent. It can't be read back; `RenewLinkAsync` makes a new one.
-5. Implement `ISignatureObserver.SignedAsync`, return at once when `request.Owner.Kind` isn't yours, and register it with `AddSignatureObserver<T>()`. It runs after the signature is saved, in its own scope, so nothing you validate there can refuse it. **Throw** when you could not record it: the queue tells you again later. **Make it safe to run twice**: keep the request's id on what you write and look for it first. Return `true` from `RunsAfterResponse` when it takes long. Record what was signed even when your record changed since.
+5. Implement `ISignatureObserver.SignedAsync`, return at once when `request.Owner.Kind` isn't yours, and register it with `AddSignatureObserver<T>()`. It runs after the signature is saved, in its own scope, so nothing you validate there can refuse it. **Throw** when you could not record it: the queue tells you again later. **Make it safe to run twice**: keep the request's id on what you write and look for it first. Return `true` from `RunsAfterResponse` when it takes long. Record what was signed even when your record changed since. The request keeps the type names of the observers registered when it was made, so one whose feature is off at the answer is told once it is back: never rename or move an observer without thinking of the requests already sent.
 6. `CreateAsync` saves your session before it sends the e-mail: change your own records first. Check `result.EmailSent`.
-7. The signed copy belongs to the signature request, not to your record. Link to the request; never copy, move or delete the file. When your kind has an `IAttachmentAccessProvider`, staff also need its `CanViewAsync` to read the copy.
+7. The signed copy belongs to the signature request, not to your record. Link to the request; never copy, move or delete the file. When your kind has an `IAttachmentAccessProvider`, staff also need its `CanViewAsync` to open the request and read the copy.
 
 `WaiverSigningLinkObserver` and `WaiverSigningLinkService` (Waivers) are the example. To send a waiver, call `IWaiverSigningLinkService`; a signature request made any other way records no waiver signature.
 

@@ -41,7 +41,7 @@ if (!result.Succeeded)
 
 `result.SignUrl` is the only time the link is given. The site keeps a nonce, not the link, so a lost link is replaced with `RenewLinkAsync`, which makes the earlier one stop working.
 
-- **`DocumentText` is what is signed.** The request keeps its own copy, sanitized when it is HTML, with its SHA-256. A later change of your record doesn't change a request already sent. `Initialize` keeps your own data on the request (`request.Put(...)`); changing the text there throws.
+- **`DocumentText` is what is signed.** The request keeps its own copy with its SHA-256. HTML is sanitized, and content the page would hide is removed: `display: none`, `visibility: hidden` or `collapse`, the `hidden` attribute, and Bootstrap's `d-none` (`d-md-none` and the like included), `invisible` and `visually-hidden` classes. So what is shown, hashed and printed is one text. Text hidden in other ways, such as white on white, isn't detected: whoever writes the document answers for it. A later change of your record doesn't change a request already sent. `Initialize` keeps your own data on the request (`request.Put(...)`); changing the text there throws.
 - **`Methods`** limits the ways to sign (`Typed`, `Drawn`, `Click`); all three when left out.
 - **`ConsentText`** replaces the site's consent text for this request, and `Lifetime` how long its link works. A new link made later lasts as long.
 - **`CreateAsync` saves your session**, and only then sends the e-mail and tells the observers, so no one gets a link to a request that was never kept. Make the changes that belong with the request before you call it. `result.EmailSent` says whether the e-mail went out; when it didn't, the request and its link still work.
@@ -66,9 +66,10 @@ internal sealed class ContractSignedObserver : ISignatureObserver
 services.AddSignatureObserver<ContractSignedObserver>();
 ```
 
-An observer runs after the answer is saved, in a scope of its own whose session is saved for it, so a failure never undoes the answer and never touches the other observers. Three rules follow:
+An observer runs after the answer is saved, in a scope of its own whose session is saved for it, so a failure never undoes the answer and never touches the other observers. Four rules follow:
 
 - **Throw when it fails.** The work of each observer is saved with the answer in a leased queue. One that throws, or whose changes can't be saved, is told again by a background task, first after a minute and then less and less often for about a week. **Try again now** on the request's page does it at once.
+- **Turning your feature off loses nothing.** The request keeps the observers registered when it was made. When one is missing at the answer because its feature is off, its work waits in the queue and is tried again as above; turn the feature back on within about a week, or use **Try again now** afterwards.
 - **Make it safe to run twice.** It can be told again after it did its work, such as when the server stopped in between. Store the request's id with what you write, and look for it first.
 - **Return at once** when `request.Owner.Kind` isn't yours. An observer that takes long, such as one that starts workflows, returns `true` from `RunsAfterResponse`, and the signer doesn't wait for it.
 
@@ -122,7 +123,7 @@ Call `services.AddAssentEvidence()` (Signatures.Core) in your startup; the Signa
 
 ## The certificate
 
-Signing renders a PDF of the business document kind `SignatureCertificate`: the document's text, the signature, the evidence and the hash. Tables keep their cells apart, numbered clauses their numbers, links their addresses, and an image leaves its description. A drawn signature is named on the PDF, and its image is kept in the evidence and shown on the request's admin page. `AddSignatureCertificateContributor<T>()` adds sections of your own.
+Signing renders a PDF of the business document kind `SignatureCertificate`: the document's text, the signature, the evidence and the hash. Tables keep their cells apart, clauses the numbers or letters they were shown with (`list-style-type` included), links their addresses, and an image leaves its description. Struck-out text, by element or by inline `text-decoration`, prints as `[struck out: …]`, so an old price never reads as a valid one. A drawn signature is printed under the document. A drawing the PDF can't show safely is left out there; its image is always kept in the evidence and shown on the request's admin page. `AddSignatureCertificateContributor<T>()` adds sections of your own.
 
 It is kept as an encrypted [attachment](attachments.md) of the **signature request** (`new RecordRef("SignatureRequest", request.ItemId)`), not of the record signed, so neither the people who edit that record nor the timeline's clean-up of files it doesn't list can remove it. Staff read it with **View signature requests and their evidence** and, when the kind of the record signed has an [`IAttachmentAccessProvider`](attachments.md), the right to read that record's files too. No one can replace or delete it. The signer downloads it from the signing page.
 
@@ -136,10 +137,10 @@ It is kept as an encrypted [attachment](attachments.md) of the **signature reque
 | The signing page | `/sign/document/{link}` | The link, opened in the same browser |
 | The signed copy | `/sign/document/{link}/signed-copy` | The same, once signed |
 | **Content** → **Signature requests** | `/Admin/signatures/requests` | **View signature requests and their evidence** |
-| A request: the evidence, the text, the signed copy, **Send a new link**, **Revoke**, **Try again now** | `/Admin/signatures/requests/{id}` | The same to view; **Manage signature requests** for the actions |
+| A request: the evidence, the text, the signed copy, **Send a new link**, **Revoke**, **Try again now** | `/Admin/signatures/requests/{id}` | The same to view, **Manage signature requests** for the actions, and for both the right to read the files of the record signed when its kind has an [`IAttachmentAccessProvider`](attachments.md) |
 | **Settings** → **Signatures** | `/Admin/Settings/signatures` | **Manage signature requests** |
 
-With **Timeline** on, the record signed gets an entry when a signature is requested, given, declined or revoked. With **Workflows** on, there are the events **Signature Requested**, **Document Signed** and **Signature Declined** and the task **Request Signature**. The task ends as **Done**, as **Not sent** when the request was made but its e-mail could not be sent (no e-mail provider, or no address), or as **Failed**. Don't use it for a waiver: it doesn't know who the waiver signature is for, so none would be recorded; use [`IWaiverSigningLinkService`](waivers.md#signing-links). The e-mail is the `SignatureRequest` kind of the `Signatures` group, with `{{ Values.SignUrl }}`, `{{ Values.DocumentTitle }}` and `{{ Values.SignerName }}`.
+With **Timeline** on, the record signed gets one entry when a signature is requested, given, declined or revoked, dated when it happened even when it is written later. With **Workflows** on, there are the events **Signature Requested**, **Document Signed** and **Signature Declined** and the task **Request Signature**. The task ends as **Done**, as **Not sent** when the request was made but its e-mail could not be sent (no e-mail provider, or no address), or as **Failed**. Don't use it for a waiver: it doesn't know who the waiver signature is for, so none would be recorded; use [`IWaiverSigningLinkService`](waivers.md#signing-links). The e-mail is the `SignatureRequest` kind of the `Signatures` group, with `{{ Values.SignUrl }}`, `{{ Values.DocumentTitle }}` and `{{ Values.SignerName }}`.
 
 ## Personal data and what an erasure keeps
 
