@@ -83,7 +83,7 @@ public sealed class AgreementBillingCalculatorTests
     }
 
     [Fact]
-    public void AWholePeriodAtTheEnd_BelongsToTheRenewal_WhenThereIsOne()
+    public void AWholePeriodAtTheEnd_BelongsToTheRenewal_WhenItBillsAllOfIt()
     {
         // Arrange
         var agreement = Active(new DateOnly(2026, 11, 1), Line(proRata: AdditionProRata.None));
@@ -91,15 +91,16 @@ public sealed class AgreementBillingCalculatorTests
         var timeline = AgreementTermsTimeline.Of(agreement, [], new DateOnly(2026, 11, 20));
 
         // Act and assert
-        Assert.Empty(AgreementBillingCalculator.PeriodsOf(agreement, timeline, renewed: true, new DateOnly(2026, 11, 20)));
-        Assert.Single(AgreementBillingCalculator.PeriodsOf(agreement, timeline, renewed: false, new DateOnly(2026, 11, 20)));
+        Assert.Empty(AgreementBillingCalculator.PeriodsOf(agreement, timeline, (_, _, _) => true, new DateOnly(2026, 11, 20)));
+        Assert.Equal(200m, AgreementBillingCalculator.AmountOf(Assert.Single(AgreementBillingCalculator.PeriodsOf(agreement, timeline, (_, _, _) => false, new DateOnly(2026, 11, 20))), null, "USD"));
+        Assert.Equal(300m, AgreementBillingCalculator.AmountOf(Assert.Single(AgreementBillingCalculator.PeriodsOf(agreement, timeline, isTakenOver: null, new DateOnly(2026, 11, 20))), null, "USD"));
     }
 
     private static Agreement Active(DateOnly start, params AgreementAddition[] lines)
         => new() { ItemId = "agreement-1", Status = AgreementStatus.Active, StartDate = start, Additions = [.. lines] };
 
     private static IReadOnlyList<AgreementLinePeriod> PeriodsOf(Agreement agreement, DateOnly today)
-        => AgreementBillingCalculator.PeriodsOf(agreement, AgreementTermsTimeline.Of(agreement, [], today), renewed: false, today);
+        => AgreementBillingCalculator.PeriodsOf(agreement, AgreementTermsTimeline.Of(agreement, [], today), isTakenOver: null, today);
 
     private static decimal Total(Agreement agreement)
         => PeriodsOf(agreement, new DateOnly(2026, 11, 30)).Sum(period => AgreementBillingCalculator.AmountOf(period, null, "USD"));

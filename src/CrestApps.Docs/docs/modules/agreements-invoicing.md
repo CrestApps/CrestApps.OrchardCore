@@ -43,7 +43,7 @@ The recurring plans are only the schedule: one per frequency and timing, under *
 Amounts are `decimal`, rounded to the currency's own precision, halves away from zero.
 
 - **Prorated lines** (`ProRata` `Daily`) are billed by the day: the amount through a day is the period's amount times the days so far over the days of the period, rounded, and a part is the difference between two such amounts. The parts of a period always add up to the whole.
-- **Other lines** are billed whole, once per period, however few days it covers, and are never credited. A period that runs past the end of a renewed agreement belongs to the renewal.
+- **Other lines** are billed whole, once per period, however few days it covers, and are never credited. A period that runs past the end of a renewed agreement is billed by the renewal, when it bills the same line for that whole period. When it doesn't, because it has no such line, or bills it by the day or for another length of time, each of the two bills its own days.
 - **Quantities** from a quantity source are read when the period is first billed and kept. While one can't be read, the line waits and the agreement's page says so.
 - **Taxes** follow the product a line sells: its tax category, or not taxable (`TaxationPart`). A top-up is a service.
 - **Lines below zero** come off an invoice whose sum is above zero. An invoice of zero or less is never made: the discount waits for the next one.

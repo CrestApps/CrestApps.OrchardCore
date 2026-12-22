@@ -343,6 +343,90 @@ public sealed class AgreementCorrectionTests
         Assert.Equal(MilestoneStatus.Pending, Assert.Single((await kit.FindAgreementAsync(agreement.ItemId)).Milestones).Status);
     }
 
+    // The last month of an agreement billed whole, up to 20 November, whose renewal bills the line in another way or not at
+    // all: each day is billed once, whichever of the two is billed first.
+    [Theory]
+    [InlineData("same", 0, 300_00)]
+    [InlineData("removed", 200_00, 0)]
+    [InlineData("daily", 200_00, 100_00)]
+    [InlineData("shorter", 195_65, 100_00)]
+    [InlineData("daily", 200_00, 100_00, true)]
+    [InlineData("shorter", 195_65, 100_00, true)]
+    public async Task ThePeriodARenewalShares_IsBilledByIt_OnlyWhenItBillsTheLineWhole(string change, int firstCents, int secondCents, bool isRenewalFirst = false)
+    {
+        // Arrange (renewed early, and the renewal is changed before it starts)
+        await using var kit = await CreateAsync();
+        var isShorter = change == "shorter";
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.EndDate = new DateOnly(2026, 11, 20);
+            item.Additions = [Line(price: isShorter ? 900m : 300m, frequency: isShorter ? AdditionFrequency.Quarter : AdditionFrequency.Month, timing: AdditionTiming.Arrears, proRata: AdditionProRata.None)];
+        });
+        var renewed = await kit.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.True(renewed.Succeeded, string.Join(" ", renewed.Errors));
+        var renewalId = renewed.Created.ItemId;
+        await kit.ChangeAsync(renewalId, item =>
+        {
+            switch (change)
+            {
+                case "removed":
+                    item.Additions = [];
+                    break;
+                case "daily":
+                    item.Additions[0].ProRata = AdditionProRata.Daily;
+                    break;
+                case "shorter":
+                    item.Additions[0].Frequency = AdditionFrequency.Month;
+                    item.Additions[0].UnitPrice = 300m;
+                    break;
+            }
+        });
+
+        // Act
+        kit.Now = new DateTime(2026, 11, 30, 9, 0, 0, DateTimeKind.Utc);
+        await kit.SyncAsync(isRenewalFirst ? renewalId : agreement.ItemId);
+        await kit.SyncAsync(isRenewalFirst ? agreement.ItemId : renewalId);
+        await kit.SyncDueAsync();
+
+        // Assert
+        Assert.Equal(firstCents / 100m, (await kit.FindAsync(agreement.ItemId)).Charges.Sum(charge => charge.Amount));
+        Assert.Equal(secondCents / 100m, (await kit.FindAsync(renewalId)).Charges.Sum(charge => charge.Amount));
+        Assert.Equal((firstCents + secondCents) / 100m, (await kit.InvoicesAsync()).Sum(invoice => invoice.Totals.Total));
+    }
+
+    // Each billed its own days; the renewal then bills the line whole.
+    [Fact]
+    public async Task ASharedPeriodThatWasBilled_StaysAsItWas_WhenTheRenewalBillsTheLineWholeLater()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.EndDate = new DateOnly(2026, 11, 20);
+            item.Additions = [Line(timing: AdditionTiming.Arrears, proRata: AdditionProRata.None)];
+        });
+        var renewed = await kit.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId, cancellationToken: TestContext.Current.CancellationToken));
+        var renewalId = renewed.Created.ItemId;
+        await kit.ChangeAsync(renewalId, item => item.Additions[0].ProRata = AdditionProRata.Daily);
+        kit.Now = new DateTime(2026, 11, 30, 9, 0, 0, DateTimeKind.Utc);
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.SyncAsync(renewalId);
+
+        // Act
+        await kit.ChangeAsync(renewalId, item => item.Additions[0].ProRata = AdditionProRata.None);
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.SyncAsync(renewalId);
+
+        // Assert
+        var invoices = await kit.InvoicesAsync();
+        Assert.Equal([100m, 200m], invoices.Select(invoice => invoice.Totals.Total).Order());
+
+        foreach (var invoice in invoices)
+        {
+            Assert.Empty(await kit.CreditNotesAsync(invoice.ItemId));
+        }
+    }
+
     [Fact]
     public async Task OnItsLastRunDay_AFinishedPlan_IsNotMadeAgain()
     {
