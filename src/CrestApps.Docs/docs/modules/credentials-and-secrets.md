@@ -76,7 +76,7 @@ A secret's name is not a secret: deployment plans export it, and never the value
 - **MCP and A2A connections:** a step replaces each settings object it sends, such as `SseMcpConnectionMetadata`, so a credential left out of the object is erased too.
 - **AI data sources:** a step or an API call that sends their `Properties` replaces all of them, `SecretReferences` and stored credentials included. List the names of their secrets each time, or leave `Properties` out.
 
-The deployment steps leave credentials out of the plan, because another site couldn't read them. AI data sources are the exception: the plan carries the encrypted credentials of one that doesn't use a data connection. They work only on a site that shares the data protection keys of the first one, so keep them in a secret, or enter them again after the import.
+The deployment steps of the provider settings and the AI records blank their main credential fields, because another site couldn't read them. A plan can still carry other credentials, so check it before you share it. For example, AI data sources that don't use a data connection carry their encrypted credentials, HTTP API tools carry the encrypted values of parameters marked as secret, and MCP connections carry their additional headers and stdio environment variables in clear text. Encrypted values work only on a site that shares the data protection keys of the first one, so keep them in a secret where you can, or enter them again after the import.
 
 ```json
 {
