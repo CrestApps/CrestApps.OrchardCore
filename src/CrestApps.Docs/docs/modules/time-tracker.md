@@ -54,7 +54,7 @@ All live in the `TimeTracker` YesSql collection, each with its own index table.
 
 <YouTube video="invoicing-billing-time-expenses-and-usage" title="Video of billing tracked time on an invoice" start={190} end={227} />
 
-With [Invoicing Billing](invoicing.md#billing-work-and-costs), ended entries can be billed to a customer at an hourly rate. An entry billed on an invoice records it (`TimeEntry.BilledInvoiceId` and `BilledLineId`, set and cleared through `ITimeTrackerService.SetBilledAsync`), and can't be changed or removed until the invoice lets it go: the line taken off, the draft deleted or the invoice voided.
+With [Invoicing Billing](invoicing.md#billing-work-and-costs), ended entries can be billed to a customer at an hourly rate. An entry billed on an invoice records it (`TimeEntry.BilledInvoiceId` and `BilledLineId`, set and cleared through `ITimeTrackerService.SetBilledAsync`), and can't be changed or removed until the invoice lets it go; time added over it, such as a ticket's, is refused too, since it would cut the entry in two and leave a piece that isn't marked: the line taken off, the draft deleted or the invoice voided.
 
 ## Other clocks
 

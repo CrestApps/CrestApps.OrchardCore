@@ -293,6 +293,13 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
             return TimeTrackerResult.Fail(S["It overlaps other time from {0} to {1}.", await LocalAsync(same.StartUtc), same.IsOpen ? S["now"].Value : await LocalAsync(same.EndUtc.Value)]);
         }
 
+        // Billed time isn't changed until its invoice lets it go. Cut in two, only its first piece would say that it is
+        // billed, and the rest would be billed again.
+        if (covered.FirstOrDefault(other => !string.IsNullOrEmpty(other.BilledInvoiceId)) is { } billed)
+        {
+            return TimeTrackerResult.Fail(S["It overlaps time from {0} to {1} that is billed on an invoice, so it can't be added. Take that time off the invoice first.", await LocalAsync(billed.StartUtc), billed.IsOpen ? S["now"].Value : await LocalAsync(billed.EndUtc.Value)]);
+        }
+
         var open = TimeTrackerIndexProvider.OpenEnd;
         var edited = new List<(TimeEntry Entry, string Before)>();
         var created = new List<TimeEntry>();

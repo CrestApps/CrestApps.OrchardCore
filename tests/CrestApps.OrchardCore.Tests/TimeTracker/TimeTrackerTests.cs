@@ -327,6 +327,37 @@ public sealed class TimeTrackerTests
         Assert.Equal(first.ItemId, entries[0].ItemId);
     }
 
+    // Cut in two, only its first piece would say that it is billed, and the rest would be billed again.
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(0, 1)]
+    [InlineData(0, 4)]
+    public async Task BilledTime_IsntCutAroundOtherTime_UntilItsInvoiceLetsItGo(int from, int to)
+    {
+        // Arrange: four hours of work, billed.
+        await using var kit = await Kit.CreateAsync();
+        var work = await kit.StageAsync("Work");
+        var other = await kit.StageAsync("Other");
+        kit.Now = _nine.AddHours(6);
+        await kit.InsertAsync(new TimeEntry { UserId = "ana", StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(4), Source = TimeTrackerConstants.Sources.Manager });
+        var id = Assert.Single(await kit.EntriesAsync()).ItemId;
+        await kit.SetBilledAsync(id, "invoice-1");
+
+        // Act
+        var refused = await kit.InsertAsync(Cut());
+        var kept = Assert.Single(await kit.EntriesAsync());
+        await kit.SetBilledAsync(id, null);
+        var accepted = await kit.InsertAsync(Cut());
+
+        // Assert
+        Assert.StartsWith("It overlaps time from", Assert.Single(refused.Errors), StringComparison.Ordinal);
+        Assert.Equal((id, _nine, (DateTime?)_nine.AddHours(4), "invoice-1"), (kept.ItemId, kept.StartUtc, kept.EndUtc, kept.BilledInvoiceId));
+        Assert.True(accepted.Succeeded, string.Join(" ", accepted.Errors));
+
+        TimeEntry Cut()
+            => new() { UserId = "ana", StageId = other.ItemId, StartUtc = _nine.AddHours(from), EndUtc = _nine.AddHours(to), Source = TimeTrackerConstants.Sources.Ticket, SourceRef = "Ticket:t1" };
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -625,6 +656,9 @@ public sealed class TimeTrackerTests
 
         public Task<TimeTrackerResult> InsertAsync(TimeEntry entry)
             => Harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().InsertAsync(entry, "ana", "Logged time"));
+
+        public Task<TimeTrackerResult> SetBilledAsync(string id, string invoiceId)
+            => Harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().SetBilledAsync(id, invoiceId, "line-1"));
 
         public Task<IReadOnlyList<TimeEntry>> EntriesAsync()
             => Harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery { UserIds = ["ana"] }), commit: false);
