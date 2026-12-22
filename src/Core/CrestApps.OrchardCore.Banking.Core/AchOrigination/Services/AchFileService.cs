@@ -521,7 +521,10 @@ public sealed class AchFileService : IAchFileService
 
         if (await FindWaitingLineAsync(file, cancellationToken) is { } line)
         {
-            return S["The bank sent back {0} for the trace number {1}, which is a payment of this file. If the bank has the file, mark it sent. If it does not, settle the line under ACH returns first.", line.Code, line.TraceNumber];
+            // A notice of change someone closed without its payment can't be settled as it is.
+            return line is { Kind: AchReturnItemKind.NoticeOfChange, Status: AchReturnItemStatus.Reviewed }
+                ? S["The bank sent back {0} for the trace number {1}, which a payment of this file has. If the bank has the file, mark it sent. If it does not, someone who may see the payment has to import the bank's file again, then record the line as reviewed under ACH returns.", line.Code, line.TraceNumber]
+                : S["The bank sent back {0} for the trace number {1}, which a payment of this file has. If the bank has the file, mark it sent. If it does not, settle the line under ACH returns first.", line.Code, line.TraceNumber];
         }
 
         var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
@@ -529,6 +532,21 @@ public sealed class AchFileService : IAchFileService
         return file.Batches.Any(batch => batch.EffectiveDate < today)
             ? S["The day the money of the file arrives has passed. Mark the file not sent, then make its payments again with a later day."]
             : null;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> MayBeAtBankAsync(AchOriginatedFile file, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+
+        return file.Status switch
+        {
+            AchFileStatus.Rejected => false,
+            AchFileStatus.Created => file.DownloadedUtc is not null
+                || await FindWaitingLineAsync(file, cancellationToken) is not null
+                || await IsProcessedAsync(file, cancellationToken),
+            _ => true,
+        };
     }
 
     /// <inheritdoc />
@@ -864,14 +882,14 @@ public sealed class AchFileService : IAchFileService
             || (entries ?? await _entries.ListByFileAsync(file.ItemId, cancellationToken)).Any(entry => !string.IsNullOrEmpty(entry.ReturnCode))
             || await _returnItems.HasForFileAsync(file.ItemId, cancellationToken);
 
-    // What the bank sent back that fits a payment of a file nobody recorded as sent. The file may be at the bank all the
-    // same, so the site doesn't send it by itself until a person says what the line is about.
+    // What the bank sent back that can be about a payment of a file nobody recorded as sent. The file may be at the bank all
+    // the same, so the site doesn't send it by itself until a person says what the line is about.
     private async Task<AchReturnItem> FindWaitingLineAsync(AchOriginatedFile file, CancellationToken cancellationToken)
     {
-        var entries = (await _entries.ListByFileAsync(file.ItemId, cancellationToken)).ToDictionary(entry => entry.ItemId, entry => entry.TraceNumber, StringComparer.Ordinal);
+        var entries = (await _entries.ListByFileAsync(file.ItemId, cancellationToken)).ToLookup(entry => entry.TraceNumber, StringComparer.Ordinal);
 
-        return (await _returnItems.ListByTraceNumbersAsync([.. entries.Values.Distinct(StringComparer.Ordinal)], cancellationToken))
-            .FirstOrDefault(item => item.Status == AchReturnItemStatus.NeedsReview && item.CanRetry && !string.IsNullOrEmpty(item.EntryId) && entries.ContainsKey(item.EntryId));
+        return (await _returnItems.ListByTraceNumbersAsync([.. entries.Select(trace => trace.Key)], cancellationToken))
+            .FirstOrDefault(item => entries[item.TraceNumber].Any(entry => AchReturnHolds.KeepsFromSending(item, entry)));
     }
 
     private async Task<string> LocalTimeAsync(DateTime utc)

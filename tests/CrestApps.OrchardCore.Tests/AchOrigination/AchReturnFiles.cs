@@ -21,7 +21,8 @@ internal static class AchReturnFiles
     /// <param name="CorrectedData">The corrected data of a notice of change; empty for a return.</param>
     /// <param name="IsDebit">Whether the original entry collected.</param>
     /// <param name="AccountNumber">The account number the line carries; masked unless a test gives one.</param>
-    internal sealed record Line(string TraceNumber, string Code, long AmountCents, string ReceivingDfi = BankDfi, string CorrectedData = null, bool IsDebit = false, string AccountNumber = "XXXX");
+    /// <param name="BankTrace">The return's own trace number; made from its place in the file unless a test gives one.</param>
+    internal sealed record Line(string TraceNumber, string Code, long AmountCents, string ReceivingDfi = BankDfi, string CorrectedData = null, bool IsDebit = false, string AccountNumber = "XXXX", string BankTrace = null);
 
     /// <summary>
     /// A return of an entry as the bank sends it.
@@ -48,7 +49,7 @@ internal static class AchReturnFiles
         {
             number++;
 
-            var bankTrace = BankDfi + number.ToString("D7", CultureInfo.InvariantCulture);
+            var bankTrace = line.BankTrace?.PadRight(15) ?? BankDfi + number.ToString("D7", CultureInfo.InvariantCulture);
             var isNotice = line.CorrectedData is not null;
 
             records.Add(("6" + (line.IsDebit ? "26" : "21") + line.ReceivingDfi + "1" + line.AccountNumber.PadRight(17)

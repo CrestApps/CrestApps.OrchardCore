@@ -109,7 +109,7 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
         return
         [
             .. disbursements
-                .Where(disbursement => !string.IsNullOrEmpty(disbursement.TraceNumber) && returns[disbursement.TraceNumber].Any(item => AchReturnHolds.Holds(item, disbursement.ItemId, isDebit: false)))
+                .Where(disbursement => !string.IsNullOrEmpty(disbursement.TraceNumber) && returns[disbursement.TraceNumber].Any(item => AchReturnHolds.Holds(item, disbursement.ItemId, isDebit: false, DisbursementAchEntryHandler.MadeUtc(disbursement))))
                 .Select(disbursement => disbursement.ItemId),
         ];
     }

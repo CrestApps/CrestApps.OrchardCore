@@ -437,7 +437,10 @@ public sealed class AchReturnService : IAchReturnService
         }
 
         return [.. (await FindByTraceNumberAsync(item.TraceNumber, cancellationToken))
-            .Where(entry => access.Allows(entry.SourceKind, entry.AccessScope) && (item.LineIsDebit is null || entry.IsDebit == item.LineIsDebit) && IsOpen(entry))];
+            .Where(entry => access.Allows(entry.SourceKind, entry.AccessScope)
+                && (item.LineIsDebit is null || entry.IsDebit == item.LineIsDebit)
+                && IsOpen(entry)
+                && !AchReturnHolds.IsFromBefore(item.ReceivedUtc, entry.CreatedUtc))];
     }
 
     /// <inheritdoc />
@@ -490,7 +493,7 @@ public sealed class AchReturnService : IAchReturnService
     }
 
     private async Task<IReadOnlyList<AchOriginatedEntry>> FindHeldAsync(AchReturnItem item, CancellationToken cancellationToken)
-        => [.. (await FindByTraceNumberAsync(item.TraceNumber, cancellationToken)).Where(entry => IsOpen(entry) && AchReturnHolds.Holds(item, entry.OwnerId, entry.IsDebit))];
+        => [.. (await FindByTraceNumberAsync(item.TraceNumber, cancellationToken)).Where(entry => IsOpen(entry) && AchReturnHolds.Holds(item, entry.OwnerId, entry.IsDebit, entry.CreatedUtc))];
 
     /// <inheritdoc />
     public async Task<bool> ReviewAsync(string id, string note, SourceAccessFilter access, CancellationToken cancellationToken = default)
@@ -645,7 +648,8 @@ public sealed class AchReturnService : IAchReturnService
         }
 
         var line = Line.Of(entry.OriginalReceivingDfi, entry.Entry);
-        var known = (await _items.ListAboutAsync(kind, entry.OriginalTraceNumber, entry.ReturnCode, cancellationToken)).FirstOrDefault(line.IsLineOf);
+        var alike = (await _items.ListAboutAsync(kind, entry.OriginalTraceNumber, entry.ReturnCode, cancellationToken)).Where(line.IsLineOf).ToList();
+        var (known, isUnclear) = await FindKnownAsync(alike, entry.AddendaTraceNumber, line.IsDebit, import.Hash, cancellationToken);
 
         if (known is not null && !CanMatchAgain(known))
         {
@@ -654,7 +658,7 @@ public sealed class AchReturnService : IAchReturnService
             return;
         }
 
-        var (match, several, otherDirection) = await MatchAsync(entry.OriginalTraceNumber, line.IsDebit, import.Access, cancellationToken);
+        var (match, several, otherDirection) = await MatchAsync(entry.OriginalTraceNumber, line.IsDebit, known?.ReceivedUtc ?? default, import.Access, cancellationToken);
 
         if (IsAnswered(known, match))
         {
@@ -696,6 +700,10 @@ public sealed class AchReturnService : IAchReturnService
             else if (await FindUnsentFileAsync(match, cancellationToken) is { } unsent)
             {
                 HoldUntilSent(item, unsent);
+            }
+            else if (isUnclear)
+            {
+                Review(item, SeenBefore());
             }
             else
             {
@@ -781,6 +789,71 @@ public sealed class AchReturnService : IAchReturnService
         item.CanRetry = true;
     }
 
+    // The recorded line a line of the bank is again, among those that say the same about the same entry. When the two can't
+    // be told apart and the payment was made or sent after the recorded one was dealt with, the line can be a new one: it is
+    // recorded by itself, for a person to look at.
+    private async Task<(AchReturnItem Known, bool IsUnclear)> FindKnownAsync(List<AchReturnItem> alike, string bankTraceNumber, bool? isDebit, string hash, CancellationToken cancellationToken)
+    {
+        if (alike.Find(item => IsSameLine(item, bankTraceNumber, hash)) is { } same)
+        {
+            return (same, false);
+        }
+
+        // Two returns with trace numbers of their own are two. A notice the bank repeats asks for the same change once more.
+        var similar = alike.Where(item => item.Kind == AchReturnItemKind.NoticeOfChange || !HasTrace(item.BankTraceNumber) || !HasTrace(bankTraceNumber)).ToList();
+
+        if (similar.Count == 0)
+        {
+            return (null, false);
+        }
+
+        // Whoever imports it: a payment they may not see waits as well.
+        var entries = (await FindByTraceNumberAsync(similar[0].TraceNumber, cancellationToken)).Where(entry => !entry.IsRejected && (isDebit is null || entry.IsDebit == isDebit)).ToList();
+
+        foreach (var item in similar)
+        {
+            if (!await IsOlderThanAnyAsync(item, entries, cancellationToken))
+            {
+                return (item, false);
+            }
+        }
+
+        return (null, true);
+    }
+
+    // The bank gives each return a trace number of its own. Without one, the same file has the same lines.
+    private static bool IsSameLine(AchReturnItem item, string bankTraceNumber, string hash)
+        => HasTrace(item.BankTraceNumber) && HasTrace(bankTraceNumber)
+            ? string.Equals(item.BankTraceNumber.Trim(), bankTraceNumber.Trim(), StringComparison.Ordinal)
+            : string.Equals(item.ImportHash, hash, StringComparison.Ordinal);
+
+    private static bool HasTrace(string traceNumber)
+        => !string.IsNullOrEmpty(traceNumber?.Trim(' ', '0'));
+
+    private async Task<bool> IsOlderThanAnyAsync(AchReturnItem item, List<AchOriginatedEntry> entries, CancellationToken cancellationToken)
+    {
+        foreach (var entry in entries)
+        {
+            if (AchReturnHolds.IsFromBefore(item.ReceivedUtc, entry.CreatedUtc)
+                || ((item.Status == AchReturnItemStatus.Reviewed || item.NotReturned.Contains(entry.OwnerId))
+                    && await FindSentUtcAsync(entry, cancellationToken) is { } sent
+                    && (item.ClosedUtc is not { } closed || sent > closed)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task<DateTime?> FindSentUtcAsync(AchOriginatedEntry entry, CancellationToken cancellationToken)
+        => !string.IsNullOrEmpty(entry.FileId) && await _files.FindByIdAsync(entry.FileId, cancellationToken) is { } file
+            ? file.TransmittedUtc ?? file.DownloadedUtc ?? file.TransmissionStartedUtc
+            : entry.CreatedUtc;
+
+    private string SeenBefore()
+        => S["The bank sent the same before this payment was sent, so this may be the earlier one again. Ask the bank which payment it means."];
+
     // One nobody found a payment for, whatever a person noted about it, is looked at again: the person may not have been
     // allowed to see the payment.
     private static bool CanMatchAgain(AchReturnItem item)
@@ -864,8 +937,10 @@ public sealed class AchReturnService : IAchReturnService
         // The corrected data can be an account number, so two notices are told apart by reading it, never by a stored
         // hash of it.
         var line = Line.Of(notice.OriginalReceivingDfi, notice.Entry);
-        var known = (await _items.ListAboutAsync(AchReturnItemKind.NoticeOfChange, notice.OriginalTraceNumber, notice.ChangeCode, cancellationToken))
-            .FirstOrDefault(item => line.IsLineOf(item) && string.Equals(ReadCorrectedData(item), Trimmed(notice.CorrectedData), StringComparison.Ordinal));
+        var alike = (await _items.ListAboutAsync(AchReturnItemKind.NoticeOfChange, notice.OriginalTraceNumber, notice.ChangeCode, cancellationToken))
+            .Where(item => line.IsLineOf(item) && string.Equals(ReadCorrectedData(item), Trimmed(notice.CorrectedData), StringComparison.Ordinal))
+            .ToList();
+        var (known, isUnclear) = await FindKnownAsync(alike, notice.AddendaTraceNumber, line.IsDebit, import.Hash, cancellationToken);
 
         if (known is not null && !CanMatchAgain(known))
         {
@@ -874,7 +949,7 @@ public sealed class AchReturnService : IAchReturnService
             return;
         }
 
-        var (match, several, otherDirection) = await MatchAsync(notice.OriginalTraceNumber, line.IsDebit, import.Access, cancellationToken);
+        var (match, several, otherDirection) = await MatchAsync(notice.OriginalTraceNumber, line.IsDebit, known?.ReceivedUtc ?? default, import.Access, cancellationToken);
 
         if (IsAnswered(known, match))
         {
@@ -910,6 +985,10 @@ public sealed class AchReturnService : IAchReturnService
             else if (await FindUnsentFileAsync(match, cancellationToken) is { } unsent)
             {
                 HoldUntilSent(item, unsent);
+            }
+            else if (isUnclear)
+            {
+                Review(item, SeenBefore());
             }
             else
             {
@@ -1014,10 +1093,12 @@ public sealed class AchReturnService : IAchReturnService
 
     // An entry of a source the person may not act on reads as one the site doesn't have. Someone who may imports the file
     // again and it matches. An older file can carry an offset with the trace number of a payment, so an entry that goes the
-    // other way than the one the bank sends back is never the one it means.
-    private async Task<(AchOriginatedEntry Entry, bool Several, bool OtherDirection)> MatchAsync(string traceNumber, bool? isDebit, SourceAccessFilter access, CancellationToken cancellationToken)
+    // other way than the one the bank sends back is never the one it means. Neither is one made after the line was received.
+    private async Task<(AchOriginatedEntry Entry, bool Several, bool OtherDirection)> MatchAsync(string traceNumber, bool? isDebit, DateTime receivedUtc, SourceAccessFilter access, CancellationToken cancellationToken)
     {
-        var allowed = (await FindByTraceNumberAsync(traceNumber, cancellationToken)).Where(entry => access.Allows(entry.SourceKind, entry.AccessScope)).ToList();
+        var allowed = (await FindByTraceNumberAsync(traceNumber, cancellationToken))
+            .Where(entry => access.Allows(entry.SourceKind, entry.AccessScope) && !AchReturnHolds.IsFromBefore(receivedUtc, entry.CreatedUtc))
+            .ToList();
         var matching = allowed.Where(entry => isDebit is null || entry.IsDebit == isDebit).ToList();
         var live = matching.Where(entry => !entry.IsRejected).ToList();
 
@@ -1050,7 +1131,7 @@ public sealed class AchReturnService : IAchReturnService
         }
 
         // Only a line that matched an entry comes here, so the item knows which way that entry went.
-        var (entry, several, _) = await MatchAsync(item.TraceNumber, item.IsDebit, SourceAccessFilter.Unrestricted, cancellationToken);
+        var (entry, several, _) = await MatchAsync(item.TraceNumber, item.IsDebit, item.ReceivedUtc, SourceAccessFilter.Unrestricted, cancellationToken);
 
         return several ? null : entry;
     }

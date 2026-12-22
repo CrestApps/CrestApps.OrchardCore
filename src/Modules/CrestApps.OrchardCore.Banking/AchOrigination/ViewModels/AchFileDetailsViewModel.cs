@@ -41,6 +41,11 @@ public class AchFileDetailsViewModel
     public bool IsBeingSent { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the bank may have the file, so its download asks first.
+    /// </summary>
+    public bool MayBeAtBank { get; set; }
+
+    /// <summary>
     /// Gets or sets why the site can't send a file that waits, or <see langword="null"/>.
     /// </summary>
     public string CannotSendReason { get; set; }

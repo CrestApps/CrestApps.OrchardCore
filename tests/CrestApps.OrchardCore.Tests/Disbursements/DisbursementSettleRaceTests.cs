@@ -183,6 +183,62 @@ public sealed class DisbursementSettleRaceTests
     }
 
     [Fact]
+    public async Task AReturnReceivedBeforeThePaymentWasMade_IsNotAboutIt()
+    {
+        // Arrange: an older payroll system used the same trace numbers.
+        var context = new DisbursementsTestContext();
+        var (batch, first, second) = await ReleaseAsync(context);
+        await ImportAsync(context, new AchReturnFiles.Line(first.TraceNumber, "R01", 9999));
+        var item = context.Ach.Items.Entries[0];
+        item.ReceivedUtc = context.Banking.Now.AddDays(-1);
+
+        // Act
+        var offered = await context.Ach.ReturnService.ListPaymentsAsync(item.ItemId, null, TestContext.Current.CancellationToken);
+        var held = await context.Ach.ReturnService.ListHeldPaymentsAsync(item.ItemId, null, TestContext.Current.CancellationToken);
+        var applied = await context.Ach.ReturnService.ApplyToPaymentAsync(item.ItemId, first.ItemId, null, TestContext.Current.CancellationToken);
+        var settled = await context.Service.SettleBatchAsync(batch, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Empty(offered);
+        Assert.Empty(held);
+        Assert.False(applied.Succeeded);
+        Assert.Equal(2, settled);
+        Assert.Equal((DisbursementStatus.Settled, DisbursementStatus.Settled, DisbursementBatchStatus.Settled), (first.Status, second.Status, batch.Status));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AReturnOfABatchFromBeforeFilesWereRecorded_HoldsItsPayment_ThoughTheFileWasRecordedLater(bool isUnknown)
+    {
+        // Arrange: the return came between the release and the day the file got its record, or nobody knows when.
+        var context = new DisbursementsTestContext();
+        var (batch, first, second) = await ReleaseAsync(context);
+        context.ForgetFiles();
+        batch.DeliveredUtc = null;
+        context.Banking.Now = context.Banking.Now.AddHours(1);
+        await ImportAsync(context, new AchReturnFiles.Line(first.TraceNumber, "R01", 9999));
+        context.Banking.Now = context.Banking.Now.AddHours(1);
+
+        if (isUnknown)
+        {
+            context.Ach.Items.Entries[0].ReceivedUtc = default;
+        }
+
+        Assert.NotNull((await context.Registrar.FindOrRegisterAsync(batch, TestContext.Current.CancellationToken)).File);
+        await context.SendFileAsync(batch);
+
+        // Act
+        var settled = await context.Service.SettleBatchAsync(batch, TestContext.Current.CancellationToken);
+        var held = await context.Ach.ReturnService.ListHeldPaymentsAsync(context.Ach.Items.Entries[0].ItemId, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(1, settled);
+        Assert.Equal((DisbursementStatus.Submitted, DisbursementStatus.Settled), (first.Status, second.Status));
+        Assert.Equal(first.ItemId, Assert.Single(held).OwnerId);
+    }
+
+    [Fact]
     public async Task ApplyToPaymentAsync_ReturnsTheDisbursementThePersonChose_AndTheRestIsPaid()
     {
         // Arrange

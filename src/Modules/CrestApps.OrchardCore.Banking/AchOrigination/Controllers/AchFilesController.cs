@@ -190,6 +190,7 @@ public sealed class AchFilesController : Controller
             CanDownload = mayDownload && canManage,
             CanTransmit = canTransmit,
             IsBeingSent = AchFileStatuses.SendingUntilUtc(file) is { } until && until > _clock.UtcNow,
+            MayBeAtBank = await _files.MayBeAtBankAsync(file, HttpContext.RequestAborted),
             CannotSendReason = file.Status == AchFileStatus.Created ? await _files.CheckSendAsync(file, HttpContext.RequestAborted) : null,
             TransportName = FindTransport(profile)?.DisplayName,
         });

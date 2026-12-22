@@ -213,6 +213,45 @@ public sealed class AchFileStoreTests
     }
 
     [Fact]
+    public async Task TheDownloadOfAFile_AsksFirst_OnItsPageAndInTheList_WhileALineOfTheBankCanBeAboutIt()
+    {
+        // Arrange: someone who may not see the payment imports the bank's answer about a file nobody downloaded.
+        var seeded = await BankingSeed.BatchAsync(_site, "asks-first", 10m, 20m);
+        var file = await FileOfAsync(seeded.BatchId);
+        var details = $"Admin/banking/ach-files/details/{file.ItemId}";
+        var list = $"Admin/banking/ach-files?ProfileId={file.ProfileId}";
+        using var client = await _site.Host.CreateClientAsync(userName: TestSiteLogin.UserName, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
+        var before = (DownloadOf(await client.GetStringAsync(details, TestContext.Current.CancellationToken), file.ItemId), DownloadOf(await client.GetStringAsync(list, TestContext.Current.CancellationToken), file.ItemId));
+        await _site.InTenantAsync(async services =>
+        {
+            var entry = (await services.GetRequiredService<IAchOriginatedEntryStore>().ListByFileAsync(file.ItemId))[0];
+
+            entry.SourceKind = "Payroll";
+            await services.GetRequiredService<IAchOriginatedEntryStore>().UpdateAsync(entry);
+
+            var imported = await services.GetRequiredService<IAchReturnService>().ImportAsync(new AchReturnImportRequest
+            {
+                Content = AchReturnFiles.Build(AchReturnFiles.Return(entry, "R01")),
+                Access = new SourceAccessFilter(["Payroll"], []),
+            });
+
+            Assert.Equal(AchReturnItemStatus.Unmatched, Assert.Single(imported.Items).Status);
+        });
+        var page = await client.GetStringAsync(details, TestContext.Current.CancellationToken);
+        var after = (DownloadOf(page, file.ItemId), DownloadOf(await client.GetStringAsync(list, TestContext.Current.CancellationToken), file.ItemId));
+        var fromBatch = await LocationAsync(client, $"Admin/banking/disbursement-batches/download/{seeded.BatchId}", page);
+        var claimed = await ClaimAsync(file.ItemId);
+
+        // Assert
+        Assert.All(new[] { before.Item1, before.Item2 }, link => Assert.DoesNotContain("RemoveUrl", link, StringComparison.Ordinal));
+        Assert.All(new[] { after.Item1, after.Item2 }, link => Assert.Contains("data-url-af=\"RemoveUrl UnsafeUrl\"", link, StringComparison.Ordinal));
+        Assert.Contains($"/ach-files/details/{file.ItemId}", fromBatch, StringComparison.OrdinalIgnoreCase);
+        Assert.False(claimed.Succeeded);
+    }
+
+    [Fact]
     public async Task APaymentAReturnNames_IsPaidWithItsBatch_OnlyOnceAPersonSaysOnThePageThatItWasNotReturned()
     {
         // Arrange: the bank names another amount than the payment's.
@@ -353,6 +392,16 @@ public sealed class AchFileStoreTests
 
             return Assert.Single(imported.Items);
         });
+
+    // The link that downloads a file.
+    private static string DownloadOf(string page, string fileId)
+    {
+        var link = Regex.Match(page, $"<a[^>]*/ach-files/download/{fileId}[^>]*>", RegexOptions.IgnoreCase);
+
+        Assert.True(link.Success);
+
+        return link.Value;
+    }
 
     // The posted name of a field of a page, which has its editor's prefix.
     private static string FieldName(string page, string name)

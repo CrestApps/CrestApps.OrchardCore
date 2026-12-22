@@ -91,6 +91,15 @@ public interface IAchFileService
     Task<string> CheckSendAsync(AchOriginatedFile file, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns whether the bank may have a file, also one that is not recorded as sent: someone downloaded it, or the bank
+    /// sent something back that can be about one of its payments. Ask a person before you give out such a file.
+    /// </summary>
+    /// <param name="file">The file.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="true"/> when it may.</returns>
+    Task<bool> MayBeAtBankAsync(AchOriginatedFile file, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Hands a file to its profile's transport. A transport that waits for a person leaves the file as it is.
     /// </summary>
     /// <param name="id">The file's id.</param>

@@ -62,9 +62,27 @@ public sealed class DisbursementAchEntryHandler : IAchEntryHandler
             Name = disbursement.PayeeName,
             BankAccountId = disbursement.DestinationBankAccountId,
             EffectiveDate = disbursement.EffectiveDate,
-            CreatedUtc = disbursement.SubmittedUtc ?? disbursement.CreatedUtc,
+            CreatedUtc = MadeUtc(disbursement),
             ReturnCode = disbursement.Status == DisbursementStatus.Returned ? disbursement.FailureCode : null,
         };
+
+    /// <summary>
+    /// Returns when the file of a disbursement was made, however late the file got its record. An imported disbursement
+    /// that doesn't say when it was submitted was made no later than the day its money arrived.
+    /// </summary>
+    /// <param name="disbursement">The disbursement.</param>
+    /// <returns>The time, in UTC.</returns>
+    internal static DateTime MadeUtc(Disbursement disbursement)
+    {
+        if (disbursement.SubmittedUtc is { } submitted)
+        {
+            return submitted;
+        }
+
+        return disbursement.EffectiveDate?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc) is { } arrived && arrived < disbursement.CreatedUtc
+            ? arrived
+            : disbursement.CreatedUtc;
+    }
 
     /// <inheritdoc />
     public async Task<string> ReturnAsync(AchOriginatedEntry entry, AchReturnItem item, CancellationToken cancellationToken = default)

@@ -44,6 +44,10 @@
         {
             <a class="btn btn-secondary" role="button" asp-action="Download" asp-route-id="@file.ItemId" data-title="@T["Download"]" data-message="@T["The file was downloaded before, so the bank may have it already. Upload it only once: uploading it again pays or collects everything twice."]" data-url-af="RemoveUrl UnsafeUrl">@T["Download again"]</a>
         }
+        else if (Model.CanDownload && file.Status == AchFileStatus.Created && Model.MayBeAtBank)
+        {
+            <a class="btn btn-secondary" role="button" asp-action="Download" asp-route-id="@file.ItemId" data-title="@T["Download"]" data-message="@T["The bank sent something back about a payment of the file, so it may have the file already. Upload it only once: uploading it again pays or collects everything twice."]" data-url-af="RemoveUrl UnsafeUrl">@T["Download"]</a>
+        }
         else if (Model.CanDownload && file.Status == AchFileStatus.Created)
         {
             <a class="btn @(string.IsNullOrEmpty(Model.TransportName) ? "btn-primary" : "btn-secondary")" role="button" asp-action="Download" asp-route-id="@file.ItemId" data-url-af="UnsafeUrl">@T["Download"]</a>

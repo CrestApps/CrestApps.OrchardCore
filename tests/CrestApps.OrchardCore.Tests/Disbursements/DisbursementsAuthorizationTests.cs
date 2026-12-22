@@ -183,7 +183,7 @@ public sealed class DisbursementsAuthorizationTests
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
         var withoutGrant = BatchesController(context, "pat", DisbursementsPermissions.ManageDisbursements);
         var batches = BatchesController(context, "pat");
-        batches.HttpContext.RequestServices = new ServiceCollection().AddSingleton(context.Registrar).BuildServiceProvider();
+        batches.HttpContext.RequestServices = new ServiceCollection().AddSingleton(context.Registrar).AddSingleton<IAchFileService>(context.Ach.FileService).BuildServiceProvider();
 
         // Act
         var refused = await withoutGrant.Download(batch.ItemId);
@@ -194,6 +194,24 @@ public sealed class DisbursementsAuthorizationTests
         Assert.Equal(("Download", "AchFiles"), (redirect.ActionName, redirect.ControllerName));
         Assert.True(redirect.PreserveMethod);
         Assert.Equal(Assert.Single(context.Ach.Files.Entries).ItemId, redirect.RouteValues!["id"]);
+    }
+
+    [Fact]
+    public async Task Download_OfAFileALineOfTheBankMayBeAbout_OpensItsPage_WhichAsksFirst()
+    {
+        // Arrange: nobody downloaded the file or said that it was sent.
+        var (context, _, groupA) = await SeedAsync();
+        var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [groupA.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
+        await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
+        await context.ReturnAsync(groupA, "R01", access: new SourceAccessFilter([groupA.SourceKind], []), markSent: false);
+        var batches = BatchesController(context, "pat");
+        batches.HttpContext.RequestServices = new ServiceCollection().AddSingleton(context.Registrar).AddSingleton<IAchFileService>(context.Ach.FileService).BuildServiceProvider();
+
+        // Act
+        var redirect = Assert.IsType<RedirectToActionResult>(await batches.Download(batch.ItemId));
+
+        // Assert
+        Assert.Equal(("Details", "AchFiles", false), (redirect.ActionName, redirect.ControllerName, redirect.PreserveMethod));
     }
 
     [Theory]

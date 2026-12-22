@@ -1,5 +1,7 @@
 @using Microsoft.AspNetCore.Authorization
+@using CrestApps.OrchardCore.Banking.AchOrigination.Services
 @inject IAuthorizationService AuthorizationService
+@inject IAchFileService AchFileService
 @model ShapeViewModel<AchOriginatedFile>
 
 @{
@@ -7,10 +9,17 @@
     var canTransmit = await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.TransmitAchFiles);
 }
 
-@* A file the bank may have is downloaded from its page, which warns first. *@
+@* A file someone downloaded or sent before is downloaded again from its page. *@
 @if (file.Status == AchFileStatus.Created && file.DownloadedUtc is null && await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles))
 {
-    <a asp-action="Download" asp-route-id="@file.ItemId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Download"]</a>
+    if (await AchFileService.MayBeAtBankAsync(file))
+    {
+        <a asp-action="Download" asp-route-id="@file.ItemId" class="dropdown-item" data-title="@T["Download"]" data-message="@T["The bank sent something back about a payment of the file, so it may have the file already. Upload it only once: uploading it again pays or collects everything twice."]" data-url-af="RemoveUrl UnsafeUrl">@T["Download"]</a>
+    }
+    else
+    {
+        <a asp-action="Download" asp-route-id="@file.ItemId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Download"]</a>
+    }
 }
 @if (canTransmit && AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Transmitted))
 {

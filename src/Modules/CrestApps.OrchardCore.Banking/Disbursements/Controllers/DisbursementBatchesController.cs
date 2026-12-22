@@ -193,7 +193,7 @@ public sealed class DisbursementBatchesController : Controller
             if (found?.File is { } recorded)
             {
                 // The recorded file's own download is a post too, so the browser posts again, with the same token.
-                return recorded is { Status: AchFileStatus.Created, DownloadedUtc: null }
+                return recorded.Status == AchFileStatus.Created && !await HttpContext.RequestServices.GetRequiredService<IAchFileService>().MayBeAtBankAsync(recorded, HttpContext.RequestAborted)
                     ? RedirectToActionPreserveMethod("Download", "AchFiles", new { id = recorded.ItemId })
                     : RedirectToAction("Details", "AchFiles", new { id = recorded.ItemId });
             }

@@ -88,6 +88,79 @@ public sealed class AchFileSendingTests
     }
 
     [Theory]
+    [InlineData("R01", false)]
+    [InlineData("R01", true)]
+    [InlineData("R61", false)]
+    [InlineData("R61", true)]
+    [InlineData("C01", false)]
+    [InlineData("C01", true)]
+    public async Task AFileNobodySent_IsNotSentByTheSite_WhileALineWithoutAPaymentCanBeAboutIt_UntilSomeoneWhoSeesThePaymentAnswers(string code, bool reviewed)
+    {
+        // Arrange: the person who imports the bank's answer may not see the payment, and may close the line.
+        var transport = new StubAchFileTransport();
+        var test = await AchReturnTest.CreateAsync(transport: transport, sent: false);
+        var stranger = new SourceAccessFilter([AchReturnTest.Source], []);
+        var isNotice = code == "C01";
+        var content = AchReturnFiles.Build(isNotice ? AchReturnFiles.Notice(test.First, code, "987654321") : AchReturnFiles.Return(test.First, code));
+        var item = Assert.Single((await test.ImportAsync(content, access: stranger)).Items);
+
+        if (reviewed)
+        {
+            Assert.True(await test.Context.ReturnService.ReviewAsync(item.ItemId, "Not ours", stranger, TestContext.Current.CancellationToken));
+        }
+
+        // Act
+        var claimed = await test.Context.FileService.ClaimAsync(test.File.ItemId, "Nightly", TestContext.Current.CancellationToken);
+        var sent = await test.Context.FileService.TransmitAsync(test.File.ItemId, TestContext.Current.CancellationToken);
+        var (status, calls) = (test.File.Status, transport.Calls);
+
+        if (isNotice)
+        {
+            await test.ImportAsync(content);
+            Assert.True(await test.Context.ReturnService.ReviewAsync(item.ItemId, "Another business", null, TestContext.Current.CancellationToken));
+        }
+        else
+        {
+            var answer = await test.Context.ReturnService.ConfirmNotReturnedAsync(item.ItemId, ["p1"], "Another business", null, TestContext.Current.CancellationToken);
+
+            Assert.True(answer.Succeeded, answer.Message);
+        }
+
+        var after = await test.Context.FileService.TransmitAsync(test.File.ItemId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.All(new[] { claimed, sent }, result => Assert.False(result.Succeeded));
+        Assert.Contains("ACH returns", sent.Message, StringComparison.Ordinal);
+        Assert.Equal((AchFileStatus.Created, 0), (status, calls));
+        Assert.True(after.Succeeded, after.Message);
+        Assert.Equal(1, transport.Calls);
+    }
+
+    [Theory]
+    [InlineData("other way")]
+    [InlineData("older")]
+    public async Task ALineThatCannotBeAboutAPaymentOfTheFile_DoesNotKeepItFromBeingSent(string reason)
+    {
+        // Arrange
+        var transport = new StubAchFileTransport();
+        var test = await AchReturnTest.CreateAsync(transport: transport, sent: false);
+        var line = AchReturnFiles.Return(test.First, "R01") with { IsDebit = reason == "other way" };
+        var item = Assert.Single((await test.ImportAsync(AchReturnFiles.Build(line), access: new SourceAccessFilter([AchReturnTest.Source], []))).Items);
+
+        if (reason == "older")
+        {
+            item.ReceivedUtc = test.First.CreatedUtc.AddDays(-1);
+        }
+
+        // Act
+        var sent = await test.Context.FileService.TransmitAsync(test.File.ItemId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(sent.Succeeded, sent.Message);
+        Assert.Equal(1, transport.Calls);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task AFileALineWaitsFor_CanBeMarkedSentOrRejected(bool reject)
