@@ -450,6 +450,40 @@ public sealed class WorkOrderAIToolTests
     }
 
     [Fact]
+    public async Task CancelingAServiceAgreementsRenewal_SaysThatItNoLongerRenews()
+    {
+        // Arrange: a service agreement that renews on its own, renewed before its end.
+        await using var setup = await SetupAsync();
+        var manager = CalendarTestHarness.User("manager", _agreements);
+        var number = Parse(await InvokeAsync(setup, manager, SaveServiceAgreementTool.ToolName, new()
+        {
+            ["name"] = "Filter care",
+            ["startDate"] = "2026-10-01",
+            ["endDate"] = "2027-09-30",
+            ["status"] = "Active",
+            ["schedules"] = new object[] { new Dictionary<string, object> { ["name"] = "Filter check", ["workOrderTypeId"] = setup.TypeId, ["rule"] = "FREQ=MONTHLY" } },
+        })).GetProperty("agreement").GetProperty("number").GetString();
+        var renewal = await setup.Harness.RunAsync(async services =>
+        {
+            var agreements = services.GetRequiredService<IAgreementManager>();
+            var agreement = (await agreements.GetAllAsync(TestContext.Current.CancellationToken)).Single();
+            agreement.RenewalPolicy = new AgreementRenewalPolicy { AutoRenew = true, TermMonths = 12 };
+            await agreements.UpdateAsync(agreement, null, TestContext.Current.CancellationToken);
+            await services.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            return await services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+        });
+        Assert.True(renewal.Succeeded, string.Join(" ", renewal.Errors));
+
+        // Act
+        var canceled = Parse(await InvokeAsync(setup, manager, SaveServiceAgreementTool.ToolName, new() { ["agreement"] = renewal.Created.Number, ["status"] = "Canceled" }));
+
+        // Assert
+        Assert.Equal("Canceled", canceled.GetProperty("agreement").GetProperty("status").GetString());
+        Assert.StartsWith($"The agreement {number} no longer renews on its own", canceled.TryGetProperty("note", out var note) ? note.GetString() : null, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ServiceAgreementStatus_MovesThroughTheLifecycle_AndTellsTheObservers()
     {
         // Arrange: an active service agreement, and an observer such as billing.

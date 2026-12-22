@@ -85,6 +85,7 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
             model.VersionNumber = agreement.VersionNumber;
             model.ShowMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
             model.ShowMilestones = _billing.Milestones && model.ShowMoney || agreement.Milestones is { Count: > 0 };
+            model.Currency = agreement.Currency;
             model.ParentAgreementId = agreement.ParentAgreementId;
             model.RenewedById = agreement.RenewedById;
             model.AutoRenew = agreement.RenewalPolicy?.AutoRenew ?? false;
@@ -96,6 +97,12 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
                 && await _agreements.FindByIdAsync(agreement.RenewedById) is { } renewal && AgreementStates.IsCanceledWithItsParent(renewal, _clock.UtcNow))
             {
                 model.RenewalCanceledToo = renewal.Number;
+            }
+
+            if (model.Actions.Contains(AgreementAction.Cancel) && !string.IsNullOrEmpty(agreement.ParentAgreementId) && AgreementStates.IsCanceledWithItsParent(agreement, _clock.UtcNow)
+                && await _agreements.FindByIdAsync(agreement.ParentAgreementId) is { RenewalPolicy.AutoRenew: true } renewed && string.Equals(renewed.RenewedById, agreement.ItemId, StringComparison.Ordinal))
+            {
+                model.NoLongerRenews = renewed.Number;
             }
 
             model.CanRenew = !context.IsNew && agreement.EndDate is not null && AgreementStates.Moves.CanMove(agreement.Status, AgreementStatus.Renewed)

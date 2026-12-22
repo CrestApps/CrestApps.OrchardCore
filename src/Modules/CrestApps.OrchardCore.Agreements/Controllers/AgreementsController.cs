@@ -292,6 +292,11 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         if (result.Succeeded)
         {
             await Notifier.SuccessAsync(H["The agreement is now {0}.", result.Agreement.Status]);
+
+            if (result.NoLongerRenews is { } renewed)
+            {
+                await Notifier.InformationAsync(H["{0} no longer renews on its own. Turn that back on in its Lifecycle card if it should.", renewed.Number]);
+            }
         }
         else
         {

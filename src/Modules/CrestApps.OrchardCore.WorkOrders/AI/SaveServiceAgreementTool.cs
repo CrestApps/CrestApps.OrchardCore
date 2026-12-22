@@ -95,7 +95,7 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Creates or updates a service agreement: customer, contact, address, assets, start and end, the hours it covers, schedules (work order type, repeat rule, lead days), pricing and status. Only the fields given change. The status moves only as the agreement's Lifecycle buttons allow: setting it to Active starts making work orders; Paused or Canceled stops them.";
+    public override string Description => "Creates or updates a service agreement: customer, contact, address, assets, start and end, the hours it covers, schedules (work order type, repeat rule, lead days), pricing and status. Only the fields given change. The status moves only as the agreement's Lifecycle buttons allow: setting it to Active starts making work orders; Paused or Canceled stops them. Canceling a renewal that hasn't started also turns off the automatic renewal of the agreement it renews; the result's note says so.";
 
     public override JsonElement JsonSchema => _schema;
 
@@ -200,6 +200,8 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
             return conflict;
         }
 
+        string note = null;
+
         if (move is { } action)
         {
             var moved = await services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreement.ItemId, action, cancellationToken);
@@ -210,12 +212,18 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
             }
 
             agreement = moved.Agreement ?? agreement;
+
+            if (moved.NoLongerRenews is { } renewed)
+            {
+                note = $"The agreement {renewed.Number} no longer renews on its own, because this renewal of it was canceled before it started. Its Lifecycle card turns that back on.";
+            }
         }
 
         return WorkOrderToolSupport.Json(new
         {
             saved = true,
             created = isNew,
+            note,
             agreement = await ServiceAgreementToolResults.DetailAsync(services, agreement, cancellationToken),
         });
     }

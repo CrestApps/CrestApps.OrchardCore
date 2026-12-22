@@ -1,15 +1,20 @@
+using System.Text.Encodings.Web;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Agreements.Workflows;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Modules;
+using OrchardCore.Workflows.Models;
+using OrchardCore.Workflows.Services;
 
 namespace CrestApps.OrchardCore.Tests.Agreements;
 
@@ -74,6 +79,82 @@ public sealed class AgreementLifecycleCommandsTests
         Assert.Equal(78.75m, Assert.Single(renewal.Additions).UnitPrice);
         Assert.Empty(Assert.Single(renewal.Entitlements).Purchases);
         Assert.NotEqual(old.Number, renewal.Number);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task CancelingARenewalThatHasNotStarted_TurnsOffTheAutomaticRenewal_UntilStaffTurnItOnAgain(bool turnedOnAgain, int renewals)
+    {
+        // Arrange (a year to 30 November 2026 that renews on its own, renewed before its end; today is 16 November)
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var (agreement, renewal) = await RenewEarlyAsync(kit);
+
+        // Act
+        var canceled = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(renewal.ItemId, AgreementAction.Cancel));
+        var after = await FindAsync(kit, agreement.ItemId);
+        var amendment = Assert.Single(await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementAmendmentService>().ListAsync(agreement.ItemId), commit: false));
+
+        if (turnedOnAgain)
+        {
+            var turnedOn = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementAmendmentService>().AmendAsync(agreement.ItemId, item => item.RenewalPolicy.AutoRenew = true, "The customer stays"));
+            Assert.True(turnedOn.Succeeded, string.Join(" ", turnedOn.Errors));
+        }
+
+        kit.Now = AgreementsTests.Noon.AddDays(16);
+        var made = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewDueAsync());
+        await kit.RunLifecycleAsync();
+        var ended = await FindAsync(kit, agreement.ItemId);
+
+        // Assert
+        Assert.True(canceled.Succeeded, string.Join(" ", canceled.Errors));
+        Assert.Equal((AgreementStatus.Active, false, null), (after.Status, after.RenewalPolicy.AutoRenew, after.RenewedById));
+        Assert.Equal(12, after.RenewalPolicy.TermMonths);
+        Assert.Contains($"Its renewal {renewal.Number} was canceled before it started", amendment.Reason, StringComparison.Ordinal);
+        Assert.Contains(amendment.Changes, change => change.StartsWith("RenewalPolicy: AutoRenew", StringComparison.Ordinal));
+        Assert.Equal(renewals, made);
+        Assert.Equal(turnedOnAgain ? AgreementStatus.Renewed : AgreementStatus.Expired, ended.Status);
+    }
+
+    [Fact]
+    public async Task TheWorkflowTaskThatCancelsARenewal_SaysThatTheAgreementNoLongerRenews()
+    {
+        // Arrange
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var (agreement, renewal) = await RenewEarlyAsync(kit);
+        var expressions = new Mock<IWorkflowExpressionEvaluator>();
+        expressions.Setup(evaluator => evaluator.EvaluateAsync(It.IsAny<WorkflowExpression<string>>(), It.IsAny<WorkflowExecutionContext>(), It.IsAny<TextEncoder>()))
+            .ReturnsAsync((WorkflowExpression<string> expression, WorkflowExecutionContext _, TextEncoder _) => expression.Expression);
+        var context = new WorkflowExecutionContext(new WorkflowType { WorkflowTypeId = "t1" }, new Workflow { WorkflowId = "w1" }, new Dictionary<string, object>(), new Dictionary<string, object>(), new Dictionary<string, object>(), [], null, []);
+
+        // Act
+        var result = await kit.Harness.RunAsync(services => new ChangeAgreementStatusTask(services.GetRequiredService<IAgreementLifecycleService>(), expressions.Object, new PassThroughStringLocalizer<ChangeAgreementStatusTask>())
+        {
+            AgreementId = renewal.ItemId,
+            Action = nameof(AgreementAction.Cancel),
+        }.ExecuteAsync(context, null));
+
+        // Assert
+        Assert.Equal(["Done"], result.Outcomes);
+        Assert.Equal(renewal.ItemId, context.LastResult);
+        Assert.Equal(agreement.ItemId, context.Output.TryGetValue("NoLongerRenewsId", out var id) ? id : null);
+        Assert.StartsWith($"The agreement {agreement.Number} no longer renews on its own", Assert.IsType<string>(context.Output["Message"]), StringComparison.Ordinal);
+    }
+
+    private static async Task<(Agreement Agreement, Agreement Renewal)> RenewEarlyAsync(AgreementsTests.Kit kit)
+    {
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Managed services";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2025, 12, 1);
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.RenewalPolicy = new AgreementRenewalPolicy { AutoRenew = true, TermMonths = 12 };
+        });
+        var renewed = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId));
+        Assert.True(renewed.Succeeded, string.Join(" ", renewed.Errors));
+
+        return (agreement, renewed.Created);
     }
 
     [Fact]

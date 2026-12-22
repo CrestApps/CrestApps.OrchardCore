@@ -52,6 +52,10 @@ public class AgreementLifecycleViewModel
     [BindNever]
     public bool ShowMoney { get; set; }
 
+    /// <summary>Gets or sets the currency of the milestones' amounts; empty when the agreement has none.</summary>
+    [BindNever]
+    public string Currency { get; set; }
+
     /// <summary>Gets or sets the earlier version.</summary>
     [BindNever]
     public string ParentAgreementId { get; set; }
@@ -66,6 +70,13 @@ public class AgreementLifecycleViewModel
     /// </summary>
     [BindNever]
     public string RenewalCanceledToo { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of the agreement that no longer renews on its own when this one is canceled, as it is that
+    /// one's renewal and hasn't started; empty when there is none.
+    /// </summary>
+    [BindNever]
+    public string NoLongerRenews { get; set; }
 
     /// <summary>Gets or sets the moves the state allows.</summary>
     [BindNever]

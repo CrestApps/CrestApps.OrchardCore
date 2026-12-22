@@ -21,11 +21,24 @@
         _ => T["Cancel agreement"].Value,
     };
     Microsoft.AspNetCore.Html.IHtmlContent Question(CrestApps.OrchardCore.Agreements.Services.AgreementAction action)
-        => action is not CrestApps.OrchardCore.Agreements.Services.AgreementAction.Cancel
-            ? T["Move this agreement? Changes on this page that aren't saved are lost."]
-            : string.IsNullOrEmpty(Model.RenewalCanceledToo)
-                ? T["Cancel this agreement? It can't be activated again. Changes on this page that aren't saved are lost."]
-                : T["Cancel this agreement? Its renewal {0}, which hasn't started, is canceled too. Neither can be activated again. Changes on this page that aren't saved are lost.", Model.RenewalCanceledToo];
+    {
+        if (action is not CrestApps.OrchardCore.Agreements.Services.AgreementAction.Cancel)
+        {
+            return T["Move this agreement? Changes on this page that aren't saved are lost."];
+        }
+
+        var question = new Microsoft.AspNetCore.Html.HtmlContentBuilder();
+
+        // Said before it happens: canceling a renewal that hasn't started stops the one before it from making it again.
+        if (!string.IsNullOrEmpty(Model.NoLongerRenews))
+        {
+            question.AppendHtml(T["This renewal hasn't started. Canceling it also turns off the automatic renewal of {0}, so it isn't made again; you can turn that back on there.", Model.NoLongerRenews]).AppendHtml(" ");
+        }
+
+        return question.AppendHtml(string.IsNullOrEmpty(Model.RenewalCanceledToo)
+            ? T["Cancel this agreement? It can't be activated again. Changes on this page that aren't saved are lost."]
+            : T["Cancel this agreement? Its renewal {0}, which hasn't started, is canceled too. Neither can be activated again. Changes on this page that aren't saved are lost.", Model.RenewalCanceledToo]);
+    }
 }
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">

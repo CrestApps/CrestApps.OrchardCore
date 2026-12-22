@@ -169,6 +169,24 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
             var renewals = action == AgreementAction.Cancel ? await LockUnstartedRenewalsAsync(agreement, otherLocks, cancellationToken) : [];
             var parent = action == AgreementAction.Cancel && !started ? await FindRenewedByAsync(agreement, parentId, cancellationToken) : null;
 
+            // It no longer renews on its own either, which would only make the canceled renewal again.
+            var turnedOff = parent?.RenewalPolicy is { AutoRenew: true };
+
+            if (turnedOff)
+            {
+                var before = JsonSerializer.Deserialize<Agreement>(JsonSerializer.Serialize(parent, _json), _json);
+                parent.RenewalPolicy.AutoRenew = false;
+
+                if (!await _changes.CanKeepAsync(before, parent, cancellationToken))
+                {
+                    await _store.ForgetAsync(parentId, cancellationToken);
+                    result.CanRetry = true;
+                    result.Fail($"The usage of the agreement {parent.Number} can't be read now, so its automatic renewal can't be turned off. Nothing was canceled: try again later.");
+
+                    return;
+                }
+            }
+
             await SaveMoveAsync(agreement, from, cancellationToken);
 
             foreach (var renewal in renewals)
@@ -180,6 +198,13 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
             if (parent is not null)
             {
                 parent.RenewedById = null;
+
+                if (turnedOff)
+                {
+                    result.NoLongerRenews = parent;
+                    _changes.StateRenewalCanceled(agreement.Number);
+                }
+
                 await _agreements.UpdateAsync(parent, null, cancellationToken);
             }
         }, cancellationToken, otherLocks);
@@ -660,6 +685,7 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
                 _notices.Drop();
 
                 result.CanRetry = true;
+                result.NoLongerRenews = null;
 
                 return result.Fail(ChangedMeanwhile);
             }
