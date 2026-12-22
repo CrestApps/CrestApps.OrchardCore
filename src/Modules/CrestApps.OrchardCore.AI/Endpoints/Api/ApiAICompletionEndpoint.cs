@@ -98,15 +98,9 @@ internal static class ApiAICompletionEndpoint
         using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Api);
         var profile = await chatProfileManager.FindByIdAsync(requestData.ProfileId);
 
-        if (profile is null)
+        if (await AIProfileQueryAccess.CheckAsync(authorizationService, httpContextAccessor.HttpContext, profile) is { } refusal)
         {
-            return TypedResults.NotFound();
-        }
-
-        if (!AIApiKeys.AllowsScope(httpContextAccessor.HttpContext.User, AIApiKeys.Scopes.Chat) ||
-            !await authorizationService.AuthorizeAsync(httpContextAccessor.HttpContext.User, AIPermissions.QueryAnyAIProfile, profile))
-        {
-            return TypedResults.Forbid();
+            return refusal;
         }
 
         string userPrompt;
@@ -125,16 +119,11 @@ internal static class ApiAICompletionEndpoint
 
             var parentProfile = await chatProfileManager.FindByIdAsync(requestData.SessionProfileId);
 
-            if (parentProfile is null)
-            {
-                return TypedResults.NotFound();
-            }
-
             // The template prompt runs in the session profile's chat, with its tools and data: the caller must be allowed to
             // chat with that profile too, not only to use the template.
-            if (!await authorizationService.AuthorizeAsync(httpContextAccessor.HttpContext.User, AIPermissions.QueryAnyAIProfile, parentProfile))
+            if (await AIProfileQueryAccess.CheckAsync(authorizationService, httpContextAccessor.HttpContext, parentProfile) is { } sessionRefusal)
             {
-                return TypedResults.Forbid();
+                return sessionRefusal;
             }
 
             (chatSession, isNew) = await GetSessionsAsync(sessionManager, requestData.SessionId, parentProfile, completionService, userPrompt: profile.Name, completionContextBuilder, aiTemplateService, deploymentManager);

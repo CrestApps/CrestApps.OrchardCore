@@ -12,6 +12,14 @@ namespace CrestApps.OrchardCore.AI.Mcp.Handlers;
 
 internal sealed class McpConnectionHandler : CatalogEntryAuditHandlerBase<McpConnection>
 {
+    // CrestApps.Core reads these from the data itself: it protects the credentials, and keeps the stored ones that the
+    // data leaves blank. Copying them here again would store what the data holds, in clear text or blank.
+    private static readonly HashSet<string> _transportSettings = new(StringComparer.OrdinalIgnoreCase)
+    {
+        nameof(SseMcpConnectionMetadata),
+        nameof(StdioMcpConnectionMetadata),
+    };
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -80,7 +88,13 @@ internal sealed class McpConnectionHandler : CatalogEntryAuditHandlerBase<McpCon
         {
             connection.Properties ??= new Dictionary<string, object>();
 
-            foreach (var (key, value) in properties) { connection.Properties[key] = value; }
+            foreach (var (key, value) in properties)
+            {
+                if (!_transportSettings.Contains(key))
+                {
+                    connection.Properties[key] = value;
+                }
+            }
         }
 
         return Task.CompletedTask;

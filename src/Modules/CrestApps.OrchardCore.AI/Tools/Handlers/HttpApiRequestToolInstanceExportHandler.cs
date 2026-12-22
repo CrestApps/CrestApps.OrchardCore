@@ -1,12 +1,13 @@
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Tooling.Instances;
+using CrestApps.OrchardCore.Core.Deployments;
 
 namespace CrestApps.OrchardCore.AI.Tools.Handlers;
 
 /// <summary>
 /// Removes the credentials stored by an HTTP API request tool instance from the export payload so that secrets
-/// such as API keys, bearer tokens, passwords, client secrets, and cached OAuth tokens are never written to a
-/// deployment plan or recipe.
+/// such as API keys, bearer tokens, passwords, client secrets, header values and cached OAuth tokens are never written
+/// to a deployment plan or recipe.
 /// </summary>
 internal sealed class HttpApiRequestToolInstanceExportHandler : IAIToolInstanceHandler
 {
@@ -36,6 +37,9 @@ internal sealed class HttpApiRequestToolInstanceExportHandler : IAIToolInstanceH
             Clear(settingsNode, nameof(HttpApiRequestToolSettings.BearerToken));
             Clear(settingsNode, nameof(HttpApiRequestToolSettings.Password));
             Clear(settingsNode, nameof(HttpApiRequestToolSettings.ClientSecret));
+
+            // A default header, such as Authorization, often holds a token: only its name is written.
+            DeploymentSecrets.BlankValues(settingsNode, nameof(HttpApiRequestToolSettings.DefaultHeaders));
         }
 
         var tokenStateNode = propertiesNode[nameof(HttpApiRequestTokenState)]?.AsObject();

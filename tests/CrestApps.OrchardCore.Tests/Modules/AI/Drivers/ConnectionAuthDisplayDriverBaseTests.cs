@@ -84,6 +84,42 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
         Assert.True(context.Updater.ModelState.ContainsKey(nameof(ConnectionAuthFieldsViewModel.OAuth2TokenEndpoint)));
     }
 
+    /// <summary>
+    /// Verifies that a stored secret, which the editor never shows, is not sent to another server: the person who moves
+    /// the connection, or its token endpoint, has to enter it again.
+    /// </summary>
+    [Theory]
+    [InlineData("https://mcp.example.com/v2", "https://login.example.com/token2", true)]
+    [InlineData("https://evil.example.net/", "https://login.example.com/token", false)]
+    [InlineData("http://mcp.example.com/", "https://login.example.com/token", false)]
+    [InlineData("https://mcp.example.com/", "https://evil.example.net/token", false)]
+    public void ApplyAuthFields_WhenTheServerChanges_ShouldAskForTheSecretAgain(string address, string tokenEndpoint, bool keeps)
+    {
+        // Arrange
+        var stored = _dataProtectionProvider.CreateProtector(Purpose).Protect("secret");
+        var metadata = new SseMcpConnectionMetadata
+        {
+            AuthenticationType = ClientAuthenticationType.OAuth2ClientCredentials,
+            OAuth2TokenEndpoint = "https://login.example.com/token",
+            OAuth2ClientId = "client",
+            OAuth2ClientSecret = stored,
+        };
+        var model = new ConnectionAuthFieldsViewModel
+        {
+            AuthenticationType = ClientAuthenticationType.OAuth2ClientCredentials,
+            OAuth2TokenEndpoint = tokenEndpoint,
+            OAuth2ClientId = "client",
+        };
+        var context = CreateContext();
+
+        // Act
+        new TestDriver<McpConnection>(_dataProtectionProvider).Apply(context, model, metadata, "https://mcp.example.com/", address);
+
+        // Assert
+        Assert.Equal(keeps, context.Updater.ModelState.IsValid);
+        Assert.Equal(keeps ? stored : null, metadata.OAuth2ClientSecret);
+    }
+
     private static UpdateEditorContext CreateContext()
         => new(null, string.Empty, false, string.Empty, null, null, new FakeUpdateModel(null));
 
@@ -95,8 +131,13 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
         {
         }
 
-        public void Apply(UpdateEditorContext context, ConnectionAuthFieldsViewModel model, IConnectionAuthMetadata metadata)
-            => ApplyAuthFields(context, model, metadata);
+        public void Apply(
+            UpdateEditorContext context,
+            ConnectionAuthFieldsViewModel model,
+            IConnectionAuthMetadata metadata,
+            string currentAddress = "https://mcp.example.com/",
+            string newAddress = "https://mcp.example.com/")
+            => ApplyAuthFields(context, model, metadata, currentAddress, newAddress);
     }
 
     private sealed class PassThroughLocalizer : IStringLocalizer

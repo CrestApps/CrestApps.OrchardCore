@@ -401,6 +401,130 @@ public sealed class ContentItemPreparationServiceTests
         Assert.Equal("widget@example.com", widgetEmailPart["Address"]?.GetValue<string>());
     }
 
+    /// <summary>
+    /// Verifies that a nested item naming the ID of another content item is a new item: the other one, which the caller
+    /// may not be allowed to read, is never loaded, and its ID is not taken over.
+    /// </summary>
+    [Fact]
+    public async Task PrepareAsync_WhenANestedItemNamesAnotherContentItem_ShouldNotReadIt()
+    {
+        // Arrange
+        var (service, contentManager, page) = CreateBagService();
+
+        // Act
+        var prepared = await service.PrepareAsync(
+            page,
+            Payload("""{ "ContentItemId": "secret-item", "ContentType": "EmailAddress", "Owner": "admin-1", "Author": "admin" }"""),
+            new ContentItem { ContentItemId = "page-1", ContentType = "Page", Owner = "editor-1" },
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        contentManager.Verify(x => x.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()), Times.Never);
+        contentManager.Verify(x => x.GetAsync(It.IsAny<string>()), Times.Never);
+
+        var nested = Assert.Single(GetNestedItems(prepared));
+        Assert.Equal("new-item", nested["ContentItemId"].GetValue<string>());
+        Assert.Equal("caller-1", nested["Owner"].GetValue<string>());
+        Assert.Equal("caller", nested["Author"].GetValue<string>());
+    }
+
+    [Fact]
+    public async Task PrepareAsync_WhenANestedItemIsAlreadyInsideTheParent_ShouldKeepItsIdentityOnce()
+    {
+        // Arrange
+        var (service, _, page) = CreateBagService();
+        var parent = new ContentItem { ContentItemId = "page-1", ContentType = "Page", Owner = "editor-1" };
+        parent.Content["ContactMethods"] = JsonNode.Parse("""{ "ContentItems": [{ "ContentItemId": "email-1", "ContentType": "EmailAddress", "Owner": "owner-1", "Author": "author-1" }] }""");
+
+        // Act
+        var prepared = await service.PrepareAsync(
+            page,
+            Payload("""{ "ContentItemId": "email-1", "Owner": "someone-else" }, { "ContentItemId": "email-1", "ContentType": "EmailAddress" }"""),
+            parent,
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        var nested = GetNestedItems(prepared);
+        Assert.Equal(["email-1", "new-item"], nested.Select(item => item["ContentItemId"].GetValue<string>()));
+        Assert.Equal("owner-1", nested[0]["Owner"].GetValue<string>());
+        Assert.Equal("author-1", nested[0]["Author"].GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PrepareAsync_ShouldNeverTakeTheOwnerOrTheAuthorFromThePayload(bool isUpdate)
+    {
+        // Arrange
+        var (service, _, page) = CreateBagService();
+        ContentItem Existing() => isUpdate ? new ContentItem { ContentItemId = "page-1", ContentType = "Page", Owner = "caller-1", Author = "caller" } : null;
+
+        // Act
+        var named = await service.PrepareAsync(page, JsonNode.Parse("""{ "ContentType": "Page", "DisplayText": "Hi", "Owner": "admin-1", "Author": "admin" }""").AsObject(), Existing(), TestContext.Current.CancellationToken);
+        var cleared = await service.PrepareAsync(page, JsonNode.Parse("""{ "ContentType": "Page", "Owner": null, "Author": null }""").AsObject(), Existing(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("Hi", named.DisplayText);
+        Assert.All([named, cleared], item =>
+        {
+            Assert.Equal("caller-1", item.Owner);
+            Assert.Equal("caller", item.Author);
+        });
+    }
+
+    [Fact]
+    public async Task PrepareAsync_WhenTheWidgetsAreInZones_ShouldPrepareEachZone()
+    {
+        // Arrange
+        var page = CreateContentTypeDefinition("Page", ("WidgetsListPart", "WidgetsListPart"));
+        var contentManager = CreateContentManager(NewItems());
+        var service = new ContentItemPreparationService(
+            contentManager.Object,
+            CreateContentDefinitionManager(page, CreateContentTypeDefinition("EmailAddress")).Object,
+            [],
+            Options.Create(new DocumentJsonSerializerOptions()));
+
+        // Act
+        var prepared = await service.PrepareAsync(
+            page,
+            JsonNode.Parse("""{ "ContentType": "Page", "WidgetsListPart": { "Widgets": { "Header": [{ "ContentItemId": "secret-item", "ContentType": "EmailAddress", "Owner": "admin-1" }] } } }""").AsObject(),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        var node = JsonSerializer.SerializeToNode(prepared, new DocumentJsonSerializerOptions().SerializerOptions);
+        var widget = node["WidgetsListPart"]["Widgets"]["Header"][0];
+        Assert.Equal("new-item", widget["ContentItemId"].GetValue<string>());
+        Assert.Equal("caller-1", widget["Owner"].GetValue<string>());
+    }
+
+    private static Dictionary<string, ContentItem> NewItems()
+        => new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Page"] = new() { ContentItemId = "new-page", ContentType = "Page", Owner = "caller-1", Author = "caller" },
+            ["EmailAddress"] = new() { ContentItemId = "new-item", ContentType = "EmailAddress", Owner = "caller-1", Author = "caller" },
+        };
+
+    private static (ContentItemPreparationService Service, Mock<IContentManager> ContentManager, ContentTypeDefinition Page) CreateBagService()
+    {
+        var page = CreateContentTypeDefinition("Page", ("ContactMethods", "BagPart"));
+        var contentManager = CreateContentManager(NewItems());
+
+        return (
+            new ContentItemPreparationService(
+                contentManager.Object,
+                CreateContentDefinitionManager(page, CreateContentTypeDefinition("EmailAddress")).Object,
+                [new BagPartSchema()],
+                Options.Create(new DocumentJsonSerializerOptions())),
+            contentManager,
+            page);
+    }
+
+    private static JsonObject Payload(string nestedItems)
+        => JsonNode.Parse($$"""{ "ContentType": "Page", "ContactMethods": { "ContentItems": [{{nestedItems}}] } }""").AsObject();
+
+    private static JsonObject[] GetNestedItems(ContentItem contentItem)
+        => [.. JsonSerializer.SerializeToNode(contentItem, new DocumentJsonSerializerOptions().SerializerOptions)["ContactMethods"]["ContentItems"].AsArray().Select(item => item.AsObject())];
+
     private static Mock<IContentManager> CreateContentManager(Dictionary<string, ContentItem> contentItemsByType)
     {
         var contentManager = new Mock<IContentManager>();

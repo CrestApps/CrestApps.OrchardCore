@@ -19,6 +19,8 @@ namespace CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TModel>
     where TModel : class
 {
+    private const int DefaultPort = 22;
+
     private readonly IDataProtectionProvider _dataProtectionProvider;
 
     /// <summary>
@@ -68,7 +70,7 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
     /// </summary>
     /// <param name="context">The editor update context the validation errors are added to.</param>
     /// <param name="model">The posted editor model.</param>
-    /// <param name="existing">The stored connection, whose secrets are kept when none is posted.</param>
+    /// <param name="existing">The stored connection, whose secrets are kept when none is posted and the server stays the same.</param>
     /// <returns>The connection to store.</returns>
     protected SftpConnectionMetadata ApplyConnectionFields(UpdateEditorContext context, SftpConnectionFieldsViewModel model, SftpConnectionMetadata existing)
     {
@@ -95,26 +97,37 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProxyPort), S["The proxy port must be between 1 and 65535."]);
         }
 
+        var moved = !CredentialDestination.IsSameServer(existing?.Host, existing?.Port, model.Host, model.Port, DefaultPort);
+        var proxyMoved = !CredentialDestination.IsSameServer(existing?.ProxyHost, existing?.ProxyPort, model.ProxyHost, model.ProxyPort, defaultPort: 0);
+
+        // A stored secret belongs to the server it was entered for, and one without a proxy to use it is not kept.
+        var storedPassword = moved ? null : existing?.Password;
+        var storedPrivateKey = moved ? null : existing?.PrivateKey;
+        var storedPassphrase = moved ? null : existing?.Passphrase;
+        var storedProxyPassword = string.IsNullOrWhiteSpace(model.ProxyHost) ? null : existing?.ProxyPassword;
+
         var connection = new SftpConnectionMetadata
         {
             Host = model.Host?.Trim(),
             Port = model.Port,
             Username = FileTransferFields.Trimmed(model.Username),
-            Password = ApplySecret(existing?.Password, model.Password),
-            PrivateKey = ApplySecret(existing?.PrivateKey, model.PrivateKey),
-            Passphrase = ApplySecret(existing?.Passphrase, model.Passphrase),
+            Password = ApplySecret(storedPassword, model.Password),
+            PrivateKey = ApplySecret(storedPrivateKey, model.PrivateKey),
+            Passphrase = ApplySecret(storedPassphrase, model.Passphrase),
             ProxyType = FileTransferFields.Trimmed(model.ProxyType),
             ProxyHost = FileTransferFields.Trimmed(model.ProxyHost),
             ProxyPort = model.ProxyPort,
             ProxyUsername = FileTransferFields.Trimmed(model.ProxyUsername),
-            ProxyPassword = ApplySecret(existing?.ProxyPassword, model.ProxyPassword),
+            ProxyPassword = FileTransferFields.ApplySecret(_dataProtectionProvider, SftpResourceConstants.DataProtectionPurpose, storedProxyPassword, model.ProxyPassword, proxyMoved, context, Prefix, nameof(model.ProxyPassword), S),
             ConnectionTimeout = model.ConnectionTimeout,
             KeepAliveInterval = model.KeepAliveInterval,
         };
 
         if (!ProtectedSettingExtensions.HasSecret(connection.Password) && !ProtectedSettingExtensions.HasSecret(connection.PrivateKey))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["Provide a password or a private key."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), moved && (ProtectedSettingExtensions.HasSecret(existing?.Password) || ProtectedSettingExtensions.HasSecret(existing?.PrivateKey))
+                ? S["The connection moved to another server, so enter the password or the private key again. The saved one is not sent to a new server."]
+                : S["Provide a password or a private key."]);
         }
 
         return connection;

@@ -36,6 +36,8 @@ The Orchard Core module composes the shared `CrestApps.Core.AI.Mcp` client regis
 
 Connections are managed under **Artificial intelligence** → **Model context protocol** → **MCP hosts** (permission `ManageMcpConnections`). **Add connection** lists the registered transports; the **Server-Sent Events** connection has a **Title**, an **Endpoint** (the MCP server endpoint URL, e.g. `https://localhost:1234/`) and an **Authentication** method (see below). The admin steps are in the User Manual under [MCP connections](../../user-manual/ai/tools-and-agents.md#mcp-connections).
 
+Only HTTP and HTTPS endpoints are accepted. A stored credential is used only for the server it was entered for: when you move the connection, or its OAuth token endpoint, to another scheme, host or port, enter the credential again and review the connection's tools again. A deployment plan holds the names of custom headers and environment variables, never their values.
+
 ### Authentication Types
 
 When configuring an SSE connection, you can choose from the following authentication methods:

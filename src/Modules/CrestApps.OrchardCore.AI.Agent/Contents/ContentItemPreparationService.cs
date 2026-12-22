@@ -42,6 +42,20 @@ internal sealed class ContentItemPreparationService
         _schemaDefinitions = schemaDefinitions;
     }
 
+    /// <summary>
+    /// Builds a content item from a payload.
+    /// </summary>
+    /// <remarks>
+    /// The payload comes from a model, and only the top content item was checked against the caller's permissions. So no
+    /// content item is ever loaded by an ID the payload names: a nested item keeps its ID only when it is already inside
+    /// <paramref name="existingContentItem"/>, and is a new item otherwise. The owner and the author never come from the
+    /// payload either, at any level: changing them needs a permission of its own.
+    /// </remarks>
+    /// <param name="contentDefinition">The content type of the payload.</param>
+    /// <param name="contentItemNode">The payload.</param>
+    /// <param name="existingContentItem">The content item to update, which the caller may edit, or <see langword="null"/> for a new one.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The content item.</returns>
     public async ValueTask<ContentItem> PrepareAsync(
         ContentTypeDefinition contentDefinition,
         JsonObject contentItemNode,
@@ -51,23 +65,38 @@ internal sealed class ContentItemPreparationService
         ArgumentNullException.ThrowIfNull(contentDefinition);
         ArgumentNullException.ThrowIfNull(contentItemNode);
 
+        var existingNestedItems = new Dictionary<string, NestedItemIdentity>(StringComparer.OrdinalIgnoreCase);
+
+        if (existingContentItem is not null)
+        {
+            CollectNestedItems((JsonObject)existingContentItem.Content, existingNestedItems);
+        }
+
+        return await PrepareAsync(contentDefinition, contentItemNode, existingContentItem, null, existingNestedItems, cancellationToken);
+    }
+
+    private async ValueTask<ContentItem> PrepareAsync(
+        ContentTypeDefinition contentDefinition,
+        JsonObject contentItemNode,
+        ContentItem existingContentItem,
+        NestedItemIdentity existingNestedItem,
+        Dictionary<string, NestedItemIdentity> existingNestedItems,
+        CancellationToken cancellationToken)
+    {
         var contentType = contentDefinition.Name;
-        var contentItemId = GetStringPropertyValue(contentItemNode, nameof(ContentItem.ContentItemId));
-        var contentItem = existingContentItem;
-        var isUpdate = false;
+        var contentItem = existingContentItem ?? await _contentManager.NewAsync(contentType);
 
-        if (contentItem is null && !string.IsNullOrWhiteSpace(contentItemId))
+        if (existingNestedItem is not null)
         {
-            contentItem = await _contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired);
-            isUpdate = contentItem is not null;
+            contentItem.ContentItemId = existingNestedItem.ContentItemId;
+            contentItem.Owner = existingNestedItem.Owner;
+            contentItem.Author = existingNestedItem.Author;
         }
 
-        if (contentItem is null)
-        {
-            contentItem = await _contentManager.NewAsync(contentType);
-        }
+        var owner = contentItem.Owner;
+        var author = contentItem.Author;
 
-        await PrepareNestedContentItemsAsync(contentDefinition, contentItemNode, cancellationToken);
+        await PrepareNestedContentItemsAsync(contentDefinition, contentItemNode, existingNestedItems, cancellationToken);
 
         var payloadModel = contentItemNode.Deserialize<ContentItem>(_jsonSerializerOptions.SerializerOptions);
 
@@ -76,7 +105,7 @@ internal sealed class ContentItemPreparationService
             throw new InvalidOperationException($"The content item payload for '{contentType}' could not be mapped to a content item.");
         }
 
-        if (isUpdate || existingContentItem is not null)
+        if (existingContentItem is not null)
         {
             contentItem.Merge(payloadModel, _updateJsonMergeSettings);
         }
@@ -85,41 +114,72 @@ internal sealed class ContentItemPreparationService
             contentItem.Merge(payloadModel);
         }
 
+        // The merge copies the owner and the author of the payload, and clears them when it names none.
+        contentItem.Owner = owner;
+        contentItem.Author = author;
+
         return contentItem;
     }
 
     private async ValueTask PrepareNestedContentItemsAsync(
         ContentTypeDefinition contentDefinition,
         JsonObject contentItemNode,
+        Dictionary<string, NestedItemIdentity> existingNestedItems,
         CancellationToken cancellationToken)
     {
         foreach (var container in GetContainedContentContainers(contentDefinition, contentItemNode))
         {
             if (!TryGetPropertyValue(contentItemNode, container.PartName, out var partNode) ||
                 partNode is not JsonObject partObject ||
-                !TryGetPropertyValue(partObject, container.NestedItemsPropertyName, out var nestedItemsNode) ||
-                nestedItemsNode is not JsonArray nestedItems)
+                !TryGetPropertyValue(partObject, container.NestedItemsPropertyName, out var nestedItemsNode))
             {
                 continue;
             }
 
-            for (var index = 0; index < nestedItems.Count; index++)
+            // A widgets list keeps one list for each zone; the other containers have a single list.
+            var lists = nestedItemsNode switch
             {
-                if (nestedItems[index] is not JsonObject nestedItemNode)
-                {
-                    continue;
-                }
+                JsonArray list => [list],
+                JsonObject zones => zones.Select(zone => zone.Value).OfType<JsonArray>().ToArray(),
+                _ => Array.Empty<JsonArray>(),
+            };
 
-                var nestedContentDefinition = await ResolveContentDefinitionAsync(nestedItemNode);
-                var nestedContentItem = await PrepareAsync(
-                    nestedContentDefinition,
-                    nestedItemNode,
-                    cancellationToken: cancellationToken);
-
-                nestedItems[index] = JsonSerializer.SerializeToNode(
-                    nestedContentItem,
-                    _jsonSerializerOptions.SerializerOptions);
+            foreach (var nestedItems in lists)
+            {
+                await PrepareNestedContentItemsAsync(nestedItems, existingNestedItems, cancellationToken);
             }
+        }
+    }
+
+    private async ValueTask PrepareNestedContentItemsAsync(
+        JsonArray nestedItems,
+        Dictionary<string, NestedItemIdentity> existingNestedItems,
+        CancellationToken cancellationToken)
+    {
+        for (var index = 0; index < nestedItems.Count; index++)
+        {
+            if (nestedItems[index] is not JsonObject nestedItemNode)
+            {
+                continue;
+            }
+
+            // Each item is inside the parent once, so its identity is taken once.
+            existingNestedItems.Remove(
+                GetStringPropertyValue(nestedItemNode, nameof(ContentItem.ContentItemId)) ?? string.Empty,
+                out var existingNestedItem);
+
+            var nestedContentDefinition = await ResolveContentDefinitionAsync(nestedItemNode, existingNestedItem);
+            var nestedContentItem = await PrepareAsync(
+                nestedContentDefinition,
+                nestedItemNode,
+                null,
+                existingNestedItem,
+                existingNestedItems,
+                cancellationToken);
+
+            nestedItems[index] = JsonSerializer.SerializeToNode(
+                nestedContentItem,
+                _jsonSerializerOptions.SerializerOptions);
         }
     }
 
@@ -165,7 +225,7 @@ internal sealed class ContentItemPreparationService
             foreach (var nestedItemPropertyName in _fallbackNestedItemPropertyNames)
             {
                 if (TryGetPropertyValue(partObject, nestedItemPropertyName, out var nestedItemsNode) &&
-                    nestedItemsNode is JsonArray)
+                    nestedItemsNode is JsonArray or JsonObject)
                 {
                     containers.Add(new ContainedContentContainer(part.Name, nestedItemPropertyName));
                 }
@@ -175,16 +235,13 @@ internal sealed class ContentItemPreparationService
         return containers;
     }
 
-    private async ValueTask<ContentTypeDefinition> ResolveContentDefinitionAsync(JsonObject contentItemNode)
+    private async ValueTask<ContentTypeDefinition> ResolveContentDefinitionAsync(JsonObject contentItemNode, NestedItemIdentity existingNestedItem)
     {
         var contentType = GetStringPropertyValue(contentItemNode, nameof(ContentItem.ContentType));
-        var contentItemId = GetStringPropertyValue(contentItemNode, nameof(ContentItem.ContentItemId));
 
-        if (string.IsNullOrWhiteSpace(contentType) && !string.IsNullOrWhiteSpace(contentItemId))
+        if (string.IsNullOrWhiteSpace(contentType))
         {
-            var existingContentItem = await _contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired);
-
-            contentType = existingContentItem?.ContentType;
+            contentType = existingNestedItem?.ContentType;
         }
 
         if (string.IsNullOrWhiteSpace(contentType))
@@ -201,6 +258,47 @@ internal sealed class ContentItemPreparationService
 
         return contentDefinition;
     }
+
+    /// <summary>
+    /// Collects the content items nested at any depth in the data of a content item, by their ID.
+    /// </summary>
+    private static void CollectNestedItems(JsonNode node, Dictionary<string, NestedItemIdentity> nestedItems)
+    {
+        if (node is JsonArray array)
+        {
+            foreach (var item in array)
+            {
+                CollectNestedItems(item, nestedItems);
+            }
+
+            return;
+        }
+
+        if (node is not JsonObject jsonObject)
+        {
+            return;
+        }
+
+        var contentItemId = ReadString(jsonObject, nameof(ContentItem.ContentItemId));
+        var contentType = ReadString(jsonObject, nameof(ContentItem.ContentType));
+
+        if (!string.IsNullOrEmpty(contentItemId) && !string.IsNullOrEmpty(contentType))
+        {
+            nestedItems.TryAdd(contentItemId, new NestedItemIdentity(
+                contentItemId,
+                contentType,
+                ReadString(jsonObject, nameof(ContentItem.Owner)),
+                ReadString(jsonObject, nameof(ContentItem.Author))));
+        }
+
+        foreach (var property in jsonObject)
+        {
+            CollectNestedItems(property.Value, nestedItems);
+        }
+    }
+
+    private static string ReadString(JsonObject jsonObject, string propertyName)
+        => jsonObject[propertyName] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
     private static bool IsFallbackContainerPart(string partDefinitionName) =>
         string.Equals(partDefinitionName, "BagPart", StringComparison.OrdinalIgnoreCase) ||
@@ -236,4 +334,6 @@ internal sealed class ContentItemPreparationService
     }
 
     private sealed record ContainedContentContainer(string PartName, string NestedItemsPropertyName);
+
+    private sealed record NestedItemIdentity(string ContentItemId, string ContentType, string Owner, string Author);
 }

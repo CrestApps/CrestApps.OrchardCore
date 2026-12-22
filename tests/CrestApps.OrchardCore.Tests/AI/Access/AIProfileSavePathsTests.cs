@@ -60,7 +60,7 @@ public sealed partial class AIProfileSavePathsTests
         var unlisted = found.Where(path => !_checked.ContainsKey(path) && !_unchecked.ContainsKey(path)).Order(StringComparer.Ordinal).ToList();
         Assert.True(unlisted.Count == 0, "These files save an AI profile without being listed. Check the change with AIProfileCapabilityAccess before saving, or list the file with the reason it needs no check:" + Environment.NewLine + string.Join(Environment.NewLine, unlisted));
 
-        var unchecking = _checked.Where(pair => !File.ReadAllText(Path.Combine(root, pair.Key)).Contains(pair.Value, StringComparison.Ordinal)).Select(pair => pair.Key).ToList();
+        var unchecking = _checked.Where(pair => !CallsCheck(File.ReadAllText(Path.Combine(root, pair.Key)), pair.Value)).Select(pair => pair.Key).ToList();
         Assert.True(unchecking.Count == 0, "These save paths no longer call their capability check: " + string.Join(", ", unchecking));
     }
 
@@ -89,6 +89,10 @@ public sealed partial class AIProfileSavePathsTests
         var between = text[checkAt..saveAt];
         Assert.True(RefusalReturns().IsMatch(between), $"{path} does not return when {check} refuses, before {save}.");
     }
+
+    // The call itself, not the method's own definition or a comment that names it.
+    private static bool CallsCheck(string text, string check)
+        => Regex.IsMatch(text, @"(?m)^(?!\s*//).*\bawait\s+(?:[\w.]+\.)?" + Regex.Escape(check));
 
     private static bool SavesAProfile(string text)
     {

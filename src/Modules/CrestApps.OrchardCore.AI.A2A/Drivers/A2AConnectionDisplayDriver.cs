@@ -94,12 +94,14 @@ internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBa
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The endpoint must be a valid HTTP or HTTPS URL."]);
         }
 
+        var currentAddress = connection.Endpoint;
+
         connection.DisplayText = model.DisplayText;
         connection.Endpoint = model.Endpoint;
 
         var metadata = connection.GetOrCreate<A2AConnectionMetadata>();
 
-        ApplyAuthFields(context, model, metadata);
+        ApplyAuthFields(context, model, metadata, currentAddress, model.Endpoint);
 
         connection.Put(metadata);
 

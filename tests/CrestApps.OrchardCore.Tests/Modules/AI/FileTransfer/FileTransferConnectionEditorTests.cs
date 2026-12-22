@@ -28,7 +28,7 @@ public sealed class FileTransferConnectionEditorTests
         // Arrange
         var stored = _dataProtectionProvider.CreateProtector(FtpResourceConstants.DataProtectionPurpose).Protect("secret");
         var resource = new McpResource { Source = FtpResourceConstants.Type };
-        resource.Put(new FtpConnectionMetadata { Host = "old.example.com", Password = stored });
+        resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Password = stored });
 
         var driver = new FtpResourceDisplayDriver(_dataProtectionProvider, new PassThroughLocalizer<FtpResourceDisplayDriver>());
         var context = CreateContext(new FtpConnectionFieldsViewModel { Host = " ftp.example.com ", Port = 21 });
@@ -41,6 +41,48 @@ public sealed class FileTransferConnectionEditorTests
         var connection = resource.GetOrCreate<FtpConnectionMetadata>();
         Assert.Equal("ftp.example.com", connection.Host);
         Assert.Equal(stored, connection.Password);
+    }
+
+    [Theory]
+    [InlineData("FTP.example.com", 21, "deploy", true, "stored")]
+    [InlineData("evil.example.net", 21, "deploy", false, null)]
+    [InlineData("ftp.example.com", 2121, "deploy", false, null)]
+    [InlineData("evil.example.net", 21, null, true, null)]
+    public async Task FtpResourceDriver_WhenTheServerChanges_ShouldNotSendTheStoredPasswordThere(string host, int port, string username, bool saves, string password)
+    {
+        // Arrange
+        var resource = new McpResource { Source = FtpResourceConstants.Type };
+        resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Username = "deploy", Password = "stored" });
+        var driver = new FtpResourceDisplayDriver(_dataProtectionProvider, new PassThroughLocalizer<FtpResourceDisplayDriver>());
+        var context = CreateContext(new FtpConnectionFieldsViewModel { Host = host, Port = port, Username = username });
+
+        // Act
+        await driver.UpdateAsync(resource, context);
+
+        // Assert
+        Assert.Equal(saves, context.Updater.ModelState.IsValid);
+        Assert.Equal(password, resource.GetOrCreate<FtpConnectionMetadata>().Password);
+    }
+
+    [Theory]
+    [InlineData("sftp.example.com", true)]
+    [InlineData("evil.example.net", false)]
+    public async Task SftpResourceDriver_WhenTheServerChanges_ShouldAskForTheSecretsAgain(string host, bool saves)
+    {
+        // Arrange
+        var resource = new McpResource { Source = SftpResourceConstants.Type };
+        resource.Put(new SftpConnectionMetadata { Host = "sftp.example.com", Username = "deploy", PrivateKey = "stored-key", Passphrase = "stored-passphrase" });
+        var driver = new SftpResourceDisplayDriver(_dataProtectionProvider, new PassThroughLocalizer<SftpResourceDisplayDriver>());
+        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = host, Username = "deploy" });
+
+        // Act
+        await driver.UpdateAsync(resource, context);
+
+        // Assert
+        var connection = resource.GetOrCreate<SftpConnectionMetadata>();
+        Assert.Equal(saves, context.Updater.ModelState.IsValid);
+        Assert.Equal(saves ? "stored-key" : null, connection.PrivateKey);
+        Assert.Equal(saves ? "stored-passphrase" : null, connection.Passphrase);
     }
 
     [Fact]

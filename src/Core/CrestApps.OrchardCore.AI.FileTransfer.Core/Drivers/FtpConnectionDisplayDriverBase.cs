@@ -18,6 +18,8 @@ namespace CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TModel>
     where TModel : class
 {
+    private const int DefaultPort = 21;
+
     private readonly IDataProtectionProvider _dataProtectionProvider;
 
     /// <summary>
@@ -64,7 +66,7 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
     /// </summary>
     /// <param name="context">The editor update context the validation errors are added to.</param>
     /// <param name="model">The posted editor model.</param>
-    /// <param name="existing">The stored connection, whose password is kept when none is posted.</param>
+    /// <param name="existing">The stored connection, whose password is kept when none is posted and the server stays the same.</param>
     /// <returns>The connection to store.</returns>
     protected FtpConnectionMetadata ApplyConnectionFields(UpdateEditorContext context, FtpConnectionFieldsViewModel model, FtpConnectionMetadata existing)
     {
@@ -81,12 +83,17 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Port), S["The port must be between 1 and 65535."]);
         }
 
+        var moved = !CredentialDestination.IsSameServer(existing?.Host, existing?.Port, model.Host, model.Port, DefaultPort);
+
+        // An anonymous connection sends no password, so the one of the previous server is dropped without asking for it.
+        var storedPassword = moved && string.IsNullOrWhiteSpace(model.Username) ? null : existing?.Password;
+
         return new FtpConnectionMetadata
         {
             Host = model.Host?.Trim(),
             Port = model.Port,
             Username = FileTransferFields.Trimmed(model.Username),
-            Password = _dataProtectionProvider.ApplySecret(FtpResourceConstants.DataProtectionPurpose, existing?.Password, model.Password),
+            Password = FileTransferFields.ApplySecret(_dataProtectionProvider, FtpResourceConstants.DataProtectionPurpose, storedPassword, model.Password, moved, context, Prefix, nameof(model.Password), S),
             EncryptionMode = FileTransferFields.Trimmed(model.EncryptionMode),
             DataConnectionType = FileTransferFields.Trimmed(model.DataConnectionType),
             ValidateAnyCertificate = model.ValidateAnyCertificate,

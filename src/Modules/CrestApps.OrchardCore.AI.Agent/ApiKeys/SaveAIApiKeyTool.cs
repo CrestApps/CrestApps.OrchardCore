@@ -2,9 +2,11 @@ using System.Globalization;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -170,6 +172,20 @@ public sealed class SaveAIApiKeyTool : AIFunction
                 note = "Nothing was different from the stored key, so nothing was saved. Only enabled and the expiry can be changed here; change anything else on the key's page.",
                 editPath = AIApiKeyToolSupport.GetEditPath(services, key.ItemId),
             });
+        }
+
+        if (key.Kind == AIApiKeyKind.Server &&
+            AIApiKeyRoleLock.GetWidenedFields(key, changed.Enabled, changed.ExpiresUtc, key.Scopes).Count > 0)
+        {
+            var lockedRoles = await AIApiKeyRoleLock.GetLockedRolesAsync(
+                services.GetRequiredService<AIServiceIdentityRoles>(),
+                AIToolCallerPrincipal.Get(services),
+                key.Roles);
+
+            if (lockedRoles.Count > 0)
+            {
+                return $"Nothing was saved: the key acts as a role the user can't choose ({string.Join(", ", lockedRoles)}), so they can't enable it again or make it last longer. Someone who holds that role's permissions can.";
+            }
         }
 
         var before = AIApiKeyAccessSettings.Get(key);

@@ -145,6 +145,51 @@ public sealed class AIApiKeyIdentityTests
         Assert.True(context.Updater.ModelState.IsValid);
     }
 
+    /// <summary>
+    /// Verifies that someone who may not choose a key's saved role can restrict the key, but not let it do more.
+    /// </summary>
+    [Theory]
+    [InlineData("nothing", true)]
+    [InlineData("disable", true)]
+    [InlineData("shorten", true)]
+    [InlineData("enable", false)]
+    [InlineData("extend", false)]
+    [InlineData("never expires", false)]
+    [InlineData("add an area", false)]
+    [InlineData("extend, and remove the role", true)]
+    public async Task TheKeyEditor_DoesNotLetAKeyDoMore_WhenItActsAsARoleTheEditorMayNotChoose(string change, bool saves)
+    {
+        // Arrange: the editor may choose Notifier, but not Support.
+        var expires = new DateTime(2030, 1, 10, 0, 0, 0, DateTimeKind.Utc);
+        var key = new AIApiKey
+        {
+            ItemId = "k1",
+            Name = "Ops",
+            Kind = AIApiKeyKind.Server,
+            Enabled = change != "enable",
+            ExpiresUtc = expires,
+            Roles = ["Support"],
+            Scopes = [AIApiKeys.Scopes.Profiles],
+        };
+        var posted = Post(change == "extend, and remove the role" ? "Notifier" : "Support");
+        posted.Enabled = change != "disable";
+        posted.Expires = change switch
+        {
+            "shorten" => expires.AddDays(-1),
+            "extend" or "extend, and remove the role" => expires.AddDays(1),
+            "never expires" => null,
+            _ => expires,
+        };
+        posted.Scopes = change == "add an area" ? [AIApiKeys.Scopes.Profiles, AIApiKeys.Scopes.Chat] : [AIApiKeys.Scopes.Profiles];
+        var context = PostedFormUpdateModel.CreateContext(posted);
+
+        // Act
+        await CreateDriver().UpdateAsync(key, context);
+
+        // Assert
+        Assert.Equal(saves, context.Updater.ModelState.IsValid);
+    }
+
     private static AIApiKeyViewModel Post(string role)
         => new()
         {
@@ -155,6 +200,14 @@ public sealed class AIApiKeyIdentityTests
             Roles = [role],
         };
 
+    private static ILocalClock UtcClock()
+    {
+        var clock = new Mock<ILocalClock>();
+        clock.Setup(c => c.ConvertToUtcAsync(It.IsAny<DateTime>())).ReturnsAsync((DateTime local) => DateTime.SpecifyKind(local, DateTimeKind.Utc));
+
+        return clock.Object;
+    }
+
     private static AIApiKeyDisplayDriver CreateDriver()
     {
         var services = AIServiceIdentityTests.CreateServices();
@@ -164,7 +217,7 @@ public sealed class AIApiKeyIdentityTests
             services.GetRequiredService<AIServiceIdentityRoles>(),
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = editor, RequestServices = services } },
             Mock.Of<IAIProfileManager>(),
-            Mock.Of<ILocalClock>(),
+            UtcClock(),
             Mock.Of<INotifier>(),
             Microsoft.Extensions.Options.Options.Create(new AIToolDefinitionOptions()),
             new PassThroughStringLocalizer<AIApiKeyDisplayDriver>(),

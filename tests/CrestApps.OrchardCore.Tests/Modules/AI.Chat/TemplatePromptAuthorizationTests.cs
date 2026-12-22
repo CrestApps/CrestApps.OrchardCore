@@ -61,6 +61,44 @@ public sealed class TemplatePromptAuthorizationTests
         Assert.IsType<ForbidHttpResult>(result);
     }
 
+    /// <summary>
+    /// Verifies that the completion endpoints answer the same for a profile that does not exist and one the caller may
+    /// not use, and tell only a caller who may query every profile that an ID is unknown.
+    /// </summary>
+    [Theory]
+    [InlineData("ApiAICompletionEndpoint")]
+    [InlineData("ApiAIUtilityCompletionEndpoint")]
+    public async Task TheCompletionApi_DoesNotTellWhichProfilesExist(string endpoint)
+    {
+        Assert.IsType<ForbidHttpResult>(await CompleteAsync(endpoint, "template", mayQueryAny: false));
+        Assert.IsType<ForbidHttpResult>(await CompleteAsync(endpoint, "unknown", mayQueryAny: false));
+        Assert.IsType<NotFound>(await CompleteAsync(endpoint, "unknown", mayQueryAny: true));
+    }
+
+    private static async Task<IResult> CompleteAsync(string endpoint, string profileId, bool mayQueryAny)
+    {
+        var profiles = new Mock<INamedCatalogManager<AIProfile>>();
+        profiles.Setup(manager => manager.FindByIdAsync("template", It.IsAny<CancellationToken>())).ReturnsAsync(_template);
+
+        var handle = typeof(ApiAICompletionEndpoint).Assembly
+            .GetType("CrestApps.OrchardCore.AI.Endpoints.Api." + endpoint, throwOnError: true)
+            .GetMethod("HandleAsync", BindingFlags.NonPublic | BindingFlags.Static)
+            .MakeGenericMethod(typeof(TemplatePromptAuthorizationTests));
+        var arguments = handle.GetParameters()
+            .Select(parameter => parameter.ParameterType switch
+            {
+                var type when type == typeof(Microsoft.AspNetCore.Authorization.IAuthorizationService) => new FakeAuthorizationService((_, _) => mayQueryAny),
+                var type when type == typeof(INamedCatalogManager<AIProfile>) => profiles.Object,
+                var type when type == typeof(IHttpContextAccessor) => new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity("Test")) } },
+                var type when type == typeof(AICompletionRequest) => new AICompletionRequest { ProfileId = profileId },
+                var type when type == typeof(AIUtilityCompletionRequest) => new AIUtilityCompletionRequest { ProfileId = profileId, Prompt = "Hello" },
+                _ => (object)null,
+            })
+            .ToArray();
+
+        return await (Task<IResult>)handle.Invoke(null, arguments);
+    }
+
     [Theory]
     [InlineData("template")]
     [InlineData("session")]

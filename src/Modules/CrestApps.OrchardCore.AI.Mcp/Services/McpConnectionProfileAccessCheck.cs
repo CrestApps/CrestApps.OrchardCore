@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
@@ -32,13 +33,21 @@ internal sealed class McpConnectionProfileAccessCheck : IAIProfileCapabilityAcce
         S = stringLocalizer;
     }
 
+    /// <summary>
+    /// Whether a user may add or remove these connections, and so see which ones exist.
+    /// </summary>
+    /// <param name="user">The user.</param>
+    /// <returns><see langword="true"/> when the user may manage them.</returns>
+    public async Task<bool> MayManageAsync(ClaimsPrincipal user)
+        => user is not null && await _authorizationService.AuthorizeAsync(user, McpPermissions.ManageMcpConnections);
+
     public async ValueTask CheckAsync(AIProfileCapabilityAccessContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         var before = context.Current?.GetOrCreate<AIProfileMcpMetadata>().ConnectionIds;
         var after = context.Changed.GetOrCreate<AIProfileMcpMetadata>().ConnectionIds;
-        var mayManage = context.User is not null && await _authorizationService.AuthorizeAsync(context.User, McpPermissions.ManageMcpConnections);
+        var mayManage = await MayManageAsync(context.User);
         var refused = AIProfileCapabilityAccessContext.GetRefused(before, after, mayManage ? (before ?? []).Concat(after ?? []) : []);
 
         if (refused.Length > 0)

@@ -51,6 +51,12 @@ internal sealed class AIProfileMcpConnectionsDisplayDriver : DisplayDriver<AIPro
 
     public override async Task<IDisplayResult> EditAsync(AIProfile profile, BuildEditorContext context)
     {
+        // A connection shows what the site talks to, so only someone who may add or remove it sees its name.
+        if (!await _accessCheck.MayManageAsync(_httpContextAccessor.HttpContext?.User))
+        {
+            return null;
+        }
+
         var connections = await _store.GetAllAsync();
 
         if (connections.Count == 0)
@@ -59,18 +65,8 @@ internal sealed class AIProfileMcpConnectionsDisplayDriver : DisplayDriver<AIPro
         }
 
         return Initialize<EditProfileMcpConnectionsViewModel>("EditProfileMcpConnection_Edit", model =>
-        {
-            var mcpMetadata = profile.GetOrCreate<AIProfileMcpMetadata>();
-
-            model.Connections = connections
-            .Select(entry => new ToolEntry
-            {
-                ItemId = entry.ItemId,
-                DisplayText = entry.DisplayText,
-                IsSelected = mcpMetadata.ConnectionIds?.Contains(entry.ItemId) ?? false,
-            }).OrderBy(entry => entry.DisplayText)
-        .ToArray();
-        }).Location(l => l.Zone("Content", "3").Tab(_capabilitiesSource, "8").Card(_mCPConnectionsSource, "20"));
+            model.Connections = AIConnectionPicker.GetEntries(connections, profile.GetOrCreate<AIProfileMcpMetadata>().ConnectionIds))
+            .Location(l => l.Zone("Content", "3").Tab(_capabilitiesSource, "8").Card(_mCPConnectionsSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)
@@ -86,29 +82,24 @@ internal sealed class AIProfileMcpConnectionsDisplayDriver : DisplayDriver<AIPro
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var ids = model.Connections?.Where(x => x.IsSelected).Select(x => x.ItemId).ToArray();
-
-        var metadata = new AIProfileMcpMetadata();
-
-        if (ids is null || ids.Length == 0)
-        {
-            metadata.ConnectionIds = [];
-        }
-        else
-        {
-            metadata.ConnectionIds = connections.Select(x => x.ItemId)
-                .Intersect(ids)
-                .ToArray();
-        }
-
         // A deleted connection drops out of the profile without a check, as it always did; it can do nothing anyway.
-        var current = new AIProfile();
-        current.Put(new AIProfileMcpMetadata
+        var saved = connections.Select(connection => connection.ItemId)
+            .Intersect(profile.GetOrCreate<AIProfileMcpMetadata>().ConnectionIds ?? [])
+            .ToArray();
+        var posted = (model.Connections ?? []).Where(entry => entry is not null).ToArray();
+
+        // A saved connection that was not in the posted picker, because the user may not see it, stays.
+        var kept = saved.Except(posted.Select(entry => entry.ItemId));
+
+        var metadata = new AIProfileMcpMetadata
         {
-            ConnectionIds = connections.Select(x => x.ItemId)
-                .Intersect(profile.GetOrCreate<AIProfileMcpMetadata>().ConnectionIds ?? [])
+            ConnectionIds = connections.Select(connection => connection.ItemId)
+                .Intersect(posted.Where(entry => entry.IsSelected).Select(entry => entry.ItemId).Concat(kept))
                 .ToArray(),
-        });
+        };
+
+        var current = new AIProfile();
+        current.Put(new AIProfileMcpMetadata { ConnectionIds = saved });
 
         var changed = new AIProfile();
         changed.Put(metadata);
@@ -125,11 +116,11 @@ internal sealed class AIProfileMcpConnectionsDisplayDriver : DisplayDriver<AIPro
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.Connections), message);
             }
 
-            return Edit(profile, context);
+            return await EditAsync(profile, context);
         }
 
         profile.Put(metadata);
 
-        return Edit(profile, context);
+        return await EditAsync(profile, context);
     }
 }

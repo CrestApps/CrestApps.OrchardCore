@@ -17,6 +17,7 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using Microsoft.AspNetCore.Authorization;
@@ -62,6 +63,8 @@ internal sealed class AIOperationsToolHarness
 
     public List<string> Roles { get; } = ["Administrator", "Editor", "Anonymous"];
 
+    public List<string> EditorPermissions { get; } = [];
+
     public List<AIChatSession> Sessions { get; } = [];
 
     public List<string> DeletedSessions { get; } = [];
@@ -103,6 +106,7 @@ internal sealed class AIOperationsToolHarness
         services.AddSingleton<IAIToolAccessChangeSink>(new HarnessAccessChangeSink(AccessChanges));
         services.AddScoped<AIToolAccessChangeRecorder>();
         services.AddSingleton(CreateRoleService());
+        services.AddScoped<AIServiceIdentityRoles>();
         services.AddSingleton(CreateSessionManager());
         services.AddSingleton(CreateUsageService());
         services.AddSingleton(CreateDeploymentStore());
@@ -237,6 +241,8 @@ internal sealed class AIOperationsToolHarness
     {
         var service = new Mock<IRoleService>();
         service.Setup(s => s.GetRolesAsync()).ReturnsAsync(() => Roles.Select(name => Mock.Of<IRole>(role => role.RoleName == name)).ToList());
+        service.Setup(s => s.GetRoleClaimsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string role, CancellationToken _) => role == "Editor" ? [.. EditorPermissions.Select(name => new Claim(Permission.ClaimType, name))] : []);
 
         return service.Object;
     }

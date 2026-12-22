@@ -121,9 +121,11 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
             key.Kind = model.Kind;
         }
 
+        DateTime? expiresUtc = model.Expires is { } expires ? await _localClock.ToUtcLenientAsync(expires) : null;
+
         // A server key acts as its roles, so only a role the person saving it may choose can be added: never the
         // Administrator role, a role that holds a security-critical permission or one that runs the site, nor a role with a
-        // permission the person doesn't hold. A role saved before may stay.
+        // permission the person doesn't hold. A role saved before may stay, but the key can't be given more reach with it.
         if (key.Kind == AIApiKeyKind.Server)
         {
             var user = _httpContextAccessor.HttpContext?.User;
@@ -136,13 +138,28 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
                     context.Updater.ModelState.AddModelError(Prefix, nameof(model.Roles), S["You can't choose the role '{0}'. An API key may act only as a role that is not the Administrator role, holds no security-critical permission and no permission that runs the site, and whose every permission you hold.", role]);
                 }
             }
+
+            var lockedRoles = context.IsNew
+                ? []
+                : await AIApiKeyRoleLock.GetLockedRolesAsync(_serviceIdentityRoles, user, saved.Intersect(model.Roles ?? [], StringComparer.OrdinalIgnoreCase));
+
+            if (lockedRoles.Count > 0)
+            {
+                foreach (var field in AIApiKeyRoleLock.GetWidenedFields(key, model.Enabled, expiresUtc, model.Scopes))
+                {
+                    context.Updater.ModelState.AddModelError(
+                        Prefix,
+                        field == nameof(AIApiKeyValues.ExpiresUtc) ? nameof(model.Expires) : field,
+                        S["The key acts as a role you can't choose ({0}), so you can't let it do more: add an area, enable it again or make it last longer. Remove the role first, or ask someone who holds its permissions.", string.Join(", ", lockedRoles)]);
+                }
+            }
         }
 
         var errors = AIApiKeyValidator.Apply(key, new AIApiKeyValues
         {
             Name = model.Name,
             Enabled = model.Enabled,
-            ExpiresUtc = model.Expires is { } expires ? await _localClock.ToUtcLenientAsync(expires) : null,
+            ExpiresUtc = expiresUtc,
             AllowedOrigins = (model.AllowedOrigins ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
             AllowedProfileIds = model.AllowedProfileIds,
             Scopes = model.Scopes,

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.AI.A2A.Models;
+using CrestApps.Core.AI.Connections;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
@@ -126,6 +127,66 @@ public sealed class AIProfileConnectionAccessCheckTests
         Assert.Equal(["partner"], refused.GetOrCreate<AIProfileA2AMetadata>().ConnectionIds);
         Assert.True(allowedContext.Updater.ModelState.IsValid);
         Assert.Empty(allowed.GetOrCreate<AIProfileA2AMetadata>().ConnectionIds);
+    }
+
+    [Fact]
+    public async Task TheAdminProfileEditor_HidesTheConnectionsFromSomeoneWhoMayNotManageThem_AndKeepsThemOnSave()
+    {
+        // Arrange
+        var profile = ProfileWith(new AIProfileMcpMetadata { ConnectionIds = ["crm"] });
+        var agentProfile = ProfileWith(new AIProfileA2AMetadata { ConnectionIds = ["partner"] });
+        var context = PostedFormUpdateModel.CreateContext(new object());
+
+        // Act: the page shows no picker, so nothing of it is posted.
+        var hidden = await CreateMcpDriver(mayManage: false).EditAsync(profile, context);
+        var hiddenAgents = await CreateA2ADriver(mayManage: false).EditAsync(agentProfile, context);
+        var shown = await CreateMcpDriver(mayManage: true).EditAsync(profile, context);
+        await CreateMcpDriver(mayManage: false).UpdateAsync(profile, context);
+        await CreateA2ADriver(mayManage: false).UpdateAsync(agentProfile, context);
+
+        // Assert
+        Assert.Null(hidden);
+        Assert.Null(hiddenAgents);
+        Assert.NotNull(shown);
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.Equal(["crm"], profile.GetOrCreate<AIProfileMcpMetadata>().ConnectionIds);
+        Assert.Equal(["partner"], agentProfile.GetOrCreate<AIProfileA2AMetadata>().ConnectionIds);
+    }
+
+    [Fact]
+    public async Task TheChatInteractionEditor_ListsAndAddsOnlyConnectionsTheUserMayUse()
+    {
+        // Arrange: the user may use crm; hr was attached by someone else.
+        var connections = new[]
+        {
+            new McpConnection { ItemId = "crm", DisplayText = "CRM" },
+            new McpConnection { ItemId = "erp", DisplayText = "ERP" },
+            new McpConnection { ItemId = "hr", DisplayText = "HR" },
+        };
+        var store = new Mock<ICatalog<McpConnection>>();
+        store.Setup(catalog => catalog.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(connections);
+        IAIConnectionSelectionFilter[] filters = [new OnlyFilter("crm")];
+        var interaction = new ChatInteraction { ItemId = "i1", McpConnectionIds = ["hr"] };
+        var driver = new ChatInteractionMcpConnectionsDisplayDriver(store.Object, filters, new PassThroughStringLocalizer<ChatInteractionMcpConnectionsDisplayDriver>());
+
+        // Act: the post claims a connection the page never listed.
+        var listed = await AIConnectionPicker.GetEntriesAsync(filters, AIConnectionSelectionTypes.Mcp, connections, interaction.McpConnectionIds);
+        await driver.UpdateAsync(interaction, PostedFormUpdateModel.CreateContext(new ChatInteractionMcpConnectionsViewModel
+        {
+            Connections = [new ToolEntry { ItemId = "crm", IsSelected = true }, new ToolEntry { ItemId = "erp", IsSelected = true }],
+        }));
+
+        // Assert
+        Assert.Equal("crm", Assert.Single(listed).ItemId);
+        Assert.Equal(["crm", "hr"], interaction.McpConnectionIds.Order());
+    }
+
+    private sealed class OnlyFilter(string allowedId) : IAIConnectionSelectionFilter
+    {
+        public string ConnectionType => AIConnectionSelectionTypes.Mcp;
+
+        public ValueTask<IReadOnlyCollection<string>> FilterAsync(IReadOnlyCollection<string> connectionIds, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult<IReadOnlyCollection<string>>([.. connectionIds.Where(id => id == allowedId)]);
     }
 
     private static AIProfile ProfileWith<TMetadata>(TMetadata metadata)

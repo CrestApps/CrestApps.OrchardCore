@@ -89,6 +89,13 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
         }
 
         var existing = instance.GetOrCreate<HttpApiRequestToolSettings>();
+
+        // The editor never shows a stored credential, so whoever changes the address may not know it. Moving the tool to
+        // another server must not hand the credential to that server.
+        var moved = !CredentialDestination.IsSameServer(existing.BaseUrl, model.BaseUrl) ||
+            (model.AuthenticationType == HttpApiRequestAuthenticationType.OAuth2 &&
+            !CredentialDestination.IsSameServer(existing.TokenEndpoint, model.TokenEndpoint));
+
         var settings = new HttpApiRequestToolSettings
         {
             BaseUrl = model.BaseUrl?.Trim(),
@@ -107,7 +114,7 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
                 settings.ApiKeyHeaderName = string.IsNullOrWhiteSpace(model.ApiKeyHeaderName)
                     ? "X-Api-Key"
                     : model.ApiKeyHeaderName.Trim();
-                settings.ApiKey = ApplySecret(existing.ApiKey, model.ApiKey);
+                settings.ApiKey = ApplySecret(context, moved, existing.ApiKey, model.ApiKey, nameof(model.ApiKey));
 
                 if (string.IsNullOrEmpty(settings.ApiKey))
                 {
@@ -116,7 +123,7 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
 
                 break;
             case HttpApiRequestAuthenticationType.Bearer:
-                settings.BearerToken = ApplySecret(existing.BearerToken, model.BearerToken);
+                settings.BearerToken = ApplySecret(context, moved, existing.BearerToken, model.BearerToken, nameof(model.BearerToken));
 
                 if (string.IsNullOrEmpty(settings.BearerToken))
                 {
@@ -126,7 +133,7 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
                 break;
             case HttpApiRequestAuthenticationType.Basic:
                 settings.Username = model.Username?.Trim();
-                settings.Password = ApplySecret(existing.Password, model.Password);
+                settings.Password = ApplySecret(context, moved, existing.Password, model.Password, nameof(model.Password));
 
                 if (string.IsNullOrEmpty(settings.Username))
                 {
@@ -142,9 +149,9 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
             case HttpApiRequestAuthenticationType.OAuth2:
                 settings.TokenEndpoint = model.TokenEndpoint?.Trim();
                 settings.ClientId = model.ClientId?.Trim();
-                settings.ClientSecret = ApplySecret(existing.ClientSecret, model.ClientSecret);
+                settings.ClientSecret = ApplySecret(context, moved, existing.ClientSecret, model.ClientSecret, nameof(model.ClientSecret));
                 settings.Username = model.Username?.Trim();
-                settings.Password = ApplySecret(existing.Password, model.Password);
+                settings.Password = ApplySecret(context, moved, existing.Password, model.Password, nameof(model.Password));
                 settings.Scope = model.Scope?.Trim();
 
                 if (string.IsNullOrEmpty(settings.TokenEndpoint))
@@ -168,8 +175,15 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
     private static bool IsHttpApiRequestSource(AIToolInstance instance)
         => string.Equals(instance.Source, HttpApiRequestToolConstants.SourceName, StringComparison.OrdinalIgnoreCase);
 
-    private string ApplySecret(string existingValue, string postedValue)
-        => _dataProtectionProvider.ApplySecret(HttpApiRequestToolConstants.DataProtectionPurpose, existingValue, postedValue);
+    private string ApplySecret(UpdateEditorContext context, bool moved, string existingValue, string postedValue, string fieldName)
+    {
+        if (moved && ProtectedSettingExtensions.HasSecret(existingValue) && string.IsNullOrWhiteSpace(postedValue))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, fieldName, S["The address changed to another server, so enter this credential again. The saved one is not sent to a new server."]);
+        }
+
+        return _dataProtectionProvider.ApplySecret(HttpApiRequestToolConstants.DataProtectionPurpose, moved ? null : existingValue, postedValue);
+    }
 
     private static string SerializeHeaders(Dictionary<string, string> headers)
     {

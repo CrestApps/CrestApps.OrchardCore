@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
@@ -31,13 +32,21 @@ internal sealed class A2AConnectionProfileAccessCheck : IAIProfileCapabilityAcce
         S = stringLocalizer;
     }
 
+    /// <summary>
+    /// Whether a user may add or remove these connections, and so see which ones exist.
+    /// </summary>
+    /// <param name="user">The user.</param>
+    /// <returns><see langword="true"/> when the user may manage them.</returns>
+    public async Task<bool> MayManageAsync(ClaimsPrincipal user)
+        => user is not null && await _authorizationService.AuthorizeAsync(user, A2APermissions.ManageA2AConnections);
+
     public async ValueTask CheckAsync(AIProfileCapabilityAccessContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         var before = context.Current?.GetOrCreate<AIProfileA2AMetadata>().ConnectionIds;
         var after = context.Changed.GetOrCreate<AIProfileA2AMetadata>().ConnectionIds;
-        var mayManage = context.User is not null && await _authorizationService.AuthorizeAsync(context.User, A2APermissions.ManageA2AConnections);
+        var mayManage = await MayManageAsync(context.User);
         var refused = AIProfileCapabilityAccessContext.GetRefused(before, after, mayManage ? (before ?? []).Concat(after ?? []) : []);
 
         if (refused.Length > 0)

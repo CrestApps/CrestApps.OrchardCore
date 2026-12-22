@@ -210,6 +210,41 @@ public sealed class AIOperationsToolsTests
     }
 
     /// <summary>
+    /// Verifies that a key that acts as a role the user may not choose can be turned off, but not enabled again or made
+    /// to last longer: its secret would then do what the user may not do.
+    /// </summary>
+    /// <param name="wasEnabled">Whether the key is enabled before the call.</param>
+    /// <param name="argument">The argument of the call.</param>
+    /// <param name="value">The value of the argument.</param>
+    /// <param name="saves">Whether the change is saved.</param>
+    [Theory]
+    [InlineData(false, "enabled", true, false)]
+    [InlineData(true, "removeExpiry", true, false)]
+    [InlineData(true, "enabled", false, true)]
+    public async Task SaveAIApiKey_WhenTheKeyActsAsARoleTheUserCanNotChoose_OnlyRestrictsIt(bool wasEnabled, string argument, bool value, bool saves)
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness { Authorize = (permission, _) => permission.Name != "ViewPayroll" };
+        harness.EditorPermissions.Add("ViewPayroll");
+        var expiresUtc = AIOperationsToolHarness.UtcNow.AddDays(10);
+        var key = harness.AddApiKey("server-1", AIApiKeyKind.Server, key =>
+        {
+            key.Enabled = wasEnabled;
+            key.ExpiresUtc = expiresUtc;
+        });
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", [argument] = value });
+
+        // Assert
+        Assert.Equal(saves ? 1 : 0, harness.UpdatedApiKeys.Count);
+        Assert.Equal(!saves, result.Contains("a role the user can't choose (Editor)", StringComparison.Ordinal));
+        Assert.Equal(wasEnabled && !saves, key.Enabled);
+        Assert.Equal(expiresUtc, key.ExpiresUtc);
+    }
+
+    /// <summary>
     /// Verifies that deleting a key through the AI tool records the removal of its settings.
     /// </summary>
     [Fact]
