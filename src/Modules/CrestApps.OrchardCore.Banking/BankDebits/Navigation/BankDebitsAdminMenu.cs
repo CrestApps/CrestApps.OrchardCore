@@ -26,7 +26,7 @@ public sealed class BankDebitsAdminMenu : AdminNavigationProvider
         builder
             .Add(S["Banking"], S["Banking"].PrefixPosition("6"), banking => banking
                 .Id(BankingConstants.AdminMenuId)
-                .Add(S["Bank debits"], S["Bank debits"].PrefixPosition("50"), debits => debits
+                .Add(S["Bank debits"], S["Bank debits"].PrefixPosition("55"), debits => debits
                     .Id("bankDebits")
                     .Action("Index", "BankDebits", BankingConstants.Features.Banking)
                     .Permission(BankDebitsPermissions.ViewBankDebits)
