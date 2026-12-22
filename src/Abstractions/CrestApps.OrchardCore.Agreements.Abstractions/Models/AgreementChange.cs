@@ -15,17 +15,20 @@ public sealed class AgreementChange
     /// <param name="before">The agreement as it is stored, or <see langword="null"/> for a new one that renews another.</param>
     /// <param name="after">The agreement as it would be saved.</param>
     /// <param name="effectiveDate">The day someone said the change takes effect.</param>
-    /// <param name="user">Who changes it.</param>
+    /// <param name="user">Who changes it; nobody signed in when it isn't known.</param>
+    /// <param name="isBySite">Whether the site itself changes it.</param>
     /// <param name="outcome">Works out what the save would leave.</param>
-    public AgreementChange(Agreement before, Agreement after, DateOnly? effectiveDate, ClaimsPrincipal user, Func<CancellationToken, Task<AgreementChangeOutcome>> outcome)
+    public AgreementChange(Agreement before, Agreement after, DateOnly? effectiveDate, ClaimsPrincipal user, bool isBySite, Func<CancellationToken, Task<AgreementChangeOutcome>> outcome)
     {
         ArgumentNullException.ThrowIfNull(after);
+        ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(outcome);
 
         Before = before;
         After = after;
         EffectiveDate = effectiveDate;
         User = user;
+        IsBySite = isBySite;
         _outcome = outcome;
     }
 
@@ -47,10 +50,17 @@ public sealed class AgreementChange
     public DateOnly? EffectiveDate { get; }
 
     /// <summary>
-    /// Gets who changes it: the user of the request, or whoever an import runs for. <see langword="null"/> when it is the
-    /// site itself.
+    /// Gets who changes it: the user of the request, or whoever an import runs for. It is never <see langword="null"/>, and
+    /// nobody signed in when no one is, as in a background task, which has a request of nobody.
     /// </summary>
     public ClaimsPrincipal User { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the site itself changes it, by what someone who may set it up agreed before: the hourly
+    /// task that renews agreements, and a workflow nobody signed in runs. It needs no permission. That nobody is signed in
+    /// doesn't say so.
+    /// </summary>
+    public bool IsBySite { get; }
 
     /// <summary>
     /// Works out what the agreement would come to up to today with and without the change. Nothing is saved. It reads the

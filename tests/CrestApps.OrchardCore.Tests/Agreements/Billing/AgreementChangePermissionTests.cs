@@ -25,7 +25,12 @@ public sealed class AgreementChangePermissionTests
 {
     private const string Extended = "an ended one runs longer";
     private const string ExtendedHours = "an ended one with hours runs longer";
+    private const string ExtendedYear = "an ended one billed a whole year runs longer";
+    private const string ExtendedMonth = "an ended one billed whole months runs longer";
     private const string Longer = "a running one runs longer";
+    private const string Shorter = "it ended earlier";
+    private const string ShorterAndRenewed = "it ended earlier and renews on its own";
+    private const string RenewedLate = "it ended days ago, and now renews on its own";
     private const string Earlier = "it started earlier";
     private const string BilledFrom = "it is billed from an earlier day";
     private const string LineToday = "a line from today";
@@ -38,23 +43,30 @@ public sealed class AgreementChangePermissionTests
     private const string FewerHoursLeft = "fewer hours, and more than were used";
     private const string NoHours = "its hours are taken away";
     private const string Name = "its name";
+    private const string NameWhole = "its name, while a period is billed whole";
 
     [Theory]
     [InlineData(Extended, false)]
     [InlineData(ExtendedHours, false)]
+    [InlineData(ExtendedYear, false)]
+    [InlineData(ExtendedMonth, false)]
     [InlineData(Longer, true)]
+    [InlineData(Shorter, true)]
+    [InlineData(ShorterAndRenewed, false)]
+    [InlineData(RenewedLate, false)]
     [InlineData(Earlier, false)]
     [InlineData(BilledFrom, false)]
     [InlineData(LineToday, true)]
     [InlineData(LinePast, false)]
     [InlineData(PriceToday, true)]
-    [InlineData(WholePriceToday, true)]
+    [InlineData(WholePriceToday, false)]
     [InlineData(MilestonePast, false)]
     [InlineData(MilestoneToday, true)]
     [InlineData(FewerHoursUsed, false)]
     [InlineData(FewerHoursLeft, true)]
     [InlineData(NoHours, true)]
     [InlineData(Name, true)]
+    [InlineData(NameWhole, true)]
     public async Task AChangeThatBillsThePast_NeedsPermissionToIssueInvoices(string change, bool expected)
     {
         // Arrange
@@ -123,11 +135,12 @@ public sealed class AgreementChangePermissionTests
         Assert.Equal(expected, renewed.Succeeded);
     }
 
-    // The site itself changes what it must; an import runs in the background, for whoever started it.
+    // An import runs in the background, for whoever started it. A user nobody can find, or a change nobody says who makes,
+    // is no reason to take it for the site's own.
     [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public async Task WithoutARequest_ItGoesByWhoTheChangeIsFor(bool isForSomeone, bool expected)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WithoutARequest_ItGoesByWhoTheChangeIsFor(bool isForSomeone)
     {
         // Arrange
         await using var kit = await CreateKitAsync(() => false, isUser: false);
@@ -137,20 +150,67 @@ public sealed class AgreementChangePermissionTests
         var succeeded = await ValidateAsync(kit, agreement.ItemId, Extended, isForSomeone ? new ClaimsPrincipal(new ClaimsIdentity("Import")) : null);
 
         // Assert
-        Assert.Equal(expected, succeeded);
+        Assert.False(succeeded);
+    }
+
+    // Only while the site says that it acts, and whether or not a user goes along.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheSiteItself_NeedsNoPermission_AndOnlyWhileItActs(bool isUser)
+    {
+        // Arrange
+        await using var kit = await CreateKitAsync(() => false, isUser);
+        var agreement = await ArrangeAsync(kit, Extended);
+
+        // Act
+        var (asSite, after) = await kit.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var changes = services.GetRequiredService<AgreementChanges>();
+            var stored = await manager.FindByIdAsync(agreement.ItemId, TestContext.Current.CancellationToken);
+            Change(stored, Extended, kit.Today);
+            bool succeeded;
+
+            using (changes.ActAsSite())
+            {
+                succeeded = (await manager.ValidateAsync(stored, TestContext.Current.CancellationToken)).Succeeded;
+            }
+
+            changes.ActFor(null);
+            var later = (await manager.ValidateAsync(stored, TestContext.Current.CancellationToken)).Succeeded;
+            services.GetRequiredService<ISession>().Detach(stored, AgreementsConstants.CollectionName);
+
+            return (succeeded, later);
+        });
+
+        // Assert
+        Assert.Equal((true, false), (asSite, after));
     }
 
     private static async Task<Agreement> ArrangeAsync(AgreementBillingKit kit, string change)
     {
         var agreement = await kit.CreateAgreementAsync(item =>
         {
-            item.StartDate = change == Earlier ? new DateOnly(2026, 11, 10) : new DateOnly(2026, 11, 1);
-            item.EndDate = change is Extended or ExtendedHours or Longer ? new DateOnly(2026, 11, 30) : null;
+            item.StartDate = change switch
+            {
+                Earlier => new DateOnly(2026, 11, 10),
+                ExtendedYear => new DateOnly(2025, 12, 1),
+                _ => new DateOnly(2026, 11, 1),
+            };
+            item.EndDate = change switch
+            {
+                Extended or ExtendedHours or ExtendedYear or Longer or RenewedLate => new DateOnly(2026, 11, 30),
+                ExtendedMonth => new DateOnly(2027, 1, 31),
+                _ => null,
+            };
             item.Kind = change is MilestonePast or MilestoneToday ? AgreementKinds.FixedPrice : null;
             item.Additions = change switch
             {
                 BilledFrom => [Line(timing: AdditionTiming.Arrears)],
-                WholePriceToday => [Line(timing: AdditionTiming.Arrears, proRata: AdditionProRata.None)],
+                ExtendedYear => [Line(price: 3600m, frequency: AdditionFrequency.Year, proRata: AdditionProRata.None)],
+                ExtendedMonth => [Line(proRata: AdditionProRata.None)],
+                WholePriceToday or NameWhole => [Line(timing: AdditionTiming.Arrears, proRata: AdditionProRata.None)],
                 MilestonePast or MilestoneToday or ExtendedHours or FewerHoursUsed or FewerHoursLeft or NoHours => [],
                 _ => [Line()],
             };
@@ -169,7 +229,7 @@ public sealed class AgreementChangePermissionTests
             kit.Usage.Add((agreement.ItemId, new DateTime(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc), change == FewerHoursLeft ? 120 : 480));
         }
 
-        if (change is Extended or ExtendedHours)
+        if (change is Extended or ExtendedHours or ExtendedYear or ExtendedMonth)
         {
             kit.Now = new DateTime(2027, 2, 10, 12, 0, 0, DateTimeKind.Utc);
             await kit.RunLifecycleAsync();
@@ -179,6 +239,12 @@ public sealed class AgreementChangePermissionTests
             kit.Usage.Add((agreement.ItemId, new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc), 720));
         }
 
+        // Before the hourly task ran, so that it is still in force.
+        if (change == RenewedLate)
+        {
+            kit.Now = new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
+        }
+
         return agreement;
     }
 
@@ -186,7 +252,17 @@ public sealed class AgreementChangePermissionTests
     {
         switch (change)
         {
-            case Extended or ExtendedHours or Longer:
+            case Shorter or ShorterAndRenewed:
+                agreement.EndDate = today.AddDays(-3);
+                agreement.RenewalPolicy = new AgreementRenewalPolicy { AutoRenew = change == ShorterAndRenewed, TermMonths = 12, UpliftPercent = 50 };
+                break;
+            case RenewedLate:
+                agreement.RenewalPolicy = new AgreementRenewalPolicy { AutoRenew = true, TermMonths = 12, UpliftPercent = 50 };
+                break;
+            case ExtendedYear:
+                agreement.EndDate = new DateOnly(2027, 11, 30);
+                break;
+            case Extended or ExtendedHours or ExtendedMonth or Longer:
                 agreement.EndDate = new DateOnly(2027, 6, 30);
                 break;
             case Earlier:
@@ -244,7 +320,8 @@ public sealed class AgreementChangePermissionTests
             return result.Succeeded;
         });
 
-    private static Task<AgreementBillingKit> CreateKitAsync(Func<bool> mayIssue, bool isUser)
+    // A background task has a request too, of nobody: that is what isUser alone gives.
+    internal static Task<AgreementBillingKit> CreateKitAsync(Func<bool> mayIssue, bool isUser, ClaimsPrincipal user = null, Action<IServiceCollection> configure = null)
         => CreateAsync(new AgreementBillingSettings { DefaultCollectionMode = AgreementCollectionMode.AutoPay }, services =>
         {
             var authorization = new Mock<IAuthorizationService>();
@@ -255,7 +332,8 @@ public sealed class AgreementChangePermissionTests
                         ? AuthorizationResult.Success()
                         : AuthorizationResult.Failed());
             services.AddSingleton(authorization.Object);
-            services.AddSingleton(Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == (isUser ? new DefaultHttpContext() : null)));
+            services.AddSingleton(Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == (isUser ? new DefaultHttpContext { User = user ?? new ClaimsPrincipal(new ClaimsIdentity()) } : null)));
+            configure?.Invoke(services);
         });
 
     private static AgreementEntitlement Hours()

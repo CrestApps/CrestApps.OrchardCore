@@ -354,6 +354,9 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
             .ToList();
         var renewed = 0;
 
+        // What was agreed before is carried out, by whoever may run this.
+        using var asSite = _changes.ActAsSite();
+
         foreach (var id in ids)
         {
             if (await _agreements.FindByIdAsync(id, cancellationToken) is not { RenewalPolicy.AutoRenew: true, EndDate: { } end } agreement
@@ -616,6 +619,9 @@ internal sealed class AgreementCommandService : IAgreementLifecycleService, IAgr
         renewal.Properties = copy.Properties;
         renewal.Properties?.Remove(nameof(AgreementTopUpState));
         renewal.StartDate = end.AddDays(1);
+
+        // Suspended over its end, it is renewed late: the days it was off after its end were days off all the same.
+        renewal.Suspensions = [.. (copy.Suspensions ?? []).Where(suspension => suspension.ToUtc is { } to && AgreementPeriods.DayOf(agreement, to) > renewal.StartDate)];
 
         // Whole months renew to as many months, whatever their days: a year to a year, through a leap one too.
         renewal.EndDate = (agreement.RenewalPolicy?.TermMonths ?? AgreementPeriods.WholeMonths(agreement.StartDate, end)) is { } months

@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Agreements.Services;
 
 /// <summary>
 /// Tells the account's manager (the owner on its account team) when an agreement passes 80% and 100% of its hours, and
-/// when it is about to end, through Orchard Core notifications.
+/// when it is about to end or couldn't be renewed on its own, through Orchard Core notifications.
 /// </summary>
 internal sealed class AgreementAccountManagerNotifier : IAgreementObserver
 {
@@ -53,6 +53,19 @@ internal sealed class AgreementAccountManagerNotifier : IAgreementObserver
             Subject = S["Agreement {0} with {1} ends on {2}", agreement.Number, account, agreement.EndDate?.ToString("d", System.Globalization.CultureInfo.CurrentCulture)],
             Summary = S["{0} ends soon; renew it or let it end.", agreement.Name],
             TextBody = S["The agreement {0} {1} with {2} ends on {3}.", agreement.Number, agreement.Name, account, agreement.EndDate?.ToString("d", System.Globalization.CultureInfo.CurrentCulture)],
+        }, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task OnRenewalFailedAsync(Agreement agreement, string reason, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        await NotifyAsync(agreement, AgreementsConstants.NotificationTypes.Ending, account => new NotificationMessage
+        {
+            Subject = S["Agreement {0} with {1} ended and wasn't renewed", agreement.Number, account],
+            Summary = S["Renew it by hand: {0}", reason],
+            TextBody = S["The agreement {0} {1} with {2} was to renew on its own and couldn't, so it ended: {3}", agreement.Number, agreement.Name, account, reason],
         }, cancellationToken);
     }
 

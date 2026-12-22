@@ -179,8 +179,8 @@ internal sealed class AgreementBillingReader
     /// <param name="today">The day, in the site's time zone.</param>
     /// <param name="unsaved">An amendment that isn't saved yet, or <see langword="null"/>.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The least and the most of each: they differ for what is billed whole and isn't over, which is no matter of
-    /// the days before today alone.</returns>
+    /// <returns>The least and the most of each: they differ for a milestone due today, which is no matter of the days before
+    /// it. A period billed whole counts whole from its second day on, since days before today are in it.</returns>
     public async Task<IReadOnlyDictionary<string, (decimal Least, decimal Most)>> ReadPastAsync(Agreement agreement, AgreementBillingRecord record, DateOnly today, AgreementAmendment unsaved, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(agreement);
@@ -228,10 +228,12 @@ internal sealed class AgreementBillingReader
 
             if (period.IsWhole && !period.IsCut)
             {
-                var whole = AgreementBillingCalculator.AmountOf(period, quantity, currency);
-                var isOver = period.Days[^1].Last < today;
+                if (period.Days[0].First < today)
+                {
+                    var whole = AgreementBillingCalculator.AmountOf(period, quantity, currency);
 
-                past[period.Key] = (isOver || whole < 0 ? whole : 0, isOver || whole > 0 ? whole : 0);
+                    past[period.Key] = (whole, whole);
+                }
 
                 continue;
             }

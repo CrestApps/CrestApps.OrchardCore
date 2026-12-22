@@ -73,6 +73,7 @@ internal sealed class AgreementChanges
 
     private (string Reason, DateOnly? EffectiveDate)? _stated;
     private ClaimsPrincipal _user;
+    private int _bySite;
 
     public AgreementChanges(
         ICatalogManager<AgreementAmendment> amendments,
@@ -107,9 +108,24 @@ internal sealed class AgreementChanges
     /// <summary>
     /// Says who the changes are made for when no request does, as an import that runs in the background.
     /// </summary>
-    /// <param name="user">The user.</param>
+    /// <param name="user">The user, or <see langword="null"/> when they are gone: then the changes are made for nobody, who may
+    /// do nothing that needs a permission.</param>
     public void ActFor(ClaimsPrincipal user)
-        => _user = user;
+        => _user = user ?? Nobody();
+
+    /// <summary>
+    /// Says that the site itself makes the changes, until what this returns is disposed.
+    /// </summary>
+    /// <returns>What ends it.</returns>
+    public IDisposable ActAsSite()
+    {
+        _bySite++;
+
+        return new SiteActs(this);
+    }
+
+    private static ClaimsPrincipal Nobody()
+        => new(new ClaimsIdentity());
 
     /// <summary>
     /// Describes a change for the modules that check it, before it is saved.
@@ -118,7 +134,7 @@ internal sealed class AgreementChanges
     /// <param name="agreement">The agreement as it would be saved.</param>
     /// <returns>The change.</returns>
     public AgreementChange Of(Agreement before, Agreement agreement)
-        => new(before, agreement, _stated?.EffectiveDate, _user ?? _httpContextAccessor.HttpContext?.User, cancellationToken => LookAheadAsync(before, agreement, cancellationToken));
+        => new(before, agreement, _stated?.EffectiveDate, _user ?? _httpContextAccessor.HttpContext?.User ?? Nobody(), _bySite > 0, cancellationToken => LookAheadAsync(before, agreement, cancellationToken));
 
     // Copies of the agreement without and with the change, both closed until today: what KeepAsync would keep, and then what
     // the hourly task would close.
@@ -650,5 +666,24 @@ internal sealed class AgreementChanges
         }
 
         return node;
+    }
+
+    private sealed class SiteActs : IDisposable
+    {
+        private AgreementChanges _changes;
+
+        public SiteActs(AgreementChanges changes)
+        {
+            _changes = changes;
+        }
+
+        public void Dispose()
+        {
+            if (_changes is not null)
+            {
+                _changes._bySite--;
+                _changes = null;
+            }
+        }
     }
 }
