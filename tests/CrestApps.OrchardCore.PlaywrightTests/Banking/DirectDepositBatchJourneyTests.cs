@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using CrestApps.Core;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking;
-using CrestApps.OrchardCore.Banking.DirectDeposit;
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
@@ -121,8 +121,9 @@ public sealed class DirectDepositBatchJourneyTests
         var download = await page.Page.RunAndWaitForDownloadAsync(() => link.ClickAsync());
         var path = await download.PathAsync();
 
-        // The browser records the link's request as aborted when it turns into a download; nothing else may go wrong.
-        Assert.All(page.Problems, problem => Assert.Contains($"disbursement-batches/download/{batchId}: net::ERR_ABORTED", problem, StringComparison.Ordinal));
+        // The batch leads to the recorded file. The browser records the link's request as aborted when it turns into a
+        // download; nothing else may go wrong.
+        Assert.All(page.Problems, problem => Assert.Matches("(disbursement-batches|ach-files)/download/\\w+: net::ERR_ABORTED", problem));
         page.ClearProblems();
 
         return await File.ReadAllTextAsync(path, Encoding.ASCII);
@@ -203,17 +204,19 @@ public sealed class DirectDepositBatchJourneyTests
                 }
 
                 var origin = await AccountAsync("Payroll funding", "900111222", default);
-                origin.Put(new NachaOriginSettings
-                {
-                    Enabled = true,
-                    ImmediateDestinationName = "First Bank",
-                    ImmediateOrigin = "1123456789",
-                    ImmediateOriginName = "Contoso Ltd",
-                    CompanyName = "Contoso Ltd",
-                    CompanyIdentification = "1123456789",
-                    CompanyEntryDescription = "PAYROLL",
-                });
-                await manager.UpdateAsync(origin);
+                var originators = services.GetRequiredService<INamedCatalogManager<AchOriginatorProfile>>();
+                var originator = await originators.NewAsync();
+
+                originator.Name = "Payroll funding";
+                originator.IsEnabled = true;
+                originator.BankAccountId = origin.ItemId;
+                originator.ImmediateDestinationName = "First Bank";
+                originator.ImmediateOrigin = "1123456789";
+                originator.ImmediateOriginName = "Contoso Ltd";
+                originator.CompanyName = "Contoso Ltd";
+                originator.CompanyIdentification = "1123456789";
+                originator.CompanyEntryDescription = "PAYROLL";
+                await originators.CreateAsync(originator);
 
                 var ids = new List<string>();
 
