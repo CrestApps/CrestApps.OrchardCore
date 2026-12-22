@@ -150,6 +150,9 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
             await UpdateOwnerAsync(account, model, context);
         }
 
+        var status = account.Status;
+        var routingNumber = account.RoutingNumber;
+        var accountNumber = account.AccountNumber;
         var numberErrors = _bankAccountService.ApplyNumbers(account, model.RoutingNumber, model.AccountNumber);
 
         foreach (var error in numberErrors)
@@ -180,10 +183,20 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
             }
         }
 
-        if (!isOwn && !context.IsNew && model.Status != account.Status
-            && !_bankAccountService.TrySetStatus(account, model.Status, Clean(model.StatusReason)))
+        // The form posts the status it showed. Other numbers make the account unverified, and only a status somebody chose
+        // changes it after that.
+        if (!isOwn && !context.IsNew && model.Status != status)
         {
-            context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.Status), S["The account can't move to that status."]);
+            var hasNewNumbers = !string.Equals(routingNumber, account.RoutingNumber, StringComparison.Ordinal) || !ReferenceEquals(accountNumber, account.AccountNumber);
+
+            if (hasNewNumbers && model.Status == BankAccountStatus.Verified)
+            {
+                context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.Status), S["Save the new numbers first. Then check the account and set it to verified."]);
+            }
+            else if (!_bankAccountService.TrySetStatus(account, model.Status, Clean(model.StatusReason)))
+            {
+                context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.Status), S["The account can't move to that status."]);
+            }
         }
 
         return await EditAsync(account, context);

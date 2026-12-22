@@ -63,7 +63,7 @@ Open the account and set **Status** under **Verification**:
 
 Write in **Reason** how you checked it, such as "Called the bank". When a feature that checks accounts for you is on, the page offers a **Check With** button for it.
 
-Changing the routing number or the account number always takes the account back to **Unverified**.
+Changing the routing number or the account number always takes the account back to **Unverified**. Save the new number first, then check the account and set it to **Verified**.
 
 ### Check a corrected account
 

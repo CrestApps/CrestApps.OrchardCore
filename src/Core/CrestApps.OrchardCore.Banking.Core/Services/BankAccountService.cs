@@ -142,22 +142,26 @@ public sealed class BankAccountService : IBankAccountService
     {
         ArgumentNullException.ThrowIfNull(account);
 
+        var hadNumbers = HasAnyNumber(account);
         var (errors, changed) = ChangeNumbers(account, routingNumber, accountNumber);
 
         if (changed)
         {
             // Nobody but the bank can say that other numbers are the same account.
             account.Corrections.Clear();
+        }
 
-            // Payments must not go to a number nobody checked.
-            if (account.Status != BankAccountStatus.Unverified)
-            {
-                Move(account, BankAccountStatus.Unverified, S["The account number changed."], verificationMethod: null);
-            }
+        // Payments must not go to a number nobody checked, also when the account was verified before it had one.
+        if ((changed || (!hadNumbers && HasAnyNumber(account))) && account.Status != BankAccountStatus.Unverified)
+        {
+            Move(account, BankAccountStatus.Unverified, S["The account number changed."], verificationMethod: null);
         }
 
         return errors;
     }
+
+    private static bool HasAnyNumber(BankAccount account)
+        => !string.IsNullOrEmpty(account.RoutingNumber) || account.AccountNumber is { HasValue: true };
 
     // Whether other numbers replaced the ones the account had is the second answer.
     private (IReadOnlyList<BankAccountNumberError> Errors, bool Changed) ChangeNumbers(BankAccount account, string routingNumber, string accountNumber)
@@ -200,7 +204,7 @@ public sealed class BankAccountService : IBankAccountService
             return (errors, false);
         }
 
-        var hadNumbers = !string.IsNullOrEmpty(account.RoutingNumber) || account.AccountNumber is { HasValue: true };
+        var hadNumbers = HasAnyNumber(account);
         var changed = false;
 
         if (routing is not null && !string.Equals(routing, account.RoutingNumber, StringComparison.Ordinal))
