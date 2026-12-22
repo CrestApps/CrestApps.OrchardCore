@@ -23,7 +23,8 @@ public sealed class SignatureSigner
     public string UserId { get; set; }
 
     /// <summary>
-    /// Gets or sets the party the person signs as or for, such as their contact or their organization's account.
+    /// Gets or sets the party the person signs as or for, such as their contact or their organization's account. When it is a
+    /// user, only that user counts as the signer, as with <see cref="UserId"/>.
     /// </summary>
     public PartyRef Party { get; set; }
 

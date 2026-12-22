@@ -279,6 +279,22 @@ public sealed class SignatureFollowUpsTests
     }
 
     [Fact]
+    public async Task APastedName_IsSignedWithoutTheInvisibleCharactersThatCameWithIt()
+    {
+        // Arrange
+        await using var kit = await Kit.CreateAsync();
+        var requestId = await kit.CreateRequestAsync();
+
+        // Act
+        var result = await kit.SignThroughLinkAsync(requestId, new SignatureSubmission { Method = AssentMethod.Typed, SignerName = "\u200EPat Doe\u200F", TypedName = "\u200FPat Doe", Agreed = true });
+        var signed = await kit.FindAsync(requestId);
+
+        // Assert
+        Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+        Assert.Equal(("Pat Doe", "Pat Doe"), (signed.Evidence.SignerName, signed.Evidence.TypedName));
+    }
+
+    [Fact]
     public async Task ARequestForAUserNamedAsItsParty_IsFoundAmongTheirData()
     {
         // Arrange: a member's own waiver, sent as a copied link: without an e-mail address, and naming them as the party.

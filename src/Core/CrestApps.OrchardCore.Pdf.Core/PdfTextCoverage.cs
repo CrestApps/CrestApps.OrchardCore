@@ -76,7 +76,7 @@ public sealed class PdfTextCoverage
                 continue;
             }
 
-            HasUnsupportedText |= char.IsSurrogate(character) || TurnsRightToLeft(character) || IsIn(_rightToLeft, character) || IsIn(_shaped, character);
+            HasUnsupportedText |= char.IsSurrogate(character) || TurnsRightToLeft(character) || IsIn(_rightToLeft, character) || IsShaped(character);
             _characters.Add(character);
         }
     }
@@ -118,6 +118,10 @@ public sealed class PdfTextCoverage
     // The marks that make the text after them run from right to left, or say that a letter does.
     private static bool TurnsRightToLeft(char character)
         => character is '\u061C' or '\u200F' or '\u202B' or '\u202E' or '\u2067';
+
+    // A currency sign among them, such as the baht or the riel, stands alone beside an amount in any language.
+    private static bool IsShaped(char character)
+        => IsIn(_shaped, character) && char.GetUnicodeCategory(character) != UnicodeCategory.CurrencySymbol;
 
     private static bool IsIn((int From, int To)[] ranges, char character)
     {

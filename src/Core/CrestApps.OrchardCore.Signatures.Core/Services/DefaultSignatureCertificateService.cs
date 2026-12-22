@@ -296,7 +296,7 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
                 new BusinessDocumentField(S["Document"], request.DocumentTitle),
                 new BusinessDocumentField(S["Version"], request.DocumentVersion ?? S["Not versioned"].Value),
                 new BusinessDocumentField(S["Signed"], signedText),
-                new BusinessDocumentField(S["Signed by"], method),
+                new BusinessDocumentField(S["How"], method),
             ],
             Sections =
             [

@@ -10,6 +10,40 @@ namespace CrestApps.OrchardCore.Signatures.Core.Services;
 /// </summary>
 internal static class SignerNames
 {
+    private const int ZeroWidthNonJoiner = 0x200C;
+    private const int ZeroWidthJoiner = 0x200D;
+
+    /// <summary>
+    /// Gets a name as it is kept: with one space between its words, and without the invisible characters that come along
+    /// when it is pasted, such as a direction mark or a soft hyphen, which its owner couldn't find to remove. The two that
+    /// join letters or keep them apart stay between letters, where Persian and the scripts of India need them.
+    /// </summary>
+    /// <param name="name">The name as it was entered.</param>
+    /// <returns>The name, or <see langword="null"/> when nothing of it can be seen.</returns>
+    public static string Clean(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return null;
+        }
+
+        Rune[] runes = [.. name.EnumerateRunes()];
+        var builder = new StringBuilder(name.Length);
+
+        for (var index = 0; index < runes.Length; index++)
+        {
+            if (Rune.GetUnicodeCategory(runes[index]) != UnicodeCategory.Format
+                || (runes[index].Value is ZeroWidthNonJoiner or ZeroWidthJoiner && index > 0 && index < runes.Length - 1 && IsLetter(runes[index - 1]) && IsLetter(runes[index + 1])))
+            {
+                builder.Append(runes[index].ToString());
+            }
+        }
+
+        var cleaned = string.Join(' ', builder.ToString().Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+
+        return cleaned.Length == 0 ? null : cleaned;
+    }
+
     /// <summary>
     /// Gets whether a name has only characters of a name.
     /// </summary>
@@ -29,6 +63,10 @@ internal static class SignerNames
         return true;
     }
 
+    // A vowel sign or an accent belongs to its letter.
+    private static bool IsLetter(Rune rune)
+        => Rune.IsLetter(rune) || Rune.GetUnicodeCategory(rune) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark;
+
     private static bool IsAllowed(Rune rune)
         => Rune.GetUnicodeCategory(rune) switch
         {
@@ -37,7 +75,7 @@ internal static class SignerNames
 
             // Joins letters, or keeps them apart, in Persian and the scripts of India. The other format characters show
             // nothing or turn the direction of the text.
-            UnicodeCategory.Format => rune.Value is 0x200C or 0x200D,
+            UnicodeCategory.Format => rune.Value is ZeroWidthNonJoiner or ZeroWidthJoiner,
 
             // A keycap or a circle around a character.
             UnicodeCategory.EnclosingMark => false,

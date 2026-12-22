@@ -80,7 +80,7 @@ The drawn signature uses the shared `SignaturePad` shape and `signature-pad` scr
 
 ## Signing links
 
-The **Waiver Signing Links** feature (`CrestApps.OrchardCore.Waivers.SigningLinks`, which depends on [Signatures](signatures.md)) sends a waiver to someone as a single-use link they sign without an account. **Request a signature** on a document's row (`/Admin/waivers/{id}/request-signature`) asks who it is for, who signs and what they are to them, and e-mails the link or shows it once. It needs **Withdraw signed waivers and consents**, the permission to manage signatures.
+The **Waiver Signing Links** feature (`CrestApps.OrchardCore.Waivers.SigningLinks`, which depends on [Signatures](signatures.md)) sends a waiver to someone as a single-use link they sign without an account. **Request a signature** on a document's row (`/Admin/waivers/{id}/request-signature`) asks who it is for, who signs and what they are to them, and e-mails the link or shows it once. A link for a member who signs for themself works for that member, whatever address it went to, and for whoever isn't signed in: another account, such as staff at a counter, has to sign out first. It needs **Withdraw signed waivers and consents**, the permission to manage signatures.
 
 Code sends a waiver with `IWaiverSigningLinkService.CreateAsync`, such as a page where the waiver is signed next to something else (leave `SendEmail` off and use the link in the result):
 

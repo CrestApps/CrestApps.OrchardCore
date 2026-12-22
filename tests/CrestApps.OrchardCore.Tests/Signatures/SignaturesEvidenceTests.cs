@@ -560,6 +560,62 @@ public sealed class SignaturesEvidenceTests
         => Assert.Equal(valid, SignerNames.IsValid(name));
 
     [Theory]
+    [InlineData("\u200EPat Doe\u200F", "Pat Doe")]
+    [InlineData("Pat\u200B \uFEFFDoe", "Pat Doe")]
+    [InlineData("Pat Do\u00ADe", "Pat Doe")]
+    [InlineData("\u202APat  Doe\u202C", "Pat Doe")]
+    [InlineData("Pat\u200D Doe\u200C", "Pat Doe")]
+    [InlineData("\u0639\u0644\u06CC\u200C\u0631\u0636\u0627", "\u0639\u0644\u06CC\u200C\u0631\u0636\u0627")]
+    [InlineData("\u0915\u094D\u200D\u0937", "\u0915\u094D\u200D\u0937")]
+    [InlineData("\u200E\u200B", null)]
+    public void ASignersName_LosesTheInvisibleCharactersItWasPastedWith(string name, string expected)
+    {
+        // Act
+        var cleaned = SignerNames.Clean(name);
+
+        // Assert
+        Assert.Equal(expected, cleaned);
+        Assert.True(SignerNames.IsValid(cleaned));
+    }
+
+    [Theory]
+    [InlineData("member1", "home@example.com", "work@example.com", false)]
+    [InlineData("member1", null, "work@example.com", false)]
+    [InlineData("member2", null, "other@example.com", true)]
+    [InlineData("member2", "home@example.com", "home@example.com", true)]
+    public void AMembersOwnWaiver_IsForThatMember_WhateverAddressItWentTo(string visitorUserId, string sentTo, string visitorEmail, bool wrong)
+    {
+        // Arrange: the request names the member as its party.
+        var request = new SignatureRequest
+        {
+            Signer = new SignatureSigner { Name = "Ann Doe", Party = new PartyRef(PartyKinds.User, "member1"), Email = sentTo },
+        };
+        var visitor = new SignatureSubmission { UserId = visitorUserId, UserEmail = visitorEmail };
+
+        // Act
+        var isWrong = DefaultSignatureRequestService.IsWrongPerson(request, visitor);
+
+        // Assert
+        Assert.Equal(wrong, isWrong);
+        Assert.Equal(!wrong, DefaultSignatureRequestService.IsSigner(request, visitor));
+    }
+
+    [Fact]
+    public async Task TheCertificate_NamesTheSignerAndTheWayTheySigned_UnderTwoLabels()
+    {
+        // Arrange
+        await using var services = new ServiceCollection().BuildServiceProvider();
+
+        // Act
+        var document = await CreateCertificates(services).BuildAsync(CreateSigned("I agree."), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("Signed by", document.RecipientTitle);
+        Assert.DoesNotContain(document.Fields, field => field.Label == document.RecipientTitle);
+        Assert.Equal("Typing their name", Assert.Single(document.Fields, field => field.Label == "How").Value);
+    }
+
+    [Theory]
     [InlineData("Sign it \U0001F600")]
     [InlineData("\u05E9\u05DC\u05D5\u05DD")]
     public async Task ANoteThePdfCantShow_NeverKeepsTheCopyFromBeingMade(string note)

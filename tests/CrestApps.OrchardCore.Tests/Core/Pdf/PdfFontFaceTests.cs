@@ -78,6 +78,26 @@ public sealed class PdfFontFaceTests
         Assert.True(font.Coverage.HasUnsupportedText);
     }
 
+    [Theory]
+    [InlineData("\u0E3F")]
+    [InlineData("\u17DB")]
+    [InlineData("\u09F3")]
+    [InlineData("\u0BF9")]
+    public void Coverage_ShouldAskForAFont_WhenACurrencySignIsMissing(string sign)
+    {
+        // Arrange: the baht, the riel, the taka and the Tamil rupee beside an amount in English.
+        using var builder = new PdfDocumentBuilder();
+        var font = PdfFontFace.FromStandard(builder, Standard14Font.Helvetica);
+        font.Coverage = new PdfTextCoverage();
+
+        // Act
+        font.Prepare($"Pay {sign}500");
+
+        // Assert
+        Assert.False(font.Coverage.HasUnsupportedText);
+        Assert.Equal([sign], font.Coverage.Missing);
+    }
+
     [Fact]
     public void Coverage_ShouldNameEachMissingCharacterOnce_WithTheLetterOfAnAccent()
     {

@@ -88,7 +88,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
 
         var result = new SignatureRequestResult();
         var signer = request.Signer ?? new SignatureSigner();
-        var name = CleanName(signer.Name);
+        var name = SignerNames.Clean(signer.Name);
         var email = Clean(signer.Email);
         var title = Clean(request.DocumentTitle);
 
@@ -274,7 +274,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
                 return result.Fail(S["This document can't be signed now. Ask the sender for a new link."]);
             }
 
-            var signerName = CleanName(submission.SignerName) ?? request.Signer.Name;
+            var signerName = SignerNames.Clean(submission.SignerName) ?? request.Signer.Name;
 
             Validate(request, submission, signerName, result);
 
@@ -300,7 +300,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
                 DocumentSha256 = request.DocumentSha256,
                 ConsentText = request.ConsentText,
                 ConsentTextVersion = request.ConsentTextVersion,
-                TypedName = submission.TypedName,
+                TypedName = SignerNames.Clean(submission.TypedName),
                 DrawnImage = submission.DrawnImage,
                 RemoteAddress = submission.RemoteAddress,
                 UserAgent = submission.UserAgent,
@@ -539,8 +539,8 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
     }
 
     /// <summary>
-    /// Gets whether the signed-in user is not the person the request is for: another user, or a user with another
-    /// e-mail address when the request names no user.
+    /// Gets whether the signed-in user is not the person the request is for: another user than the one it names, as its user
+    /// or as its party, or a user with another e-mail address when it names none.
     /// </summary>
     /// <param name="request">The request.</param>
     /// <param name="submission">Who uses the link.</param>
@@ -552,9 +552,9 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
             return false;
         }
 
-        if (!string.IsNullOrEmpty(request.Signer.UserId))
+        if (request.Signer.GetUserId() is { } named)
         {
-            return !string.Equals(request.Signer.UserId, submission.UserId, StringComparison.Ordinal);
+            return !string.Equals(named, submission.UserId.Trim(), StringComparison.Ordinal);
         }
 
         return !string.IsNullOrEmpty(request.Signer.Email)
@@ -602,7 +602,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
         }
         else if (submission.Method == AssentMethod.Typed)
         {
-            var typed = CleanName(submission.TypedName);
+            var typed = SignerNames.Clean(submission.TypedName);
 
             if (string.IsNullOrEmpty(typed) || !string.Equals(typed, signerName, StringComparison.OrdinalIgnoreCase))
             {
@@ -706,9 +706,4 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
 
     private static string Clean(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    private static string CleanName(string value)
-        => string.IsNullOrWhiteSpace(value)
-            ? null
-            : string.Join(' ', value.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
 }
