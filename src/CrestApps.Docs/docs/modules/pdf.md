@@ -80,8 +80,9 @@ When code lays a document out itself, use the primitives of Pdf.Core:
 | `PdfDocumentWriter` | The entry point for documents that place their content themselves, such as a check, a pay statement or a form: add the fonts, add a page, draw on it, and write the file. |
 | `PdfCanvas` | Draws on a page: text, lines, shapes and pictures at exact positions. |
 | `PdfFlow` | The entry point for documents whose content flows from page to page, such as an invoice with any number of lines: it keeps the page being filled and the position on it, adds a page when the next block does not fit, and writes page numbers in the footers. |
-| `PdfFontSet` | The regular and bold faces of an installed family. `PdfFontSet.GetInstalled(family)` finds the family, or the font that stands in for it (`PdfFontResolver`, which knows the file names on Windows, Linux and macOS). |
-| `PdfFontFace` | One face, measured and written with PdfPig. |
+| `PdfFontSet` | The regular and bold faces of an installed family. `PdfFontSet.GetInstalled(family)` finds the family, or the font that stands in for it (`PdfFontResolver`, which knows the file names on Windows, Linux and macOS). `PdfFontSet.FindInstalled(characters)` finds an installed family that has all the characters, or returns `null`. |
+| `PdfFontFace` | One face, measured and written with PdfPig. A character the font lacks loses its accent or is written as `?`; `CanWrite(text)` says beforehand whether that would happen. |
+| `PdfTextCoverage` | Set it as a face's `Coverage` to collect what the face could not write: the missing characters, and whether there was text the writer doesn't lay out (right-to-left scripts, scripts that need shaping, emoji). |
 | `PdfText` | Cleans a value (keeps its line breaks, turns other control characters into spaces) and wraps it to a width, between words and inside a word too long for the line. |
 | `PdfImage` | A PNG or JPEG with its size in pixels read from the file, to keep a logo's proportions. |
 | `PdfQrCode` | Encodes a value with medium error correction and draws it as vector squares. |

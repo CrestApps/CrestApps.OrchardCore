@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Signatures.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RequestSignatureTask>
+
+<header><h4><i class="fa-solid fa-file-signature" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Request Signature"])</h4></header>
