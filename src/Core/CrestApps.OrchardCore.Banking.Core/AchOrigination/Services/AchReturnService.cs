@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using CrestApps.Core;
 using CrestApps.Core.Services;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Ach;
 using CrestApps.OrchardCore.Ach.Models;
 using CrestApps.OrchardCore.Ach.Services;
@@ -14,6 +15,7 @@ using CrestApps.OrchardCore.SensitiveData;
 using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
@@ -51,6 +53,7 @@ public sealed class AchReturnService : IAchReturnService
     private readonly ISession _session;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -95,6 +98,7 @@ public sealed class AchReturnService : IAchReturnService
         ISession session,
         ILocalClock localClock,
         IClock clock,
+        ILogger<AchReturnService> logger,
         IStringLocalizer<AchReturnService> stringLocalizer)
     {
         _items = items;
@@ -115,6 +119,7 @@ public sealed class AchReturnService : IAchReturnService
         _session = session;
         _localClock = localClock;
         _clock = clock;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -123,14 +128,24 @@ public sealed class AchReturnService : IAchReturnService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var result = new AchReturnImportResult();
         var file = _reader.ReadReturns(request.Content ?? string.Empty);
+        var import = new Import
+        {
+            Access = request.Access ?? SourceAccessFilter.Unrestricted,
+            ApplyNotices = request.ApplyNotices,
+            FileName = string.IsNullOrWhiteSpace(request.FileName) ? null : request.FileName.Trim(),
+        };
+        var result = import.Result;
 
-        result.Problems.AddRange(file.Problems.Select(problem => problem.Describe(S).Value));
+        foreach (var problem in file.Problems)
+        {
+            import.Add(problem.Describe(S));
+        }
 
         if (file.Returns.Count == 0 && file.Notices.Count == 0)
         {
-            result.Problems.Add(S["The file has no return and no notice of change."]);
+            import.Add(S["The file has no return and no notice of change."]);
+            await FinishAsync(import, cancellationToken);
 
             return result;
         }
@@ -139,22 +154,15 @@ public sealed class AchReturnService : IAchReturnService
 
         if (!locked)
         {
-            result.Problems.Add(S["Another file of returns is being imported. Try again in a moment."]);
+            import.Add(S["Another file of returns is being imported. Try again in a moment."]);
 
             return result;
         }
 
         await using (locker)
         {
-            var import = new Import
-            {
-                Result = result,
-                Access = request.Access ?? SourceAccessFilter.Unrestricted,
-                ApplyNotices = request.ApplyNotices,
-                FileName = string.IsNullOrWhiteSpace(request.FileName) ? null : request.FileName.Trim(),
-                Hash = AchContentHash.Compute(request.Content),
-                NoticeDueDate = await NoticeDueDateAsync(),
-            };
+            import.Hash = AchContentHash.Compute(request.Content);
+            import.NoticeDueDate = await NoticeDueDateAsync();
 
             foreach (var entry in file.Returns)
             {
@@ -166,14 +174,7 @@ public sealed class AchReturnService : IAchReturnService
                 await ImportNoticeAsync(notice, import, cancellationToken);
             }
 
-            var actor = AchOriginationActor.Of(_httpContextAccessor).Name;
-
-            foreach (var handler in _handlers)
-            {
-                await handler.ImportedAsync(result, actor, cancellationToken);
-            }
-
-            await _session.SaveChangesAsync(cancellationToken);
+            await FinishAsync(import, cancellationToken);
         }
 
         return result;
@@ -182,15 +183,18 @@ public sealed class AchReturnService : IAchReturnService
     /// <inheritdoc />
     public async Task<AchReturnImportResult> ReceiveAsync(bool applyNotices, CancellationToken cancellationToken = default)
     {
-        var total = new AchReturnImportResult();
-        var names = (await _profiles.GetAllAsync(cancellationToken))
-            .Where(profile => profile.IsEnabled && !string.IsNullOrEmpty(profile.TransportName))
-            .Select(profile => profile.TransportName)
-            .ToHashSet(StringComparer.Ordinal);
+        var total = new AchReturnImportResult { Completed = true };
 
-        foreach (var transport in _transports.Where(transport => names.Contains(transport.Name)))
+        foreach (var profile in (await _profiles.GetAllAsync(cancellationToken)).Where(profile => profile.IsEnabled && !string.IsNullOrEmpty(profile.TransportName)).ToList())
         {
-            foreach (var file in await transport.ReceiveAsync(cancellationToken))
+            if (_transports.FirstOrDefault(entry => string.Equals(entry.Name, profile.TransportName, StringComparison.Ordinal)) is not { } transport)
+            {
+                continue;
+            }
+
+            var originator = AchTransportOriginators.Of(profile, string.IsNullOrEmpty(profile.BankAccountId) ? null : await _bankAccounts.FindByIdAsync(profile.BankAccountId, cancellationToken));
+
+            foreach (var file in await ReadWaitingAsync(transport, originator, total, cancellationToken))
             {
                 var result = await ImportAsync(new AchReturnImportRequest
                 {
@@ -207,10 +211,50 @@ public sealed class AchReturnService : IAchReturnService
                 total.AlreadyImported += result.AlreadyImported;
                 total.Problems.AddRange(result.Problems);
                 total.Items.AddRange(result.Items);
+
+                // Only a file whose returns are saved is taken from the bank; the others are read again next time.
+                if (result.Completed)
+                {
+                    await AcknowledgeAsync(transport, originator, file, cancellationToken);
+                }
+                else
+                {
+                    total.Completed = false;
+                }
             }
         }
 
         return total;
+    }
+
+    // A bank that can't be reached does not keep the files of the others from being read.
+    private async Task<IReadOnlyList<AchIncomingFile>> ReadWaitingAsync(IAchFileTransport transport, AchTransportOriginator originator, AchReturnImportResult total, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await transport.ReceiveAsync(originator, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogError(exception, "The files the bank sent back to the ACH originator {OriginatorId} could not be read.", originator.Id);
+            total.Completed = false;
+            total.Problems.Add(S["The files the bank sent back to {0} could not be read. They are read again next time.", originator.Name]);
+
+            return [];
+        }
+    }
+
+    // The returns are saved: when the transport can't record it, the file comes again and changes nothing.
+    private async Task AcknowledgeAsync(IAchFileTransport transport, AchTransportOriginator originator, AchIncomingFile file, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await transport.AcknowledgeAsync(originator, file, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogError(exception, "An imported file of the ACH originator {OriginatorId} could not be acknowledged. It is read again next time.", originator.Id);
+        }
     }
 
     /// <inheritdoc />
@@ -245,6 +289,33 @@ public sealed class AchReturnService : IAchReturnService
         }
 
         return count;
+    }
+
+    /// <inheritdoc />
+    public async Task<AchReturnItem> RetryAsync(string id, SourceAccessFilter access, CancellationToken cancellationToken = default)
+    {
+        var (_, item) = await ChangeAsync(id, access, async (waiting, token) =>
+        {
+            // The bank and the amount were checked when it was imported; only its owner was missing.
+            if (!WaitsForFeature(waiting) || !_handlers.Any(handler => handler.OwnerKind == waiting.OwnerKind))
+            {
+                return false;
+            }
+
+            if (await FindEntryAsync(waiting, token) is { } entry)
+            {
+                await CloseReturnedAsync(waiting, entry, token);
+            }
+            else
+            {
+                waiting.CanRetry = false;
+                Review(waiting, S["The payment no longer exists."]);
+            }
+
+            return true;
+        }, cancellationToken);
+
+        return item;
     }
 
     /// <inheritdoc />
@@ -306,6 +377,32 @@ public sealed class AchReturnService : IAchReturnService
         }
     }
 
+    // The features whose payments are in the files hear of every import, and the log keeps what a person must look at,
+    // also when the file returned no payment: a cut file, or one that only disputes an earlier return.
+    private async Task FinishAsync(Import import, CancellationToken cancellationToken)
+    {
+        var result = import.Result;
+
+        if (result.Problems.Count > 0 && _logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning(
+                "The ACH file of returns '{FileName}' has {Count} problems: {Problems}",
+                import.FileName.SanitizeLogValue(),
+                result.Problems.Count,
+                string.Join(" ", result.Problems).SanitizeLogValue());
+        }
+
+        var actor = AchOriginationActor.Of(_httpContextAccessor).Name;
+
+        foreach (var handler in _handlers)
+        {
+            await handler.ImportedAsync(import.For(handler.OwnerKind), actor, cancellationToken);
+        }
+
+        await _session.SaveChangesAsync(cancellationToken);
+        result.Completed = true;
+    }
+
     private async Task ImportReturnAsync(AchReturn entry, Import import, CancellationToken cancellationToken)
     {
         var kind = entry.Kind switch
@@ -317,7 +414,7 @@ public sealed class AchReturnService : IAchReturnService
 
         if (string.IsNullOrEmpty(entry.OriginalTraceNumber) || string.IsNullOrEmpty(entry.ReturnCode))
         {
-            import.Result.Problems.Add(S["A return without a trace number or a code was skipped."]);
+            import.Add(S["A return without a trace number or a code was skipped."]);
 
             return;
         }
@@ -325,16 +422,18 @@ public sealed class AchReturnService : IAchReturnService
         var imported = await _items.ListAboutAsync(kind, entry.OriginalTraceNumber, entry.ReturnCode, cancellationToken);
         var known = imported.Count > 0 ? imported[0] : null;
 
-        if (known is not null && known.Status != AchReturnItemStatus.Unmatched)
+        if (known is not null && known.Status != AchReturnItemStatus.Unmatched && !WaitsForFeature(known))
         {
             import.Result.AlreadyImported++;
 
             return;
         }
 
+        var waited = known is not null && WaitsForFeature(known);
         var item = known ?? NewItem(kind, entry.OriginalTraceNumber, entry.ReturnCode, import);
         var classification = _classifier.Classify(entry.ReturnCode);
 
+        item.CanRetry = false;
         item.BankTraceNumber = entry.AddendaTraceNumber;
         item.Action = classification.Action.ToString();
         item.Information = string.IsNullOrWhiteSpace(entry.AddendaInformation) ? null : entry.AddendaInformation.Trim();
@@ -374,11 +473,39 @@ public sealed class AchReturnService : IAchReturnService
             }
         }
 
-        await SaveItemAsync(item, known is null, import, cancellationToken);
+        await SaveItemAsync(item, known is null, waited, import, cancellationToken);
     }
 
     private async Task ReturnAsync(AchReturnItem item, AchOriginatedEntry match, AchReturn entry, CancellationToken cancellationToken)
     {
+        // The trace number found the entry; the bank and the amount say whether it is the one the bank means.
+        if (IsOpen(match) && !IsSameBank(entry.OriginalReceivingDfi, match.RoutingNumber))
+        {
+            Review(item, S["The return names another bank than the payment went to."]);
+
+            return;
+        }
+
+        if (IsOpen(match) && entry.Entry is { } detail && detail.AmountCents != CurrencyScale.ToMinorUnits(match.Amount, "USD"))
+        {
+            Review(item, S["The return carries another amount than the payment."]);
+
+            return;
+        }
+
+        await CloseReturnedAsync(item, match, cancellationToken);
+    }
+
+    private static bool IsOpen(AchOriginatedEntry entry)
+        => !entry.IsRejected && string.IsNullOrEmpty(entry.ReturnCode);
+
+    private static bool WaitsForFeature(AchReturnItem item)
+        => item.Status == AchReturnItemStatus.NeedsReview && item.CanRetry;
+
+    private async Task CloseReturnedAsync(AchReturnItem item, AchOriginatedEntry match, CancellationToken cancellationToken)
+    {
+        item.CanRetry = false;
+
         if (match.IsRejected)
         {
             Review(item, S["The payment's file was marked rejected or not sent, and the bank returned the payment."]);
@@ -393,24 +520,10 @@ public sealed class AchReturnService : IAchReturnService
             return;
         }
 
-        // The trace number found the entry; the bank and the amount say whether it is the one the bank means.
-        if (!IsSameBank(entry.OriginalReceivingDfi, match.RoutingNumber))
-        {
-            Review(item, S["The return names another bank than the payment went to."]);
-
-            return;
-        }
-
-        if (entry.Entry is { } detail && detail.AmountCents != CurrencyScale.ToMinorUnits(match.Amount, "USD"))
-        {
-            Review(item, S["The return carries another amount than the payment."]);
-
-            return;
-        }
-
         if (_handlers.FirstOrDefault(handler => handler.OwnerKind == match.OwnerKind) is not { } handler)
         {
-            Review(item, S["The feature the payment belongs to is off."]);
+            Review(item, S["The feature the payment belongs to is off. Turn it on, then try the return again."]);
+            item.CanRetry = true;
 
             return;
         }
@@ -443,7 +556,7 @@ public sealed class AchReturnService : IAchReturnService
     {
         if (string.IsNullOrEmpty(notice.OriginalTraceNumber) || string.IsNullOrEmpty(notice.ChangeCode))
         {
-            import.Result.Problems.Add(S["A notice of change without a trace number or a code was skipped."]);
+            import.Add(S["A notice of change without a trace number or a code was skipped."]);
 
             return;
         }
@@ -502,7 +615,7 @@ public sealed class AchReturnService : IAchReturnService
             }
         }
 
-        await SaveItemAsync(item, known is null, import, cancellationToken);
+        await SaveItemAsync(item, known is null, wasHeard: false, import, cancellationToken);
     }
 
     private async Task ApplyAsync(AchReturnItem item, AchOriginatedEntry entry, CancellationToken cancellationToken)
@@ -626,7 +739,7 @@ public sealed class AchReturnService : IAchReturnService
     private void MarkUnmatched(AchReturnItem item, Import import)
     {
         item.Status = AchReturnItemStatus.Unmatched;
-        import.Result.Problems.Add(S["No payment you may act on has the trace number {0}.", item.TraceNumber]);
+        import.Add(S["No payment you may act on has the trace number {0}.", item.TraceNumber]);
     }
 
     private static void Review(AchReturnItem item, string note)
@@ -643,7 +756,7 @@ public sealed class AchReturnService : IAchReturnService
         item.ClosedBy = AchOriginationActor.Of(_httpContextAccessor).Name;
     }
 
-    private async Task SaveItemAsync(AchReturnItem item, bool isNew, Import import, CancellationToken cancellationToken)
+    private async Task SaveItemAsync(AchReturnItem item, bool isNew, bool wasHeard, Import import, CancellationToken cancellationToken)
     {
         var result = import.Result;
 
@@ -663,7 +776,7 @@ public sealed class AchReturnService : IAchReturnService
                 break;
             case AchReturnItemStatus.NeedsReview:
                 result.NeedsReview++;
-                result.Problems.Add(S["{0} for trace number {1} needs a person: {2}", item.Code, item.TraceNumber, item.Note]);
+                import.Add(S["{0} for trace number {1} needs a person: {2}", item.Code, item.TraceNumber, item.Note], item.OwnerKind);
 
                 break;
             default:
@@ -686,7 +799,7 @@ public sealed class AchReturnService : IAchReturnService
         // Importing an unmatched one again tells nobody anything new.
         if (isNew || item.Status != AchReturnItemStatus.Unmatched)
         {
-            await NotifyAsync(item, isNew: true, cancellationToken);
+            await NotifyAsync(item, isNew: !wasHeard, cancellationToken);
         }
     }
 
@@ -733,7 +846,9 @@ public sealed class AchReturnService : IAchReturnService
 
     private sealed class Import
     {
-        public AchReturnImportResult Result { get; init; }
+        private readonly List<(string OwnerKind, string Message)> _problems = [];
+
+        public AchReturnImportResult Result { get; } = new();
 
         public SourceAccessFilter Access { get; init; }
 
@@ -741,8 +856,33 @@ public sealed class AchReturnService : IAchReturnService
 
         public string FileName { get; init; }
 
-        public string Hash { get; init; }
+        public string Hash { get; set; }
 
-        public DateOnly NoticeDueDate { get; init; }
+        public DateOnly NoticeDueDate { get; set; }
+
+        // A problem without an owner is one of the file, or of a line no payment was found for.
+        public void Add(string message, string ownerKind = null)
+        {
+            _problems.Add((ownerKind, message));
+            Result.Problems.Add(message);
+        }
+
+        // What the import did to one kind of record, so a feature never reports the payments of another.
+        public AchReturnImportResult For(string ownerKind)
+        {
+            var items = Result.Items.Where(item => item.OwnerKind == ownerKind).ToList();
+
+            return new AchReturnImportResult
+            {
+                Returned = items.Count(item => item.Kind != AchReturnItemKind.NoticeOfChange && item.Status == AchReturnItemStatus.Applied),
+                Corrected = items.Count(item => item.Kind == AchReturnItemKind.NoticeOfChange && item.Status == AchReturnItemStatus.Applied),
+                Pending = items.Count(item => item.Status == AchReturnItemStatus.Pending),
+                NeedsReview = items.Count(item => item.Status == AchReturnItemStatus.NeedsReview),
+                Unmatched = Result.Unmatched,
+                AlreadyImported = Result.AlreadyImported,
+                Problems = _problems.Where(problem => problem.OwnerKind is null || problem.OwnerKind == ownerKind).Select(problem => problem.Message).ToList(),
+                Items = items,
+            };
+        }
     }
 }

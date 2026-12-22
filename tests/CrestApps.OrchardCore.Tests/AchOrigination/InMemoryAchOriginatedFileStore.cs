@@ -21,6 +21,9 @@ internal sealed class InMemoryAchOriginatedFileStore : InMemoryCatalog<AchOrigin
     public Task<bool> HasContentAsync(string contentHash, CancellationToken cancellationToken = default)
         => Task.FromResult(Entries.Any(file => file.ContentHash == contentHash));
 
+    public Task<IReadOnlyList<string>> ListUnsentIdsAsync(string profileId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<string>>(Entries.Where(file => file.ProfileId == profileId && file.Status is (AchFileStatus.Created or AchFileStatus.Transmitting)).Select(file => file.ItemId).ToList());
+
     public Task<bool> UsesProfileAsync(string profileId, CancellationToken cancellationToken = default)
         => Task.FromResult(Entries.Any(file => file.ProfileId == profileId));
 

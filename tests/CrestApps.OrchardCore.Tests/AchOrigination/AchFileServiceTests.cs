@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Tests.AchOrigination;
 /// </summary>
 public sealed class AchFileServiceTests
 {
-    private const string AccountNumber = "123456789";
+    private const string AccountNumber = "987656789";
 
     [Fact]
     public async Task CreateAsync_RecordsTheFileAndItsEntries_WithoutAFullAccountNumber()
@@ -75,7 +75,7 @@ public sealed class AchFileServiceTests
 
         // Act
         var twice = await context.FileService.CreateAsync(Request("group-2"), TestContext.Current.CancellationToken);
-        await context.FileService.RejectAsync(first.File.ItemId, "The bank refused it", TestContext.Current.CancellationToken);
+        await context.FileService.RejectAsync(first.File.ItemId, "The bank refused it", cancellationToken: TestContext.Current.CancellationToken);
         var again = await context.FileService.CreateAsync(Request("group-1"), TestContext.Current.CancellationToken);
 
         // Assert
@@ -176,7 +176,7 @@ public sealed class AchFileServiceTests
 
     [Theory]
     [InlineData("2026-11-13", false, "in the past")]
-    [InlineData("2026-11-15", false, "Banks are closed")]
+    [InlineData("2026-11-22", false, "Banks are closed")]
     [InlineData("2026-11-21", false, "Banks are closed")]
     [InlineData("2026-11-26", false, "Banks are closed")]
     [InlineData("2026-11-16", false, "same-day")]
@@ -339,6 +339,84 @@ public sealed class AchFileServiceTests
     }
 
     [Fact]
+    public async Task TransmitAsync_ATransportThatTimesOut_IsToldLikeAnyFailure_AndLogged()
+    {
+        // Arrange: a request that times out throws the exception of a cancelled one.
+        var transport = new StubAchFileTransport { Failure = new TaskCanceledException("The request timed out.", new TimeoutException()) };
+        var (context, file) = await CreateFileAsync(transport);
+
+        // Act
+        var result = await context.FileService.TransmitAsync(file.ItemId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Contains("Check with the bank", result.Message, StringComparison.Ordinal);
+        Assert.Equal(AchFileStatus.Transmitting, file.Status);
+        Assert.Contains(context.Logger.At(Microsoft.Extensions.Logging.LogLevel.Error), message => message.Contains(file.ItemId, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TransmitAsync_TellsTheTransportWhoseFileItIs()
+    {
+        // Arrange
+        var transport = new StubAchFileTransport();
+        var (context, file) = await CreateFileAsync(transport);
+
+        // Act
+        await context.FileService.TransmitAsync(file.ItemId, TestContext.Current.CancellationToken);
+
+        // Assert
+        var originator = Assert.Single(transport.Originators);
+        Assert.Equal((file.ProfileId, "1123456789", "021000021"), (originator.Id, originator.ImmediateOrigin, originator.ImmediateDestination));
+    }
+
+    [Fact]
+    public async Task ClaimAsync_ByTwoAtOnce_GivesTheFileToOne_AndNoOneSendsItAfter()
+    {
+        // Arrange
+        var transport = new StubAchFileTransport();
+        var (context, file) = await CreateFileAsync(transport);
+
+        // Act
+        var claims = await Task.WhenAll(
+            context.FileService.ClaimAsync(file.ItemId, "Nightly", TestContext.Current.CancellationToken),
+            context.FileService.ClaimAsync(file.ItemId, "Hourly", TestContext.Current.CancellationToken));
+        var sent = await context.FileService.TransmitAsync(file.ItemId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Single(claims, claim => claim.Succeeded);
+        Assert.False(sent.Succeeded);
+        Assert.Equal(0, transport.Calls);
+        Assert.Equal((AchFileStatus.Transmitting, context.Banking.Now), (file.Status, file.TransmissionStartedUtc));
+        Assert.Contains(file.TransmittedBy, new[] { "Nightly", "Hourly" });
+    }
+
+    [Fact]
+    public async Task ReopenAsync_LetsOnlyAFileThatWasBeingSentGoOutAgain()
+    {
+        // Arrange
+        var transport = new StubAchFileTransport { Failure = new IOException("The connection was reset.") };
+        var (context, file) = await CreateFileAsync(transport);
+
+        // Act
+        var tooEarly = await context.FileService.ReopenAsync(file.ItemId, TestContext.Current.CancellationToken);
+        await context.FileService.TransmitAsync(file.ItemId, TestContext.Current.CancellationToken);
+        var reopened = await context.FileService.ReopenAsync(file.ItemId, TestContext.Current.CancellationToken);
+        var (status, startedUtc, by) = (file.Status, file.TransmissionStartedUtc, file.TransmittedBy);
+        transport.Failure = null;
+        var sent = await context.FileService.TransmitAsync(file.ItemId, TestContext.Current.CancellationToken);
+        var tooLate = await context.FileService.ReopenAsync(file.ItemId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(tooEarly.Succeeded);
+        Assert.True(reopened.Succeeded, reopened.Message);
+        Assert.Equal((AchFileStatus.Created, null, null), (status, startedUtc, by));
+        Assert.True(sent.Succeeded, sent.Message);
+        Assert.False(tooLate.Succeeded);
+        Assert.Single(context.Observer.Files, AchFileChangeKind.Reopened);
+    }
+
+    [Fact]
     public async Task TransmitAsync_TheTransportRefuses_LeavesTheFileToSend()
     {
         // Arrange
@@ -363,7 +441,7 @@ public sealed class AchFileServiceTests
         var early = await context.FileService.AcknowledgeAsync(file.ItemId, TestContext.Current.CancellationToken);
         await context.FileService.MarkTransmittedAsync(file.ItemId, cancellationToken: TestContext.Current.CancellationToken);
         var accepted = await context.FileService.AcknowledgeAsync(file.ItemId, TestContext.Current.CancellationToken);
-        var withoutReason = await context.FileService.RejectAsync(file.ItemId, " ", TestContext.Current.CancellationToken);
+        var withoutReason = await context.FileService.RejectAsync(file.ItemId, " ", notProcessed: true, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(early.Succeeded);
@@ -371,6 +449,80 @@ public sealed class AchFileServiceTests
         Assert.False(withoutReason.Succeeded);
         Assert.Equal(AchFileStatus.Acknowledged, file.Status);
         Assert.All(context.Entries.Entries, entry => Assert.False(entry.IsRejected));
+    }
+
+    [Fact]
+    public async Task RejectAsync_ASentFile_NeedsTheBanksWord()
+    {
+        // Arrange
+        var (context, file) = await CreateFileAsync();
+        await context.FileService.MarkTransmittedAsync(file.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
+        var unconfirmed = await context.FileService.RejectAsync(file.ItemId, "Wrong company id", cancellationToken: TestContext.Current.CancellationToken);
+        var statusBefore = file.Status;
+        var confirmed = await context.FileService.RejectAsync(file.ItemId, "Wrong company id", notProcessed: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(unconfirmed.Succeeded);
+        Assert.Contains("Ask the bank", unconfirmed.Message, StringComparison.Ordinal);
+        Assert.Equal(AchFileStatus.Transmitted, statusBefore);
+        Assert.True(confirmed.Succeeded, confirmed.Message);
+        Assert.Equal(AchFileStatus.Rejected, file.Status);
+    }
+
+    [Theory]
+    [InlineData("R01", null)]
+    [InlineData("C01", "987654321")]
+    [InlineData("R61", null)]
+    public async Task RejectAsync_AFileTheBankAnswered_IsRefused(string code, string correctedData)
+    {
+        // Arrange: any answer about one of its payments proves that the bank processed the file.
+        var (context, file) = await CreateFileAsync();
+        var entry = Assert.Single(context.Entries.Entries);
+        await context.FileService.MarkTransmittedAsync(file.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+        await context.ReturnService.ImportAsync(new AchReturnImportRequest { Content = AchReturnFiles.Build(new AchReturnFiles.Line(entry.TraceNumber, code, correctedData is null ? 1000 : 0, CorrectedData: correctedData)) }, TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await context.FileService.RejectAsync(file.ItemId, "Not processed", notProcessed: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Contains("processed the file", result.Message, StringComparison.Ordinal);
+        Assert.Equal((AchFileStatus.Transmitted, false), (file.Status, entry.IsRejected));
+        Assert.Empty(Assert.IsType<RecordingAchEntryHandler>(Assert.Single(context.Handlers)).Rejected);
+    }
+
+    [Fact]
+    public async Task RejectAsync_WhileTheFeatureOfItsPaymentsIsOff_IsRefused()
+    {
+        // Arrange
+        var (context, file) = await CreateFileAsync();
+        context.Handlers.Clear();
+
+        // Act
+        var result = await context.FileService.RejectAsync(file.ItemId, "Never sent", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Contains("is off", result.Message, StringComparison.Ordinal);
+        Assert.Equal(AchFileStatus.Created, file.Status);
+        Assert.False(Assert.Single(context.Entries.Entries).IsRejected);
+    }
+
+    [Fact]
+    public async Task DownloadAsync_ARejectedFile_GivesNothing()
+    {
+        // Arrange
+        var (context, file) = await CreateFileAsync();
+        await context.FileService.RejectAsync(file.ItemId, "Never sent", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
+        var content = await context.FileService.DownloadAsync(file.ItemId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(content);
+        Assert.DoesNotContain(AchFileChangeKind.Downloaded, context.Observer.Files);
     }
 
     [Fact]

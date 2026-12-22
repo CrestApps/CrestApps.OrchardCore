@@ -68,6 +68,12 @@ public sealed class DisbursementBatch : CatalogItem, IModifiedUtcAwareModel
     public string DeliveredBy { get; set; }
 
     /// <summary>
+    /// Gets or sets when a data pipeline took the file of a batch made before bank files were recorded. A file is taken
+    /// once: when <see cref="DeliveredUtc"/> stays empty, a person checks with the bank whether it arrived.
+    /// </summary>
+    public DateTime? DeliveryStartedUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets how many disbursements the batch holds.
     /// </summary>
     public int Count { get; set; }

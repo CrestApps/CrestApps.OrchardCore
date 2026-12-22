@@ -22,5 +22,8 @@ internal sealed class InMemoryAchOriginatedEntryStore : InMemoryCatalog<AchOrigi
         => Task.FromResult(Entries.Any(entry => entry.BankAccountId == bankAccountId));
 
     public Task<int> CountAsync(AchEntryCountQuery query, CancellationToken cancellationToken = default)
-        => Task.FromResult(Entries.Count(entry => entry.ProfileId == query.ProfileId && entry.IsDebit == query.IsDebit && !entry.IsPrenote && !entry.IsRejected));
+        => Task.FromResult(Entries.Count(entry => entry.ProfileId == query.ProfileId && entry.IsDebit == query.IsDebit && !entry.IsPrenote && !entry.IsRejected
+            && !query.ExcludedFileIds.Contains(entry.FileId)
+            && (!query.ReturnedOnly || !string.IsNullOrEmpty(entry.ReturnCode))
+            && (query.ReturnCodes is null || query.ReturnCodes.Contains(entry.ReturnCode))));
 }

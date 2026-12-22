@@ -78,6 +78,17 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
     }
 
     /// <inheritdoc />
+    public async Task<string> CheckSettleAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+
+        // A batch made before bank files were recorded has none, and settles by its age alone.
+        return await _files.FindByGroupAsync(DisbursementsConstants.AchOwnerKind, batch.ItemId, cancellationToken) is { Status: AchFileStatus.Created or AchFileStatus.Transmitting }
+            ? S["The bank file of the batch is not recorded as sent."]
+            : null;
+    }
+
+    /// <inheritdoc />
     public async Task<DisbursementSubmitResult> SubmitAsync(DisbursementBatch batch, IReadOnlyList<Disbursement> disbursements, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(batch);

@@ -616,6 +616,12 @@ public sealed class DisbursementService : IDisbursementService
             return 0;
         }
 
+        // A bank file that was never sent moved no money, however long ago the batch was released.
+        if (Providers.FirstOrDefault(entry => entry.Name == batch.Provider) is { } provider && await provider.CheckSettleAsync(batch, cancellationToken) is not null)
+        {
+            return 0;
+        }
+
         var count = 0;
 
         foreach (var disbursement in await _manager.ListAsync(batch.DisbursementIds, cancellationToken))
@@ -645,7 +651,7 @@ public sealed class DisbursementService : IDisbursementService
 
         while (true)
         {
-            // Batches not due yet stay first in the list, in release order, so each round reads past them.
+            // Batches that don't settle now stay first in the list, in release order, so each round reads past them.
             var batches = await _batchStore.ListToSettleAsync(before, SettleBatchSize + skip, cancellationToken);
             var window = batches.Skip(skip).ToList();
 
@@ -665,12 +671,45 @@ public sealed class DisbursementService : IDisbursementService
                 }
 
                 count += await SettleBatchAsync(batch, cancellationToken);
+
+                if (batch.Status == DisbursementBatchStatus.Released)
+                {
+                    skip++;
+                }
             }
 
             if (window.Count < SettleBatchSize)
             {
                 return count;
             }
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ClaimFileAsync(string batchId, string claimedBy, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(batchId);
+
+        var (locker, locked) = await _locks.TryAcquireLockAsync("Disbursements:Batch:" + batchId, _lockTimeout, _lockExpiration);
+
+        if (!locked)
+        {
+            return false;
+        }
+
+        await using (locker)
+        {
+            if (await _batchStore.ReloadAsync(batchId, cancellationToken) is not { HasFile: true, DeliveredUtc: null, DeliveryStartedUtc: null, Status: DisbursementBatchStatus.Released or DisbursementBatchStatus.Settled } batch)
+            {
+                return false;
+            }
+
+            batch.DeliveryStartedUtc = _clock.UtcNow;
+            batch.DeliveredBy = claimedBy;
+            await _batches.UpdateAsync(batch, cancellationToken: cancellationToken);
+            await _committer.CommitAsync(cancellationToken);
+
+            return true;
         }
     }
 

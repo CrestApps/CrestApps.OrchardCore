@@ -27,9 +27,18 @@ internal sealed class StubAchFileTransport : IAchFileTransport
 
     public List<AchIncomingFile> Waiting { get; } = [];
 
-    public async Task<AchTransmissionResult> SendAsync(AchOutgoingFile file, CancellationToken cancellationToken = default)
+    public List<AchTransportOriginator> Originators { get; } = [];
+
+    public List<string> Acknowledged { get; } = [];
+
+    public async Task<AchTransmissionResult> SendAsync(AchTransportOriginator originator, AchOutgoingFile file, CancellationToken cancellationToken = default)
     {
         Interlocked.Increment(ref _calls);
+
+        lock (Originators)
+        {
+            Originators.Add(originator);
+        }
 
         if (Delay > TimeSpan.Zero)
         {
@@ -39,6 +48,17 @@ internal sealed class StubAchFileTransport : IAchFileTransport
         return Failure is null ? Answer : throw Failure;
     }
 
-    public Task<IReadOnlyList<AchIncomingFile>> ReceiveAsync(CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<AchIncomingFile>>(Waiting);
+    public Task<IReadOnlyList<AchIncomingFile>> ReceiveAsync(AchTransportOriginator originator, CancellationToken cancellationToken = default)
+    {
+        Originators.Add(originator);
+
+        return Failure is null ? Task.FromResult<IReadOnlyList<AchIncomingFile>>(Waiting.ToList()) : throw Failure;
+    }
+
+    public Task AcknowledgeAsync(AchTransportOriginator originator, AchIncomingFile file, CancellationToken cancellationToken = default)
+    {
+        Acknowledged.Add(file.Key);
+
+        return Task.CompletedTask;
+    }
 }

@@ -163,7 +163,7 @@ public sealed class AchReturnServiceTests
     {
         // Arrange
         var test = await CreateAsync();
-        await test.Context.FileService.RejectAsync(test.First.FileId, "Never sent", TestContext.Current.CancellationToken);
+        await test.Context.FileService.RejectAsync(test.First.FileId, "Never sent", cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
         var result = await test.ImportAsync(AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R01")));
@@ -322,7 +322,7 @@ public sealed class AchReturnServiceTests
         // Arrange
         var transport = new StubAchFileTransport();
         var test = await CreateAsync(transport: transport);
-        transport.Waiting.Add(new AchIncomingFile { FileName = "ret.txt", Content = Encoding.ASCII.GetBytes(AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R01"))) });
+        transport.Waiting.Add(new AchIncomingFile { Key = "in/1", FileName = "ret.txt", Content = Encoding.ASCII.GetBytes(AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R01"))) });
 
         // Act
         var first = await test.Context.ReturnService.ReceiveAsync(applyNotices: false, TestContext.Current.CancellationToken);
@@ -330,6 +330,129 @@ public sealed class AchReturnServiceTests
 
         // Assert
         Assert.Equal((1, 0, 1), (first.Returned, second.Returned, second.AlreadyImported));
+        Assert.Equal((true, true), (first.Completed, second.Completed));
+        Assert.Equal(["in/1", "in/1"], transport.Acknowledged);
+        Assert.All(transport.Originators, originator => Assert.Equal((test.First.ProfileId, "1123456789"), (originator.Id, originator.ImmediateOrigin)));
+    }
+
+    [Fact]
+    public async Task ReceiveAsync_WhileAnotherImportRuns_LeavesTheFileAtTheBank_AndTakesItNextTime()
+    {
+        // Arrange
+        var transport = new StubAchFileTransport();
+        var test = await CreateAsync(transport: transport);
+        transport.Waiting.Add(new AchIncomingFile { Key = "in/1", FileName = "ret.txt", Content = Encoding.ASCII.GetBytes(AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R01"))) });
+        var other = await test.Context.Locks.AcquireLockAsync("AchOrigination:Returns");
+
+        // Act
+        var blocked = await test.Context.ReturnService.ReceiveAsync(applyNotices: false, TestContext.Current.CancellationToken);
+        var acknowledgedEarly = transport.Acknowledged.Count;
+        await other.DisposeAsync();
+        var received = await test.Context.ReturnService.ReceiveAsync(applyNotices: false, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((false, 0, 0), (blocked.Completed, blocked.Returned, acknowledgedEarly));
+        Assert.Contains("Try again", Assert.Single(blocked.Problems), StringComparison.Ordinal);
+        Assert.Equal((true, 1), (received.Completed, received.Returned));
+        Assert.Equal(["in/1"], transport.Acknowledged);
+    }
+
+    [Fact]
+    public async Task ReceiveAsync_ABankThatCannotBeReached_IsReportedAndLogged()
+    {
+        // Arrange
+        var transport = new StubAchFileTransport();
+        var test = await CreateAsync(transport: transport);
+        transport.Failure = new TaskCanceledException("The request timed out.", new TimeoutException());
+
+        // Act
+        var result = await test.Context.ReturnService.ReceiveAsync(applyNotices: false, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Completed);
+        Assert.Contains("could not be read", Assert.Single(result.Problems), StringComparison.Ordinal);
+        Assert.Contains(test.First.ProfileId, Assert.Single(test.Context.ReturnLog.At(Microsoft.Extensions.Logging.LogLevel.Error)), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AReturnThatCameWhileTheFeatureOfItsPaymentWasOff_IsAppliedOnceItIsOn(bool importAgain)
+    {
+        // Arrange
+        var test = await CreateAsync();
+        var file = AchReturnFiles.Build(AchReturnFiles.Return(test.First, "R01"));
+        test.Context.Handlers.Clear();
+        var item = Assert.Single((await test.ImportAsync(file)).Items);
+        var (held, codeBefore) = ((item.Status, item.CanRetry), test.First.ReturnCode);
+        var stillOff = await test.Context.ReturnService.RetryAsync(item.ItemId, SourceAccessFilter.Unrestricted, TestContext.Current.CancellationToken);
+        var heldStatus = stillOff.Status;
+        test.Context.Handlers.Add(test.Handler);
+
+        // Act
+        if (importAgain)
+        {
+            await test.ImportAsync(file);
+        }
+        else
+        {
+            await test.Context.ReturnService.RetryAsync(item.ItemId, SourceAccessFilter.Unrestricted, TestContext.Current.CancellationToken);
+        }
+
+        await test.Context.ReturnService.RetryAsync(item.ItemId, SourceAccessFilter.Unrestricted, TestContext.Current.CancellationToken);
+        var repeated = await test.ImportAsync(file);
+
+        // Assert
+        Assert.Equal(((AchReturnItemStatus.NeedsReview, true), null), (held, codeBefore));
+        Assert.Equal(AchReturnItemStatus.NeedsReview, heldStatus);
+        Assert.Equal([("p1", "R01")], test.Handler.Returned);
+        Assert.Equal((AchReturnItemStatus.Applied, false, "R01"), (item.Status, item.CanRetry, test.First.ReturnCode));
+        Assert.Equal(1, repeated.AlreadyImported);
+        Assert.Single(test.Context.Items.Entries);
+        Assert.Single(test.Context.Observer.Items, change => change.IsNew);
+    }
+
+    [Fact]
+    public async Task RetryAsync_AReturnThatNeedsAPersonForAnotherReason_ChangesNothing()
+    {
+        // Arrange
+        var test = await CreateAsync();
+        var item = Assert.Single((await test.ImportAsync(AchReturnFiles.Build(new AchReturnFiles.Line(test.First.TraceNumber, "R01", 9999)))).Items);
+
+        // Act
+        var retried = await test.Context.ReturnService.RetryAsync(item.ItemId, SourceAccessFilter.Unrestricted, TestContext.Current.CancellationToken);
+        var hidden = await test.Context.ReturnService.RetryAsync(item.ItemId, new SourceAccessFilter([RecordingSource], []), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((AchReturnItemStatus.NeedsReview, false), (retried.Status, retried.CanRetry));
+        Assert.Null(hidden);
+        Assert.Empty(test.Handler.Returned);
+    }
+
+    [Fact]
+    public async Task ImportAsync_TellsEachFeatureOnlyOfItsOwnPayments_AndOfTheFile()
+    {
+        // Arrange: the second payment belongs to another feature.
+        var test = await CreateAsync();
+        var other = new RecordingAchEntryHandler { OwnerKind = "OtherPayment" };
+        test.Context.Handlers.Add(other);
+        test.Second.OwnerKind = other.OwnerKind;
+
+        // Act
+        var result = await test.ImportAsync(AchReturnFiles.Build(
+            AchReturnFiles.Return(test.First, "R01"),
+            AchReturnFiles.Return(test.Second, "R61"),
+            new AchReturnFiles.Line("021000029999999", "R01", 1000)));
+
+        // Assert
+        var own = Assert.Single(test.Handler.Imports);
+        var others = Assert.Single(other.Imports);
+        Assert.Equal(2, result.Problems.Count);
+        Assert.Contains("021000029999999", Assert.Single(own.Problems), StringComparison.Ordinal);
+        Assert.Equal(2, others.Problems.Count);
+        Assert.Contains(others.Problems, problem => problem.Contains("R61", StringComparison.Ordinal));
+        Assert.Equal((1, 0), (own.Returned, others.Returned));
+        Assert.DoesNotContain(others.Items, item => item.OwnerKind == RecordingAchEntryHandler.Kind);
     }
 
     private const string RecordingSource = "Payroll";

@@ -1,6 +1,11 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Reports;
+using CrestApps.OrchardCore.Reports;
+using CrestApps.OrchardCore.Reports.Models;
+using CrestApps.OrchardCore.SourceAccess;
 using CrestApps.OrchardCore.Tests.Doubles;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.AchOrigination;
 
@@ -9,6 +14,39 @@ namespace CrestApps.OrchardCore.Tests.AchOrigination;
 /// </summary>
 public sealed class AchReturnRatesReportTests
 {
+    [Fact]
+    public async Task RunAsync_LeavesOutFilesThatWereNotSent()
+    {
+        // Arrange: one file sent, one waiting and one being sent when something failed.
+        var context = new AchOriginationTestContext();
+        context.Handlers.Add(new RecordingAchEntryHandler());
+        var profile = await context.OriginatorAsync();
+        var account = await context.AccountAsync();
+        var files = new List<AchOriginatedFile>();
+
+        foreach (var name in new[] { "sent", "waiting", "sending" })
+        {
+            files.Add((await context.FileService.CreateAsync(AchOriginationTestContext.Request(profile, name, AchOriginationTestContext.Entry(account, name, 10m, debit: true)), TestContext.Current.CancellationToken)).File);
+        }
+
+        await context.FileService.MarkTransmittedAsync(files[0].ItemId, cancellationToken: TestContext.Current.CancellationToken);
+        await context.FileService.ClaimAsync(files[2].ItemId, "Nightly", TestContext.Current.CancellationToken);
+        await context.ReturnService.ImportAsync(new AchReturnImportRequest { Content = AchReturnFiles.Build(AchReturnFiles.Return(context.Entries.Entries[0], "R10")) }, TestContext.Current.CancellationToken);
+
+        var access = new Mock<ISourceAccessService>();
+        access.Setup(service => service.GetFilterAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<SourceAccessLevel>(), It.IsAny<CancellationToken>())).ReturnsAsync(SourceAccessFilter.Unrestricted);
+        var filter = new ReportFilter();
+        filter.SetDateRange(new ReportDateRange { FromUtc = context.Banking.Now.AddDays(-1), ToUtc = context.Banking.Now.AddDays(1), Key = "custom" });
+
+        // Act
+        var document = await new AchReturnRatesReport(context.Profiles, context.Files, context.Entries, access.Object, RecipeRoundTrip.Localizer<AchReturnRatesReport>())
+            .RunAsync(new ReportContext(filter), TestContext.Current.CancellationToken);
+
+        // Assert: one entry sent and returned, not one of three.
+        var metrics = document.Sections[0].Metrics;
+        Assert.Equal(["1", "1"], metrics.Take(2).Select(metric => metric.Value));
+    }
+
     [Fact]
     public void Build_AlertsOnDebitsOverALimit_AndNeverOnCredits()
     {

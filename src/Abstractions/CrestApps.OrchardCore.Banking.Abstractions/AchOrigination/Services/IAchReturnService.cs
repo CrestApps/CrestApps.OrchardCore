@@ -18,7 +18,8 @@ public interface IAchReturnService
     Task<AchReturnImportResult> ImportAsync(AchReturnImportRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Imports the files waiting at the transports of the originators that are on.
+    /// Imports the files waiting at the transports of the originators that are on. A transport is told that a file was taken
+    /// only after its import is saved, so a file whose import fails is read again next time.
     /// </summary>
     /// <param name="applyNotices">Whether notices of change are applied at once.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
@@ -41,6 +42,16 @@ public interface IAchReturnService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>How many were applied.</returns>
     Task<int> ApplyPendingNoticesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Applies a return that waits only because the feature its payment belongs to was off
+    /// (<see cref="AchReturnItem.CanRetry"/>).
+    /// </summary>
+    /// <param name="id">The return's id.</param>
+    /// <param name="access">The sources the person may act on.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The return as it stands, or <see langword="null"/> when there is none.</returns>
+    Task<AchReturnItem> RetryAsync(string id, SourceAccessFilter access, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Records that a person settled a return or notice by hand. It changes no payment and no bank account.

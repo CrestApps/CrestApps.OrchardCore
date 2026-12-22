@@ -53,6 +53,16 @@ public sealed class AchReturnItemStore : DocumentCatalog<AchReturnItem, AchRetur
     }
 
     /// <inheritdoc />
+    public async Task<bool> HasForFileAsync(string fileId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(fileId);
+
+        var reviewed = nameof(AchReturnItemStatus.Reviewed);
+
+        return await Session.QueryIndex<AchReturnItemIndex>(index => index.FileId == fileId && index.Status != reviewed, collection: CollectionName).CountAsync(cancellationToken) > 0;
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<string>> ListPendingIdsAsync(CancellationToken cancellationToken = default)
     {
         var pending = nameof(AchReturnItemStatus.Pending);

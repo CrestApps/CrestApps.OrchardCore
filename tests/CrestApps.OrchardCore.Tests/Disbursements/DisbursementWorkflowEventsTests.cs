@@ -61,6 +61,7 @@ public sealed class DisbursementWorkflowEventsTests
         await context.Service.CancelBatchAsync(canceled, TestContext.Current.CancellationToken);
         var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [first.ItemId, second.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
+        await context.SendFileAsync(batch);
         await context.ReturnAsync(second, "R03");
         await context.ReturnAsync(new Disbursement { TraceNumber = "999999990000001" }, "R01");
         var settled = await context.Service.SettleBatchAsync(batch, TestContext.Current.CancellationToken);

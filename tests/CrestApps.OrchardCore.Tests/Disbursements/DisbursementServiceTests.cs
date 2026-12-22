@@ -219,6 +219,7 @@ public sealed class DisbursementServiceTests
         var ach = await context.AchAsync(origin, await context.PayeeAsync());
         var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [ach.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
+        await context.SendFileAsync(batch);
 
         // Act: three days are counted from the arrival day (the 16th), the later of it and the release.
         var tooSoon = await context.Service.SettleReleasedBatchesAsync(3, TestContext.Current.CancellationToken);
@@ -295,6 +296,7 @@ public sealed class DisbursementServiceTests
         var prenote = Assert.Single(context.Store.Entries);
         var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [prenote.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
+        await context.SendFileAsync(batch);
         await context.Service.SettleBatchAsync(batch, TestContext.Current.CancellationToken);
 
         // Assert

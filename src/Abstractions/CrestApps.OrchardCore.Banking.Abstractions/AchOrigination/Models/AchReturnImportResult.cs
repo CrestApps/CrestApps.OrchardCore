@@ -6,6 +6,12 @@ namespace CrestApps.OrchardCore.Banking.AchOrigination.Models;
 public sealed class AchReturnImportResult
 {
     /// <summary>
+    /// Gets or sets a value indicating whether the file was read to its end and what it changed is saved. When it is not,
+    /// nothing was recorded, and the file must be imported again.
+    /// </summary>
+    public bool Completed { get; set; }
+
+    /// <summary>
     /// Gets or sets how many returns closed their payment.
     /// </summary>
     public int Returned { get; set; }

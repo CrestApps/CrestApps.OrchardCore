@@ -37,6 +37,7 @@ internal sealed class AchOriginationRecorder : IAchOriginationObserver
             AchFileChangeKind.Downloaded => AchOriginationAuditTrailEvents.FileDownloaded,
             AchFileChangeKind.Transmitted => AchOriginationAuditTrailEvents.FileTransmitted,
             AchFileChangeKind.Acknowledged => AchOriginationAuditTrailEvents.FileAcknowledged,
+            AchFileChangeKind.Reopened => AchOriginationAuditTrailEvents.FileReopened,
             _ => AchOriginationAuditTrailEvents.FileRejected,
         };
 

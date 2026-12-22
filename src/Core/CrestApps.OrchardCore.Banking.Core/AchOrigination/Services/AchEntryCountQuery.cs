@@ -4,7 +4,8 @@ namespace CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
 
 /// <summary>
 /// The entries of one originator to count. Test entries, entries of rejected files and entries sent before files were
-/// recorded are left out: none of them says how many of the payments sent came back.
+/// recorded are left out: none of them says how many of the payments sent came back. Leave out the files that were not
+/// sent yet with <see cref="ExcludedFileIds"/>.
 /// </summary>
 public sealed class AchEntryCountQuery
 {
@@ -37,6 +38,11 @@ public sealed class AchEntryCountQuery
     /// Gets or sets the return codes to count, or <see langword="null"/> for any.
     /// </summary>
     public IReadOnlyList<string> ReturnCodes { get; set; }
+
+    /// <summary>
+    /// Gets or sets the files whose entries are not counted, such as those not sent yet.
+    /// </summary>
+    public IReadOnlyList<string> ExcludedFileIds { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the sources the person may see.

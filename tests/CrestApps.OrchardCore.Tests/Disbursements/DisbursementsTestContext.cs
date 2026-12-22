@@ -136,6 +136,17 @@ internal sealed class DisbursementsTestContext
         => new(Services, RecipeRoundTrip.Localizer<NachaPrenoteVerifier>());
 
     /// <summary>
+    /// Records that a person uploaded the bank file of a released batch.
+    /// </summary>
+    public async Task SendFileAsync(DisbursementBatch batch)
+    {
+        var file = Ach.Files.Entries.Single(entry => entry.GroupId == batch.ItemId && entry.Status == AchFileStatus.Created);
+        var result = await Ach.FileService.MarkTransmittedAsync(file.ItemId, "pat");
+
+        Assert.True(result.Succeeded, result.Message);
+    }
+
+    /// <summary>
     /// Adds one of the business's accounts, set up for bank files.
     /// </summary>
     public async Task<BankAccount> OriginAsync(bool offset = false)
@@ -250,6 +261,9 @@ internal sealed class InMemoryDisbursementStore : InMemoryCatalog<Disbursement>,
 /// </summary>
 internal sealed class InMemoryDisbursementBatchStore : InMemoryCatalog<DisbursementBatch>, IDisbursementBatchStore
 {
+    public Task<DisbursementBatch> ReloadAsync(string id, CancellationToken cancellationToken = default)
+        => Task.FromResult(Entries.FirstOrDefault(batch => batch.ItemId == id));
+
     public Task<IReadOnlyList<DisbursementBatch>> ListReleasedAsync(string provider, DateTime releasedAfterUtc, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<DisbursementBatch>>(Entries.Where(entry => entry.Provider == provider && entry.ReleasedUtc > releasedAfterUtc).OrderBy(entry => entry.ReleasedUtc).ToList());
 

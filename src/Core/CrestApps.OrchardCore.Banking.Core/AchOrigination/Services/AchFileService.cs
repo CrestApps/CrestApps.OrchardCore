@@ -37,6 +37,7 @@ public sealed class AchFileService : IAchFileService
 
     private readonly IAchOriginatedFileStore _files;
     private readonly IAchOriginatedEntryStore _entries;
+    private readonly IAchReturnItemStore _returnItems;
     private readonly IAchFileContentStore _contents;
     private readonly INamedCatalog<AchOriginatorProfile> _profiles;
     private readonly IBankAccountManager _bankAccounts;
@@ -63,6 +64,7 @@ public sealed class AchFileService : IAchFileService
     /// </summary>
     /// <param name="files">The register of files.</param>
     /// <param name="entries">The entries of the files.</param>
+    /// <param name="returnItems">What the bank sent back, which proves that it processed a file.</param>
     /// <param name="contents">The content of the files.</param>
     /// <param name="profiles">The originator profiles.</param>
     /// <param name="bankAccounts">The bank accounts.</param>
@@ -85,6 +87,7 @@ public sealed class AchFileService : IAchFileService
     public AchFileService(
         IAchOriginatedFileStore files,
         IAchOriginatedEntryStore entries,
+        IAchReturnItemStore returnItems,
         IAchFileContentStore contents,
         INamedCatalog<AchOriginatorProfile> profiles,
         IBankAccountManager bankAccounts,
@@ -107,6 +110,7 @@ public sealed class AchFileService : IAchFileService
     {
         _files = files;
         _entries = entries;
+        _returnItems = returnItems;
         _contents = contents;
         _profiles = profiles;
         _bankAccounts = bankAccounts;
@@ -322,7 +326,8 @@ public sealed class AchFileService : IAchFileService
     /// <inheritdoc />
     public async Task<byte[]> DownloadAsync(string id, CancellationToken cancellationToken = default)
     {
-        if (await FindByIdAsync(id, cancellationToken) is not { } file || await _contents.ReadAsync(id, cancellationToken) is not { } content)
+        // The payments of a rejected file may be in another one: sending both pays twice.
+        if (await FindByIdAsync(id, cancellationToken) is not { Status: not AchFileStatus.Rejected } file || await _contents.ReadAsync(id, cancellationToken) is not { } content)
         {
             return null;
         }
@@ -335,6 +340,35 @@ public sealed class AchFileService : IAchFileService
     /// <inheritdoc />
     public Task<AchFileActionResult> TransmitAsync(string id, CancellationToken cancellationToken = default)
         => ChangeAsync(id, SendAsync, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<AchFileActionResult> ClaimAsync(string id, string claimedBy, CancellationToken cancellationToken = default)
+        => ChangeAsync(id, async (file, token) =>
+        {
+            if (file.Status != AchFileStatus.Created)
+            {
+                return new AchFileActionResult(false, file, AlreadySent(file));
+            }
+
+            await StartSendingAsync(file, claimedBy, token);
+
+            return new AchFileActionResult(true, file);
+        }, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<AchFileActionResult> ReopenAsync(string id, CancellationToken cancellationToken = default)
+        => ChangeAsync(id, async (file, token) =>
+        {
+            if (file.Status != AchFileStatus.Transmitting)
+            {
+                return new AchFileActionResult(false, file, S["Only a file that was being sent can be sent again."]);
+            }
+
+            file.TransmissionStartedUtc = null;
+            file.TransmittedBy = null;
+
+            return await SaveAsync(file, AchFileStatus.Created, AchFileChangeKind.Reopened, null, token);
+        }, cancellationToken);
 
     /// <inheritdoc />
     public Task<AchFileActionResult> MarkTransmittedAsync(string id, string sentBy = null, CancellationToken cancellationToken = default)
@@ -355,7 +389,7 @@ public sealed class AchFileService : IAchFileService
         }, cancellationToken);
 
     /// <inheritdoc />
-    public Task<AchFileActionResult> RejectAsync(string id, string reason, CancellationToken cancellationToken = default)
+    public Task<AchFileActionResult> RejectAsync(string id, string reason, bool notProcessed = false, CancellationToken cancellationToken = default)
         => ChangeAsync(id, async (file, token) =>
         {
             if (!AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Rejected))
@@ -368,10 +402,27 @@ public sealed class AchFileService : IAchFileService
                 return new AchFileActionResult(false, file, S["Enter why the file was rejected or not sent."]);
             }
 
-            file.RejectedUtc = _clock.UtcNow;
-            file.RejectionReason = reason.Trim();
+            if (file.Status != AchFileStatus.Created && !notProcessed)
+            {
+                return new AchFileActionResult(false, file, S["Ask the bank first, then confirm that it did not process the file."]);
+            }
+
+            var handlers = _handlers.Where(handler => handler.OwnerKind == file.OwnerKind).ToList();
+
+            if (handlers.Count == 0)
+            {
+                return new AchFileActionResult(false, file, S["The feature the payments of the file belong to is off. Turn it on first, so its payments are closed too."]);
+            }
 
             var entries = await _entries.ListByFileAsync(file.ItemId, token);
+
+            if (entries.Any(entry => !string.IsNullOrEmpty(entry.ReturnCode)) || await _returnItems.HasForFileAsync(file.ItemId, token))
+            {
+                return new AchFileActionResult(false, file, S["The bank sent back returns or notices of change for this file, so it processed the file. Its other payments were made."]);
+            }
+
+            file.RejectedUtc = _clock.UtcNow;
+            file.RejectionReason = reason.Trim();
 
             foreach (var entry in entries)
             {
@@ -380,7 +431,7 @@ public sealed class AchFileService : IAchFileService
             }
 
             // Its records are closed in the same unit of work, so none is left waiting for money that never moved.
-            foreach (var handler in _handlers.Where(handler => handler.OwnerKind == file.OwnerKind))
+            foreach (var handler in handlers)
             {
                 await handler.RejectAsync(file, entries, token);
             }
@@ -434,21 +485,27 @@ public sealed class AchFileService : IAchFileService
             return new AchFileActionResult(false, file, S["The file can't be read on this site."]);
         }
 
+        var source = string.IsNullOrEmpty(profile?.BankAccountId) ? null : await _bankAccounts.FindByIdAsync(profile.BankAccountId, cancellationToken);
+
         // Saved before the bank is called: if something fails after it may have sent, the file is never sent again by
         // itself.
-        file.Status = AchFileStatus.Transmitting;
-        await _files.UpdateAsync(file, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
+        await StartSendingAsync(file, transport.DisplayName, cancellationToken);
 
         AchTransmissionResult result;
 
         try
         {
-            result = await transport.SendAsync(new AchOutgoingFile { Key = file.ItemId, FileName = file.FileName, Content = content }, cancellationToken);
+            result = await transport.SendAsync(AchTransportOriginators.Of(profile, source), new AchOutgoingFile { Key = file.ItemId, FileName = file.FileName, Content = content }, cancellationToken);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
+            // Also a request that timed out, which throws the same exception as a cancelled one.
             _logger.LogError(exception, "Sending the ACH file {FileId} failed. Whether the bank received it is not known.", file.ItemId);
+
+            if (exception is OperationCanceledException && cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
 
             return new AchFileActionResult(false, await _files.FindByIdAsync(file.ItemId, cancellationToken), S["Something failed while the file was being sent. Check with the bank whether it arrived."]);
         }
@@ -463,12 +520,23 @@ public sealed class AchFileService : IAchFileService
 
         // Neither a refusal nor a transport that waits for a person sent anything.
         file.Status = AchFileStatus.Created;
+        file.TransmissionStartedUtc = null;
+        file.TransmittedBy = null;
         await _files.UpdateAsync(file, cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
 
         return new AchFileActionResult(false, file, result.Status == AchTransmissionStatus.AwaitingManualUpload
             ? S["Download the file, upload it on your bank's site, then mark it sent."]
             : S["The file could not be sent. {0}", string.Join(" ", result.Errors)]);
+    }
+
+    private async Task StartSendingAsync(AchOriginatedFile file, string sentBy, CancellationToken cancellationToken)
+    {
+        file.Status = AchFileStatus.Transmitting;
+        file.TransmissionStartedUtc = _clock.UtcNow;
+        file.TransmittedBy = sentBy;
+        await _files.UpdateAsync(file, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<AchFileActionResult> SaveTransmittedAsync(AchOriginatedFile file, string sentBy, string reference, CancellationToken cancellationToken)
@@ -499,7 +567,7 @@ public sealed class AchFileService : IAchFileService
         => file.Status switch
         {
             AchFileStatus.Rejected => S["The file was rejected and can't be sent."],
-            AchFileStatus.Transmitting => S["The file was being sent when something failed. Check with the bank whether it arrived, then mark it sent or not sent."],
+            AchFileStatus.Transmitting => S["The file was being sent when something failed. Check with the bank whether it arrived, then mark it sent or let it be sent again."],
             _ => S["The file was already sent."],
         };
 

@@ -44,6 +44,14 @@ public interface IAchOriginatedFileStore : ICatalog<AchOriginatedFile>
     Task<bool> HasContentAsync(string contentHash, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lists the ids of a profile's files that are not recorded as sent: those that wait and those being sent.
+    /// </summary>
+    /// <param name="profileId">The profile's id.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The ids.</returns>
+    Task<IReadOnlyList<string>> ListUnsentIdsAsync(string profileId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Returns whether files were made with a profile.
     /// </summary>
     /// <param name="profileId">The profile.</param>

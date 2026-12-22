@@ -17,6 +17,7 @@ internal sealed class AchFileRejectDisplayDriver : DisplayDriver<AchFileRejectVi
         {
             model.File = source.File;
             model.Reason = source.Reason;
+            model.NotProcessed = source.NotProcessed;
         }).Location(l => l.Zone("Content", "1").Card(_reasonSource, "10"));
 
     protected override void BuildPrefix(AchFileRejectViewModel model, string htmlFieldPrefix)

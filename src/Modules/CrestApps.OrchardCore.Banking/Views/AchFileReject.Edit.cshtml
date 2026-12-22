@@ -8,3 +8,16 @@
         <span class="hint">@T["What the bank said, or why the file was never sent. The payments keep it as the reason they failed."]</span>
     </div>
 </div>
+@if (Model.File is { } file && file.Status != AchFileStatus.Created)
+{
+    <div class="ocat-wrapper" asp-validation-class-for="NotProcessed">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" asp-for="NotProcessed" />
+                <label class="form-check-label" asp-for="NotProcessed">@T["I asked the bank, and it did not process the file"]</label>
+                <span class="hint dashed">@T["The site has it as sent, or could not tell. If the bank did process it, its payments would be made twice when they are paid again."]</span>
+            </div>
+            <span asp-validation-for="NotProcessed" class="text-danger"></span>
+        </div>
+    </div>
+}

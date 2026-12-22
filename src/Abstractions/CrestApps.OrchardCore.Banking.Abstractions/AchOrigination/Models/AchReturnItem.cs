@@ -132,4 +132,10 @@ public sealed class AchReturnItem : CatalogItem
     /// Gets or sets why it needs a person, or what the person noted.
     /// </summary>
     public string Note { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the return waits only because the feature its payment belongs to is off,
+    /// so it can be applied once the feature is on.
+    /// </summary>
+    public bool CanRetry { get; set; }
 }

@@ -233,6 +233,34 @@ public sealed class AchReturnsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost]
+    [Admin("banking/ach-returns/retry/{id}", "AchReturnsRetry")]
+    public async Task<IActionResult> Retry(string id)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.ManageAchReturns))
+        {
+            return Forbid();
+        }
+
+        var item = await _returns.RetryAsync(id, await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted), HttpContext.RequestAborted);
+
+        if (item is null)
+        {
+            return NotFound();
+        }
+
+        if (item.Status == AchReturnItemStatus.Applied)
+        {
+            await _notifier.SuccessAsync(H["The payment is marked returned."]);
+        }
+        else
+        {
+            await _notifier.WarningAsync(H["The payment was not changed. {0}", item.Note ?? string.Empty]);
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
     [Admin("banking/ach-returns/review/{id}", "AchReturnsReview")]
     public async Task<IActionResult> Review(string id)
     {

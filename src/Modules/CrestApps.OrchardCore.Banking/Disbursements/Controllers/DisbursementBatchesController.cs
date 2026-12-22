@@ -1,4 +1,5 @@
 using System.Text;
+using CrestApps.OrchardCore.Banking.AchOrigination;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
@@ -156,7 +157,36 @@ public sealed class DisbursementBatchesController : Controller
             return Forbid();
         }
 
-        if (await FindManagedAsync(id) is not { HasFile: true } batch || await _files.ReadAsync(batch.ItemId, HttpContext.RequestAborted) is not { } file)
+        if (await FindManagedAsync(id) is not { HasFile: true } batch)
+        {
+            return NotFound();
+        }
+
+        // The payments of a batch whose file was rejected may be in another one.
+        if (batch.Status == DisbursementBatchStatus.Canceled)
+        {
+            await _notifier.WarningAsync(H["The batch's bank file was rejected or not sent, so it can't be downloaded."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (batch.Provider == DisbursementsConstants.Providers.Nacha)
+        {
+            // A bank file holds full account numbers, wherever it is downloaded from.
+            if (!await _authorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles))
+            {
+                return Forbid();
+            }
+
+            // A recorded file has its own history. Its page warns before one the bank may have is downloaded.
+            if (HttpContext.RequestServices.GetService<IAchFileService>() is { } achFiles
+                && await achFiles.FindByGroupAsync(DisbursementsConstants.AchOwnerKind, batch.ItemId, HttpContext.RequestAborted) is { } recorded)
+            {
+                return RedirectToAction(recorded.Status == AchFileStatus.Created ? "Download" : "Details", "AchFiles", new { id = recorded.ItemId });
+            }
+        }
+
+        if (await _files.ReadAsync(batch.ItemId, HttpContext.RequestAborted) is not { } file)
         {
             return NotFound();
         }
@@ -183,6 +213,13 @@ public sealed class DisbursementBatchesController : Controller
         }
 
         var count = await _disbursementService.SettleBatchAsync(batch, HttpContext.RequestAborted);
+
+        if (batch.Status == DisbursementBatchStatus.Released)
+        {
+            await _notifier.WarningAsync(H["The batch can't be marked paid yet: its bank file is not recorded as sent. Mark the file sent first."]);
+
+            return RedirectToAction(nameof(Index));
+        }
 
         await _notifier.SuccessAsync(H["{0} disbursements of the batch are recorded as paid.", count]);
 

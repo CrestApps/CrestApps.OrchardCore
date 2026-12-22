@@ -15,6 +15,9 @@ internal sealed class InMemoryAchReturnItemStore : InMemoryCatalog<AchReturnItem
     public Task<IReadOnlyList<AchReturnItem>> ListAboutAsync(AchReturnItemKind kind, string traceNumber, string code, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<AchReturnItem>>(Entries.Where(item => item.Kind == kind && item.TraceNumber == traceNumber && item.Code == code).ToList());
 
+    public Task<bool> HasForFileAsync(string fileId, CancellationToken cancellationToken = default)
+        => Task.FromResult(Entries.Any(item => item.FileId == fileId && item.Status != AchReturnItemStatus.Reviewed));
+
     public Task<IReadOnlyList<string>> ListPendingIdsAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<string>>(Entries.Where(item => item.Status == AchReturnItemStatus.Pending).Select(item => item.ItemId).ToList());
 

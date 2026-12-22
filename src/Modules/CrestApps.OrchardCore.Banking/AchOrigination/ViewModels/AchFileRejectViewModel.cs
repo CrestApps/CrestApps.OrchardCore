@@ -15,6 +15,12 @@ public class AchFileRejectViewModel
     public string Reason { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the person asked the bank and it did not process the file. Asked of every
+    /// file but a waiting one.
+    /// </summary>
+    public bool NotProcessed { get; set; }
+
+    /// <summary>
     /// Gets or sets the file.
     /// </summary>
     [BindNever]

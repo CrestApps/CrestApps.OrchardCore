@@ -22,6 +22,7 @@ internal sealed class AchReturnRatesReport : IReport
     private static readonly ReportStyle _over = ReportStyle.Create("#991B1B", "#FEE2E2", bold: true);
 
     private readonly INamedCatalog<AchOriginatorProfile> _profiles;
+    private readonly IAchOriginatedFileStore _files;
     private readonly IAchOriginatedEntryStore _entries;
     private readonly ISourceAccessService _access;
 
@@ -29,11 +30,13 @@ internal sealed class AchReturnRatesReport : IReport
 
     public AchReturnRatesReport(
         INamedCatalog<AchOriginatorProfile> profiles,
+        IAchOriginatedFileStore files,
         IAchOriginatedEntryStore entries,
         ISourceAccessService access,
         IStringLocalizer<AchReturnRatesReport> stringLocalizer)
     {
         _profiles = profiles;
+        _files = files;
         _entries = entries;
         _access = access;
         S = stringLocalizer;
@@ -61,6 +64,9 @@ internal sealed class AchReturnRatesReport : IReport
 
         foreach (var profile in (await _profiles.GetAllAsync(cancellationToken)).OrderBy(profile => profile.Name, StringComparer.OrdinalIgnoreCase))
         {
+            // A file that waits counts as sent for nobody: it would make every rate look lower than it is.
+            var unsent = await _files.ListUnsentIdsAsync(profile.ItemId, cancellationToken);
+
             foreach (var isDebit in new[] { true, false })
             {
                 var query = new AchEntryCountQuery
@@ -69,6 +75,7 @@ internal sealed class AchReturnRatesReport : IReport
                     IsDebit = isDebit,
                     FromUtc = range.FromUtc,
                     ToUtc = range.ToUtc,
+                    ExcludedFileIds = unsent,
                     Access = access,
                 };
                 var sent = await _entries.CountAsync(query, cancellationToken);
@@ -121,7 +128,7 @@ internal sealed class AchReturnRatesReport : IReport
             ],
             rows.Select(row => Row(row, S)).ToList());
 
-        table.Description = S["Test entries, rejected files and payments sent before files were recorded are not counted. The limits are the originator's, and only debits are held to them."].Value;
+        table.Description = S["Test entries, files not sent or rejected, and payments sent before files were recorded are not counted. The limits are the originator's, and only debits are held to them."].Value;
         table.EmptyMessage = S["No ACH originator sent an entry in these days."].Value;
 
         return document.Add(table);

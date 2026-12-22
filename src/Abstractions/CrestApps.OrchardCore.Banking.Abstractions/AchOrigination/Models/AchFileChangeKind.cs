@@ -29,4 +29,9 @@ public enum AchFileChangeKind
     /// The file was refused by the bank or never sent.
     /// </summary>
     Rejected,
+
+    /// <summary>
+    /// A send that stopped half way did not reach the bank, so the file waits to be sent again.
+    /// </summary>
+    Reopened,
 }

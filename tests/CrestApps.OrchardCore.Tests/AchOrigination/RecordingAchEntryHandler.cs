@@ -10,7 +10,9 @@ internal sealed class RecordingAchEntryHandler : IAchEntryHandler
 {
     public const string Kind = "TestPayment";
 
-    public string OwnerKind => Kind;
+    public string OwnerKind { get; init; } = Kind;
+
+    public List<AchReturnImportResult> Imports { get; } = [];
 
     public List<(string OwnerId, string Code)> Returned { get; } = [];
 
@@ -34,5 +36,9 @@ internal sealed class RecordingAchEntryHandler : IAchEntryHandler
     }
 
     public Task ImportedAsync(AchReturnImportResult result, string actor, CancellationToken cancellationToken = default)
-        => Task.CompletedTask;
+    {
+        Imports.Add(result);
+
+        return Task.CompletedTask;
+    }
 }

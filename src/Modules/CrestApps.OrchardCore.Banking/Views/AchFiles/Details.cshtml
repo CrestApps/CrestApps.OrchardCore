@@ -31,9 +31,13 @@
         {
             <button class="btn btn-primary" type="submit" asp-action="Send" asp-route-id="@file.ItemId" data-title="@T["Send to the bank"]" data-message="@T["Send the file to the bank through {0} now? A file is sent only once.", Model.TransportName]" data-url-af="RemoveUrl">@T["Send to the bank"]</button>
         }
-        @if (Model.CanDownload)
+        @if (Model.CanDownload && file.Status is not (AchFileStatus.Created or AchFileStatus.Rejected))
         {
-            <a class="btn @(file.Status == AchFileStatus.Created && string.IsNullOrEmpty(Model.TransportName) ? "btn-primary" : "btn-secondary")" role="button" asp-action="Download" asp-route-id="@file.ItemId">@T["Download"]</a>
+            <a class="btn btn-secondary" role="button" asp-action="Download" asp-route-id="@file.ItemId" data-title="@T["Download"]" data-message="@T["The bank has this file already, or may have it. Download it only to look at it: uploading it again pays or collects everything twice."]" data-url-af="RemoveUrl">@T["Download"]</a>
+        }
+        else if (Model.CanDownload && file.Status == AchFileStatus.Created)
+        {
+            <a class="btn @(string.IsNullOrEmpty(Model.TransportName) ? "btn-primary" : "btn-secondary")" role="button" asp-action="Download" asp-route-id="@file.ItemId">@T["Download"]</a>
         }
         @if (Model.CanTransmit && AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Transmitted))
         {
@@ -42,6 +46,10 @@
         @if (Model.CanTransmit && AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Acknowledged))
         {
             <a class="btn btn-secondary" role="button" asp-action="Acknowledge" asp-route-id="@file.ItemId" data-title="@T["Mark accepted"]" data-message="@T["Record that the bank accepted the file?"]" data-url-af="RemoveUrl UnsafeUrl">@T["Mark accepted"]</a>
+        }
+        @if (Model.CanTransmit && file.Status == AchFileStatus.Transmitting)
+        {
+            <a class="btn btn-secondary" role="button" asp-action="Reopen" asp-route-id="@file.ItemId" data-title="@T["Let it be sent again"]" data-message="@T["Did the bank confirm that it does not have the file? It waits to be sent again, and a data pipeline may send it on its next run."]" data-url-af="RemoveUrl UnsafeUrl">@T["Let it be sent again"]</a>
         }
         <a class="btn btn-secondary action-bar-secondary" role="button" asp-controller="AchReturns" asp-action="Index" asp-route-FileId="@file.ItemId">@T["Show its returns"]</a>
         @if (Model.CanTransmit && AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Rejected))

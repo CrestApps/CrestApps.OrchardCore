@@ -13,6 +13,10 @@
 {
     <a asp-action="Apply" asp-route-id="@item.ItemId" class="dropdown-item" data-title="@T["Apply the change"]" data-message="@T["Correct the bank account of {0} with what the bank sent? The account is unverified again until you check it.", item.Name]" data-url-af="RemoveUrl UnsafeUrl">@T["Apply the change"]</a>
 }
+@if (canReview && item.CanRetry)
+{
+    <a asp-action="Retry" asp-route-id="@item.ItemId" class="dropdown-item" data-title="@T["Try again"]" data-message="@T["Mark the payment to {0} as returned? Its feature must be on.", item.Name]" data-url-af="RemoveUrl UnsafeUrl">@T["Try again"]</a>
+}
 @if (!string.IsNullOrEmpty(item.FileId))
 {
     <a asp-controller="AchFiles" asp-action="Details" asp-route-id="@item.FileId" class="dropdown-item">@T["Show the file"]</a>

@@ -82,6 +82,19 @@ public sealed class AchOriginatedFileStore : DocumentCatalog<AchOriginatedFile, 
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> ListUnsentIdsAsync(string profileId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(profileId);
+
+        var created = nameof(AchFileStatus.Created);
+        var transmitting = nameof(AchFileStatus.Transmitting);
+
+        return (await Session.QueryIndex<AchOriginatedFileIndex>(index => index.ProfileId == profileId && (index.Status == created || index.Status == transmitting), collection: CollectionName).ListAsync(cancellationToken))
+            .Select(index => index.ItemId)
+            .ToList();
+    }
+
+    /// <inheritdoc />
     public async Task<bool> UsesProfileAsync(string profileId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(profileId);

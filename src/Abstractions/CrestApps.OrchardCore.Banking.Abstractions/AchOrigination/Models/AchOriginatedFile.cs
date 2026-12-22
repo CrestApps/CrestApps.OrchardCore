@@ -124,6 +124,12 @@ public sealed class AchOriginatedFile : CatalogItem
     public string TransmittedBy { get; set; }
 
     /// <summary>
+    /// Gets or sets when a transport or data pipeline took the file to send it, or <see langword="null"/>. Until the file
+    /// is sent, <see cref="TransmittedBy"/> names what took it.
+    /// </summary>
+    public DateTime? TransmissionStartedUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets the reference the transport gave for the file.
     /// </summary>
     public string TransportReference { get; set; }

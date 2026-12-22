@@ -7,7 +7,8 @@
     var canTransmit = await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.TransmitAchFiles);
 }
 
-@if (await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles))
+@* A file the bank may have is downloaded from its page, which warns first. *@
+@if (file.Status == AchFileStatus.Created && await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles))
 {
     <a asp-action="Download" asp-route-id="@file.ItemId" class="dropdown-item">@T["Download"]</a>
 }

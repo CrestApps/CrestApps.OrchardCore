@@ -46,4 +46,14 @@ public interface IDisbursementProvider
     /// <returns>Why the batch can't be made; empty when it can.</returns>
     Task<IReadOnlyList<string>> CheckBatchAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<string>>([]);
+
+    /// <summary>
+    /// Checks whether a released batch may be recorded as paid. A provider that knows the money can't have moved, such as
+    /// one whose bank file was not sent yet, says why.
+    /// </summary>
+    /// <param name="batch">The batch.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Why the batch can't be recorded as paid, or <see langword="null"/>.</returns>
+    Task<string> CheckSettleAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
+        => Task.FromResult<string>(null);
 }

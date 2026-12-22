@@ -32,7 +32,7 @@ public sealed class ManualAchFileTransport : IAchFileTransport
     public LocalizedString DisplayName => S["Download and upload by hand"];
 
     /// <inheritdoc />
-    public Task<AchTransmissionResult> SendAsync(AchOutgoingFile file, CancellationToken cancellationToken = default)
+    public Task<AchTransmissionResult> SendAsync(AchTransportOriginator originator, AchOutgoingFile file, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(file);
 
@@ -43,6 +43,10 @@ public sealed class ManualAchFileTransport : IAchFileTransport
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<AchIncomingFile>> ReceiveAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<AchIncomingFile>> ReceiveAsync(AchTransportOriginator originator, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<AchIncomingFile>>([]);
+
+    /// <inheritdoc />
+    public Task AcknowledgeAsync(AchTransportOriginator originator, AchIncomingFile file, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
 }

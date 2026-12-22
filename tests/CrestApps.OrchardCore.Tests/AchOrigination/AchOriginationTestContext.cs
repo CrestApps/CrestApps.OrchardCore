@@ -70,6 +70,7 @@ internal sealed class AchOriginationTestContext
         FileService = new AchFileService(
             Files,
             Entries,
+            Items,
             Contents,
             Profiles,
             Banking.Manager,
@@ -108,11 +109,14 @@ internal sealed class AchOriginationTestContext
             session.Object,
             localClock,
             clock.Object,
+            ReturnLog,
             RecipeRoundTrip.Localizer<AchReturnService>());
         Observers.Add(Observer);
     }
 
     public BankingTestContext Banking { get; }
+
+    public RecordingLogger<AchReturnService> ReturnLog { get; } = new();
 
     public AchOriginationSettings Settings { get; } = new();
 

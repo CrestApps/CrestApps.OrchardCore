@@ -86,6 +86,12 @@ public sealed class AchOriginatedEntryStore : DocumentCatalog<AchOriginatedEntry
             entries = entries.Where(restrict);
         }
 
+        if (query.ExcludedFileIds is { Count: > 0 } excluded)
+        {
+            var fileIds = excluded.ToArray();
+            entries = entries.Where(index => index.FileId.IsNotIn(fileIds));
+        }
+
         if (query.FromUtc is { } from)
         {
             entries = entries.Where(index => index.CreatedUtc >= from);

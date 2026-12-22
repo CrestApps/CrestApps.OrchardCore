@@ -219,7 +219,19 @@ public sealed class AchFilesController : Controller
             return Forbid();
         }
 
-        if (await FindAsync(id, SourceAccessLevel.Manage) is not { } file || await _files.DownloadAsync(file.ItemId, HttpContext.RequestAborted) is not { } content)
+        if (await FindAsync(id, SourceAccessLevel.Manage) is not { } file)
+        {
+            return NotFound();
+        }
+
+        if (file.Status == AchFileStatus.Rejected)
+        {
+            await _notifier.WarningAsync(H["The file was rejected or not sent, so it can't be downloaded: its payments may be in another file."]);
+
+            return RedirectToAction(nameof(Details), new { id = file.ItemId });
+        }
+
+        if (await _files.DownloadAsync(file.ItemId, HttpContext.RequestAborted) is not { } content)
         {
             return NotFound();
         }
@@ -244,6 +256,11 @@ public sealed class AchFilesController : Controller
     [Admin("banking/ach-files/acknowledge/{id}", "AchFilesAcknowledge")]
     public Task<IActionResult> Acknowledge(string id)
         => ChangeAsync(id, AchOriginationPermissions.TransmitAchFiles, file => _files.AcknowledgeAsync(file.ItemId, HttpContext.RequestAborted), H["The file is recorded as accepted by the bank."]);
+
+    [HttpPost]
+    [Admin("banking/ach-files/reopen/{id}", "AchFilesReopen")]
+    public Task<IActionResult> Reopen(string id)
+        => ChangeAsync(id, AchOriginationPermissions.TransmitAchFiles, file => _files.ReopenAsync(file.ItemId, HttpContext.RequestAborted), H["The file waits to be sent again."]);
 
     [Admin("banking/ach-files/reject/{id}", "AchFilesReject")]
     public async Task<IActionResult> Reject(string id)
@@ -276,11 +293,23 @@ public sealed class AchFilesController : Controller
             return NotFound();
         }
 
-        var result = await _files.RejectAsync(file.ItemId, model.Reason, HttpContext.RequestAborted);
-
-        if (!result.Succeeded)
+        if (string.IsNullOrWhiteSpace(model.Reason))
         {
-            ModelState.AddModelError(nameof(model.Reason), result.Message);
+            ModelState.AddModelError(nameof(model.Reason), S["Enter why the file was rejected or not sent."]);
+        }
+
+        if (file.Status != AchFileStatus.Created && !model.NotProcessed)
+        {
+            ModelState.AddModelError(nameof(model.NotProcessed), S["Ask the bank first, then confirm that it did not process the file."]);
+        }
+
+        if (ModelState.IsValid && await _files.RejectAsync(file.ItemId, model.Reason, model.NotProcessed, HttpContext.RequestAborted) is { Succeeded: false } refused)
+        {
+            ModelState.AddModelError(string.Empty, refused.Message);
+        }
+
+        if (!ModelState.IsValid)
+        {
             model.File = file;
 
             return View(await RejectEditorAsync(model));

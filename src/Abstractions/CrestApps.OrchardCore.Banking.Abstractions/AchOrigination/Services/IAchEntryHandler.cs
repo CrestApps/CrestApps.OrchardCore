@@ -42,9 +42,10 @@ public interface IAchEntryHandler
     Task RejectAsync(AchOriginatedFile file, IReadOnlyList<AchOriginatedEntry> entries, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Called once at the end of an import, in its unit of work, with what it did.
+    /// Called once at the end of an import, in its unit of work, with what it did to this handler's records.
     /// </summary>
-    /// <param name="result">What the import did.</param>
+    /// <param name="result">The returns and notices of this handler's entries, and the problems of those, of the file
+    /// itself and of lines no entry was found for. The problems of another kind of record are left out.</param>
     /// <param name="actor">Who imported the file.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task.</returns>

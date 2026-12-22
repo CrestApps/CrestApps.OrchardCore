@@ -27,6 +27,14 @@ public interface IAchReturnItemStore : ICatalog<AchReturnItem>
     Task<IReadOnlyList<AchReturnItem>> ListAboutAsync(AchReturnItemKind kind, string traceNumber, string code, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns whether the bank sent back anything about a file, leaving out what a person already reviewed.
+    /// </summary>
+    /// <param name="fileId">The file's id.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="true"/> when it did.</returns>
+    Task<bool> HasForFileAsync(string fileId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lists the ids of the notices of change that wait to be applied, oldest first.
     /// </summary>
     /// <param name="cancellationToken">A token to cancel the work.</param>

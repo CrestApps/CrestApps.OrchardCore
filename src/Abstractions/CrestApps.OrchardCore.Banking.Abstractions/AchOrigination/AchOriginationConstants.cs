@@ -37,6 +37,11 @@ public static class AchOriginationConstants
     public const string SettingsGroupId = "banking";
 
     /// <summary>
+    /// The notification type of a bank file a data pipeline delivered that could not be recorded as sent.
+    /// </summary>
+    public const string UnconfirmedFileNotificationType = "AchFileUnconfirmed";
+
+    /// <summary>
     /// The feature ids.
     /// </summary>
     public static class Features

@@ -32,6 +32,10 @@
         </div>
         <ul class="list-unstyled mt-3 mb-0">
             <li>@(string.IsNullOrEmpty(file.CreatedBy) ? T["Made {0}.", await LocalAsync(file.CreatedUtc)] : T["Made {0} by {1}.", await LocalAsync(file.CreatedUtc), file.CreatedBy])</li>
+            @if (file.Status == AchFileStatus.Transmitting && file.TransmissionStartedUtc is { } started)
+            {
+                <li class="text-danger">@T["{0} started to send it {1}, and the site does not know whether the bank has it.", string.IsNullOrEmpty(file.TransmittedBy) ? T["The site"].Value : file.TransmittedBy, await LocalAsync(started)]</li>
+            }
             @if (file.TransmittedUtc is { } sent)
             {
                 <li>@(string.IsNullOrEmpty(file.TransmittedBy) ? T["Sent {0}.", await LocalAsync(sent)] : T["Sent {0} by {1}.", await LocalAsync(sent), file.TransmittedBy])</li>

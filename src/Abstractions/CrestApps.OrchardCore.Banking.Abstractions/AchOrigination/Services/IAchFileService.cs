@@ -46,11 +46,12 @@ public interface IAchFileService
     Task<AchOriginatedFile> FindByGroupAsync(string ownerKind, string groupId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Reads a file's content, which holds full account numbers, and records that it was downloaded.
+    /// Reads a file's content, which holds full account numbers, and records that it was downloaded. A rejected file is
+    /// never given out: its payments may be in another file.
     /// </summary>
     /// <param name="id">The file's id.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The content, or <see langword="null"/> when there is none or it can't be read.</returns>
+    /// <returns>The content, or <see langword="null"/> when the file was rejected or can't be read.</returns>
     Task<byte[]> DownloadAsync(string id, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -60,6 +61,26 @@ public interface IAchFileService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>Whether the file was sent.</returns>
     Task<AchFileActionResult> TransmitAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes a file to send it by other means than its transport, such as a data pipeline: it is saved as
+    /// <see cref="AchFileStatus.Transmitting"/> before anything leaves the site, so nobody else sends it, and it is not
+    /// sent again by itself when the sending fails. Call <see cref="MarkTransmittedAsync"/> once the bank has it.
+    /// </summary>
+    /// <param name="id">The file's id.</param>
+    /// <param name="claimedBy">What sends it, such as the pipeline's name.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Whether the caller may send the file.</returns>
+    Task<AchFileActionResult> ClaimAsync(string id, string claimedBy, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Records that a send that stopped half way did not reach the bank, so the file waits to be sent again. Only a person
+    /// who asked the bank may say so.
+    /// </summary>
+    /// <param name="id">The file's id.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Whether the file changed.</returns>
+    Task<AchFileActionResult> ReopenAsync(string id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Records that a file was sent to the bank. A file is sent once: a second call changes nothing.
@@ -79,11 +100,15 @@ public interface IAchFileService
     Task<AchFileActionResult> AcknowledgeAsync(string id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Records that the bank refused a file, or that it was never sent. The records in it are told that no money moved.
+    /// Records that the bank refused a file, or that it was never sent. The records in it are told that no money moved, so
+    /// they can be paid again. It is refused when the bank sent back anything about the file, which proves it processed
+    /// it, and while the feature the payments belong to is off.
     /// </summary>
     /// <param name="id">The file's id.</param>
     /// <param name="reason">Why.</param>
+    /// <param name="notProcessed">Whether the person confirmed with the bank that it did not process the file, which any
+    /// file but a waiting one needs.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>Whether the file changed.</returns>
-    Task<AchFileActionResult> RejectAsync(string id, string reason, CancellationToken cancellationToken = default);
+    Task<AchFileActionResult> RejectAsync(string id, string reason, bool notProcessed = false, CancellationToken cancellationToken = default);
 }
