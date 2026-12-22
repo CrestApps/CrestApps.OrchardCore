@@ -533,25 +533,65 @@ A provider can report a fraud rating with the verification (`PaymentVerification
 
 ## Kept payment methods
 
-**`ISavedPaymentMethodStore`** (in `CrestApps.OrchardCore.Checkout.Abstractions`, registered by the **Checkout** feature) holds the payment methods each customer kept for charges made without them present, whatever provider holds them. A module uses it to find a customer's cards and charge one later, for example to renew a subscription charged to the card on file, through [`ITransactionCommandService.ChargeSavedPaymentMethodAsync`](transactions.md#charging-a-kept-card).
+**`ISavedPaymentMethodStore`** (in `CrestApps.OrchardCore.Checkout.Abstractions`, registered by the **Checkout** feature) holds the payment methods each party kept for charges made without them present, whatever provider holds them. A party is a [`PartyRef`](parties.md): a user (`PartyRef(PartyKinds.User, userId)`), an account, a customer record or any other party kind. A module uses the store to find a party's payment methods and charge one later, for example to renew a subscription charged to the card on file, through [`ITransactionCommandService.ChargeSavedPaymentMethodAsync`](transactions.md#charging-a-kept-card).
 
-- **How it fills.** When a checkout whose `CheckoutSession.SavePaymentMethod` is set completes, `SavedPaymentMethodCheckoutHandler` reads back the card each confirmed attempt kept (`ICheckoutSavedPaymentMethodProvider.GetSavedPaymentMethodAsync`) and saves it for the session's owner (`CheckoutSession.OwnerId`). That covers every checkout that keeps the card, such as an [installment plan's](installment-plans.md) first payment and a booking deposit. A guest checkout keeps nothing here. A card that can't be read back is logged and skipped; it never fails the checkout.
-- **What it keeps.** One `CustomerPaymentMethod` per owner and card: `ItemId`, `OwnerId`, the provider's `SavedPaymentMethod` (provider key, customer and payment method references, brand, last four digits, expiry), `IsDefault`, `SourceSessionId`, `CreatedUtc`, `UpdatedUtc` and `LastChargedUtc`. The card itself stays with the provider. The same card kept again (same owner, provider and `PaymentMethodReference`) updates the record instead of adding another, so a renewed expiry is picked up.
-- **The default card.** The owner's first card becomes their default. `SetDefaultAsync` moves it, and removing the default makes the newest remaining card the default. `GetDefaultAsync` returns the default, or else the newest card that has not expired.
+- **How it fills.** When a checkout whose `CheckoutSession.SavePaymentMethod` is set completes, `SavedPaymentMethodCheckoutHandler` reads back the payment method each confirmed attempt kept (`ICheckoutSavedPaymentMethodProvider.GetSavedPaymentMethodAsync`) and saves it for the session's owner, the signed-in user. That covers every checkout that keeps the card, such as an [installment plan's](installment-plans.md) first payment and a booking deposit. A guest checkout keeps nothing here. A payment method that can't be read back is logged and skipped; it never fails the checkout. An account's billing admin adds payment methods for the account on its [payment methods page](#an-accounts-payment-methods).
+- **What it keeps.** One `CustomerPaymentMethod` per owner and payment method: `ItemId`, the owner (`OwnerKind` and `OwnerId`, read together as `Owner`), the provider's `SavedPaymentMethod` (provider key, customer and payment method references, brand, last four digits, expiry, and `GatewayMode`, live or testing, when the provider says which), `IsDefault`, `SourceSessionId`, `AddedById` (the user who added it), `CreatedUtc`, `UpdatedUtc` and `LastChargedUtc`. The card or bank account itself stays with the provider. The same payment method kept again (same owner, provider and `PaymentMethodReference`) updates the record instead of adding another, so a renewed expiry is picked up.
+- **The default.** The owner's first payment method becomes their default. `SetDefaultAsync` moves it, and removing the default makes the newest remaining one the default. `GetDefaultAsync` returns the default, or else the newest one that has not expired.
+- **Test and live.** A payment method kept in a provider's test mode can't be charged in live mode, or the other way around. A provider with two modes registers an **`ICheckoutGatewayModeProvider`** (`Key` and the current `Mode`), as Stripe does. A payment method of the other mode is then never the default and can't be made the default, and the first one kept in the current mode becomes the default. The payment method pages still list it, marked **Test mode** or **Live mode**, so it can be removed. One whose mode was not recorded, because it was kept before this version, counts as one of the current mode.
+- **Who added it.** `AddedById` and `CreatedUtc` record which signed-in user kept it first and when. Only the id is stored; the account's page and the **Saved payment methods** report look the name up. It is a record only: the payment method belongs to its owner.
 
 | Member | What it does |
 | --- | --- |
-| `ListAsync(ownerId)` | The owner's cards, the default first, then the newest. |
-| `FindAsync(ownerId, id)` | One of the owner's cards, or `null` when the owner has none with that id. |
-| `FindByIdAsync(id)` | A card whoever it belongs to. Server code that charges it checks `OwnerId` itself, as `ChargeSavedPaymentMethodAsync` does. |
-| `GetDefaultAsync(ownerId)` | The card to charge when none is named. |
-| `SaveAsync(ownerId, paymentMethod, sourceSessionId)` | Keeps a card for the owner, or updates it. |
-| `SetDefaultAsync(ownerId, id)` | Makes one of the owner's cards their default. |
+| `ListAsync(owner)` | The owner's payment methods, the default first, then the newest. |
+| `FindAsync(owner, id)` | One of the owner's payment methods, or `null` when the owner has none with that id. |
+| `FindByIdAsync(id)` | A payment method whoever it belongs to. Server code that charges it checks `Owner` itself, as `ChargeSavedPaymentMethodAsync` does. |
+| `GetDefaultAsync(owner)` | The payment method to charge when none is named. |
+| `SaveAsync(owner, paymentMethod, sourceSessionId, addedById)` | Keeps a payment method for the owner, or updates it. |
+| `SetDefaultAsync(owner, id)` | Makes one of the owner's payment methods their default. |
 | `MarkChargedAsync(id, chargedUtc)` | Records a successful charge without the owner present. |
-| `RemoveAsync(ownerId, id)` | Forgets one of the owner's cards. |
-| `RemoveAllAsync(ownerId)` | Forgets all of them. Erasing a customer's personal data does this. |
+| `RemoveAsync(owner, id)` | Forgets one of the owner's payment methods. |
+| `RemoveAllAsync(owner)` | Forgets all of them. Erasing a user's personal data does this for the user; an account's payment methods stay with the account. |
 
-Every lookup that takes an owner returns only that owner's cards, so an id sent from a browser can never reach someone else's card. Removing a card only stops this site from offering or charging it from the store: the provider is not asked to delete it, and a record that keeps its own copy, such as an installment plan's `InstallmentPlan.PaymentMethod`, keeps charging it.
+Every lookup that takes an owner returns only that owner's payment methods, so an id sent from a browser can never reach another party's. Removing one only stops this site from offering or charging it from the store: the provider is not asked to delete it, and a record that keeps its own copy, such as an installment plan's `InstallmentPlan.PaymentMethod`, keeps charging it.
+
+The members that take a user id as a string (`ListAsync(string ownerId)` and the rest) still work and are marked obsolete: they read and write the user's payment methods.
+
+Payment methods kept before owners had a kind belong to their user: the Checkout migration asks for a background step that gives them the `User` kind, 500 a minute, and goes on after a restart until none is left. Lookups read one it has not reached yet as its user's, so nothing is lost while it runs.
+
+### Who pays: payer resolution
+
+A charge without the payer present looks for a payment method in this order, and charges the first default it finds. Every module uses the same order (`TransactionPaymentMethodOwners` in `CrestApps.OrchardCore.Checkout.Abstractions`): the saved card charges, invoices charged automatically and the payments of an [installment plan](installment-plans.md) or an invoice's payment schedule.
+
+1. The transaction's **payer** (`Transaction.PayerKind` and `PayerId`), such as the account an invoice is billed to. Invoicing records the bill-to party as the payer when it issues an invoice.
+2. The parties that pay for the payer, from **`IPaymentMethodOwnerResolver`** (`GetOwnersAsync(payer)`). The default resolver adds the party its [billing profile](parties.md) names in `PartyBillingProfile.PaymentMethodOwner`: a customer record that belongs to a user names that user, so a customer's invoice is charged to the user's card.
+
+The user who owns a transaction (`Transaction.OwnerId`) pays it with their own payment methods only when it names no payer, or when they are the payer or the user of the payer's customer record. A buyer who orders for an account owns the order's debt, but the account owes it: the buyer's own card is never charged for it, also when the account keeps no payment method. The invoice is then sent to the account to pay. A guest owner, such as an invoice reached by its pay link, keeps none.
+
+A charge that names no payment method is charged to the **default of the day it is charged**. **Make default** and **Remove** therefore change what charges already scheduled do. A payment method someone chose for a charge stays the one charged.
+
+A payment method named by id (`ChargeSavedPaymentMethodAsync(id, savedPaymentMethodId)`) is charged only when it belongs to one of these parties.
+
+### An account's payment methods
+
+Each account a signed-in user manages the billing of (`PartyAccess.Billing`, such as an account's admin) gets a payment methods page in the storefront account menu (**Account payment methods**, or **Payment methods for {name}** for a person who pays for several), at `account/billing/{kind}/{id}/payment-methods` (route `CheckoutPartyPaymentMethods`). The page lists the account's payment methods with their expiry, when each was added and by whom, when it was last charged, and **Make default** and **Remove**, and **Add a payment method** keeps a new one through a provider that can set one up without a payment. A user's own cards stay on their **Payment methods** page; a party whose payment methods are its user's (a customer record) gets no page of its own. Every other address answers *not found*: another account's, one the user is only a member of, and any of them without the permission.
+
+:::warning[Grant the permission on a site that already uses Checkout]
+
+The page needs the **Manage the saved payment methods of the parties you pay for** permission (`CheckoutPermissions.ManageOwnPaymentMethods`). The Authenticated role gets it only when Checkout is turned on for the first time. A site where Checkout was already on when it was updated doesn't get it: until an administrator grants it to **Authenticated** under **Access control** → **Roles**, no account admin sees the page or its menu entry. Invoices are still charged to the payment methods an account has.
+
+:::
+
+A payment method an admin added belongs to the account, not to that person. It stays, and invoices are still charged to it, when the admin leaves the account or their user is deleted. If it should not be used anymore, such as a card in that person's own name, another admin of the account removes it on this page.
+
+A provider offers itself there by implementing **`ICheckoutPaymentMethodSetupProvider`**:
+
+| Member | What it does |
+| --- | --- |
+| `BeginSetupAsync(context)` | Starts keeping a payment method for `context.Owner`. Returns `PaymentMethodSetupResult.Kept(method)` when it is kept at once, or `Redirect(url)` to send the user to the provider's page, which comes back to `context.ReturnUrl` with the provider's own reference to the setup added to its query. |
+| `CompleteSetupAsync(context)` | Finishes a setup the provider's page completed, with the query it came back with in `context.ProviderData`, and returns the payment method kept. The query comes from the browser, so the provider asks its gateway which owner and user that setup was begun for and keeps nothing when they are not `context.Owner` and `context.UserId`. |
+
+The page keeps the setup's state (owner, provider and user) in a protected value that expires after an hour, so a return can't keep a payment method for another party. Stripe takes a card on its own page (see [A card for an account](payments.md#a-card-for-an-account)); the test payment provider keeps one at once.
 
 With Stripe enabled, the storefront account page **Payment methods** (`account/payment-methods`) lists the kept cards under **Cards for automatic payments**, from any provider, with **Make default** and **Remove**, above the cards saved for checkout. See [Payments](payments.md#saved-cards-for-the-buyers-own-purchases).
 
@@ -774,8 +814,12 @@ An abandoned checkout is one with the status `Expired`: the sweep expires a chec
 | `ProviderKey` | Payment method | The provider that keeps it. |
 | `IsExpired` | Expired | Whether the card's expiry has passed when the report runs. No card detail, such as the brand, expiry or digits, is exposed. |
 | `IsDefault` | Default | |
-| `UserId` | User ID | Joins **Users**. |
-| `CreatedUtc` | Kept | The main date. |
+| `UserId` | User ID | The user who owns it; empty for another kind of party, such as an account. Joins **Users**. |
+| `OwnerKind` | Owner kind | `User`, `Account` or another party kind. |
+| `OwnerId` | Owner ID | The party that owns it. |
+| `AddedById` | Added by user ID | Joins **Users**. |
+| `AddedByName` | Added by | The name of the user who added it for another party, such as an account, looked up when the report runs. Empty for a buyer's own. |
+| `CreatedUtc` | Kept | The main date, when it was added. |
 
 The payment attempts and refunds Checkout records are in the [Transactions](transactions.md#report-builder-data-source) data source.
 

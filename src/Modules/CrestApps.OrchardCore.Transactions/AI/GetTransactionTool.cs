@@ -158,6 +158,7 @@ internal sealed class GetTransactionTool : TransactionAIToolBase
             ? new
             {
                 paymentMethod = transaction.AutoCollection?.PaymentMethodDescription,
+                chargesPayersDefaultPaymentMethodOfTheDay = charge.ChargesDefaultPaymentMethod,
                 nextAttemptAt = await LocalTimeAsync(services, charge.NextAttemptUtc),
                 declinedSoFar = charge.Attempts,
                 lastFailure = charge.Attempts > 0 ? charge.LastFailure : null,

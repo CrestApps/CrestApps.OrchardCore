@@ -1,3 +1,4 @@
+@using CrestApps.OrchardCore.Payments
 @using CrestApps.OrchardCore.Stripe.ViewModels
 @model AccountPaymentMethodsViewModel
 
@@ -24,13 +25,18 @@ else
             @foreach (var kept in Model.KeptPaymentMethods)
             {
                 var method = kept.PaymentMethod;
+                var isOtherMode = Model.OtherModeIds.Contains(kept.ItemId);
                 <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
                     <div class="d-flex align-items-center gap-3">
                         <span class="fa-regular fa-credit-card fa-lg text-body-secondary" aria-hidden="true"></span>
                         <div>
                             <div class="fw-semibold">
                                 @method?.Describe()
-                                @if (kept.IsDefault)
+                                @if (isOtherMode)
+                                {
+                                    <span class="badge text-bg-secondary ms-1">@(method.GatewayMode == GatewayMode.Testing ? T["Test mode"] : T["Live mode"])</span>
+                                }
+                                else if (kept.IsDefault)
                                 {
                                     <span class="badge text-bg-primary ms-1">@T["Default"]</span>
                                 }
@@ -39,10 +45,14 @@ else
                             {
                                 <div class="small text-body-secondary">@T["Expires {0:00}/{1}", month, year]</div>
                             }
+                            @if (isOtherMode)
+                            {
+                                <div class="small text-body-secondary">@(method.GatewayMode == GatewayMode.Testing ? T["It was added while payments were in test mode, so it is not charged."] : T["It was added while payments were live, so it is not charged in test mode."])</div>
+                            }
                         </div>
                     </div>
                     <div class="d-flex gap-2">
-                        @if (!kept.IsDefault)
+                        @if (!kept.IsDefault && !isOtherMode)
                         {
                             <form method="post" action="@Url.RouteUrl("AccountKeptPaymentMethodDefault", new { id = kept.ItemId })">
                                 @Html.AntiForgeryToken()

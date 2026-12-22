@@ -89,6 +89,8 @@ public sealed class Startup : StartupBase
 
         services.AddDataMigration<StripeWebhookMigrations>();
         services.AddIndexProvider<ProcessedStripeWebhookEventIndexProvider>();
+        services.AddDataMigration<StripePartyCustomerMigrations>();
+        services.AddIndexProvider<StripePartyCustomerIndexProvider>();
 
         services.AddScoped<IStripeSubscriptionService, StripeSubscriptionService>();
         services.AddScoped<IStripePaymentIntentService, StripePaymentIntentService>();
@@ -186,11 +188,17 @@ public sealed class CheckoutStartup : StartupBase
         // Scoped so the one-time and recurring obligations of one begin resolve the same Stripe customer.
         services.AddScoped<IStripeCheckoutCustomerResolver, StripeCheckoutCustomerResolver>();
         services.AddScoped<IStripeWalletService, StripeWalletService>();
+        services.AddScoped<ICheckoutGatewayModeProvider, StripeGatewayModeProvider>();
         services.AddScoped<StripeCheckoutPaymentProvider>();
         services.AddScoped<ICheckoutPaymentProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutPaymentRefundProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutSavedPaymentMethodProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutRecurringPaymentProvider, StripeRecurringPaymentProvider>();
+
+        // Adds a card without a payment from a payment methods page, on Stripe's own page.
+        services.AddScoped<IStripePartyCustomerStore, StripePartyCustomerStore>();
+        services.AddScoped<IStripePaymentMethodSetupService, StripePaymentMethodSetupService>();
+        services.AddScoped<ICheckoutPaymentMethodSetupProvider, StripePaymentMethodSetupProvider>();
         services.AddDisplayDriver<CheckoutFlowPaymentMethod, StripeCheckoutPaymentMethodDisplayDriver>();
         services.AddScoped<ICheckoutPaymentClientConfigurationProvider, StripeCheckoutClientConfigurationProvider>();
     }

@@ -18,4 +18,10 @@ public class AccountPaymentMethodsViewModel
     /// any provider, the default first.
     /// </summary>
     public IReadOnlyList<CustomerPaymentMethod> KeptPaymentMethods { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the identifiers of the kept cards of the provider's other mode, such as a test card on a live site,
+    /// which can't be charged now.
+    /// </summary>
+    public IReadOnlySet<string> OtherModeIds { get; set; } = new HashSet<string>();
 }

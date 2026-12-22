@@ -1,5 +1,7 @@
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Core.Indexes;
@@ -89,15 +91,15 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
 
             if (_serviceProvider.GetService<ISavedPaymentMethodStore>() is not { } paymentMethods)
             {
-                result.Fail(S["Saved cards are charged through the 'Checkout' feature. Enable it to charge one."]);
+                result.Fail(S["Saved payment methods are charged through the 'Checkout' feature. Enable it to charge one."]);
 
                 return false;
             }
 
+            var named = !string.IsNullOrEmpty(savedPaymentMethodId);
             SavedPaymentMethod card;
-            string savedId = null;
 
-            if (string.IsNullOrEmpty(savedPaymentMethodId) && !string.IsNullOrEmpty(request.SourceSessionId))
+            if (!named && !string.IsNullOrEmpty(request.SourceSessionId))
             {
                 // The card a checkout kept: a guest's card, or the card a plan's or a booking's checkout kept for it.
                 var source = await _serviceProvider.GetRequiredService<ICheckoutSessionStore>().GetAsync(request.SourceSessionId, cancellationToken);
@@ -113,29 +115,35 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             }
             else
             {
-                var saved = string.IsNullOrEmpty(transaction.OwnerId)
-                    ? null
-                    : string.IsNullOrEmpty(savedPaymentMethodId)
-                        ? await paymentMethods.GetDefaultAsync(transaction.OwnerId, cancellationToken)
-                        : await paymentMethods.FindAsync(transaction.OwnerId, savedPaymentMethodId, cancellationToken);
+                // The payer's own payment methods pay it, such as the account an invoice is billed to, then those of the
+                // parties that pay for the payer.
+                var saved = named
+                    ? await paymentMethods.FindByIdAsync(savedPaymentMethodId, cancellationToken)
+                    : await FindDefaultAsync(transaction, cancellationToken);
+
+                if (named && !TransactionPaymentMethodOwners.IsOwnedByAny(saved, await GetOwnersAsync(transaction, cancellationToken)))
+                {
+                    saved = null;
+                }
 
                 card = saved?.PaymentMethod;
-                savedId = saved?.ItemId;
             }
 
-            if (card is null || card.IsExpired(_clock.UtcNow))
+            if (card is null || card.IsExpired(_clock.UtcNow) || !card.IsOfCurrentMode(_serviceProvider.GetServices<ICheckoutGatewayModeProvider>()))
             {
-                result.Fail(S["The owner kept no saved card that can be charged."]);
+                result.Fail(S["The payer kept no saved payment method that can be charged."]);
 
                 return false;
             }
 
             var description = card.Describe();
 
+            // Only a payment method someone named is kept with the charge. The default is looked up again when it is charged,
+            // so making another one the default, or removing one, changes what charges already scheduled do.
             transaction.AutoCharge = new TransactionAutoCharge
             {
-                SavedPaymentMethodId = savedId,
-                SourceSessionId = savedId is null ? request.SourceSessionId : null,
+                SavedPaymentMethodId = named ? savedPaymentMethodId : null,
+                SourceSessionId = named ? null : request.SourceSessionId,
                 RetryDays = request.RetryDays,
                 NextAttemptUtc = request.ChargeOnUtc,
             };
@@ -145,7 +153,9 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 PaymentMethodDescription = description,
             };
 
-            AddNote(transaction, S["The balance will be charged to {0} when it is due.", description].Value);
+            AddNote(transaction, transaction.AutoCharge.ChargesDefaultPaymentMethod
+                ? S["The balance will be charged to the payer's default payment method, now {0}, when it is due.", description].Value
+                : S["The balance will be charged to {0} when it is due.", description].Value);
 
             return true;
         }, cancellationToken);
@@ -160,7 +170,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         {
             if (transaction.AutoCharge is not { } scheduled)
             {
-                result.Fail(S["No charge of a saved card is scheduled on this transaction."]);
+                result.Fail(S["No charge of a saved payment method is scheduled on this transaction."]);
 
                 return false;
             }
@@ -174,9 +184,15 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             }
 
             var now = _clock.UtcNow;
+
+            // Nobody named a payment method: the payer's default of today. With none left the command is still called, because
+            // it first applies money an earlier charge took, and then refuses, which hands the balance to the payer.
+            var current = scheduled.ChargesDefaultPaymentMethod
+                ? await FindDefaultAsync(transaction, cancellationToken)
+                : null;
             var charged = string.IsNullOrEmpty(scheduled.SavedPaymentMethodId) && !string.IsNullOrEmpty(scheduled.SourceSessionId)
                 ? await _commands.ChargeKeptPaymentMethodAsync(transaction.ItemId, scheduled.SourceSessionId, cancellationToken)
-                : await _commands.ChargeSavedPaymentMethodAsync(transaction.ItemId, scheduled.SavedPaymentMethodId, cancellationToken);
+                : await _commands.ChargeSavedPaymentMethodAsync(transaction.ItemId, current?.ItemId ?? scheduled.SavedPaymentMethodId, cancellationToken);
 
             // The charge saved the transaction it changed, and a save detaches what the session read before, so the
             // transaction is read again: changing the copy read before would put back the balance the charge paid.
@@ -189,6 +205,18 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             var failure = string.IsNullOrWhiteSpace(charged.Event?.Reason) ? string.Join(" ", charged.Errors) : charged.Event.Reason;
 
             transaction.AutoCharge = charge;
+
+            if (current?.PaymentMethod is { } currentMethod)
+            {
+                // The history, the reminders and the notices name what was charged, not what was the default when it was
+                // scheduled.
+                transaction.AutoCollection = new TransactionAutoCollection
+                {
+                    ProviderKey = currentMethod.ProviderKey,
+                    PaymentMethodDescription = currentMethod.Describe(),
+                };
+            }
+
             charge.Attempts += charged.ChargeStatus == SavedPaymentMethodChargeStatus.Declined ? 1 : 0;
             charge.LastAttemptUtc = now;
             result.ChargeStatus = charged.ChargeStatus;
@@ -328,10 +356,18 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
 
             transaction.AutoCharge = null;
             transaction.AutoCollection = null;
-            AddNote(transaction, S["The scheduled charge of the saved card was canceled; the owner pays the balance themselves."].Value);
+            AddNote(transaction, S["The scheduled charge of the saved payment method was canceled; the payer pays the balance themselves."].Value);
 
             return Task.FromResult(true);
         }, cancellationToken);
+
+    private Task<IReadOnlyList<PartyRef>> GetOwnersAsync(Transaction transaction, CancellationToken cancellationToken)
+        => TransactionPaymentMethodOwners.GetAsync(transaction, _serviceProvider.GetService<IPaymentMethodOwnerResolver>(), cancellationToken);
+
+    private async Task<CustomerPaymentMethod> FindDefaultAsync(Transaction transaction, CancellationToken cancellationToken)
+        => _serviceProvider.GetService<ISavedPaymentMethodStore>() is { } paymentMethods
+            ? await TransactionPaymentMethodOwners.GetDefaultAsync(paymentMethods, await GetOwnersAsync(transaction, cancellationToken), cancellationToken)
+            : null;
 
     // The owner pays it themselves from now on: no card is charged, and the overdue reminders take over.
     private void HandOver(Transaction transaction, string reason)
@@ -342,8 +378,8 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         transaction.AutoCollection = null;
 
         AddNote(transaction, string.IsNullOrEmpty(reason)
-            ? S["{0} was not charged again; the owner is asked to pay the balance.", card ?? S["The saved card"].Value].Value
-            : S["{0} was not charged again ({1}); the owner is asked to pay the balance.", card ?? S["The saved card"].Value, reason].Value);
+            ? S["{0} was not charged again; the payer is asked to pay the balance.", card ?? S["The saved payment method"].Value].Value
+            : S["{0} was not charged again ({1}); the payer is asked to pay the balance.", card ?? S["The saved payment method"].Value, reason].Value);
     }
 
     private async Task RecordIssueAsync(Transaction transaction, string reason, CancellationToken cancellationToken)
@@ -358,7 +394,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             await recorder.RecordAsync(new PaymentIssue
             {
                 Kind = PaymentIssueKinds.AutoChargeFailed,
-                Message = S["The saved card could not be charged for {0}, so its owner was asked to pay.", transaction.Title].Value,
+                Message = S["The saved payment method could not be charged for {0}, so the payer was asked to pay.", transaction.Title].Value,
                 Error = reason,
                 ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
                 ReferenceId = transaction.ItemId,

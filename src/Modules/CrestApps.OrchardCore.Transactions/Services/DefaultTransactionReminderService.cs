@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.Services;
@@ -149,12 +150,32 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
         var title = GetTitle(transaction);
         var due = await DocumentDates.ToSiteDueDateAsync(_localClock, transaction.DueUtc.Value);
         var paymentMethod = transaction.AutoCollection?.PaymentMethodDescription;
+        var nothingToCharge = false;
+
+        if (transaction.AutoCharge is { ChargesDefaultPaymentMethod: true } && _serviceProvider.GetService<ISavedPaymentMethodStore>() is { } paymentMethods)
+        {
+            // Charged to whichever payment method is the payer's default on the day, so the notice names the one it is now.
+            var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, _serviceProvider.GetService<IPaymentMethodOwnerResolver>(), cancellationToken);
+            var current = await TransactionPaymentMethodOwners.GetDefaultAsync(paymentMethods, owners, cancellationToken);
+
+            nothingToCharge = current is null;
+            paymentMethod = current?.PaymentMethod?.Describe();
+        }
 
         // A payment that will be taken automatically needs no action, only notice: the owner should know which
         // card is charged and when, so a charge is never a surprise and a card that will not work can be
         // replaced in time. A payment the owner makes themselves needs a call to action instead.
-        var reminder = transaction.AutoCollection is not null
+        var reminder = transaction.AutoCollection is null
+            ? null
+            : nothingToCharge
             ? new Reminder
+            {
+                Values = BuildValues(transaction, amount, due, default),
+                Subject = S["Upcoming payment: {0} on {1:d}", amount, due].Value,
+                Summary = S["{0} for {1} is due on {2:d}, but there is no payment method on file to charge.", amount, title, due].Value,
+                Body = S["This is a reminder that your scheduled payment of {0} for {1} is due on {2:d}. There is no payment method on file to charge anymore. Add one before then, or we will ask you to pay it yourself.", amount, title, due].Value,
+            }
+            : new Reminder
             {
                 Values = BuildValues(transaction, amount, due, default),
                 Subject = S["Upcoming payment: {0} on {1:d}", amount, due].Value,
@@ -164,8 +185,7 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
                 Body = string.IsNullOrEmpty(paymentMethod)
                     ? S["This is a reminder that your scheduled payment of {0} for {1} will be charged to your card on file on {2:d}. You do not need to do anything. If the card has changed, please contact us before then.", amount, title, due].Value
                     : S["This is a reminder that your scheduled payment of {0} for {1} will be charged to {2} on {3:d}. You do not need to do anything. If the card has changed, please contact us before then.", amount, title, paymentMethod, due].Value,
-            }
-            : null;
+            };
 
         // A payment the owner makes themselves: the reminder is their invoice, with a link that pays it.
         var invoice = default(InvoiceDetails);

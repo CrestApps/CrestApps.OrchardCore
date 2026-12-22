@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Stripe.Services;
 using CrestApps.OrchardCore.Stripe.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -49,7 +50,7 @@ public sealed class AccountPaymentMethodsController : Controller
 
         // The kept cards come from the checkout, which may be off; without it there are none.
         IReadOnlyList<CustomerPaymentMethod> kept = GetSavedPaymentMethodStore() is { } store
-            ? await store.ListAsync(userId, HttpContext.RequestAborted)
+            ? await store.ListAsync(new PartyRef(PartyKinds.User, userId), HttpContext.RequestAborted)
             : [];
 
         // A card listed with the kept ones is not listed a second time with the saved ones.
@@ -63,6 +64,10 @@ public sealed class AccountPaymentMethodsController : Controller
         {
             model.Cards = [.. cards.Where(card => !keptReferences.Contains(card.Id))];
             model.KeptPaymentMethods = kept;
+            model.OtherModeIds = kept
+                .Where(method => !method.PaymentMethod.IsOfCurrentMode(_serviceProvider.GetServices<ICheckoutGatewayModeProvider>()))
+                .Select(method => method.ItemId)
+                .ToHashSet(StringComparer.Ordinal);
         }));
     }
 
@@ -87,7 +92,7 @@ public sealed class AccountPaymentMethodsController : Controller
     public async Task<IActionResult> MakeDefault(string id)
     {
         if (GetSavedPaymentMethodStore() is { } store &&
-            await store.SetDefaultAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), id, HttpContext.RequestAborted))
+            await store.SetDefaultAsync(CurrentUserParty(), id, HttpContext.RequestAborted))
         {
             await _notifier.SuccessAsync(H["The card is now your default for automatic payments."]);
         }
@@ -104,7 +109,7 @@ public sealed class AccountPaymentMethodsController : Controller
     public async Task<IActionResult> RemoveKept(string id)
     {
         if (GetSavedPaymentMethodStore() is { } store &&
-            await store.RemoveAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), id, HttpContext.RequestAborted))
+            await store.RemoveAsync(CurrentUserParty(), id, HttpContext.RequestAborted))
         {
             await _notifier.SuccessAsync(H["The card was removed. It is no longer charged for new automatic payments."]);
         }
@@ -118,4 +123,9 @@ public sealed class AccountPaymentMethodsController : Controller
 
     private ISavedPaymentMethodStore GetSavedPaymentMethodStore()
         => _serviceProvider.GetService<ISavedPaymentMethodStore>();
+
+    private PartyRef CurrentUserParty()
+        => User.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId
+            ? new PartyRef(PartyKinds.User, userId)
+            : default;
 }

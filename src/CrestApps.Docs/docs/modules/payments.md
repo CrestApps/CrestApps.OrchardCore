@@ -277,6 +277,19 @@ A signed-in buyer paying for a one-time purchase can keep the card and pay with 
 
 Either way the buyer confirms with Stripe.js as usual. `account/payment-methods` (`AccountPaymentMethods`) lists the cards in the storefront account and detaches one, again only after checking it is the buyer's. When the **Checkout** feature is on, the same page lists the buyer's [kept payment methods](checkout.md#kept-payment-methods) from any provider first, under **Cards for automatic payments**, where **Make default** (`account/payment-methods/kept/{id}/default`) and **Remove** (`account/payment-methods/kept/{id}/remove`) change only the buyer's own records; a card listed there is not listed again with the saved cards. `AccountPaymentMethodsViewModel.KeptPaymentMethods` carries them to the `AccountPaymentMethods` shape. The personal data contributor redacts wallet customers like the ones the checkout creates.
 
+### A card for an account
+
+Paying an account's invoice by card doesn't keep the card for the account. An admin of the account adds one on its [payment methods page](checkout.md#an-accounts-payment-methods), without paying anything, and invoices billed to the account are then charged to it without anyone present.
+
+**`StripePaymentMethodSetupProvider`** implements `ICheckoutPaymentMethodSetupProvider` with Stripe Checkout in setup mode, through **`IStripePaymentMethodSetupService`**:
+
+1. **Add a payment method** creates a Checkout Session with `mode=setup` for the account's Stripe customer and sends the admin to Stripe's page. Only cards are asked for. The card number and any 3-D Secure step stay on Stripe's page and never reach the site.
+2. Stripe sends the admin back with the session's id. The site reads the session from Stripe and keeps the card only when the setup succeeded for later charges and its metadata (`owner_kind`, `owner_id`, `user_id`) names the same account and the same user. An id from another account's setup keeps nothing.
+
+An account has one Stripe customer in each of Stripe's modes, test and live: the first card creates it, with the account's name and billing e-mail, and later cards reuse it, also after every card was removed (`IStripePartyCustomerStore`). A user's saved cards have one per mode too. A customer deleted at Stripe is replaced. Going back from Stripe's page keeps nothing. A card finished at Stripe by someone who closes the tab before returning isn't kept here either; they add it again.
+
+When a site moves from test keys to live keys, cards added in test mode stay on the page, marked **Test mode**, and are never charged; add the account's real card to charge its invoices. **Remove** forgets the card on this site and doesn't delete it at Stripe.
+
 ### Disputes and fraud rating
 
 The webhook translates `charge.dispute.created`, `charge.dispute.updated` and `charge.dispute.closed` into `PaymentDisputeCreatedAsync` and `PaymentDisputeUpdatedAsync`; the Orders feature records them on the order (see [Carts and Orders](carts-and-orders.md#disputes-and-fraud-rating)). Verifying a PaymentIntent expands its latest charge and reports Radar's `outcome.risk_level` and `risk_score` as `PaymentVerificationResult.RiskLevel` and `RiskScore`, which the reconciliation keeps on the attempt.

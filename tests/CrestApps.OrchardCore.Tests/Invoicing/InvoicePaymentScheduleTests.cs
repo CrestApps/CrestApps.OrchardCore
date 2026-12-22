@@ -1,9 +1,14 @@
+using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
@@ -88,6 +93,134 @@ public sealed class InvoicePaymentScheduleTests
         var invoice = await harness.FindInvoiceAsync(draft.ItemId);
         Assert.Equal(InvoiceStatus.Void, invoice.Status);
         Assert.All(invoice.Schedule, part => Assert.Equal(TransactionStatus.Canceled, harness.FindTransactionAsync(part.TransactionId).GetAwaiter().GetResult().Status));
+    }
+
+    [Fact]
+    public async Task AnAutomaticallyChargedSchedule_ThatCannotBeSet_IsChargedAsOneInvoice()
+    {
+        // Arrange: the account keeps a payment method, but the schedule is refused.
+        var plans = new FailingPlanService { Refusal = (nameof(CreateInstallmentScheduleRequest.Payments), "The payments do not add up.") };
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddScoped<IInstallmentPlanService>(_ => plans));
+        KeepAccountsDefault(harness);
+
+        // Act
+        var invoice = await IssueScheduledAsync(harness);
+
+        // Assert: the whole invoice is due on the last date agreed, when it is charged, and is not sent for the customer to pay.
+        Assert.Null(invoice.InstallmentPlanId);
+        var transaction = await harness.FindTransactionAsync(invoice.TransactionId);
+        Assert.Equal(100m, transaction.OutstandingAmount);
+        Assert.NotNull(transaction.AutoCharge);
+        Assert.Equal(_today.AddDays(20), DateOnly.FromDateTime(transaction.AutoCharge.NextAttemptUtc));
+        Assert.Contains("1881", transaction.AutoCollection.PaymentMethodDescription, StringComparison.Ordinal);
+        Assert.Empty(harness.Emails);
+    }
+
+    [Fact]
+    public async Task AnAutomaticallyChargedSchedule_WhosePlanServiceFails_IsSent_WhenNothingCanBeCharged()
+    {
+        // Arrange: setting the schedule throws, and the account keeps no payment method.
+        var plans = new FailingPlanService { Throws = true };
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddScoped<IInstallmentPlanService>(_ => plans));
+
+        // Act
+        var invoice = await IssueScheduledAsync(harness);
+
+        // Assert
+        Assert.Empty(harness.ChargedCards);
+        Assert.Contains("ap@fabrikam.example", Assert.Single(harness.Emails).Email.To);
+        Assert.Equal((InvoiceStatus.Open, 100m), (invoice.Status, invoice.AmountDue));
+    }
+
+    [Fact]
+    public async Task AnAutomaticallyChargedSchedule_WithNoPaymentMethodToCharge_KeepsItsDates_AndIsSent()
+    {
+        // Arrange: only charging it is refused.
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddScoped<IInstallmentPlanService>(provider => new FailingPlanService
+        {
+            Refusal = (nameof(CreateInstallmentScheduleRequest.CollectionMethod), "The payer keeps no payment method."),
+            RefusesOnlyCharging = true,
+            Inner = new FakeSchedulePlanService(provider.GetRequiredService<ITransactionManager>()),
+        }));
+
+        // Act
+        var invoice = await IssueScheduledAsync(harness);
+
+        // Assert: the payments keep the dates agreed and are paid by the customer, who gets the invoice.
+        Assert.False(string.IsNullOrEmpty(invoice.InstallmentPlanId));
+        Assert.All(invoice.Schedule, part => Assert.False(string.IsNullOrEmpty(part.TransactionId)));
+        Assert.Empty(harness.ChargedCards);
+        Assert.Contains("ap@fabrikam.example", Assert.Single(harness.Emails).Email.To);
+    }
+
+    private static readonly PartyRef _account = new(PartyKinds.Account, "account-9");
+
+    private static void KeepAccountsDefault(InvoicingTestHarness harness)
+        => harness.SavedCards
+            .Setup(store => store.GetDefaultAsync(_account, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CustomerPaymentMethod
+            {
+                ItemId = "account-card",
+                Owner = _account,
+                PaymentMethod = new SavedPaymentMethod { ProviderKey = "test", Brand = "visa", Last4 = "1881" },
+                IsDefault = true,
+            });
+
+    private static async Task<Invoice> IssueScheduledAsync(InvoicingTestHarness harness)
+    {
+        var draft = await harness.CreateDraftAsync(invoice =>
+        {
+            invoice.AutoCharge = true;
+            invoice.BillTo = new DocumentParty
+            {
+                Party = _account,
+                Contact = new ContactInfo { Name = "Fabrikam Ltd.", Email = "ap@fabrikam.example" },
+            };
+            invoice.Schedule = [new() { DueDate = _today.AddDays(10), Amount = 60m }, new() { DueDate = _today.AddDays(20), Amount = 40m }];
+        });
+        var issued = await harness.RunAsync(commands => commands.IssueAsync(draft.ItemId, TestContext.Current.CancellationToken));
+
+        Assert.True(issued.Succeeded, string.Join(" ", issued.Errors));
+
+        return await harness.FindInvoiceAsync(draft.ItemId);
+    }
+
+    /// <summary>
+    /// Refuses a schedule, or fails to answer.
+    /// </summary>
+    private sealed class FailingPlanService : IInstallmentPlanService
+    {
+        public (string Key, string Message) Refusal { get; init; }
+
+        public bool RefusesOnlyCharging { get; init; }
+
+        public bool Throws { get; init; }
+
+        public FakeSchedulePlanService Inner { get; init; }
+
+        public Task<InstallmentPlanResult> CreateScheduleAsync(CreateInstallmentScheduleRequest request, CancellationToken cancellationToken = default)
+        {
+            if (Throws)
+            {
+                throw new InvalidOperationException("The database was not reachable.");
+            }
+
+            return RefusesOnlyCharging && request.CollectionMethod == InstallmentCollectionMethod.Invoice
+                ? Inner.CreateScheduleAsync(request, cancellationToken)
+                : Task.FromResult(new InstallmentPlanResult().Fail(Refusal.Key, Refusal.Message));
+        }
+
+        public Task<InstallmentPlanResult> CancelAsync(string planId, string reason, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<InstallmentPlanResult> CreateAsync(CreateInstallmentPlanRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<InstallmentPlanResult> CreateFromTransactionAsync(CreateInstallmentPlanFromTransactionRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<InstallmentPlanResult> ActivateAsync(string planId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<InstallmentPlanResult> ChargeAsync(string planId, int paymentNumber, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<InstallmentPlanResult> ProcessAsync(string planId, bool waitForLock = true, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
     /// <summary>

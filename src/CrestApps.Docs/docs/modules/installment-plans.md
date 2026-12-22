@@ -147,7 +147,7 @@ Nothing is scheduled until the first payment (the down payment, or payment `1` o
 
 | Collection method | On the due date |
 | --- | --- |
-| Charge the saved card (`AutoCharge`) | Each payment's transaction carries its charge (`Transaction.AutoCharge`): the card the first payment's checkout kept (`SourceSessionId`, or the customer's saved card for a schedule set by staff), on its due date, retried on `RetryDays`. The [saved card charge service](transactions.md#charging-on-a-schedule-with-retries) charges it off-session, retries it and hands it over; the plan follows the outcome. |
+| Charge the saved card (`AutoCharge`) | Each payment's transaction carries its charge (`Transaction.AutoCharge`): the card the first payment's checkout kept (`SourceSessionId`), or, for a schedule set by staff, the payer's default saved payment method on that date, on its due date, retried on `RetryDays`. The [saved card charge service](transactions.md#charging-on-a-schedule-with-retries) charges it off-session, retries it and hands it over; the plan follows the outcome. |
 | Invoice the customer (`Invoice`) | The transaction becomes `Outstanding`. It then appears in the customer's **My transactions** and gets an invoice number, and the reminders send a pay link. |
 
 A payment can also be paid another way:
@@ -440,7 +440,7 @@ public sealed class PhoneSalesService
 | --- | --- |
 | `CreateAsync` | Creates a draft plan with its first-payment transaction and checkout session. |
 | `CreateFromTransactionAsync` | Turns an outstanding transaction into a plan in the customer's own checkout. See [Installments at checkout](#installments-at-checkout). |
-| `CreateScheduleAsync` | Splits an outstanding transaction (with nothing paid, a guest's too) into a schedule set by staff: dated payments of their own amounts adding up to what it owes, started at once with no down payment. Each payment copies the transaction's owner, guest contact and payer and names its record; invoiced payments are outstanding from now, charged ones (`InstallmentCollectionMethod.AutoCharge`, the owner's default saved card) pending until their date. The transaction is canceled as replaced. Invoicing uses it for an invoice's payment schedule. |
+| `CreateScheduleAsync` | Splits an outstanding transaction (with nothing paid, a guest's too) into a schedule set by staff: dated payments of their own amounts adding up to what it owes, started at once with no down payment. Each payment copies the transaction's owner, guest contact and payer and names its record; invoiced payments are outstanding from now, charged ones (`InstallmentCollectionMethod.AutoCharge`) pending until their date, when the default saved payment method of the [payer](checkout.md#who-pays-payer-resolution) is charged, such as the account's for an invoice billed to an account. It is refused when the payer keeps none that can be charged now. The transaction is canceled as replaced. Invoicing uses it for an invoice's payment schedule. |
 | `ActivateAsync` | Starts the schedule once the down payment is paid. It is idempotent, and `ProcessAsync` calls it for you. |
 | `ChargeAsync(planId, paymentNumber)` | Charges one payment now, as **Charge now** does. |
 | `ProcessAsync` | Brings a plan up to date. It is safe to call at any time. |
