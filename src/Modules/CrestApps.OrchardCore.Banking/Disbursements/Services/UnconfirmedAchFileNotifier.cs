@@ -12,8 +12,8 @@ using OrchardCore.Users;
 namespace CrestApps.OrchardCore.Banking.Disbursements.Services;
 
 /// <summary>
-/// Tells the person who published a pipeline that a bank file it delivered could not be recorded as sent, so they settle
-/// it before anyone sends it again or pays its payments another way.
+/// Tells the person who published a pipeline that a bank file it delivered could not be recorded as sent, or that no step
+/// says it delivered one it read, so they settle it before anyone sends it again or pays its payments another way.
 /// </summary>
 internal sealed class UnconfirmedAchFileNotifier
 {
@@ -46,7 +46,25 @@ internal sealed class UnconfirmedAchFileNotifier
         }
     }
 
-    internal static async Task SendAsync(IServiceProvider services, IStringLocalizer S, string fileId, string fileName, string pipeline, string userId, string reason)
+    /// <summary>
+    /// Logs a file the pipeline read though none of its steps says that it delivered it, and sends the notice as
+    /// <see cref="Report"/> does.
+    /// </summary>
+    /// <param name="fileId">The file's id.</param>
+    /// <param name="fileName">The file's name.</param>
+    /// <param name="pipeline">The pipeline that read it.</param>
+    /// <param name="userId">The user who published the pipeline.</param>
+    public void ReportNotDelivered(string fileId, string fileName, string pipeline, string userId)
+    {
+        _logger.LogError("The data pipeline '{Pipeline}' read the ACH file {FileId}, and no step says that it delivered it. It is not recorded as sent.", pipeline.SanitizeLogValue(), fileId);
+
+        if (!string.IsNullOrEmpty(userId) && ShellScope.Current is not null)
+        {
+            ShellScope.AddDeferredTask(scope => SendAsync(scope.ServiceProvider, S, fileId, fileName, pipeline, userId, null, isDelivered: false));
+        }
+    }
+
+    internal static async Task SendAsync(IServiceProvider services, IStringLocalizer S, string fileId, string fileName, string pipeline, string userId, string reason, bool isDelivered = true)
     {
         if (services.GetService<INotificationService>() is not { } notifications
             || services.GetService<UserManager<IUser>>() is not { } users
@@ -58,7 +76,9 @@ internal sealed class UnconfirmedAchFileNotifier
         await notifications.SendAsync(user, new NotificationMessage
         {
             Subject = S["Check the bank file {0}", fileName ?? fileId],
-            Summary = S["The data pipeline {0} delivered the file to the bank, and it could not be recorded as sent. {1}", pipeline, reason ?? string.Empty],
+            Summary = isDelivered
+                ? S["The data pipeline {0} delivered the file to the bank, and it could not be recorded as sent. {1}", pipeline, reason ?? string.Empty]
+                : S["The data pipeline {0} read the file, and none of its steps says that it delivered it. The file is not recorded as sent.", pipeline],
             TextBody = S["Check with the bank before anyone sends the file again or pays its payments another way."],
             Url = "~/Admin/banking/ach-files/details/" + fileId,
             Type = AchOriginationConstants.UnconfirmedFileNotificationType,

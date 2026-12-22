@@ -20,7 +20,8 @@ namespace CrestApps.OrchardCore.Banking.Disbursements.DataPipelines;
 /// <see cref="DisbursementsPermissions.ManageDisbursements"/>, and, since a bank file holds account numbers and is sent,
 /// <see cref="AchOriginationPermissions.DownloadAchFiles"/> and <see cref="AchOriginationPermissions.TransmitAchFiles"/>,
 /// and must be allowed to act on every disbursement of a batch for its file to be read. Each file is taken before it is
-/// handed over, so a run that fails after the bank has it never sends it again: a person settles it.
+/// handed over, so a run that fails after the bank has it never sends it again: a person settles it. It is recorded as
+/// sent only when a step of the run says that it delivered a file with its name.
 /// </summary>
 public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDisbursementBatchFileStep>, IDataPipelineStepType
 {
@@ -41,7 +42,7 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
     public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ReadDisbursementBatchFileStep>("Read a disbursement batch file");
 
     /// <inheritdoc />
-    public static LocalizationSource Description { get; } = LocalizationSource.Create<ReadDisbursementBatchFileStep>("Reads the bank files (ACH) of released disbursement batches that wait to be sent, to send them to the bank.");
+    public static LocalizationSource Description { get; } = LocalizationSource.Create<ReadDisbursementBatchFileStep>("Reads the bank files (ACH) of released disbursement batches that wait to be sent, to send them to the bank. Connect it straight to the step that sends the files, such as SFTP: a file that no step reports as delivered under its own name is not recorded as sent, and a person has to check it.");
 
     /// <inheritdoc />
     public static DataPipelineStepCategory Category => DataPipelineStepCategory.Source;
@@ -57,6 +58,14 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
 
         var output = context.GetOutput(DataPipelinePort.Output);
         var services = context.Services;
+
+        // A file is taken for good before it is handed over, so none is when nothing would get it.
+        if (!output.IsConnected && !context.Run.IsPreview)
+        {
+            context.LogWarning("No bank file was read: no step after this one takes the files. Connect a step that sends them to the bank.");
+
+            return;
+        }
 
         var authorization = services.GetRequiredService<IAuthorizationService>();
 
@@ -75,7 +84,7 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
         var since = context.GetState<DateTime?>(WatermarkKey) ?? DateTime.MinValue;
         var last = since;
         var isHeld = false;
-        var delivered = new List<(string BatchId, string FileId, string ClaimToken)>();
+        var taken = new List<(string BatchId, string FileId, string ClaimToken, string FileName)>();
 
         void Advance(DisbursementBatch batch)
         {
@@ -179,7 +188,7 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
                     continue;
                 }
 
-                delivered.Add((batch.ItemId, recorded.ItemId, claim.File.ClaimToken));
+                taken.Add((batch.ItemId, recorded.ItemId, claim.File.ClaimToken, file.FileName));
             }
 
             await output.WriteFileAsync(file, context.CancellationToken);
@@ -192,12 +201,14 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
             context.SetState(WatermarkKey, (DateTime?)last);
         }
 
-        if (context.Run.IsPreview || delivered.Count == 0)
+        if (context.Run.IsPreview || taken.Count == 0)
         {
             return;
         }
 
-        // Once the run succeeds, each file is recorded as sent, which stamps its batch, and the delivery is recorded.
+        // Once the run succeeds, each file a step delivered is recorded as sent, which stamps its batch, and the delivery is
+        // recorded. A run can succeed without delivering a file, so the others stay being sent, for a person to settle.
+        var run = context.Run;
         var pipeline = context.Run.PipelineName;
         var publisherId = context.Run.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
@@ -207,8 +218,15 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
             var recorder = scope.GetRequiredService<DisbursementFileRecorder>();
             var registry = scope.GetRequiredService<IAchFileService>();
 
-            foreach (var (batchId, fileId, claimToken) in delivered)
+            foreach (var (batchId, fileId, claimToken, fileName) in taken)
             {
+                if (!IsDelivered(run, fileName, taken.Count(entry => entry.FileName == fileName)))
+                {
+                    scope.GetRequiredService<UnconfirmedAchFileNotifier>().ReportNotDelivered(fileId, fileName, pipeline, publisherId);
+
+                    continue;
+                }
+
                 await MarkSentAsync(scope, registry, fileId, claimToken, pipeline, publisherId);
 
                 if (await manager.FindByIdAsync(batchId, cancellationToken) is { } batch)
@@ -218,6 +236,10 @@ public sealed class ReadDisbursementBatchFileStep : DataPipelineStepType<ReadDis
             }
         });
     }
+
+    // Every step that sends files records what it delivered, with the file's name. Two files with one name need two.
+    private static bool IsDelivered(DataPipelineRunContext run, string fileName, int sameName)
+        => run.Deliveries.Count(delivery => delivery.Description?.Contains(fileName, StringComparison.Ordinal) == true) >= sameName;
 
     // The batches released since the last run, and those whose recorded file still waits, however long ago they were
     // released: one that was let go out again, or that no run could send before.

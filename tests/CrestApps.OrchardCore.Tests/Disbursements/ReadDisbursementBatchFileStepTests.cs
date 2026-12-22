@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Core.SourceAccess;
 using CrestApps.OrchardCore.SourceAccess;
+using CrestApps.OrchardCore.Tests.AchOrigination;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Identity;
@@ -182,7 +183,8 @@ public sealed class ReadDisbursementBatchFileStepTests
         using var folder = new TemporaryFolder();
         var context = new DisbursementsTestContext();
         await ReleaseAsync(context, "statement-1");
-        await context.ReturnAsync(context.Store.Entries[0], "R01");
+        await context.Ach.FileService.DownloadAsync(context.Ach.Files.Entries[0].ItemId, TestContext.Current.CancellationToken);
+        await context.ReturnAsync(context.Store.Entries[0], "R01", markSent: false);
 
         // Act
         var run = await RunAsync(context, new DataPipelineState(), folder.Path);
@@ -190,6 +192,90 @@ public sealed class ReadDisbursementBatchFileStepTests
         // Assert
         Assert.Empty(run.Files);
         Assert.Equal(AchFileStatus.Transmitted, context.Ach.Files.Entries[0].Status);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFileFromBeforeFilesWereRecorded_ThatTheBankSentANoticeAbout_IsNotDelivered(bool applied)
+    {
+        // Arrange: a person uploaded the file by hand, and the bank asks for a correction of one of its payments.
+        using var folder = new TemporaryFolder();
+        var context = new DisbursementsTestContext();
+        await ReleaseAsync(context, "statement-1");
+        context.ForgetFiles();
+        await context.ReturnAsync(context.Store.Entries[0], "C01", "987654321", applyNotices: applied);
+
+        // Act
+        var run = await RunAsync(context, new DataPipelineState(), folder.Path);
+
+        // Assert
+        var file = Assert.Single(context.Ach.Files.Entries);
+        Assert.Empty(run.Files);
+        Assert.Equal((AchFileStatus.Transmitted, context.Banking.Now), (file.Status, file.ProcessedUtc));
+        Assert.Equal(file.ItemId, Assert.Single(context.Ach.Items.Entries).FileId);
+    }
+
+    [Fact]
+    public async Task AFileFromBeforeFilesWereRecorded_IsDelivered_WhenANoticeWithItsTraceNumberNamesAnotherBank()
+    {
+        // Arrange
+        using var folder = new TemporaryFolder();
+        var context = new DisbursementsTestContext();
+        await ReleaseAsync(context, "statement-1");
+        context.ForgetFiles();
+        await context.Ach.ReturnService.ImportAsync(new AchReturnImportRequest
+        {
+            Content = AchReturnFiles.Build(new AchReturnFiles.Line(context.Store.Entries[0].TraceNumber, "C01", 0, "01100001", "987654321")),
+        }, TestContext.Current.CancellationToken);
+
+        // Act
+        var run = await RunAsync(context, new DataPipelineState(), folder.Path);
+
+        // Assert
+        Assert.Single(run.Files);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Uploaded 'files.zip' to sftp://bank/files.zip")]
+    public async Task ARunThatDoesNotSayItDeliveredTheFile_LeavesItBeingSent_AndIsReported(string delivery)
+    {
+        // Arrange
+        using var folder = new TemporaryFolder();
+        var context = new DisbursementsTestContext();
+        var state = new DataPipelineState();
+        var batch = await ReleaseAsync(context, "statement-1");
+        var file = context.Ach.Files.Entries[0];
+
+        // Act
+        var run = await RunAsync(context, state, folder.Path, deliver: _ => delivery);
+        var next = await RunAsync(context, state, folder.Path);
+
+        // Assert
+        Assert.Single(run.Files);
+        Assert.Empty(next.Files);
+        Assert.Equal((AchFileStatus.Transmitting, null), (file.Status, batch.DeliveredUtc));
+        Assert.Contains(file.ItemId, Assert.Single(run.Log.At(LogLevel.Error)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AStepThatNothingReads_TakesNoFile()
+    {
+        // Arrange
+        using var folder = new TemporaryFolder();
+        var context = new DisbursementsTestContext();
+        var state = new DataPipelineState();
+        await ReleaseAsync(context, "statement-1");
+
+        // Act
+        await RunAsync(context, state, folder.Path, isConnected: false);
+        var status = context.Ach.Files.Entries[0].Status;
+        var next = await RunAsync(context, state, folder.Path);
+
+        // Assert
+        Assert.Equal(AchFileStatus.Created, status);
+        Assert.Single(next.Files);
     }
 
     [Fact]
@@ -377,8 +463,13 @@ public sealed class ReadDisbursementBatchFileStepTests
         await UnconfirmedAchFileNotifier.SendAsync(services, localizer, "file-1", "ach.txt", "Nightly", "gone", null);
         await UnconfirmedAchFileNotifier.SendAsync(new ServiceCollection().BuildServiceProvider(), localizer, "file-1", "ach.txt", "Nightly", "publisher", null);
 
+        await UnconfirmedAchFileNotifier.SendAsync(services, localizer, "file-2", "ach.txt", "Nightly", "publisher", null, isDelivered: false);
+
         // Assert
-        var (user, message) = Assert.Single(sent);
+        Assert.Equal(2, sent.Count);
+        Assert.Contains("none of its steps says that it delivered it", sent[1].Message.Summary, StringComparison.Ordinal);
+        Assert.Contains("could not be recorded as sent", sent[0].Message.Summary, StringComparison.Ordinal);
+        var (user, message) = sent[0];
         Assert.Same(publisher, user);
         Assert.Equal((AchOriginationConstants.UnconfirmedFileNotificationType, "file-1"), (message.Type, message.ReferenceId));
         Assert.EndsWith("/ach-files/details/file-1", message.Url, StringComparison.Ordinal);
@@ -404,7 +495,9 @@ public sealed class ReadDisbursementBatchFileStepTests
         Permission[] grants = null,
         bool succeeds = true,
         bool isPreview = false,
-        Func<Task> beforeItSucceeds = null)
+        Func<Task> beforeItSucceeds = null,
+        Func<DataPipelineFile, string> deliver = null,
+        bool isConnected = true)
     {
         var log = new RecordingLogger<UnconfirmedAchFileNotifier>();
         var clock = new Mock<IClock>();
@@ -423,7 +516,7 @@ public sealed class ReadDisbursementBatchFileStepTests
             .AddSingleton(new UnconfirmedAchFileNotifier(log, RecipeRoundTrip.Localizer<UnconfirmedAchFileNotifier>()))
             .AddSingleton(provider => new DisbursementFileRecorder(provider, NullLogger<DisbursementFileRecorder>.Instance))
             .BuildServiceProvider();
-        var output = new RecordingOutput();
+        var output = new RecordingOutput(isConnected);
         var step = new DataPipelineStep { StepId = "read", Type = ReadDisbursementBatchFileStep.StepName };
 
         var run = new DataPipelineRunContext
@@ -456,6 +549,15 @@ public sealed class ReadDisbursementBatchFileStepTests
             await beforeItSucceeds();
         }
 
+        // What a destination says of each file it took.
+        foreach (var file in output.Files)
+        {
+            if ((deliver is null ? $"Uploaded '{file.FileName}' to sftp://bank/{file.FileName}" : deliver(file)) is { } description)
+            {
+                run.AddDelivery(new DataPipelineDelivery { StepId = "upload", Description = description });
+            }
+        }
+
         foreach (var action in run.SucceededActions)
         {
             await action(services, TestContext.Current.CancellationToken);
@@ -483,11 +585,18 @@ public sealed class ReadDisbursementBatchFileStepTests
 
     private sealed class RecordingOutput : DataPipelineOutput
     {
+        private readonly bool _isConnected;
+
+        public RecordingOutput(bool isConnected)
+        {
+            _isConnected = isConnected;
+        }
+
         public List<DataPipelineFile> Files { get; } = [];
 
         public override DataPipelinePort Port { get; } = new(DataPipelinePort.Output, "Files", DataPipelinePortKind.Files);
 
-        public override bool IsConnected => true;
+        public override bool IsConnected => _isConnected;
 
         public override bool IsClosed => false;
 
