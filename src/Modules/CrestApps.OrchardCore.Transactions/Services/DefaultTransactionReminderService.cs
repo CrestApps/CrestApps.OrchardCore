@@ -149,18 +149,10 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
         var amount = CurrencyFormat.WithCode(transaction.OutstandingAmount, transaction.Currency);
         var title = GetTitle(transaction);
         var due = await DocumentDates.ToSiteDueDateAsync(_localClock, transaction.DueUtc.Value);
-        var paymentMethod = transaction.AutoCollection?.PaymentMethodDescription;
-        var nothingToCharge = false;
 
-        if (transaction.AutoCharge is { ChargesDefaultPaymentMethod: true } && _serviceProvider.GetService<ISavedPaymentMethodStore>() is { } paymentMethods)
-        {
-            // Charged to whichever payment method is the payer's default on the day, so the notice names the one it is now.
-            var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, _serviceProvider.GetService<IPaymentMethodOwnerResolver>(), cancellationToken);
-            var current = await TransactionPaymentMethodOwners.GetDefaultAsync(paymentMethods, owners, cancellationToken);
-
-            nothingToCharge = current is null;
-            paymentMethod = current?.PaymentMethod?.Describe();
-        }
+        // Charged to whichever payment method is the payer's default on the day, the notice names the one it is now.
+        var paymentMethod = await ScheduledChargePaymentMethod.DescribeAsync(_serviceProvider, transaction, cancellationToken);
+        var nothingToCharge = transaction.AutoCharge is { ChargesDefaultPaymentMethod: true } && string.IsNullOrEmpty(paymentMethod);
 
         // A payment that will be taken automatically needs no action, only notice: the owner should know which
         // card is charged and when, so a charge is never a surprise and a card that will not work can be
