@@ -1,13 +1,17 @@
 using CrestApps.OrchardCore.Bookings.Models;
+using CrestApps.OrchardCore.Locking;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Payments;
+using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Bookings.Services;
@@ -20,6 +24,10 @@ public sealed class BookingService
 {
     // How long an unpaid order holds its dates, as long as stock is held for one.
     internal static readonly TimeSpan HoldTime = TimeSpan.FromMinutes(60);
+
+    // How long a cancellation keeps the balance from being charged at most. Its refund asks a payment provider for every
+    // payment the order was paid with, so it can take minutes; the lock is let go of as soon as the cancellation is done.
+    private static readonly TimeSpan _cancellationLockExpiration = TimeSpan.FromMinutes(10);
 
     private readonly IBookingStore _bookings;
     private readonly IBookingBalanceStore _balances;
@@ -36,6 +44,7 @@ public sealed class BookingService
     private readonly IEnumerable<IBookingPaymentHandler> _paymentHandlers;
     private readonly BookingPricing _pricing;
     private readonly IPaymentsInFlight _paymentsInFlight;
+    private readonly IDistributedLock _distributedLock;
 
     internal readonly IStringLocalizer S;
 
@@ -55,7 +64,8 @@ public sealed class BookingService
         ITransactionCommandService transactionCommands,
         IEnumerable<IBookingPaymentHandler> paymentHandlers,
         BookingPricing pricing,
-        IPaymentsInFlight paymentsInFlight = null)
+        IPaymentsInFlight paymentsInFlight = null,
+        IDistributedLock distributedLock = null)
     {
         _bookings = bookings;
         _balances = balances;
@@ -72,6 +82,7 @@ public sealed class BookingService
         _paymentHandlers = paymentHandlers;
         _pricing = pricing;
         _paymentsInFlight = paymentsInFlight;
+        _distributedLock = distributedLock;
         S = stringLocalizer;
     }
 
@@ -575,9 +586,8 @@ public sealed class BookingService
         ArgumentNullException.ThrowIfNull(booking);
 
         return _paymentsInFlight is not null &&
-            await _balances.FindByOrderAsync(booking.OrderId, cancellationToken) is { Status: BookingBalanceStatus.Scheduled or BookingBalanceStatus.Failed } balance &&
-            !string.IsNullOrEmpty(balance.TransactionId) &&
-            await _paymentsInFlight.FindAsync(balance.TransactionId, cancellationToken) is not null;
+            await FindOwedTransactionIdAsync(booking, cancellationToken) is { } transactionId &&
+            await _paymentsInFlight.FindAsync(transactionId, cancellationToken) is not null;
     }
 
     /// <summary>
@@ -618,8 +628,14 @@ public sealed class BookingService
 
         var first = bookings.MinBy(booking => booking.StartsUtc);
 
+        // The lock a charge is made under, kept until what is owed was let go of: a charge that is about to be sent isn't in
+        // flight yet, and one that starts while the refund is made would pay a balance that is waived a moment later.
+        var (locker, locked) = await LockBalanceAsync(first, cancellationToken);
+
+        await using var _ = locker;
+
         // Checked before anything is given back, so nothing is changed.
-        if (await IsBalanceBeingPaidAsync(first, cancellationToken))
+        if (!locked || await IsBalanceBeingPaidAsync(first, cancellationToken))
         {
             return (false, [S["A payment of this booking's balance is still being processed, so the booking can't be canceled yet. Wait until the payment clears or fails."]]);
         }
@@ -701,6 +717,19 @@ public sealed class BookingService
 
         return (true, []);
     }
+
+    // Keeps the balance the booking's order still owes from being charged. A charge that is being sent isn't waited for.
+    private async Task<(ILocker Locker, bool Locked)> LockBalanceAsync(Booking booking, CancellationToken cancellationToken)
+        => _distributedLock is not null && await FindOwedTransactionIdAsync(booking, cancellationToken) is { } transactionId
+            ? await _distributedLock.TryAcquireLockAsync(TransactionsConstants.ChargeLockPrefix + transactionId, DistributedLockExtensions.NoWaitTimeout, _cancellationLockExpiration)
+            : (null, true);
+
+    // The transaction of the balance the booking's order still owes, or null when it owes none.
+    private async Task<string> FindOwedTransactionIdAsync(Booking booking, CancellationToken cancellationToken)
+        => await _balances.FindByOrderAsync(booking.OrderId, cancellationToken) is { Status: BookingBalanceStatus.Scheduled or BookingBalanceStatus.Failed } balance &&
+            !string.IsNullOrEmpty(balance.TransactionId)
+                ? balance.TransactionId
+                : null;
 
     private static bool IsCancelable(Booking booking)
         => booking.Status is BookingStatus.Confirmed or BookingStatus.Requested or BookingStatus.Held;
