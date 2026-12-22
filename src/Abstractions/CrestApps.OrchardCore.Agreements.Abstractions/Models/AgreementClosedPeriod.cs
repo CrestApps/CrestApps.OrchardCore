@@ -35,6 +35,11 @@ public sealed class AgreementClosedPeriod
     public int Order { get; set; }
 
     /// <summary>
+    /// Gets or sets what the entitlement was given for: the term, or each month, quarter or year.
+    /// </summary>
+    public EntitlementPeriod Period { get; set; }
+
+    /// <summary>
     /// Gets or sets the first day.
     /// </summary>
     public DateOnly Start { get; set; }
@@ -43,6 +48,18 @@ public sealed class AgreementClosedPeriod
     /// Gets or sets the last day.
     /// </summary>
     public DateOnly End { get; set; }
+
+    /// <summary>
+    /// Gets or sets the moment it started, in UTC, by the time zone the agreement had: usage is the period's when it
+    /// starts from then until <see cref="EndUtc"/>, whatever the agreement's time zone became since.
+    /// </summary>
+    public DateTime? StartUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the moment it was over, in UTC: the start of the day after its last one, by the time zone the
+    /// agreement had. The next period starts then.
+    /// </summary>
+    public DateTime? EndUtc { get; set; }
 
     /// <summary>
     /// Gets or sets what each entry of time was rounded up to, in minutes.

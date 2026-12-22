@@ -210,7 +210,7 @@ public static class EntitlementCalculator
 
         foreach (var period in closed)
         {
-            var own = entries.Where(entry => entry.Raw > 0 && entry.Date >= period.Start && entry.Date <= period.End).OrderBy(entry => entry.Start).ThenBy(entry => entry.Index).ToList();
+            var own = entries.Where(entry => entry.Raw > 0 && AgreementPeriods.Holds(period, zone, entry.Start)).OrderBy(entry => entry.Start).ThenBy(entry => entry.Index).ToList();
 
             decimal CountedOf(decimal raw) => timed ? Round(raw, period.RoundingMinutes) : raw;
 
@@ -233,7 +233,12 @@ public static class EntitlementCalculator
 
         var last = closed.Count == 0 ? null : closed[^1];
         var openStart = last is null || calculation.Start > last.End ? calculation.Start : last.End.AddDays(1);
-        var openEntries = last is null ? entries : [.. entries.Where(entry => entry.Date > last.End)];
+
+        // What starts after the last closed period was over is open, on the day after it at the earliest: the agreement's
+        // time zone may have changed since.
+        var openEntries = last is null ? entries : [.. entries
+            .Where(entry => entry.Start >= AgreementPeriods.EndOf(last, zone))
+            .Select(entry => (entry.Usage, Date: entry.Date > last.End ? entry.Date : last.End.AddDays(1), entry.Start, entry.Index, entry.Raw))];
         var periods = last is not null && (calculation.End <= last.End || calculation.Through <= last.End)
             ? []
             : PeriodsOf(entitlement.Period, openStart, calculation, openEntries.Select(entry => entry.Date).ToList());
@@ -250,12 +255,20 @@ public static class EntitlementCalculator
         var closable = new List<AgreementClosedPeriod>();
 
         // An agreement extended after its last period closed goes on with what is left: its amount is given once.
-        var leftOfTerm = Math.Max(0, entitlement.Amount - closed.Sum(period => period.FromAllowance));
+        var leftOfTerm = Math.Max(0, entitlement.Amount - closed.AsEnumerable().Reverse().TakeWhile(period => period.Period == EntitlementPeriod.Term).Sum(period => period.FromAllowance));
 
         for (var p = 0; p < periods.Count; p++)
         {
             var (start, end, isLast) = periods[p];
             var allowanceLeft = entitlement.Period == EntitlementPeriod.Term ? leftOfTerm : entitlement.Amount;
+
+            // So does one that ended within a month, quarter or year and goes on in it.
+            if (p == 0 && entitlement.Period != EntitlementPeriod.Term)
+            {
+                var calendarStart = CalendarPeriodOf(entitlement.Period, start).Start;
+                allowanceLeft = Math.Max(0, allowanceLeft - closed.Where(period => period.Period == entitlement.Period && period.End >= calendarStart).Sum(period => period.FromAllowance));
+            }
+
             var allowance = unlimited ? (decimal?)null : allowanceLeft;
             var row = new EntitlementPeriodBalance
             {
@@ -373,8 +386,11 @@ public static class EntitlementCalculator
                     EntitlementId = entitlement.Id,
                     EntitlementName = entitlement.Name,
                     Kind = entitlement.Kind,
+                    Period = entitlement.Period,
                     Start = start,
                     End = closes,
+                    StartUtc = p == 0 && last is not null && last.End.AddDays(1) == start ? AgreementPeriods.EndOf(last, zone) : StartOfDayUtc(zone, start),
+                    EndUtc = StartOfDayUtc(zone, closes.AddDays(1)),
                     RoundingMinutes = calculation.RoundingMinutes,
                     Allowance = allowance,
                     CarriedIn = row.CarriedIn,

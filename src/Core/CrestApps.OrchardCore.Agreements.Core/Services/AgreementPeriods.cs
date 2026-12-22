@@ -33,7 +33,7 @@ public static class AgreementPeriods
 
     /// <summary>
     /// Gives the period of an agreement's hours that holds a day: its whole period for a block, the calendar month
-    /// (within its period) for an allowance.
+    /// (within its period) for an allowance. A day after the agreement ended gives its last period.
     /// </summary>
     /// <param name="agreement">The agreement.</param>
     /// <param name="date">The day.</param>
@@ -44,13 +44,20 @@ public static class AgreementPeriods
 
         if (agreement.Hours?.Kind != AgreementHoursKind.MonthlyAllowance)
         {
-            return (agreement.StartDate, agreement.EndDate);
+            return (agreement.StartDate, LastDayOf(agreement));
+        }
+
+        var end = LastDayOf(agreement);
+
+        if (end < date)
+        {
+            date = end.Value;
         }
 
         var first = new DateOnly(date.Year, date.Month, 1);
         var last = first.AddMonths(1).AddDays(-1);
 
-        return (first < agreement.StartDate ? agreement.StartDate : first, agreement.EndDate < last ? agreement.EndDate : last);
+        return (first < agreement.StartDate ? agreement.StartDate : first, end < last ? end : last);
     }
 
     /// <summary>
@@ -97,6 +104,62 @@ public static class AgreementPeriods
         ArgumentNullException.ThrowIfNull(agreement);
 
         return ZoneOf(agreement.TimeZoneId).AtStartOfDay(LocalDate.FromDateOnly(date)).ToDateTimeUtc();
+    }
+
+    /// <summary>
+    /// Gives the moment a closed period started, in UTC.
+    /// </summary>
+    /// <param name="period">The closed period.</param>
+    /// <param name="zone">The agreement's time zone, for a period that doesn't say.</param>
+    /// <returns>The moment.</returns>
+    internal static DateTime StartOf(AgreementClosedPeriod period, DateTimeZone zone)
+        => period.StartUtc ?? zone.AtStartOfDay(LocalDate.FromDateOnly(period.Start)).ToDateTimeUtc();
+
+    /// <summary>
+    /// Gives the moment a closed period was over, in UTC.
+    /// </summary>
+    /// <param name="period">The closed period.</param>
+    /// <param name="zone">The agreement's time zone, for a period that doesn't say.</param>
+    /// <returns>The moment, which is the next period's.</returns>
+    internal static DateTime EndOf(AgreementClosedPeriod period, DateTimeZone zone)
+        => period.EndUtc ?? zone.AtStartOfDay(LocalDate.FromDateOnly(period.End.AddDays(1))).ToDateTimeUtc();
+
+    /// <summary>
+    /// Tells whether a moment is one of a closed period's.
+    /// </summary>
+    /// <param name="period">The closed period.</param>
+    /// <param name="zone">The agreement's time zone, for a period that doesn't say.</param>
+    /// <param name="utc">The moment, in UTC.</param>
+    /// <returns>Whether it is.</returns>
+    internal static bool Holds(AgreementClosedPeriod period, DateTimeZone zone, DateTime utc)
+        => utc >= StartOf(period, zone) && utc < EndOf(period, zone);
+
+    /// <summary>
+    /// Gives the day usage counts on: its local day, but never a day of a closed period it isn't in, nor one outside the
+    /// closed period it is in, as the local day can be once the agreement's time zone changed.
+    /// </summary>
+    /// <param name="closed">The closed periods.</param>
+    /// <param name="zone">The agreement's time zone.</param>
+    /// <param name="utc">When the usage started, in UTC.</param>
+    /// <returns>The day.</returns>
+    internal static DateOnly CountingDayOf(IEnumerable<AgreementClosedPeriod> closed, DateTimeZone zone, DateTime utc)
+    {
+        var date = Instant.FromDateTimeUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).InZone(zone).Date;
+        var day = new DateOnly(date.Year, date.Month, date.Day);
+
+        foreach (var period in closed.OrderBy(period => period.End))
+        {
+            if (utc >= EndOf(period, zone))
+            {
+                day = day <= period.End ? period.End.AddDays(1) : day;
+            }
+            else if (utc >= StartOf(period, zone))
+            {
+                day = day > period.End ? period.End : day < period.Start ? period.Start : day;
+            }
+        }
+
+        return day;
     }
 
     /// <summary>

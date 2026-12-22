@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
@@ -6,6 +8,7 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Numbering;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Modules;
@@ -28,6 +31,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     private readonly IEnumerable<IAgreementKind> _kinds;
     private readonly AgreementStore _store;
     private readonly AgreementBillingOptions _billing;
+    private readonly IServiceProvider _services;
 
     internal readonly IStringLocalizer S;
 
@@ -39,6 +43,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         IEnumerable<IAgreementKind> kinds,
         AgreementStore store,
         IOptions<AgreementBillingOptions> billing,
+        IServiceProvider services,
         IStringLocalizer<AgreementHandler> stringLocalizer)
     {
         _session = session;
@@ -48,6 +53,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         _kinds = kinds;
         _store = store;
         _billing = billing.Value;
+        _services = services;
         S = stringLocalizer;
     }
 
@@ -83,17 +89,27 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     {
         var stored = _store.StoredOf(context.Model.ItemId);
 
-        if (context.Data is not null)
+        // A save without data has an empty object here, not null.
+        var isImport = context.Data is not (null or JsonObject { Count: 0 });
+
+        if (isImport)
         {
             CatalogDeploymentSerializer.Populate(context.Model, context.Data);
-            KeepOmitted(context.Model, stored);
         }
+
+        AgreementLineIds.Assign(context.Model, stored, isImport);
+        KeepOmitted(context.Model, stored);
 
         context.Model.Name = context.Model.Name?.Trim();
         context.Model.ModifiedUtc = _clock.UtcNow;
-        AgreementLineIds.Assign(context.Model, stored);
         AgreementEntitlementMapping.KeepOneSource(context.Model, stored);
         StartAdded(context.Model, stored);
+
+        // A new end is told of again.
+        if (stored is not null && stored.EndDate != context.Model.EndDate)
+        {
+            context.Model.ExpiringNotifiedUtc = null;
+        }
 
         return Task.CompletedTask;
     }
@@ -102,7 +118,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     public override async Task CreatingAsync(CreatingContext<Agreement> context, CancellationToken cancellationToken = default)
     {
         context.Model.Name = context.Model.Name?.Trim();
-        AgreementLineIds.Assign(context.Model, null);
+        AgreementLineIds.Assign(context.Model, null, isImport: true);
         AgreementEntitlementMapping.KeepOneSource(context.Model, null);
 
         if (string.IsNullOrWhiteSpace(context.Model.Number))
@@ -124,7 +140,9 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     {
         var agreement = context.Model;
         var stored = _store.StoredOf(agreement.ItemId);
-        AgreementLineIds.Assign(agreement, stored);
+
+        // A recipe checks a copy before it changes the agreement itself.
+        AgreementLineIds.Assign(agreement, stored, isImport: !_store.IsRead(agreement));
 
         if (!AgreementEntitlementMapping.KeepOneSource(agreement, stored))
         {
@@ -141,6 +159,12 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         if (agreement.EndDate < agreement.StartDate)
         {
             context.Result.Fail(new ValidationResult(S["The agreement can't end before it starts."], [nameof(Agreement.EndDate)]));
+        }
+
+        // Its renewal starts the day after the end it was renewed at.
+        if (!string.IsNullOrEmpty(stored?.RenewedById) && stored.EndDate != agreement.EndDate)
+        {
+            context.Result.Fail(new ValidationResult(S["The agreement was renewed, so its end can't change. Change the renewal instead."], [nameof(Agreement.EndDate)]));
         }
 
         if (agreement.ExpiringNoticeDays is < 0 or > 365)
@@ -182,9 +206,30 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
                 context.Result.Fail(error);
             }
         }
+
+        if (stored is not null && context.Result.Succeeded && !await CanKeepAsync(stored, agreement, cancellationToken))
+        {
+            context.Result.Fail(new ValidationResult(S["The usage of the agreement can't be read now, so its terms can't change. Try again later."], [nameof(Agreement.Entitlements)]));
+        }
     }
 
-    // A recipe names an entitlement's terms, not the bookkeeping it doesn't know of: the day it counts from is kept.
+    // The save closes the periods of the terms it changes, as it will find them. The usage providers may use the agreements'
+    // manager, so what reads them is resolved only here.
+    private async Task<bool> CanKeepAsync(Agreement stored, Agreement agreement, CancellationToken cancellationToken)
+    {
+        if (_services.GetService<AgreementChanges>() is not { } changes)
+        {
+            return true;
+        }
+
+        var saved = JsonSerializer.Deserialize<Agreement>(JsonSerializer.Serialize(agreement));
+        StartAdded(saved, stored);
+
+        return await changes.CanKeepAsync(stored, saved, cancellationToken);
+    }
+
+    // A recipe or a caller names an entitlement's terms, not the bookkeeping it doesn't know of: the day it counts from is
+    // kept.
     private static void KeepOmitted(Agreement agreement, Agreement stored)
     {
         foreach (var entitlement in (agreement.Entitlements ?? []).Where(entitlement => entitlement.From is null && !string.IsNullOrEmpty(entitlement.Id)))
