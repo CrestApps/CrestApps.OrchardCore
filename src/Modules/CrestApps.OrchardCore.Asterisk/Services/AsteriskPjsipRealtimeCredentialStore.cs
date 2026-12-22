@@ -1,6 +1,6 @@
 using System.Data.Common;
 using CrestApps.OrchardCore.Asterisk.Models;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Options;
 using OrchardCore.Settings;
 
@@ -9,16 +9,16 @@ namespace CrestApps.OrchardCore.Asterisk.Services;
 internal sealed class AsteriskPjsipRealtimeCredentialStore : IAsteriskPjsipRealtimeCredentialStore
 {
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly DefaultAsteriskOptions _defaultOptions;
 
     public AsteriskPjsipRealtimeCredentialStore(
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptions<DefaultAsteriskOptions> defaultOptions)
     {
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _defaultOptions = defaultOptions.Value;
     }
 
@@ -28,7 +28,7 @@ internal sealed class AsteriskPjsipRealtimeCredentialStore : IAsteriskPjsipRealt
     {
         ArgumentNullException.ThrowIfNull(credential);
 
-        var settings = ResolveSettings();
+        var settings = await ResolveSettingsAsync();
         await using var connection = CreateConnection(settings);
         await connection.OpenAsync(cancellationToken);
         await DeleteAsync(connection, settings, credential.AuthorizationUser, cancellationToken);
@@ -81,7 +81,7 @@ internal sealed class AsteriskPjsipRealtimeCredentialStore : IAsteriskPjsipRealt
             return;
         }
 
-        var settings = ResolveSettings();
+        var settings = await ResolveSettingsAsync();
         await using var connection = CreateConnection(settings);
         await connection.OpenAsync(cancellationToken);
         await DeleteAsync(connection, settings, authorizationUser.Trim(), cancellationToken);
@@ -102,16 +102,23 @@ internal sealed class AsteriskPjsipRealtimeCredentialStore : IAsteriskPjsipRealt
         }
     }
 
-    private AsteriskResolvedSettings ResolveSettings()
+    private async Task<AsteriskResolvedSettings> ResolveSettingsAsync()
     {
-        var tenantSettings = _siteService.GetSettings<AsteriskSettings>();
+        var tenantSettings = await _siteService.GetSettingsAsync<AsteriskSettings>();
 
-        if (!string.IsNullOrWhiteSpace(tenantSettings.PjsipRealtimeConnectionString))
+        if (tenantSettings.StoredPjsipRealtimeConnectionString.IsSet)
         {
+            var stored = tenantSettings.StoredPjsipRealtimeConnectionString;
+
+            // A connection string stored before it was encrypted is in clear text and is used as it is.
+            var connectionString = string.IsNullOrWhiteSpace(stored.SecretName) && !ProtectedSettingExtensions.IsProtectedValue(stored.ProtectedValue)
+                ? stored.ProtectedValue
+                : await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, stored, logger: null);
+
             return new AsteriskResolvedSettings
             {
                 PjsipRealtimeProviderInvariantName = tenantSettings.PjsipRealtimeProviderInvariantName,
-                PjsipRealtimeConnectionString = Unprotect(tenantSettings.PjsipRealtimeConnectionString),
+                PjsipRealtimeConnectionString = connectionString,
                 PjsipRealtimeTablePrefix = tenantSettings.PjsipRealtimeTablePrefix,
             };
         }
@@ -170,22 +177,5 @@ internal sealed class AsteriskPjsipRealtimeCredentialStore : IAsteriskPjsipRealt
         return prefix.Length == 0
             ? tableName
             : prefix + tableName;
-    }
-
-    private string Unprotect(string protectedValue)
-    {
-        if (string.IsNullOrWhiteSpace(protectedValue))
-        {
-            return null;
-        }
-
-        try
-        {
-            return _dataProtectionProvider.CreateProtector(AsteriskConstants.ProtectorName).Unprotect(protectedValue);
-        }
-        catch
-        {
-            return protectedValue;
-        }
     }
 }

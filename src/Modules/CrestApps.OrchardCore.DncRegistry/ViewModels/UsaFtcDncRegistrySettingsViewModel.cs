@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.DncRegistry.ViewModels;
 
@@ -10,7 +11,7 @@ public class UsaFtcDncRegistrySettingsViewModel
     /// <summary>
     /// Gets or sets the API key for authenticating with the FTC DNC Registry API.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets the organization ID registered with the FTC.

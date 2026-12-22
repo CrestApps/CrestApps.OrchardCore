@@ -1,5 +1,5 @@
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Telnyx.Models;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Settings;
@@ -12,22 +12,22 @@ namespace CrestApps.OrchardCore.Telnyx.Services;
 internal sealed class TelnyxOptionsConfigurations : IConfigureOptions<TelnyxOptions>
 {
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TelnyxOptionsConfigurations"/> class.
     /// </summary>
     /// <param name="siteService">The site service used to read Telnyx settings.</param>
-    /// <param name="dataProtectionProvider">The data protection provider used to unprotect secrets.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="logger">The logger.</param>
     public TelnyxOptionsConfigurations(
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         ILogger<TelnyxOptionsConfigurations> logger)
     {
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _logger = logger;
     }
 
@@ -35,7 +35,6 @@ internal sealed class TelnyxOptionsConfigurations : IConfigureOptions<TelnyxOpti
     public void Configure(TelnyxOptions options)
     {
         var settings = _siteService.GetSettings<TelnyxSettings>();
-        var apiKeyProtector = _dataProtectionProvider.CreateProtector(TelnyxConstants.ProtectorName);
 
         options.IsEnabled = settings.IsEnabled;
         options.ConnectionId = settings.ConnectionId?.Trim();
@@ -45,8 +44,8 @@ internal sealed class TelnyxOptionsConfigurations : IConfigureOptions<TelnyxOpti
         options.OutboundVoiceProfileId = settings.OutboundVoiceProfileId?.Trim();
         options.CredentialLifetimeMinutes = TelnyxCredentialLifetime.Normalize(settings.CredentialLifetimeMinutes);
         options.DefaultOutboundCallerId = settings.DefaultOutboundCallerId?.Trim();
-        options.ApiKey = string.IsNullOrEmpty(settings.ApiKey) ? null : Unprotect(apiKeyProtector, settings.ApiKey);
-        options.TurnCredential = string.IsNullOrEmpty(settings.TurnCredential) ? null : Unprotect(apiKeyProtector, settings.TurnCredential);
+        options.ApiKey = _serviceProvider.ReadOptionsSecret<TelnyxOptions>(TelnyxConstants.ProtectorName, new StoredSecret(settings.ApiKey, settings.ApiKeySecretName), _logger);
+        options.TurnCredential = _serviceProvider.ReadOptionsSecret<TelnyxOptions>(TelnyxConstants.ProtectorName, new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName), _logger);
         options.TurnUsername = settings.TurnUsername?.Trim();
         options.IceUrls = string.IsNullOrWhiteSpace(settings.IceUrls) ? TelnyxConstants.DefaultStunUrl : settings.IceUrls.Trim();
         options.IceTransportPolicy = string.IsNullOrWhiteSpace(settings.IceTransportPolicy) ? "all" : settings.IceTransportPolicy.Trim();
@@ -81,19 +80,5 @@ internal sealed class TelnyxOptionsConfigurations : IConfigureOptions<TelnyxOpti
         var trimmed = configuredBaseUrl.Trim();
 
         return trimmed.EndsWith('/') ? trimmed : trimmed + '/';
-    }
-
-    private string Unprotect(IDataProtector protector, string value)
-    {
-        try
-        {
-            return protector.Unprotect(value);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Unable to unprotect a Telnyx secret.");
-
-            return null;
-        }
     }
 }

@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.Asterisk.Services;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.ProviderContracts;
 using Microsoft.AspNetCore.DataProtection;
@@ -145,7 +146,7 @@ public sealed class AsteriskCallStateReconciliationContractTests
 
         return new AsteriskTelephonyProvider(
             SiteServiceFactory.Create(settings),
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider),
             new StubHttpClientFactory(handler),
             gate,
             new StubClock(),

@@ -1,4 +1,5 @@
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.OrchardCore.Core.Security;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Models;
 
@@ -10,6 +11,11 @@ namespace CrestApps.OrchardCore.AI.Mcp.Models;
 public sealed class McpServerSettings
 {
     /// <summary>
+    /// The data protection purpose the API key is stored with.
+    /// </summary>
+    internal const string ProtectionPurpose = "CrestApps.OrchardCore.AI.Mcp.ServerApiKey";
+
+    /// <summary>
     /// Gets or sets the authentication type used by the MCP server.
     /// </summary>
     public McpServerAuthenticationType AuthenticationType { get; set; } = McpServerAuthenticationType.OpenId;
@@ -19,6 +25,14 @@ public sealed class McpServerSettings
     /// <see cref="McpServerAuthenticationType.ApiKey"/>.
     /// </summary>
     public string ApiKey { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the API key. It wins over the protected value.
+    /// </summary>
+    public string ApiKeySecretName { get; set; }
+
+    internal StoredSecret StoredApiKey
+        => new(ApiKey, ApiKeySecretName);
 
     /// <summary>
     /// Gets or sets a value indicating whether the <c>AccessMcpServer</c> permission is required. Applies
