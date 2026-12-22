@@ -47,7 +47,9 @@ internal sealed class CustomerPaymentMethodOwnerStep : IResumableStep
         {
             method.OwnerKind = PartyKinds.User;
 
-            await _session.SaveAsync(method, cancellationToken: cancellationToken);
+            // The whole document is written, so one its owner changed since it was read must not be put back: the batch then
+            // fails, nothing of it is saved, and the next run reads it again.
+            await _session.SaveAsync(method, checkConcurrency: true, cancellationToken: cancellationToken);
         }
 
         return methods.Length < BatchSize;

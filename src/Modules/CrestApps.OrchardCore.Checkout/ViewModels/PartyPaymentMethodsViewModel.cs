@@ -24,6 +24,12 @@ public class PartyPaymentMethodsViewModel
     public IReadOnlyList<CustomerPaymentMethod> PaymentMethods { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the identifier of the default payment method, the one charged now, or <see langword="null"/> when there
+    /// is none. A payment method kept in the provider's other mode can be the default there, which is not shown.
+    /// </summary>
+    public string DefaultId { get; set; }
+
+    /// <summary>
     /// Gets or sets the names of the users who added the payment methods, by user id, for those whose name is known.
     /// </summary>
     public IReadOnlyDictionary<string, string> AddedByNames { get; set; } = new Dictionary<string, string>();

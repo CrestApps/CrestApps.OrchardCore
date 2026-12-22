@@ -53,6 +53,8 @@ public sealed class AccountPaymentMethodsController : Controller
             ? await store.ListAsync(new PartyRef(PartyKinds.User, userId), HttpContext.RequestAborted)
             : [];
 
+        var modes = _serviceProvider.GetServices<ICheckoutGatewayModeProvider>().ToArray();
+
         // A card listed with the kept ones is not listed a second time with the saved ones.
         var keptReferences = kept
             .Select(method => method.PaymentMethod?.PaymentMethodReference)
@@ -64,8 +66,9 @@ public sealed class AccountPaymentMethodsController : Controller
         {
             model.Cards = [.. cards.Where(card => !keptReferences.Contains(card.Id))];
             model.KeptPaymentMethods = kept;
+            model.DefaultId = kept.FindDefault(modes)?.ItemId;
             model.OtherModeIds = kept
-                .Where(method => !method.PaymentMethod.IsOfCurrentMode(_serviceProvider.GetServices<ICheckoutGatewayModeProvider>()))
+                .Where(method => !method.PaymentMethod.IsOfCurrentMode(modes))
                 .Select(method => method.ItemId)
                 .ToHashSet(StringComparer.Ordinal);
         }));

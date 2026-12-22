@@ -147,6 +147,7 @@ public sealed class Startup : StartupBase
         // saved payment methods, and its entries in the account menu.
         services.AddPartyDirectory();
         services.AddScoped<PartyPaymentMethodsAccess>();
+        services.AddScoped<PaymentMethodSetupLinks>();
         services.AddNavigationProvider<PartyPaymentMethodsAccountMenu>();
         services.AddScoped<ICheckoutHandler, SavedPaymentMethodCheckoutHandler>();
         services.AddScoped<ICommercePersonalDataContributor, SavedPaymentMethodPersonalDataContributor>();

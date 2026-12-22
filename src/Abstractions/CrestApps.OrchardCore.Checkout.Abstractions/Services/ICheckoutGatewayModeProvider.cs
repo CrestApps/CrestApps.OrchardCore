@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Payments;
 
 namespace CrestApps.OrchardCore.Checkout.Services;
@@ -44,4 +45,14 @@ public static class SavedPaymentMethodModes
 
         return provider is null || provider.Mode == mode;
     }
+
+    /// <summary>
+    /// Gets the default of an owner's payment methods as a list shows it: the one marked default for the provider's current
+    /// mode, expired or not, or <see langword="null"/> when none is.
+    /// </summary>
+    /// <param name="methods">The owner's payment methods, as <see cref="ISavedPaymentMethodStore.ListAsync(Parties.Models.PartyRef, CancellationToken)"/> orders them.</param>
+    /// <param name="providers">The providers that have modes.</param>
+    /// <returns>The default payment method, or <see langword="null"/>.</returns>
+    public static CustomerPaymentMethod FindDefault(this IEnumerable<CustomerPaymentMethod> methods, IEnumerable<ICheckoutGatewayModeProvider> providers)
+        => methods?.FirstOrDefault(method => method.IsDefault && method.PaymentMethod.IsOfCurrentMode(providers));
 }

@@ -89,7 +89,8 @@ public sealed class SavedPaymentMethodsReportDataSet : IndexedReportDataSet<Cust
         AddField("ProviderKey", S["Payment method"], DataFieldType.Text, record => record.PaymentMethod?.ProviderKey, method);
         AddField("IsExpired", S["Expired"], DataFieldType.Boolean, record => record.PaymentMethod?.IsExpired(clock.UtcNow) == true, method)
             .Description = S["Whether the payment method's expiry has passed when the report runs."].Value;
-        AddField(nameof(CustomerPaymentMethod.IsDefault), S["Default"], DataFieldType.Boolean, record => record.IsDefault, method);
+        AddField(nameof(CustomerPaymentMethod.IsDefault), S["Default"], DataFieldType.Boolean, record => record.IsDefault, method)
+            .Description = S["Whether it is its owner's default payment method. A provider with a test and a live mode has a default in each."].Value;
         AddField(UserIdField, S["User ID"], DataFieldType.Text, record => record.Owner.Kind == PartyKinds.User ? record.OwnerId : null, method).Identifier(ReportDataReferences.User());
         AddField(OwnerKindField, S["Owner kind"], DataFieldType.Text, record => record.Owner.Kind, method);
         AddField(OwnerIdField, S["Owner ID"], DataFieldType.Text, record => record.OwnerId, method).Identifier();
