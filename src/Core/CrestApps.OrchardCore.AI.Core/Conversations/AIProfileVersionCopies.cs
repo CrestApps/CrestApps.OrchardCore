@@ -3,6 +3,7 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.Core.Support;
 using Microsoft.Extensions.Logging;
@@ -192,7 +193,8 @@ internal static class AIProfileVersionCopyMapper
     /// Makes a copy of an earlier version never let in more than the profile does now: who may use it as an agent, the
     /// role its work runs as and which tool calls wait for an approval are the current version's, and it is never always
     /// available. The version that was tightened since cannot come back as a live, looser agent through a test case or a
-    /// workflow.
+    /// workflow. A copy whose post-session work is not the current version's has no role: see
+    /// <see cref="MayRunAsCurrentRole"/>.
     /// </summary>
     /// <param name="current">The profile as it is now.</param>
     /// <param name="copy">The copy.</param>
@@ -210,7 +212,7 @@ internal static class AIProfileVersionCopyMapper
 
         RemoveKey(copy.Settings, nameof(AIServiceIdentitySettings));
 
-        if (current.GetSettings<AIServiceIdentitySettings>() is { } identity)
+        if (current.GetSettings<AIServiceIdentitySettings>() is { } identity && MayRunAsCurrentRole(current, copy))
         {
             copy.WithSettings(identity);
         }
@@ -230,6 +232,19 @@ internal static class AIProfileVersionCopyMapper
 
         return !string.Equals(before, Fingerprint(copy), StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// Determines whether the post-session work of a copy may run as the role of the profile as it is now. The role was
+    /// chosen for the profile's current work, so other work, such as the tasks an earlier version had, runs without one.
+    /// </summary>
+    /// <param name="current">The profile as it is now.</param>
+    /// <param name="copy">The copy.</param>
+    /// <returns><see langword="true"/> when both do the same post-session work.</returns>
+    public static bool MayRunAsCurrentRole(AIProfile current, AIProfile copy)
+        => string.Equals(
+            AIServiceIdentityWork.GetPostSessionWork(AISourceCatalogApi.AsStored(current)),
+            AIServiceIdentityWork.GetPostSessionWork(AISourceCatalogApi.AsStored(copy)),
+            StringComparison.Ordinal);
 
     private static string Fingerprint(AIProfile profile)
         => JsonSerializer.Serialize(new object[] { profile.Properties, profile.Settings });

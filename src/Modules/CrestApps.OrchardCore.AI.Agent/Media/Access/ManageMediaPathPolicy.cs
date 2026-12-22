@@ -54,10 +54,11 @@ internal sealed class ManageMediaPathPolicy : AIToolPermissionPolicy
         var newFiles = new List<string>();
         var paths = GetPaths(context, newFiles);
 
+        var isList = context.ToolName == ListMediaFilesTool.TheName && paths.Count == 1;
+        var isRecursive = isList && context.Arguments.GetFirstValueOrDefault("recursive", false);
+
         // A recursive list reads every folder below the one it starts in, and each folder can have its own permission.
-        if (context.ToolName == ListMediaFilesTool.TheName &&
-            context.Arguments.GetFirstValueOrDefault("recursive", false) &&
-            paths.Count == 1)
+        if (isRecursive)
         {
             await foreach (var entry in _mediaFileStore.GetDirectoryContentAsync(paths[0], includeSubDirectories: true))
             {
@@ -82,7 +83,31 @@ internal sealed class ManageMediaPathPolicy : AIToolPermissionPolicy
             return AIToolAccessDecision.Refuse("The current user may not store a file with this extension in the media library.");
         }
 
-        return AIToolAccessDecision.Allow();
+        if (!isList)
+        {
+            return AIToolAccessDecision.Allow();
+        }
+
+        // Every folder of a recursive list was checked above.
+        return AIToolAccessDecision.Allow(new ManageableMediaFolders(isRecursive
+            ? paths.ToHashSet(StringComparer.Ordinal)
+            : await FindManageableFoldersAsync(context, paths[0])));
+    }
+
+    // As the Media Library: a sub-folder the caller may not manage is left out, and its name is not shown.
+    private async Task<HashSet<string>> FindManageableFoldersAsync(AIToolAccessContext context, string path)
+    {
+        var folders = new HashSet<string>(StringComparer.Ordinal);
+
+        await foreach (var entry in _mediaFileStore.GetDirectoryContentAsync(path))
+        {
+            if (entry.IsDirectory && await AuthorizationService.AuthorizeAsync(context.User, MediaPermissions.ManageMediaFolder, (object)entry.Path))
+            {
+                folders.Add(entry.Path);
+            }
+        }
+
+        return folders;
     }
 
     private bool IsRestricted(string fileName)

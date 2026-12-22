@@ -5621,6 +5621,14 @@
                     "RetryAttempts": {
                       "type": "integer",
                       "description": "How many times failed FTP operations should be retried."
+                    },
+                    "MaxResourceBytes": {
+                      "type": "integer",
+                      "description": "The most bytes an MCP resource read downloads from this server. A larger file is refused. Missing allows 5 MB."
+                    },
+                    "MaxFileBytes": {
+                      "type": "integer",
+                      "description": "The most bytes of one file that a file source reads from this server. A larger file is not ingested. Missing allows 100 MB."
                     }
                   },
                   "additionalProperties": true
@@ -5640,6 +5648,10 @@
                     "Port": {
                       "type": "integer",
                       "description": "Optional SFTP server port. The usual default is 22."
+                    },
+                    "HostKeyFingerprint": {
+                      "type": "string",
+                      "description": "Fingerprint of the server\u0027s host key, such as SHA256:..., as ssh-keyscan -p PORT HOST | ssh-keygen -lf - prints it. The site refuses to connect without it. Several can be separated by commas."
                     },
                     "Username": {
                       "type": "string",
@@ -5690,6 +5702,14 @@
                     "KeepAliveInterval": {
                       "type": "integer",
                       "description": "Optional keep-alive interval in seconds to keep idle SFTP sessions active."
+                    },
+                    "MaxResourceBytes": {
+                      "type": "integer",
+                      "description": "The most bytes an MCP resource read downloads from this server. A larger file is refused. Missing allows 5 MB."
+                    },
+                    "MaxFileBytes": {
+                      "type": "integer",
+                      "description": "The most bytes of one file that a file source reads from this server. A larger file is not ingested. Missing allows 100 MB."
                     }
                   },
                   "additionalProperties": true

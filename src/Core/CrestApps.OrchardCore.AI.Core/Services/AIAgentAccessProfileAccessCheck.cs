@@ -12,6 +12,11 @@ namespace CrestApps.OrchardCore.AI.Core.Services;
 /// <c>Access any AI agent</c>, a newly chosen permission must be one the caller holds and visitors don't, and anyone is
 /// allowed only where the editor allows it. A rule left as saved passes.
 /// </summary>
+/// <remarks>
+/// A rule on a profile that is not an agent has no effect, but it is checked too: the profile may be turned into an agent
+/// later, and saving the profile as another type first must not be a way to loosen the rule. A profile without a rule that
+/// is not an agent is not checked.
+/// </remarks>
 public sealed class AIAgentAccessProfileAccessCheck : IAIProfileCapabilityAccessCheck
 {
     /// <summary>
@@ -35,19 +40,29 @@ public sealed class AIAgentAccessProfileAccessCheck : IAIProfileCapabilityAccess
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (context.Changed.Type != AIProfileType.Agent)
+        AIAgentAccessMetadata saved = null;
+        AIAgentAccessMetadata changed = null;
+
+        var hasSaved = context.Current?.TryGet(out saved) == true;
+        var hasChanged = context.Changed.TryGet(out changed);
+        var isAgent = context.Changed.Type == AIProfileType.Agent;
+
+        if (!isAgent && !hasSaved && !hasChanged)
         {
             return;
         }
 
-        // A profile that was not an agent had no rule in effect, so it is compared with the default: its own permission.
-        var stored = context.Current?.Type == AIProfileType.Agent && context.Current.TryGet<AIAgentAccessMetadata>(out var saved)
-            ? saved
-            : new AIAgentAccessMetadata();
+        var posted = changed ?? new AIAgentAccessMetadata();
 
-        var posted = context.Changed.TryGet<AIAgentAccessMetadata>(out var changed)
-            ? changed
-            : new AIAgentAccessMetadata();
+        // The rules the changed one may not be looser than. A profile that was not an agent had no rule in effect, so one
+        // that becomes an agent is compared with the default (its own permission) too, not only with a rule saved on it
+        // before such rules were checked.
+        List<AIAgentAccessMetadata> baselines = [saved ?? new AIAgentAccessMetadata()];
+
+        if (isAgent && hasSaved && context.Current.Type != AIProfileType.Agent)
+        {
+            baselines.Add(new AIAgentAccessMetadata());
+        }
 
         var resource = new AIToolAccessResource(AIToolAccessResourceType.AgentProfile, context.Changed.ItemId, context.Changed.Name);
         var model = new AIToolAccessRuleViewModel
@@ -58,15 +73,18 @@ public sealed class AIAgentAccessProfileAccessCheck : IAIProfileCapabilityAccess
 
         var modelState = new ModelStateDictionary();
 
-        await _ruleEditor.ValidateLooseningAsync(
-            AIToolAccessResourceType.AgentProfile,
-            new AIToolAccessLevel(stored.Callers, AIToolKind.Unspecified, false, AIToolAccessRuleEditor.GetCallerPermissions(stored, resource)),
-            new AIToolAccessLevel(model.Callers, AIToolKind.Unspecified, false, AIToolAccessRuleEditor.GetCallerPermissions(model, resource)),
-            modelState,
-            string.Empty,
-            context.User);
+        foreach (var stored in baselines)
+        {
+            await _ruleEditor.ValidateLooseningAsync(
+                AIToolAccessResourceType.AgentProfile,
+                new AIToolAccessLevel(stored.Callers, AIToolKind.Unspecified, false, AIToolAccessRuleEditor.GetCallerPermissions(stored, resource)),
+                new AIToolAccessLevel(model.Callers, AIToolKind.Unspecified, false, AIToolAccessRuleEditor.GetCallerPermissions(model, resource)),
+                modelState,
+                string.Empty,
+                context.User);
 
-        await _ruleEditor.ValidateAsync(model, stored, AIToolAccessRuleEditor.IsAnyoneAllowed(AIToolKind.External), modelState, string.Empty, context.User);
+            await _ruleEditor.ValidateAsync(model, stored, AIToolAccessRuleEditor.IsAnyoneAllowed(AIToolKind.External), modelState, string.Empty, context.User);
+        }
 
         if (!modelState.IsValid)
         {

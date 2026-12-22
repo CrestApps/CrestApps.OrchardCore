@@ -13,6 +13,10 @@ namespace CrestApps.OrchardCore.AI.A2A.Handlers;
 
 internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2AConnection>
 {
+    // A2AConnectionSettingsHandler reads these from the data itself: it protects the credentials, and keeps the stored
+    // ones that the data leaves blank. Copying them here again would store what the data holds, in clear text or blank.
+    private const string AuthenticationSettings = nameof(A2AConnectionMetadata);
+
     private readonly IA2AAgentCardCacheService _cacheService;
 
     internal readonly IStringLocalizer S;
@@ -104,13 +108,6 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
             connection.DisplayText = displayText;
         }
 
-        var endpoint = data[nameof(A2AConnection.Endpoint)]?.ToString();
-
-        if (!string.IsNullOrWhiteSpace(endpoint))
-        {
-            connection.Endpoint = endpoint;
-        }
-
         var properties = data[nameof(A2AConnection.Properties)]?.AsObject();
 
         if (properties is not null)
@@ -119,7 +116,10 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
 
             foreach (var prop in properties)
             {
-                connection.Properties[prop.Key] = prop.Value?.DeepClone();
+                if (!string.Equals(prop.Key, AuthenticationSettings, StringComparison.OrdinalIgnoreCase))
+                {
+                    connection.Properties[prop.Key] = prop.Value?.DeepClone();
+                }
             }
         }
 

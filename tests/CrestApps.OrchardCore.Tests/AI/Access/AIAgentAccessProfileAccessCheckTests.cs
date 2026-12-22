@@ -140,11 +140,11 @@ public sealed class AIAgentAccessProfileAccessCheckTests
     }
 
     [Fact]
-    public async Task AProfileThatIsNotAnAgent_IsNotChecked()
+    public async Task AProfileWithoutARuleThatIsNotAnAgent_IsNotChecked()
     {
         // Arrange
         var check = new AIAgentAccessProfileAccessCheck(AIToolAccessRuleEditorTestFactory.Create());
-        var chat = Agent(AIToolCallers.Anyone);
+        var chat = Agent();
         chat.Type = AIProfileType.Chat;
 
         // Act

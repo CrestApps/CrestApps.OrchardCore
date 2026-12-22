@@ -123,7 +123,7 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 | `applySiteSettings` | Applies predefined system configurations and settings using AI assistance. Asks for approval. |
 | `getOrchardCoreRecipeJsonSchema` | Returns the Orchard Core recipe root JSON Schema with a `steps` array. It can limit the schema to one step definition while still exposing every valid recipe step name. Call it first before building recipe JSON. |
 | `listOrchardCoreRecipeStepsAndSchemas` | Lists all available Orchard Core recipe steps and returns their JSON schema definitions. |
-| `importOrchardCoreRecipe` | Imports and runs Orchard Core recipes within your site. Call `getOrchardCoreRecipeJsonSchema` first and match that schema. |
+| `importOrchardCoreRecipe` | Queues an Orchard Core recipe that runs on your site right after the reply. Call `getOrchardCoreRecipeJsonSchema` first and match that schema. |
 | `listNonStartupRecipes` | Retrieves all available Orchard Core recipes that are not executed during startup. |
 | `executeNonStartupRecipe` | Executes Orchard Core recipes that are not configured to run at application startup. |
 
@@ -136,14 +136,16 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 | Function | Description |
 | --- | --- |
 | `listStartupRecipes` | Retrieves a list of Orchard Core recipes configured to run at application startup. |
-| `createTenant` | Creates a new tenant in the Orchard Core application. |
+| `createTenant` | Creates a new tenant, not set up yet, with the checks of the **Tenants** page. |
 | `getTenant` | Retrieves detailed information about a specific tenant. |
 | `listTenant` | Returns information about all tenants in the system. |
 | `enableTenant` | Enables a tenant that is currently disabled. |
 | `disableTenant` | Disables a tenant that is currently active. |
 | `removeTenant` | Removes an existing tenant that can be safely deleted. |
 | `reloadTenant` | Reloads the configuration and state of an existing tenant. |
-| `setupTenant` | Sets up new tenants. |
+| `setupTenant` | Sets up a tenant that was created, with the host, URL prefix and database given, or else those it was created with. |
+
+`createTenant` and `setupTenant` check what the **Tenants** page checks, and change nothing when a check fails: the name holds letters, digits and underscores, the URL prefix is one segment, no other tenant has the same host and prefix, the database provider is one of the site's, and the table prefix and schema are plain identifiers. `createTenant` also checks that the database can be reached and is not in use. A database set in the application's configuration is used as on that page. A site that makes table prefixes or schemas from a pattern (`TablePrefixPattern`, `SchemaPattern`) creates tenants on the page only. When a setup fails, the tenant keeps the settings it had.
 
 ### Content tools
 
@@ -153,7 +155,7 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 
 | Function | Description |
 | --- | --- |
-| `searchForContentItems` | Searches for content items. |
+| `searchForContentItems` | Searches the latest version of content items for a text, with the text search of the Content Items page, and returns each item found with whether it is published (`Published`). Named filters such as `status:` are searched as plain text; use `listContentItems` to filter. |
 | `getSampleContentItemForContentType` | Generates a structured sample content item for a specified content type. |
 | `getContentItemSchema` | Returns the current content-item JSON schema for one or more Orchard Core content types. Call it immediately before `createOrUpdateContentItem` whenever that tool is available. |
 | `publishContentItem` | Publishes a draft or previously unpublished content item. |
@@ -165,6 +167,8 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 | `getLinkForContentItem` | Retrieves a link for a content item. |
 
 `getOrchardCoreRecipeJsonSchema` should be called immediately before `importOrchardCoreRecipe` whenever recipe-backed JSON needs to be generated. Its response always describes the root recipe object with a `steps` array; when you request a specific step, the schema still lists every valid step name in `steps[].name` but only expands the selected step's payload contract. If you ask for an unknown step, the tool returns an error that includes the available step names so the request can be retried with a valid identifier.
+
+A recipe can enable features, which reloads the site, so `importOrchardCoreRecipe`, `applySiteSettings`, `applyContentTypeDefinitionFromRecipe` and `createOrUpdateWorkflow` check the recipe and queue it: it runs right after the reply. They refuse a recipe that is not valid JSON, has no step or does not match the schema, and name the steps no enabled feature describes, because a step that nothing runs is skipped without an error. Their result says that the recipe was queued, not that it was imported. A recipe that fails is written to the site's log (the *Deferred recipe import failed* event in [Observability](../observability.md)).
 
 When `createOrUpdateContentItem` is available alongside recipe-backed content schema support, call `getContentItemSchema` immediately before it and request the parent content type plus any nested content types that will appear in the payload so the model can inspect the current content-item contract.
 
@@ -292,9 +296,11 @@ To find the content item behind a URL, a path, an alias or a handle, call `getCo
 
 | Function | Description |
 | --- | --- |
-| `getMenuTree` | Returns a menu's items as a flat, ordered tree: item ID, type, title, URL or linked content item, parent ID, depth and required permissions. The menu is given by content item ID, alias or title; without one it lists the site's menus. |
+| `getMenuTree` | Returns a menu's items as a flat, ordered tree: item ID, type, title, URL or linked content item, parent ID, depth and required permissions. The menu is given by content item ID, alias or title; without one it lists the site's menus. `version` says whether it is the `published` version or a `draft`. |
 | `saveMenuItem` | Adds an item to a menu, updates an existing item, or moves it under another parent (`parentMenuItemId`) or after another item (`afterId`), leaving the other items untouched. Supports link, content and HTML menu items. |
 | `deleteMenuItem` | Deletes a menu item and all its child items from a menu. Asks for approval. |
+
+`getMenuTree` returns the latest version, which can be a draft, to people who may edit the menu: they hold **Edit content** for it or **Manage menus**. People who may only view it get the published version, and a menu that was never published is not shown to them. `getTaxonomyTerms` does the same, with **Manage taxonomies**.
 
 `saveMenuItem` and `deleteMenuItem` save the change in a draft of the menu, so the site keeps showing the published menu until the menu is published; pass `publish: true` to publish it in the same call. A URL is checked the way the menu item editor checks it, so a script URL is refused. `permissionNames` hides an item from users who lack the permissions; it does not protect the page the item links to. An item is placed by its parent and the sibling it goes after, never by a number: `afterId` names an item under the same parent (an empty `afterId` puts the item first); without it a new item goes at the end and a moved item keeps its place.
 
@@ -304,7 +310,7 @@ To find the content item behind a URL, a path, an alias or a handle, call `getCo
 
 | Function | Description |
 | --- | --- |
-| `getTaxonomyTerms` | Returns the terms of a taxonomy as a flat, ordered tree: term ID, title, parent ID, depth and full path. The taxonomy is given by content item ID, alias or title; without one it lists the site's taxonomies. |
+| `getTaxonomyTerms` | Returns the terms of a taxonomy as a flat, ordered tree: term ID, title, parent ID, depth and full path. The taxonomy is given by content item ID, alias or title; without one it lists the site's taxonomies. `version` says whether it is the `published` version or a `draft`. |
 | `saveTaxonomyTerm` | Adds a term to a taxonomy, updates an existing term, or moves it under another parent (`parentTermId`) or after another term (`afterId`), without touching the other terms. New terms use the taxonomy's term content type. |
 | `deleteTaxonomyTerm` | Deletes a term and all its child terms from a taxonomy. Content items that reference the term keep the stale ID. Asks for approval. |
 
@@ -340,13 +346,13 @@ Use it to read back the effect of a change to the robots settings.
 
 | Function | Description |
 | --- | --- |
-| `listMediaFiles` | Lists the sub-folders and files of a media folder (the root when no path is given), with optional name and extension filter, recursion and paging. Each file has its path, size, MIME type, date and public URL. |
+| `listMediaFiles` | Lists the sub-folders you may manage and the files of a media folder (the root when no path is given), with optional name and extension filter, recursion and paging. Each file has its path, size, MIME type, date and public URL. |
 | `getMediaFile` | Returns one media file's details and public URL and, when asked, its text content. |
 | `importMediaFromUrl` | Downloads a file from a public http or https URL and stores it in a media folder. Asks for approval. |
 | `moveMediaFiles` | Moves, renames or copies up to 50 media files: `action` (`move`, the default, or `copy`) and each file's current path and new path. |
 | `deleteMedia` | Permanently deletes up to 50 media files by path. Folders are not deleted: delete them in the Media Library. Asks for approval. |
 
-The file tools need what the Media Library needs for every file and folder a call names: **Manage media**, and for the attached media folder, your own folder or the folders of other users the permission for that folder. With Secure Media on, the permission to view the folder is needed too. Storing a file with an extension the site restricts needs **Upload restricted media**. Listing the whole library at once (`recursive` without a `path`) needs the permission for every folder.
+The file tools need what the Media Library needs for every file and folder a call names: **Manage media**, and for the attached media folder, your own folder or the folders of other users the permission for that folder. With Secure Media on, the permission to view the folder is needed too. Storing a file with an extension the site restricts needs **Upload restricted media**. Listing the whole library at once (`recursive` without a `path`) needs the permission for every folder. Without `recursive`, a sub-folder you may not manage is left out of the list, as in the Media Library.
 
 A path is given from the root of the media library, for example `brand/logo.png`, as the media library stores it and not URL-encoded. A path with a drive or a `..` segment is refused, and so is a path that names another folder or file when it is URL-decoded. The tools move, copy and import only into a folder that exists, and none of them creates or deletes a folder: do that in the Media Library. A new file must have an extension the site allows or one of its restricted extensions (`.css`, `.js` and `.svg` by default). No tool replaces a file unless `overwrite` is set, and `moveMediaFiles` never replaces one. `moveMediaFiles` and `deleteMedia` check every file before they change the first one. Content that references a moved or deleted file is not updated, because media fields and HTML or Markdown bodies store the path as text.
 
@@ -469,7 +475,7 @@ Post-session tasks, workflows and MCP and A2A clients that sign in with the sett
 | Function | Required feature | Description |
 | --- | --- | --- |
 | `getUserInfo` | `OrchardCore.Users` | Gets information about a user. |
-| `searchForUsers` | `OrchardCore.Users` | Searches the system for users. |
+| `searchForUsers` | `OrchardCore.Users` | Finds users whose user name contains a text or, when there are none, whose email does. Returns the ID, user name, email, roles and whether the user is enabled, as `listUsers` does, never the stored user. |
 | `getRoleInfo` | `OrchardCore.Roles` | Gets information about a role. |
 
 ### User account tools
@@ -657,7 +663,7 @@ The tools replay the settings page instead of writing the stored settings. `list
 
 `updateSiteSettings` merges the changed fields over the values the editor was built with and posts the whole page back through the drivers, with the same model binding and validation as the page. The drivers then protect credentials, run their side effects and ask for the tenant reload as on a save from the page. When a driver reports an error, nothing is saved, the tenant is not reloaded, and the errors are returned as the driver wrote them. A page that has an editor the tool cannot read (a list of objects, an editor without a view model) is not changed, and the result says why.
 
-Secrets are never shown or accepted: a text field whose name holds a password, secret, token, API key, connection string or private key, or ends with `Credential`, is returned only as whether it is set, and a credential edited with the secret input returns its source and secret name; a call can point it at a secret of the Secrets module by name but cannot set a value. The tools never change the super user, the site salt or the home route. Custom settings content types are not read or changed by these tools; a person edits them on their settings page. The **OpenID Client** settings are a site settings group and can be read and changed with these tools; the OpenID server and validation settings and the CORS settings have their own pages and documents and have no tool yet. `updateSiteSettings` refuses the **User registration**, **User login**, **HTTPS** and **Reverse proxy** settings pages, and the sections of the admin chat widget, the MCP server, WebMCP and the Service Desk's AI profile (`TicketAISettings`) on any page: one wrong value there locks people out or lets the assistant rewire itself. A person changes them on the settings page.
+Secrets are never shown or accepted: a text field whose name holds a password, secret, token, API key, connection string or private key, or ends with `Credential`, is returned only as whether it is set, and a credential edited with the secret input returns its source and secret name; a call can point it at a secret of the Secrets module by name but cannot set a value. The tools never change the super user, the site salt or the home route. Custom settings content types are not read or changed by these tools; a person edits them on their settings page. The **OpenID Client** settings are a site settings group and can be read and changed with these tools; the OpenID server and validation settings and the CORS settings have their own pages and documents and have no tool yet. `updateSiteSettings` refuses the **User registration**, **User login**, **Reset password**, **Change email**, **reCaptcha**, **Security headers**, **HTTPS** and **Reverse proxy** settings pages. On any page it also refuses the sections of the admin chat widget, the MCP server, the A2A host, WebMCP, how AI visitors are told apart and the Service Desk's AI profile (`TicketAISettings`), and every section whose name says that it protects the site or the assistant (it holds `Security`, `Password`, `TwoFactor`, `Captcha` or `RateLimit`), such as the prompt security options. One wrong value there locks people out, lets someone in or lets the assistant rewire itself. A person changes them on the settings page.
 
 ### Generic record tools
 
@@ -1207,7 +1213,7 @@ Each given base or sitemap URL must be an absolute `http` or `https` address tha
 | `previewConnectedDataSet` | Returns the first rows of a data set, at most 20 and about 40,000 characters. |
 | `deleteConnectedDataSet` | Deletes a data set with its imported rows and refresh history. Asks for approval. |
 
-The connection tools need **Manage data connections and their credentials**. `listDataConnectionResources` and the data set tools need **Manage connected data sets**; `previewConnectedDataSet` also needs the permission to read that data set, as its page does, and `refreshConnectedDataSet` needs **Refresh imported data sets**, which **Manage connected data sets** includes. No tool returns or takes an API key, password, bearer token, client secret or header value: the list reports whether a secret is stored (`hasApiKey`, `hasPassword`, `hasBearerToken`, `hasClientSecret`) and a header by its name only, and `saveDataConnection` saves the rest and links to the page where a person enters the credential. While a connection stores a credential or headers, its server cannot be moved to another host, and while it stores a credential, its authentication type, grant, token endpoint host and issuer host cannot change. SQL Server connections are never created by a tool, because they sign in with a password or with the identity of the site's host; only their name and description can be changed. The editors' checks apply, and connections are reached through the same reader as the admin pages, so the network rules of `CrestApps:DataConnectors:Network` apply. A new imported data set has its first import requested. The connector's own settings of a data set (an HTTP request, a query) are set on its page.
+The connection tools need **Manage data connections and their credentials**. `listDataConnectionResources` and the data set tools need **Manage connected data sets**; `previewConnectedDataSet` also needs the permission to read that data set, as its page does, and `refreshConnectedDataSet` needs **Refresh imported data sets**, which **Manage connected data sets** includes. No tool returns or takes an API key, password, bearer token, client secret or header value: the list reports whether a secret is stored (`hasApiKey`, `hasPassword`, `hasBearerToken`, `hasClientSecret`) and a header by its name only, and `saveDataConnection` saves the rest and links to the page where a person enters the credential. While a connection stores a credential or headers, its server cannot be moved to another host, and while it stores a credential, its authentication type, grant, token endpoint host and issuer host cannot change. SQL Server connections are never created by a tool, because they sign in with a password or with the identity of the site's host; only their name and description can be changed. The editors' checks apply, and connections are reached through the same reader as the admin pages, so the network rules of `CrestApps:DataConnectors:Network` apply. A change that is refused leaves the stored connection or data set as it was. A new imported data set has its first import requested. The connector's own settings of a data set (an HTTP request, a query) are set on its page.
 
 ### Content transfer tools
 
@@ -1727,7 +1733,7 @@ A punchout key is a credential: no tool issues, returns or accepts one. The firs
 | `adjustCustomerStoreCredit` | Adds or removes store credit for a customer in a currency, with a reason. Asks for approval. |
 | `adjustCustomerLoyaltyPoints` | Adds or removes loyalty points for a customer, with a reason. Asks for approval. |
 
-`listCustomers` and `getCustomer` need **View customers**, and the other tools **Manage customers**. They apply the customer form's rules: a customer needs a name or an email, an account holder's email comes from their user account, and an anonymized customer cannot be edited; an anonymized or merged customer's address book cannot change. `saveCustomer` keeps people only. Organizations belong to Accounts (the duplicate organization concept that `docs/engineering/building-blocks.md` flags on `Customer`), so it takes no kind, company name or tax id, creates every customer as a person, and refuses to change a customer stored as a business, whose page it links to; the stored company name and tax id are still returned by `getCustomer` and `listCustomers`.
+`listCustomers` and `getCustomer` need **View customers**, and the other tools **Manage customers**. They apply the customer form's rules: a customer needs a name or an email, an account holder's email comes from their user account, and an anonymized customer cannot be edited; an anonymized or merged customer's address book cannot change. When `saveCustomer` changes the marketing choice of an existing customer, it records their consent as the form does, so a no also stops marketing to their email address and a yes lifts that stop. `saveCustomer` keeps people only. Organizations belong to Accounts (the duplicate organization concept that `docs/engineering/building-blocks.md` flags on `Customer`), so it takes no kind, company name or tax id, creates every customer as a person, and refuses to change a customer stored as a business, whose page it links to; the stored company name and tax id are still returned by `getCustomer` and `listCustomers`.
 
 `exportCustomerData` never puts the customer's data in the conversation: it returns the address of the customer page's Export action, which checks the permission again, builds the JSON file and records the export in the privacy log when it is opened. `eraseCustomerData` runs the same erasure as the customer page, through every module's personal-data contributor, and records it in the privacy log under the caller's name.
 

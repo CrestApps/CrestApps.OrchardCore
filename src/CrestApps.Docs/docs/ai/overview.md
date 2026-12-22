@@ -157,6 +157,15 @@ Enable **OrchardCore.Deployment** (and the same AI features on both sites), then
 
 Click **Execute** on the plan and choose **File Download** to get the result as a file, then import it on the other site with **Tools** → **Deployments** → **JSON import** (paste a recipe) or **Package Import** (upload the file). Treat the exported file as sensitive, re-enter any secret that was left out, and run the knowledge syncs again on the new site: uploaded files and indexed content are not part of these steps.
 
+When a recipe updates an AI provider connection (OpenAI, Azure OpenAI or Azure AI Inference) and leaves out the API key, or gives it blank as an export does, the stored key is kept while the endpoint stays on the same server. When the recipe changes the endpoint to another server without giving a key, the connection is saved without one, a warning is logged, and the recipe reports that the key is missing if the connection signs in with an API key. Give the key of the new server in the recipe, or enter it on the connection's page.
+
+The same rule holds for a recipe that updates:
+
+- **An AI deployment with its own address and key** (Azure Speech, Cartesia or ElevenLabs). A deployment without an address uses its provider's default one, so giving it an address counts as moving it.
+- **An AI data source** (Elasticsearch or Azure AI Search), for each of its credentials. A recipe's `Properties` replace the stored settings, so repeat the ones to keep, `EnvironmentType` included for Elasticsearch: only the credentials can be left out.
+
+For these records the logged warning is the only sign that a stored credential was removed. An export carries it as it is saved, and importing that value with another address removes it too.
+
 ## Upgrade migrations that skip records
 
 The AI and AI Data Sources upgrades move older profiles, deployments, connections, chat sessions and data sources onto the current records. A record that cannot be moved is skipped and logged with its ID (`MigrationSkipReport`), and the migration also keeps a summary through `IMigrationSkipLog` (`CrestApps.OrchardCore.Core`). While a summary is kept, people with **Manage AI profiles** see a warning on admin pages naming each migration and how many records it skipped, with a **Dismiss** button. The log lists each record and why. Another module's migration takes part by calling `services.AddMigrationSkipLog()` and `await report.LogSummaryAsync(serviceProvider)`.

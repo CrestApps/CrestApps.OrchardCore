@@ -254,8 +254,8 @@ public sealed class ContentToolAccessTests
     [InlineData(GetTaxonomyTermsTool.TheName, "taxonomy")]
     public async Task ListingEveryMenuOrTaxonomy_NeedsToViewAllContent_AndReadingOneOnlyThatOne(string toolName, string argument)
     {
-        // Arrange: the caller may view this item and nothing else.
-        using var services = CreateServices(authorize: (permission, resource) => permission.Name == "ViewContent" && ReferenceEquals(resource, _draft));
+        // Arrange: the caller may view what the site shows of this item and nothing else.
+        using var services = CreateServices(authorize: (permission, resource) => permission.Name == "ViewContent" && ReferenceEquals(resource, _published));
 
         // Act
         var one = await AIToolAccessTestServices.DecideAsync(toolName, services, new() { [argument] = ItemId });
@@ -264,6 +264,29 @@ public sealed class ContentToolAccessTests
         // Assert
         Assert.True(one.IsAllowed);
         Assert.False(all.IsAllowed);
+    }
+
+    [Theory]
+    [InlineData(GetMenuTreeTool.TheName, "menu", null, "v1")]
+    [InlineData(GetMenuTreeTool.TheName, "menu", "EditContent", "v2")]
+    [InlineData(GetMenuTreeTool.TheName, "menu", "ManageMenu", "v2")]
+    [InlineData(GetMenuTreeTool.TheName, "menu", "ManageTaxonomy", "v1")]
+    [InlineData(GetTaxonomyTermsTool.TheName, "taxonomy", null, "v1")]
+    [InlineData(GetTaxonomyTermsTool.TheName, "taxonomy", "EditContent", "v2")]
+    [InlineData(GetTaxonomyTermsTool.TheName, "taxonomy", "ManageTaxonomy", "v2")]
+    [InlineData(GetTaxonomyTermsTool.TheName, "taxonomy", "ManageMenu", "v1")]
+    public async Task ReadingAMenuOrATaxonomy_GivesTheDraftOnlyToThoseWhoMayEditIt(string toolName, string argument, string held, string expectedVersionId)
+    {
+        // Arrange
+        using var services = CreateServices(authorize: (permission, _) => permission.Name == "ViewContent" || permission.Name == held);
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(toolName, services, new() { [argument] = ItemId });
+
+        // Assert
+        var viewable = Assert.IsType<ViewableContentItems>(decision.Record);
+
+        Assert.Equal(expectedVersionId, Assert.Single(viewable.Items).ContentItemVersionId);
     }
 
     [Theory]

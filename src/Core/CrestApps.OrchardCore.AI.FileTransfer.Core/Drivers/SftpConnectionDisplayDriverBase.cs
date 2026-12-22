@@ -12,8 +12,8 @@ namespace CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 /// <summary>
 /// The base of a driver that edits an SFTP connection stored as <see cref="SftpConnectionMetadata"/>, such as an SFTP
 /// file source or an SFTP MCP resource. Both editors validate the connection the same way: a host and a username are
-/// required, ports are valid ports, and a password or a private key is stored. Secrets are protected, never shown, and
-/// kept when left blank.
+/// required, ports are valid ports, a password or a private key is stored, and the server's host key fingerprint is
+/// given, since a connection without one is never opened. Secrets are protected, never shown, and kept when left blank.
 /// </summary>
 /// <typeparam name="TModel">The record type the driver edits.</typeparam>
 public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TModel>
@@ -52,6 +52,7 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
 
         model.Host = connection?.Host;
         model.Port = connection?.Port;
+        model.HostKeyFingerprint = connection?.HostKeyFingerprint;
         model.Username = connection?.Username;
         model.HasPassword = ProtectedSettingExtensions.HasSecret(connection?.Password);
         model.HasPrivateKey = ProtectedSettingExtensions.HasSecret(connection?.PrivateKey);
@@ -66,7 +67,8 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
     }
 
     /// <summary>
-    /// Validates the posted connection fields and builds the connection to store.
+    /// Validates the posted connection fields and applies them to the stored connection, so settings the editor does not
+    /// show, such as the size limits a recipe sets, are kept.
     /// </summary>
     /// <param name="context">The editor update context the validation errors are added to.</param>
     /// <param name="model">The posted editor model.</param>
@@ -87,6 +89,16 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Port), S["The port must be between 1 and 65535."]);
         }
 
+        // The key is always the posted one, so an editor who changes the host or port sees the key of the previous server.
+        if (string.IsNullOrWhiteSpace(model.HostKeyFingerprint))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.HostKeyFingerprint), S["Enter the server's host key fingerprint. Without it the site can't check that it reached the right server, so it doesn't connect. To get it, run: ssh-keyscan -p PORT HOST | ssh-keygen -lf -"]);
+        }
+        else if (!SftpHostKeyFingerprints.AreValid(model.HostKeyFingerprint))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.HostKeyFingerprint), S["The host key fingerprint is not valid. Enter only the SHA256:... part of the line that this command prints: ssh-keyscan -p PORT HOST | ssh-keygen -lf -"]);
+        }
+
         if (string.IsNullOrWhiteSpace(model.Username))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Username), S["A username is required."]);
@@ -98,6 +110,7 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
         }
 
         var moved = !CredentialDestination.IsSameServer(existing?.Host, existing?.Port, model.Host, model.Port, DefaultPort);
+        var hadCredential = ProtectedSettingExtensions.HasSecret(existing?.Password) || ProtectedSettingExtensions.HasSecret(existing?.PrivateKey);
         var proxyMoved = !CredentialDestination.IsSameServer(existing?.ProxyHost, existing?.ProxyPort, model.ProxyHost, model.ProxyPort, defaultPort: 0);
 
         // A stored secret belongs to the server it was entered for, and one without a proxy to use it is not kept.
@@ -106,26 +119,26 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
         var storedPassphrase = moved ? null : existing?.Passphrase;
         var storedProxyPassword = string.IsNullOrWhiteSpace(model.ProxyHost) ? null : existing?.ProxyPassword;
 
-        var connection = new SftpConnectionMetadata
-        {
-            Host = model.Host?.Trim(),
-            Port = model.Port,
-            Username = FileTransferFields.Trimmed(model.Username),
-            Password = ApplySecret(storedPassword, model.Password),
-            PrivateKey = ApplySecret(storedPrivateKey, model.PrivateKey),
-            Passphrase = ApplySecret(storedPassphrase, model.Passphrase),
-            ProxyType = FileTransferFields.Trimmed(model.ProxyType),
-            ProxyHost = FileTransferFields.Trimmed(model.ProxyHost),
-            ProxyPort = model.ProxyPort,
-            ProxyUsername = FileTransferFields.Trimmed(model.ProxyUsername),
-            ProxyPassword = FileTransferFields.ApplySecret(_dataProtectionProvider, SftpResourceConstants.DataProtectionPurpose, storedProxyPassword, model.ProxyPassword, proxyMoved, context, Prefix, nameof(model.ProxyPassword), S),
-            ConnectionTimeout = model.ConnectionTimeout,
-            KeepAliveInterval = model.KeepAliveInterval,
-        };
+        var connection = existing ?? new SftpConnectionMetadata();
+
+        connection.Host = model.Host?.Trim();
+        connection.Port = model.Port;
+        connection.HostKeyFingerprint = FileTransferFields.Trimmed(model.HostKeyFingerprint);
+        connection.Username = FileTransferFields.Trimmed(model.Username);
+        connection.Password = ApplySecret(storedPassword, model.Password);
+        connection.PrivateKey = ApplySecret(storedPrivateKey, model.PrivateKey);
+        connection.Passphrase = ApplySecret(storedPassphrase, model.Passphrase);
+        connection.ProxyType = FileTransferFields.Trimmed(model.ProxyType);
+        connection.ProxyHost = FileTransferFields.Trimmed(model.ProxyHost);
+        connection.ProxyPort = model.ProxyPort;
+        connection.ProxyUsername = FileTransferFields.Trimmed(model.ProxyUsername);
+        connection.ProxyPassword = CredentialEditor.ApplySecret(context, _dataProtectionProvider, SftpResourceConstants.DataProtectionPurpose, storedProxyPassword, model.ProxyPassword, proxyMoved, Prefix, nameof(model.ProxyPassword), S);
+        connection.ConnectionTimeout = model.ConnectionTimeout;
+        connection.KeepAliveInterval = model.KeepAliveInterval;
 
         if (!ProtectedSettingExtensions.HasSecret(connection.Password) && !ProtectedSettingExtensions.HasSecret(connection.PrivateKey))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), moved && (ProtectedSettingExtensions.HasSecret(existing?.Password) || ProtectedSettingExtensions.HasSecret(existing?.PrivateKey))
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), moved && hadCredential
                 ? S["The connection moved to another server, so enter the password or the private key again. The saved one is not sent to a new server."]
                 : S["Provide a password or a private key."]);
         }

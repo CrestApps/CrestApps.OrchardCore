@@ -176,14 +176,7 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
         => string.Equals(instance.Source, HttpApiRequestToolConstants.SourceName, StringComparison.OrdinalIgnoreCase);
 
     private string ApplySecret(UpdateEditorContext context, bool moved, string existingValue, string postedValue, string fieldName)
-    {
-        if (moved && ProtectedSettingExtensions.HasSecret(existingValue) && string.IsNullOrWhiteSpace(postedValue))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, fieldName, S["The address changed to another server, so enter this credential again. The saved one is not sent to a new server."]);
-        }
-
-        return _dataProtectionProvider.ApplySecret(HttpApiRequestToolConstants.DataProtectionPurpose, moved ? null : existingValue, postedValue);
-    }
+        => CredentialEditor.ApplySecret(context, _dataProtectionProvider, HttpApiRequestToolConstants.DataProtectionPurpose, existingValue, postedValue, moved, Prefix, fieldName, S);
 
     private static string SerializeHeaders(Dictionary<string, string> headers)
     {

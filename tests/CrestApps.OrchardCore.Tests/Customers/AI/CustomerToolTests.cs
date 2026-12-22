@@ -2,7 +2,9 @@ using CrestApps.OrchardCore.Addresses.Core;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Customers.AI;
+using CrestApps.OrchardCore.Customers.Controllers;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Customers.Models;
@@ -42,6 +44,7 @@ public sealed class CustomerToolTests
     private readonly List<StoreCreditAccount> _credit = [];
     private readonly List<LoyaltyAccount> _points = [];
     private readonly List<string> _erased = [];
+    private readonly List<(string Channel, string Address, ConsentChange Change)> _consent = [];
 
     public CustomerToolTests()
     {
@@ -138,6 +141,53 @@ public sealed class CustomerToolTests
         Assert.Equal(CustomerKind.Person, _customers.Customers.Last().Kind);
         Assert.StartsWith("Nothing was changed: the customer's personal data was erased", anonymized, StringComparison.Ordinal);
         Assert.Equal(4, _customers.Customers.Count);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task SaveCustomer_RecordsAChangedMarketingChoice_AsTheCustomerFormDoes(bool before, bool after)
+    {
+        // Arrange
+        var dana = _customers.Customers[0];
+
+        dana.AcceptsMarketing = before;
+
+        // Act
+        var result = await InvokeAsync(SaveCustomerTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["acceptsMarketing"] = after });
+
+        // Assert
+        var (channel, address, change) = Assert.Single(_consent);
+
+        Assert.False(AgentToolTestContext.ReadJson(result).GetProperty("created").GetBoolean());
+        Assert.Equal(ConsentChannels.Email, channel);
+        Assert.Equal("dana@example.com", address);
+        Assert.Equal(!after, change.OptedOut);
+        Assert.Equal(ConsentPurposes.Marketing, change.Purpose);
+        Assert.Equal(CustomersAdminController.ConsentSource, change.Source);
+        Assert.Equal(ConsentContactKinds.Customer, change.ContactKind);
+        Assert.Equal("c-dana", change.ContactId);
+        Assert.Equal(after, dana.AcceptsMarketing);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SaveCustomer_RecordsNoConsent_WhenTheMarketingChoiceStaysTheSame(bool accepts)
+    {
+        // Arrange
+        var dana = _customers.Customers[0];
+
+        dana.AcceptsMarketing = accepts;
+
+        // Act
+        await InvokeAsync(SaveCustomerTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["acceptsMarketing"] = accepts });
+        await InvokeAsync(SaveCustomerTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["phone"] = "+15555550123" });
+
+        // Assert
+        Assert.Empty(_consent);
+        Assert.Equal(accepts, dana.AcceptsMarketing);
+        Assert.Equal("+15555550123", dana.Phone);
     }
 
     [Theory]
@@ -423,6 +473,12 @@ public sealed class CustomerToolTests
             })
             .Returns(Task.CompletedTask);
         services.AddSingleton(privacy.Object);
+
+        var consent = new Mock<IConsentService>();
+        consent.Setup(service => service.RecordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ConsentChange>(), It.IsAny<CancellationToken>()))
+            .Callback((string channel, string address, ConsentChange change, CancellationToken _) => _consent.Add((channel, address, change)))
+            .Returns(Task.CompletedTask);
+        services.AddSingleton(consent.Object);
 
         return services.BuildServiceProvider();
     }

@@ -44,6 +44,7 @@ When creating an SFTP resource in the admin UI, you can configure:
 |-------|-------------|
 | **Host** | The SFTP server hostname or IP address |
 | **Port** | The SSH port (default: 22) |
+| **Host key fingerprint** | Required. The fingerprint the server's host key must have, such as `SHA256:...` (see [Host key fingerprint](#host-key-fingerprint)) |
 | **Username** | SSH authentication username |
 | **Password** | SSH authentication password (encrypted in storage) |
 | **Private key** | SSH private key for key-based authentication (encrypted in storage) |
@@ -59,7 +60,7 @@ When creating an SFTP resource in the admin UI, you can configure:
    - Display Text: A friendly name for the resource
    - URI: `sftp://auto-generated-id/path/to/file.txt`
    - Name: The MCP resource name
-   - Host, Port, Username, Password or Private Key
+   - Host, Port, Host key fingerprint, Username, Password or Private key
 5. Save the resource
 
 ### Creating an SFTP Resource via Recipe
@@ -83,6 +84,7 @@ When creating an SFTP resource in the admin UI, you can configure:
             "SftpConnectionMetadata": {
               "Host": "ssh.example.com",
               "Port": 22,
+              "HostKeyFingerprint": "SHA256:...",
               "Username": "user",
               "Password": "",
               "PrivateKey": ""
@@ -96,6 +98,20 @@ When creating an SFTP resource in the admin UI, you can configure:
 ```
 
 > **Note**: Passwords and private keys are not exported for security reasons. You must manually set them after importing.
+
+`SftpConnectionMetadata` also takes the optional `MaxResourceBytes`, the most bytes one read downloads (5 MB when it is left out). It is set by a recipe only, and saving the resource in the admin keeps it.
+
+## Host key fingerprint
+
+The site connects only when the server shows a host key with the fingerprint you entered, so nobody who intercepts the connection can pose as the server and read the credentials. A resource without a fingerprint can't be saved in the admin, and one that a recipe imported without it never connects.
+
+To get the fingerprint, run this command and copy the `SHA256:...` part of a line it prints:
+
+```bash
+ssh-keyscan -p 22 ssh.example.com | ssh-keygen -lf -
+```
+
+Compare it with the fingerprint the server's owner gives you. When you change the host or port, enter the fingerprint of the new server. To accept more than one key, such as during a key change, separate the fingerprints with commas. The older MD5 form is accepted too.
 
 ## Authentication Methods
 
@@ -111,7 +127,7 @@ Provide a username and the contents of your private key file. The private key ca
 - ECDSA key
 - Ed25519 key
 
-For keys with a passphrase, include the passphrase in the password field.
+For keys with a passphrase, enter it in the **Passphrase** field.
 
 ### The folder a resource reads under
 
@@ -120,6 +136,8 @@ The **Folder** field on the **Server** card (`RootPath` in `SftpConnectionMetada
 ## Security Considerations
 
 - **Credential Encryption**: Passwords and private keys are encrypted at rest using ASP.NET Core Data Protection
+- **Server check**: The site connects only to a server whose host key has the stored fingerprint
+- **Stored credentials**: A stored password or key is used only for the server it was entered for; changing the host or port asks for it again
 - **Export Safety**: Sensitive credentials are automatically removed during deployment/recipe export
 - **Key-Based Auth**: Prefer private key authentication over passwords when possible
 - **Key Protection**: Keep private keys secure and consider using passphrase-protected keys

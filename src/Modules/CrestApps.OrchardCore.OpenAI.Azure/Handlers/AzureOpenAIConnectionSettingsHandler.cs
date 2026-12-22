@@ -7,8 +7,10 @@ using CrestApps.Core.Azure.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.OpenAI.Azure.Handlers;
 
@@ -16,7 +18,9 @@ internal sealed class AzureOpenAIConnectionSettingsHandler : CatalogEntryHandler
 {
     private const string _legacyAzureConnectionMetadataPropertyName = "AzureOpenAIConnectionMetadata";
 
+    private readonly StoredApiKeys<AIProviderConnection> _storedKeys = new();
     private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -24,20 +28,38 @@ internal sealed class AzureOpenAIConnectionSettingsHandler : CatalogEntryHandler
     /// Initializes a new instance of the <see cref="AzureOpenAIConnectionSettingsHandler"/> class.
     /// </summary>
     /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AzureOpenAIConnectionSettingsHandler(
         IDataProtectionProvider dataProtectionProvider,
+        ILogger<AzureOpenAIConnectionSettingsHandler> logger,
         IStringLocalizer<AzureOpenAIConnectionHandler> stringLocalizer)
     {
         _dataProtectionProvider = dataProtectionProvider;
+        _logger = logger;
         S = stringLocalizer;
+    }
+
+    public override Task LoadedAsync(LoadedContext<AIProviderConnection> context, CancellationToken cancellationToken = default)
+    {
+        // Whatever the connection's source is now, so switching the source away and back does not lose track of the key.
+        if (context.Model.TryGet<AzureConnectionMetadata>(out var metadata))
+        {
+            _storedKeys.Remember(context.Model, metadata.Endpoint?.ToString(), metadata.ApiKey);
+        }
+
+        return Task.CompletedTask;
     }
 
     public override Task InitializingAsync(InitializingContext<AIProviderConnection> context, CancellationToken cancellationToken = default)
         => PopulateAsync(context.Model, context.Data);
 
-    public override Task UpdatingAsync(UpdatingContext<AIProviderConnection> context, CancellationToken cancellationToken = default)
-        => PopulateAsync(context.Model, context.Data);
+    public override async Task UpdatingAsync(UpdatingContext<AIProviderConnection> context, CancellationToken cancellationToken = default)
+    {
+        await PopulateAsync(context.Model, context.Data);
+
+        KeepKeyWithItsServer(context.Model);
+    }
 
     public override Task ValidatingAsync(ValidatingContext<AIProviderConnection> context, CancellationToken cancellationToken = default)
     {
@@ -59,6 +81,25 @@ internal sealed class AzureOpenAIConnectionSettingsHandler : CatalogEntryHandler
         }
 
         return Task.CompletedTask;
+    }
+
+    private void KeepKeyWithItsServer(AIProviderConnection connection)
+    {
+        if (!connection.TryGet<AzureConnectionMetadata>(out var metadata))
+        {
+            return;
+        }
+
+        var apiKey = _storedKeys.GetKeyToSave(connection, metadata.Endpoint?.ToString(), metadata.ApiKey, _logger);
+
+        if (string.Equals(apiKey, metadata.ApiKey, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        metadata.ApiKey = apiKey;
+
+        connection.Put(metadata);
     }
 
     private Task PopulateAsync(AIProviderConnection connection, JsonNode data)

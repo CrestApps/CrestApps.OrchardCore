@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -16,6 +17,10 @@ namespace CrestApps.OrchardCore.AI.Core.ApiKeys;
 /// Maps list, get, create, update and delete endpoints for records kept by source, such as data sources, file sources
 /// and web crawlers, in the shape their recipe steps take.
 /// </summary>
+/// <remarks>
+/// A record is never returned with its secrets, not even protected ones; an update that leaves them out keeps them, unless
+/// it moves the record to another server.
+/// </remarks>
 public static class AISourceCatalogApi
 {
     /// <summary>
@@ -36,109 +41,33 @@ public static class AISourceCatalogApi
             .DisableAntiforgery()
             .WithTags("AI Knowledge");
 
-        group.MapGet(string.Empty, async Task<Results<Ok<IReadOnlyList<T>>, ProblemHttpResult>> (string source, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
-        {
-            if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
-            {
-                return Forbidden();
-            }
-
-            var items = string.IsNullOrWhiteSpace(source)
-                ? await manager.GetAllAsync(httpContext.RequestAborted)
-                : await manager.GetAsync(source, httpContext.RequestAborted);
-
-            return TypedResults.Ok<IReadOnlyList<T>>(items.ToList());
-        })
+        group.MapGet(string.Empty, (string source, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
+            ListAsync(source, permission, httpContext, authorizationService, manager))
             .WithName($"List{entityName}s")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithSummary($"Lists every {displayName}, optionally of one source.");
 
-        group.MapGet("{id}", async Task<Results<Ok<T>, ProblemHttpResult>> (string id, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
-        {
-            if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
-            {
-                return Forbidden();
-            }
-
-            var item = await manager.FindByIdAsync(id, httpContext.RequestAborted);
-
-            return item is null ? NotFound() : TypedResults.Ok(item);
-        })
+        group.MapGet("{id}", (string id, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
+            GetAsync(id, permission, httpContext, authorizationService, manager))
             .WithName($"Get{entityName}")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithSummary($"Gets a {displayName}.");
 
-        group.MapPost(string.Empty, async Task<Results<Created<T>, ValidationProblem, ProblemHttpResult>> (JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
-        {
-            if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
-            {
-                return Forbidden();
-            }
-
-            var source = body?["Source"]?.GetValue<string>();
-
-            if (string.IsNullOrWhiteSpace(source))
-            {
-                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["source"] = [$"Name the {displayName}'s source."] });
-            }
-
-            body.Remove(nameof(CatalogItem.ItemId));
-            var item = await manager.NewAsync(source, body, httpContext.RequestAborted);
-            var validation = await manager.ValidateAsync(AsStored(item), httpContext.RequestAborted);
-
-            if (!validation.Succeeded)
-            {
-                return Invalid(validation);
-            }
-
-            await manager.CreateAsync(item, httpContext.RequestAborted);
-
-            return TypedResults.Created($"/api/ai/v1/{path}/{item.ItemId}", item);
-        })
+        group.MapPost(string.Empty, (JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
+            CreateAsync(body, path, displayName, permission, httpContext, authorizationService, manager))
             .WithName($"Create{entityName}")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesValidationProblem()
             .WithSummary($"Creates a {displayName} from the JSON its recipe step takes, with its Source.");
 
-        group.MapPut("{id}", async Task<Results<Ok<T>, ValidationProblem, ProblemHttpResult>> (string id, JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
-        {
-            if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
-            {
-                return Forbidden();
-            }
-
-            var item = await manager.FindByIdAsync(id, httpContext.RequestAborted);
-
-            if (item is null)
-            {
-                return NotFound();
-            }
-
-            body ??= [];
-            body.Remove(nameof(CatalogItem.ItemId));
-            body.Remove("Source");
-
-            // Validate a copy first: the manager saves as it updates.
-            var current = JsonSerializer.SerializeToNode(item) as JsonObject ?? [];
-            var copy = await manager.NewAsync(item.Source, Merge(current, body), httpContext.RequestAborted);
-            copy.ItemId = item.ItemId;
-            var validation = await manager.ValidateAsync(AsStored(copy), httpContext.RequestAborted);
-
-            if (!validation.Succeeded)
-            {
-                return Invalid(validation);
-            }
-
-            await manager.UpdateAsync(item, body, httpContext.RequestAborted);
-
-            return TypedResults.Ok(item);
-        })
+        group.MapPut("{id}", (string id, JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
+            UpdateAsync(id, body, permission, httpContext, authorizationService, manager))
             .WithName($"Update{entityName}")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesValidationProblem()
-            .WithSummary($"Updates a {displayName} with the given settings, leaving the rest as they are.");
+            .WithSummary($"Updates a {displayName} with the given settings, leaving the rest as they are. Its credentials must be sent again to move it to another server.");
 
         group.MapDelete("{id}", async Task<Results<NoContent, ProblemHttpResult>> (string id, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
         {
@@ -164,6 +93,172 @@ public static class AISourceCatalogApi
             .WithSummary($"Deletes a {displayName}.");
 
         return routes;
+    }
+
+    internal static async Task<Results<Ok<IReadOnlyList<T>>, ProblemHttpResult>> ListAsync<T>(
+        string source,
+        Permission permission,
+        HttpContext httpContext,
+        IAuthorizationService authorizationService,
+        ISourceCatalogManager<T> manager)
+        where T : CatalogItem, ISourceAwareModel
+    {
+        if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
+        {
+            return Forbidden();
+        }
+
+        var items = string.IsNullOrWhiteSpace(source)
+            ? await manager.GetAllAsync(httpContext.RequestAborted)
+            : await manager.GetAsync(source, httpContext.RequestAborted);
+
+        return TypedResults.Ok<IReadOnlyList<T>>(items.Select(item => WithoutSecrets(item)).ToList());
+    }
+
+    internal static async Task<Results<Ok<T>, ProblemHttpResult>> GetAsync<T>(
+        string id,
+        Permission permission,
+        HttpContext httpContext,
+        IAuthorizationService authorizationService,
+        ISourceCatalogManager<T> manager)
+        where T : CatalogItem, ISourceAwareModel
+    {
+        if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
+        {
+            return Forbidden();
+        }
+
+        var item = await manager.FindByIdAsync(id, httpContext.RequestAborted);
+
+        return item is null ? NotFound() : TypedResults.Ok(WithoutSecrets(item));
+    }
+
+    internal static async Task<Results<Created<T>, ValidationProblem, ProblemHttpResult>> CreateAsync<T>(
+        JsonObject body,
+        string path,
+        string displayName,
+        Permission permission,
+        HttpContext httpContext,
+        IAuthorizationService authorizationService,
+        ISourceCatalogManager<T> manager)
+        where T : CatalogItem, ISourceAwareModel
+    {
+        if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
+        {
+            return Forbidden();
+        }
+
+        var source = body?["Source"]?.GetValue<string>();
+
+        if (string.IsNullOrWhiteSpace(source))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["source"] = [$"Name the {displayName}'s source."] });
+        }
+
+        body.Remove(nameof(CatalogItem.ItemId));
+        var item = await manager.NewAsync(source, body, httpContext.RequestAborted);
+        var validation = await manager.ValidateAsync(AsStored(item), httpContext.RequestAborted);
+
+        if (!validation.Succeeded)
+        {
+            return Invalid(validation);
+        }
+
+        await manager.CreateAsync(item, httpContext.RequestAborted);
+
+        return TypedResults.Created($"/api/ai/v1/{path}/{item.ItemId}", WithoutSecrets(item));
+    }
+
+    internal static async Task<Results<Ok<T>, ValidationProblem, ProblemHttpResult>> UpdateAsync<T>(
+        string id,
+        JsonObject body,
+        Permission permission,
+        HttpContext httpContext,
+        IAuthorizationService authorizationService,
+        ISourceCatalogManager<T> manager)
+        where T : CatalogItem, ISourceAwareModel
+    {
+        if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
+        {
+            return Forbidden();
+        }
+
+        var item = await manager.FindByIdAsync(id, httpContext.RequestAborted);
+
+        if (item is null)
+        {
+            return NotFound();
+        }
+
+        body ??= [];
+        body.Remove(nameof(CatalogItem.ItemId));
+        body.Remove("Source");
+
+        // Validate a copy first: the manager saves as it updates.
+        var current = JsonSerializer.SerializeToNode(item) as JsonObject ?? [];
+        var stored = current[nameof(ExtensibleEntity.Properties)]?.DeepClone() as JsonObject;
+
+        Merge(current, body);
+
+        var changed = current[nameof(ExtensibleEntity.Properties)] as JsonObject;
+        var movedSecrets = IngestionSourceCredentials.GetMovedSecrets(stored, changed);
+
+        // A caller of the API never sees a stored secret, so whoever moves the record may not know it.
+        if (movedSecrets.Count > 0)
+        {
+            return TypedResults.ValidationProblem(movedSecrets.ToDictionary(
+                secret => $"{nameof(ExtensibleEntity.Properties)}.{secret}",
+                _ => new[] { IngestionSourceCredentials.MovedMessage }));
+        }
+
+        KeepUnsentProperties(body, changed);
+
+        var copy = await manager.NewAsync(item.Source, current, httpContext.RequestAborted);
+        copy.ItemId = item.ItemId;
+        var validation = await manager.ValidateAsync(AsStored(copy), httpContext.RequestAborted);
+
+        if (!validation.Succeeded)
+        {
+            return Invalid(validation);
+        }
+
+        await manager.UpdateAsync(item, body, httpContext.RequestAborted);
+
+        return TypedResults.Ok(WithoutSecrets(item));
+    }
+
+    // Not every record's handler merges the extension data it is given: a data source replaces its own. The caller was never
+    // shown the secrets, so what is saved is the merged data that was checked, with the secrets and settings not sent.
+    private static void KeepUnsentProperties(JsonObject body, JsonObject changed)
+    {
+        var names = body
+            .Where(property => string.Equals(property.Key, nameof(ExtensibleEntity.Properties), StringComparison.OrdinalIgnoreCase))
+            .Select(property => property.Key)
+            .ToArray();
+
+        if (names.Length == 0 || changed is null)
+        {
+            return;
+        }
+
+        foreach (var name in names)
+        {
+            body.Remove(name);
+        }
+
+        body[nameof(ExtensibleEntity.Properties)] = changed.DeepClone();
+    }
+
+    // A copy, so the secrets stay on the record that is stored.
+    private static T WithoutSecrets<T>(T item)
+        where T : CatalogItem
+    {
+        var options = ExtensibleEntityExtensions.JsonSerializerOptions;
+        var node = JsonSerializer.SerializeToNode(item, options);
+
+        IngestionSourceSecrets.Remove(node[nameof(ExtensibleEntity.Properties)]);
+
+        return node.Deserialize<T>(options);
     }
 
     /// <summary>

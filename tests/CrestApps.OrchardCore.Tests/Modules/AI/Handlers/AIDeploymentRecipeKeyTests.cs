@@ -1,0 +1,228 @@
+using System.Text.Json.Nodes;
+using CrestApps.Core.AI;
+using CrestApps.Core.AI.Connections;
+using CrestApps.Core.AI.Models;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Handlers;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Moq;
+using OrchardCore.Modules;
+
+namespace CrestApps.OrchardCore.Tests.Modules.AI.Handlers;
+
+/// <summary>
+/// A recipe that updates an AI deployment that carries its own connection settings keeps the stored key only while the
+/// deployment stays on the server the key was entered for. The handlers run through the real catalog manager, in the order
+/// they are registered.
+/// </summary>
+public sealed class AIDeploymentRecipeKeyTests
+{
+    private const string DeploymentId = "4qkc7h2m9x1r5t8v3w6y0z2b4d";
+    private const string StoredKey = "stored-key";
+    private const string CurrentAddress = "https://eastus.example.com/speech";
+    private const string OtherServer = "https://other.example.net/speech";
+
+    private readonly EphemeralDataProtectionProvider _protection = new();
+    private readonly string _protectedStoredKey;
+
+    public AIDeploymentRecipeKeyTests()
+    {
+        _protectedStoredKey = Protector.Protect(StoredKey);
+    }
+
+    private IDataProtector Protector
+        => _protection.CreateProtector(AIConstants.ConnectionProtectorName);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task MovingTheDeployment_WithoutAKey_RemovesTheStoredKey_AndReportsIt(string exportedKey)
+    {
+        // Act
+        var result = await ImportAsync(CurrentAddress, InProperties(OtherServer, exportedKey));
+
+        // Assert
+        Assert.Null(result.ApiKey);
+        Assert.Equal(OtherServer, result.Address);
+        Assert.Contains("'speech'", Assert.Single(result.Warnings), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MovingTheDeployment_WithTheStoredKeyOfAnExport_RemovesTheStoredKey()
+    {
+        // Act: an export carries the stored key as it is saved, which is not entering it again.
+        var result = await ImportAsync(CurrentAddress, InProperties(OtherServer, _protectedStoredKey));
+
+        // Assert
+        Assert.Null(result.ApiKey);
+        Assert.Single(result.Warnings);
+    }
+
+    [Fact]
+    public async Task MovingTheDeployment_WithTheTopLevelEndpoint_RemovesTheStoredKey()
+    {
+        // Act
+        var result = await ImportAsync(CurrentAddress, new JsonObject { ["Endpoint"] = OtherServer });
+
+        // Assert
+        Assert.Null(result.ApiKey);
+        Assert.Equal(OtherServer, result.Address);
+        Assert.Single(result.Warnings);
+    }
+
+    [Fact]
+    public async Task MovingTheDeployment_WithTheEndpointInAnotherCase_RemovesTheStoredKey()
+    {
+        // Act: the provider reads the properties ignoring case.
+        var result = await ImportAsync(CurrentAddress, new JsonObject { ["Properties"] = new JsonObject { ["endpoint"] = OtherServer } });
+
+        // Assert
+        Assert.Null(result.ApiKey);
+        Assert.Single(result.Warnings);
+    }
+
+    [Fact]
+    public async Task MovingTheDeployment_FromTheProvidersDefaultAddress_RemovesTheStoredKey()
+    {
+        // Act
+        var result = await ImportAsync(currentAddress: null, InProperties(OtherServer, apiKey: null));
+
+        // Assert
+        Assert.Null(result.ApiKey);
+        Assert.Single(result.Warnings);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task ChangingOnlyThePath_KeepsTheStoredKey(string exportedKey)
+    {
+        // Act
+        var result = await ImportAsync(CurrentAddress, InProperties("https://eastus.example.com/v2", exportedKey));
+
+        // Assert
+        Assert.Equal(StoredKey, result.ApiKey);
+        Assert.Equal("https://eastus.example.com/v2", result.Address);
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public async Task StayingOnTheProvidersDefaultAddress_KeepsTheStoredKey()
+    {
+        // Act
+        var result = await ImportAsync(currentAddress: null, new JsonObject { ["ModelName"] = "sonic-3" });
+
+        // Assert
+        Assert.Equal(StoredKey, result.ApiKey);
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public async Task MovingTheDeployment_WithItsKey_SavesTheNewKey()
+    {
+        // Act: the key is given in clear text, and it is saved protected.
+        var result = await ImportAsync(CurrentAddress, InProperties(OtherServer, "new-key"));
+
+        // Assert
+        Assert.Equal("new-key", result.ApiKey);
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public async Task ANewDeployment_SavesTheKeyOfTheRecipeProtected()
+    {
+        // Arrange
+        var (manager, _) = CreateManager(new AIDeployment());
+
+        // Act
+        var deployment = await manager.NewAsync("Cartesia", InProperties(CurrentAddress, "new-key"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("new-key", Protector.Unprotect(Read(deployment, "ApiKey")));
+    }
+
+    [Fact]
+    public void TheKeyHandler_RunsAfterTheRecipeIsMerged()
+    {
+        // Act
+        var handlers = new ServiceCollection()
+            .AddAIDeploymentServices()
+            .Where(service => service.ServiceType == typeof(ICatalogEntryHandler<AIDeployment>))
+            .Select(service => service.ImplementationType)
+            .ToList();
+
+        // Assert
+        Assert.Equal(typeof(AIDeploymentApiKeyHandler), handlers[^1]);
+        Assert.Contains(typeof(AIDeploymentHandler), handlers);
+    }
+
+    private static JsonObject InProperties(string endpoint, string apiKey)
+    {
+        var properties = new JsonObject { ["Endpoint"] = endpoint };
+
+        // Null leaves the key out.
+        if (apiKey is not null)
+        {
+            properties["ApiKey"] = apiKey;
+        }
+
+        return new JsonObject { ["Properties"] = properties };
+    }
+
+    private async Task<ImportResult> ImportAsync(string currentAddress, JsonObject data)
+    {
+        var stored = new AIDeployment { ItemId = DeploymentId, Name = "speech", ModelName = "speech", Source = "Cartesia" };
+        stored.Properties["ApiKey"] = _protectedStoredKey;
+
+        if (currentAddress is not null)
+        {
+            stored.Properties["Endpoint"] = currentAddress;
+        }
+
+        var (manager, logger) = CreateManager(stored);
+
+        var deployment = await manager.FindByIdAsync(DeploymentId, TestContext.Current.CancellationToken);
+        await manager.UpdateAsync(deployment, data, TestContext.Current.CancellationToken);
+
+        var apiKey = Read(deployment, "ApiKey");
+
+        return new ImportResult(
+            Read(deployment, "Endpoint"),
+            string.IsNullOrEmpty(apiKey) ? null : Protector.Unprotect(apiKey),
+            logger.At(LogLevel.Warning).ToList());
+    }
+
+    private (NamedSourceCatalogManager<AIDeployment> Manager, RecordingLogger<AIDeploymentApiKeyHandler> Logger) CreateManager(AIDeployment stored)
+    {
+        var catalog = new Mock<INamedSourceCatalog<AIDeployment>>();
+        catalog
+            .Setup(x => x.FindByIdAsync(DeploymentId, It.IsAny<CancellationToken>()))
+            .Returns(() => ValueTask.FromResult(stored));
+
+        var logger = new RecordingLogger<AIDeploymentApiKeyHandler>();
+        var mergeHandler = new AIDeploymentHandler(
+            new HttpContextAccessor(),
+            Mock.Of<IAIProviderConnectionStore>(),
+            Options.Create(new AIOptions()),
+            Mock.Of<IClock>(),
+            new PassThroughStringLocalizer<AIDeploymentHandler>());
+        var manager = new NamedSourceCatalogManager<AIDeployment>(
+            catalog.Object,
+            [mergeHandler, new AIDeploymentApiKeyHandler(_protection, logger)],
+            NullLogger<NamedSourceCatalogManager<AIDeployment>>.Instance);
+
+        return (manager, logger);
+    }
+
+    private static string Read(AIDeployment deployment, string name)
+        => deployment.Properties.TryGetValue(name, out var value) ? value?.ToString() : null;
+
+    private sealed record ImportResult(string Address, string ApiKey, List<string> Warnings);
+}

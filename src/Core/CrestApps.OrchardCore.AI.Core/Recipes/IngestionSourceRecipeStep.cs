@@ -3,8 +3,11 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Recipes.Models;
 
 namespace CrestApps.OrchardCore.AI.Core.Recipes;
@@ -16,13 +19,15 @@ namespace CrestApps.OrchardCore.AI.Core.Recipes;
 /// <remarks>
 /// A source's kind must be one that is registered on the site, which the derived step checks in
 /// <see cref="IsKnownSource"/>. Secrets are never carried by an export: when an update leaves one out, the stored secret
-/// is kept, and a new source without one waits for an administrator to enter it.
+/// is kept, unless the update moves the source to another server: the secret is then removed and a warning is logged. A
+/// new source without one waits for an administrator to enter it.
 /// </remarks>
 /// <typeparam name="TSource">The ingestion source type.</typeparam>
 public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase<TSource>
     where TSource : IngestionSource
 {
     private readonly ISourceCatalogManager<TSource> _manager;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IngestionSourceRecipeStep{TSource}"/> class.
@@ -30,15 +35,19 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
     /// <param name="stepName">The name of the recipe step.</param>
     /// <param name="entriesName">The name of the step member that holds the array of sources.</param>
     /// <param name="manager">The manager the sources are created and updated through.</param>
+    /// <param name="logger">The logger.</param>
     protected IngestionSourceRecipeStep(
         string stepName,
         string entriesName,
-        ISourceCatalogManager<TSource> manager)
+        ISourceCatalogManager<TSource> manager,
+        ILogger logger)
         : base(stepName, entriesName)
     {
         ArgumentNullException.ThrowIfNull(manager);
+        ArgumentNullException.ThrowIfNull(logger);
 
         _manager = manager;
+        _logger = logger;
     }
 
     /// <summary>
@@ -95,12 +104,7 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
     /// <inheritdoc/>
     protected override async ValueTask UpdateAsync(TSource entry, JsonObject token)
     {
-        if (token[nameof(IngestionSource.Properties)] is JsonObject properties)
-        {
-            var stored = JsonSerializer.SerializeToNode(entry.Properties, CatalogDeploymentSerializer.Options) as JsonObject;
-
-            IngestionSourceSecrets.KeepStored(properties, stored);
-        }
+        KeepStoredSecrets(entry, token);
 
         await _manager.UpdateAsync(entry, token);
     }
@@ -112,6 +116,34 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
     /// <inheritdoc/>
     protected override ValueTask CreateAsync(TSource entry)
         => _manager.CreateAsync(entry);
+
+    private void KeepStoredSecrets(TSource entry, JsonObject token)
+    {
+        if (token[nameof(IngestionSource.Properties)] is not JsonObject properties)
+        {
+            return;
+        }
+
+        var stored = JsonSerializer.SerializeToNode(entry.Properties, CatalogDeploymentSerializer.Options) as JsonObject ?? [];
+
+        // What the update leaves out stays as it is, so whether the source moves is read from the merged settings.
+        var changed = AISourceCatalogApi.Merge(stored.DeepClone().AsObject(), properties);
+
+        IngestionSourceSecrets.KeepStored(changed, stored);
+
+        var removed = IngestionSourceCredentials.ClearMovedSecrets(stored, changed);
+
+        token[nameof(IngestionSource.Properties)] = changed;
+
+        if (removed.Count > 0)
+        {
+            _logger.LogWarning(
+                "A recipe moved the source '{SourceName}' ({SourceId}) to another server without giving its credential again. The stored {Secrets} was removed, because it is not sent to a new server. Enter the credential of the new server.",
+                entry.DisplayText.SanitizeLogValue(),
+                entry.ItemId.SanitizeLogValue(),
+                string.Join(", ", removed).SanitizeLogValue());
+        }
+    }
 
     private static string Text(JsonObject token, string name)
         => token[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text : null;

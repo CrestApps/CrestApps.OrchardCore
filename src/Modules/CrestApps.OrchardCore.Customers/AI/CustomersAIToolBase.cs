@@ -44,6 +44,11 @@ internal abstract class CustomersAIToolBase : AIFunction
     /// </summary>
     protected const int MaxKeyLength = 128;
 
+    /// <summary>
+    /// What a tool answers when someone else saved the customer first.
+    /// </summary>
+    protected const string ConcurrentChangeMessage = "Nothing was saved: someone else changed this customer at the same time. Read it again with getCustomer and retry.";
+
     private static readonly TimeSpan _keyLifetime = TimeSpan.FromHours(24);
 
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
@@ -147,7 +152,7 @@ internal abstract class CustomersAIToolBase : AIFunction
         }
         catch (ConcurrencyException)
         {
-            return "Nothing was saved: someone else changed this customer at the same time. Read it again with getCustomer and retry.";
+            return ConcurrentChangeMessage;
         }
     }
 

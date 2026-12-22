@@ -50,9 +50,16 @@ public sealed class AIQACohort : CatalogItem, INameAwareModel
     public string JudgeDeploymentName { get; set; }
 
     /// <summary>
-    /// Gets or sets the last activity of the newest conversation already considered, so each is considered once.
+    /// Gets or sets the last activity of the newest conversation already looked at. A conversation can close after it was
+    /// looked at, or fail to be scored, so the ones still to score behind the cursor are kept in <see cref="Progress"/>.
     /// </summary>
     public DateTime? CursorUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets which conversations behind the cursor are still to be scored, or <see langword="null"/> for a cohort
+    /// that was never scored, or last scored by a version that kept only the cursor.
+    /// </summary>
+    public AIQACohortProgress Progress { get; set; }
 
     /// <summary>
     /// Gets or sets when the cohort was created.

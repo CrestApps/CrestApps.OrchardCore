@@ -324,6 +324,43 @@ public sealed class DataConnectorAIToolTests
     }
 
     [Fact]
+    public async Task SaveDataConnection_LeavesTheStoredConnectionAlone_WhenAChangeIsRefused()
+    {
+        // Arrange: the store gives every call of a request the same object, as YesSql does.
+        var connection = AddHttpConnection();
+        var services = Build();
+
+        // Act
+        var refused = await AgentToolTestContext.InvokeAsync(new SaveDataConnectionTool(), services, new()
+        {
+            ["id"] = connection.ItemId,
+            ["displayText"] = "Payroll API",
+            ["description"] = "Refused",
+            ["baseUrl"] = "https://api.example.com/v2",
+            ["timeoutSeconds"] = 0,
+        });
+        var storedName = connection.DisplayText;
+        var storedDescription = connection.Description;
+        var storedUrl = connection.GetOrCreate<HttpConnectionSettings>().BaseUrl;
+        var saved = await AgentToolTestContext.InvokeAsync(new SaveDataConnectionTool(), services, new() { ["id"] = connection.ItemId, ["description"] = "The orders of the shop." });
+
+        // Assert
+        Assert.False(AgentToolTestContext.ReadJson(refused).GetProperty("saved").GetBoolean());
+        Assert.Equal("Orders API", storedName);
+        Assert.Null(storedDescription);
+        Assert.Equal("https://api.example.com/v1", storedUrl);
+
+        // The next change saves only what it was given.
+        var stored = _connections.Items[connection.ItemId];
+
+        Assert.True(AgentToolTestContext.ReadJson(saved).GetProperty("saved").GetBoolean());
+        Assert.Same(connection, stored);
+        Assert.Equal("The orders of the shop.", stored.Description);
+        Assert.Equal("Orders API", stored.DisplayText);
+        Assert.Equal("https://api.example.com/v1", stored.GetOrCreate<HttpConnectionSettings>().BaseUrl);
+    }
+
+    [Fact]
     public async Task SaveDataConnection_RefusesAMediaFolderOutsideTheLibrary()
     {
         // Arrange
@@ -512,6 +549,44 @@ public sealed class DataConnectorAIToolTests
         Assert.Contains("Another data set already has the technical name 'Orders'.", duplicate, StringComparison.Ordinal);
         Assert.Single(_dataSets.Items);
         Assert.Empty(_dataSets.Updated);
+    }
+
+    [Fact]
+    public async Task SaveConnectedDataSet_LeavesTheStoredDataSetAlone_WhenAChangeIsRefused()
+    {
+        // Arrange: the store gives every call of a request the same object, as YesSql does.
+        AddHttpConnection();
+        var dataSet = AddDataSet();
+
+        // Imported before, so a change does not also request a first import, which saves the data set again.
+        dataSet.Import = new DataSetImportState { ActiveVersion = "1" };
+        var services = Build();
+
+        // Act
+        var refused = await AgentToolTestContext.InvokeAsync(new SaveConnectedDataSetTool(), services, new()
+        {
+            ["id"] = dataSet.ItemId,
+            ["displayText"] = "Payroll",
+            ["resource"] = "payroll",
+            ["isEnabled"] = false,
+            ["refreshIntervalMinutes"] = 600_000,
+        });
+        var stored = (dataSet.DisplayText, dataSet.Resource, dataSet.IsEnabled, dataSet.Refresh?.IntervalMinutes, dataSet.Import?.NextRefreshUtc);
+        var saved = await AgentToolTestContext.InvokeAsync(new SaveConnectedDataSetTool(), services, new() { ["id"] = dataSet.ItemId, ["description"] = "The orders of the shop." });
+
+        // Assert
+        Assert.False(AgentToolTestContext.ReadJson(refused).GetProperty("saved").GetBoolean());
+        Assert.Equal(("Orders", "orders", true, null, null), stored);
+
+        // The next change saves only what it was given.
+        Assert.True(AgentToolTestContext.ReadJson(saved).GetProperty("saved").GetBoolean());
+        Assert.Equal(new[] { dataSet.ItemId }, _dataSets.Updated);
+        Assert.Same(dataSet, _dataSets.Items[dataSet.ItemId]);
+        Assert.Equal("The orders of the shop.", dataSet.Description);
+        Assert.Equal("orders", dataSet.Resource);
+        Assert.True(dataSet.IsEnabled);
+        Assert.Null(dataSet.Refresh.IntervalMinutes);
+        Assert.Equal(2, dataSet.Fields.Count);
     }
 
     [Fact]

@@ -157,7 +157,8 @@ internal static class A2AExposedAgents
     }
 
     /// <summary>
-    /// Determines whether the A2A host settings expose an agent.
+    /// Determines whether the A2A host settings expose an agent. Exposing all agents leaves out the ones built into the
+    /// application: they work on the documents of a chat, which an A2A client has none of, and are open to anyone.
     /// </summary>
     /// <param name="settings">The A2A host settings.</param>
     /// <param name="profile">The agent profile.</param>
@@ -166,7 +167,7 @@ internal static class A2AExposedAgents
         => settings is not null &&
             !string.IsNullOrEmpty(profile?.Name) &&
             !AIProfileVersionCopy.IsCopy(profile) &&
-            (settings.ExposeAllAgents || settings.Agents?.Contains(profile.Name, StringComparer.OrdinalIgnoreCase) == true);
+            (settings.ExposeAllAgents ? !profile.IsSystemAgent() : settings.Agents?.Contains(profile.Name, StringComparer.OrdinalIgnoreCase) == true);
 
     // Expects the caller's scope to be open, so the gate reads the same caller the permission check does.
     private static async Task<IReadOnlyList<AIProfile>> GetCoreAsync(IServiceProvider services, ClaimsPrincipal user, List<AIProfile> denied, CancellationToken cancellationToken)

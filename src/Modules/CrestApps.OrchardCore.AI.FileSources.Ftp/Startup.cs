@@ -1,7 +1,10 @@
 using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.FileSources.Ftp.Drivers;
+using CrestApps.OrchardCore.AI.FileTransfer.Core.Handlers;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 
@@ -19,5 +22,8 @@ public sealed class Startup : StartupBase
         services.AddCoreFtpIngestionConnector();
 
         services.AddDisplayDriver<FileSource, FtpFileSourceDisplayDriver>();
+
+        // The FTP and SFTP features share it, and it runs once when both are on.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<FileSource>, FileTransferSecretsHandler>());
     }
 }

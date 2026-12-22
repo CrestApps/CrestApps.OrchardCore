@@ -15,6 +15,7 @@ using CrestApps.OrchardCore.AI.WebCrawlers.Recipes;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Recipes;
@@ -54,7 +55,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
         source.Entries.Add(fileSource);
 
         var target = new InMemorySourceManager<FileSource>();
-        var step = new FileSourcesStep(target, ConnectorOptions(), RecipeRoundTrip.Localizer<FileSourcesStep>());
+        var step = new FileSourcesStep(target, ConnectorOptions(), NullLogger<FileSourcesStep>.Instance, RecipeRoundTrip.Localizer<FileSourcesStep>());
 
         // Act
         var exported = await RecipeRoundTrip.ExportAsync(new FileSourcesDeploymentSource(source), new FileSourcesDeploymentStep());
@@ -87,13 +88,13 @@ public sealed class IngestionSourceRecipeRoundTripTests
         var target = new InMemorySourceManager<FileSource>();
         var stored = new FileSource { ItemId = SourceId, Source = FileSystemIngestionConnector.ConnectorName, DisplayText = "Policies" };
 
-        stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "old.example.test", ["Password"] = "kept" };
+        stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "ftp.example.test", ["Password"] = "kept" };
         target.Entries.Add(stored);
 
-        var step = new FileSourcesStep(target, ConnectorOptions(), RecipeRoundTrip.Localizer<FileSourcesStep>());
+        var step = new FileSourcesStep(target, ConnectorOptions(), NullLogger<FileSourcesStep>.Instance, RecipeRoundTrip.Localizer<FileSourcesStep>());
         var recipe = JsonNode.Parse($$"""
             { "name": "FileSources", "Sources": [ { "ItemId": "{{SourceId}}", "Source": "{{FileSystemIngestionConnector.ConnectorName}}", "DisplayText": "Policies",
-              "Properties": { "FtpConnectionMetadata": { "Host": "new.example.test" } } } ] }
+              "Properties": { "FtpConnectionMetadata": { "Host": "FTP.example.test", "Port": 21, "Password": "" } } } ] }
             """).AsObject();
 
         // Act
@@ -104,7 +105,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
 
         var metadata = JsonSerializerNode(Assert.Single(target.Entries).Properties["FtpConnectionMetadata"]);
 
-        Assert.Equal("new.example.test", metadata["Host"].GetValue<string>());
+        Assert.Equal("FTP.example.test", metadata["Host"].GetValue<string>());
         Assert.Equal("kept", metadata["Password"].GetValue<string>());
     }
 
@@ -113,7 +114,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
     {
         // Arrange
         var target = new InMemorySourceManager<FileSource>();
-        var step = new FileSourcesStep(target, ConnectorOptions(), RecipeRoundTrip.Localizer<FileSourcesStep>());
+        var step = new FileSourcesStep(target, ConnectorOptions(), NullLogger<FileSourcesStep>.Instance, RecipeRoundTrip.Localizer<FileSourcesStep>());
         var recipe = JsonNode.Parse("""{ "name": "FileSources", "Sources": [ { "Source": "Dropbox", "DisplayText": "Shared" } ] }""").AsObject();
 
         // Act
@@ -144,7 +145,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
 
         var target = new InMemorySourceManager<WebCrawler>();
         var strategies = StrategyOptions();
-        var step = new WebCrawlersStep(target, strategies, RecipeRoundTrip.Localizer<WebCrawlersStep>());
+        var step = new WebCrawlersStep(target, strategies, NullLogger<WebCrawlersStep>.Instance, RecipeRoundTrip.Localizer<WebCrawlersStep>());
 
         // Act
         var exported = await RecipeRoundTrip.ExportAsync(new WebCrawlersDeploymentSource(source, strategies), new WebCrawlersDeploymentStep());
@@ -164,6 +165,35 @@ public sealed class IngestionSourceRecipeRoundTripTests
         Assert.Equal("https://help.example.test/sitemap.xml", JsonSerializerNode(imported.Properties["SitemapWebCrawlerMetadata"])["SitemapUrl"].GetValue<string>());
     }
 
+    [Theory]
+    [InlineData("https://help.example.test/news/sitemap.xml", "kept")]
+    [InlineData("https://other.example.net/sitemap.xml", null)]
+    public async Task WebCrawlers_AnUpdateWithoutTheSecret_KeepsItOnlyOnTheSameServer(string address, string expected)
+    {
+        // Arrange
+        var target = new InMemorySourceManager<WebCrawler>();
+        var stored = new WebCrawler { ItemId = CrawlerId, Source = WebCrawlerConstants.Strategies.Sitemap, DisplayText = "Help center" };
+
+        stored.Properties["SitemapWebCrawlerMetadata"] = new JsonObject { ["SitemapUrl"] = "https://help.example.test/sitemap.xml", ["AccessToken"] = "kept" };
+        target.Entries.Add(stored);
+
+        var step = new WebCrawlersStep(target, StrategyOptions(), NullLogger<WebCrawlersStep>.Instance, RecipeRoundTrip.Localizer<WebCrawlersStep>());
+        var recipe = JsonNode.Parse($$"""
+            { "name": "WebCrawlers", "Crawlers": [ { "ItemId": "{{CrawlerId}}", "Properties": { "SitemapWebCrawlerMetadata": { "SitemapUrl": "{{address}}" } } } ] }
+            """).AsObject();
+
+        // Act
+        var errors = await RecipeRoundTrip.RunAsync(step, recipe);
+
+        // Assert
+        Assert.Empty(errors);
+
+        var metadata = JsonSerializerNode(Assert.Single(target.Entries).Properties["SitemapWebCrawlerMetadata"]);
+
+        Assert.Equal(address, metadata["SitemapUrl"].GetValue<string>());
+        Assert.Equal(expected, metadata["AccessToken"]?.GetValue<string>());
+    }
+
     [Fact]
     public async Task WebCrawlers_MatchACrawlerWithoutAnIdByNameAndStrategy()
     {
@@ -172,7 +202,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
 
         target.Entries.Add(new WebCrawler { ItemId = CrawlerId, Source = WebCrawlerConstants.Strategies.Sitemap, DisplayText = "Help center" });
 
-        var step = new WebCrawlersStep(target, StrategyOptions(), RecipeRoundTrip.Localizer<WebCrawlersStep>());
+        var step = new WebCrawlersStep(target, StrategyOptions(), NullLogger<WebCrawlersStep>.Instance, RecipeRoundTrip.Localizer<WebCrawlersStep>());
         var recipe = JsonNode.Parse($$"""
             { "name": "WebCrawlers", "Crawlers": [ { "Source": "{{WebCrawlerConstants.Strategies.Sitemap}}", "DisplayText": "help center", "ReindexIntervalMinutes": 30 } ] }
             """).AsObject();

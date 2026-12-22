@@ -1,0 +1,242 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Core.Security;
+
+namespace CrestApps.OrchardCore.AI.Core.Recipes;
+
+/// <summary>
+/// Tells which stored secrets of an ingestion source, such as a file source or a data source, a change would send to
+/// another server than the one they were entered for. It applies the rule of the editors, <see cref="CredentialDestination"/>,
+/// to a record changed as JSON, where no editor runs.
+/// </summary>
+/// <remarks>
+/// As in <see cref="IngestionSourceSecrets"/>, members are matched by name, ignoring case, so connection metadata added by
+/// other modules is covered without listing it: the secrets of an object go to the addresses in the same object, or in the
+/// one around it when it has none. Members that start with <c>Proxy</c> go to the proxy.
+/// </remarks>
+public static class IngestionSourceCredentials
+{
+    /// <summary>
+    /// What to tell a caller whose change moves a stored secret to another server, as the editors say it.
+    /// </summary>
+    public const string MovedMessage = "The address changed to another server, so enter this credential again. The saved one is not sent to a new server.";
+
+    private const string ProxyPrefix = "Proxy";
+
+    private const string HostSuffix = "Host";
+
+    // Names the kind of server the other members address, so it is compared but is not an address itself.
+    private const string EnvironmentType = "EnvironmentType";
+
+    // Names the server but is not a URL, although it can be parsed as one.
+    private const string CloudId = "CloudId";
+
+    private static readonly string[] _addressSuffixes =
+    [
+        HostSuffix,
+        "Server",
+        "Url",
+        "Uri",
+        "Endpoint",
+        "Address",
+        CloudId,
+    ];
+
+    // The ports the connections use when none is given.
+    private static readonly Dictionary<string, int> _defaultPorts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["FtpConnectionMetadata"] = 21,
+        ["SftpConnectionMetadata"] = 22,
+    };
+
+    /// <summary>
+    /// Gets the stored secrets a change keeps while it moves them to another server. A secret the change replaces or clears
+    /// is not one of them.
+    /// </summary>
+    /// <param name="stored">The extension data of the stored record.</param>
+    /// <param name="changed">The extension data as it would be saved, with the stored secrets it keeps.</param>
+    /// <returns>The path of each secret, such as <c>SftpConnectionMetadata.Password</c>.</returns>
+    public static IReadOnlyList<string> GetMovedSecrets(JsonObject stored, JsonObject changed)
+        => FindMovedSecrets(stored, changed).Select(secret => secret.Path).ToList();
+
+    /// <summary>
+    /// Clears the stored secrets a change keeps while it moves them to another server, for a caller that saves the change
+    /// anyway, such as a recipe. They are set to <see langword="null"/>, not left out, because leaving a member out keeps
+    /// the stored one when the change is merged into the record.
+    /// </summary>
+    /// <param name="stored">The extension data of the stored record.</param>
+    /// <param name="changed">The extension data as it would be saved, changed in place.</param>
+    /// <returns>The path of each secret that was cleared.</returns>
+    public static IReadOnlyList<string> ClearMovedSecrets(JsonObject stored, JsonObject changed)
+    {
+        var moved = FindMovedSecrets(stored, changed);
+
+        foreach (var secret in moved)
+        {
+            secret.Connection[secret.Name] = null;
+        }
+
+        return moved.Select(secret => secret.Path).ToList();
+    }
+
+    /// <summary>
+    /// Determines whether a connection's secrets would go to another server.
+    /// </summary>
+    /// <param name="connectionName">The name of the connection, such as <c>SftpConnectionMetadata</c>, for its default port.</param>
+    /// <param name="stored">The stored connection.</param>
+    /// <param name="changed">The changed connection.</param>
+    /// <param name="proxy">Whether to compare the proxy instead of the server.</param>
+    /// <returns>
+    /// <see langword="true"/> when the server changes; <see langword="false"/> when it stays or the stored connection names
+    /// none.
+    /// </returns>
+    public static bool HasMoved(string connectionName, JsonObject stored, JsonObject changed, bool proxy = false)
+    {
+        ArgumentNullException.ThrowIfNull(stored);
+        ArgumentNullException.ThrowIfNull(changed);
+
+        var storedNames = GetAddressNames(stored, proxy);
+
+        if (storedNames.Count == 0)
+        {
+            return false;
+        }
+
+        var defaultPort = !proxy && connectionName is not null && _defaultPorts.TryGetValue(connectionName, out var port) ? port : 0;
+
+        if (storedNames.Any(name => !IsSameAddress(name, stored, changed, defaultPort)))
+        {
+            return true;
+        }
+
+        // An address given beside the stored one may be the one that is used.
+        if (GetAddressNames(changed, proxy).Any(name => GetText(stored, name) is null))
+        {
+            return true;
+        }
+
+        return !proxy &&
+            GetText(stored, EnvironmentType) is { } environmentType &&
+            !string.Equals(environmentType, GetText(changed, EnvironmentType), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static List<MovedSecret> FindMovedSecrets(JsonObject stored, JsonObject changed)
+    {
+        var moved = new List<MovedSecret>();
+
+        if (stored is not null && changed is not null)
+        {
+            Collect(stored, changed, name: null, path: string.Empty, serverMoved: false, proxyMoved: false, moved);
+        }
+
+        return moved;
+    }
+
+    private static void Collect(JsonNode stored, JsonNode changed, string name, string path, bool serverMoved, bool proxyMoved, List<MovedSecret> moved)
+    {
+        if (stored is JsonArray storedArray && changed is JsonArray changedArray)
+        {
+            for (var index = 0; index < Math.Min(storedArray.Count, changedArray.Count); index++)
+            {
+                Collect(storedArray[index], changedArray[index], name, $"{path}[{index}]", serverMoved, proxyMoved, moved);
+            }
+
+            return;
+        }
+
+        if (stored is not JsonObject storedObject || changed is not JsonObject changedObject)
+        {
+            return;
+        }
+
+        if (GetAddressNames(storedObject, proxy: false).Count > 0)
+        {
+            serverMoved = HasMoved(name, storedObject, changedObject);
+        }
+
+        if (GetAddressNames(storedObject, proxy: true).Count > 0)
+        {
+            proxyMoved = HasMoved(name, storedObject, changedObject, proxy: true);
+        }
+
+        foreach (var (member, value) in storedObject)
+        {
+            var memberPath = path.Length == 0 ? member : $"{path}.{member}";
+
+            if (!IngestionSourceSecrets.IsSecretValue(member, value))
+            {
+                Collect(value, GetMember(changedObject, member), member, memberPath, serverMoved, proxyMoved, moved);
+
+                continue;
+            }
+
+            // The stored text sent back is not the secret entered again: it is the protected secret itself.
+            if ((IsProxy(member) ? proxyMoved : serverMoved) &&
+                GetText(storedObject, member) is { } secret &&
+                string.Equals(secret, GetText(changedObject, member), StringComparison.Ordinal))
+            {
+                moved.Add(new MovedSecret(memberPath, changedObject, FindName(changedObject, member)));
+            }
+        }
+    }
+
+    private static List<string> GetAddressNames(JsonObject connection, bool proxy)
+        => connection
+            .Select(member => member.Key)
+            .Where(name => IsProxy(name) == proxy && IsAddress(name) && GetText(connection, name) is not null)
+            .ToList();
+
+    private static bool IsAddress(string name)
+        => _addressSuffixes.Any(suffix => name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsProxy(string name)
+        => name.StartsWith(ProxyPrefix, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsSameAddress(string name, JsonObject stored, JsonObject changed, int defaultPort)
+    {
+        var current = GetText(stored, name);
+        var next = GetText(changed, name);
+
+        if (name.EndsWith(HostSuffix, StringComparison.OrdinalIgnoreCase))
+        {
+            var portName = string.Concat(name.AsSpan(0, name.Length - HostSuffix.Length), "Port");
+
+            return CredentialDestination.IsSameServer(current, GetPort(stored, portName), next, GetPort(changed, portName), defaultPort);
+        }
+
+        // Only a URL is compared by its server. Other text, such as a Cloud ID (name:base64) or host:port, parses as a URL
+        // without one, so two different servers would read as the same.
+        return current.Contains(Uri.SchemeDelimiter, StringComparison.Ordinal)
+            ? CredentialDestination.IsSameServer(current, next)
+            : string.Equals(current, next, StringComparison.Ordinal);
+    }
+
+    private static int? GetPort(JsonObject connection, string name)
+        => GetMember(connection, name) is JsonValue value &&
+            int.TryParse(value.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var port)
+            ? port
+            : null;
+
+    // The trimmed text of a member, or null when it is missing or blank.
+    private static string GetText(JsonObject connection, string name)
+    {
+        var text = GetMember(connection, name) is JsonValue value && value.GetValueKind() == JsonValueKind.String
+            ? value.GetValue<string>()?.Trim()
+            : null;
+
+        return string.IsNullOrEmpty(text) ? null : text;
+    }
+
+    private static JsonNode GetMember(JsonObject json, string name)
+        => json
+            .FirstOrDefault(member => string.Equals(member.Key, name, StringComparison.OrdinalIgnoreCase))
+            .Value;
+
+    private static string FindName(JsonObject json, string name)
+        => json
+            .First(member => string.Equals(member.Key, name, StringComparison.OrdinalIgnoreCase))
+            .Key;
+
+    private sealed record MovedSecret(string Path, JsonObject Connection, string Name);
+}

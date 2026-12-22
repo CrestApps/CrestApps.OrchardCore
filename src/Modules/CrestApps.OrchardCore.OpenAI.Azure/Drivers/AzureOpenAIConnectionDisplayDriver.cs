@@ -79,6 +79,7 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         var metadata = connection.GetOrCreate<AzureConnectionMetadata>();
+        var currentAddress = metadata.Endpoint?.ToString();
 
         if (model.Endpoint is null || !Uri.TryCreate(model.Endpoint, UriKind.Absolute, out var uri))
         {
@@ -94,14 +95,23 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
         var trimmedIdentityId = model.IdentityId?.Trim();
         metadata.IdentityId = string.IsNullOrEmpty(trimmedIdentityId) ? null : trimmedIdentityId;
 
-        var hasNewKey = !string.IsNullOrWhiteSpace(model.ApiKey);
+        // The editor never shows the stored key, so whoever changes the address may not know it. Moving the connection to
+        // another server must not hand the key to that server. A connection that signs in another way sends no key, so the
+        // key of the previous server is dropped without asking for it.
+        var moved = !CredentialDestination.IsSameServer(currentAddress, metadata.Endpoint?.ToString());
+        var usesApiKey = model.AuthenticationType == AzureAuthenticationType.ApiKey;
 
-        if (model.AuthenticationType == AzureAuthenticationType.ApiKey && string.IsNullOrEmpty(metadata.ApiKey) && !hasNewKey)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required field."]);
-        }
-
-        metadata.ApiKey = _dataProtectionProvider.ApplySecret(AIConstants.ConnectionProtectorName, metadata.ApiKey, model.ApiKey);
+        metadata.ApiKey = CredentialEditor.ApplySecret(
+            context,
+            _dataProtectionProvider,
+            AIConstants.ConnectionProtectorName,
+            moved && !usesApiKey ? null : metadata.ApiKey,
+            model.ApiKey,
+            moved,
+            Prefix,
+            nameof(model.ApiKey),
+            S,
+            usesApiKey ? S["API key is required field."] : null);
 
         connection.Put(metadata);
 

@@ -7,15 +7,19 @@ using CrestApps.Core.Azure.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AzureAIInference.Models;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.AzureAIInference.Handlers;
 
 internal sealed class AzureAIInferenceConnectionSettingsHandler : CatalogEntryHandlerBase<AIProviderConnection>
 {
+    private readonly StoredApiKeys<AIProviderConnection> _storedKeys = new();
     private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -23,20 +27,38 @@ internal sealed class AzureAIInferenceConnectionSettingsHandler : CatalogEntryHa
     /// Initializes a new instance of the <see cref="AzureAIInferenceConnectionSettingsHandler"/> class.
     /// </summary>
     /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AzureAIInferenceConnectionSettingsHandler(
         IDataProtectionProvider dataProtectionProvider,
+        ILogger<AzureAIInferenceConnectionSettingsHandler> logger,
         IStringLocalizer<AzureAIInferenceConnectionHandler> stringLocalizer)
     {
         _dataProtectionProvider = dataProtectionProvider;
+        _logger = logger;
         S = stringLocalizer;
+    }
+
+    public override Task LoadedAsync(LoadedContext<AIProviderConnection> context, CancellationToken cancellationToken = default)
+    {
+        // Whatever the connection's source is now, so switching the source away and back does not lose track of the key.
+        if (context.Model.TryGet<AzureAIInferenceConnectionMetadata>(out var metadata))
+        {
+            _storedKeys.Remember(context.Model, metadata.Endpoint?.ToString(), metadata.ApiKey);
+        }
+
+        return Task.CompletedTask;
     }
 
     public override Task InitializingAsync(InitializingContext<AIProviderConnection> context, CancellationToken cancellationToken = default)
         => PopulateAsync(context.Model, context.Data);
 
-    public override Task UpdatingAsync(UpdatingContext<AIProviderConnection> context, CancellationToken cancellationToken = default)
-        => PopulateAsync(context.Model, context.Data);
+    public override async Task UpdatingAsync(UpdatingContext<AIProviderConnection> context, CancellationToken cancellationToken = default)
+    {
+        await PopulateAsync(context.Model, context.Data);
+
+        KeepKeyWithItsServer(context.Model);
+    }
 
     public override Task ValidatingAsync(ValidatingContext<AIProviderConnection> context, CancellationToken cancellationToken = default)
     {
@@ -58,6 +80,25 @@ internal sealed class AzureAIInferenceConnectionSettingsHandler : CatalogEntryHa
         }
 
         return Task.CompletedTask;
+    }
+
+    private void KeepKeyWithItsServer(AIProviderConnection connection)
+    {
+        if (!connection.TryGet<AzureAIInferenceConnectionMetadata>(out var metadata))
+        {
+            return;
+        }
+
+        var apiKey = _storedKeys.GetKeyToSave(connection, metadata.Endpoint?.ToString(), metadata.ApiKey, _logger);
+
+        if (string.Equals(apiKey, metadata.ApiKey, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        metadata.ApiKey = apiKey;
+
+        connection.Put(metadata);
     }
 
     private Task PopulateAsync(AIProviderConnection connection, JsonNode data)

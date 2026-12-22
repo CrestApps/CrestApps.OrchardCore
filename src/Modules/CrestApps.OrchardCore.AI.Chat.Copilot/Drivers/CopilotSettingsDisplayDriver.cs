@@ -137,6 +137,8 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
         else if (settings.AuthenticationType == CopilotAuthenticationType.ApiKey)
         {
             // BYOK (API Key) validation
+            var currentBaseUrl = settings.BaseUrl;
+
             settings.ProviderType = model.ProviderType;
             settings.BaseUrl = model.BaseUrl;
             settings.WireApi = model.WireApi;
@@ -158,19 +160,27 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.DefaultModel), S["Default model is required."]);
             }
 
-            settings.ProtectedApiKey = _dataProtectionProvider.ApplySecret(ProtectorPurpose, settings.ProtectedApiKey, model.ApiKey);
+            var isAzure = string.Equals(settings.ProviderType, "azure", StringComparison.OrdinalIgnoreCase);
 
-            if (string.Equals(settings.ProviderType, "azure", StringComparison.OrdinalIgnoreCase)
-                && string.IsNullOrWhiteSpace(settings.AzureApiVersion))
+            // The editor never shows the stored key, so whoever changes the address may not know it. Moving to another
+            // server must not hand the key to that server.
+            var moved = !string.IsNullOrWhiteSpace(settings.BaseUrl) && !CredentialDestination.IsSameServer(currentBaseUrl, settings.BaseUrl);
+
+            settings.ProtectedApiKey = CredentialEditor.ApplySecret(
+                context,
+                _dataProtectionProvider,
+                ProtectorPurpose,
+                settings.ProtectedApiKey,
+                model.ApiKey,
+                moved,
+                Prefix,
+                nameof(model.ApiKey),
+                S,
+                isAzure ? S["API key is required for Azure provider."] : null);
+
+            if (isAzure && string.IsNullOrWhiteSpace(settings.AzureApiVersion))
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.AzureApiVersion), S["Azure API version is required for Azure provider."]);
-            }
-
-            if (string.Equals(settings.ProviderType, "azure", StringComparison.OrdinalIgnoreCase)
-                && string.IsNullOrWhiteSpace(model.ApiKey)
-                    && string.IsNullOrWhiteSpace(settings.ProtectedApiKey))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required for Azure provider."]);
             }
         }
 

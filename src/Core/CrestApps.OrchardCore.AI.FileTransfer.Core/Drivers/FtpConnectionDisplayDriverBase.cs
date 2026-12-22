@@ -62,7 +62,8 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
     }
 
     /// <summary>
-    /// Validates the posted connection fields and builds the connection to store.
+    /// Validates the posted connection fields and applies them to the stored connection, so settings the editor does not
+    /// show, such as the size limits a recipe sets, are kept.
     /// </summary>
     /// <param name="context">The editor update context the validation errors are added to.</param>
     /// <param name="model">The posted editor model.</param>
@@ -88,18 +89,19 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
         // An anonymous connection sends no password, so the one of the previous server is dropped without asking for it.
         var storedPassword = moved && string.IsNullOrWhiteSpace(model.Username) ? null : existing?.Password;
 
-        return new FtpConnectionMetadata
-        {
-            Host = model.Host?.Trim(),
-            Port = model.Port,
-            Username = FileTransferFields.Trimmed(model.Username),
-            Password = FileTransferFields.ApplySecret(_dataProtectionProvider, FtpResourceConstants.DataProtectionPurpose, storedPassword, model.Password, moved, context, Prefix, nameof(model.Password), S),
-            EncryptionMode = FileTransferFields.Trimmed(model.EncryptionMode),
-            DataConnectionType = FileTransferFields.Trimmed(model.DataConnectionType),
-            ValidateAnyCertificate = model.ValidateAnyCertificate,
-            ConnectTimeout = model.ConnectTimeout,
-            ReadTimeout = model.ReadTimeout,
-            RetryAttempts = model.RetryAttempts,
-        };
+        var connection = existing ?? new FtpConnectionMetadata();
+
+        connection.Host = model.Host?.Trim();
+        connection.Port = model.Port;
+        connection.Username = FileTransferFields.Trimmed(model.Username);
+        connection.Password = CredentialEditor.ApplySecret(context, _dataProtectionProvider, FtpResourceConstants.DataProtectionPurpose, storedPassword, model.Password, moved, Prefix, nameof(model.Password), S);
+        connection.EncryptionMode = FileTransferFields.Trimmed(model.EncryptionMode);
+        connection.DataConnectionType = FileTransferFields.Trimmed(model.DataConnectionType);
+        connection.ValidateAnyCertificate = model.ValidateAnyCertificate;
+        connection.ConnectTimeout = model.ConnectTimeout;
+        connection.ReadTimeout = model.ReadTimeout;
+        connection.RetryAttempts = model.RetryAttempts;
+
+        return connection;
     }
 }

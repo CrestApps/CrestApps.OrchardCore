@@ -1,9 +1,14 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Recipes.Models;
 
@@ -18,6 +23,7 @@ internal sealed class AIDataSourceStep : CatalogRecipeStepBase<AIDataSource>
 
     private readonly ISourceCatalogManager<AIDataSource> _dataManager;
     private readonly AIDataSourceSourceOptions _sourceOptions;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -26,15 +32,18 @@ internal sealed class AIDataSourceStep : CatalogRecipeStepBase<AIDataSource>
     /// </summary>
     /// <param name="dataManager">The data manager.</param>
     /// <param name="sourceOptions">The source options.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIDataSourceStep(
         ISourceCatalogManager<AIDataSource> dataManager,
         IOptions<AIDataSourceSourceOptions> sourceOptions,
+        ILogger<AIDataSourceStep> logger,
         IStringLocalizer<AIDataSourceStep> stringLocalizer)
         : base(StepKey, "DataSources")
     {
         _dataManager = dataManager;
         _sourceOptions = sourceOptions.Value;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -56,7 +65,24 @@ internal sealed class AIDataSourceStep : CatalogRecipeStepBase<AIDataSource>
         => _dataManager.FindByIdAsync(id);
 
     protected override ValueTask UpdateAsync(AIDataSource entry, JsonObject token)
-        => _dataManager.UpdateAsync(entry, token);
+    {
+        // The manager replaces the stored settings with the recipe's, so the credentials to keep are added to the recipe's.
+        if (token[nameof(AIDataSource.Properties)] is JsonObject properties)
+        {
+            var stored = JsonSerializer.SerializeToNode(entry.Properties, CatalogDeploymentSerializer.Options) as JsonObject;
+
+            IngestionSourceSecrets.KeepStored(properties, stored);
+
+            var removedSecrets = IngestionSourceCredentials.ClearMovedSecrets(stored, properties);
+
+            if (removedSecrets.Count > 0)
+            {
+                _logger.LogWarning("The AI data source '{DataSourceName}' moved to another server and these credentials were not given for it: {Credentials}. The stored ones were removed, because they are not sent to a new server. Enter the credentials of the new server.", entry.DisplayText.SanitizeLogValue(), string.Join(", ", removedSecrets).SanitizeLogValue());
+            }
+        }
+
+        return _dataManager.UpdateAsync(entry, token);
+    }
 
     protected override ValueTask<AIDataSource> NewAsync(JsonObject token, RecipeExecutionContext context)
         => _dataManager.NewAsync(GetSource(token), token);

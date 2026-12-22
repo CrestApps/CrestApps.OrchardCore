@@ -9,9 +9,9 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.AI.Services;
 
 /// <summary>
-/// Lists <c>Access any AI agent</c> and an <c>Access AI agent - {name}</c> permission for every agent that can be ticked
-/// on the Capabilities tab, so an admin decides per role which agents it may use. An agent set to Always available is
-/// not ticked anywhere, so it has no permission of its own and runs for everyone.
+/// Lists <c>Access any AI agent</c> and an <c>Access AI agent - {name}</c> permission for every agent whose rule falls
+/// back to its own permission, so an admin decides per role which agents it may use. An agent whose rule names other
+/// permissions, or opens it to more callers as those of the built-in document agents do, has no permission of its own.
 /// </summary>
 internal sealed class AIAgentPermissionProvider : IPermissionProvider
 {
@@ -38,9 +38,9 @@ internal sealed class AIAgentPermissionProvider : IPermissionProvider
         var agents = await _profileManager.GetAsync(AIProfileType.Agent) ?? [];
 
         foreach (var agent in agents
-            // Every agent whose rule falls back to its own permission, always-available agents too. An agent whose rule
-            // names other permissions, or opens it to more callers, needs none. System agents are never offered as tools.
-            .Where(agent => !string.IsNullOrEmpty(agent.Name) && !agent.IsSystemAgent() && !AIProfileVersionCopy.IsCopy(agent))
+            // Always-available and system agents too: they are offered as tools, so one left on the default rule could
+            // otherwise be granted to nobody but the holders of the permission to use any agent.
+            .Where(agent => !string.IsNullOrEmpty(agent.Name) && !AIProfileVersionCopy.IsCopy(agent))
             .Where(agent => AIToolAccessPermissions.UsesDefaultPermission(AIToolAccessSubject.ForAgentProfile(agent)))
             .OrderBy(agent => agent.DisplayText ?? agent.Name, StringComparer.OrdinalIgnoreCase))
         {

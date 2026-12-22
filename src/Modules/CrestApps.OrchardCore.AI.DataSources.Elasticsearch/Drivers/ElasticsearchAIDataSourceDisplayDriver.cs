@@ -153,6 +153,13 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.IndexName), S["Elasticsearch index name is required."]);
         }
 
+        // The editor never shows a stored credential, so whoever changes the address may not know it. Moving the data source
+        // to another server must not hand the credential to that server.
+        var moved = IsMoved(existingMetadata, environmentType, model);
+        string password = null;
+        string apiKey = null;
+        string base64ApiKey = null;
+
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.BasicAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
             if (string.IsNullOrWhiteSpace(model.Username))
@@ -160,24 +167,17 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.Username), S["Username is required for basic authentication."]);
             }
 
-            if (string.IsNullOrWhiteSpace(existingMetadata.Password) && string.IsNullOrWhiteSpace(model.Password))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["Password is required for basic authentication."]);
-            }
+            password = ApplySecret(context, moved, existingMetadata.Password, model.Password, nameof(model.Password), S["Password is required for basic authentication."]);
         }
 
-        if (string.Equals(authenticationType, ElasticsearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) &&
-            string.IsNullOrWhiteSpace(existingMetadata.ApiKey) &&
-            string.IsNullOrWhiteSpace(model.ApiKey))
+        if (string.Equals(authenticationType, ElasticsearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required for API key authentication."]);
+            apiKey = ApplySecret(context, moved, existingMetadata.ApiKey, model.ApiKey, nameof(model.ApiKey), S["API key is required for API key authentication."]);
         }
 
-        if (string.Equals(authenticationType, ElasticsearchSourceMetadata.Base64ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) &&
-            string.IsNullOrWhiteSpace(existingMetadata.Base64ApiKey) &&
-            string.IsNullOrWhiteSpace(model.Base64ApiKey))
+        if (string.Equals(authenticationType, ElasticsearchSourceMetadata.Base64ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Base64ApiKey), S["A base64 API key is required for base64 API key authentication."]);
+            base64ApiKey = ApplySecret(context, moved, existingMetadata.Base64ApiKey, model.Base64ApiKey, nameof(model.Base64ApiKey), S["A base64 API key is required for base64 API key authentication."]);
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.KeyIdAndKeyAuthenticationType, StringComparison.OrdinalIgnoreCase))
@@ -187,10 +187,7 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKeyId), S["API key ID is required for key ID and key authentication."]);
             }
 
-            if (string.IsNullOrWhiteSpace(existingMetadata.ApiKey) && string.IsNullOrWhiteSpace(model.ApiKey))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required for key ID and key authentication."]);
-            }
+            apiKey = ApplySecret(context, moved, existingMetadata.ApiKey, model.ApiKey, nameof(model.ApiKey), S["API key is required for key ID and key authentication."]);
         }
 
         if (string.Equals(environmentType, ElasticsearchSourceMetadata.CloudHostedEnvironmentType, StringComparison.OrdinalIgnoreCase) &&
@@ -213,16 +210,9 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
             Username = string.Equals(authenticationType, ElasticsearchSourceMetadata.BasicAuthenticationType, StringComparison.OrdinalIgnoreCase)
                 ? model.Username?.Trim()
                 : null,
-            Password = string.Equals(authenticationType, ElasticsearchSourceMetadata.BasicAuthenticationType, StringComparison.OrdinalIgnoreCase)
-                ? _dataProtectionProvider.ApplySecret(AIDataSourceProtectionConstants.SourceSecretPurpose, existingMetadata.Password, model.Password)
-                : null,
-            ApiKey = string.Equals(authenticationType, ElasticsearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(authenticationType, ElasticsearchSourceMetadata.KeyIdAndKeyAuthenticationType, StringComparison.OrdinalIgnoreCase)
-                ? _dataProtectionProvider.ApplySecret(AIDataSourceProtectionConstants.SourceSecretPurpose, existingMetadata.ApiKey, model.ApiKey)
-                : null,
-            Base64ApiKey = string.Equals(authenticationType, ElasticsearchSourceMetadata.Base64ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase)
-                ? _dataProtectionProvider.ApplySecret(AIDataSourceProtectionConstants.SourceSecretPurpose, existingMetadata.Base64ApiKey, model.Base64ApiKey)
-                : null,
+            Password = password,
+            ApiKey = apiKey,
+            Base64ApiKey = base64ApiKey,
             ApiKeyId = string.Equals(authenticationType, ElasticsearchSourceMetadata.KeyIdAndKeyAuthenticationType, StringComparison.OrdinalIgnoreCase)
                 ? model.ApiKeyId?.Trim()
                 : null,
@@ -230,6 +220,31 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
         });
 
         return Edit(dataSource, context);
+    }
+
+    private string ApplySecret(UpdateEditorContext context, bool moved, string existing, string posted, string fieldName, LocalizedString requiredMessage)
+        => CredentialEditor.ApplySecret(context, _dataProtectionProvider, AIDataSourceProtectionConstants.SourceSecretPurpose, existing, posted, moved, Prefix, fieldName, S, requiredMessage);
+
+    private static bool IsMoved(ElasticsearchSourceMetadata stored, string environmentType, EditElasticsearchAIDataSourceViewModel model)
+    {
+        var isCloud = string.Equals(environmentType, ElasticsearchSourceMetadata.CloudHostedEnvironmentType, StringComparison.OrdinalIgnoreCase);
+
+        // A missing address has its own validation error.
+        if (!HasStoredConnection(stored) || string.IsNullOrWhiteSpace(isCloud ? model.CloudId : model.Url))
+        {
+            return false;
+        }
+
+        if (!string.Equals(stored.GetEnvironmentType(), environmentType, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // A Cloud ID (name:base64) names the server but is not a URL, although it can be parsed as one, so it is compared
+        // as text.
+        return isCloud
+            ? !string.Equals(stored.CloudId?.Trim(), model.CloudId.Trim(), StringComparison.Ordinal)
+            : !CredentialDestination.IsSameServer(stored.Url, model.Url);
     }
 
     private static bool HasStoredConnection(ElasticsearchSourceMetadata metadata)

@@ -209,8 +209,8 @@ Click **Add** on **Media** and fill in the same fields. In the **Path**, the pla
 <YouTube video="ai-mcp-resources" title="Video of adding SFTP and FTP resources" start={172} end={234} />
 
 1. Click **Add** on **SFTP**, then enter a **Display text**, a **Name** and a **Description**.
-2. Enter the **Host**, the **Port** (22 by default) and the **Username** of the file server.
-3. Sign in with a **Password**, or with a **Private key** and its **Passphrase**. Both are stored securely and never shown again.
+2. Enter the **Host**, the **Port** (22 by default), the **Host key fingerprint** and the **Username** of the file server. The fingerprint, such as `SHA256:...`, proves that the site reached the right server; your technical team or the server's owner gives it to you.
+3. Sign in with a **Password**, or with a **Private key** and its **Passphrase**. Both are stored securely and never shown again. If you later change the host or port, enter them again, and the new server's fingerprint.
 4. **Proxy Settings**, a **Connection timeout (seconds)** and a **Keep-alive interval (seconds)** are optional, and help with firewalls and slow networks.
 5. Click **Save**.
 

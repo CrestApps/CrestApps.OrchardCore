@@ -104,13 +104,26 @@ Both connectors share the remote folder fields:
 | **Files per listing** | host default | The most files one listing will take on. |
 
 **FTP** adds the host, port (21 when empty), username, password, encryption mode, data connection type, an
-*accept any certificate* switch, connect and read timeouts in milliseconds, and a retry count.
+*accept any certificate* switch, connect and read timeouts in seconds, and a retry count.
 
-**SFTP** adds the host, port, username, and either a password or a private key with an optional passphrase,
-plus optional proxy settings, a connection timeout, and a keep-alive interval.
+**SFTP** adds the host, port, host key fingerprint, username, and either a password or a private key with an
+optional passphrase, plus optional proxy settings, a connection timeout, and a keep-alive interval, both in seconds.
+
+The **Host key fingerprint** is required: the site connects only when the server shows a key with this
+fingerprint, so nobody who intercepts the connection can pose as the server. To get it, run this command and
+copy the `SHA256:...` part of a line it prints:
+
+```bash
+ssh-keyscan -p 22 sftp.example.com | ssh-keygen -lf -
+```
+
+Compare it with the fingerprint the server's owner gives you. When you change the host or port, enter the
+fingerprint of the new server. To accept more than one key, such as during a key change, separate the
+fingerprints with commas. The older MD5 form is accepted too.
 
 A stored password, private key, or passphrase is never sent back to the editor. Leaving the field blank on
-save keeps the stored value; type a new one to replace it.
+save keeps the stored value; type a new one to replace it. A stored secret is used only for the server it was
+entered for, so changing the host or port asks for it again.
 
 Both feed the same ingestion pipeline as the local connector, so the shared fields above behave identically.
 
@@ -186,7 +199,7 @@ The `FileSources` recipe step creates or updates file sources. A file source is 
           "Enabled": true,
           "ReindexIntervalMinutes": 60,
           "Properties": {
-            "SftpConnectionMetadata": { "Host": "sftp.example.com", "Username": "reader" },
+            "SftpConnectionMetadata": { "Host": "sftp.example.com", "Username": "reader", "HostKeyFingerprint": "SHA256:..." },
             "RemoteFileSourceMetadata": { "RootPath": "/policies", "Recursive": true }
           }
         }
@@ -196,7 +209,9 @@ The `FileSources` recipe step creates or updates file sources. A file source is 
 }
 ```
 
-The **File sources** deployment step (Artificial Intelligence category) exports every file source. Passwords, private keys, passphrases, tokens and other secrets are never exported: they are protected with the keys of the site that stored them. When a recipe updates a file source and leaves a secret out, the stored secret is kept; after importing a new FTP or SFTP file source, open it and enter its password or key.
+The **File sources** deployment step (Artificial Intelligence category) exports every file source. Passwords, private keys, passphrases, tokens and other secrets are never exported: they are protected with the keys of the site that stored them. When a recipe updates a file source and leaves a secret out or blank, the stored secret is kept, unless the recipe also moves the source to another server or proxy (another host or port): the stored secret is then removed, because it is never sent to a new server, and a warning in the site's log names the source. A secret written in a recipe in clear text is protected when it is stored. After importing a new FTP or SFTP file source, open it and enter its password or key.
+
+An SFTP connection needs `HostKeyFingerprint` in its `SftpConnectionMetadata`; without it every run fails. The optional `MaxFileBytes` (the most bytes read from one file, 100 MB when it is left out) of `SftpConnectionMetadata` and `FtpConnectionMetadata` is set by a recipe only, and saving the source in the admin keeps it.
 
 ## Related
 

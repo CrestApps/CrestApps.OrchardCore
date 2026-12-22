@@ -14,7 +14,7 @@
             <input type="checkbox" class="form-check-input" id="a2aHostExposeAllAgents" checked="@Model.ExposeAllAgents" disabled />
         }
         <label class="form-check-label" for="a2aHostExposeAllAgents">@T["Expose all agents"]</label>
-        <span class="hint dashed">@T["When enabled, every agent profile, including the ones added later, is exposed to A2A clients and the selection below is ignored. A caller still sees and runs only the agents they may chat with."]</span>
+        <span class="hint dashed">@T["When enabled, every agent profile, including the ones added later, is exposed to A2A clients and the selection below is ignored. The built-in document agents are left out, because they work only on the documents of a chat. A caller still sees and runs only the agents they may chat with."]</span>
         @if (!Model.CanExposeAllAgents)
         {
             <span class="hint dashed">@T["Only a user with the Access any AI tool permission can change this."]</span>

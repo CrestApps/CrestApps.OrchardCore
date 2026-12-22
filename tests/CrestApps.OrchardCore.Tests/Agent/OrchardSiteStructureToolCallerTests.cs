@@ -18,8 +18,8 @@ using OrchardCore.Sitemaps.Services;
 namespace CrestApps.OrchardCore.Tests.Agent;
 
 /// <summary>
-/// The tools for addresses, the home page, menus, taxonomies, robots.txt and sitemaps check no permission: a menu tool runs
-/// for a caller who is not signed in and holds no permission. Each JSON schema takes no argument it does not declare and
+/// The tools for addresses, the home page, menus, taxonomies, robots.txt and sitemaps check no permission themselves: a tool that
+/// changes a menu runs for a caller who is not signed in and holds no permission, because its rule decides before the call. Each JSON schema takes no argument it does not declare and
 /// describes each argument.
 /// </summary>
 public sealed class OrchardSiteStructureToolCallerTests
@@ -28,6 +28,7 @@ public sealed class OrchardSiteStructureToolCallerTests
     [
         GetContentItemTool.TheName,
         SetHomepageTool.TheName,
+        GetMenuTreeTool.TheName,
         GetTaxonomyTermsTool.TheName,
         SaveTaxonomyTermTool.TheName,
         DeleteTaxonomyTermTool.TheName,
@@ -39,7 +40,6 @@ public sealed class OrchardSiteStructureToolCallerTests
 
     public static TheoryData<string> MenuToolNames =>
     [
-        GetMenuTreeTool.TheName,
         SaveMenuItemTool.TheName,
         DeleteMenuItemTool.TheName,
     ];

@@ -1,7 +1,9 @@
 using System.Security.Claims;
+using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.Conversations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -106,7 +108,21 @@ public sealed class AIProfilePostSessionRoleSource : IAIServiceIdentityRoleSourc
             return null;
         }
 
-        var profile = await context.Services.GetRequiredService<IAIProfileManager>().FindByIdAsync(context.ProfileId, cancellationToken);
+        var profileManager = context.Services.GetRequiredService<IAIProfileManager>();
+        var profile = await profileManager.FindByIdAsync(context.ProfileId, cancellationToken);
+
+        // The copy of an earlier version is given its role when it is fetched to be run. A conversation already on it can
+        // end later, after the profile's role or tasks changed, so the profile decides again.
+        if (profile is not null && profile.TryGet<AIProfileVersionCopy>(out var copy))
+        {
+            var current = string.IsNullOrEmpty(copy.SourceProfileId)
+                ? null
+                : await profileManager.FindByIdAsync(copy.SourceProfileId, cancellationToken);
+
+            return current is not null && AIProfileVersionCopyMapper.MayRunAsCurrentRole(current, profile)
+                ? current.GetSettings<AIServiceIdentitySettings>()?.RoleName
+                : null;
+        }
 
         return profile?.GetSettings<AIServiceIdentitySettings>()?.RoleName;
     }

@@ -5,6 +5,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.WebCrawlers.Services;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.AI.WebCrawlers.Recipes;
@@ -18,7 +19,8 @@ namespace CrestApps.OrchardCore.AI.WebCrawlers.Recipes;
 /// { "name": "WebCrawlers", "Crawlers": [ { "ItemId": "...", "Source": "Sitemap", "DisplayText": "Help center", "AIDataSourceId": "...",
 ///   "Enabled": true, "ReindexIntervalMinutes": 1440, "Properties": { ... } } ] }
 /// </code>
-/// Secrets in a crawler's settings are never exported; a recipe that leaves them out keeps the stored ones.
+/// Secrets in a crawler's settings are never exported; a recipe that leaves them out keeps the stored ones, unless
+/// it moves the crawler to another server.
 /// </remarks>
 internal sealed class WebCrawlersStep : IngestionSourceRecipeStep<WebCrawler>
 {
@@ -33,8 +35,9 @@ internal sealed class WebCrawlersStep : IngestionSourceRecipeStep<WebCrawler>
     public WebCrawlersStep(
         ISourceCatalogManager<WebCrawler> manager,
         IOptions<WebCrawlerStrategyOptions> strategyOptions,
+        ILogger<WebCrawlersStep> logger,
         IStringLocalizer<WebCrawlersStep> stringLocalizer)
-        : base(StepKey, EntriesName, manager)
+        : base(StepKey, EntriesName, manager, logger)
     {
         _strategyOptions = strategyOptions.Value;
         S = stringLocalizer;

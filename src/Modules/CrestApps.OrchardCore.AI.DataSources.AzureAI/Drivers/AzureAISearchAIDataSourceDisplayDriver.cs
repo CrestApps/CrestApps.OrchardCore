@@ -124,11 +124,25 @@ internal sealed class AzureAISearchAIDataSourceDisplayDriver : DisplayDriver<AID
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.IndexName), S["Azure AI Search index name is required."]);
         }
 
-        if (string.Equals(authenticationType, AzureAISearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) &&
-            string.IsNullOrWhiteSpace(existingMetadata.ApiKey) &&
-            string.IsNullOrWhiteSpace(model.ApiKey))
+        string apiKey = null;
+
+        if (string.Equals(authenticationType, AzureAISearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["Azure AI Search API key is required."]);
+            // The editor never shows the stored key, so whoever changes the address may not know it. Moving the data
+            // source to another server must not hand the key to that server.
+            var moved = !string.IsNullOrWhiteSpace(model.Endpoint) && !CredentialDestination.IsSameServer(existingMetadata.Endpoint, model.Endpoint);
+
+            apiKey = CredentialEditor.ApplySecret(
+                context,
+                _dataProtectionProvider,
+                AIDataSourceProtectionConstants.SourceSecretPurpose,
+                existingMetadata.ApiKey,
+                model.ApiKey,
+                moved,
+                Prefix,
+                nameof(model.ApiKey),
+                S,
+                S["Azure AI Search API key is required."]);
         }
 
         dataSource.Put(new AzureAISearchSourceMetadata
@@ -139,9 +153,7 @@ internal sealed class AzureAISearchAIDataSourceDisplayDriver : DisplayDriver<AID
             IdentityClientId = string.Equals(authenticationType, AzureAISearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase)
                 ? null
                 : model.IdentityClientId?.Trim(),
-            ApiKey = string.Equals(authenticationType, AzureAISearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase)
-                ? _dataProtectionProvider.ApplySecret(AIDataSourceProtectionConstants.SourceSecretPurpose, existingMetadata.ApiKey, model.ApiKey)
-                : null,
+            ApiKey = apiKey,
         });
 
         return Edit(dataSource, context);

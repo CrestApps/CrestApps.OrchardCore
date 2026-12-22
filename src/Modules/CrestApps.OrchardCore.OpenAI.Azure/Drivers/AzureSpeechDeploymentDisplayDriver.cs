@@ -84,6 +84,8 @@ internal sealed class AzureSpeechDeploymentDisplayDriver : DisplayDriver<AIDeplo
 
         deployment.Properties ??= new Dictionary<string, object>();
 
+        var currentAddress = GetPropertyString(deployment, "Endpoint");
+
         if (model.Endpoint is null || !Uri.TryCreate(model.Endpoint, UriKind.Absolute, out _))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["A valid endpoint URL is required."]);
@@ -98,17 +100,31 @@ internal sealed class AzureSpeechDeploymentDisplayDriver : DisplayDriver<AIDeplo
         var trimmedIdentityId = model.IdentityId?.Trim();
         deployment.Properties["IdentityId"] = string.IsNullOrEmpty(trimmedIdentityId) ? null : trimmedIdentityId;
 
-        var hasNewKey = !string.IsNullOrWhiteSpace(model.ApiKey);
-        var existingKey = GetPropertyString(deployment, "ApiKey");
+        // The editor never shows the stored key, so whoever changes the address may not know it. Moving the deployment to
+        // another server must not hand the key to that server. A deployment that signs in another way sends no key, so the
+        // key of the previous server is dropped without asking for it.
+        var moved = !CredentialDestination.IsSameServer(currentAddress, GetPropertyString(deployment, "Endpoint"));
+        var usesApiKey = model.AuthenticationType == AzureAuthenticationType.ApiKey;
 
-        if (model.AuthenticationType == AzureAuthenticationType.ApiKey && string.IsNullOrEmpty(existingKey) && !hasNewKey)
+        var apiKey = CredentialEditor.ApplySecret(
+            context,
+            _dataProtectionProvider,
+            AIConstants.ConnectionProtectorName,
+            moved && !usesApiKey ? null : GetPropertyString(deployment, "ApiKey"),
+            model.ApiKey,
+            moved,
+            Prefix,
+            nameof(model.ApiKey),
+            S,
+            usesApiKey ? S["API key is required."] : null);
+
+        if (ProtectedSettingExtensions.HasSecret(apiKey))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required."]);
+            deployment.Properties["ApiKey"] = apiKey;
         }
-
-        if (hasNewKey)
+        else
         {
-            deployment.Properties["ApiKey"] = _dataProtectionProvider.ProtectSetting(AIConstants.ConnectionProtectorName, model.ApiKey.Trim());
+            deployment.Properties.Remove("ApiKey");
         }
 
         return Edit(deployment, context);

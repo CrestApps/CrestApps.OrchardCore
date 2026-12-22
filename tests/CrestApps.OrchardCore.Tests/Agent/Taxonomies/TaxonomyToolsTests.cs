@@ -11,6 +11,7 @@ using OrchardCore.ContentManagement.Metadata.Builders;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentManagement.Metadata.Settings;
 using OrchardCore.Json;
+using OrchardCore.Security.Permissions;
 using YSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Taxonomies;
@@ -28,7 +29,7 @@ public sealed class TaxonomyToolsTests
         var harness = new Harness();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new GetTaxonomyTermsTool(), harness.Services, new()
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new GetTaxonomyTermsTool(), harness.Services, new()
         {
             ["taxonomy"] = "tax-1",
         });
@@ -52,7 +53,54 @@ public sealed class TaxonomyToolsTests
         Assert.Equal(2, press.GetProperty("depth").GetInt32());
         Assert.Equal(0, press.GetProperty("position").GetInt32());
         Assert.False(items[0].TryGetProperty("parentTermId", out _));
-        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
+        Assert.Equal("published", json.GetProperty("version").GetString());
+    }
+
+    [Fact]
+    public async Task GetTaxonomyTerms_ForACallerWhoMayOnlyView_ReturnsThePublishedVersionOfATaxonomyWithADraft()
+    {
+        // Arrange
+        var harness = new Harness(authorize: (permission, _) => permission.Name == "ViewContent");
+        harness.AddDraft();
+
+        // Act
+        var one = await AgentToolTestContext.InvokeCheckedAsync(new GetTaxonomyTermsTool(), harness.Services, new()
+        {
+            ["taxonomy"] = "tax-1",
+        });
+        var all = await AgentToolTestContext.InvokeCheckedAsync(new GetTaxonomyTermsTool(), harness.Services);
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(one);
+        var listed = Assert.Single(AgentToolTestContext.ReadJson(all).GetProperty("taxonomies").EnumerateArray());
+
+        Assert.Equal("published", json.GetProperty("version").GetString());
+        Assert.Equal("Categories", json.GetProperty("displayText").GetString());
+        Assert.Equal(5, json.GetProperty("total").GetInt32());
+        Assert.Equal("published", listed.GetProperty("version").GetString());
+        Assert.DoesNotContain(Harness.DraftTitle, one + all, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("EditContent")]
+    [InlineData("ManageTaxonomy")]
+    public async Task GetTaxonomyTerms_ForACallerWhoMayEditTheTaxonomy_ReturnsTheDraftAndSaysSo(string held)
+    {
+        // Arrange
+        var harness = new Harness(authorize: (permission, _) => permission.Name == "ViewContent" || permission.Name == held);
+        harness.AddDraft();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new GetTaxonomyTermsTool(), harness.Services, new()
+        {
+            ["taxonomy"] = "tax-1",
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("draft", json.GetProperty("version").GetString());
+        Assert.Equal(Harness.DraftTitle, json.GetProperty("displayText").GetString());
     }
 
     [Fact]
@@ -62,7 +110,7 @@ public sealed class TaxonomyToolsTests
         var harness = new Harness();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new GetTaxonomyTermsTool(), harness.Services);
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new GetTaxonomyTermsTool(), harness.Services);
 
         // Assert
         var taxonomy = Assert.Single(AgentToolTestContext.ReadJson(result).GetProperty("taxonomies").EnumerateArray());
@@ -79,7 +127,7 @@ public sealed class TaxonomyToolsTests
         var harness = new Harness();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new GetTaxonomyTermsTool(), harness.Services, new()
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new GetTaxonomyTermsTool(), harness.Services, new()
         {
             ["taxonomy"] = "page-9",
         });
@@ -364,9 +412,16 @@ public sealed class TaxonomyToolsTests
     /// </summary>
     private sealed class Harness
     {
+        /// <summary>
+        /// The title only the draft of the taxonomy has.
+        /// </summary>
+        public const string DraftTitle = "Spring topics";
+
         private static readonly JsonSerializerOptions _serializerOptions = new DocumentJsonSerializerOptions().SerializerOptions;
 
-        public Harness(bool draftable = true, bool signedIn = true)
+        private readonly List<ContentItem> _listed = [];
+
+        public Harness(bool draftable = true, bool signedIn = true, Func<Permission, object, bool> authorize = null)
         {
             var definitions = new[]
             {
@@ -474,13 +529,14 @@ public sealed class TaxonomyToolsTests
                 .Setup(manager => manager.GetTypeDefinitionAsync(It.IsAny<string>()))
                 .ReturnsAsync((string name) => definitions.FirstOrDefault(definition => string.Equals(definition.Name, name, StringComparison.OrdinalIgnoreCase)));
 
-            var services = AgentToolTestContext.CreateServices(signedIn);
+            var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
             services.AddSingleton(ContentManager.Object);
             services.AddSingleton(contentDefinitionManager.Object);
             services.AddSingleton(Session.Object);
             services.AddSingleton<IContentItemPayloadAssistanceService>(new AcceptingPayloadAssistanceService());
-            services.AddAdminContentList(ContentManager, null, Taxonomy);
+            _listed.Add(Taxonomy);
+            services.AddAdminContentList(ContentManager, null, _listed);
 
             Services = services.BuildServiceProvider();
         }
@@ -492,6 +548,32 @@ public sealed class TaxonomyToolsTests
         public Mock<YSession> Session { get; } = new();
 
         public ServiceProvider Services { get; }
+
+        /// <summary>
+        /// Gives the taxonomy a draft without terms, which is then its latest version.
+        /// </summary>
+        public void AddDraft()
+        {
+            var draft = JsonSerializer.Deserialize<ContentItem>(
+                $$"""
+                {
+                  "ContentItemId": "tax-1",
+                  "ContentItemVersionId": "version-2",
+                  "ContentType": "Taxonomy",
+                  "DisplayText": "{{DraftTitle}}",
+                  "Latest": true,
+                  "TaxonomyPart": {
+                    "TermContentType": "Category",
+                    "Terms": []
+                  }
+                }
+                """,
+                _serializerOptions);
+
+            Taxonomy.Latest = false;
+            _listed[0] = draft;
+            ContentManager.Setup(manager => manager.GetAsync("tax-1", VersionOptions.Latest)).ReturnsAsync(draft);
+        }
 
         public JsonArray Terms
             => ((JsonObject)Taxonomy.Content)["TaxonomyPart"][nameof(Terms)].AsArray();

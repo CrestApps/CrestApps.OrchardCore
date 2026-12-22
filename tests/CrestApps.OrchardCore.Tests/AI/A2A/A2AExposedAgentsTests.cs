@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core;
+using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
@@ -9,12 +10,14 @@ using CrestApps.OrchardCore.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.A2A.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
@@ -57,6 +60,35 @@ public sealed class A2AExposedAgentsTests
         // Assert
         Assert.Equal(["billing"], pickedAgents.Select(agent => agent.Name));
         Assert.Equal(["research"], allAgents.Select(agent => agent.Name));
+    }
+
+    /// <summary>
+    /// Verifies that exposing all agents leaves out an agent built into the application, on both hosts, and that picking
+    /// it by name exposes it.
+    /// </summary>
+    [Theory]
+    [InlineData(true, true, false, false)]
+    [InlineData(true, true, true, false)]
+    [InlineData(true, false, true, true)]
+    [InlineData(true, false, false, false)]
+    [InlineData(false, true, false, true)]
+    [InlineData(false, false, true, true)]
+    [InlineData(false, false, false, false)]
+    public async Task ExposingAllAgents_LeavesOutTheBuiltInOnes(bool isBuiltIn, bool exposesAll, bool isPicked, bool expected)
+    {
+        // Arrange
+        var agent = new AIProfile { Name = "pdf-agent", Type = AIProfileType.Agent };
+        agent.Put(new AgentMetadata { IsSystem = isBuiltIn });
+        string[] picked = isPicked ? ["PDF-agent"] : ["research"];
+        var mcpOptions = new McpServerOptions { AuthenticationType = McpServerAuthenticationType.None, ExposeAllAgents = exposesAll, Agents = picked };
+
+        // Act
+        var isOnA2A = A2AExposedAgents.IsExposed(new A2AHostSettings { ExposeAllAgents = exposesAll, Agents = picked }, agent);
+        var mcpReach = await new McpServerAIProfileReachProvider(Mock.Of<IOptionsMonitor<McpServerOptions>>(monitor => monitor.CurrentValue == mcpOptions)).GetReachAsync(agent, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, isOnA2A);
+        Assert.Equal(expected, mcpReach.Count > 0);
     }
 
     [Fact]

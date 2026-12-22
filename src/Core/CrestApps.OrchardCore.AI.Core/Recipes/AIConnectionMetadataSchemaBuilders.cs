@@ -49,7 +49,9 @@ public static class AIConnectionMetadataSchemaBuilders
                 ("ValidateAnyCertificate", RecipeStepSchemaBuilders.Boolean().Description("Whether to accept any SSL/TLS certificate, including self-signed certificates.")),
                 ("ConnectTimeout", RecipeStepSchemaBuilders.Integer().Description("Connection timeout in seconds.")),
                 ("ReadTimeout", RecipeStepSchemaBuilders.Integer().Description("Read timeout in seconds for FTP operations.")),
-                ("RetryAttempts", RecipeStepSchemaBuilders.Integer().Description("How many times failed FTP operations should be retried.")))
+                ("RetryAttempts", RecipeStepSchemaBuilders.Integer().Description("How many times failed FTP operations should be retried.")),
+                ("MaxResourceBytes", RecipeStepSchemaBuilders.Integer().Description("The most bytes an MCP resource read downloads from this server. A larger file is refused. Missing allows 5 MB.")),
+                ("MaxFileBytes", RecipeStepSchemaBuilders.Integer().Description("The most bytes of one file that a file source reads from this server. A larger file is not ingested. Missing allows 100 MB.")))
             .AdditionalProperties(true);
 
     public static JsonSchemaBuilder BuildSftpConnectionMetadataSchema()
@@ -60,6 +62,7 @@ public static class AIConnectionMetadataSchemaBuilders
                 ("Host", RecipeStepSchemaBuilders.String().Description("SFTP server host name.")),
                 ("RootPath", RecipeStepSchemaBuilders.String().Description("The folder on the server a resource reads under, such as /public/reports. A request can't reach outside it. Missing reads from the server's root.")),
                 ("Port", RecipeStepSchemaBuilders.Integer().Description("Optional SFTP server port. The usual default is 22.")),
+                ("HostKeyFingerprint", RecipeStepSchemaBuilders.String().Description("Fingerprint of the server's host key, such as SHA256:..., as ssh-keyscan -p PORT HOST | ssh-keygen -lf - prints it. The site refuses to connect without it. Several can be separated by commas.")),
                 ("Username", RecipeStepSchemaBuilders.String().Description("Username used to authenticate to the SFTP server.")),
                 ("Password", RecipeStepSchemaBuilders.String().Description("Password used for SFTP password authentication. Recipe exports may sanitize this value.")),
                 ("PrivateKey", RecipeStepSchemaBuilders.String().Description("Private key payload used for SFTP key-based authentication. Recipe exports may sanitize this value.")),
@@ -72,7 +75,9 @@ public static class AIConnectionMetadataSchemaBuilders
                 ("ProxyUsername", RecipeStepSchemaBuilders.String().Description("Optional proxy username.")),
                 ("ProxyPassword", RecipeStepSchemaBuilders.String().Description("Optional proxy password. Recipe exports may sanitize this value.")),
                 ("ConnectionTimeout", RecipeStepSchemaBuilders.Integer().Description("Connection timeout in seconds.")),
-                ("KeepAliveInterval", RecipeStepSchemaBuilders.Integer().Description("Optional keep-alive interval in seconds to keep idle SFTP sessions active.")))
+                ("KeepAliveInterval", RecipeStepSchemaBuilders.Integer().Description("Optional keep-alive interval in seconds to keep idle SFTP sessions active.")),
+                ("MaxResourceBytes", RecipeStepSchemaBuilders.Integer().Description("The most bytes an MCP resource read downloads from this server. A larger file is refused. Missing allows 5 MB.")),
+                ("MaxFileBytes", RecipeStepSchemaBuilders.Integer().Description("The most bytes of one file that a file source reads from this server. A larger file is not ingested. Missing allows 100 MB.")))
             .AdditionalProperties(true);
 
     public static JsonSchemaBuilder BuildSseMcpConnectionMetadataSchema()

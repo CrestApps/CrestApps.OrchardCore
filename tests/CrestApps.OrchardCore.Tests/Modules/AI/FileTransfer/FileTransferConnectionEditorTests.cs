@@ -20,6 +20,8 @@ namespace CrestApps.OrchardCore.Tests.Modules.AI.FileTransfer;
 /// </summary>
 public sealed class FileTransferConnectionEditorTests
 {
+    private const string Fingerprint = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU";
+
     private readonly EphemeralDataProtectionProvider _dataProtectionProvider = new();
 
     [Fact]
@@ -73,7 +75,7 @@ public sealed class FileTransferConnectionEditorTests
         var resource = new McpResource { Source = SftpResourceConstants.Type };
         resource.Put(new SftpConnectionMetadata { Host = "sftp.example.com", Username = "deploy", PrivateKey = "stored-key", Passphrase = "stored-passphrase" });
         var driver = new SftpResourceDisplayDriver(_dataProtectionProvider, new PassThroughLocalizer<SftpResourceDisplayDriver>());
-        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = host, Username = "deploy" });
+        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = host, Username = "deploy", HostKeyFingerprint = Fingerprint });
 
         // Act
         await driver.UpdateAsync(resource, context);
@@ -107,7 +109,7 @@ public sealed class FileTransferConnectionEditorTests
         // Arrange
         var resource = new McpResource { Source = SftpResourceConstants.Type };
         var driver = new SftpResourceDisplayDriver(_dataProtectionProvider, new PassThroughLocalizer<SftpResourceDisplayDriver>());
-        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", Username = "deploy", Password = "  s3cret " });
+        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", Username = "deploy", HostKeyFingerprint = Fingerprint, Password = "  s3cret " });
 
         // Act
         await driver.UpdateAsync(resource, context);

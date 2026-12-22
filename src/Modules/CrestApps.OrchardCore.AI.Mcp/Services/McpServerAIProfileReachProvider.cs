@@ -25,7 +25,7 @@ internal sealed class McpServerAIProfileReachProvider : IAIProfileReachProvider
 
         if (profile?.Type != AIProfileType.Agent ||
             string.IsNullOrEmpty(profile.Name) ||
-            !(options.ExposeAllAgents || options.Agents?.Contains(profile.Name, StringComparer.OrdinalIgnoreCase) == true))
+            !(options.ExposeAllAgents ? !profile.IsSystemAgent() : options.Agents?.Contains(profile.Name, StringComparer.OrdinalIgnoreCase) == true))
         {
             return Task.FromResult<IReadOnlyList<string>>([]);
         }

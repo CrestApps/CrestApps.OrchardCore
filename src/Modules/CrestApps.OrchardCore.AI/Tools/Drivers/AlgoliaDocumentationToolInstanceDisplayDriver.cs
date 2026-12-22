@@ -73,11 +73,6 @@ internal sealed class AlgoliaDocumentationToolInstanceDisplayDriver : DisplayDri
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApplicationId), S["The application ID is required."]);
         }
 
-        if (string.IsNullOrWhiteSpace(model.ApiKey) && string.IsNullOrEmpty(existing.ApiKey))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The search-only API key is required."]);
-        }
-
         if (string.IsNullOrWhiteSpace(model.IndexName))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.IndexName), S["The index name is required."]);
@@ -88,7 +83,21 @@ internal sealed class AlgoliaDocumentationToolInstanceDisplayDriver : DisplayDri
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.MaxResults), S["The maximum results must be greater than zero."]);
         }
 
-        var apiKey = _dataProtectionProvider.ApplySecret(DocumentationToolConstants.AlgoliaDataProtectionPurpose, existing.ApiKey, model.ApiKey);
+        // The editor never shows the stored key, so whoever changes the application, which names the server, may not know
+        // it. The key must not go to another server.
+        var moved = !string.IsNullOrWhiteSpace(model.ApplicationId) && !CredentialDestination.IsSameServer(GetAddress(existing.ApplicationId), GetAddress(model.ApplicationId));
+
+        var apiKey = CredentialEditor.ApplySecret(
+            context,
+            _dataProtectionProvider,
+            DocumentationToolConstants.AlgoliaDataProtectionPurpose,
+            existing.ApiKey,
+            model.ApiKey,
+            moved,
+            Prefix,
+            nameof(model.ApiKey),
+            S,
+            S["The search-only API key is required."]);
 
         instance.Put(new AlgoliaDocumentationToolSettings
         {
@@ -100,6 +109,10 @@ internal sealed class AlgoliaDocumentationToolInstanceDisplayDriver : DisplayDri
 
         return Edit(instance, context);
     }
+
+    // The address CrestApps.Core searches an Algolia application at.
+    private static string GetAddress(string applicationId)
+        => string.IsNullOrWhiteSpace(applicationId) ? null : $"https://{applicationId.Trim()}-dsn.algolia.net";
 
     private static bool IsSource(AIToolInstance instance)
         => string.Equals(instance.Source, DocumentationToolConstants.AlgoliaSourceName, StringComparison.OrdinalIgnoreCase);

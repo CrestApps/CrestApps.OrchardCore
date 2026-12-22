@@ -273,7 +273,7 @@ public sealed class AICatalogRecipeRoundTripTests
         var options = new AIDataSourceSourceOptions();
         options.AddOrUpdate("SearchIndexProfile", new("Search index profile", "Search index profile"), new("Index profile.", "Index profile."));
         options.AddOrUpdate("AzureAISearch", new("Azure AI Search", "Azure AI Search"), new("Azure AI Search index.", "Azure AI Search index."));
-        var handler = new AIDataSourceStep(manager.Object, Options.Create(options), new PassThroughLocalizer<AIDataSourceStep>());
+        var handler = new AIDataSourceStep(manager.Object, Options.Create(options), NullLogger<AIDataSourceStep>.Instance, new PassThroughLocalizer<AIDataSourceStep>());
 
         // Act
         await source.ProcessDeploymentStepAsync(new AIDataSourceDeploymentStep { IncludeAll = true }, result);

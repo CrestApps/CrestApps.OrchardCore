@@ -120,7 +120,8 @@ public static class ServiceCollectionExtensions
         services
             .AddScoped<IAIDeploymentManager, SiteSettingsAIDeploymentManager>()
             .AddScoped<ICatalogEntryHandler<AIDeployment>, AIDeploymentHandler>()
-            .AddScoped<ICatalogEntryHandler<AIDeployment>, CascadedRealtimeDeploymentHandler>();
+            .AddScoped<ICatalogEntryHandler<AIDeployment>, CascadedRealtimeDeploymentHandler>()
+            .AddScoped<ICatalogEntryHandler<AIDeployment>, AIDeploymentApiKeyHandler>();
 
         return services;
     }

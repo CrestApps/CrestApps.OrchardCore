@@ -161,6 +161,8 @@ A conversation as listed:
 | `GET`, `POST data-sources`; `GET`, `PUT`, `DELETE data-sources/{id}` | Data sources, in the shape their recipe step takes. Creating one needs its `Source`. `GET` takes `source` to list one kind. |
 | The same on `file-sources` and `web-crawlers` | File sources and web crawlers. |
 
+A password, key or other secret of these records is never returned, not even in its protected form. A `PUT` changes only the settings it sends, so one that leaves a secret out keeps the stored one; send `null` to remove a setting or a secret. A `PUT` that moves a record to another server (another host, port, URL or proxy) and leaves its credential out answers `400` with the name of each credential, such as `Properties.SftpConnectionMetadata.Password`: send it again, or `null` to remove it. The stored one is never sent to a new server. Send an FTP or SFTP credential in clear text; it is protected when it is stored.
+
 ## Phone numbers
 
 | Method and path | What it does |

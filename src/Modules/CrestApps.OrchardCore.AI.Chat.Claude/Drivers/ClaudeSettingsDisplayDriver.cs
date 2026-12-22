@@ -26,6 +26,7 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<ClaudeSettingsDisplayDriver>("Authentication");
 
     private const string ProtectorPurpose = "CrestApps.OrchardCore.AI.Chat.Claude.Settings";
+    private const string DefaultBaseUrl = "https://api.anthropic.com";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -94,18 +95,34 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        var currentBaseUrl = string.IsNullOrWhiteSpace(settings.BaseUrl) ? DefaultBaseUrl : settings.BaseUrl;
+
         settings.AuthenticationType = model.AuthenticationType;
-        settings.BaseUrl = string.IsNullOrWhiteSpace(model.BaseUrl) ? "https://api.anthropic.com" : model.BaseUrl.Trim();
+        settings.BaseUrl = string.IsNullOrWhiteSpace(model.BaseUrl) ? DefaultBaseUrl : model.BaseUrl.Trim();
         settings.DefaultModel = model.DefaultModel?.Trim();
+
+        // The editor never shows the stored key, so whoever changes the address may not know it. Moving to another server
+        // must not hand the key to that server.
+        var moved = !CredentialDestination.IsSameServer(currentBaseUrl, settings.BaseUrl);
 
         if (settings.AuthenticationType == ClaudeAuthenticationType.ApiKey)
         {
-            settings.ProtectedApiKey = _dataProtectionProvider.ApplySecret(ProtectorPurpose, settings.ProtectedApiKey, model.ApiKey);
-
-            if (!ProtectedSettingExtensions.HasSecret(settings.ProtectedApiKey))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required."]);
-            }
+            settings.ProtectedApiKey = CredentialEditor.ApplySecret(
+                context,
+                _dataProtectionProvider,
+                ProtectorPurpose,
+                settings.ProtectedApiKey,
+                model.ApiKey,
+                moved,
+                Prefix,
+                nameof(model.ApiKey),
+                S,
+                S["API key is required."]);
+        }
+        else if (moved)
+        {
+            // No key is used now, but turning the API key back on later must not send the old one to the new server.
+            settings.ProtectedApiKey = null;
         }
 
         return await EditAsync(site, settings, context);
