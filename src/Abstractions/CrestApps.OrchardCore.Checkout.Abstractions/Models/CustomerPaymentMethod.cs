@@ -58,9 +58,18 @@ public sealed class CustomerPaymentMethod
 
     /// <summary>
     /// Gets or sets a value indicating whether this is the owner's default payment method, the one charged when no
-    /// other is named.
+    /// other is named. A provider with a test and a live mode has a default in each, so one kept with test keys never takes
+    /// the place of the live one: <see cref="Services.ISavedPaymentMethodStore.GetDefaultAsync(PartyRef, CancellationToken)"/> says which one is
+    /// charged now.
     /// </summary>
     public bool IsDefault { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether someone picked this payment method as the default. One that became the
+    /// default because it was the first gives way when it turns out it may have been kept in the provider's other mode; one
+    /// that was picked stays.
+    /// </summary>
+    public bool IsDefaultPicked { get; set; }
 
     /// <summary>
     /// Gets or sets the checkout session that kept the payment method, when one did.

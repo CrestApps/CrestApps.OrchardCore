@@ -18,7 +18,8 @@ namespace CrestApps.OrchardCore.Checkout.Services;
 public interface ISavedPaymentMethodStore
 {
     /// <summary>
-    /// Lists the owner's kept payment methods, the default first and then the newest first.
+    /// Lists the owner's kept payment methods, the default first and then the newest first. Those kept in their provider's
+    /// other mode come last.
     /// </summary>
     /// <param name="owner">The party the payment methods belong to.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -42,7 +43,8 @@ public interface ISavedPaymentMethodStore
     Task<CustomerPaymentMethod> FindAsync(PartyRef owner, string id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the owner's default payment method: the one marked default, or else the newest one that has not expired.
+    /// Gets the owner's default payment method: the one marked default for the provider's current mode, or else the newest
+    /// one that has not expired. One whose mode was never recorded comes after one known to be of the current mode.
     /// One kept in the provider's other mode (a test card on a live site) is never the default. Returns
     /// <see langword="null"/> when the owner kept none that can still be charged.
     /// </summary>
@@ -53,7 +55,8 @@ public interface ISavedPaymentMethodStore
     /// <summary>
     /// Keeps a payment method for the owner. A payment method the owner already kept with the same provider and
     /// reference is updated rather than added twice. The owner's first payment method becomes their default, and so does
-    /// the first one kept after the provider changed from testing to live, or back.
+    /// the first one of each of the provider's modes; the default of the other mode stays the default there. A default kept
+    /// before modes were recorded gives way to the first one known to be of the current mode, unless the owner picked it.
     /// </summary>
     /// <param name="owner">The party the payment method belongs to.</param>
     /// <param name="paymentMethod">The payment method as the provider reported it.</param>
@@ -64,8 +67,9 @@ public interface ISavedPaymentMethodStore
     Task<CustomerPaymentMethod> SaveAsync(PartyRef owner, SavedPaymentMethod paymentMethod, string sourceSessionId = null, string addedById = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Makes one of the owner's payment methods their default. Returns <see langword="false"/> when the owner has none
-    /// with that identifier, or when it was kept in the provider's other mode and can't be charged now.
+    /// Makes one of the owner's payment methods their default in the provider's current mode; the default of its other mode
+    /// stays. Returns <see langword="false"/> when the owner has none with that identifier, or when it was kept in the
+    /// provider's other mode and can't be charged now.
     /// </summary>
     /// <param name="owner">The party the payment method belongs to.</param>
     /// <param name="id">The identifier of the kept payment method.</param>
@@ -82,8 +86,7 @@ public interface ISavedPaymentMethodStore
 
     /// <summary>
     /// Forgets one of the owner's payment methods, so it is no longer offered or charged from this store. When it was
-    /// the default, the newest remaining one that can be charged in the provider's
-    /// current mode becomes the default. The provider is not asked to delete the method, and a
+    /// the default, the newest remaining one that can be charged in the same mode becomes the default. The provider is not asked to delete the method, and a
     /// record that keeps its own copy, such as an installment plan, keeps charging it. Returns
     /// <see langword="false"/> when the owner has none with that identifier.
     /// </summary>

@@ -250,6 +250,7 @@ services.AddScoped<IInstallmentOptionProvider, SeasonFeeInstallmentOptionProvide
 `InstallmentOptionResolver` collects the options and keeps only the ones the plan service accepts. It offers nothing unless:
 
 - the transaction can be split (`InstallmentTransactionEligibility.CanSplit`): it is `Outstanding` with nothing paid yet, it belongs to an authenticated owner (`CustomerOwnerKind.Authenticated`, which includes paying it from a pay link), it has a currency, and it is not a plan payment, a recurring charge or a balance with automatic collection;
+- its owner owes it themselves (`TransactionPaymentMethodOwners.IsPaidByItsOwnerAsync`): the card kept at checkout is the buyer's own, so an account's debt is not offered in installments to the buyer who placed the order. Staff can still split it with a payment schedule on the [invoice](invoicing.md), charged to the account's own payment method;
 - a payment provider that can keep a card and show its form on the page is enabled (the same test as for administrator plans).
 
 A provider that throws is logged and skipped; the others still offer theirs.
@@ -262,7 +263,7 @@ A provider that throws is logged and skipped; the others still offer theirs.
 
 ### Turning the transaction into a plan
 
-`IInstallmentPlanService.CreateFromTransactionAsync(CreateInstallmentPlanFromTransactionRequest)` takes the `TransactionId`, the `CheckoutSessionId` the customer is paying in, and the chosen `Option`. It refuses when the transaction can't be split, when the checkout is no longer `Pending`, no longer references the transaction or already has payment attempts, or when an active, past-due or completed plan already replaces the transaction. A draft plan left by an earlier abandoned checkout for the same transaction is canceled first.
+`IInstallmentPlanService.CreateFromTransactionAsync(CreateInstallmentPlanFromTransactionRequest)` takes the `TransactionId`, the `CheckoutSessionId` the customer is paying in, and the chosen `Option`. It refuses when the transaction can't be split, when someone other than its owner owes it, when the checkout is no longer `Pending`, no longer references the transaction or already has payment attempts, or when an active, past-due or completed plan already replaces the transaction. A draft plan left by an earlier abandoned checkout for the same transaction is canceled first.
 
 The plan it creates:
 

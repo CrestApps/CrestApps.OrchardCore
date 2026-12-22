@@ -158,7 +158,10 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             ? null
             : await _transactionManager.FindByIdAsync(request.TransactionId, cancellationToken);
 
-        if (!InstallmentTransactionEligibility.CanSplit(transaction))
+        // The card the checkout keeps pays every later payment, so only the person who owes the debt splits it here: a buyer's
+        // own card never pays what their account owes. Staff set the schedule of an account's debt (CreateScheduleAsync).
+        if (!InstallmentTransactionEligibility.CanSplit(transaction) ||
+            !await TransactionPaymentMethodOwners.IsPaidByItsOwnerAsync(transaction, _paymentMethodOwnerResolver, cancellationToken))
         {
             return result.Fail(nameof(request.TransactionId), S["This balance can't be paid in installments."]);
         }
@@ -559,7 +562,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                 : S["{0} — payment {1} of {2}", title, firstPayment.Number, plan.InstallmentCount].Value,
             checkoutSession is null ? TransactionStatus.Outstanding : TransactionStatus.Pending,
             autoCollection: null,
-            now);
+            now,
+            copyFrom: sourceTransaction);
 
         firstPayment.TransactionId = firstTransaction.ItemId;
 
@@ -1180,6 +1184,11 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             }
             : null;
 
+        // Whoever owes the debt the plan replaces owes its payments.
+        var source = string.IsNullOrEmpty(plan.SourceTransactionId)
+            ? null
+            : await _transactionManager.FindByIdAsync(plan.SourceTransactionId, cancellationToken);
+
         foreach (var payment in plan.Payments.Where(payment => payment.Number > 0 && string.IsNullOrEmpty(payment.TransactionId)))
         {
             var transaction = await CreateTransactionAsync(
@@ -1188,7 +1197,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                 S["{0} — payment {1} of {2}", plan.Title, payment.Number, plan.InstallmentCount].Value,
                 TransactionStatus.Pending,
                 autoCollection,
-                now);
+                now,
+                copyFrom: source);
 
             payment.TransactionId = transaction.ItemId;
             payment.Status = InstallmentPaymentStatus.Scheduled;

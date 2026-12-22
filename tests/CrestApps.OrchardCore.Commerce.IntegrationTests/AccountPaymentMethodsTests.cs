@@ -131,6 +131,25 @@ public sealed class AccountPaymentMethodsTests : IClassFixture<AccountPaymentMet
     }
 
     [Fact]
+    public async Task AReturnOpenedAgain_NeverBringsBackARemovedCard()
+    {
+        // Arrange: a card added at Stripe and removed since.
+        var account = await _site.CreateAccountAsync();
+        using var admin = await _site.SignInAsync(account.Admin);
+        var (setupId, returnUrl) = await BeginAtStripeAsync(admin, account);
+        _site.Stripe.FinishedSetups[setupId] = "pm_once";
+        await ReturnAsync(admin, returnUrl);
+        var kept = Assert.Single(await ListAsync(account));
+        Assert.Equal(HttpStatusCode.Redirect, await PostAsync(admin, $"{Path(account)}/{kept.ItemId}/remove"));
+
+        // Act: the return address is opened again, for example from the browser's history.
+        await ReturnAsync(admin, returnUrl);
+
+        // Assert
+        Assert.Empty(await ListAsync(account));
+    }
+
+    [Fact]
     public async Task ThePage_SaysWhoAddedEachCard()
     {
         // Arrange: the admin adds a card, and another is kept by nobody signed in.

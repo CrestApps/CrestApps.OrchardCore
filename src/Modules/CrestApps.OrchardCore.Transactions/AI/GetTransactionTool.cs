@@ -157,7 +157,7 @@ internal sealed class GetTransactionTool : TransactionAIToolBase
         result["scheduledCharge"] = transaction.AutoCharge is { } charge
             ? new
             {
-                paymentMethod = transaction.AutoCollection?.PaymentMethodDescription,
+                paymentMethod = await ScheduledChargePaymentMethod.DescribeAsync(services, transaction, cancellationToken),
                 chargesPayersDefaultPaymentMethodOfTheDay = charge.ChargesDefaultPaymentMethod,
                 nextAttemptAt = await LocalTimeAsync(services, charge.NextAttemptUtc),
                 declinedSoFar = charge.Attempts,

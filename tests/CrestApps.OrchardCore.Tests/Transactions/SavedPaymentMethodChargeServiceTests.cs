@@ -158,6 +158,29 @@ public sealed class SavedPaymentMethodChargeServiceTests
     }
 
     [Fact]
+    public async Task ADefaultRemovedAsItIsCharged_IsReplacedByTheOneThatFollows()
+    {
+        // Arrange: the default is removed after it was looked up, so charging it is refused, and another card follows.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var removed = KeepDefault(harness, _user, "card-1", "4242");
+        var transactionId = await SeedDebtAsync(harness, charge: null);
+        await ScheduleAsync(harness, transactionId, savedPaymentMethodId: null);
+        var next = KeepDefault(harness, _user, "card-2", "1881");
+        harness.SavedCards.SetupSequence(store => store.GetDefaultAsync(_user, It.IsAny<CancellationToken>())).ReturnsAsync(removed).ReturnsAsync(next);
+        harness.ChargeOutcomes.Enqueue(SavedPaymentMethodChargeStatus.NotCharged);
+
+        // Act
+        var charged = await ChargeAsync(harness, transactionId);
+
+        // Assert
+        Assert.Equal(["card-1", "card-2"], harness.ChargedCards);
+        Assert.False(charged.HandedOver);
+        var transaction = await harness.FindTransactionAsync(transactionId);
+        Assert.Equal(TransactionStatus.Paid, transaction.Status);
+        Assert.Contains("1881", transaction.AutoCollection.PaymentMethodDescription, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AScheduledCharge_ThatNamedAPaymentMethod_KeepsIt_WhateverTheDefaultBecomes()
     {
         // Arrange
