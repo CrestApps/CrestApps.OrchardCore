@@ -384,6 +384,7 @@ tests/
 ├── CrestApps.OrchardCore.Testing.Playwright/             # Shared browser pool, page checks and screenshots
 ├── CrestApps.OrchardCore.PlaywrightTests/                # Site browser journeys, one folder per feature
 ├── CrestApps.OrchardCore.Commerce.IntegrationTests/
+├── CrestApps.OrchardCore.FollowUps.IntegrationTests/
 ├── CrestApps.OrchardCore.ContactCenter.DistributedTests/ # Need Redis/PostgreSQL environment variables
 ├── CrestApps.OrchardCore.ContactCenter.FeatureActivationTests/
 ├── CrestApps.OrchardCore.Learning.IntegrationTests/
@@ -408,6 +409,7 @@ Modules by product area (each `X` is `src/Modules/CrestApps.OrchardCore.X`; most
 - **Learning**: **Learning** (courses, lessons, enrollments, progress, learner pages); **Learning Assessments** (question banks, quizzes, attempts, grading).
 - **CRM and communication**: **Omnichannel**, Omnichannel.Managements (CRM), Omnichannel.EventGrid, **Omnichannel.Messaging** (+ Azure, Sms), Omnichannel.Sms, Omnichannel.Voice, **DncRegistry** (+ Azure), ContactCenter, **Telephony** (+ Azure), Telnyx, Asterisk.
 - **AI**: **AI**, AI.A2A, AI.Agent, AI.Chat, AI.Chat.Claude, AI.Chat.Copilot, AI.Chat.Interactions, AI.DataSources (+ AzureAI, Elasticsearch, PostgreSQL), AI.Documents (+ Azure, AzureAI, Elasticsearch, OpenXml, Pdf), AI.FileSources (+ Ftp, Sftp), AI.Mcp (+ Resources.Ftp, Resources.Sftp), AI.Memory (+ AzureAI, Elasticsearch), AI.Prompting, AI.WebCrawlers, AI.WebMcp; providers OpenAI, OpenAI.Azure, AzureAIInference, Ollama, Cartesia, ElevenLabs.
+- **Records and evidence**: **Timeline**, **Attachments**, **Signatures** (signing links and the evidence of an assent), Waivers.
 - **Commerce**: Commerce, Commerce.Webhooks, **Products** (+ AzureAI, Elasticsearch, Lucene), **Carts**, **Checkout**, **Orders**, **Transactions**, **Receipts**, Stripe, PayLater, **Subscriptions**, Memberships, Inventory, Shipping, **Taxation**, Markets, Marketing, Marketplace, Classifieds, PointOfSale, Fundraising, Downloads, Reviews, Bookings.
 
 ### Important Files
@@ -486,6 +488,12 @@ runtime MCP skills shipped by the `CrestApps.OrchardCore.AI.Mcp` module (which c
 - **Example**: `.agents/skills/crestapps-invoicing` — how to bill a module's work as an invoice and build on Invoicing:
   drafts, the issue/void/credit commands, `IInvoiceObserver`, document contributors, tax providers, visibility, the
   ledger rules, recipes and personal data.
+- **Example**: `.agents/skills/crestapps-signatures` — how to get a document signed through a link, or keep proof that
+  someone agreed to something on a page of your own: `ISignatureRequestService`, `IAssentEvidenceFactory`, observers and
+  the rules that keep the evidence worth something.
+- **Example**: `.agents/skills/crestapps-follow-ups` — how a module follows up on its records on a schedule with the
+  Follow-ups module: `AddFollowUpKind` and its handler, scheduling, pausing and canceling with `IFollowUpService`,
+  notices, observers, the record's timeline, the send-once rule and its limit, and the tests to add.
 - **Example**: `.agents/skills/crestapps-report-data-source` — how to add a data source (connector) to the Report
   Designer (a database, a search index, an API, or a module's own records) by implementing `IReportDataSource`, and
   how to extend the content items source for custom content fields and parts: the security boundary, value types, safe filter

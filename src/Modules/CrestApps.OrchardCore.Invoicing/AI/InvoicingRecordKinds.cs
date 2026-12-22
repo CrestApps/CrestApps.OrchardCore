@@ -103,11 +103,11 @@ internal static class InvoicingRecordKinds
             invoiceIds = estimate.InvoiceIds?.ToArray() ?? [],
             revisionOfId = estimate.RevisionOfId,
             replacedById = estimate.ReplacedById,
-            customerText = estimate.Acceptance is null && string.IsNullOrEmpty(estimate.DeclineReason)
+            customerText = !estimate.HasAcceptance() && string.IsNullOrEmpty(estimate.DeclineReason)
                 ? null
                 : new
                 {
-                    acceptedName = estimate.Acceptance?.Name,
+                    acceptedName = estimate.GetAcceptanceEvidence()?.SignerName,
                     declineReason = estimate.DeclineReason,
                 },
         };

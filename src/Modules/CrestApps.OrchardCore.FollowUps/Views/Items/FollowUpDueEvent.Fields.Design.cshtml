@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.FollowUps.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<FollowUpDueEvent>
+
+<header><h4><i class="fa-solid fa-bell" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Follow-up Due Event"])</h4></header>
+<p class="hint">@T["Starts when a step of a follow-up is due, once per step. Input: FollowUpId, Kind, Subject, SubjectKind, SubjectId, RecipientKind, RecipientId, Step, StepCount, IsLastStep, DueUtc, AnchorUtc and the follow-up's data."]</p>
+@if (!string.IsNullOrEmpty(Model.Activity.FollowUpKind))
+{
+    <p class="small mb-0">@T["Kind: {0}", Model.Activity.FollowUpKind]</p>
+}

@@ -2,6 +2,10 @@ using System.Globalization;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Numbering;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Signatures.Core.Services;
+using CrestApps.OrchardCore.Signatures.Models;
+using CrestApps.OrchardCore.Signatures.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -158,7 +162,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            if (estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced && estimate.Acceptance is not null)
+            if (estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced && estimate.HasAcceptance())
             {
                 result.AlreadyDone = true;
 
@@ -188,16 +192,45 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
-            var now = _clock.UtcNow;
+            // What the customer accepts is the document their page shows, with what the template and other modules add to it.
+            var document = await _serviceProvider.GetRequiredService<IInvoiceDocumentBuilder>().BuildAsync(estimate, cancellationToken);
+            var documentText = EstimateAcceptanceText.Write(estimate, document);
 
-            estimate.Acceptance = new EstimateAcceptance
+            if (!string.IsNullOrEmpty(request.DocumentShownSha256) && !AssentHashing.Matches(documentText, request.DocumentShownSha256))
             {
-                Name = name,
-                AcceptedUtc = now,
-                IpAddress = request.IpAddress,
-                TermsShown = estimate.Terms,
-                UserId = request.UserId,
-            };
+                result.Fail(S["The estimate changed while you read it. Read it again, then accept it."]);
+
+                return null;
+            }
+
+            var now = _clock.UtcNow;
+            var recorded = !string.IsNullOrEmpty(request.RecordedByUserId);
+            var isCustomer = !string.IsNullOrEmpty(request.UserId) && estimate.BillTo?.Party == new PartyRef(PartyKinds.User, request.UserId);
+            var statement = recorded ? null : request.StatementShown?.Trim();
+
+            // The evidence is kept the way every signature and assent is. An acceptance staff record for the customer
+            // keeps neither the staff member's address nor their browser: they are not the customer's. The statement is the
+            // one the customer was shown, or none; the terms themselves are part of the text of the estimate either way.
+            estimate.AcceptanceEvidence = await _serviceProvider.GetRequiredService<IAssentEvidenceFactory>().CreateAsync(new AssentCapture
+            {
+                Method = recorded ? AssentMethod.Recorded : AssentMethod.Typed,
+                SignerName = name,
+                SignerUserId = !recorded && isCustomer ? request.UserId : null,
+                OtherSignedInUserId = recorded || isCustomer ? null : request.UserId,
+                RecordedByUserId = request.RecordedByUserId,
+                DocumentTitle = S["Estimate {0}", estimate.Number].Value,
+                DocumentVersion = estimate.Revision.ToString(CultureInfo.InvariantCulture),
+                DocumentText = documentText,
+                DocumentFormat = EstimateAcceptanceText.Format,
+                KeepDocumentText = true,
+                ConsentText = string.IsNullOrEmpty(statement) || string.IsNullOrWhiteSpace(estimate.Terms)
+                    ? statement ?? string.Empty
+                    : statement + "\n\n" + estimate.Terms.Trim(),
+                ConsentTextVersion = 0,
+                TypedName = recorded ? null : name,
+                RemoteAddress = recorded ? null : request.IpAddress,
+                UserAgent = recorded ? null : request.UserAgent,
+            }, cancellationToken);
             estimate.Status = EstimateStatus.Accepted;
             estimate.ClosedUtc = now;
 

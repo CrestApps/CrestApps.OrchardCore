@@ -2,12 +2,15 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.Services;
 using CrestApps.OrchardCore.Locking;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Telemetry;
@@ -50,6 +53,9 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
     private readonly ISavedPaymentMethodStore _savedPaymentMethodStore;
     private readonly ISavedPaymentMethodChargeService _chargeService;
+    private readonly IPaymentMethodOwnerResolver _paymentMethodOwnerResolver;
+    private readonly IPartyMembershipService _membership;
+    private readonly IPartyBillingProfileService _billingProfiles;
     private readonly ILocalClock _localClock;
     private readonly IInstallmentPlanStore _planStore;
     private readonly ITransactionManager _transactionManager;
@@ -103,8 +109,14 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         IStringLocalizer<DefaultInstallmentPlanService> stringLocalizer,
         ISavedPaymentMethodStore savedPaymentMethodStore = null,
         ISavedPaymentMethodChargeService chargeService = null,
-        ILocalClock localClock = null)
+        ILocalClock localClock = null,
+        IPaymentMethodOwnerResolver paymentMethodOwnerResolver = null,
+        IPartyMembershipService membership = null,
+        IPartyBillingProfileService billingProfiles = null)
     {
+        _membership = membership;
+        _billingProfiles = billingProfiles;
+        _paymentMethodOwnerResolver = paymentMethodOwnerResolver;
         _localClock = localClock;
         _savedPaymentMethodStore = savedPaymentMethodStore;
         _chargeService = chargeService;
@@ -154,7 +166,10 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             ? null
             : await _transactionManager.FindByIdAsync(request.TransactionId, cancellationToken);
 
-        if (!InstallmentTransactionEligibility.CanSplit(transaction))
+        // The card the checkout keeps pays every later payment, so only the person who owes the debt splits it here: a buyer's
+        // own card never pays what their account owes. Staff set the schedule of an account's debt (CreateScheduleAsync).
+        if (!InstallmentTransactionEligibility.CanSplit(transaction) ||
+            !await TransactionPaymentMethodOwners.IsPaidByItsOwnerAsync(transaction, _paymentMethodOwnerResolver, cancellationToken))
         {
             return result.Fail(nameof(request.TransactionId), S["This balance can't be paid in installments."]);
         }
@@ -237,8 +252,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             ? null
             : await _transactionManager.FindByIdAsync(request.TransactionId, cancellationToken);
 
-        // A schedule set by staff may split a guest's debt too: its payments are invoiced, and only a card schedule
-        // needs a signed-up owner with a kept card.
+        // A schedule set by staff may split a guest's debt too, such as an invoice's. Its payments are invoiced, or charged
+        // to a payment method the debt's payer keeps, such as the account the invoice is billed to.
         if (transaction is null ||
             transaction.Status != TransactionStatus.Outstanding ||
             transaction.AmountPaid > 0m ||
@@ -292,20 +307,16 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         }
 
         SavedPaymentMethod card = null;
-        string cardId = null;
 
         if (request.CollectionMethod == InstallmentCollectionMethod.AutoCharge)
         {
-            var kept = transaction.OwnerKind == CustomerOwnerKind.Authenticated && _savedPaymentMethodStore is { } cards
-                ? await cards.GetDefaultAsync(transaction.OwnerId, cancellationToken)
-                : null;
-
-            card = kept?.PaymentMethod;
-            cardId = kept?.ItemId;
+            // Nobody named a payment method, so each payment is charged to the payer's default of its day. One must be there
+            // now, or the schedule would promise charges nothing can pay.
+            card = await FindDefaultPaymentMethodAsync(transaction, cancellationToken);
 
             if (card is null || card.IsExpired(now))
             {
-                result.Fail(nameof(request.CollectionMethod), S["The customer kept no card that can be charged, so the payments can only be invoiced."]);
+                result.Fail(nameof(request.CollectionMethod), S["The payer kept no payment method that can be charged, so the payments can only be invoiced."]);
             }
         }
 
@@ -325,6 +336,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             ReferenceId = string.IsNullOrEmpty(transaction.ReferenceType) || string.IsNullOrEmpty(transaction.ReferenceId) ? null : transaction.ReferenceId,
             SourceTransactionId = transaction.ItemId,
             OwnerId = transaction.OwnerId,
+            OwnerKind = transaction.OwnerKind,
             CustomerName = transaction.OwnerKind == CustomerOwnerKind.Guest ? transaction.GuestContactName : transaction.PayerContact?.Name,
             CustomerEmail = transaction.OwnerKind == CustomerOwnerKind.Guest ? transaction.GuestContactEmail : transaction.PayerContact?.Email,
             Currency = currency,
@@ -334,7 +346,6 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             FirstDueUtc = DateTime.SpecifyKind(payments[0].DueUtc, DateTimeKind.Utc),
             CollectionMethod = request.CollectionMethod,
             PaymentMethod = card,
-            SavedPaymentMethodId = cardId,
             Status = InstallmentPlanStatus.Active,
             Notes = request.Notes,
             CreatedById = CurrentUserId(),
@@ -376,7 +387,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
         AddEvent(plan, InstallmentPlanEventType.Created, card is null
             ? S["A schedule of {0} payments was set for '{1}'; each is invoiced to the customer on its due date.", payments.Count, transaction.Title].Value
-            : S["A schedule of {0} payments was set for '{1}'; {2} is charged on each due date.", payments.Count, transaction.Title, card.Describe()].Value, actor: plan.CreatedByName);
+            : S["A schedule of {0} payments was set for '{1}'; the payer's default payment method, now {2}, is charged on each due date.", payments.Count, transaction.Title, card.Describe()].Value, actor: plan.CreatedByName);
 
         await ReplaceSourceTransactionAsync(plan, cancellationToken);
         await _planStore.CreateAsync(plan, cancellationToken);
@@ -559,7 +570,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                 : S["{0} — payment {1} of {2}", title, firstPayment.Number, plan.InstallmentCount].Value,
             checkoutSession is null ? TransactionStatus.Outstanding : TransactionStatus.Pending,
             autoCollection: null,
-            now);
+            now,
+            copyFrom: sourceTransaction);
 
         firstPayment.TransactionId = firstTransaction.ItemId;
 
@@ -736,6 +748,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                 return result.Fail(string.Empty, S["The payment's transaction could not be found."]);
             }
 
+            await RefreshDefaultPaymentMethodAsync(plan, transaction, cancellationToken);
+
             var now = _clock.UtcNow;
 
             // Early only while the payment is still on the card schedule: one handed to the customer is charged once.
@@ -863,6 +877,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
             if (await FindTransactionAsync(payment, cancellationToken) is { } stored)
             {
+                await RefreshDefaultPaymentMethodAsync(plan, stored, cancellationToken);
                 await MarkCollectionFailedAsync(stored, reason, cancellationToken);
             }
 
@@ -874,10 +889,14 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             {
                 AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined ({1}). It will be charged again on {2:d}.", payment.Number, reason, nextAttempt].Value, payment.Number);
 
+                var amount = CurrencyFormat.WithCode(payment.Amount, plan.Currency);
+
                 await NotifyCustomerAsync(
                     plan,
                     S["We could not take your payment"].Value,
-                    S["We could not charge {0} for {1} of {2}: {3}. We will try again on {4:d}. If your card has changed, please contact us.", plan.PaymentMethod?.Describe(), plan.Title, CurrencyFormat.WithCode(payment.Amount, plan.Currency), reason, nextAttempt].Value,
+                    await MayNamePaymentMethodToAsync(plan, transaction, GetCustomer(plan), cancellationToken)
+                        ? S["We could not charge {0} for {1} of {2}: {3}. We will try again on {4:d}. If your card has changed, please contact us.", plan.PaymentMethod.Describe(), plan.Title, amount, reason, nextAttempt].Value
+                        : S["The payment of {0} for {1} was not taken: {2}. We will try again on {3:d}.", amount, plan.Title, reason, nextAttempt].Value,
                     cancellationToken);
             }
 
@@ -914,6 +933,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
             if (await FindTransactionAsync(payment, cancellationToken) is { } stored)
             {
+                await RefreshDefaultPaymentMethodAsync(plan, stored, cancellationToken);
                 await HandOverToCustomerAsync(plan, stored, cancellationToken);
             }
 
@@ -927,11 +947,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             {
                 AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined ({1}) and no retries are left. It is now due from the customer.", payment.Number, reason].Value, payment.Number);
 
-                await NotifyCustomerAsync(
-                    plan,
-                    S["Your payment is overdue"].Value,
-                    S["We could not charge {0} for {1} of {2}: {3}. Please sign in and pay it from your transactions.", plan.PaymentMethod?.Describe(), plan.Title, CurrencyFormat.WithCode(payment.Amount, plan.Currency), reason].Value,
-                    cancellationToken);
+                await AskForPaymentAsync(plan, transaction, payment, reason, cancellationToken);
             }
 
             UpdateStatus(plan);
@@ -1174,6 +1190,11 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             }
             : null;
 
+        // Whoever owes the debt the plan replaces owes its payments.
+        var source = string.IsNullOrEmpty(plan.SourceTransactionId)
+            ? null
+            : await _transactionManager.FindByIdAsync(plan.SourceTransactionId, cancellationToken);
+
         foreach (var payment in plan.Payments.Where(payment => payment.Number > 0 && string.IsNullOrEmpty(payment.TransactionId)))
         {
             var transaction = await CreateTransactionAsync(
@@ -1182,7 +1203,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                 S["{0} — payment {1} of {2}", plan.Title, payment.Number, plan.InstallmentCount].Value,
                 TransactionStatus.Pending,
                 autoCollection,
-                now);
+                now,
+                copyFrom: source);
 
             payment.TransactionId = transaction.ItemId;
             payment.Status = InstallmentPaymentStatus.Scheduled;
@@ -1385,13 +1407,39 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         return null;
     }
 
+    // The default payment method of the transaction's payer (or of a party that pays for it), found the way the saved
+    // card charge service finds it on the day.
+    private async Task<SavedPaymentMethod> FindDefaultPaymentMethodAsync(Transaction transaction, CancellationToken cancellationToken)
+    {
+        if (_savedPaymentMethodStore is null)
+        {
+            return null;
+        }
+
+        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, _paymentMethodOwnerResolver, cancellationToken);
+
+        return (await TransactionPaymentMethodOwners.GetDefaultAsync(_savedPaymentMethodStore, owners, cancellationToken))?.PaymentMethod;
+    }
+
+    // A plan nobody named a payment method for shows the payer's default as it is now, since that is the one charged. The
+    // last one known stays when the payer keeps none anymore.
+    private async Task RefreshDefaultPaymentMethodAsync(InstallmentPlan plan, Transaction transaction, CancellationToken cancellationToken)
+    {
+        if (!plan.ChargesDefaultPaymentMethod)
+        {
+            return;
+        }
+
+        plan.PaymentMethod = await FindDefaultPaymentMethodAsync(transaction, cancellationToken) ?? plan.PaymentMethod;
+    }
+
     private async Task<DateTime> ToLocalAsync(DateTime utc)
         => _localClock is null
             ? utc
             : (await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
 
-    // The charge the saved card charge service makes for a payment collected by card: the card the plan keeps, on a
-    // day, retried on the plan settings' days.
+    // The charge the saved card charge service makes for a payment collected by card: the card the plan keeps, or the
+    // payer's default of the day when it keeps none, on a day, retried on the plan settings' days.
     private async Task<TransactionAutoCharge> NewAutoChargeAsync(InstallmentPlan plan, DateTime chargeOnUtc)
     {
         var settings = await _siteService.GetSettingsAsync<InstallmentPlanSettings>();
@@ -1767,18 +1815,92 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             provider.Capabilities.SupportsEmbeddedElements &&
             _savedPaymentMethodProviders.Any(saved => string.Equals(saved.Key, provider.Key, StringComparison.OrdinalIgnoreCase)));
 
-    private async Task NotifyCustomerAsync(InstallmentPlan plan, string subject, string body, CancellationToken cancellationToken)
+    // Asks whoever owes a payment that could not be charged to pay it: the payer's billing contacts, or the customer when
+    // they owe it themselves or the payer has none.
+    private async Task AskForPaymentAsync(InstallmentPlan plan, Transaction transaction, InstallmentPlanPayment payment, string reason, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(plan.OwnerId))
+        var recipients = await TransactionBillingContacts.GetAsync(transaction, _membership, _billingProfiles, cancellationToken);
+
+        if (recipients.Count == 0)
         {
-            return;
+            if (GetCustomer(plan) is not { } customer)
+            {
+                return;
+            }
+
+            recipients = [new TransactionBillingContact(customer, GetGuestContact(plan))];
         }
 
+        var amount = CurrencyFormat.WithCode(payment.Amount, plan.Currency);
+
+        foreach (var recipient in recipients)
+        {
+            var isGuest = recipient.Owner.Kind == CustomerOwnerKind.Guest;
+            string body;
+
+            if (await MayNamePaymentMethodToAsync(plan, transaction, recipient.Owner, cancellationToken))
+            {
+                body = isGuest
+                    ? S["We could not charge {0} for {1} of {2}: {3}. Please pay it from your invoice, or contact us.", plan.PaymentMethod.Describe(), plan.Title, amount, reason].Value
+                    : S["We could not charge {0} for {1} of {2}: {3}. Please sign in and pay it from your transactions.", plan.PaymentMethod.Describe(), plan.Title, amount, reason].Value;
+            }
+            else
+            {
+                body = isGuest
+                    ? S["The payment of {0} for {1} was not taken: {2}. Please pay it from your invoice, or contact us.", amount, plan.Title, reason].Value
+                    : S["The payment of {0} for {1} was not taken: {2}. Please sign in and pay it from your transactions.", amount, plan.Title, reason].Value;
+            }
+
+            await NotifyAsync(plan, recipient.Owner, recipient.Contact, S["Your payment is overdue"].Value, body, cancellationToken);
+        }
+    }
+
+    // The payment method an account pays with is not named to the buyer who ordered for it.
+    private async Task<bool> MayNamePaymentMethodToAsync(InstallmentPlan plan, Transaction transaction, CustomerOwner person, CancellationToken cancellationToken)
+    {
+        if (plan.PaymentMethod is null)
+        {
+            return false;
+        }
+
+        CustomerPaymentMethod method = null;
+
+        if (_savedPaymentMethodStore is not null && plan.ChargesDefaultPaymentMethod)
+        {
+            var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, _paymentMethodOwnerResolver, cancellationToken);
+
+            method = await TransactionPaymentMethodOwners.GetDefaultAsync(_savedPaymentMethodStore, owners, cancellationToken);
+        }
+        else if (_savedPaymentMethodStore is not null && !string.IsNullOrEmpty(plan.SavedPaymentMethodId))
+        {
+            method = await _savedPaymentMethodStore.FindByIdAsync(plan.SavedPaymentMethodId, cancellationToken);
+        }
+
+        return await TransactionPaymentMethodOwners.MayBeNamedToAsync(transaction, method, person, _membership, cancellationToken);
+    }
+
+    private static CustomerOwner GetCustomer(InstallmentPlan plan)
+        => string.IsNullOrEmpty(plan.OwnerId)
+            ? null
+            : plan.OwnerKind == CustomerOwnerKind.Guest ? CustomerOwner.ForGuest(plan.OwnerId) : CustomerOwner.ForUser(plan.OwnerId);
+
+    private static CustomerContact GetGuestContact(InstallmentPlan plan)
+        => plan.OwnerKind == CustomerOwnerKind.Guest
+            ? new CustomerContact { DisplayName = plan.CustomerName, Email = plan.CustomerEmail }
+            : null;
+
+    private Task NotifyCustomerAsync(InstallmentPlan plan, string subject, string body, CancellationToken cancellationToken)
+        => GetCustomer(plan) is { } customer
+            ? NotifyAsync(plan, customer, GetGuestContact(plan), subject, body, cancellationToken)
+            : Task.CompletedTask;
+
+    private async Task NotifyAsync(InstallmentPlan plan, CustomerOwner recipient, ICustomerContact contact, string subject, string body, CancellationToken cancellationToken)
+    {
         try
         {
             await _ownerNotifier.NotifyAsync(
-                CustomerOwner.ForUser(plan.OwnerId),
-                guestContact: null,
+                recipient,
+                contact,
                 new CustomerOwnerMessage
                 {
                     Kind = InstallmentPlanEmailKinds.Notice,

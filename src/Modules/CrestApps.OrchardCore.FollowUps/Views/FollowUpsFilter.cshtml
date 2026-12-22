@@ -1,0 +1,33 @@
+@{
+    var model = (FollowUpsIndexViewModel)Model.ViewModel;
+    var formId = (string)Model.FormId;
+}
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="btn-group filter">
+    <select id="follow-ups-kind" name="kind" form="@formId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Kind"]" data-dropdown-align-right="auto" aria-label="@T["Kind"]" onchange="this.form.submit()">
+        @foreach (var option in model.KindOptions)
+        {
+            <option value="@option.Value" selected="@option.Selected">@option.Text</option>
+        }
+    </select>
+</div>
+<div class="btn-group filter">
+    <select id="follow-ups-state" name="state" form="@formId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["State"]" data-dropdown-align-right="auto" aria-label="@T["State"]" onchange="this.form.submit()">
+        <option value="Open" selected="@(model.State == "Open")">@T["Open"]</option>
+        <option value="Active" selected="@(model.State == "Active")">@T["Active"]</option>
+        <option value="Paused" selected="@(model.State == "Paused")">@T["Paused"]</option>
+        <option value="Completed" selected="@(model.State == "Completed")">@T["Completed"]</option>
+        <option value="Canceled" selected="@(model.State == "Canceled")">@T["Canceled"]</option>
+        <option value="All" selected="@(model.State == "All")">@T["All states"]</option>
+    </select>
+</div>
+<div class="btn-group filter">
+    <select id="follow-ups-due" name="due" form="@formId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Next step due"]" data-dropdown-align-right="auto" aria-label="@T["Next step due"]" onchange="this.form.submit()">
+        <option value="" selected="@string.IsNullOrEmpty(model.Due)">@T["Any time"]</option>
+        <option value="@FollowUpsIndexViewModel.OverdueFilter" selected="@(model.Due == FollowUpsIndexViewModel.OverdueFilter)">@T["Due now"]</option>
+        <option value="@FollowUpsIndexViewModel.TodayFilter" selected="@(model.Due == FollowUpsIndexViewModel.TodayFilter)">@T["Due today"]</option>
+        <option value="@FollowUpsIndexViewModel.WeekFilter" selected="@(model.Due == FollowUpsIndexViewModel.WeekFilter)">@T["Due this week"]</option>
+    </select>
+</div>

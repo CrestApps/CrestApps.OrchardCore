@@ -97,7 +97,7 @@ public sealed class TenantHierarchyTestHost : IAsyncDisposable
     /// <param name="userName">The administrator user name.</param>
     /// <param name="password">The administrator password.</param>
     public Task SetupTenantAsync(string tenantName, string recipeName, string userName, string password)
-        => _host.SetupTenantAsync(tenantName, recipeName, userName, password);
+        => _host.SetupTenantAsync(tenantName, recipeName, new TestAdministrator(userName, password));
 
     /// <summary>
     /// Runs an operation inside a tenant's scope, with an HTTP context, as a background job of that tenant would.

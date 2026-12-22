@@ -1,15 +1,18 @@
+using System.Text.Json.Serialization;
+
 namespace CrestApps.OrchardCore.Transactions.Models;
 
 /// <summary>
-/// A charge of the owner's saved payment method scheduled on a transaction by
+/// A charge of the payer's saved payment method scheduled on a transaction by
 /// <see cref="Services.ISavedPaymentMethodChargeService"/>, with the attempts made so far. It is removed once the charge
 /// goes through, or once the retries run out and the owner is asked to pay themselves.
 /// </summary>
 public sealed class TransactionAutoCharge
 {
     /// <summary>
-    /// Gets or sets the identifier of the owner's saved payment method to charge, or <see langword="null"/> when the
-    /// card is the one a checkout kept (<see cref="SourceSessionId"/>).
+    /// Gets or sets the identifier of the saved payment method someone chose to charge. It stays the one charged whatever
+    /// the payer's default becomes. <see langword="null"/> when the card is the one a checkout kept
+    /// (<see cref="SourceSessionId"/>), or the payer's default (<see cref="ChargesDefaultPaymentMethod"/>).
     /// </summary>
     public string SavedPaymentMethodId { get; set; }
 
@@ -19,6 +22,14 @@ public sealed class TransactionAutoCharge
     /// way, since it is not kept among any owner's saved cards.
     /// </summary>
     public string SourceSessionId { get; set; }
+
+    /// <summary>
+    /// Gets whether nobody chose a payment method, so the payer's default is charged: the one that is the default when the
+    /// charge is made, not when it was scheduled.
+    /// </summary>
+    [JsonIgnore]
+    public bool ChargesDefaultPaymentMethod
+        => string.IsNullOrEmpty(SavedPaymentMethodId) && string.IsNullOrEmpty(SourceSessionId);
 
     /// <summary>
     /// Gets or sets how many days after each declined charge the card is charged again, one entry per retry, or
