@@ -118,17 +118,18 @@ public sealed class DefaultPaymentAuthorizationTextService : IPaymentAuthorizati
         var details = authorization.TryGet<BankDebitAuthorizationDetails>(out var found) ? found : null;
         var scope = authorization.Scope;
 
+        // What someone typed is put on one line, so it can't start a line of its own.
         return new Dictionary<string, FluidValue>(StringComparer.Ordinal)
         {
-            ["Payer"] = LiquidModelValues.Create(new { Name = authorization.PayerName ?? string.Empty }),
-            ["Signer"] = LiquidModelValues.Create(new { Name = authorization.SignerName ?? string.Empty }),
+            ["Payer"] = LiquidModelValues.Create(new { Name = PlainText.OneLine(authorization.PayerName) ?? string.Empty }),
+            ["Signer"] = LiquidModelValues.Create(new { Name = PlainText.OneLine(authorization.SignerName) ?? string.Empty }),
             ["Company"] = LiquidModelValues.Create(new { Name = string.IsNullOrWhiteSpace(settings.CompanyName) ? siteName ?? string.Empty : settings.CompanyName }),
-            ["Method"] = LiquidModelValues.Create(new { Label = authorization.MethodLabel ?? string.Empty, Last4 = authorization.Last4 ?? string.Empty }),
+            ["Method"] = LiquidModelValues.Create(new { Label = PlainText.OneLine(authorization.MethodLabel) ?? string.Empty, Last4 = authorization.Last4 ?? string.Empty }),
             ["MaxAmount"] = StringValue.Create(_descriptions.GetMaxAmount(scope)),
             ["Currency"] = StringValue.Create(scope.Currency ?? string.Empty),
             ["Frequency"] = StringValue.Create(_descriptions.GetFrequency(scope)),
-            ["Covers"] = StringValue.Create(_descriptions.GetCoverage(scope)),
-            ["Description"] = StringValue.Create(scope.SourceDescription ?? string.Empty),
+            ["Covers"] = StringValue.Create(PlainText.OneLine(_descriptions.GetCoverage(scope))),
+            ["Description"] = StringValue.Create(PlainText.OneLine(scope.SourceDescription) ?? string.Empty),
 
             // Dates without a time, written here: the date filters would move them to another time zone.
             ["StartDate"] = StringValue.Create(PaymentAuthorizationDescriptions.GetDay(scope.StartDate)),
