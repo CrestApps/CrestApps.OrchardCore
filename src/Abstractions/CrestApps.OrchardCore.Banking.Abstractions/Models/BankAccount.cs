@@ -108,6 +108,12 @@ public sealed class BankAccount : CatalogItem, INameAwareModel, IModifiedUtcAwar
     public IList<BankAccountCorrection> Corrections { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets whether its numbers were corrected from a file somebody imported by hand. Nobody can tell such a file
+    /// from a forged one, so no money goes to the account until it is verified again. Debits go on.
+    /// </summary>
+    public bool NeedsCheckBeforePayout { get; set; }
+
+    /// <summary>
     /// Gets or sets when the account was added.
     /// </summary>
     public DateTime CreatedUtc { get; set; }
@@ -120,7 +126,10 @@ public sealed class BankAccount : CatalogItem, INameAwareModel, IModifiedUtcAwar
     /// <summary>
     /// Returns whether payments can go to the account.
     /// </summary>
-    /// <returns><see langword="true"/> when the account is verified.</returns>
+    /// <returns>
+    /// <see langword="true"/> when the account is verified and its numbers did not come from a correction imported by hand
+    /// since (<see cref="NeedsCheckBeforePayout"/>).
+    /// </returns>
     public bool CanReceivePayments()
-        => Status == BankAccountStatus.Verified;
+        => Status == BankAccountStatus.Verified && !NeedsCheckBeforePayout;
 }

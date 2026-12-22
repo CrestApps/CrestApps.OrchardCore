@@ -154,6 +154,22 @@ public sealed class BankDebitRefundsTests
     }
 
     [Fact]
+    public async Task RefundAsync_ToANumberFromACorrectionImportedByHand_SendsNothing()
+    {
+        // Arrange
+        var debit = await DebitAsync(BankDebitStatus.Cleared);
+
+        (await _context.Ach.Banking.Manager.FindByIdAsync(debit.BankAccountId, TestContext.Current.CancellationToken)).NeedsCheckBeforePayout = true;
+
+        // Act
+        var result = await Refunds().RefundAsync(Refund(debit, 10m, "1"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("account_unusable", result.FailureCode);
+        Assert.Empty(_disbursements);
+    }
+
+    [Fact]
     public async Task RefundAsync_WhileAReturnOfTheDebitWaitsForAPerson_SendsNothing()
     {
         // Arrange

@@ -158,6 +158,11 @@ internal sealed class BankDebitRefunds
                 return PaymentRefundResult.Failed("account_unusable", S["The bank account the money came from is no longer verified. Send the money back another way."]);
             }
 
+            if (account.NeedsCheckBeforePayout)
+            {
+                return PaymentRefundResult.Failed("account_unusable", S["The numbers of the bank account come from a correction that was imported by hand. Check the account again first, or send the money back another way."]);
+            }
+
             // Only the account's own bank can say that other numbers are still the account the money came from.
             if (BankAccountNumberHistory.WasReplacedSince(account, debit.Current?.BatchedUtc ?? debit.CreatedUtc))
             {

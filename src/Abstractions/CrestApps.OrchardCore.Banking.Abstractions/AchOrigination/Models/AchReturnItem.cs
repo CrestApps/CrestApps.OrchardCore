@@ -1,4 +1,5 @@
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.SensitiveData;
 
 namespace CrestApps.OrchardCore.Banking.AchOrigination.Models;
@@ -175,4 +176,20 @@ public sealed class AchReturnItem : CatalogItem
     /// its file is not recorded as sent, so it can be tried again once that changed.
     /// </summary>
     public bool CanRetry { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the site fetched it from the bank itself, through a transport. One that was
+    /// imported by hand or by a workflow can be forged.
+    /// </summary>
+    public bool IsFromBank { get; set; }
+
+    /// <summary>
+    /// Gets or sets the status of the bank account after a notice of change corrected it.
+    /// </summary>
+    public BankAccountStatus? AccountStatus { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the corrected bank account must be checked before money goes to it.
+    /// </summary>
+    public bool NeedsAccountCheck { get; set; }
 }

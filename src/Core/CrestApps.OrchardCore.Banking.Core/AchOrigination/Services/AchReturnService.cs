@@ -132,7 +132,10 @@ public sealed class AchReturnService : IAchReturnService
     }
 
     /// <inheritdoc />
-    public async Task<AchReturnImportResult> ImportAsync(AchReturnImportRequest request, CancellationToken cancellationToken = default)
+    public Task<AchReturnImportResult> ImportAsync(AchReturnImportRequest request, CancellationToken cancellationToken = default)
+        => ImportAsync(request, isFromBank: false, cancellationToken);
+
+    private async Task<AchReturnImportResult> ImportAsync(AchReturnImportRequest request, bool isFromBank, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -141,6 +144,7 @@ public sealed class AchReturnService : IAchReturnService
         {
             Access = request.Access ?? SourceAccessFilter.Unrestricted,
             ApplyNotices = request.ApplyNotices,
+            IsFromBank = isFromBank,
             FileName = string.IsNullOrWhiteSpace(request.FileName) ? null : request.FileName.Trim(),
         };
         var result = import.Result;
@@ -228,10 +232,11 @@ public sealed class AchReturnService : IAchReturnService
                     Content = Encoding.ASCII.GetString(file.Content ?? []),
                     FileName = file.FileName,
                     ApplyNotices = applyNotices,
-                }, cancellationToken);
+                }, isFromBank: true, cancellationToken);
 
                 total.Returned += result.Returned;
                 total.Corrected += result.Corrected;
+                total.AccountsToCheck += result.AccountsToCheck;
                 total.Pending += result.Pending;
                 total.NeedsReview += result.NeedsReview;
                 total.Unmatched += result.Unmatched;
@@ -969,6 +974,7 @@ public sealed class AchReturnService : IAchReturnService
         Reopen(item);
         item.BankTraceNumber = notice.AddendaTraceNumber;
         item.DueDate = import.NoticeDueDate;
+        item.IsFromBank |= import.IsFromBank;
 
         if (known is null && Trimmed(notice.CorrectedData) is { } data)
         {
@@ -1049,6 +1055,7 @@ public sealed class AchReturnService : IAchReturnService
         {
             if (_bankAccountService.HasNumbers(account, correction.RoutingNumber, correction.AccountNumber) && (kind is null || kind == account.Kind))
             {
+                KeepAccountStatus(item, account);
                 Close(item, AchReturnItemStatus.Applied, S["The bank account already had the corrected details."]);
             }
             else
@@ -1068,15 +1075,32 @@ public sealed class AchReturnService : IAchReturnService
             return;
         }
 
-        // The bank warrants its correction, so an account that pays the business, or that small deposits check, goes on. One
-        // the business sends its own money to is checked again before more goes there.
-        if (!entry.IsDebit && !AccountCheckAmounts.AreHidden(entry.SourceKind) && account.Corrections.LastOrDefault() != before)
+        if (account.Corrections.LastOrDefault() is { } applied && applied != before)
         {
-            _bankAccountService.TrySetStatus(account, BankAccountStatus.Unverified, S["The bank corrected the account."]);
+            // Whoever imports a file can write one, with a number of their own. The site only knows that a correction is the
+            // bank's when it fetched the file itself.
+            if (applied.NumbersChanged && !item.IsFromBank)
+            {
+                account.NeedsCheckBeforePayout = true;
+            }
+
+            // The bank warrants its correction, so an account that pays the business, or that small deposits check, goes on.
+            // One the business sends its own money to is checked again before more goes there.
+            if (!entry.IsDebit && !AccountCheckAmounts.AreHidden(entry.SourceKind))
+            {
+                _bankAccountService.TrySetStatus(account, BankAccountStatus.Unverified, S["The bank corrected the account."]);
+            }
         }
 
         await _bankAccounts.UpdateAsync(account, cancellationToken: cancellationToken);
+        KeepAccountStatus(item, account);
         Close(item, AchReturnItemStatus.Applied, null);
+    }
+
+    private static void KeepAccountStatus(AchReturnItem item, BankAccount account)
+    {
+        item.AccountStatus = account.Status;
+        item.NeedsAccountCheck = !account.CanReceivePayments();
     }
 
     private static bool WentTo(AchOriginatedEntry entry, Banking.Models.BankAccount account)
@@ -1214,6 +1238,7 @@ public sealed class AchReturnService : IAchReturnService
         {
             case AchReturnItemStatus.Applied when item.Kind == AchReturnItemKind.NoticeOfChange:
                 result.Corrected++;
+                result.AccountsToCheck += item.NeedsAccountCheck ? 1 : 0;
 
                 break;
             case AchReturnItemStatus.Applied:
@@ -1334,6 +1359,8 @@ public sealed class AchReturnService : IAchReturnService
 
         public bool ApplyNotices { get; init; }
 
+        public bool IsFromBank { get; init; }
+
         public string FileName { get; init; }
 
         public HashSet<string> AnsweredFileIds { get; } = new(StringComparer.Ordinal);
@@ -1376,6 +1403,7 @@ public sealed class AchReturnService : IAchReturnService
             {
                 Returned = items.Count(item => item.Kind != AchReturnItemKind.NoticeOfChange && item.Status == AchReturnItemStatus.Applied),
                 Corrected = items.Count(item => item.Kind == AchReturnItemKind.NoticeOfChange && item.Status == AchReturnItemStatus.Applied),
+                AccountsToCheck = items.Count(item => item.Status == AchReturnItemStatus.Applied && item.NeedsAccountCheck),
                 Pending = items.Count(item => item.Status == AchReturnItemStatus.Pending),
                 NeedsReview = items.Count(item => item.Status == AchReturnItemStatus.NeedsReview),
                 Unmatched = Result.Unmatched,

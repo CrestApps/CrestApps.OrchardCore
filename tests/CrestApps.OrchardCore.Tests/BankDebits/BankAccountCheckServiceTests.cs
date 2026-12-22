@@ -164,6 +164,25 @@ public sealed class BankAccountCheckServiceTests
         Assert.Equal(isCorrection, result.Succeeded);
     }
 
+    // The deposits went to the number from before the correction.
+    [Fact]
+    public async Task ConfirmAsync_AfterACorrectionImportedByHand_StillLetsNoMoneyGoToTheNewNumber()
+    {
+        // Arrange
+        var account = await CheckedAsync();
+
+        _banking.Now = _banking.Now.AddDays(2);
+        Assert.Empty(_banking.Service.ApplyCorrection(account, null, "987654321", null));
+        account.NeedsCheckBeforePayout = true;
+
+        // Act
+        var result = await _service.ConfirmAsync(account.ItemId, 0.12m, 0.34m, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        Assert.Equal((BankAccountStatus.Verified, false), (account.Status, account.CanReceivePayments()));
+    }
+
     // The amounts are kept without even a hint of them.
     private async Task<BankAccount> CheckedAsync()
     {

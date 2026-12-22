@@ -1100,7 +1100,9 @@ public sealed class AchFileService : IAchFileService
             {
                 errors.Add(S["The routing number of {0} is not valid for a bank in the United States.", entry.Name]);
             }
-            else if (entry.IsPrenote || ChecksAccount(entry, sourceKind) ? account.Status == BankAccountStatus.Closed : !account.CanReceivePayments())
+            else if (entry.IsPrenote || ChecksAccount(entry, sourceKind)
+                ? account.Status == BankAccountStatus.Closed
+                : entry.IsDebit ? account.Status != BankAccountStatus.Verified : !account.CanReceivePayments())
             {
                 errors.Add(entry.IsPrenote || ChecksAccount(entry, sourceKind) ? S["The bank account of {0} is closed.", entry.Name] : S["The bank account of {0} is no longer verified.", entry.Name]);
             }

@@ -115,7 +115,15 @@ public sealed class BankAccountCheckService : IBankAccountCheckService
             if (matches)
             {
                 Close(check, BankAccountCheckStatus.Passed, now);
-                await _bankAccountService.ChangeStatusAsync(account, BankAccountStatus.Verified, null, BankDebitsConstants.SmallDepositsVerifier, cancellationToken);
+
+                // The deposits went to the numbers from before the correction, and say nothing about the new ones.
+                var needsCheck = account.NeedsCheckBeforePayout && check.NumberVersion != VersionOf(account);
+
+                if (_bankAccountService.TrySetStatus(account, BankAccountStatus.Verified, null, BankDebitsConstants.SmallDepositsVerifier))
+                {
+                    account.NeedsCheckBeforePayout = needsCheck;
+                    await _bankAccounts.UpdateAsync(account, cancellationToken: cancellationToken);
+                }
             }
             else if (triesLeft == 0)
             {

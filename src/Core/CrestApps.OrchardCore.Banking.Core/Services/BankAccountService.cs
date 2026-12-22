@@ -129,6 +129,11 @@ public sealed class BankAccountService : IBankAccountService
         // Linking again with the same numbers keeps the status, so record who verified it this time.
         account.VerificationMethod = providerName;
 
+        if (account.Status == BankAccountStatus.Verified)
+        {
+            account.NeedsCheckBeforePayout = false;
+        }
+
         return [];
     }
 
@@ -434,6 +439,7 @@ public sealed class BankAccountService : IBankAccountService
         {
             account.VerifiedUtc = _clock.UtcNow;
             account.VerificationMethod = verificationMethod;
+            account.NeedsCheckBeforePayout = false;
         }
         else if (status is BankAccountStatus.Unverified)
         {

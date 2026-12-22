@@ -93,7 +93,9 @@ internal sealed class BankAccountsDeploymentSource : DeploymentSourceBase<BankAc
             {
                 node[nameof(BankAccount.RoutingNumber)] = account.RoutingNumber;
                 node[nameof(BankAccount.AccountNumber)] = await _bankAccountService.RevealAccountNumberAsync(account, S["Exported in a deployment plan"]);
-                node[nameof(BankAccount.Status)] = account.Status.ToString();
+
+                // The other site doesn't know that a correction still has to be checked, so it checks the account itself.
+                node[nameof(BankAccount.Status)] = (account.Status == BankAccountStatus.Verified && account.NeedsCheckBeforePayout ? BankAccountStatus.Unverified : account.Status).ToString();
                 node[nameof(BankAccount.StatusReason)] = account.StatusReason;
             }
 
