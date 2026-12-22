@@ -1424,9 +1424,13 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Models
         public string ConvertedFromLeadItemId { get; set; }
         public bool IsClosed { get; set; }
         public bool IsWon { get; set; }
+        public decimal? OneTimeAmount { get; set; }
         public OrchardCore.ContentFields.Fields.UserPickerField Owner { get; set; }
         public OrchardCore.ContentFields.Fields.ContentPickerField PrimaryContact { get; set; }
+        public string PrimaryQuoteId { get; set; }
         public int? Probability { get; set; }
+        public string QuoteCurrency { get; set; }
+        public decimal? RecurringAmount { get; set; }
         public OrchardCore.ContentFields.Fields.ContentPickerField Source { get; set; }
         public string StageId { get; set; }
     }
