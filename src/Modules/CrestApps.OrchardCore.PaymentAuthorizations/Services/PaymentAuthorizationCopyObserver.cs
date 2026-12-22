@@ -72,7 +72,10 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
                 ],
                 authorization.Text,
                 url,
-                S["See or revoke this authorization"]), cancellationToken);
+                S["See or revoke this authorization"],
+                string.IsNullOrEmpty(signer.Email)
+                    ? S["You signed a payment authorization for {0}.", authorization.PayerName]
+                    : S["You signed a payment authorization for {0}. Your copy comes by e-mail.", authorization.PayerName]), cancellationToken);
         }
 
         // Someone else may have signed in the payer's name, so the payer hears of it too.
@@ -89,7 +92,8 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
                 ],
                 authorization.Text,
                 url,
-                S["See or revoke this authorization"]), cancellationToken);
+                S["See or revoke this authorization"],
+                S["{0} signed a payment authorization for {1}. If nobody at {1} agreed to it, tell {2} right away.", authorization.SignerName, authorization.PayerName, await GetCompanyAsync()]), cancellationToken);
         }
     }
 
@@ -121,7 +125,8 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
             lines,
             AuthorizationText: null,
             await GetUrlAsync(authorization, signer),
-            S["See this authorization"]), cancellationToken);
+            S["See this authorization"],
+            lines[0]), cancellationToken);
     }
 
     private async Task SendAsync(PaymentAuthorization authorization, PaymentAuthorizationRecipient recipient, string kind, PaymentAuthorizationMessage message, CancellationToken cancellationToken)

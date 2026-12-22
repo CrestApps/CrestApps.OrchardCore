@@ -8,8 +8,16 @@ namespace CrestApps.OrchardCore.PaymentAuthorizations.Services;
 /// <param name="AuthorizationText">The text that was signed, or <see langword="null"/>.</param>
 /// <param name="Url">The payer's page of the authorization, or <see langword="null"/> when the person can't open it or the site's address isn't known.</param>
 /// <param name="LinkText">The words of the link.</param>
-internal sealed record PaymentAuthorizationMessage(string Subject, IReadOnlyList<string> Lines, string AuthorizationText, string Url, string LinkText)
+/// <param name="Notice">What a notification says, which can go out as a text message.</param>
+internal sealed record PaymentAuthorizationMessage(string Subject, IReadOnlyList<string> Lines, string AuthorizationText, string Url, string LinkText, string Notice)
 {
+    /// <summary>
+    /// Gets the short text of a notification, with the link and without the text of the authorization.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public string ToNotice()
+        => Url is null ? Notice : $"{Notice} {Url}";
+
     /// <summary>
     /// Gets the message as plain text.
     /// </summary>

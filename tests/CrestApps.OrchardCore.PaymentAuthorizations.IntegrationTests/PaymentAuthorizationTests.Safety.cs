@@ -409,9 +409,12 @@ public sealed partial class PaymentAuthorizationTests
         Assert.Contains("Robin Outsider signed a payment authorization", told.Text, StringComparison.Ordinal);
         Assert.Contains("tell ", told.Text, StringComparison.Ordinal);
 
-        // The payer has an account, so they are notified too, with all of it.
-        var notification = Assert.Single(await ListNotificationsAsync(payer));
-        Assert.Equal(told.Text.ReplaceLineEndings("\n"), notification.GetOrCreate<NotificationBodyInfo>().TextBody.ReplaceLineEndings("\n"));
+        // The payer has an account, so they are notified too: what to do and where, without the text that was signed.
+        var notice = Assert.Single(await ListNotificationsAsync(payer)).GetOrCreate<NotificationBodyInfo>().TextBody;
+        Assert.StartsWith("Robin Outsider signed a payment authorization", notice, StringComparison.Ordinal);
+        Assert.Contains("right away", notice, StringComparison.Ordinal);
+        Assert.EndsWith($"payment-authorizations/{id}", notice, StringComparison.Ordinal);
+        Assert.DoesNotContain("authorizes", notice, StringComparison.Ordinal);
         Assert.Contains($"https://contoso.example/payment-authorizations/{id}", told.Text, StringComparison.Ordinal);
     }
 
