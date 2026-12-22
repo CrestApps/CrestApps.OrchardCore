@@ -86,6 +86,11 @@ public sealed class AccountNumberMaskTests
     [InlineData("GB29 NWBK 6016 1331 9268 19", "GB** NWBK **** **** **68 19")]
     [InlineData("BE68 5390 0754 7034 paid from here", "BE** **** **** 7034 paid from here")]
     [InlineData("FY26 NL91 ABNA 0417 1643 00", "FY26 NL** ABNA **** **43 00")]
+
+    // Mistyped, but as long as the country's.
+    [InlineData("NL91 ABNA 0417 1643 01", "NL** ABNA **** **43 01")]
+    [InlineData("Pay to NL19 ABNA 0417 1643 00 paid", "Pay to NL** ABNA **** **43 00 paid")]
+    [InlineData("BE10 2026 2027 NL91 ABNA 0417 1643 00", "BE** **** **27 NL** ABNA **** **43 00")]
     [InlineData("NL91 ABNA 0417 1643 00 or GB29 NWBK 6016 1331 9268 19", "NL** ABNA **** **43 00 or GB** NWBK **** **** **68 19")]
 
     // What only looks like a date is a part of the number.

@@ -772,11 +772,11 @@ public sealed partial class PaymentAuthorizationTests
         using var revoked = await PostAsync(client, $"payment-authorizations/{id}/revoke", token, ("Confirm", "true"), ("Reason", new string('a', 489) + " 4242 4242 4242 4242 " + new string('b', 20_000)));
         var ended = await FindAsync(requested);
 
-        // Assert: a number at the cut is masked as a whole.
+        // Assert: a number at the cut is masked as a whole, and no space is left at the end.
         Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (refused.StatusCode, adminRefused.StatusCode));
         Assert.Equal(PaymentAuthorizationStatus.Active, untouched.Status);
         Assert.Equal(HttpStatusCode.Redirect, revoked.StatusCode);
-        Assert.Equal((PaymentAuthorizationStatus.Revoked, new string('a', 489) + " **** **** "), (ended.Status, ended.EndReason));
+        Assert.Equal((PaymentAuthorizationStatus.Revoked, new string('a', 489) + " **** ****"), (ended.Status, ended.EndReason));
     }
 
     private static async Task MakeWorkDueAsync(ISession session, string authorizationId)

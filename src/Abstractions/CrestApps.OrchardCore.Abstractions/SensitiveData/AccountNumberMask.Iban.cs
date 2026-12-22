@@ -37,7 +37,8 @@ public static partial class AccountNumberMask
         => !string.IsNullOrEmpty(text) && FindIbanShapes(text).Any(shape => shape.IsValid);
 
     // Finds the IBANs to hide. In a row the shape is enough. In groups it can be ordinary text, such as "FY26 2027 2028
-    // plan", so it needs its length and check digits, or a word that says it is one.
+    // plan", so it needs the length its country uses, or a word that says it is one. The check digits don't matter here, or
+    // one that is mistyped would stay. One with the right ones is hidden also when it starts inside another.
     private static List<DigitRun> FindIbans(string text, bool[] leftOut)
     {
         var ibans = new List<DigitRun>();
@@ -57,8 +58,8 @@ public static partial class AccountNumberMask
 
             if (length is >= MinIbanLength and <= MaxIbanLength
                 && digits >= InGroupsNearAccountWord
-                && (ibans.Count == 0 || ibans[^1].End <= iban.Start)
-                && (shape.IsValid || !shape.IsInGroups || FindNearbyWord(text, iban) is NearbyWord.Account or NearbyWord.RightAfterAccount))
+                && (shape.IsValid || ibans.Count == 0 || ibans[^1].End <= iban.Start)
+                && (shape.HasLength || !shape.IsInGroups || FindNearbyWord(text, iban) is NearbyWord.Account or NearbyWord.RightAfterAccount))
             {
                 ibans.Add(iban);
             }
@@ -76,9 +77,10 @@ public static partial class AccountNumberMask
         while (match.Success)
         {
             var end = FindIbanEnd(text, match.Index, End(match));
-            var isValid = end > 0 && HasIbanCheckDigits(text, match.Index, end);
+            var hasLength = end > 0;
+            var isValid = hasLength && HasIbanCheckDigits(text, match.Index, end);
 
-            yield return new IbanShape(match.Index, isValid ? end : End(match), isValid, match.Groups["by"].Length > 0);
+            yield return new IbanShape(match.Index, hasLength ? end : End(match), hasLength, isValid, match.Groups["by"].Length > 0);
 
             match = Iban().Match(text, isValid ? end : match.Index + 1);
         }
@@ -131,5 +133,5 @@ public static partial class AccountNumberMask
     [GeneratedRegex(@"(?<![\p{L}0-9])[A-Za-z]{2}[0-9]{2}(?<by>[\s\p{Pd}\u2212/._]?)(?:[A-Za-z0-9]{4}\k<by>){2,7}[A-Za-z0-9]{0,4}(?![\p{L}0-9])", RegexOptions.CultureInvariant)]
     private static partial Regex Iban();
 
-    private readonly record struct IbanShape(int Start, int End, bool IsValid, bool IsInGroups);
+    private readonly record struct IbanShape(int Start, int End, bool HasLength, bool IsValid, bool IsInGroups);
 }
