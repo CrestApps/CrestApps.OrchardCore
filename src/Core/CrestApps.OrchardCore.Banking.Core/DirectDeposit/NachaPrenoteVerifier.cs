@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Core;
+using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 
 namespace CrestApps.OrchardCore.Banking.DirectDeposit;
 
@@ -58,19 +59,7 @@ public sealed class NachaPrenoteVerifier : IBankAccountVerifier
 
         var bankAccounts = _serviceProvider.GetRequiredService<IBankAccountManager>();
         var profiles = _serviceProvider.GetRequiredService<IAchOriginatorProfileService>();
-        BankAccount origin = null;
-
-        foreach (var candidate in (await bankAccounts.ListByOwnersAsync([default], cancellationToken))
-            .Where(entry => entry.Status != BankAccountStatus.Closed)
-            .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase))
-        {
-            if (await profiles.FindForAccountAsync(candidate, cancellationToken) is not null)
-            {
-                origin = candidate;
-
-                break;
-            }
-        }
+        var origin = await AccountCheckOrigins.FindAsync(bankAccounts, profiles, cancellationToken);
 
         if (origin is null)
         {

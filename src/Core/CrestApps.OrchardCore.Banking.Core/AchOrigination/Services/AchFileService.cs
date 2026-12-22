@@ -465,6 +465,13 @@ public sealed class AchFileService : IAchFileService
                 return new AchFileActionResult(false, file);
             }
 
+            // Somebody who downloads a file that was not given out before is about to upload it. A copy of one that is out is
+            // only read.
+            if (file.Status == AchFileStatus.Created && file.DownloadedUtc is null && await AskOwnerAsync(file, token) is not null)
+            {
+                return new AchFileActionResult(false, file);
+            }
+
             file.DownloadedUtc = _clock.UtcNow;
             file.DownloadedBy = AchOriginationActor.Of(_httpContextAccessor).Name;
 
@@ -533,7 +540,7 @@ public sealed class AchFileService : IAchFileService
 
         return file.Batches.Any(batch => batch.EffectiveDate < today)
             ? S["The day the money of the file arrives has passed. Mark the file not sent, then make its payments again with a later day."]
-            : null;
+            : await AskOwnerAsync(file, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -671,6 +678,20 @@ public sealed class AchFileService : IAchFileService
 
             return await SaveAsync(file, AchFileStatus.Rejected, AchFileChangeKind.Rejected, null, token);
         }, cancellationToken);
+
+    // The feature the payments belong to may know that one of them must not be made any more.
+    private async Task<string> AskOwnerAsync(AchOriginatedFile file, CancellationToken cancellationToken)
+    {
+        foreach (var handler in _handlers.Where(handler => handler.OwnerKind == file.OwnerKind))
+        {
+            if (await handler.CheckSendAsync(file, cancellationToken) is { } refusal)
+            {
+                return refusal;
+            }
+        }
+
+        return null;
+    }
 
     // One change at a time per file, from a fresh read to the commit, so two people never both send it.
     private async Task<AchFileActionResult> ChangeAsync(string id, Func<AchOriginatedFile, CancellationToken, Task<AchFileActionResult>> change, CancellationToken cancellationToken)
