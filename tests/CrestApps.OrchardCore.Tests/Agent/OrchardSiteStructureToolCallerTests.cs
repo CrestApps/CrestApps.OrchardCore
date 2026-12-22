@@ -11,6 +11,7 @@ using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Builders;
+using OrchardCore.Seo;
 using OrchardCore.Settings;
 using OrchardCore.Sitemaps.Cache;
 using OrchardCore.Sitemaps.Services;
@@ -140,11 +141,15 @@ public sealed class OrchardSiteStructureToolCallerTests
             var handleManager = new Mock<IContentHandleManager>();
             handleManager.Setup(manager => manager.GetContentItemIdAsync(It.IsAny<string>())).ReturnsAsync("item-1");
 
+            var robotsFileService = new Mock<IRobotsFileService>();
+            robotsFileService.Setup(service => service.GetAsync()).ReturnsAsync(RobotsFile.FromContent("User-agent: *\n"));
+
             var services = AgentToolTestContext.CreateServices(signedIn, (_, _) => authorized);
 
             services.AddSingleton(_contentManager.Object);
             services.AddSingleton(contentDefinitionManager.Object);
             services.AddSingleton(handleManager.Object);
+            services.AddSingleton(robotsFileService.Object);
             services.AddSingleton(_siteService.Object);
             services.AddSingleton(_sitemapManager.Object);
             services.AddSingleton(_sitemapCacheProvider.Object);

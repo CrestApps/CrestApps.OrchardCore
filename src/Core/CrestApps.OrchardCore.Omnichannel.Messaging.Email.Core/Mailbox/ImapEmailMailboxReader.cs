@@ -350,9 +350,9 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
 
     // The sizes the server reports, asked for the whole batch at once, so an email too large to receive is passed over
     // without being downloaded. An email the server gives no size for is received as usual.
-    private static async Task<Dictionary<uint, uint>> GetSizesAsync(IMailFolder folder, IList<UniqueId> batch, CancellationToken cancellationToken)
+    private static async Task<Dictionary<uint, long>> GetSizesAsync(IMailFolder folder, IList<UniqueId> batch, CancellationToken cancellationToken)
     {
-        var sizes = new Dictionary<uint, uint>();
+        var sizes = new Dictionary<uint, long>();
         var summaries = await folder.FetchAsync(batch, new FetchRequest(MessageSummaryItems.UniqueId | MessageSummaryItems.Size), cancellationToken);
 
         if (summaries is null)
