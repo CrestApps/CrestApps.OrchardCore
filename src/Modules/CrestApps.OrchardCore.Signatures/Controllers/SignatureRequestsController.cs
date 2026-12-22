@@ -204,7 +204,7 @@ public sealed class SignatureRequestsController : Controller
             return NotFound();
         }
 
-        if (!await CanReadAsync(request))
+        if (!await CanReadAsync(request) || !await CanManageForOwnerAsync(request))
         {
             return Forbid();
         }
@@ -251,7 +251,7 @@ public sealed class SignatureRequestsController : Controller
             return NotFound();
         }
 
-        if (!await CanReadAsync(request))
+        if (!await CanReadAsync(request) || !await CanManageForOwnerAsync(request))
         {
             return Forbid();
         }
@@ -266,6 +266,14 @@ public sealed class SignatureRequestsController : Controller
             }
 
             return RedirectToAction(nameof(Details), new { id });
+        }
+
+        if (!result.EmailSent)
+        {
+            foreach (var owner in GetOwnerProviders(result.Request))
+            {
+                await owner.LinkShownAsync(result.Request, User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
+            }
         }
 
         await _notifier.SuccessAsync(result.EmailSent
@@ -356,6 +364,24 @@ public sealed class SignatureRequestsController : Controller
     private Task<bool> CanReadAsync(SignatureRequest request)
         => _access.CanViewAsync(User, new RecordRef(SignaturesConstants.RecordKind, request.ItemId), HttpContext.RequestAborted);
 
+    // The module that owns the record signed may ask for a permission of its own to revoke the request or make a new link.
+    private async Task<bool> CanManageForOwnerAsync(SignatureRequest request)
+    {
+        foreach (var owner in GetOwnerProviders(request))
+        {
+            if (!await owner.CanManageAsync(User, request.Owner, HttpContext.RequestAborted))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private IEnumerable<ISignatureOwnerProvider> GetOwnerProviders(SignatureRequest request)
+        => HttpContext.RequestServices.GetServices<ISignatureOwnerProvider>()
+            .Where(owner => string.Equals(owner.OwnerKind, request.Owner.Kind, StringComparison.Ordinal));
+
     private async Task<SignatureRequestDetailsViewModel> BuildDetailsAsync(SignatureRequest request)
     {
         var status = request.GetStatus(_clock.UtcNow);
@@ -379,7 +405,9 @@ public sealed class SignatureRequestsController : Controller
             Owner = await HttpContext.RequestServices.GetRequiredService<IRecordDirectory>().GetSummaryAsync(request.Owner, HttpContext.RequestAborted),
             AddressText = addressText,
             RevokedByName = await GetUserNameAsync(request.RevokedByUserId),
-            CanManage = canManage && status is (SignatureRequestStatus.Pending or SignatureRequestStatus.Expired),
+            CanManage = canManage
+                && status is (SignatureRequestStatus.Pending or SignatureRequestStatus.Expired)
+                && await CanManageForOwnerAsync(request),
         };
     }
 

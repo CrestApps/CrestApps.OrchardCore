@@ -75,6 +75,24 @@ An observer runs after the answer is saved, in a scope of its own whose session 
 
 `RequestedAsync` gets the link's address, or `null` when it is told so late that the link was replaced or closed.
 
+## Who may manage the requests of your records
+
+Staff with **Manage signature requests** revoke any request they may read, and make new links for it. When that should need a permission of your module too, say so:
+
+```csharp
+internal sealed class ContractSignatureOwner : ISignatureOwnerProvider
+{
+    public string OwnerKind => "ServiceContract";
+
+    public Task<bool> CanManageAsync(ClaimsPrincipal user, RecordRef owner, CancellationToken cancellationToken = default)
+        => authorizationService.AuthorizeAsync(user, ContractPermissions.ManageContracts);
+}
+
+services.AddSignatureOwnerProvider<ContractSignatureOwner>();
+```
+
+It is asked on top of the permission of Signatures, never instead of it. `LinkShownAsync` tells you that a new link is about to be shown to a member of staff because it wasn't e-mailed; the link isn't shown when it throws. [Payment Authorizations](payment-authorizations.md) uses both.
+
 ## What makes the evidence hold up
 
 - **A link signs once.** Signing, declining, revoking and making a new link run one at a time per request, under Orchard Core's distributed lock and on a fresh copy of the request, and are saved before the lock is released. The store also checks the request's version when it saves, so two servers that share no distributed lock can't both change it: enable **Redis Lock** when the site runs on several servers, or the slower one gets an error instead of waiting.
