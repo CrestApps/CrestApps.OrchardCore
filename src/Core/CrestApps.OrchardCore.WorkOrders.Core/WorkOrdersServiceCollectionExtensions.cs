@@ -54,6 +54,7 @@ public static class WorkOrdersServiceCollectionExtensions
         services.TryAddScoped<CrestApps.OrchardCore.WorkOrders.Core.Legacy.ServiceAgreementUpgrade>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.Agreements.Services.IAgreementTermsValidator, WorkOrderAgreementTermsValidator>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.Agreements.Services.IAgreementUsageProvider, WorkOrderAgreementUsageProvider>());
+        services.AddAgreementPartPersonalData<WorkOrderAgreementPersonalData>();
 
         return services;
     }

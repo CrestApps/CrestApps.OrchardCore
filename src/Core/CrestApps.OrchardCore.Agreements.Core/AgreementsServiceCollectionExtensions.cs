@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Parties;
+using CrestApps.OrchardCore.PersonalData.Core;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Localization;
 
@@ -86,6 +87,7 @@ public static class AgreementsServiceCollectionExtensions
         }
 
         services.AddNumberSequence();
+        services.AddPersonalDataContributor<AgreementPersonalDataContributor>();
 
         return services;
     }
