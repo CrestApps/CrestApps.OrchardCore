@@ -420,6 +420,8 @@ public sealed class ChildTenantsAdminHttpTests
             ["create page"] = await browser.GetAsync($"{Address(parent)}/Admin/children/create"),
             ["create"] = await browser.PostAsync($"{Address(parent)}/Admin/children/create", new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["DisplayName"] = "Nope", ["Slug"] = NewSlug("nope"), ["RecipeName"] = "Blank" }),
             ["suspend"] = await browser.PostAsync($"{Address(parent)}/Admin/children/{entry.EntryId}/suspend", fields),
+            ["suspend page"] = await browser.GetAsync($"{Address(parent)}/Admin/children/{entry.EntryId}/suspend"),
+            ["keep suspended"] = await browser.PostAsync($"{Address(parent)}/Admin/children/{entry.EntryId}/keep-suspended", fields),
             ["features"] = await browser.PostAsync($"{Address(parent)}/Admin/children/{entry.EntryId}/features", new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["featureIds"] = "OrchardCore.Apis.GraphQL", ["enable"] = "true" }),
             ["remove"] = await browser.PostAsync($"{Address(parent)}/Admin/children/{entry.EntryId}/remove", new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["ConfirmName"] = "Viewer Target" }),
             ["access"] = await browser.GetAsync($"{Address(parent)}/Admin/children/access"),

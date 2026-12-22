@@ -81,6 +81,26 @@ internal sealed class ParentToolHarness : IAsyncDisposable
     public List<AuditTrailContext<HierarchyAuditEvent>> AuditEvents { get; } = [];
 
     /// <summary>
+    /// Gets the keys of the locks another run holds, so taking one of them fails.
+    /// </summary>
+    public HashSet<string> HeldLocks { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets how long each lock was waited for, by its key.
+    /// </summary>
+    public Dictionary<string, TimeSpan> LockWaits { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the entries whose tenant was written, although the entry does not name it.
+    /// </summary>
+    public HashSet<string> WrittenTenants { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets why the next settings of a new child tenant are not written, or <see langword="null"/>.
+    /// </summary>
+    public string CreateError { get; set; }
+
+    /// <summary>
     /// Gets or sets why the next setups fail, or <see langword="null"/> when they succeed.
     /// </summary>
     public string SetupError { get; set; }
@@ -121,13 +141,14 @@ internal sealed class ParentToolHarness : IAsyncDisposable
 
             // Only the grant store and the clock are used to seed the default grant.
             var grantManager = new AccessGrantManager(new AccessGrantStore(setupSession), new ChildTenantEntryStore(setupSession), null, null, null, null, clock.Object, null);
-            var migration = new ParentTenantMigrations(grantManager)
+            var migration = new ParentTenantMigrations(grantManager, Mock.Of<ITenantHierarchyBroker>())
             {
                 SchemaBuilder = new SchemaBuilder(store.Configuration, transaction),
             };
 
             await migration.CreateAsync();
             await migration.UpdateFrom1Async();
+            await migration.UpdateFrom2Async();
             await setupSession.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
@@ -229,7 +250,9 @@ internal sealed class ParentToolHarness : IAsyncDisposable
             : new ChildTenantInfo
             {
                 Entry = entry,
-                State = States.TryGetValue(entry.EntryId, out var state)
+                State = string.IsNullOrEmpty(entry.TenantId)
+                    ? ChildTenantRuntimeState.ChangedByPlatform
+                    : States.TryGetValue(entry.EntryId, out var state)
                     ? state
                     : entry.Status == ChildTenantStatus.Ready ? ChildTenantRuntimeState.Running : ChildTenantRuntimeState.Uninitialized,
                 Address = $"https://{entry.Host}",
@@ -243,12 +266,22 @@ internal sealed class ParentToolHarness : IAsyncDisposable
             .Returns(async () => (IReadOnlyList<ChildTenantInfo>)(await EntryStore.ListAsync()).Select(ToInfo).ToList());
         broker.Setup(value => value.GetChildAsync(It.IsAny<string>()))
             .Returns((string id) => GetChildAsync(id));
+        broker.Setup(value => value.RefreshChildAsync(It.IsAny<string>()))
+            .Returns((string id) => GetChildAsync(id));
+        broker.Setup(value => value.LinkChildAsync(It.IsAny<string>()))
+            .Returns((string id) => LinkChildAsync(id));
         broker.Setup(value => value.IsHostInUseAsync(It.IsAny<string>()))
             .ReturnsAsync((string host) => host.StartsWith("taken.", StringComparison.Ordinal));
         broker.Setup(value => value.CreateChildSettingsAsync(It.IsAny<string>(), It.IsAny<ChildDatabaseProvisioningResult>()))
             .Returns(async (string id, ChildDatabaseProvisioningResult _) =>
             {
                 BrokerCalls.Add($"create:{id}");
+
+                if (CreateError is not null)
+                {
+                    return TenantHierarchyResult.Failure(CreateError);
+                }
+
                 var entry = await EntryStore.FindByEntryIdAsync(id);
                 entry.TenantId = $"tenant-{id}";
                 await EntryStore.SaveAsync(entry);
@@ -300,6 +333,26 @@ internal sealed class ParentToolHarness : IAsyncDisposable
     private async Task<ChildTenantInfo> GetChildAsync(string id)
         => ToInfo(await EntryStore.FindByEntryIdAsync(id));
 
+    private async Task<ChildTenantLinkResult> LinkChildAsync(string id)
+    {
+        var entry = await EntryStore.FindByEntryIdAsync(id);
+
+        if (!string.IsNullOrEmpty(entry.TenantId))
+        {
+            return ChildTenantLinkResult.Linked;
+        }
+
+        if (!WrittenTenants.Contains(id))
+        {
+            return ChildTenantLinkResult.Missing;
+        }
+
+        entry.TenantId = $"tenant-{id}";
+        await EntryStore.SaveAsync(entry);
+
+        return ChildTenantLinkResult.Linked;
+    }
+
     private TenantHierarchyResult Record(string call)
     {
         BrokerCalls.Add(call);
@@ -334,13 +387,18 @@ internal sealed class ParentToolHarness : IAsyncDisposable
         return manager.Object;
     }
 
-    private static IDistributedLock CreateLock()
+    private IDistributedLock CreateLock()
     {
         var locker = new Mock<ILocker>();
         var distributedLock = new Mock<IDistributedLock>();
 
         distributedLock.Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
-            .ReturnsAsync((locker.Object, true));
+            .ReturnsAsync((string key, TimeSpan timeout, TimeSpan? _) =>
+            {
+                LockWaits[key] = timeout;
+
+                return HeldLocks.Contains(key) ? (null, false) : (locker.Object, true);
+            });
 
         return distributedLock.Object;
     }

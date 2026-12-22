@@ -280,6 +280,387 @@ public sealed class ChildTenantAutomationTests
     }
 
     [Fact]
+    public async Task Resume_LeavesASuspensionAPersonMade_AndSaysWhoAndWhy()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north");
+        await using var services = harness.Build();
+        await services.GetRequiredService<ChildTenantManager>().SuspendAsync("entry-north", " Abuse report ");
+        var target = new ChildTenantTarget(null, _owner);
+
+        // Act
+        var kept = await Automation(services).ResumeAsync(target, _actor);
+        var named = await Automation(services).ResumeAsync(new ChildTenantTarget("north", default), _actor);
+        var asked = await Automation(services).ResumeAsync(target, _actor, includeSuspendedByPerson: true);
+
+        // Assert
+        Assert.False(kept.Succeeded);
+        Assert.False(kept.IsBusy);
+        Assert.Contains("Abuse report", kept.GetError(), StringComparison.Ordinal);
+        Assert.False(named.Succeeded);
+        Assert.False(Assert.Single(named.Items).Suspension.IsByAutomation);
+        Assert.True(asked.Succeeded, asked.GetError());
+        Assert.Equal(["suspend:entry-north", "resume:entry-north"], harness.BrokerCalls);
+        Assert.Null((await harness.EntryStore.FindByEntryIdAsync("entry-north")).Suspension);
+        Assert.Equal("Abuse report", harness.AuditEvents.First(item => item.Name == HierarchyAuditEventNames.Suspended).AuditTrailEventItem.Details);
+    }
+
+    [Fact]
+    public async Task Resume_LeavesASuspensionAPersonHolds()
+    {
+        // Arrange: the workflow suspends, then a person keeps the child tenant suspended.
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north");
+        await using var services = harness.Build();
+        var manager = services.GetRequiredService<ChildTenantManager>();
+        var target = new ChildTenantTarget(null, _owner);
+        var runningHold = await manager.HoldSuspensionAsync("entry-north", "Too early");
+        var suspended = await Automation(services).SuspendAsync(target, _actor, "Invoice 12 is overdue");
+        var hold = await manager.HoldSuspensionAsync("entry-north", "Under investigation");
+
+        // Act
+        var paid = await Automation(services).ResumeAsync(target, _actor);
+        var byPerson = await manager.ResumeAsync("entry-north");
+
+        // Assert
+        Assert.False(runningHold.Succeeded);
+        Assert.True(hold.Succeeded, hold.Error);
+        Assert.Equal("Invoice 12 is overdue", Assert.Single(suspended.Items).Suspension.Reason);
+        Assert.False(paid.Succeeded);
+        Assert.Contains("Under investigation", paid.GetError(), StringComparison.Ordinal);
+        Assert.True(byPerson.Succeeded, byPerson.Error);
+        Assert.Contains(harness.AuditEvents, item => item.Name == HierarchyAuditEventNames.SuspensionHeld);
+        Assert.Equal(["suspend:entry-north", "resume:entry-north"], harness.BrokerCalls);
+    }
+
+    [Fact]
+    public async Task Resume_LeavesASuspensionNobodyRecorded()
+    {
+        // Arrange: it was suspended before suspensions were recorded.
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north", state: ChildTenantRuntimeState.Suspended);
+        await using var services = harness.Build();
+
+        // Act
+        var changes = await Automation(services).ResumeAsync(new ChildTenantTarget(null, _owner), _actor);
+
+        // Assert
+        Assert.False(changes.Succeeded);
+        Assert.Empty(harness.BrokerCalls);
+    }
+
+    [Theory]
+    [InlineData(ChildTenantStatus.Failed, ChildTenantRuntimeState.Uninitialized)]
+    [InlineData(ChildTenantStatus.PendingRemoval, ChildTenantRuntimeState.Suspended)]
+    [InlineData(ChildTenantStatus.Removing, ChildTenantRuntimeState.Suspended)]
+    [InlineData(ChildTenantStatus.Ready, ChildTenantRuntimeState.ChangedByPlatform)]
+    public async Task ALeftover_DoesNotBlockTheOnlyChildThatIsInUse(ChildTenantStatus status, ChildTenantRuntimeState state)
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north");
+        await AddOwnedAsync(harness, "south", status, state);
+        await using var services = harness.Build();
+        var target = new ChildTenantTarget(null, _owner);
+
+        // Act
+        var suspended = await Automation(services).SuspendAsync(target, _actor);
+        var resumed = await Automation(services).ResumeAsync(target, _actor);
+
+        // Assert
+        Assert.All([suspended, resumed], changes =>
+        {
+            Assert.True(changes.Succeeded, changes.GetError());
+            Assert.Equal("entry-north", Assert.Single(changes.Items).Entry.EntryId);
+
+            var skipped = Assert.Single(changes.Skipped);
+            Assert.Equal("entry-south", skipped.Entry.EntryId);
+            Assert.False(string.IsNullOrEmpty(skipped.Result.Error));
+        });
+        Assert.Equal(["suspend:entry-north", "resume:entry-north"], harness.BrokerCalls);
+    }
+
+    [Fact]
+    public async Task Suspend_WhileAnotherRunHoldsTheChild_IsBusy_AfterWaitingAsLongAsASetup()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north");
+        harness.HeldLocks.Add("TenantHierarchy:Child:entry-north");
+        await using var services = harness.Build();
+
+        // Act
+        var byAutomation = await Automation(services).SuspendAsync(new ChildTenantTarget(null, _owner), _actor);
+        var automationWait = harness.LockWaits["TenantHierarchy:Child:entry-north"];
+        var byPerson = await services.GetRequiredService<ChildTenantManager>().SuspendAsync("entry-north");
+        var personWait = harness.LockWaits["TenantHierarchy:Child:entry-north"];
+
+        // Assert
+        Assert.True(byAutomation.IsBusy);
+        Assert.False(byAutomation.Succeeded);
+        Assert.True(byPerson.IsBusy);
+        Assert.True(automationWait >= TimeSpan.FromMinutes(1));
+        Assert.True(personWait <= TimeSpan.FromSeconds(10));
+        Assert.Empty(harness.BrokerCalls);
+    }
+
+    [Fact]
+    public async Task Suspend_OfAChildThatIsBeingSetUp_IsBusy()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddOwnedAsync(harness, "north", ChildTenantStatus.Provisioning, ChildTenantRuntimeState.Initializing);
+        await using var services = harness.Build();
+
+        // Act
+        var byOwner = await Automation(services).SuspendAsync(new ChildTenantTarget(null, _owner), _actor);
+        var byName = await Automation(services).SuspendAsync(new ChildTenantTarget("north", default), _actor);
+
+        // Assert
+        Assert.True(byOwner.IsBusy);
+        Assert.True(byName.IsBusy);
+        Assert.Empty(harness.BrokerCalls);
+    }
+
+    [Fact]
+    public async Task EveryChangeOfAChild_WaitsForItsLock()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await harness.AddChildAsync("north");
+        harness.HeldLocks.Add("TenantHierarchy:Child:entry-north");
+        await using var services = harness.Build();
+        var manager = services.GetRequiredService<ChildTenantManager>();
+
+        // Act
+        TenantHierarchyResult[] results =
+        [
+            await manager.SuspendAsync("entry-north"),
+            await manager.ResumeAsync("entry-north"),
+            await manager.HoldSuspensionAsync("entry-north"),
+            await manager.ReloadAsync("entry-north"),
+            await manager.RemoveAsync("entry-north"),
+            await manager.RestoreAsync("entry-north"),
+            await manager.DiscardAsync("entry-north"),
+            await manager.DismissAsync("entry-north"),
+            (await manager.RetryAsync("entry-north")).Result,
+            await manager.SetFeaturesAsync("entry-north", ["OrchardCore.Forms"], true),
+            await manager.SetOwnerAsync("entry-north", _owner),
+            (await manager.UpdateAsync("entry-north", "North", "north", null)).Result,
+        ];
+
+        // Assert
+        Assert.All(results, result => Assert.True(result.IsBusy, result.Error));
+        Assert.Empty(harness.BrokerCalls);
+    }
+
+    [Fact]
+    public async Task ANewAddress_WaitsForARunningCreation_AndANewNameDoesNot()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await harness.AddChildAsync("north");
+        harness.HeldLocks.Add($"TenantHierarchy:Create:{harness.Settings.TenantId}");
+        await using var services = harness.Build();
+        var manager = services.GetRequiredService<ChildTenantManager>();
+
+        // Act
+        var (address, _) = await manager.UpdateAsync("entry-north", "North", "north-new", null);
+        var (name, _) = await manager.UpdateAsync("entry-north", "Northern", "north", null);
+        harness.HeldLocks.Clear();
+        var (later, _) = await manager.UpdateAsync("entry-north", "Northern", "north-new", null);
+
+        // Assert
+        Assert.True(address.IsBusy);
+        Assert.True(name.Succeeded, name.Error);
+        Assert.True(later.Succeeded, later.Error);
+    }
+
+    [Fact]
+    public async Task AChildThatIsBeingRemoved_CannotBeResumed_AndItsRemovalContinues()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync(policy => policy.RemovalGraceDays = 7);
+        await harness.AddChildAsync("north", ChildTenantStatus.Removing, ChildTenantRuntimeState.Suspended);
+        await using var services = harness.Build();
+        var manager = services.GetRequiredService<ChildTenantManager>();
+
+        // Act
+        var resumed = await manager.ResumeAsync("entry-north");
+        var callsAfterResume = harness.BrokerCalls.Count;
+        var removed = await manager.RemoveAsync("entry-north");
+
+        // Assert
+        Assert.False(resumed.Succeeded);
+        Assert.Equal(0, callsAfterResume);
+        Assert.True(removed.Succeeded, removed.Error);
+        Assert.Equal(["remove:entry-north"], harness.BrokerCalls);
+        Assert.Empty(await harness.EntryStore.ListAsync());
+    }
+
+    [Fact]
+    public async Task RemoveDue_LeavesAChildThatIsLocked()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await AddDueAsync(harness, "north");
+        await AddDueAsync(harness, "south");
+        harness.HeldLocks.Add("TenantHierarchy:Child:entry-south");
+        await using var services = harness.Build();
+
+        // Act
+        var count = await services.GetRequiredService<ChildTenantManager>().RemoveDueAsync();
+
+        // Assert
+        Assert.Equal(1, count);
+        Assert.Equal(["remove:entry-north"], harness.BrokerCalls);
+        Assert.Equal("entry-south", Assert.Single(await harness.EntryStore.ListAsync()).EntryId);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Create_InterruptedBeforeTheEntryKnewItsTenant_ContinuesOrStartsAgain(bool isTenantWritten)
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        var entry = await AddOwnedAsync(harness, "north", ChildTenantStatus.Provisioning, ChildTenantRuntimeState.Uninitialized);
+        entry.TenantId = null;
+        await harness.EntryStore.SaveAsync(entry);
+        await harness.EntryStore.SaveChangesAsync();
+
+        if (isTenantWritten)
+        {
+            harness.WrittenTenants.Add(entry.EntryId);
+        }
+
+        await using var services = harness.Build();
+
+        // Act
+        var result = await Automation(services).CreateAsync(Request(), _actor);
+
+        // Assert
+        var left = Assert.Single(await harness.EntryStore.ListAsync());
+        string[] expectedCalls = isTenantWritten
+            ? [$"setup:{entry.EntryId}"]
+            : [$"remove:{entry.EntryId}", $"create:{left.EntryId}", $"setup:{left.EntryId}"];
+
+        Assert.True(result.Result.Succeeded, result.Result.Error);
+        Assert.Equal(!isTenantWritten, result.Created);
+        Assert.Equal(ChildTenantStatus.Ready, left.Status);
+        Assert.Equal(expectedCalls, harness.BrokerCalls);
+    }
+
+    [Fact]
+    public async Task Maintenance_EndsWhatWasInterrupted()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await harness.AddChildAsync("running", ChildTenantStatus.Provisioning, ChildTenantRuntimeState.Running);
+        await harness.AddChildAsync("never-ran", ChildTenantStatus.Provisioning, ChildTenantRuntimeState.Uninitialized);
+        await harness.AddChildAsync("starting", ChildTenantStatus.Provisioning, ChildTenantRuntimeState.Initializing);
+        await harness.AddChildAsync("removing", ChildTenantStatus.Removing, ChildTenantRuntimeState.Suspended);
+        await harness.AddChildAsync("locked", ChildTenantStatus.Provisioning, ChildTenantRuntimeState.Uninitialized);
+        var recent = await harness.AddChildAsync("recent", ChildTenantStatus.Provisioning, ChildTenantRuntimeState.Uninitialized);
+        recent.CreatedUtc = new DateTime(2026, 11, 18, 11, 55, 0, DateTimeKind.Utc);
+        await harness.EntryStore.SaveAsync(recent);
+        await harness.EntryStore.SaveChangesAsync();
+        harness.HeldLocks.Add("TenantHierarchy:Child:entry-locked");
+        await using var services = harness.Build();
+
+        // Act
+        var count = await services.GetRequiredService<ChildTenantManager>().ContinueInterruptedAsync();
+
+        // Assert
+        var entries = (await harness.EntryStore.ListAsync()).ToDictionary(entry => entry.EntryId, StringComparer.Ordinal);
+
+        Assert.Equal(3, count);
+        Assert.Equal(ChildTenantStatus.Ready, entries["entry-running"].Status);
+        Assert.Equal(ChildTenantStatus.Failed, entries["entry-never-ran"].Status);
+        Assert.False(string.IsNullOrEmpty(entries["entry-never-ran"].Error));
+        Assert.DoesNotContain("entry-removing", entries.Keys);
+        Assert.All(["entry-starting", "entry-locked", "entry-recent"], id => Assert.Equal(ChildTenantStatus.Provisioning, entries[id].Status));
+        Assert.Equal(["remove:entry-removing", "setup:entry-running"], harness.BrokerCalls.Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Retry_ThatIsNotAllowed_KeepsTheFailedChild(bool isCreationBusy)
+    {
+        // Arrange: another creation runs, or the policy no longer allows the recipe.
+        await using var harness = await ParentToolHarness.CreateAsync(policy => policy.Recipes = isCreationBusy ? ["Retail"] : ["Blog"]);
+        await AddOwnedAsync(harness, "north", ChildTenantStatus.Failed, ChildTenantRuntimeState.Uninitialized);
+
+        if (isCreationBusy)
+        {
+            harness.HeldLocks.Add($"TenantHierarchy:Create:{harness.Settings.TenantId}");
+        }
+
+        await using var services = harness.Build();
+
+        // Act
+        var (result, _) = await services.GetRequiredService<ChildTenantManager>().RetryAsync("entry-north");
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(isCreationBusy, result.IsBusy);
+        Assert.Empty(harness.BrokerCalls);
+        Assert.Equal(ChildTenantStatus.Failed, Assert.Single(await harness.EntryStore.ListAsync()).Status);
+    }
+
+    [Fact]
+    public async Task Retry_AtTheLimit_ReplacesTheFailedChild_AndAFailureLeavesOneToRetry()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync(policy => policy.MaxChildren = 1);
+        await AddOwnedAsync(harness, "north", ChildTenantStatus.Failed, ChildTenantRuntimeState.Uninitialized);
+        harness.CreateError = "The settings could not be written.";
+        await using var services = harness.Build();
+        var manager = services.GetRequiredService<ChildTenantManager>();
+
+        // Act
+        var (failed, _) = await manager.RetryAsync("entry-north");
+        var left = Assert.Single(await harness.EntryStore.ListAsync());
+        var (leftId, leftStatus, leftError) = (left.EntryId, left.Status, left.Error);
+        harness.CreateError = null;
+        var (repeated, entry) = await manager.RetryAsync(leftId);
+
+        // Assert
+        Assert.False(failed.Succeeded);
+        Assert.Equal(ChildTenantStatus.Failed, leftStatus);
+        Assert.Equal("The settings could not be written.", leftError);
+        Assert.True(repeated.Succeeded, repeated.Error);
+        Assert.Equal(_owner, entry.Owner);
+        Assert.Equal("key-1", entry.CreationKey);
+    }
+
+    [Fact]
+    public async Task AnOwner_IsFoundHoweverItsKindIsSpelled()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        harness.RecordSources.Add(new TestRecordSource("Contract", ("c1", "Contract 1"), ("C1", "Another contract")));
+        await using var services = harness.Build();
+        var lower = new RecordRef("contract", "c1");
+
+        // Act
+        var created = await Automation(services).CreateAsync(Request("key-1", lower), _actor);
+        var repeated = await Automation(services).CreateAsync(Request("key-2", _owner), _actor);
+        var suspended = await Automation(services).SuspendAsync(new ChildTenantTarget("north", new RecordRef("CONTRACT", "c1")), _actor);
+        var otherId = await Automation(services).ResumeAsync(new ChildTenantTarget(null, new RecordRef("Contract", "C1")), _actor);
+
+        // Assert
+        Assert.True(created.Result.Succeeded, created.Result.Error);
+        Assert.Equal(_owner, created.Entry.Owner);
+        Assert.False(repeated.Created);
+        Assert.True(suspended.Succeeded, suspended.GetError());
+        Assert.False(otherId.Succeeded);
+        Assert.Single(await harness.EntryStore.ListByOwnerAsync(lower));
+    }
+
+    [Fact]
     public async Task ARetryByAPerson_KeepsTheOwnerAndTheKey()
     {
         // Arrange
@@ -331,6 +712,14 @@ public sealed class ChildTenantAutomationTests
             Owner = owner ?? _owner,
             CreationKey = key,
         };
+
+    private static async Task AddDueAsync(ParentToolHarness harness, string slug)
+    {
+        var entry = await harness.AddChildAsync(slug, ChildTenantStatus.PendingRemoval, ChildTenantRuntimeState.Suspended);
+        entry.RetainUntilUtc = new DateTime(2026, 11, 18, 11, 0, 0, DateTimeKind.Utc);
+        await harness.EntryStore.SaveAsync(entry);
+        await harness.EntryStore.SaveChangesAsync();
+    }
 
     private static async Task<ChildTenantEntry> AddOwnedAsync(
         ParentToolHarness harness,

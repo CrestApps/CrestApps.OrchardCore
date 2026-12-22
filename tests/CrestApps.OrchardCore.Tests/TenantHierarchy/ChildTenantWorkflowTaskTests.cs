@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
+using CrestApps.OrchardCore.TenantHierarchy.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Workflows;
 using CrestApps.OrchardCore.Tests.TenantHierarchy.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +14,7 @@ using OrchardCore.Workflows.Services;
 namespace CrestApps.OrchardCore.Tests.TenantHierarchy;
 
 /// <summary>
-/// The child tenant tasks end with Done or Failed, put the reason of a failure in the workflow output, and never put a
+/// The child tenant tasks end with Done, Busy or Failed, put the reason of a failure in the workflow output, and never put a
 /// secret there. A field whose Liquid gives nothing fails the task instead of widening what it changes.
 /// </summary>
 public sealed class ChildTenantWorkflowTaskTests
@@ -176,6 +177,101 @@ public sealed class ChildTenantWorkflowTaskTests
         Assert.Equal("north", first["Slug"]);
         Assert.Equal(nameof(ChildTenantRuntimeState.Suspended), first["State"]);
         Assert.Equal(nameof(ChildTenantRuntimeState.Running), second["State"]);
+    }
+
+    [Fact]
+    public async Task Resume_OfAChildAPersonSuspended_FailsWithTheReason_UnlessTheOptionIsOn()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await harness.AddChildAsync("north");
+        await using var services = harness.Build();
+        await services.GetRequiredService<ChildTenantManager>().SuspendAsync("entry-north", "Abuse report");
+        var resume = Create<ResumeChildTenantTask>(services);
+        resume.TenantName = "north";
+        var kept = Workflow();
+        var asked = Workflow();
+
+        // Act
+        var keptResult = await resume.ExecuteAsync(kept, Activity(resume));
+        resume.IncludeSuspendedByPerson = true;
+        var askedResult = await resume.ExecuteAsync(asked, Activity(resume));
+
+        // Assert
+        var child = Assert.IsType<Dictionary<string, object>>(Assert.Single((List<object>)Output(kept, "ChildTenant")["ChildTenants"]));
+
+        Assert.Equal(["Failed"], keptResult.Outcomes);
+        Assert.True((bool)child["SuspendedByPerson"]);
+        Assert.Equal("Abuse report", child["SuspensionReason"]);
+        Assert.Equal(["Done"], askedResult.Outcomes);
+    }
+
+    [Fact]
+    public async Task Suspend_KeepsItsReason_AndListsWhatItSkipped()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await harness.AddChildAsync("north");
+        await harness.AddChildAsync("south", ChildTenantStatus.Failed, ChildTenantRuntimeState.Uninitialized);
+
+        foreach (var entry in await harness.EntryStore.ListAsync())
+        {
+            entry.Owner = new RecordRef("Contract", "c1");
+            await harness.EntryStore.SaveAsync(entry);
+        }
+
+        await harness.EntryStore.SaveChangesAsync();
+        await using var services = harness.Build();
+        var suspend = Create<SuspendChildTenantTask>(services);
+        suspend.Owner = "Contract:c1";
+        suspend.Reason = "Invoice 12 is overdue";
+        var workflow = Workflow();
+
+        // Act
+        var result = await suspend.ExecuteAsync(workflow, Activity(suspend));
+
+        // Assert
+        var output = Output(workflow, "ChildTenant");
+        var child = Assert.IsType<Dictionary<string, object>>(Assert.Single((List<object>)output["ChildTenants"]));
+        var skipped = Assert.IsType<Dictionary<string, object>>(Assert.Single((List<object>)output["Skipped"]));
+        var suspension = (await harness.EntryStore.FindByEntryIdAsync("entry-north")).Suspension;
+
+        Assert.Equal(["Done"], result.Outcomes);
+        Assert.Equal("Invoice 12 is overdue", child["SuspensionReason"]);
+        Assert.Equal("Workflow: Onboarding", child["SuspendedBy"]);
+        Assert.False((bool)child["SuspendedByPerson"]);
+        Assert.Equal("south", skipped["Slug"]);
+        Assert.False(string.IsNullOrEmpty((string)skipped["Error"]));
+        Assert.True(suspension.CanBeLiftedByAutomation);
+        Assert.Equal("Invoice 12 is overdue", suspension.Reason);
+    }
+
+    [Fact]
+    public async Task ATaskThatFindsTheChildLocked_EndsWithBusy()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await harness.AddChildAsync("north");
+        harness.HeldLocks.Add("TenantHierarchy:Child:entry-north");
+        harness.HeldLocks.Add($"TenantHierarchy:Create:{harness.Settings.TenantId}");
+        await using var services = harness.Build();
+        var suspend = Create<SuspendChildTenantTask>(services);
+        suspend.TenantName = "north";
+        var create = Create<CreateChildTenantTask>(services);
+        create.DisplayName = "South";
+        create.Slug = "south";
+        var workflow = Workflow();
+
+        // Act
+        var suspended = await suspend.ExecuteAsync(workflow, Activity(suspend));
+        var output = Output(workflow, "ChildTenant");
+        var created = await create.ExecuteAsync(Workflow(), Activity(create));
+
+        // Assert
+        Assert.Equal(["Busy"], suspended.Outcomes);
+        Assert.True((bool)output["Busy"]);
+        Assert.False(string.IsNullOrEmpty((string)output["Error"]));
+        Assert.Equal(["Busy"], created.Outcomes);
     }
 
     private static T Create<T>(IServiceProvider services)

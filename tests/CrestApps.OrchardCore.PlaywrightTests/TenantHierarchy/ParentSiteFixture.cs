@@ -82,7 +82,7 @@ public sealed class ParentSiteFixture : IAsyncLifetime
             "OrchardCore.Workflows",
             "CrestApps.OrchardCore.Transactions");
         await Host.InTenantAsync(Parent, services => services.GetRequiredService<IContentDefinitionManager>().AlterTypeDefinitionAsync(ClientType, type => type
-            .DisplayedAs("Client")
+            .WithDisplayName("Client")
             .Creatable()
             .Listable()));
 

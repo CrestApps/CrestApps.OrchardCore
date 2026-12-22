@@ -142,6 +142,40 @@ public sealed class ChildTenantOwnerTests
         Assert.StartsWith("Login failed with '", redacted, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Server=db;UserID=north_user;Password=\"hun\"\"ter2\";", "Rejected hun\"ter2 and hun\"\"ter2.")]
+    [InlineData("Server=db;User Name=north_user;Password=hun ter+2;", "Rejected hun%20ter%2B2 and hun+ter%2B2.")]
+    [InlineData("postgres://north_user:hun%2Fter2@db/north?sslmode=require", "Rejected hun/ter2 and hun%2Fter2.")]
+    [InlineData("postgres://db/north?user=north_user&password=hunter2", "Rejected hunter2.")]
+    [InlineData("Server=db;Password=ab1;", "Rejected Password=ab1;Server=db.")]
+    [InlineData(null, "Rejected Pwd='ab1' and mysql://north_user:ab1@db/north.")]
+    public void ASetupError_LosesASecretHoweverItIsWritten(string connectionString, string message)
+    {
+        // Act
+        var redacted = SecretRedactor.Redact($"{message} The user north_user=x", connectionString);
+
+        // Assert
+        Assert.DoesNotContain("ter2", redacted, StringComparison.Ordinal);
+        Assert.DoesNotContain("ter%2B2", redacted, StringComparison.Ordinal);
+        Assert.DoesNotContain("ab1", redacted, StringComparison.Ordinal);
+        Assert.StartsWith("Rejected ", redacted, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ADescribedException_NamesItsTypesAndLosesTheirSecrets()
+    {
+        // Arrange
+        var exception = new InvalidOperationException("Outer Password=hunter2", new TimeoutException("Inner hunter2"));
+
+        // Act
+        var description = SecretRedactor.Describe(exception, "Server=db;Password=hunter2;");
+
+        // Assert
+        Assert.DoesNotContain("hunter2", description, StringComparison.Ordinal);
+        Assert.Contains(typeof(InvalidOperationException).FullName, description, StringComparison.Ordinal);
+        Assert.Contains(typeof(TimeoutException).FullName, description, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ASetupError_LosesThePasswordOnItsOwn()
     {
