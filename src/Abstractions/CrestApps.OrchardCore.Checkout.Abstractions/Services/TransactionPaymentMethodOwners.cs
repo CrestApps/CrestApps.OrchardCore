@@ -1,5 +1,7 @@
 using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 
 namespace CrestApps.OrchardCore.Checkout.Services;
@@ -95,4 +97,36 @@ public static class TransactionPaymentMethodOwners
     /// <returns><see langword="true"/> when one of the parties owns it.</returns>
     public static bool IsOwnedByAny(CustomerPaymentMethod method, IReadOnlyList<PartyRef> owners)
         => method is not null && !method.Owner.IsEmpty && (owners ?? []).Contains(method.Owner);
+
+    /// <summary>
+    /// Gets whether a person may be told which payment method pays a transaction, such as in a notice or an export of
+    /// their data: they owe the transaction, the payment method is theirs, or they manage the payer's billing
+    /// (<see cref="PartyAccess.Billing"/>). The buyer who ordered for an account isn't told the account's.
+    /// </summary>
+    /// <param name="transaction">The transaction.</param>
+    /// <param name="method">The payment method when it is known, or <see langword="null"/>.</param>
+    /// <param name="person">The person.</param>
+    /// <param name="membership">The party membership service, or <see langword="null"/> when nobody manages another party's billing.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns><see langword="true"/> when the payment method may be named to them.</returns>
+    public static async Task<bool> MayBeNamedToAsync(Transaction transaction, CustomerPaymentMethod method, CustomerOwner person, IPartyMembershipService membership, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+
+        if (person is null)
+        {
+            return false;
+        }
+
+        var isUser = person.Kind == CustomerOwnerKind.Authenticated;
+        var party = new PartyRef(isUser ? PartyKinds.User : PartyKinds.Guest, person.Id);
+
+        if (method?.Owner == party ||
+            (transaction.IsOwnerThePayersContact() && !string.IsNullOrEmpty(transaction.OwnerId) && person.Equals(transaction.GetOwner())))
+        {
+            return true;
+        }
+
+        return isUser && membership is not null && await membership.IsMemberAsync(transaction.GetPayer(), person.Id, PartyAccess.Billing, cancellationToken);
+    }
 }
