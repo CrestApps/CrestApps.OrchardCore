@@ -49,6 +49,23 @@ public static class TransactionPaymentMethodOwners
     }
 
     /// <summary>
+    /// Gets whether the user who owns a transaction pays it themselves, with their own payment methods: it names no payer,
+    /// or its payer, or a party that pays for the payer, is that user. The buyer who placed an order an account owes doesn't.
+    /// </summary>
+    /// <param name="transaction">The transaction.</param>
+    /// <param name="resolver">The resolver that adds the parties paying for the payer, or <see langword="null"/> for the payer alone.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns><see langword="true"/> when its owner pays it.</returns>
+    public static async Task<bool> IsPaidByItsOwnerAsync(Transaction transaction, IPaymentMethodOwnerResolver resolver, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+
+        return transaction.GetPayer().IsEmpty ||
+            (!string.IsNullOrEmpty(transaction.OwnerId) &&
+                (await GetAsync(transaction, resolver, cancellationToken)).Contains(new PartyRef(PartyKinds.User, transaction.OwnerId)));
+    }
+
+    /// <summary>
     /// Gets the default payment method of the first party that keeps one that can be charged.
     /// </summary>
     /// <param name="store">The saved payment method store.</param>

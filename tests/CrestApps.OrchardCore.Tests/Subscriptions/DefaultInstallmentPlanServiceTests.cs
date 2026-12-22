@@ -1242,6 +1242,7 @@ public sealed class DefaultInstallmentPlanServiceTests
     [InlineData("partly-paid")]
     [InlineData("plan-payment")]
     [InlineData("recurring")]
+    [InlineData("account-owes")]
     public async Task CreateFromTransactionAsync_ForABalanceThatCannotBeSplit_IsRefused(string kind)
     {
         // Arrange
@@ -1263,6 +1264,9 @@ public sealed class DefaultInstallmentPlanServiceTests
             case "recurring":
                 transaction.Recurrence = new TransactionRecurrence();
                 break;
+            case "account-owes":
+                transaction.SetPayer(_acme);
+                break;
         }
 
         var checkout = SeedSettlementCheckout(context, transaction);
@@ -1275,6 +1279,38 @@ public sealed class DefaultInstallmentPlanServiceTests
         Assert.Empty(context.Plans.Plans);
         Assert.Equal(transaction.ItemId, checkout.ReferenceId);
         Assert.False(checkout.SavePaymentMethod);
+    }
+
+    [Fact]
+    public async Task CreateFromTransactionAsync_EveryPayment_IsOwedByWhoeverOwedTheBalance()
+    {
+        // Arrange: a customer record owes it, and the buyer who placed it is the user that record belongs to.
+        var customer = new PartyRef(PartyKinds.Customer, "customer-record-1");
+        var context = new TestContextBuilder
+        {
+            PaymentMethodOwners = Mock.Of<IPaymentMethodOwnerResolver>(resolver =>
+                resolver.GetOwnersAsync(customer, It.IsAny<CancellationToken>()) == Task.FromResult<IReadOnlyList<PartyRef>>(new[] { customer, new PartyRef(PartyKinds.User, CustomerId) })),
+        };
+        var service = context.Build();
+        var transaction = await SeedSeasonFeeAsync(context);
+        transaction.SetPayer(customer);
+        var checkout = SeedSettlementCheckout(context, transaction);
+
+        // Act
+        var created = await service.CreateFromTransactionAsync(ConvertRequest(transaction, checkout), TestContext.Current.CancellationToken);
+        Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Value)));
+        await context.Engine.BeginPaymentAsync(checkout.SessionId, new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        await context.Engine.TryCompleteAsync(checkout.SessionId, TestContext.Current.CancellationToken);
+        await service.ProcessAsync(created.Plan.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert: the payment taken now and the later ones are the customer record's, not the buyer's.
+        Assert.Equal(InstallmentPlanStatus.Active, created.Plan.Status);
+        Assert.Equal(3, created.Plan.Payments.Count);
+
+        foreach (var payment in created.Plan.Payments)
+        {
+            Assert.Equal(customer, (await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken)).GetPayer());
+        }
     }
 
     [Fact]
@@ -1464,6 +1500,8 @@ public sealed class DefaultInstallmentPlanServiceTests
 
         public bool HasCardProvider { get; set; } = true;
 
+        public IPaymentMethodOwnerResolver PaymentMethodOwners { get; set; }
+
         public SavedPaymentMethod KeptCard { get; set; } = new()
         {
             ProviderKey = ProviderKey,
@@ -1598,7 +1636,8 @@ public sealed class DefaultInstallmentPlanServiceTests
                 NullLogger<DefaultInstallmentPlanService>.Instance,
                 new PassThroughStringLocalizer<DefaultInstallmentPlanService>(),
                 savedPaymentMethodStore: SavedCards.Object,
-                chargeService: Charges);
+                chargeService: Charges,
+                paymentMethodOwnerResolver: PaymentMethodOwners);
 
             return Service;
         }
