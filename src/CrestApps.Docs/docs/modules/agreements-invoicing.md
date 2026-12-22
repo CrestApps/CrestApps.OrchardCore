@@ -116,6 +116,7 @@ An invoice of an agreement collected by hand is sent when it is issued, when the
 
 - One with a payment in flight ([`IPaymentsInFlight`](transactions.md)), for the whole or for a part of its payment schedule, waits: the payment clears, or the invoice is sent on the next run after it fell through.
 - One that couldn't be sent, such as while the mail server is down, is tried again after 1, 4, 12, 24 and 48 hours, and then left to people. Each failed try is in the log. One without an e-mail address is tried once, which tells staff of it.
+- One that needs approval first is not sent by billing: whoever approves it sends it, as with Invoicing's own recurring plans.
 - One that is paid, void or charged after all is no longer sent. An invoice someone sent isn't sent again.
 
 ## Pages

@@ -209,6 +209,37 @@ public sealed class AgreementChargeHoldTests
         Assert.All(pauses, pause => Assert.True(pause >= TimeSpan.FromHours(1), $"{pause} is too soon."));
     }
 
+    // Such as one whose document can't be made. The others are sent all the same.
+    [Fact]
+    public async Task AnInvoiceWhoseSendingFails_DoesntKeepTheOthersFromBeingSent()
+    {
+        // Arrange
+        var sends = new List<string>();
+        await using var kit = await CreateAsync(new AgreementBillingSettings { DefaultCollectionMode = AgreementCollectionMode.Manual, SendInvoices = true }, services =>
+        {
+            HaveAnAddress(services);
+
+            var sender = new Mock<IInvoiceSender>();
+            sender
+                .Setup(service => service.SendAsync(It.IsAny<InvoiceSendRequest>(), It.IsAny<CancellationToken>()))
+                .Callback<InvoiceSendRequest, CancellationToken>((request, _) => sends.Add(request.InvoiceId))
+                .ThrowsAsync(new InvalidOperationException("The document can't be made."));
+            services.AddSingleton(sender.Object);
+        });
+
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        sends.Clear();
+
+        // Act (November's is due again, together with the ones since)
+        kit.Now = new DateTime(2027, 1, 2, 9, 0, 0, DateTimeKind.Utc);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        var invoices = await kit.InvoicesAsync();
+        Assert.True(invoices.Count > 1, "Only one invoice was made.");
+        Assert.Equal(invoices.Select(invoice => invoice.ItemId).Order(StringComparer.Ordinal), sends.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+    }
+
     // It asks for money that is on its way: the payment clears, or falls through and the customer has to know.
     [Theory]
     [InlineData("reminders are paused")]

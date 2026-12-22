@@ -68,7 +68,7 @@ internal sealed class AgreementBillingTermsValidator : IAgreementTermsValidator
         }
 
         return [new ValidationResult(change.Before is null && string.IsNullOrEmpty(change.After.ParentAgreementId)
-            ? S["This agreement is charged automatically, and days before today are billed as soon as it is active, which charges the customer. Have it start today, or have someone who may issue invoices activate it."]
+            ? S["This agreement is charged automatically, and days before today are billed as soon as it is active, which charges the customer. Have it start today, turn off its automatic renewal if it ended already, or have someone who may issue invoices activate it."]
             : S["This agreement is charged automatically, and with this change days before today are billed too, which charges the customer. You need permission to issue invoices to make it."])];
     }
 
@@ -113,9 +113,9 @@ internal sealed class AgreementBillingTermsValidator : IAgreementTermsValidator
             var reader = _services.GetRequiredService<AgreementBillingReader>();
             var outcome = await change.GetOutcomeAsync(cancellationToken);
 
-            // The hourly task renews one whose end is moved into the past, from the day after that, at the prices of its
-            // renewal. One that is suspended is renewed once it is resumed.
-            if (outcome.Amendment is not null && RenewsLate(change.After, today))
+            // The hourly task renews one whose end is moved into the past, or that comes into force after its end, from the day
+            // after that, at the prices of its renewal. One that is suspended is renewed once it is resumed.
+            if ((change.Before is null || outcome.Amendment is not null) && RenewsLate(change.After, today))
             {
                 return true;
             }

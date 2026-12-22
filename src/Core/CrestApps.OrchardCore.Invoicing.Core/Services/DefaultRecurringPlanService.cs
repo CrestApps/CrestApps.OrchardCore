@@ -469,15 +469,25 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
 
             if (plan.Mode == RecurringPlanMode.IssueAndSend && scope.ServiceProvider.GetService<IInvoiceSender>() is { } sender)
             {
-                var sent = await sender.SendAsync(new InvoiceSendRequest { InvoiceId = invoice.ItemId }, cancellationToken);
+                try
+                {
+                    var sent = await sender.SendAsync(new InvoiceSendRequest { InvoiceId = invoice.ItemId }, cancellationToken);
 
-                if (sent.Succeeded)
-                {
-                    record.Outcome = RecurringRunOutcome.Sent;
+                    if (sent.Succeeded)
+                    {
+                        record.Outcome = RecurringRunOutcome.Sent;
+                    }
+                    else
+                    {
+                        record.Message = S["Issued but not sent: {0}", string.Join(" ", sent.Errors)].Value;
+                    }
                 }
-                else
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    record.Message = S["Issued but not sent: {0}", string.Join(" ", sent.Errors)].Value;
+                    // The invoice is issued, so the run is kept: without it, the next one would pass this occurrence over and
+                    // nobody would hear that it wasn't sent.
+                    _logger.LogError(ex, "Sending the invoice of recurring plan '{PlanId}' failed.", plan.ItemId);
+                    record.Message = S["Issued but not sent. The reason is in the log."].Value;
                 }
             }
         }

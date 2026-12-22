@@ -477,15 +477,23 @@ internal sealed class AgreementBillingPayments
 
         foreach (var (invoiceId, isLast) in due)
         {
-            await _work.RunAsync(async services =>
+            try
             {
-                if (services.GetService<IInvoiceSender>() is { } sender
-                    && await sender.SendAsync(new InvoiceSendRequest { InvoiceId = invoiceId }, cancellationToken) is { Succeeded: false } sent
-                    && _logger.IsEnabled(LogLevel.Warning))
+                await _work.RunAsync(async services =>
                 {
-                    _logger.LogWarning("The invoice {InvoiceId} isn't charged automatically and couldn't be sent. It is tried again: {IsTriedAgain}. {Errors}", invoiceId.SanitizeLogValue(), !isLast, string.Join(" ", sent.Errors).SanitizeLogValue());
-                }
-            });
+                    if (services.GetService<IInvoiceSender>() is { } sender
+                        && await sender.SendAsync(new InvoiceSendRequest { InvoiceId = invoiceId }, cancellationToken) is { Succeeded: false } sent
+                        && _logger.IsEnabled(LogLevel.Warning))
+                    {
+                        _logger.LogWarning("The invoice {InvoiceId} isn't charged automatically and couldn't be sent. It is tried again: {IsTriedAgain}. {Errors}", invoiceId.SanitizeLogValue(), !isLast, string.Join(" ", sent.Errors).SanitizeLogValue());
+                    }
+                });
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // The others were counted as tried too, so they are.
+                _logger.LogError(exception, "Sending the invoice {InvoiceId} failed. It is tried again: {IsTriedAgain}.", invoiceId.SanitizeLogValue(), !isLast);
+            }
         }
     }
 

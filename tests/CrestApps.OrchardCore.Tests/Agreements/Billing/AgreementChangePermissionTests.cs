@@ -300,6 +300,9 @@ public sealed class AgreementChangePermissionTests
     [InlineData("nothing to bill", true)]
     [InlineData("hours that were used", false)]
     [InlineData("by hand", true)]
+    [InlineData("ended, and renews on its own", false)]
+    [InlineData("ended, and doesn't renew", true)]
+    [InlineData("ended yesterday, and renews on its own", true)]
     public async Task ActivatingAnAgreementThatBillsThePast_NeedsPermissionToIssueInvoices(string terms, bool expected)
     {
         // Arrange (13 November)
@@ -420,6 +423,7 @@ public sealed class AgreementChangePermissionTests
             "starts today" or "a milestone that was due" or "a milestone due today" => new DateOnly(2026, 11, 13),
             "starts later" => new DateOnly(2026, 11, 20),
             "started long ago" or "started long ago, billed from an earlier day" => new DateOnly(2026, 9, 1),
+            "ended, and renews on its own" or "ended, and doesn't renew" or "ended yesterday, and renews on its own" => new DateOnly(2025, 11, 1),
             _ => new DateOnly(2026, 11, 1),
         };
         agreement.Additions = terms is "a milestone that was due" or "a milestone due today" or "nothing to bill" or "hours that were used" ? [] : [Line()];
@@ -438,6 +442,10 @@ public sealed class AgreementChangePermissionTests
                 break;
             case "hours that were used":
                 agreement.Entitlements = [Hours()];
+                break;
+            case "ended, and renews on its own" or "ended, and doesn't renew" or "ended yesterday, and renews on its own":
+                agreement.EndDate = terms == "ended yesterday, and renews on its own" ? new DateOnly(2026, 11, 12) : new DateOnly(2026, 10, 31);
+                agreement.RenewalPolicy = terms == "ended, and doesn't renew" ? null : new AgreementRenewalPolicy { AutoRenew = true, TermMonths = 12 };
                 break;
             case "by hand":
                 agreement.Put(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.Manual });
