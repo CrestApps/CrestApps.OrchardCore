@@ -34,6 +34,21 @@ public sealed class ChildTenantEntryIndex : MapIndex
     public string DisplayName { get; set; }
 
     /// <summary>
+    /// Gets or sets the kind of the record the child tenant belongs to, or <see langword="null"/>.
+    /// </summary>
+    public string OwnerKind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the record the child tenant belongs to, or <see langword="null"/>.
+    /// </summary>
+    public string OwnerId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the key of the automated request that created the child tenant, or <see langword="null"/>.
+    /// </summary>
+    public string CreationKey { get; set; }
+
+    /// <summary>
     /// Gets or sets the life cycle status of the child tenant.
     /// </summary>
     public string Status { get; set; }

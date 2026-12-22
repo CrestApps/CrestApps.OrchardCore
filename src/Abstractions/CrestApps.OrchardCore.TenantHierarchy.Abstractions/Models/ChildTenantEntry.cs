@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Records;
+
 namespace CrestApps.OrchardCore.TenantHierarchy.Models;
 
 /// <summary>
@@ -40,6 +42,18 @@ public sealed class ChildTenantEntry
     /// Gets or sets the description of the child tenant.
     /// </summary>
     public string Description { get; set; }
+
+    /// <summary>
+    /// Gets or sets the record of the parent tenant the child tenant belongs to, such as a customer, a contract or a
+    /// building. It is empty when the child tenant belongs to no record, as every entry saved before owners existed.
+    /// </summary>
+    public RecordRef Owner { get; set; }
+
+    /// <summary>
+    /// Gets or sets the key of the automated request that created the child tenant, so repeating the request finds this
+    /// entry instead of creating a second child tenant. It is <see langword="null"/> when a person created it.
+    /// </summary>
+    public string CreationKey { get; set; }
 
     /// <summary>
     /// Gets or sets the host of the child tenant.

@@ -93,4 +93,34 @@ internal sealed class ParentTenantMigrations : DataMigration
 
         return 1;
     }
+
+    /// <summary>
+    /// Adds the owner of a child tenant and the key of the automated request that created it. Entries saved before have
+    /// neither, so their rows need no update.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom1Async()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<ChildTenantEntryIndex>(table => table
+            .AddColumn<string>(nameof(ChildTenantEntryIndex.OwnerKind), column => column.Nullable().WithLength(ChildTenantOwnerLimits.KindLength)),
+            collection: Collection);
+
+        await SchemaBuilder.AlterIndexTableAsync<ChildTenantEntryIndex>(table => table
+            .AddColumn<string>(nameof(ChildTenantEntryIndex.OwnerId), column => column.Nullable().WithLength(ChildTenantOwnerLimits.IdLength)),
+            collection: Collection);
+
+        await SchemaBuilder.AlterIndexTableAsync<ChildTenantEntryIndex>(table => table
+            .AddColumn<string>(nameof(ChildTenantEntryIndex.CreationKey), column => column.Nullable().WithLength(ChildTenantOwnerLimits.CreationKeyLength)),
+            collection: Collection);
+
+        await SchemaBuilder.AlterIndexTableAsync<ChildTenantEntryIndex>(table => table
+            .CreateIndex("IDX_ChildTenantEntryIndex_Owner", nameof(ChildTenantEntryIndex.OwnerKind), nameof(ChildTenantEntryIndex.OwnerId), "DocumentId"),
+            collection: Collection);
+
+        await SchemaBuilder.AlterIndexTableAsync<ChildTenantEntryIndex>(table => table
+            .CreateIndex("IDX_ChildTenantEntryIndex_CreationKey", nameof(ChildTenantEntryIndex.CreationKey), "DocumentId"),
+            collection: Collection);
+
+        return 2;
+    }
 }
