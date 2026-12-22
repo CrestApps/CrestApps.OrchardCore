@@ -149,6 +149,20 @@ public sealed class BankDebitsJourneyTests
         await Expect(customer.Page.Locator("[data-bank-account-authorization='Active']")).ToHaveCountAsync(1);
         await CheckAsync(customer, "bank-debits-account-allowed");
 
+        // Staff check the same account again: what the customer allowed waits, and goes on without another signature.
+        await SetStatusAsync(bankAccountId, BankAccountStatus.Unverified);
+        await OpenAsync(customer, accounts);
+        await Expect(item).ToContainTextAsync("The payments you allowed wait until it is verified.");
+        await Expect(customer.Page.Locator("[data-bank-account-authorization='Active']")).ToHaveCountAsync(1);
+        await CheckAsync(customer, "bank-debits-account-checked-again");
+        await OpenAsync(customer, $"account/billing/{account.Kind}/{account.Id}/payment-methods");
+        await Expect(customer.Page.Locator("[data-payment-method]")).ToContainTextAsync("Being checked");
+        await CheckAsync(customer, "bank-debits-payment-method-suspended");
+        await SetStatusAsync(bankAccountId, BankAccountStatus.Verified);
+        await OpenAsync(customer, accounts);
+        await Expect(customer.Page.Locator("[data-bank-account-authorization='Active']")).ToHaveCountAsync(1);
+        await Expect(item).Not.ToContainTextAsync("wait until it is verified");
+
         // Act and assert 4: the invoice is paid from it, once, and shows as processing.
         await OpenAsync(customer, $"my-invoices/{invoice.ItemId}");
         await LeaveAsync(customer, () => PayButton(customer).ClickAsync());
@@ -381,6 +395,13 @@ public sealed class BankDebitsJourneyTests
 
     private Task<T> InSiteAsync<T>(Func<IServiceProvider, Task<T>> operation)
         => _site.Host.InTenantAsync(ShellSettings.DefaultShellName, operation);
+
+    private Task<bool> SetStatusAsync(string bankAccountId, BankAccountStatus status)
+        => InSiteAsync(async services => await services.GetRequiredService<IBankAccountService>().ChangeStatusAsync(
+            await services.GetRequiredService<IBankAccountManager>().FindByIdAsync(bankAccountId, TestContext.Current.CancellationToken),
+            status,
+            "Checked again",
+            cancellationToken: TestContext.Current.CancellationToken));
 
     // The features the journey needs, and the business's originator, once for the run.
     private async Task SetUpAsync()

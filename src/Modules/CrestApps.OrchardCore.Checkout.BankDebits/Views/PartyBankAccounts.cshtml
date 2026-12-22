@@ -13,6 +13,17 @@
     string Link(string action, string accountId = null)
         => Url.Action(action, "PartyBankAccounts", new { area, kind = Model.Party.Kind, id = Model.Party.Id, accountId });
 
+    Func<PartyBankAccountRow, IHtmlContent> authorizations = @<text>
+        @foreach (var authorization in item.Authorizations)
+        {
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2" data-bank-account-authorization="@authorization.Status">
+                <span class="badge @(authorization.Status == PaymentAuthorizationStatus.Active ? "text-bg-success" : "text-bg-warning")">@(authorization.Status == PaymentAuthorizationStatus.Active ? T["Allowed"] : T["Waiting for a signature"])</span>
+                <span>@authorization.Summary</span>
+                <a class="link-primary" href="@Url.RouteUrl(PaymentAuthorizationsConstants.RouteNames.MyAuthorization, new { id = authorization.Id })">@(authorization.Status == PaymentAuthorizationStatus.Active ? T["View or revoke"] : T["Read and sign"])</a>
+            </div>
+        }
+    </text>;
+
     Func<object, IHtmlContent> add = @<a class="btn btn-primary" href="@Link("Add")"><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add a bank account"]</a>;
 }
 
@@ -63,6 +74,11 @@
                 <a class="btn btn-outline-danger btn-sm" href="@Link("Remove", account.Id)">@T["Remove"]<span class="visually-hidden"> @account.Name @account.MaskedNumber</span></a>
             </div>
             <div class="mt-3">
+                @if (isReady && account.Status is (BankAccountStatus.Unverified or BankAccountStatus.VerificationSent))
+                {
+                    <p class="mb-2">@T["The account is checked again. The payments you allowed wait until it is verified."]</p>
+                    @authorizations(account)
+                }
                 @if (!account.CanPay)
                 {
                     <p class="small text-body-secondary mb-0">@T["Only a checking or savings account in US dollars can be paid from."]</p>
@@ -128,14 +144,7 @@
                 }
                 else
                 {
-                    @foreach (var authorization in account.Authorizations)
-                    {
-                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2" data-bank-account-authorization="@authorization.Status">
-                            <span class="badge @(authorization.Status == PaymentAuthorizationStatus.Active ? "text-bg-success" : "text-bg-warning")">@(authorization.Status == PaymentAuthorizationStatus.Active ? T["Allowed"] : T["Waiting for a signature"])</span>
-                            <span>@authorization.Summary</span>
-                            <a class="link-primary" href="@Url.RouteUrl(PaymentAuthorizationsConstants.RouteNames.MyAuthorization, new { id = authorization.Id })">@(authorization.Status == PaymentAuthorizationStatus.Active ? T["View or revoke"] : T["Read and sign"])</a>
-                        </div>
-                    }
+                    @authorizations(account)
                     @if (!isReady)
                     {
                         <p class="mb-2">@T["No payment is allowed from this account yet."]</p>

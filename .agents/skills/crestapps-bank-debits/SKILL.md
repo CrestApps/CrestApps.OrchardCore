@@ -18,6 +18,7 @@ The Bank Debits feature of Banking owns every debit of a customer's account. Rea
 - Ask `BankAccount.CanReceivePayments()` before money goes to an account, never `Status == Verified`: a number corrected by a hand import must be checked first. Debits ask for the status.
 - `ApplyNumbers` is a person's change and `ApplyCorrection` the bank's. Ask `BankAccountNumberHistory`, and never compare `NumberChangedUtc` yourself.
 - Only a correction with `BankAccountCorrection.IsFromBank` can keep an authorization. After a hand import the payer signs again, whatever the setting says.
+- An authorization names the payment method by its ID. While an account is only checked again, keep the method with `IsSuspended`; remove it when a person entered other numbers, or the account failed or closed. Having a method doesn't mean that the account is verified: check the status.
 - Fill an authorization's reference, label and last digits from the kept account, never from typed text.
 - `AuthorizationMismatch` is for staff: tell them which authorization, and don't send the payer to sign again.
 - Take the locks in this order: the ACH file, then `BankDebitLockKeys.Waiting`. Never call `IAchFileService.RejectAsync` while holding `Waiting`.

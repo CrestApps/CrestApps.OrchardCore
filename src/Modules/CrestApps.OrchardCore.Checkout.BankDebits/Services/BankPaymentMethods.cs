@@ -6,8 +6,8 @@ using CrestApps.OrchardCore.Parties.Models;
 namespace CrestApps.OrchardCore.Checkout.BankDebits.Services;
 
 /// <summary>
-/// The saved payment methods that stand for bank accounts. One exists only while its bank account is verified and its owner
-/// wants to pay from it.
+/// The saved payment methods that stand for bank accounts. One appears once its bank account is verified and its owner wants
+/// to pay from it. While the account is only checked again it stays, suspended, so what the owner allowed goes on after.
 /// </summary>
 internal sealed class BankPaymentMethods
 {
@@ -46,7 +46,8 @@ internal sealed class BankPaymentMethods
             : (await ListAsync(owner, cancellationToken)).FirstOrDefault(method => string.Equals(method.PaymentMethod.PaymentMethodReference, bankAccountId, StringComparison.Ordinal));
 
     /// <summary>
-    /// Offers a verified bank account as a payment method. The caller saves the session.
+    /// Keeps a bank account as a payment method, which can be charged only while the account is verified. The caller saves
+    /// the session.
     /// </summary>
     /// <param name="account">The bank account.</param>
     /// <param name="owner">The party that pays from it.</param>
@@ -61,6 +62,7 @@ internal sealed class BankPaymentMethods
             PaymentMethodReference = account.ItemId,
             Brand = Brand,
             Last4 = BankAccountNumbers.LastDigits(account),
+            IsSuspended = account.Status != BankAccountStatus.Verified,
         }, addedById: addedById, cancellationToken: cancellationToken);
 
     /// <summary>

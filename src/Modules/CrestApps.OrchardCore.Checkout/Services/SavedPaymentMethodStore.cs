@@ -106,7 +106,10 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore, IAsync
 
         // The list puts the default first, then the newest; an expired method, or one kept in the provider's other mode, is
         // skipped because charging it can only fail.
-        return methods.FirstOrDefault(method => method.PaymentMethod is not null && !method.PaymentMethod.IsExpired(now) && method.PaymentMethod.IsOfCurrentMode(_modeProviders));
+        var chargeable = methods.Where(method => method.PaymentMethod is not null && !method.PaymentMethod.IsExpired(now) && method.PaymentMethod.IsOfCurrentMode(_modeProviders)).ToArray();
+
+        // A suspended default stays the one: a charge waits for it rather than taking the money from another one.
+        return chargeable.FirstOrDefault(method => method.IsDefault || !method.PaymentMethod.IsSuspended) ?? chargeable.FirstOrDefault();
     }
 
     /// <inheritdoc/>
@@ -179,7 +182,7 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore, IAsync
         var methods = await ListAsync(owner, cancellationToken);
         var chosen = methods.FirstOrDefault(method => string.Equals(method.ItemId, id, StringComparison.Ordinal));
 
-        if (chosen is null || !IsCurrent(chosen))
+        if (chosen is null || !IsCurrent(chosen) || chosen.PaymentMethod?.IsSuspended == true)
         {
             return false;
         }
@@ -269,6 +272,7 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore, IAsync
         var left = methods.Where(method => !ReferenceEquals(method, removed) && IsCurrent(method) == isCurrent).ToArray();
         var next = left
             .OrderBy(HasUnknownMode)
+            .ThenBy(method => method.PaymentMethod?.IsSuspended)
             .ThenByDescending(method => method.CreatedUtc)
             .FirstOrDefault();
 

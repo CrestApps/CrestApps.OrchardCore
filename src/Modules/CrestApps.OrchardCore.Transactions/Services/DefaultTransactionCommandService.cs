@@ -1047,6 +1047,15 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
             return result.Fail(S["The saved payment method was kept in the payment provider's other mode, test or live, so it was not charged."]);
         }
 
+        if (card.IsSuspended)
+        {
+            // It is still what the payer allowed payments from: tried again later, and no other one is charged instead.
+            result.ChargeStatus = SavedPaymentMethodChargeStatus.Failed;
+            result.IsMethodSuspended = true;
+
+            return result.Fail(S["{0} is being checked again, so it was not charged.", card.Describe()]);
+        }
+
         // A checkout nobody paid yet is closed, so it can't be paid later by accident. One that is busy may be taking a
         // payment right now, so nothing is charged until it isn't.
         var previous = await sessionStore.GetByReferenceAsync(TransactionsConstants.ReferenceTypes.Transaction, transaction.ItemId, cancellationToken: cancellationToken);

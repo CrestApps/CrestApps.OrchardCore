@@ -72,6 +72,62 @@ public sealed class SavedPaymentMethodStoreSqliteTests
     }
 
     [Fact]
+    public async Task ASuspendedDefault_StaysTheDefault_AndNoOtherIsChargedInstead()
+    {
+        await RunAsync(async (store, session) =>
+        {
+            // Arrange
+            var suspended = CreateMethod("bank-1");
+            var first = await store.SaveAsync(_user1, CreateMethod("bank-1"), cancellationToken: TestContext.Current.CancellationToken);
+            var second = await store.SaveAsync(_user1, CreateMethod("pm_2"), cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            suspended.IsSuspended = true;
+
+            // Act
+            await store.SaveAsync(_user1, suspended, cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var kept = await store.GetDefaultAsync(_user1, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal((first.ItemId, true, true), (kept.ItemId, kept.IsDefault, kept.PaymentMethod.IsSuspended));
+
+            // The owner picks another, and the suspended one can't be picked.
+            Assert.True(await store.SetDefaultAsync(_user1, second.ItemId, TestContext.Current.CancellationToken));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            Assert.False(await store.SetDefaultAsync(_user1, first.ItemId, TestContext.Current.CancellationToken));
+            Assert.Equal(second.ItemId, (await store.GetDefaultAsync(_user1, TestContext.Current.CancellationToken)).ItemId);
+        });
+    }
+
+    [Fact]
+    public async Task RemovingTheDefault_PicksOneThatCanBeChargedNow()
+    {
+        await RunAsync(async (store, session) =>
+        {
+            // Arrange: the suspended one is the newest.
+            var suspended = CreateMethod("bank-3");
+
+            suspended.IsSuspended = true;
+
+            var first = await store.SaveAsync(_user1, CreateMethod("pm_1"), cancellationToken: TestContext.Current.CancellationToken);
+            var second = await store.SaveAsync(_user1, CreateMethod("pm_2"), cancellationToken: TestContext.Current.CancellationToken);
+            await store.SaveAsync(_user1, suspended, cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Act
+            Assert.True(await store.RemoveAsync(_user1, first.ItemId, TestContext.Current.CancellationToken));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Assert
+            var kept = await store.GetDefaultAsync(_user1, TestContext.Current.CancellationToken);
+
+            Assert.Equal((second.ItemId, true), (kept.ItemId, kept.IsDefault));
+        });
+    }
+
+    [Fact]
     public async Task Lookups_NeverReachAnotherOwnersCard()
     {
         await RunAsync(async (store, session) =>

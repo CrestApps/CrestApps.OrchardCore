@@ -121,6 +121,12 @@ internal sealed class BankDebitPaymentProvider :
             return Refuse(named is null ? S["Choose the bank account to pay from."] : S["That bank account can't be used for this payment."], isOffSession, PaymentFailureKinds.MethodInvalid);
         }
 
+        // No final no, also without anyone there: the same account can be charged again once it is checked.
+        if (method.PaymentMethod.IsSuspended)
+        {
+            return PaymentBeginResult.Failure(S["The bank account is being checked again. It can be used once it is verified."]);
+        }
+
         var request = await _payments.DescribeAsync(
             transaction,
             method,

@@ -9,7 +9,8 @@ namespace CrestApps.OrchardCore.Checkout.BankDebits.Services;
 
 /// <summary>
 /// Keeps the payment method of a bank account in step with it, in the same unit of work: it is offered once the account is
-/// verified, and taken away the moment the account is closed, fails, changes hands or has to be verified again.
+/// verified, can't be charged while the same account is checked again, and is taken away the moment the account is closed,
+/// fails, changes hands or gets other numbers.
 /// </summary>
 internal sealed class BankPaymentMethodObserver : IBankAccountObserver
 {
@@ -39,21 +40,34 @@ internal sealed class BankPaymentMethodObserver : IBankAccountObserver
             return;
         }
 
-        if (account.Status != BankAccountStatus.Verified || account.Owner != use.Owner || change.Has(BankAccountChangeKind.Deleted))
+        var isBeingChecked = account.Status is BankAccountStatus.Unverified or BankAccountStatus.VerificationSent;
+
+        if (!(account.Status == BankAccountStatus.Verified || isBeingChecked) || account.Owner != use.Owner || change.Has(BankAccountChangeKind.Deleted))
         {
             await _methods.RemoveAsync(use.Owner, account.ItemId, cancellationToken);
 
             return;
         }
 
+        var hasMethod = await _methods.FindAsync(use.Owner, account.ItemId, cancellationToken) is not null;
+
+        if (isBeingChecked && !hasMethod)
+        {
+            return;
+        }
+
         // An authorization names the payment method. When the old one no longer counts for the numbers, the account gets a new
-        // payment method, so the authorization its owner signs next is the one that is found.
+        // payment method once it is verified, so the authorization its owner signs next is the one that is found.
         if (change.Has(BankAccountChangeKind.NumberChanged)
             && !(account.Corrections.LastOrDefault() is { IsFromBank: true } && (await _siteService.GetSettingsAsync<BankDebitSettings>()).KeepAuthorizationAfterCorrection)
-            && await _methods.FindAsync(use.Owner, account.ItemId, cancellationToken) is not null)
+            && hasMethod)
         {
             await _methods.RemoveAsync(use.Owner, account.ItemId, cancellationToken);
-            await _methods.KeepAsync(account, use.Owner, use.AddedById, cancellationToken);
+
+            if (!isBeingChecked)
+            {
+                await _methods.KeepAsync(account, use.Owner, use.AddedById, cancellationToken);
+            }
 
             return;
         }

@@ -115,7 +115,7 @@
                 {
                     <p class="text-muted mb-1">@T["This is the payer's default payment method. If another one is the default on that day, that one is charged."]</p>
                 }
-                @if (autoCharge.WaitingSinceUtc.HasValue && !isProcessing)
+                @if ((autoCharge.WaitingSinceUtc ?? autoCharge.SuspendedSinceUtc).HasValue && !isProcessing)
                 {
                     <p class="text-muted mb-1">@T["The last try waited: {0}", autoCharge.LastFailure]</p>
                 }

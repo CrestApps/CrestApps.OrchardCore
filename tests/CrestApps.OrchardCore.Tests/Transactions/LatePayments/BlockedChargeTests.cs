@@ -105,6 +105,66 @@ public sealed class BlockedChargeTests
         Assert.Single(harness.Provider.Requests);
     }
 
+    // The payer's bank account is checked again. They allowed payments from it, so the charge waits for it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AChargeOfAPaymentMethodThatIsBeingChecked_WaitsForIt_AndIsMadeOnceAfterwards(bool isNamed)
+    {
+        // Arrange
+        var harness = new LatePaymentHarness();
+        harness.Transaction.AutoCharge.SavedPaymentMethodId = isNamed ? LatePaymentHarness.CardId : null;
+        harness.DefaultCard.PaymentMethod.IsSuspended = true;
+
+        // Act 1
+        var first = await harness.RunDueChargeAsync();
+        await harness.PassAsync(TimeSpan.FromDays(6));
+
+        // Assert 1: no try is used up, nobody is asked to pay, and no payment was even opened.
+        Assert.Equal(SavedPaymentMethodChargeStatus.Failed, first.ChargeStatus);
+        Assert.Empty(harness.AllAttempts);
+        Assert.Empty(harness.Provider.Requests);
+        Assert.Empty(harness.Issues);
+        Assert.Equal((TransactionStatus.Outstanding, 0), (harness.Transaction.Status, harness.Transaction.AutoCharge?.Attempts));
+        Assert.Null(harness.Transaction.AutoCharge.WaitingSinceUtc);
+
+        // Act 2 and assert: someone hears of a check nobody finishes, once.
+        await harness.PassAsync(TimeSpan.FromDays(4));
+
+        var issue = Assert.Single(harness.Issues);
+
+        Assert.Equal((PaymentIssueKinds.AutoChargeFailed, LatePaymentHarness.TransactionId), (issue.Kind, issue.ReferenceId));
+        Assert.Contains("being checked", issue.Message, StringComparison.Ordinal);
+
+        // Act 3
+        harness.DefaultCard.PaymentMethod.IsSuspended = false;
+        await harness.PassAsync(TimeSpan.FromHours(3));
+
+        // Assert 3
+        Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
+        Assert.Single(harness.Provider.Requests);
+    }
+
+    [Fact]
+    public async Task ThePayer_CanPayWhileTheirPaymentMethodIsChecked_AndIsNotCutShort()
+    {
+        // Arrange
+        var harness = new LatePaymentHarness();
+        harness.DefaultCard.PaymentMethod.IsSuspended = true;
+        await harness.RunDueChargeAsync();
+        await harness.PassAsync(TimeSpan.FromDays(2));
+
+        // Act: the charge has waited for days, but not for the payment they opened ten minutes ago.
+        harness.Clock.UtcNow = harness.Clock.UtcNow.AddMinutes(50);
+        await harness.PayByLinkAsync();
+        harness.Clock.UtcNow = harness.Clock.UtcNow.AddMinutes(10);
+        await harness.RunDueChargeAsync();
+
+        // Assert
+        Assert.Empty(harness.Provider.Closed);
+        Assert.True(harness.Attempt.IsOpen());
+    }
+
     [Theory]
     [InlineData("is processing it")]
     [InlineData("won't cancel it")]

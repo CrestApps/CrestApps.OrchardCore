@@ -45,7 +45,8 @@ public interface ISavedPaymentMethodStore
     /// <summary>
     /// Gets the owner's default payment method: the one marked default for the provider's current mode, or else the newest
     /// one that has not expired. One whose mode was never recorded comes after one known to be of the current mode.
-    /// One kept in the provider's other mode (a test card on a live site) is never the default. Returns
+    /// One kept in the provider's other mode (a test card on a live site) is never the default. A default that is suspended
+    /// (<see cref="SavedPaymentMethod.IsSuspended"/>) is returned: a charge waits for it. Returns
     /// <see langword="null"/> when the owner kept none that can still be charged.
     /// </summary>
     /// <param name="owner">The party the payment methods belong to.</param>
@@ -68,8 +69,8 @@ public interface ISavedPaymentMethodStore
 
     /// <summary>
     /// Makes one of the owner's payment methods their default in the provider's current mode; the default of its other mode
-    /// stays. Returns <see langword="false"/> when the owner has none with that identifier, or when it was kept in the
-    /// provider's other mode and can't be charged now.
+    /// stays. Returns <see langword="false"/> when the owner has none with that identifier, or when it can't be charged now:
+    /// it was kept in the provider's other mode, or is suspended.
     /// </summary>
     /// <param name="owner">The party the payment method belongs to.</param>
     /// <param name="id">The identifier of the kept payment method.</param>

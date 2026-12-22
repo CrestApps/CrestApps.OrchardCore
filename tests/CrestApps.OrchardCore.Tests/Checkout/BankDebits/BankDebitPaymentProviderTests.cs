@@ -69,6 +69,21 @@ public sealed class BankDebitPaymentProviderTests
         Assert.Empty(_context.Store.Entries);
     }
 
+    // A final no would end automatic collection.
+    [Fact]
+    public async Task BeginAsync_WhileTheAccountIsCheckedAgain_MakesNoDebit_AndIsNoDecline()
+    {
+        // Arrange
+        var provider = await ProviderAsync(isSuspended: true);
+
+        // Act
+        var result = await provider.BeginAsync(Begin(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((false, false, false), (result.Succeeded, result.Declined, result.OutcomeUnknown));
+        Assert.Empty(_context.Store.Entries);
+    }
+
     [Fact]
     public async Task BeginAsync_ByAPersonWhoDoesNotPayForTheParty_TakesNothing()
     {
@@ -195,7 +210,7 @@ public sealed class BankDebitPaymentProviderTests
         };
 
     // Begin without data is a charge without anyone there.
-    private async Task<OffSessionProvider> ProviderAsync(bool authorize = true)
+    private async Task<OffSessionProvider> ProviderAsync(bool authorize = true, bool isSuspended = false)
     {
         var account = await _context.Ach.AccountAsync("123456789");
         var transaction = new Transaction { ItemId = "1", Currency = "USD", Title = "Invoice 1" };
@@ -216,6 +231,7 @@ public sealed class BankDebitPaymentProviderTests
                     PaymentMethodReference = account.ItemId,
                     Brand = "Bank account",
                     Last4 = "6789",
+                    IsSuspended = isSuspended,
                 },
             },
         ]);

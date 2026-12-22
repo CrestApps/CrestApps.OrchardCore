@@ -75,7 +75,13 @@ A **Verified** account can also show **Check before paying**. Its number was cor
 
 1. Ask the account holder for the new number, by a phone number you already have, and compare the last digits.
 2. Open the account, set it to **Unverified** and save.
-3. [Verify it](#check-an-account) again. Debits that were asked for wait until then.
+3. [Verify it](#check-an-account) again.
+
+### Check an account again
+
+You can check any account again: set it to **Unverified**, save, and [verify it](#check-an-account). As long as the numbers stay the same, a customer who pays from the account doesn't have to allow the payments again. Until it is verified, nothing new is taken from it: debits that were asked for wait, and so do invoices that are charged to it automatically. What was already sent to your bank goes on.
+
+If you enter another number, the customer has to allow the payments again.
 
 ## Link the bank instead
 
