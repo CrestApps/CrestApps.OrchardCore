@@ -79,7 +79,7 @@ Holds stage, open/closed/won flags, probability, amount, close date, owner, sour
 
 With **Invoicing Estimates** on, an opportunity has **Quotes**: a card in its editor with its estimates and **Create quote**, which needs **Manage estimates** and edit access to the opportunity. The quote is an estimate for the opportunity's account that keeps the opportunity's id (`Estimate.OpportunityId`).
 
-The part keeps the amounts of the primary quote, the accepted one or else the newest one still open: `PrimaryQuoteId`, `OneTimeAmount`, `RecurringAmount` (a month) and `QuoteCurrency`. They follow every change of a quote. Whoever sees the opportunity sees them, as they see its amount; the quotes themselves need **View invoices**.
+The part keeps the amounts of the primary quote, the accepted one or else the newest one still open: `PrimaryQuoteId`, `OneTimeAmount`, `RecurringAmount` (a month) and `QuoteCurrency`. They follow every change of a quote on the published version; a draft keeps its own, and gets the amounts when it is published. The list of opportunities and the card show amounts and quotes only to people with **View invoices**. They are values of the part, so the content API and reports give them to whoever may read the content item.
 
 ### `AccountPart`
 

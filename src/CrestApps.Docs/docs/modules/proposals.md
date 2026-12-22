@@ -17,7 +17,7 @@ description: "Lets a client sign an estimate online, with the master agreement w
 | Part of the estimate | Written | Holds |
 | --- | --- | --- |
 | `ProposalTerms` | While it is a draft | What staff chose: the signer, the agreement type, term, included hours, overage rate, renewal, how it is collected, and what the first invoice does |
-| `ProposalOffer` | Once, when it is sent | The offer the client signs: the whole agreement as JSON, its days, the terms with their merge fields filled in, the master agreement it needs, what the first invoice comes to, the document as HTML, and a fingerprint |
+| `ProposalOffer` | Once, when it is sent | The offer the client signs: the whole agreement as JSON, its days, the terms with their merge fields filled in, the master agreement it needs, what the first invoice comes to, what each recurring line is billed (`Charges`), the document as HTML, and a fingerprint |
 | `ProposalSigning` | When the client first opens it | The signature requests: the proposal's own and the master agreement's |
 | `ProposalConversion` | When it is signed | How far the conversion is, its next try and what it made |
 
@@ -27,8 +27,11 @@ description: "Lets a client sign an estimate online, with the master agreement w
 
 - The section with the **recurring** lines becomes the agreement. A proposal has at most one, and every recurring line must be in it. One-time lines go on the first invoice.
 - The agreement gets the estimate's lines and currency, and the type's entitlements, renewal, coverage and rounding where the proposal says nothing. The recurring lines and milestones of the **type** are left out, since the client isn't shown them.
+- What the recurring lines come to is asked of [Agreement Billing](agreements-invoicing.md#what-an-agreement-will-be-billed) itself, for the agreement as it would be made: the document shows how a part of a period is billed, the first and the last charge of each line, and all of them together with tax. The amounts, quantities and taxes of the lines are those of that forecast, so what the client signs is what the invoices come to.
+- A **new line is billed by the day** for a part of a month, quarter or year. A line of a renewal goes on as its agreement bills it.
+- A line that can't be billed at the amount shown stops the proposal: no quantity, or a discount that doesn't divide over its quantity.
 - **Terms** are rendered with restricted Liquid (no scripts, no site content) and the merge fields below. A field that doesn't exist, or has nothing to say in this proposal, stops it from being sent, with the field named.
-- The **fingerprint** is a SHA-256 of every value of the offer and of the estimate's lines, totals, dates, credits and terms. It is printed in the document the client signs as **Document code**, so the signature covers it. The conversion works it out again and makes nothing when it differs.
+- The **fingerprint** is a SHA-256 of every value of the offer and of the estimate's lines, totals, dates, credits and terms. It is printed in the document the client signs as **Document code**, so the signature covers it. The conversion works it out again and makes nothing when it differs. An [erasure](#follow-ups-workflows-and-personal-data) may take a person's name out of the frozen agreement (`AgreementErasedUtc`); prices, days, hours and lines are still compared.
 
 | Merge field | Text |
 | --- | --- |
@@ -63,15 +66,27 @@ The estimate's link opens `/proposals/view/{token}`: the same signed token as th
 6. Issue the first invoice when the proposal says so and its total is the one the client signed. Otherwise it stays a draft, and the estimate's page says why.
 7. Tell the `IProposalObserver`s, each of which must do nothing the second time.
 
-A step that fails is tried again after 2, 4, 8 minutes and so on, up to every 6 hours. The **Proposal** card of the estimate shows the reason, and **Try again now** runs it at once.
+The site makes all of this, not the client or the background task: staff decided it with their own permissions when they sent the proposal (`AgreementScopes.RunForSiteAsync`).
 
-A prepayment the client paid is on one open proposal at a time: another proposal sent meanwhile doesn't promise it again.
+A step that fails is tried again after 2, 4, 8 minutes and so on, up to every 6 hours. The **Proposal** card of the estimate shows the reason, and **Try again now** runs it at once. One that can't even be begun waits its turn as well, and keeps no other proposal waiting.
+
+A prepayment the client paid is on one open proposal at a time: another proposal sent meanwhile doesn't promise it again. The deposit of an estimate whose own work is still to be invoiced isn't offered.
+
+### Closing one that can't be converted
+
+A signed proposal can stay stuck: the client never signs the master agreement, or the agreement it renews was canceled or renewed another way. `IProposalConversionService.CloseAsync(estimateId, reason, userId)` closes it for good. It needs **Manage estimates** and **Manage agreements**, and a reason.
+
+- It runs under the lock of the conversion, so a proposal is converted or closed, never both, and it is refused once an agreement, an invoice or anything else was made of it.
+- The estimate is canceled with the reason in its history, which frees its prepayments and the renewal. A master agreement that still waits is revoked. The signature and the signed copy stay.
+- The client is told by e-mail (kind `ProposalClosed`, with `SignerName`, `Number`, `Reason` and `ViewUrl` for a template). A failed e-mail is tried again a few times; the card says when the client wasn't told.
 
 ## Renewal by a proposal
 
 An agreement, or its type, can say **Renew by a proposal the client signs** (`AgreementRenewalPolicy.ByProposal`) instead of **Renew on its own at its end**. It then never renews by itself. When it comes within its notice, `IProposalRenewalService.CreateAsync` drafts a proposal with the next version's terms, its recurring prices raised by the uplift, for the person who signed before. **Settings** → **Proposals** can send it at once; one a person changed is never sent by itself. Signing it renews the agreement as a new version (`ParentAgreementId`). Without a signature, the agreement expires at its end.
 
-A quantity that comes from a quantity source becomes the quantity of the day the renewal proposal is made: the client signs a number.
+A line of the renewal proposal names the line it renews (`SourceType` `AgreementLine`, `SourceId`), so the agreement goes on with it: its id, cost, own days, timing, how a part of a period is billed and where its quantity comes from. With the same id, the month, quarter or year where the two terms meet is billed once.
+
+A quantity that comes from a quantity source goes on being **counted for each period**. The proposal shows today's count and what it comes to, says that it is counted each time, and doesn't let staff type another number.
 
 ## Settings, recipes and deployment
 
@@ -98,9 +113,9 @@ The **Proposal settings** deployment step exports them. Import the waiver docume
 
 ## Follow-ups, workflows and personal data
 
-- With [Follow-ups](follow-ups.md) on, the **Unsigned proposal** kind (`ProposalFollowUp`) e-mails the signer 2, 5 and 10 days after the proposal was sent, inside the kind's send window. It stops when the proposal is signed, declined, withdrawn or expired, and when the person opted out of e-mail.
+- With [Follow-ups](follow-ups.md) on, the **Unsigned proposal** kind (`ProposalFollowUp`) e-mails the signer 2, 5 and 10 days after the proposal was sent, inside the kind's send window. Once the proposal is signed and only the master agreement is left, the e-mail asks for that one (`WaitingFor`). It stops when everything is signed, or the proposal is declined, withdrawn or expired, and when the person opted out of e-mail.
 - With Workflows on, **Proposal Converted** (`ProposalConvertedEvent`, category **Invoicing**) starts when a signed proposal became its agreement and invoice, correlated by the estimate's id, with `EstimateId`, `Number`, `Client`, `SignerName`, `SignerEmail`, `SignedUtc`, `AgreementId`, `InvoiceId` and `RenewsAgreementId` in the input.
-- `ProposalPersonalDataContributor` exports and erases the signer of a proposal, found by their e-mail address and by the record the proposal names. The document they signed stays with [Signatures](signatures.md), which keeps what proves the agreement.
+- `ProposalPersonalDataContributor` exports and erases the signer of a proposal, found by their e-mail address and by the record the proposal names. From an unsigned proposal, the frozen agreement, its summary and its document go. From a signed one, the person's name goes out of the frozen agreement as it does from an [agreement](agreements.md), and it can still be converted. The document they signed stays with [Signatures](signatures.md), which keeps what proves the agreement.
 
 ## What it doesn't do
 

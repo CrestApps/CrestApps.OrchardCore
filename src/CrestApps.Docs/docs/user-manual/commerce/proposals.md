@@ -26,6 +26,8 @@ A **proposal** is an [estimate](invoicing.md#estimates) your client signs online
 6. Write the **Terms**. Open **Merge fields for the terms** to see what is filled in for you, such as the client's name, the price and the term.
 7. Choose **Save and send**, then send it by e-mail, or copy the **Link for the customer**.
 
+The proposal shows the client what each recurring line comes to over the term, with tax. When the agreement starts in the middle of a month, quarter or year, the first and the last one are billed by their days, and the proposal says how.
+
 From then on the proposal doesn't change, whatever you change on the agreement type, the terms template or the settings. To change it, choose **Revise**: the client gets a new link, and the old one stops working.
 
 When the site can't send it, it says why, for example that a merge field is empty or that you may not set how the client is charged.
@@ -50,9 +52,13 @@ When something gets in the way, the card shows what. The site tries again by its
 
 A signed proposal can't be withdrawn. To end the agreement, cancel the agreement itself.
 
+### When it can't become an agreement
+
+Sometimes nothing can come of a signed proposal, for example because the client never signs the master agreement. If you may manage agreements, open the estimate's page, choose **Close without an agreement** on the **Proposal** card, enter the reason and confirm. The client gets an e-mail with your reason. What they prepaid can be used again, and their signature and signed copy are kept. You can't undo this, and you can't do it once an agreement or an invoice was made.
+
 ## Renew by a proposal
 
-On an [agreement or its type](../administration/agreements.md), choose **Renew by a proposal the client signs** when the client must sign each new term. When the end comes near, a proposal for the next term is drafted with its new prices. Check it and send it. The agreement is renewed when the client signs, and ends when they don't.
+On an [agreement or its type](../administration/agreements.md), choose **Renew by a proposal the client signs** when the client must sign each new term. When the end comes near, a proposal for the next term is drafted with its new prices. Check it and send it. A line whose quantity is counted, such as devices, shows today's count and goes on being counted for each period. The agreement is renewed when the client signs, and ends when they don't.
 
 To make it earlier, open the agreement and choose **Create the renewal proposal**.
 
@@ -65,4 +71,4 @@ Open **Settings** → **Proposals**:
 
 ## Reminders
 
-With [Follow-ups](../administration/follow-ups.md) on, clients who haven't signed are reminded by e-mail after 2, 5 and 10 days. Change the days, or turn it off, under **Settings** → **Follow-ups**, kind **Unsigned proposal**.
+With [Follow-ups](../administration/follow-ups.md) on, clients who haven't signed are reminded by e-mail after 2, 5 and 10 days. A client who signed the proposal but not the master agreement is reminded of that one. Change the days, or turn it off, under **Settings** → **Follow-ups**, kind **Unsigned proposal**.
