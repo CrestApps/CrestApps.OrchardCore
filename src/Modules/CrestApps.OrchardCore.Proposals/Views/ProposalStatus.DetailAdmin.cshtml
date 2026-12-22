@@ -53,6 +53,11 @@
             <p class="mb-2" role="status">@T["Waiting for the client to sign"]</p>
         }
 
+        @if (!string.IsNullOrEmpty(conversion?.AgreementProblem))
+        {
+            <div class="alert alert-warning text-break" role="status" data-proposal-agreement-problem>@conversion.AgreementProblem</div>
+        }
+
         @if (!string.IsNullOrEmpty(conversion?.InvoiceProblem))
         {
             <div class="alert alert-warning text-break" role="status">@conversion.InvoiceProblem</div>

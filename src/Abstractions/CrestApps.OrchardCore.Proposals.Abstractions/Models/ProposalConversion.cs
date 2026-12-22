@@ -36,6 +36,11 @@ public sealed class ProposalConversion
     public string AgreementId { get; set; }
 
     /// <summary>
+    /// Why the billing of the agreement didn't start, when someone deleted, suspended or canceled the agreement before it could.
+    /// </summary>
+    public string AgreementProblem { get; set; }
+
+    /// <summary>
     /// The first invoice it made.
     /// </summary>
     public string InvoiceId { get; set; }

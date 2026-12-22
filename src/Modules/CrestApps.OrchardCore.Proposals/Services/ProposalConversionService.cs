@@ -108,13 +108,14 @@ internal sealed class ProposalConversionService : IProposalConversionService
     }
 
     /// <summary>
-    /// Whether nothing was made of a signed proposal yet, as far as the proposal itself tells.
+    /// Whether nothing was made of a signed proposal yet that still counts, as far as the proposal itself and its invoices
+    /// tell. An invoice that was voided or deleted doesn't.
     /// </summary>
-    public static bool CanClose(Estimate estimate)
+    public static async Task<bool> CanCloseAsync(Estimate estimate, IInvoiceManager invoices, CancellationToken cancellationToken)
         => estimate.GetProposalConversion() is null or { ConvertedUtc: null, ClosedUtc: null, AgreementId: null }
-            && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted
-            && estimate.InvoiceIds.Count == 0
-            && !estimate.Conversions.Any(conversion => conversion.Status == EstimateConversionStatus.Done);
+            && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted or EstimateStatus.Invoiced
+            && !estimate.Conversions.Any(conversion => conversion.Status == EstimateConversionStatus.Done)
+            && !await invoices.HasInvoiceAsync(estimate, cancellationToken);
 
     public async Task<int> ConvertDueAsync(CancellationToken cancellationToken = default)
     {
@@ -200,11 +201,11 @@ internal sealed class ProposalConversionService : IProposalConversionService
             }
 
             // A renewal is saved before the proposal is accepted, so its agreement can be there and nothing here says so yet.
-            if (!CanClose(estimate) ||
+            if (!await CanCloseAsync(estimate, ProposalScopes.Get<IInvoiceManager>(services), cancellationToken) ||
                 estimate.GetProposalOffer()?.AgreementId is { Length: > 0 } agreementId &&
                 await ProposalScopes.Get<IAgreementManager>(services).FindByIdAsync(agreementId, cancellationToken) is not null)
             {
-                result.Error = S["Something was made of this proposal already, so it can't be closed. Finish its conversion, or cancel its agreement and invoice."];
+                result.Error = S["Something was made of this proposal already, so it can't be closed. Finish its conversion, or, when only an invoice was made, void or delete that invoice first."];
 
                 return (result, false);
             }
@@ -375,6 +376,7 @@ internal sealed class ProposalConversionService : IProposalConversionService
     private async Task<string> RunStepsAsync(string estimateId, AssentEvidence signature)
     {
         var offer = await _scopes.RunAsync(async services => (await FindAsync(services, estimateId)).GetProposalOffer());
+        var isDeleted = false;
 
         if (offer.RenewsAgreementId is not null)
         {
@@ -386,6 +388,9 @@ internal sealed class ProposalConversionService : IProposalConversionService
             {
                 return string.Join(" ", renewed.Errors);
             }
+
+            // Renewed by an attempt that stopped later, and deleted since. It isn't made again outside its versions.
+            isDeleted = renewed.Created is null;
         }
 
         var accepted = await _scopes.RunForSiteAsync(services => ProposalScopes.Get<IEstimateCommandService>(services)
@@ -398,7 +403,9 @@ internal sealed class ProposalConversionService : IProposalConversionService
 
         if (offer.AgreementJson is not null)
         {
-            var problem = await MakeAgreementAsync(estimateId, offer);
+            var problem = isDeleted
+                ? await FinishWithoutBillingAsync(estimateId, offer, null)
+                : await MakeAgreementAsync(estimateId, offer);
 
             if (problem is not null)
             {
@@ -444,10 +451,49 @@ internal sealed class ProposalConversionService : IProposalConversionService
             return string.Join(" ", activated.Errors);
         }
 
-        var billing = await _scopes.RunForSiteAsync(services => ProposalScopes.Get<IAgreementBillingService>(services).StartAsync(offer.AgreementId));
+        if (activated.Agreement?.Status == AgreementStatus.Active)
+        {
+            var billing = await _scopes.RunForSiteAsync(services => ProposalScopes.Get<IAgreementBillingService>(services).StartAsync(offer.AgreementId));
 
-        return billing.Succeeded ? null : string.Join(" ", billing.Errors);
+            if (!billing.Succeeded)
+            {
+                return string.Join(" ", billing.Errors);
+            }
+        }
+
+        var isBilled = activated.Agreement?.Status == AgreementStatus.Active
+            || activated.Agreement is not null && await _scopes.RunAsync(async services => await ProposalScopes.Get<IAgreementBillingService>(services).FindAsync(offer.AgreementId) is not null);
+
+        if (!isBilled)
+        {
+            return await FinishWithoutBillingAsync(estimateId, offer, activated.Agreement);
+        }
+
+        await SaveAsync(estimateId, conversion => conversion.AgreementProblem = null);
+
+        return null;
     }
+
+    // What staff did to the agreement stands, and trying again wouldn't change it. So the rest is made, and the proposal
+    // says why nothing is billed.
+    private async Task<string> FinishWithoutBillingAsync(string estimateId, ProposalOffer offer, Agreement agreement)
+    {
+        await SaveAsync(estimateId, conversion =>
+        {
+            conversion.AgreementId = offer.AgreementId;
+            conversion.AgreementProblem = SayWhyItIsNotBilled(agreement);
+        });
+
+        return null;
+    }
+
+    private string SayWhyItIsNotBilled(Agreement agreement)
+        => agreement?.Status switch
+        {
+            null => S["The agreement was deleted, so nothing is billed for it. Send a new proposal if the client still wants it."],
+            AgreementStatus.Paused => S["The agreement was suspended before its billing started. The billing starts by itself once the agreement is active again."],
+            _ => S["The agreement was no longer in force before its billing started, so nothing is billed for it."],
+        };
 
     // The invoice was made with the acceptance. What can't be right about it stops nothing else: it stays a draft, and the
     // proposal's page says why.

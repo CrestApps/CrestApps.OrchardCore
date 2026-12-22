@@ -344,7 +344,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
-            if (estimate.Status == EstimateStatus.Invoiced)
+            if (estimate.Status == EstimateStatus.Invoiced && await _invoices.HasInvoiceAsync(estimate, cancellationToken))
             {
                 result.Fail(S["An invoiced estimate can't be canceled. Void or credit its invoice instead."]);
 

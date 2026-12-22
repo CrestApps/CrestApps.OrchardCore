@@ -220,6 +220,107 @@ public sealed class ProposalTests
         Assert.Equal(auditId, Assert.Single((await FindAsync(tenant, next)).PrepaymentCredits).InvoiceId);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(AgreementStatus.Paused)]
+    [InlineData(AgreementStatus.Canceled)]
+    public async Task AnAgreementThatStaffTookOutOfForce_BeforeItsBillingStarted_DoesNotHoldUpTheRest(AgreementStatus? status)
+    {
+        // Arrange: signed, and the conversion stopped right after it made the agreement. Someone then changed that.
+        var tenant = await CreateTenantAsync();
+        var estimateId = await CreateProposalAsync(tenant, await CreateAccountAsync(tenant));
+        await SendAsync(tenant, estimateId);
+        await GetPageAsync(tenant, estimateId);
+        await using (await HoldAsync(tenant, estimateId))
+        {
+            await SignRequestAsync(tenant, (await FindAsync(tenant, estimateId)).GetProposalSigning().RequestId);
+        }
+
+        var offer = (await FindAsync(tenant, estimateId)).GetProposalOffer();
+
+        if (status is not null)
+        {
+            await _host.InTenantAsync(tenant, async services =>
+            {
+                var agreement = ProposalAgreements.Read(offer, DateOnly.FromDateTime(DateTime.UtcNow), DateTime.UtcNow);
+                agreement.Status = status.Value;
+                await services.GetRequiredService<IAgreementManager>().CreateAsync(agreement, TestContext.Current.CancellationToken);
+            });
+        }
+        else
+        {
+            Assert.True((await ConvertAsync(tenant, estimateId)).IsConverted);
+            await ChangeAsync(tenant, estimateId, estimate =>
+            {
+                var conversion = estimate.GetProposalConversion();
+                (conversion.ConvertedUtc, conversion.AnnouncedUtc, conversion.InvoiceId) = (null, null, null);
+                estimate.Put(conversion);
+            });
+            await DeleteAgreementAsync(tenant, offer.AgreementId);
+        }
+
+        // Act
+        var result = await ConvertAsync(tenant, estimateId);
+
+        // Assert: finished, with its invoice, and the proposal says why nothing is billed each month.
+        Assert.True(result.IsConverted, result.Error);
+        var stored = (await FindAsync(tenant, estimateId)).GetProposalConversion();
+        Assert.True(stored.IsDone());
+        Assert.NotNull(stored.InvoiceId);
+        Assert.Equal(status is null ? [] : new[] { status.Value }, (await ListAgreementsAsync(tenant)).Select(agreement => agreement.Status));
+        using var admin = await _host.CreateAdminClientAsync(tenant);
+        Assert.Contains("data-proposal-agreement-problem", await GetAsync(admin, $"Admin/estimates/Detail/{estimateId}"), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASignedProposalThatOnlyMadeAnInvoice_CanBeClosed_OnceThatInvoiceIsGone(bool isVoided)
+    {
+        // Arrange: accepted, which made a draft invoice, and stopped before the agreement was made.
+        var tenant = await CreateTenantAsync();
+        var estimateId = await CreateProposalAsync(tenant, await CreateAccountAsync(tenant));
+        await SendAsync(tenant, estimateId);
+        await SignAsync(tenant, estimateId);
+        await DeleteAgreementAsync(tenant, (await FindAsync(tenant, estimateId)).GetProposalOffer().AgreementId);
+        await ChangeAsync(tenant, estimateId, estimate =>
+        {
+            var conversion = estimate.GetProposalConversion();
+            (conversion.ConvertedUtc, conversion.AnnouncedUtc, conversion.AgreementId, conversion.InvoiceId) = (null, null, null, null);
+            conversion.NextAttemptUtc = DateTime.UtcNow.AddHours(1);
+            estimate.Put(conversion);
+            estimate.Conversions.Clear();
+        });
+        var invoiceId = Assert.Single((await FindAsync(tenant, estimateId)).InvoiceIds);
+
+        // Act
+        var refused = await CloseAsync(tenant, estimateId);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            if (isVoided)
+            {
+                var commands = services.GetRequiredService<IInvoiceCommandService>();
+                Assert.True((await commands.IssueAsync(invoiceId, TestContext.Current.CancellationToken)).Succeeded);
+                Assert.True((await commands.VoidAsync(invoiceId, "Not wanted", TestContext.Current.CancellationToken)).Succeeded);
+            }
+            else
+            {
+                var manager = services.GetRequiredService<IInvoiceManager>();
+                await manager.DeleteAsync(await manager.FindByIdAsync(invoiceId, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+            }
+        });
+        using var admin = await _host.CreateAdminClientAsync(tenant);
+        var page = await GetAsync(admin, $"Admin/estimates/Detail/{estimateId}");
+        var closed = await CloseAsync(tenant, estimateId);
+
+        // Assert
+        Assert.Contains("invoice", refused.Error, StringComparison.Ordinal);
+        Assert.Contains("data-proposal-close", page, StringComparison.Ordinal);
+        Assert.True(closed.Error is null, closed.Error);
+        Assert.Equal(EstimateStatus.Canceled, (await FindAsync(tenant, estimateId)).Status);
+        Assert.Empty(await ListAgreementsAsync(tenant));
+    }
+
     [Fact]
     public async Task ASignedProposalWhoseConversionNeverBegan_IsShownAsSigned_AndCanBeClosed()
     {
@@ -1104,6 +1205,13 @@ public sealed class ProposalTests
 
         return (result, sender.Sent.FirstOrDefault().Content);
     }
+
+    private Task DeleteAgreementAsync(TestTenant tenant, string agreementId)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            await manager.DeleteAsync(await manager.FindByIdAsync(agreementId, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+        });
 
     // Keeps the conversion of a proposal waiting, as another request that changes it does.
     private Task<IAsyncDisposable> HoldAsync(TestTenant tenant, string estimateId)

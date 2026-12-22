@@ -65,7 +65,7 @@ internal sealed class ProposalStatusDisplayDriver : DisplayDriver<Estimate>
             // A renewal is saved before the proposal says so, so its agreement is looked for as well.
             model.CanClose = model.CanConvert
                 && model.IsSigned
-                && ProposalConversionService.CanClose(estimate)
+                && await ProposalConversionService.CanCloseAsync(estimate, _invoices, CancellationToken.None)
                 && await _authorizationService.AuthorizeAsync(user, AgreementsPermissions.ManageAgreements)
                 && (string.IsNullOrEmpty(offer.AgreementId) || await _agreements.FindByIdAsync(offer.AgreementId) is null);
 

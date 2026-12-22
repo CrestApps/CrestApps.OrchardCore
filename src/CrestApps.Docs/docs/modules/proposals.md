@@ -71,7 +71,9 @@ The site makes all of this, not the client or the background task: staff decided
 
 A step that fails is tried again after 2, 4, 8 minutes and so on, up to every 6 hours. The **Proposal** card of the estimate shows the reason, and **Try again now** runs it at once. One that can't even be begun waits its turn as well, and keeps no other proposal waiting.
 
-A prepayment the client paid is on one open proposal at a time: another proposal sent meanwhile doesn't promise it again. The deposit of an estimate whose own work is still to be invoiced isn't offered.
+When staff deleted, suspended or canceled the agreement before its billing started, the conversion is finished without billing, and the card says why. A suspended agreement is billed once it is active again.
+
+A prepayment the client paid is on one proposal at a time, open or accepted and not converted yet: another proposal doesn't promise it again. Sending holds the lock of the prepayments, so two proposals sent at once don't either. The deposit of an estimate whose own work is still to be invoiced isn't offered.
 
 ### Closing one that can't be converted
 
@@ -79,7 +81,7 @@ Only the signature request tells whether a proposal is signed; the acceptance an
 
 A signed proposal can stay stuck: the client never signs the master agreement, or the agreement it renews was canceled or renewed another way. `IProposalConversionService.CloseAsync(estimateId, reason, userId)` closes it for good. It needs **Manage estimates** and **Manage agreements**, and a reason.
 
-- It runs under the lock of the conversion, so a proposal is converted or closed, never both, and it is refused once an agreement, an invoice or anything else was made of it.
+- It runs under the lock of the conversion, so a proposal is converted or closed, never both, and it is refused once an agreement or anything else was made of it. An invoice is in the way only while it counts: void or delete it, and the proposal can be closed.
 - The estimate is canceled with the reason in its history, which frees its prepayments and the renewal. A master agreement that still waits is revoked. The signature and the signed copy stay.
 - The client is told by e-mail (kind `ProposalClosed`, with `SignerName`, `Number`, `Reason` and `ViewUrl` for a template). A failed e-mail is tried again a few times; the card says when the client wasn't told.
 

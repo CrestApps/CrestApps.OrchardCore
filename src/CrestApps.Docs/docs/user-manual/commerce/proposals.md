@@ -54,7 +54,9 @@ A signed proposal can't be withdrawn. To end the agreement, cancel the agreement
 
 ### When it can't become an agreement
 
-Sometimes nothing can come of a signed proposal, for example because the client never signs the master agreement. If you may manage agreements, open the estimate's page, choose **Close without an agreement** on the **Proposal** card, enter the reason and confirm. The client gets an e-mail with your reason. What they prepaid can be used again, and their signature and signed copy are kept. You can't undo this, and you can't do it once an agreement or an invoice was made.
+Sometimes nothing can come of a signed proposal, for example because the client never signs the master agreement. If you may manage agreements, open the estimate's page, choose **Close without an agreement** on the **Proposal** card, enter the reason and confirm. The client gets an e-mail with your reason. What they prepaid can be used again, and their signature and signed copy are kept. You can't undo this, and you can't do it once an agreement was made. When only an invoice was made, void or delete that invoice first.
+
+When someone deletes, suspends or cancels the agreement before its billing starts, the proposal is still finished and its first invoice is made. The **Proposal** card then says that nothing is billed for the agreement, and why.
 
 ## Renew by a proposal
 
