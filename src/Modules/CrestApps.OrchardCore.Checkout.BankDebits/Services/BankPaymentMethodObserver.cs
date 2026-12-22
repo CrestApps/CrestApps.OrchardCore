@@ -49,7 +49,7 @@ internal sealed class BankPaymentMethodObserver : IBankAccountObserver
         // An authorization names the payment method. When the old one no longer counts for the numbers, the account gets a new
         // payment method, so the authorization its owner signs next is the one that is found.
         if (change.Has(BankAccountChangeKind.NumberChanged)
-            && !(account.Corrections.Count > 0 && (await _siteService.GetSettingsAsync<BankDebitSettings>()).KeepAuthorizationAfterCorrection)
+            && !(account.Corrections.LastOrDefault() is { IsFromBank: true } && (await _siteService.GetSettingsAsync<BankDebitSettings>()).KeepAuthorizationAfterCorrection)
             && await _methods.FindAsync(use.Owner, account.ItemId, cancellationToken) is not null)
         {
             await _methods.RemoveAsync(use.Owner, account.ItemId, cancellationToken);

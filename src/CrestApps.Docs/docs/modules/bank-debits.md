@@ -105,11 +105,11 @@ These keep a debit waiting instead of ending it: the authorization's charges for
 | Who changed them | The account | The authorization | Debits the bank has |
 | --- | --- | --- | --- |
 | A person, on this site | **Unverified** | A new one is needed. | Marked for a person |
-| The payer's own bank, with a notice of change about a debit or a small deposit | Stays as it is. A check that runs goes on. | A new one is needed, unless **Keep authorizations after the bank corrects an account** is on. | Go on |
+| The payer's own bank, with a notice of change about a debit or a small deposit | Stays as it is. A check that runs goes on. | A new one is needed, unless **Keep authorizations after the bank corrects an account** is on. That setting counts only for a notice the site fetched from the bank itself. | Go on |
 
 The payer's bank warrants that a corrected number is the same account, and Nacha's [account validation FAQ](https://www.nacha.org/system/files/2023-04/Account-Validation-FAQs-Oct-19-2020.pdf) says it need not be validated again. We found no rule that says whether the authorization goes on, so that setting is off. A file that was not sent yet is given up after a correction, and its debits go in a new one with the corrected numbers. When only the kind of account was corrected, the authorization stays.
 
-The site knows that a notice comes from the bank only when it fetched the file itself, with an `IAchFileTransport`. Anyone who imports a file by hand could have written it. So after a number was corrected by a hand import the account stays **Verified** for debits, but no refund, deposit or other credit goes to it (`BankAccount.NeedsCheckBeforePayout`) until it is checked again. See [Returns and notices of change](ach-origination.md#returns-and-notices-of-change).
+The site knows that a notice comes from the bank only when it fetched the file itself, with an `IAchFileTransport`. Anyone who imports a file by hand could have written it. So after a number was corrected by a hand import the payer always signs a new authorization, whatever the setting says, and nothing is taken from the new number before that. The account stays **Verified** for debits, but no refund, deposit or other credit goes to it (`BankAccount.NeedsCheckBeforePayout`) until it is checked again. See [Returns and notices of change](ach-origination.md#returns-and-notices-of-change).
 
 An account that receives direct deposit becomes **Unverified** after a correction about such a deposit. Debits of the same account wait until it is verified again, and a file that was not sent yet is given up. When the authorization has to be renewed because of the correction, they end instead, so that the payer is asked at once.
 

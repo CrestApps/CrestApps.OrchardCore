@@ -187,9 +187,14 @@ public sealed class BankDebitRules
             return new BankDebitVerdict(S["The bank account's numbers changed after the authorization was signed. A new authorization is needed."], BankDebitFailure.AuthorizationRevoked);
         }
 
-        // A correction by the bank is the same account. Whether the authorization still names it is for the site to say.
-        if (account.Corrections.Any(correction => correction.NumbersChanged && correction.CorrectedUtc > granted && !(correction.CorrectedUtc > batchedUtc))
-            && !(await _siteService.GetSettingsAsync<BankDebitSettings>()).KeepAuthorizationAfterCorrection)
+        // A correction by the bank is the same account. Whether the authorization still names it is for the site to say. Anyone
+        // can write a file that a person imports, so after one of those the account holder always signs again.
+        var corrections = account.Corrections
+            .Where(correction => correction.NumbersChanged && correction.CorrectedUtc > granted && !(correction.CorrectedUtc > batchedUtc))
+            .ToList();
+
+        if (corrections.Exists(correction => !correction.IsFromBank)
+            || (corrections.Count > 0 && !(await _siteService.GetSettingsAsync<BankDebitSettings>()).KeepAuthorizationAfterCorrection))
         {
             return new BankDebitVerdict(S["The bank corrected the account's numbers after the authorization was signed. A new authorization is needed."], BankDebitFailure.AuthorizationRevoked);
         }

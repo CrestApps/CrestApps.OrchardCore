@@ -1077,6 +1077,8 @@ public sealed class AchReturnService : IAchReturnService
 
         if (account.Corrections.LastOrDefault() is { } applied && applied != before)
         {
+            applied.IsFromBank = item.IsFromBank;
+
             // Whoever imports a file can write one, with a number of their own. The site only knows that a correction is the
             // bank's when it fetched the file itself.
             if (applied.NumbersChanged && !item.IsFromBank)

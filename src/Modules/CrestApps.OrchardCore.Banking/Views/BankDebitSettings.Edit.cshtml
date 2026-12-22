@@ -46,7 +46,7 @@
         <div class="form-check">
             <input asp-for="KeepAuthorizationAfterCorrection" class="form-check-input" />
             <label asp-for="KeepAuthorizationAfterCorrection" class="form-check-label">@T["Keep authorizations after the bank corrects an account"]</label>
-            <span class="hint dashed">@T["When the payer's bank corrects the numbers of an account, the account stays verified. Off, the payer signs a new authorization before anything more is collected. Ask your bank or an attorney before you turn it on."]</span>
+            <span class="hint dashed">@T["When the payer's bank corrects the numbers of an account, the account stays verified. Off, the payer signs a new authorization before anything more is collected. After a correction that someone imported by hand the payer always signs again. Ask your bank or an attorney before you turn it on."]</span>
         </div>
         <span asp-validation-for="KeepAuthorizationAfterCorrection" class="text-danger"></span>
     </div>

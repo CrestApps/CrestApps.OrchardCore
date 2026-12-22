@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Text;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Ach.Models;
 using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.BankDebits.Core.Handlers;
@@ -202,13 +204,28 @@ internal sealed class BankDebitsTestContext
     /// <summary>
     /// Imports and applies the bank's correction of the account of a debit.
     /// </summary>
-    public Task CorrectAsync(BankDebit debit, string code, string correctedData)
-        => Ach.ReturnService.ImportAsync(new AchReturnImportRequest
+    public async Task CorrectAsync(BankDebit debit, string code, string correctedData, bool isImportedByHand = false)
+    {
+        var content = AchReturnFiles.Build(AchReturnFiles.Notice(Ach.Entries.Entries.Single(entry => entry.TraceNumber == debit.Current.TraceNumber), code, correctedData));
+
+        if (isImportedByHand)
         {
-            Content = AchReturnFiles.Build(AchReturnFiles.Notice(Ach.Entries.Entries.Single(entry => entry.TraceNumber == debit.Current.TraceNumber), code, correctedData)),
-            FileName = "corrections.txt",
-            ApplyNotices = true,
-        }, TestContext.Current.CancellationToken);
+            await Ach.ReturnService.ImportAsync(new AchReturnImportRequest { Content = content, FileName = "corrections.txt", ApplyNotices = true }, TestContext.Current.CancellationToken);
+
+            return;
+        }
+
+        var transport = new StubAchFileTransport();
+        var profile = Ach.Profiles.Entries.Single();
+        var transportName = profile.TransportName;
+
+        transport.Waiting.Add(new AchIncomingFile { Key = "corrections", FileName = "corrections.txt", Content = Encoding.ASCII.GetBytes(content) });
+        Ach.Transports.Add(transport);
+        profile.TransportName = transport.Name;
+        await Ach.ReturnService.ReceiveAsync(applyNotices: true, TestContext.Current.CancellationToken);
+        profile.TransportName = transportName;
+        Ach.Transports.Remove(transport);
+    }
 
     /// <summary>
     /// Imports the bank's return of the debit as it was last presented.

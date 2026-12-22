@@ -30,7 +30,7 @@ A bank debit takes what a customer owes from their bank account, after they sign
 | **Banking days before it is presented again** | Counted from the day the return was imported. |
 | **Largest debit** | Leave it empty for no limit besides those of the originator. |
 | **Description on the bank statement** | What payers read beside your company name. |
-| **Keep authorizations after the bank corrects an account** | Off, a customer signs again when their bank corrected the account's number. Ask your bank before you turn it on. |
+| **Keep authorizations after the bank corrects an account** | Off, a customer signs again when their bank corrected the account's number. They always sign again when someone imported the correction by hand. Ask your bank before you turn it on. |
 | **Tries to enter the amounts**, **Days to enter the amounts**, **Checks of one account in 30 days** | How strict the check with two small deposits is. |
 
 ## Send debits to your bank

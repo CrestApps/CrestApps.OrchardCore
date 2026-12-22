@@ -86,7 +86,8 @@ public sealed class BankDebitSettings
 
     /// <summary>
     /// Gets or sets whether an authorization goes on after the bank corrected the numbers of the account it names. Off, the
-    /// account holder signs again. Ask your bank or an attorney before turning it on.
+    /// account holder signs again, as they always do after a correction that a person imported by hand. Ask your bank or an
+    /// attorney before turning it on.
     /// </summary>
     public bool KeepAuthorizationAfterCorrection { get; set; }
 

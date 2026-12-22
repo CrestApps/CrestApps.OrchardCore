@@ -176,6 +176,37 @@ public sealed class BankDebitCorrectionTests
         Assert.Equal(keeps ? ["6789", "4321"] : ["6789"], _context.Ach.Entries.Entries.Select(entry => entry.AccountNumberLastFour));
     }
 
+    // Anyone who imports a file can write one, with an account number of their own.
+    [Theory]
+    [InlineData("C01", "987654321")]
+    [InlineData("C03", "011000015   987654321")]
+    public async Task ANumberCorrectedByAHandImport_NeedsANewAuthorization_WhateverTheSiteKeeps(string code, string correctedData)
+    {
+        // Arrange
+        var (account, sent) = await SentAsync();
+
+        _context.Settings.KeepAuthorizationAfterCorrection = true;
+
+        var waiting = (await _context.Service.CreateAsync(BankDebitsTestContext.Request(account, "2"), TestContext.Current.CancellationToken)).Debit;
+
+        _context.Ach.Banking.Now = _context.Ach.Banking.Now.AddHours(1);
+
+        // Act
+        await _context.CorrectAsync(sent, code, correctedData, isImportedByHand: true);
+        await _context.Service.CreateFileAsync(new BankDebitFileRequest { OriginatorId = _context.Ach.Profiles.Entries.Single().ItemId }, TestContext.Current.CancellationToken);
+
+        var next = await _context.Service.CreateAsync(BankDebitsTestContext.Request(account, "3"), TestContext.Current.CancellationToken);
+
+        await _context.Service.StopAsync(account.ItemId, null, TestContext.Current.CancellationToken);
+
+        // Assert: nothing goes to the new number, and what the bank had already goes on.
+        Assert.Equal("4321", BankAccountNumbers.LastDigits(account));
+        Assert.Equal((BankDebitStatus.Canceled, BankDebitFailure.AuthorizationRevoked), (waiting.Status, waiting.Failure));
+        Assert.Equal((false, BankDebitFailure.AuthorizationRevoked), (next.Succeeded, next.Failure));
+        Assert.Equal(["6789"], _context.Ach.Entries.Entries.Select(entry => entry.AccountNumberLastFour));
+        Assert.False(sent.NeedsReview, sent.ReviewNote);
+    }
+
     [Fact]
     public async Task ANumberAPersonChangedBetweenTwoCorrections_NeedsANewAuthorization()
     {
@@ -236,6 +267,7 @@ public sealed class BankDebitCorrectionTests
     {
         _context.Ach.Banking.Now = _context.Ach.Banking.Now.AddHours(1);
         Assert.Empty(_context.Ach.Banking.Service.ApplyCorrection(account, null, changesTheNumber ? "987654321" : null, BankAccountKind.Savings));
+        account.Corrections[^1].IsFromBank = true;
         Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, BankAccountStatus.Unverified, "The bank corrected the account.", cancellationToken: TestContext.Current.CancellationToken));
     }
 

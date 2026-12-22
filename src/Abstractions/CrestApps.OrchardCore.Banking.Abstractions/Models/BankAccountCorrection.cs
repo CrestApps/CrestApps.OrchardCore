@@ -12,6 +12,12 @@ public sealed class BankAccountCorrection
     public bool NumbersChanged { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the site fetched the correction from the bank itself. Anyone can write a file that a person
+    /// imports, so without this nobody knows that the bank asked for it.
+    /// </summary>
+    public bool IsFromBank { get; set; }
+
+    /// <summary>
     /// Gets or sets when it was applied, in UTC.
     /// </summary>
     public DateTime CorrectedUtc { get; set; }
