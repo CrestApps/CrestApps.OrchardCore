@@ -357,9 +357,13 @@ internal sealed class ParentToolHarness : IAsyncDisposable
 
                 if (SetupError is not null)
                 {
-                    entry.Status = ChildTenantStatus.Failed;
-                    entry.Error = SetupError;
-                    await EntryStore.SaveAsync(entry);
+                    // A site that runs is not given up: its entry stays as it is.
+                    if (States.GetValueOrDefault(id) != ChildTenantRuntimeState.Running)
+                    {
+                        entry.Status = ChildTenantStatus.Failed;
+                        entry.Error = SetupError;
+                        await EntryStore.SaveAsync(entry);
+                    }
 
                     return TenantHierarchyResult.Failure(SetupError);
                 }

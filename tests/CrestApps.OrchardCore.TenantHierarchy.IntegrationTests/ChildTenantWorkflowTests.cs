@@ -834,6 +834,47 @@ public sealed class ChildTenantWorkflowTests : IAsyncLifetime
         Assert.True(_fixture.Host.GetSettings(entry.TenantName).IsRunning());
     }
 
+    [Fact]
+    public async Task AChildMovedWhileItsParentIsOffline_HasItsSetupAccountTurnedOff()
+    {
+        // Arrange: nobody can read the entry of the old parent, which says that the setup was not finished.
+        var slug = NewSlug("moving");
+        await RunCreateAsync(NewOwner(), slug);
+        var entry = await FindBySlugAsync(slug);
+        await SetBootstrapUserEnabledAsync(entry.TenantName, entry.BootstrapUserId);
+        await UpdateEntryAsync(entry.EntryId, stored => stored.Status = ChildTenantStatus.Provisioning);
+        await _fixture.Host.ShellHost.UpdateShellSettingsAsync(_fixture.Host.GetSettings(Parent).AsDisabled());
+
+        // Act
+        TenantHierarchyResult moved;
+
+        try
+        {
+            moved = await _fixture.Host.InTenantAsync(ShellSettings.DefaultShellName, services =>
+                services.GetRequiredService<TenantHierarchyPlatformService>().MoveChildAsync(entry.TenantName, TenantHierarchyFixture.FirmB));
+        }
+        finally
+        {
+            await _fixture.Host.ShellHost.UpdateShellSettingsAsync(_fixture.Host.GetSettings(Parent).AsRunning());
+        }
+
+        await _fixture.Host.InTenantAsync(TenantHierarchyFixture.FirmB, services => services.GetRequiredService<ChildTenantManager>().ContinueInterruptedAsync());
+
+        // Assert
+        Assert.True(moved.Succeeded, moved.Error);
+        Assert.False(await IsUserEnabledAsync(entry.TenantName, entry.BootstrapUserId));
+
+        // Clean up from both parents.
+        var movedId = _fixture.Host.GetSettings(entry.TenantName).GetHierarchyEntryId();
+        await _fixture.Host.InTenantAsync(TenantHierarchyFixture.FirmB, async services =>
+        {
+            var manager = services.GetRequiredService<ChildTenantManager>();
+            await manager.SuspendAsync(movedId);
+            await manager.RemoveAsync(movedId);
+        });
+        await _fixture.Host.InTenantAsync(Parent, services => services.GetRequiredService<ChildTenantManager>().DismissAsync(entry.EntryId));
+    }
+
     [Theory]
     [InlineData(ChildTenantStatus.Provisioning)]
     [InlineData(ChildTenantStatus.Failed)]

@@ -561,8 +561,9 @@ public sealed class TenantHierarchyPlatformService
             DatabasePool = child[TenantHierarchyConstants.SettingsKeys.DatabasePool],
             ProvisionedResource = child[TenantHierarchyConstants.SettingsKeys.ProvisionedResource],
             BootstrapUserId = movedEntry?.BootstrapUserId,
+            // Without the old entry nobody knows, so the setup is finished again, which changes nothing when it was.
             IsSetupAccountOpen = !child.IsUninitialized() &&
-                movedEntry is { IsSetupAccountOpen: true } or { Status: ChildTenantStatus.Provisioning or ChildTenantStatus.Failed },
+                movedEntry is null or { IsSetupAccountOpen: true } or { Status: ChildTenantStatus.Provisioning or ChildTenantStatus.Failed },
             CreatedUtc = movedEntry?.CreatedUtc ?? _clock.UtcNow,
             CreatedByName = movedEntry?.CreatedByName,
         };

@@ -1070,6 +1070,72 @@ public sealed class ChildTenantAutomationTests
         Assert.Equal("after-policy", entry.Suspension.SettingsVersionId);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APersonWhoActsWhileAPolicyIsSaved_KeepsTheChildSuspended(bool isRemovalCanceled)
+    {
+        // Arrange: the policy wrote the settings again, and the suspension does not name their new version yet.
+        await using var harness = await ParentToolHarness.CreateAsync(policy => policy.RemovalGraceDays = 7);
+        await AddOwnedAsync(harness, "north");
+        await using var services = harness.Build();
+        var manager = services.GetRequiredService<ChildTenantManager>();
+        var target = new ChildTenantTarget(null, _owner);
+        await Automation(services).SuspendAsync(target, _actor, "Invoice 12 is overdue");
+        var tenantId = (await harness.EntryStore.FindByEntryIdAsync("entry-north")).TenantId;
+        var previous = harness.Versions["entry-north"];
+        harness.Versions["entry-north"] = "after-policy";
+
+        // Act
+        var acted = isRemovalCanceled
+            ? await manager.RemoveAsync("entry-north")
+            : await manager.HoldSuspensionAsync("entry-north", "Under investigation");
+        await manager.KeepSuspensionsAsync(new Dictionary<string, (string Previous, string Current)>(StringComparer.Ordinal) { [tenantId] = (previous, "after-policy") });
+
+        if (isRemovalCanceled)
+        {
+            // The entry of a removal is restored without the manager, whose own hold would hide a missing one.
+            await harness.ChangeInAnotherRequestAsync("entry-north", entry => entry.Status = ChildTenantStatus.Ready);
+        }
+
+        var paid = await Automation(services).ResumeAsync(target, _actor);
+
+        // Assert
+        Assert.True(acted.Succeeded, acted.Error);
+        Assert.False(paid.Succeeded);
+        Assert.Equal(ChildTenantRuntimeState.Suspended, harness.States["entry-north"]);
+
+        if (!isRemovalCanceled)
+        {
+            Assert.Equal("Under investigation", Assert.Single(harness.AuditEvents, item => item.Name == HierarchyAuditEventNames.SuspensionHeld).AuditTrailEventItem.Details);
+        }
+    }
+
+    [Fact]
+    public async Task Maintenance_ThatCannotTurnOffTheAccountOfAChildBeingRemoved_EndsTheRemoval()
+    {
+        // Arrange: the platform turned the site on after its removal was interrupted.
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await harness.AddChildAsync("north", ChildTenantStatus.Removing);
+        await harness.ChangeInAnotherRequestAsync("entry-north", entry => entry.IsSetupAccountOpen = true);
+        harness.SetupError = "Its setup account could not be turned off.";
+        await using var services = harness.Build();
+        var manager = services.GetRequiredService<ChildTenantManager>();
+
+        // Act
+        await manager.ContinueInterruptedAsync();
+        var entry = await harness.EntryStore.FindByEntryIdAsync("entry-north");
+        var (status, isOpen) = (entry.Status, entry.IsSetupAccountOpen);
+        var suspended = await manager.SuspendAsync("entry-north");
+
+        // Assert: a person can act on it again, and its account is not forgotten.
+        Assert.Equal(ChildTenantStatus.Ready, status);
+        Assert.True(isOpen);
+        Assert.Single(harness.AuditEvents, item => item.Name == HierarchyAuditEventNames.RemovalFailed);
+        Assert.True(suspended.Succeeded, suspended.Error);
+        Assert.DoesNotContain("remove:entry-north", harness.BrokerCalls);
+    }
+
     [Fact]
     public async Task Retry_WhoseHostAnotherTenantTook_IsRefused()
     {

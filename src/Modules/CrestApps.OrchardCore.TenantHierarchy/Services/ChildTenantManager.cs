@@ -766,7 +766,7 @@ public sealed class ChildTenantManager
             if (Hold(info, reason))
             {
                 await _entryStore.SaveAsync(info.Entry);
-                await RecordAsync(HierarchyAuditEventNames.SuspensionHeld, info.Entry, info.Suspension.HoldReason);
+                await RecordAsync(HierarchyAuditEventNames.SuspensionHeld, info.Entry, info.Entry.Suspension.HoldReason);
             }
 
             return TenantHierarchyResult.Success;
@@ -819,10 +819,13 @@ public sealed class ChildTenantManager
         return isKept;
     }
 
-    // Keeps a suspension an automation made for the person who acts. Returns whether anything changed.
+    // Keeps a suspension an automation made for the person who acts. Returns whether anything changed. The version of the
+    // settings does not matter here: while the platform saves a policy, the suspension does not name the new one yet.
     private bool Hold(ChildTenantInfo info, string reason = null)
     {
-        if (_actor is not null || info.Suspension is not { CanBeLiftedByAutomation: true } suspension)
+        if (_actor is not null ||
+            info.State != ChildTenantRuntimeState.Suspended ||
+            info.Entry.Suspension is not { CanBeLiftedByAutomation: true } suspension)
         {
             return false;
         }
@@ -1125,7 +1128,8 @@ public sealed class ChildTenantManager
                     var finished = await SetupLockedAsync(entryId);
                     isEnded = finished.Succeeded;
 
-                    if (!finished.Succeeded || info.Entry.Status != ChildTenantStatus.Removing)
+                    // An interrupted removal ends below, also when the account could not be turned off, so a person can act.
+                    if (info.Entry.Status != ChildTenantStatus.Removing)
                     {
                         return finished;
                     }

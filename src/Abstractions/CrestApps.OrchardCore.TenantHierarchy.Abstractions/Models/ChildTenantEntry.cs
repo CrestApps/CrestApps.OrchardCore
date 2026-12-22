@@ -110,7 +110,7 @@ public sealed class ChildTenantEntry
     /// <summary>
     /// Gets or sets a value indicating whether the bootstrap administrator may still be able to sign in. It is saved
     /// before the site first runs and cleared once the account is disabled. Entries saved before this was recorded have
-    /// <see langword="false"/>, because their account was disabled during the setup.
+    /// <see langword="false"/>, which says nothing about their account: a failure to disable it was only logged.
     /// </summary>
     public bool IsSetupAccountOpen { get; set; }
 

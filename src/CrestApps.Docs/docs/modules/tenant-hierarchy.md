@@ -139,7 +139,13 @@ The **Tenant hierarchy maintenance** background task does this for a child nobod
 
 **Retry**, **Discard** and a repeated **Create Child Tenant** task never remove a site that exists. The parent and `ITenantHierarchyBroker` both read the stored state of the tenant right before a removal, and refuse one that is running or suspended. A child that shows **Setup failed** although its site exists is put right by suspending and resuming it, which finishes the setup, or is suspended and then removed like any other child.
 
-The registry entry records that the bootstrap account may be on (`IsSetupAccountOpen`) before the site first runs, and again before an unfinished site is resumed. A site that runs with that mark is unfinished, whatever its status: the maintenance task, and every change except a suspension, turns the account off first. An entry saved before this version has no mark.
+The registry entry records that the bootstrap account may be on (`IsSetupAccountOpen`) before the site first runs, and again before an unfinished site is resumed. A site that runs with that mark is unfinished, whatever its status: the maintenance task, and every change except a suspension, turns the account off first.
+
+An entry saved before this version has no mark, which does not prove that its bootstrap account is off: when that failed during the setup, it was only logged, and the child became ready all the same. The password of the account was random and never stored. To check a child made before this version:
+
+1. Open the child tenant and go to **Access control** → **Users**.
+2. Search for `hierarchy-bootstrap-`.
+3. When the account is enabled, select it and choose the bulk action **Disable**.
 
 A running site whose setup was not finished can be suspended. Any other change finishes the setup first, and fails with the reason when that is not possible. The first start of a tenant can take longer than the 30 seconds the parent waits for it: the setup then ends as busy, not as failed, and a repeat or the maintenance task finishes it.
 
