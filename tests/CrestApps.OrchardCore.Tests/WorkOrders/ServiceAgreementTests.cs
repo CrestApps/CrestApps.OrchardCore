@@ -402,7 +402,7 @@ public sealed class ServiceAgreementTests
         return agreement.ItemId;
     }
 
-    private static Task CompleteAsync(Setup setup, string id)
+    private static Task<bool> CompleteAsync(Setup setup, string id)
         => setup.Harness.RunAsync(async services =>
         {
             var service = services.GetRequiredService<WorkOrderService>();
