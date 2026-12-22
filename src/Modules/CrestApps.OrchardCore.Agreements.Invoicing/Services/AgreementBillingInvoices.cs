@@ -98,10 +98,13 @@ internal sealed class AgreementBillingInvoices
             var now = services.GetRequiredService<IClock>().UtcNow;
             var due = await services.GetRequiredService<AgreementBillingReader>().ReadAsync(agreement, record, today, cancellationToken);
             var problem = due.Problems.Count == 0 ? null : string.Join(" ", due.Problems);
-            var changed = record.Problem != problem || due.Nothing.Count > 0 || !SameSkipped(record.Skipped, due.Skipped);
+
+            // While it is suspended nothing is worked out, so what was shown stays.
+            var skipped = agreement.Status == AgreementStatus.Paused ? record.Skipped : due.Skipped;
+            var changed = record.Problem != problem || due.Nothing.Count > 0 || !SameSkipped(record.Skipped, skipped);
 
             record.Problem = problem;
-            record.Skipped = due.Skipped;
+            record.Skipped = skipped;
 
             foreach (var charge in due.Nothing)
             {
@@ -164,7 +167,10 @@ internal sealed class AgreementBillingInvoices
         });
 
     private static bool SameSkipped(List<AgreementBillingSkipped> before, List<AgreementBillingSkipped> after)
-        => before.Select(item => (item.Description, item.Count, item.LastDueDate)).SequenceEqual(after.Select(item => (item.Description, item.Count, item.LastDueDate)));
+        => before.Select(Of).SequenceEqual(after.Select(Of));
+
+    private static (string Description, AgreementBillingSkipReason Reason, decimal? Hours, int Count, DateOnly LastDueDate) Of(AgreementBillingSkipped item)
+        => (item.Description, item.Reason, item.Hours, item.Count, item.LastDueDate);
 
     // Issues the invoices that are still drafts, such as those just made and those a crash left behind.
     public async Task HandleInvoicesAsync(string agreementId, CancellationToken cancellationToken)

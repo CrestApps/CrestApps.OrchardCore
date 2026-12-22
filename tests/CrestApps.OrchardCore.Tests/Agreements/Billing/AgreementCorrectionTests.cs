@@ -343,6 +343,35 @@ public sealed class AgreementCorrectionTests
         Assert.Equal(MilestoneStatus.Pending, Assert.Single((await kit.FindAgreementAsync(agreement.ItemId)).Milestones).Status);
     }
 
+    // Marked by hand, it is meant to be billed, however early it was due.
+    [Fact]
+    public async Task AMilestoneMarkedBillable_IsBilled_AlsoWhenItWasDueBeforeTheFirstDayBilled()
+    {
+        // Arrange (as above: billing finds the agreement on 13 November)
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.Kind = AgreementKinds.FixedPrice;
+            item.StartDate = new DateOnly(2026, 9, 1);
+            item.Milestones =
+            [
+                new AgreementMilestone { Id = "design", Name = "Design", Amount = 1500m, DueDate = new DateOnly(2026, 11, 2) },
+                new AgreementMilestone { Id = "build", Name = "Build", Amount = 700m, DueDate = new DateOnly(2026, 11, 3) },
+            ];
+        }, tell: false);
+        kit.Now = Start.AddHours(2);
+        await kit.SyncDueAsync();
+
+        // Act
+        await kit.RunAsync(services => services.GetRequiredService<IAgreementMilestoneService>().MarkAsync(agreement.ItemId, "design", MilestoneStatus.Billable, cancellationToken: TestContext.Current.CancellationToken));
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        Assert.Equal(1500m, Assert.Single(await kit.InvoicesAsync()).Totals.Total);
+        Assert.Equal("Build", Assert.Single((await kit.FindAsync(agreement.ItemId)).Skipped).Description);
+    }
+
     // The last month of an agreement billed whole, up to 20 November, whose renewal bills the line in another way or not at
     // all: each day is billed once, whichever of the two is billed first.
     [Theory]

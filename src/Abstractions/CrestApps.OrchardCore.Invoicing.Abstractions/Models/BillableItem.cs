@@ -98,6 +98,12 @@ public sealed class BillableCandidate
 
     public DateOnly Date { get; set; }
 
+    /// <summary>
+    /// Gets or sets when the work started, in UTC, for whoever counts its day in another time zone than
+    /// <see cref="Date"/>; <see langword="null"/> when only the day is known.
+    /// </summary>
+    public DateTime? StartUtc { get; set; }
+
     public DocumentLineKind Kind { get; set; }
 
     public string Description { get; set; }

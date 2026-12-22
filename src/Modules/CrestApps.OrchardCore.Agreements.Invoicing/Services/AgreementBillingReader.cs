@@ -118,6 +118,9 @@ internal sealed class AgreementBillingReader
                 due.Problems.Add(S["The agreement has prices and no currency, so nothing is billed. Enter its currency and save it."]);
             }
 
+            // Hours alone need no currency: those without a rate are shown anyway.
+            AddOverage(due, agreement, record, today);
+
             return due;
         }
 
@@ -179,7 +182,7 @@ internal sealed class AgreementBillingReader
 
             if (isNew && IsLimited(agreement, record) && period.DueDate < record.BillFrom)
             {
-                due.Skip(DescriptionOf(period.Terms), period.DueDate);
+                due.Skip(DescriptionOf(period.Terms), period.DueDate, AgreementBillingSkipReason.BeforeBillFrom);
 
                 continue;
             }
@@ -401,41 +404,53 @@ internal sealed class AgreementBillingReader
         // change of terms, is billed for what was used until then. Time logged after a period closed counts in the first
         // period still open, also in that of a renewal, and is billed with that one only. Its id names the agreement and the
         // entitlement: agreements made from the same type share their entitlements' ids.
-        foreach (var period in agreement.ClosedPeriods ?? [])
+        // One closed without a rate is billed once its entitlement has one, at that rate; until then it is only shown.
+        foreach (var period in (agreement.ClosedPeriods ?? []).Where(period => period.Kind == EntitlementKind.Hours))
         {
-            if (period is { IsHistory: false, Kind: EntitlementKind.Hours, OverageRate: { } rate })
-            {
-                AddHours(period.Id, period.EntitlementName, period.Overage, rate, period.Start, period.End, note: null);
-            }
+            AddHours(period.Id, period.EntitlementId, period.EntitlementName, period.Overage, period.OverageRate, period.Start, period.End, note: null, period.IsHistory);
         }
 
         // Time logged after the last period closed, which no renewal counts. Each record of it is billed once.
-        foreach (var late in agreement.LateAdjustments ?? [])
+        foreach (var late in (agreement.LateAdjustments ?? []).Where(late => late.Kind == EntitlementKind.Hours))
         {
-            if (late is { Kind: EntitlementKind.Hours, OverageRate: { } rate })
-            {
-                AddHours(late.Id, late.EntitlementName, late.Overage, rate, late.PeriodStart, late.PeriodEnd, S["Logged after the period closed"].Value);
-            }
+            AddHours(late.Id, late.EntitlementId, late.EntitlementName, late.Overage, late.OverageRate, late.PeriodStart, late.PeriodEnd, S["Logged after the period closed"].Value, isHistory: false);
         }
 
-        void AddHours(string id, string name, decimal minutes, decimal rate, DateOnly start, DateOnly end, string note)
+        void AddHours(string id, string entitlementId, string name, decimal minutes, decimal? closedRate, DateOnly start, DateOnly end, string note, bool isHistory)
         {
             var key = OveragePrefix + id;
-            var amount = CurrencyScale.Round(minutes * rate / 60m, record.Currency);
+            var hours = Math.Round(minutes / 60m, 4, MidpointRounding.AwayFromZero);
 
-            if (minutes <= 0 || amount <= 0 || record.Charges.Exists(charge => charge.Key == key))
+            if (minutes <= 0 || record.Charges.Exists(charge => charge.Key == key))
             {
                 return;
             }
 
             if (IsLimited(agreement, record) && end < record.BillFrom)
             {
-                due.Skip(name, end);
+                due.Skip(name, end, AgreementBillingSkipReason.BeforeBillFrom, hours);
 
                 return;
             }
 
-            var hours = Math.Round(minutes / 60m, 4, MidpointRounding.AwayFromZero);
+            if (isHistory)
+            {
+                return;
+            }
+
+            if ((closedRate > 0 ? closedRate : agreement.Entitlements?.Find(entitlement => entitlement.Id == entitlementId)?.OverageRate) is not (> 0 and var rate))
+            {
+                due.Skip(name, end, AgreementBillingSkipReason.NoOverageRate, hours);
+
+                return;
+            }
+
+            var amount = CurrencyScale.Round(minutes * rate / 60m, record.Currency);
+
+            if (amount <= 0 || string.IsNullOrEmpty(record.Currency))
+            {
+                return;
+            }
 
             due.Items.Add(new AgreementBillingItem(
                 new AgreementBillingCharge
@@ -471,9 +486,10 @@ internal sealed class AgreementBillingReader
                 continue;
             }
 
-            if (IsLimited(agreement, record) && milestone.DueDate < record.BillFrom)
+            // One that someone marked billable is meant to be, however early it was due.
+            if (IsLimited(agreement, record) && milestone.Status != MilestoneStatus.Billable && milestone.DueDate < record.BillFrom)
             {
-                due.Skip(milestone.Name, milestone.DueDate.Value);
+                due.Skip(milestone.Name, milestone.DueDate.Value, AgreementBillingSkipReason.BeforeBillFrom);
 
                 continue;
             }

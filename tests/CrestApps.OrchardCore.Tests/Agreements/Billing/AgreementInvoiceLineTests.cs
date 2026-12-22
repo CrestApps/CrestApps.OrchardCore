@@ -109,6 +109,93 @@ public sealed class AgreementInvoiceLineTests
             => new() { ItemId = id, UserId = "user-9", UserName = "Pat", Source = TimeTrackerConstants.Sources.Ticket, ChargedTo = chargedTo, StartUtc = start, EndUtc = start.AddHours(1) };
     }
 
+    // Only time the agreement counts is its own: what is outside of its term, or on one that never began, is billed elsewhere.
+    [Theory]
+    [InlineData("during", true)]
+    [InlineData("before", false)]
+    [InlineData("draft", false)]
+    [InlineData("sent for signature", false)]
+    [InlineData("ended", false)]
+    [InlineData("last evening", true)]
+    [InlineData("before the hours start", false)]
+    [InlineData("canceled", false)]
+    [InlineData("before it was canceled", true)]
+    [InlineData("suspended", true)]
+    [InlineData("renewed", true)]
+    [InlineData("renewed without hours", false)]
+    public async Task TimeIsCovered_OnlyWhileTheAgreementCountsIt(string when, bool expected)
+    {
+        // Arrange (the work starts on 10 November at 02:00 UTC, which is the 9th in New York)
+        await using var kit = await CreateAsync();
+        var start = new DateTime(2026, 11, 10, 2, 0, 0, DateTimeKind.Utc);
+        AgreementEntitlement[] hours = [new() { Id = "h", Name = "Support hours", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }];
+        var agreement = await kit.CreateAgreementAsync(item => item.Entitlements = [.. hours], tell: false);
+        var renewal = await kit.CreateAgreementAsync(
+            item =>
+            {
+                item.StartDate = new DateOnly(2026, 11, 6);
+                item.Entitlements = when == "renewed" ? [.. hours] : [];
+            },
+            tell: false);
+        await kit.ChangeAsync(agreement.ItemId, item =>
+        {
+            switch (when)
+            {
+                case "before":
+                    item.StartDate = new DateOnly(2026, 11, 11);
+                    break;
+                case "draft":
+                    item.Status = AgreementStatus.Draft;
+                    break;
+                case "sent for signature":
+                    item.Status = AgreementStatus.PendingSignature;
+                    break;
+                case "ended":
+                    item.EndDate = new DateOnly(2026, 11, 9);
+                    break;
+                case "last evening":
+                    item.TimeZoneId = "America/New_York";
+                    item.EndDate = new DateOnly(2026, 11, 9);
+                    break;
+                case "before the hours start":
+                    item.Entitlements[0].From = new DateOnly(2026, 11, 12);
+                    break;
+                case "canceled":
+                    item.Status = AgreementStatus.Canceled;
+                    item.CanceledUtc = start.AddDays(-2);
+                    break;
+                case "before it was canceled":
+                    item.Status = AgreementStatus.Canceled;
+                    item.CanceledUtc = start.AddDays(2);
+                    break;
+                case "suspended":
+                    item.Status = AgreementStatus.Paused;
+                    item.Suspensions = [new AgreementSuspension { FromUtc = start.AddDays(-3) }];
+                    break;
+                case "renewed" or "renewed without hours":
+                    item.Status = AgreementStatus.Renewed;
+                    item.EndDate = new DateOnly(2026, 11, 5);
+                    item.RenewedById = renewal.ItemId;
+                    break;
+            }
+        });
+
+        // Act
+        var covered = await kit.RunAsync(services => services.GetServices<IBillableCoverage>().Single().IsCoveredAsync(
+            new BillableCandidate
+            {
+                Id = "entry",
+                Kind = DocumentLineKind.Time,
+                Date = DateOnly.FromDateTime(start),
+                StartUtc = start,
+                ChargedTo = new RecordRef(AgreementsConstants.RecordKind, agreement.ItemId),
+            },
+            TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal(expected, covered);
+    }
+
     private static ContentItem ProductOf(TaxationPart part)
     {
         var product = new ContentItem { ContentItemId = "product", ContentType = "Product" };

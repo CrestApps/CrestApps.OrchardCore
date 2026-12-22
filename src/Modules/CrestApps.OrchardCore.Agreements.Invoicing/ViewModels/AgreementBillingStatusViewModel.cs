@@ -49,7 +49,7 @@ public class AgreementBillingStatusViewModel
     public IReadOnlyList<Invoice> Voided { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets what isn't billed because it was due before the first day billed.
+    /// Gets or sets what the agreement comes to and isn't billed, and why.
     /// </summary>
     public IReadOnlyList<AgreementBillingSkipped> Skipped { get; set; } = [];
 

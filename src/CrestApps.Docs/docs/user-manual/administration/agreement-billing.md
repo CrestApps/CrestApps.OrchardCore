@@ -41,7 +41,13 @@ An active agreement is billed on its own, within the hour:
 
 An agreement that starts, changes or ends inside a period is billed by the day for the lines set to be, and whole for the others.
 
-**Billed from** is the first day billed. Leave it empty to bill a new agreement for everything, also a deposit due before it starts. An agreement that was active for more than a month before its billing started is billed from the day it started, not for the past. Fill it in to say otherwise; it can't change once something is billed. What was due before that day is listed on the card under **Not billed**, so you can invoice it yourself if you need to.
+**Billed from** is the first day billed. Leave it empty to bill a new agreement for everything, also a deposit due before it starts. An agreement that was active for more than a month before its billing started is billed from the day it started, not for the past. Fill it in to say otherwise; it can't change once something is billed. What was due before that day is listed on the card under **Not billed**, so you can invoice it yourself if you need to. To bill a milestone listed there after all, mark it billable.
+
+## Extra hours without a rate
+
+Hours past what the agreement gives, when it has no **Overage rate**, are listed on the card under **Not billed**. They still belong to the agreement, so you don't find them when you bill time on another invoice. Enter an overage rate to bill them, also those of earlier periods back to **Billed from**.
+
+Hours logged for a day before the agreement starts or after it ends aren't its own: bill them on any invoice.
 
 ## See how the billing stands
 

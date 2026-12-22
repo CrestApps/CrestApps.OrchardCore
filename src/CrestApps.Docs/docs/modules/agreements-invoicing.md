@@ -19,12 +19,16 @@ Charging automatically also needs [Checkout](checkout.md) with a payment provide
 | Charge | Billed | Key |
 | --- | --- | --- |
 | A period of a recurring line | In advance: the first day it covers. In arrears: the last | `line:{line}\|{frequency}\|{timing}\|{first day of the period}` |
-| The overage of a closed period of an hours entitlement | When the period closes, at the rate it closed with | `overage:{closed period id}` |
+| The overage of a closed period of an hours entitlement | When the period closes, at the rate it closed with. One that closed without a rate is billed at the entitlement's rate once it has one | `overage:{closed period id}` |
 | Overage logged after the last period of an agreement that ended | When Agreements records it, at the rate of its period, on a line of its own | `overage:{late adjustment id}` |
 | A milestone | When it is billable: on its due day, or when it is marked so | `milestone:{milestone}` |
 | A top-up with a price | When it is bought, in the same transaction. Refused when the agreement is charged automatically and its account has no payment method; a card declined afterwards leaves its invoice unpaid, and the top-up stays | `topup:{purchase}` |
 
 This module is the only one that bills the overage of an agreement. Time charged to an agreement that has hours, or covers without a limit, isn't offered to other invoices: the module registers an `IBillableCoverage` ([Invoicing](invoicing.md)) that leaves it out. A feature that bills time without a billable source must leave it out itself, or the customer pays twice.
+
+Only time the agreement counts is covered: done from its first day to its last, in its time zone, and from the day its hours start (`From`). Time outside of that, or charged to an agreement that is still a draft or waits for its signature, is offered to other invoices. Time done while it is suspended is covered, since it uses its hours. After a cancellation the day it was canceled is still covered and later days aren't. Time charged to an agreement that was renewed counts in the renewal, so the renewal's hours decide.
+
+Hours past what is included stay the agreement's, also when there is no overage rate to bill them at: they aren't offered to other invoices. The card lists them, with why they aren't billed: no overage rate, or due before **Billed from**. Giving the entitlement a rate bills those of every period since **Billed from** that closed without one.
 
 Money entitlements and retainers stay hidden: nothing counts what is billed against them yet.
 
@@ -53,7 +57,7 @@ Amounts are `decimal`, rounded to the currency's own precision, halves away from
 
 `BillFrom` is the day set on the agreement; else its start, when it started at most 31 days before its billing starts; else today. A renewal keeps the day of the agreement it renews.
 
-It limits only an agreement that ran before it, whose start is earlier: what was due before the day isn't billed, and the card lists it (`AgreementBillingRecord.Skipped`). A new agreement is billed for everything, such as a deposit due before its start.
+It limits only an agreement that ran before it, whose start is earlier: what was due before the day isn't billed, and the card lists it (`AgreementBillingRecord.Skipped`). A milestone someone marked billable is billed anyway. A new agreement is billed for everything, such as a deposit due before its start.
 
 What is due is decided by the site's day, in its time zone, whoever is signed in. An agreement that was there before this feature is found by the hourly run and billed from that day, by hand, whatever the settings say: nobody is charged without someone choosing it.
 
@@ -99,7 +103,7 @@ A charge that waited for a payment method, or was given up for want of one, is m
 
 ## Pages
 
-- **The agreement's Billing card** (`AgreementBillingDisplayDriver`): how it is collected and from when, and, with **View invoices**, the next invoice, the plans, the last five invoices, the void ones with **Bill again**, what isn't billed because it was due too early, what is missing or overdue, and **Bill now**. **Bill now** and **Bill again** need **Manage agreements** and **Issue invoices**. So does changing how the agreement is collected or from when: without **Issue invoices** both are read only, and a posted change is left out with a warning. A copy of an agreement keeps neither: it starts on the site's default, as any new agreement does. A renewal keeps both.
+- **The agreement's Billing card** (`AgreementBillingDisplayDriver`): how it is collected and from when, and, with **View invoices**, the next invoice, the plans, the last five invoices, the void ones with **Bill again**, what isn't billed and why, what is missing or overdue, and **Bill now**. **Bill now** and **Bill again** need **Manage agreements** and **Issue invoices**. So does changing how the agreement is collected or from when: without **Issue invoices** both are read only, and a posted change is left out with a warning. A copy of an agreement keeps neither: it starts on the site's default, as any new agreement does. A renewal keeps both.
   What a plan comes to is a price of the agreement, so it shows only with **View agreement prices, costs and profitability**; without it the card gives the day alone. Invoice totals show to whoever may view invoices.
 - **Amendments** say what changed of the billing in words, such as "Collected: by hand → automatically" (`AgreementBillingPartDescriber`). None of it is an amount.
 - **Settings → Agreements → Billing** (`AgreementBillingSettings`; **Manage the agreement billing settings**): the default collection, the payment term, whether invoices collected by hand are e-mailed, and whether unused days are credited.

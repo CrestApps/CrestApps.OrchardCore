@@ -258,6 +258,75 @@ public sealed class AgreementLateWorkBillingTests
         Assert.Equal((MilestoneStatus.Billed, again.ItemId), (milestone.Status, milestone.BillableItemId));
     }
 
+    // With hours and no rate, what goes past them is on no invoice: the card says so, and a rate bills it.
+    [Fact]
+    public async Task HoursPastTheAllowance_WithoutARate_AreShown_AndBilledOnceThereIsOne()
+    {
+        // Arrange (no currency either: an agreement of hours alone needs none)
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.Currency = null;
+            item.Entitlements = [Hours()];
+            item.Entitlements[0].OverageRate = null;
+        });
+        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc), 690));
+        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc), 660));
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2026, 12, 4));
+        await RunOnAsync(kit, agreement.ItemId, new DateOnly(2027, 1, 4));
+        var unbilled = await kit.InvoicesAsync();
+        var shown = Assert.Single((await kit.FindAsync(agreement.ItemId)).Skipped);
+
+        // Act
+        await kit.ChangeAsync(agreement.ItemId, item =>
+        {
+            item.Currency = "USD";
+            item.Entitlements[0].OverageRate = 120m;
+        });
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        Assert.Empty(unbilled);
+        Assert.Equal(
+            ("Support hours", AgreementBillingSkipReason.NoOverageRate, 2.5m, 2, new DateOnly(2026, 12, 31)),
+            (shown.Description, shown.Reason, shown.Hours, shown.Count, shown.LastDueDate));
+        Assert.Equal(300m, Assert.Single(await kit.InvoicesAsync()).Totals.Total);
+        Assert.Empty((await kit.FindAsync(agreement.ItemId)).Skipped);
+    }
+
+    [Fact]
+    public async Task HoursPastTheAllowance_BeforeTheFirstDayBilled_AreShown_AndARateBillsOnlyTheRest()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.StartDate = new DateOnly(2026, 10, 1);
+            item.Entitlements = [Hours()];
+            item.Entitlements[0].OverageRate = null;
+            item.Put(new AgreementBillingTerms { BillFrom = new DateOnly(2026, 11, 1) });
+        });
+        await kit.ChangeAsync(agreement.ItemId, item => item.ClosedPeriods =
+        [
+            Closed(agreement.ItemId, new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), 60, rate: null),
+            Closed(agreement.ItemId, new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), 90, rate: null),
+        ]);
+        await kit.SyncAsync(agreement.ItemId);
+        var before = (await kit.FindAsync(agreement.ItemId)).Skipped;
+
+        // Act
+        await kit.ChangeAsync(agreement.ItemId, item => item.Entitlements[0].OverageRate = 100m);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        Assert.Equal(
+            [(AgreementBillingSkipReason.BeforeBillFrom, 1m), (AgreementBillingSkipReason.NoOverageRate, 1.5m)],
+            before.OrderBy(skipped => skipped.Reason).Select(skipped => (skipped.Reason, skipped.Hours.Value)));
+        Assert.Equal(150m, Assert.Single(await kit.InvoicesAsync()).Totals.Total);
+        Assert.Equal(AgreementBillingSkipReason.BeforeBillFrom, Assert.Single((await kit.FindAsync(agreement.ItemId)).Skipped).Reason);
+    }
+
     // Closes the periods that are over, tells of it, and runs the billing twice.
     private static async Task RunOnAsync(AgreementBillingKit kit, string agreementId, DateOnly day)
     {

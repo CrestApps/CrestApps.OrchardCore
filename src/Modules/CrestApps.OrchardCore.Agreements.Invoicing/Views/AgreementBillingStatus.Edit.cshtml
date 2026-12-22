@@ -114,16 +114,27 @@
             {
                 <dt class="col-sm-4">@T["Not billed"]</dt>
                 <dd class="col-sm-8" data-agreement-skipped>
-                    <span class="d-block text-body-secondary">@T["Due before {0}, the first day billed:", Model.BillFrom.ToString("d", CultureInfo.CurrentCulture)]</span>
-                    <ul class="list-unstyled mb-0">
-                        @foreach (var skipped in Model.Skipped)
-                        {
-                            <li>
-                                <span>@skipped.Description</span>
-                                <span class="text-body-secondary">@T.Plural(skipped.Count, "due on {1}", "{0} times, last on {1}", skipped.LastDueDate.ToString("d", CultureInfo.CurrentCulture))</span>
-                            </li>
-                        }
-                    </ul>
+                    @foreach (var group in Model.Skipped.GroupBy(skipped => skipped.Reason).OrderBy(group => group.Key))
+                    {
+                        <div data-agreement-skipped-reason="@group.Key">
+                            <span class="d-block text-body-secondary">@(group.Key == AgreementBillingSkipReason.NoOverageRate
+                                ? T["Hours past what is included, without an overage rate. They are billed once the hours have one:"]
+                                : T["Due before {0}, the first day billed:", Model.BillFrom.ToString("d", CultureInfo.CurrentCulture)])</span>
+                            <ul class="list-unstyled mb-0">
+                                @foreach (var skipped in group)
+                                {
+                                    <li>
+                                        <span>@skipped.Description</span>
+                                        @if (skipped.Hours is { } hours)
+                                        {
+                                            <span>@T["{0} h", hours.ToString("0.##", CultureInfo.CurrentCulture)]</span>
+                                        }
+                                        <span class="text-body-secondary">@T.Plural(skipped.Count, "due on {1}", "{0} times, last on {1}", skipped.LastDueDate.ToString("d", CultureInfo.CurrentCulture))</span>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
                 </dd>
             }
             @if (Model.Voided.Count > 0)
