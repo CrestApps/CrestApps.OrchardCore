@@ -1,14 +1,15 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.PaymentAuthorizations.Models;
-using CrestApps.OrchardCore.PaymentAuthorizations.Services;
 using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Signatures.Core.Services;
 using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.PaymentAuthorizations.Core.Services;
 
@@ -20,34 +21,41 @@ namespace CrestApps.OrchardCore.PaymentAuthorizations.Core.Services;
 /// An erasure keeps an authorization that was granted, because it proves that the charges were allowed, and adds a warning
 /// that says how many were kept. One that was never granted proves nothing: one that still waits is withdrawn with its
 /// signature request, the names and addresses of the person are removed, and its signature request and timeline, which
-/// repeat them, are deleted.
+/// repeat them, are deleted. Everything is left to the caller to save, like the changes of the other contributors: a save
+/// here would make the session forget what the caller read, such as the customer who is erased, and its next save would add
+/// a second document and leave the first with the name.
 /// </remarks>
 internal sealed class PaymentAuthorizationPersonalDataContributor : IPersonalDataContributor
 {
     private readonly PaymentAuthorizationStore _store;
-    private readonly IPaymentAuthorizationService _authorizations;
+    private readonly PaymentAuthorizationRetention _retention;
     private readonly ISignatureRequestService _signatures;
+    private readonly SignatureRequestStore _requests;
     private readonly IServiceProvider _services;
+    private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
 
     public PaymentAuthorizationPersonalDataContributor(
         PaymentAuthorizationStore store,
-        IPaymentAuthorizationService authorizations,
+        PaymentAuthorizationRetention retention,
         ISignatureRequestService signatures,
+        SignatureRequestStore requests,
         IServiceProvider services,
+        IClock clock,
         IStringLocalizer<PaymentAuthorizationPersonalDataContributor> stringLocalizer)
     {
         _store = store;
-        _authorizations = authorizations;
+        _retention = retention;
         _signatures = signatures;
+        _requests = requests;
         _services = services;
+        _clock = clock;
         S = stringLocalizer;
     }
 
     /// <summary>
-    /// Gets the order: before the signature requests and their timeline are erased, because withdrawing an authorization
-    /// closes its request and writes on the timeline.
+    /// Gets the order: before the signature requests and their timeline are erased, because the request says who was asked.
     /// </summary>
     public int Order => -20;
 
@@ -80,35 +88,21 @@ internal sealed class PaymentAuthorizationPersonalDataContributor : IPersonalDat
 
         var kept = 0;
 
-        foreach (var found in await _store.ListForPersonAsync(context.Subject.Emails, context.Subject.UserIds, cancellationToken))
+        // Each is read again by its id when its turn comes, so what is saved is always the document as it is now.
+        var ids = (await _store.ListForPersonAsync(context.Subject.Emails, context.Subject.UserIds, cancellationToken))
+            .Select(found => found.ItemId)
+            .ToArray();
+
+        foreach (var id in ids)
         {
-            var authorization = found;
-
-            if (authorization.Status == PaymentAuthorizationStatus.Pending)
-            {
-                // The link must stop working before the request no longer says who it is for.
-                var withdrawn = await _authorizations.RevokeAsync(new PaymentAuthorizationRevoke
-                {
-                    AuthorizationId = authorization.ItemId,
-                    Reason = S["The signer's or the payer's personal data was erased."].Value,
-                }, cancellationToken);
-
-                if (!withdrawn.Succeeded)
-                {
-                    context.Result.Warnings.Add(S["The payment authorization {0} waits for a signature and could not be withdrawn, so it still names the person. Erase again in a moment.", authorization.ItemId].Value);
-
-                    continue;
-                }
-
-                authorization = await _store.FindFreshAsync(authorization.ItemId, cancellationToken);
-            }
+            var authorization = await _store.FindFreshAsync(id, cancellationToken);
 
             if (authorization is null)
             {
                 continue;
             }
 
-            if (authorization.GrantedUtc is not null)
+            if (authorization.GrantedUtc is not null || !await WithdrawAsync(authorization, cancellationToken))
             {
                 kept++;
 
@@ -125,30 +119,73 @@ internal sealed class PaymentAuthorizationPersonalDataContributor : IPersonalDat
         }
     }
 
+    // Closes one that waits, with its link. Returns false when it was signed and is about to be granted: that is evidence too.
+    private async Task<bool> WithdrawAsync(PaymentAuthorization authorization, CancellationToken cancellationToken)
+    {
+        if (authorization.Status != PaymentAuthorizationStatus.Pending)
+        {
+            return true;
+        }
+
+        var request = string.IsNullOrEmpty(authorization.SignatureRequestId)
+            ? null
+            : await _requests.FindFreshAsync(authorization.SignatureRequestId, cancellationToken);
+
+        if (request?.Status == SignatureRequestStatus.Signed)
+        {
+            return false;
+        }
+
+        var now = DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc);
+        var reason = S["The signer's or the payer's personal data was erased."].Value;
+
+        if (request?.Status == SignatureRequestStatus.Pending)
+        {
+            // Saved with a version check before it is deleted, so when someone signs it at this moment the erasure fails as a
+            // whole and nothing is lost.
+            request.Status = SignatureRequestStatus.Revoked;
+            request.ClosedUtc = now;
+            request.RevokeReason = reason;
+            await _requests.UpdateAsync(request, cancellationToken);
+        }
+
+        authorization.Status = PaymentAuthorizationStatus.Cancelled;
+        authorization.EndedUtc = now;
+        authorization.EndReason = reason;
+        authorization.RetainUntilUtc = await _retention.GetRetainUntilUtcAsync(now);
+
+        return true;
+    }
+
     private async Task EraseAsync(PaymentAuthorization authorization, PersonalDataAnonymizeContext context, CancellationToken cancellationToken)
     {
         // The signer and the payer can be two people, or a person and a company: only this person's data goes.
+        PersonalDataSubject signer = null;
+        var isPayer = string.Equals(authorization.Payer.Kind, PartyKinds.User, StringComparison.OrdinalIgnoreCase) && context.Subject.IsUser(authorization.Payer.Id);
+
         if (context.Subject.IsUser(authorization.SignerUserId) || context.Subject.IsEmail(authorization.SignerEmail))
         {
+            // The request may know the person by their e-mail address alone, while the record holds their name.
+            signer = new PersonalDataSubject(authorization.SignerUserId, authorization.SignerEmail);
+            signer.AddName(authorization.SignerName);
+
+            // A contact, a customer or a dependent is a person too, and one who signs for themself has the same name twice.
+            isPayer = isPayer || string.Equals(authorization.PayerName?.Trim(), authorization.SignerName?.Trim(), StringComparison.OrdinalIgnoreCase);
             authorization.SignerName = context.ReplaceName(authorization.SignerName);
             authorization.SignerEmail = null;
             authorization.SignerUserId = null;
         }
 
-        if (string.Equals(authorization.Payer.Kind, PartyKinds.User, StringComparison.OrdinalIgnoreCase) && context.Subject.IsUser(authorization.Payer.Id))
-        {
-            authorization.PayerName = context.ReplaceName(authorization.PayerName);
-        }
-
+        authorization.PayerName = isPayer ? context.ReplaceName(authorization.PayerName) : context.Scrub(authorization.PayerName);
         authorization.MethodLabel = null;
         authorization.Last4 = null;
         authorization.Text = null;
-        authorization.EndReason = context.Scrub(authorization.EndReason);
+        authorization.EndReason = Scrub(authorization.EndReason);
 
         if (authorization.Scope is { } scope)
         {
-            scope.SourceName = context.Scrub(scope.SourceName);
-            scope.SourceDescription = context.Scrub(scope.SourceDescription);
+            scope.SourceName = Scrub(scope.SourceName);
+            scope.SourceDescription = Scrub(scope.SourceDescription);
         }
 
         await _store.UpdateAsync(authorization, cancellationToken);
@@ -165,5 +202,8 @@ internal sealed class PaymentAuthorizationPersonalDataContributor : IPersonalDat
         {
             await timeline.DeleteAllAsync(new RecordRef(PaymentAuthorizationsConstants.RecordKind, authorization.ItemId), cancellationToken);
         }
+
+        string Scrub(string text)
+            => context.Scrub(signer is null ? text : signer.Scrub(text, context.ReplacementText));
     }
 }

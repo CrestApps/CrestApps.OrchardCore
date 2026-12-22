@@ -14,7 +14,7 @@ Payment Authorizations owns a payer's signed permission to charge a saved method
 ## Ask for one
 
 1. Check the user's permission first; the service trusts its caller.
-2. `RequestAsync(new PaymentAuthorizationCreate { Payer, Rail, MethodReference, MethodLabel, Last4, Scope, SignerName, SignerEmail, SignerUserId, SendEmail })`. `Payer` is a `PartyRef`. `MethodReference` is the opaque reference of the saved method, never an account or card number. It saves your session.
+2. `RequestAsync(new PaymentAuthorizationCreate { Payer, Rail, MethodReference, MethodLabel, Last4, Scope, SignerName, SignerEmail, SignerUserId, SendEmail })`. `Payer` is a `PartyRef`. `MethodReference` is the opaque reference of the saved method, never an account or card number. It saves your session, like every call here that changes something: read a record of your own again before you change it after the call, or you save a second document.
 3. Choose the narrowest scope that works: one record, then a kind of record, then anything owed. The site writes what the scope covers into the text and on every page; `SourceDescription` is only extra wording.
 4. Show `result.SignUrl` once when no e-mail was sent, and call `RecordLinkShownAsync(authorizationId, userId)` before you show it to anyone but the signer. Never log it or put it on another page.
 5. For staff, link to `Admin/payment-authorizations/request?payer=Kind:Id`; for the payer, to `~/payment-authorizations`.

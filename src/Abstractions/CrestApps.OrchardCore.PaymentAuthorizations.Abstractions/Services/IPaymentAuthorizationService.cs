@@ -21,7 +21,8 @@ namespace CrestApps.OrchardCore.PaymentAuthorizations.Services;
 /// </para>
 /// <para>
 /// The service trusts its caller: check the user's permission first. The calls that change something save the caller's
-/// session, so make your own changes first.
+/// session, so make your own changes first, and read your own records again before you change them after the call: the
+/// session no longer knows what it read before, and saving that would add a second document.
 /// </para>
 /// </remarks>
 public interface IPaymentAuthorizationService
