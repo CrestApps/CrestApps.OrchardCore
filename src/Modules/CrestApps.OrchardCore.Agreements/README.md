@@ -9,7 +9,8 @@ what they bill each period, and how they renew.
 - **Entitlements**: hours, money, incidents or unlimited work per term, month, quarter or year, with rollover (carry,
   capped carry, carried-amount expiry), purchases and automatic top-ups. Balances are computed from the usage every
   `IAgreementUsageProvider` reports, in minutes, money or incidents. A period closes three days after its end and is
-  kept as it was (`AgreementClosedPeriod`, with an id that never changes); later changes of the terms don't reach it.
+  kept as it was (`AgreementClosedPeriod`, with an id that never changes); later changes of the terms don't reach it, and
+  removing or replacing an entitlement closes its open period at the change.
   Agreements made before entitlements read their
   hours as one Hours entitlement until a resumable step has written and verified it (it compares only the agreements
   it migrated, from their start); an agreement whose entitlements were changed since reads them at once.
