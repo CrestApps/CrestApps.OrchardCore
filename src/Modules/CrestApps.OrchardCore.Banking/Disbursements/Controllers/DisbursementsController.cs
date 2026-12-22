@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Core.Models;
+using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
@@ -39,6 +40,7 @@ public sealed class DisbursementsController : Controller
     private readonly IDisplayManager<Disbursement> _displayManager;
     private readonly INotifier _notifier;
     private readonly ILocalClock _localClock;
+    private readonly IBankingCalendar _calendar;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -53,6 +55,7 @@ public sealed class DisbursementsController : Controller
         IDisplayManager<Disbursement> displayManager,
         INotifier notifier,
         ILocalClock localClock,
+        IBankingCalendar calendar,
         IHtmlLocalizer<DisbursementsController> htmlLocalizer,
         IStringLocalizer<DisbursementsController> stringLocalizer)
     {
@@ -65,6 +68,7 @@ public sealed class DisbursementsController : Controller
         _displayManager = displayManager;
         _notifier = notifier;
         _localClock = localClock;
+        _calendar = calendar;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -178,11 +182,15 @@ public sealed class DisbursementsController : Controller
         if (!DateOnly.TryParseExact(filter?.EffectiveDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var effectiveDate))
         {
             // No date chosen: the payments' own, such as a pay run's pay date, so nobody is paid early. A batch arrives
-            // on one day: of payments due on different days, the last of them, never before tomorrow.
-            var tomorrow = (await GetLocalTodayAsync()).AddDays(1);
+            // on one day: of payments due on different days, the last of them, never before the next day money can move,
+            // which for the bank network (ACH) is a day banks are open.
+            var today = await GetLocalTodayAsync();
+            var next = _disbursementService.Providers.FirstOrDefault(provider => provider.Name == filter?.Options?.BulkAction)?.Method == DisbursementsConstants.Methods.Ach
+                ? _calendar.NextBusinessDay(today)
+                : today.AddDays(1);
             var dates = disbursements.Select(disbursement => disbursement.EffectiveDate).OfType<DateOnly>().Distinct().ToList();
 
-            effectiveDate = dates.Count == 0 ? tomorrow : dates.Max() < tomorrow ? tomorrow : dates.Max();
+            effectiveDate = dates.Count == 0 || dates.Max() < next ? next : dates.Max();
 
             if (dates.Count > 1)
             {

@@ -22,6 +22,10 @@
                 {
                     <li>@problem</li>
                 }
+                @if (result.MoreProblems > 0)
+                {
+                    <li>@T.Plural(result.MoreProblems, "1 more problem is not listed.", "{0} more problems are not listed.")</li>
+                }
             </ul>
         }
     </div>

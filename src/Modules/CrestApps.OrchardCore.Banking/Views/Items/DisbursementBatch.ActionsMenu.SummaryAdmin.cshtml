@@ -1,8 +1,15 @@
-@model ShapeViewModel<DisbursementBatch>
+@using CrestApps.OrchardCore.Banking.AchOrigination
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Mvc.Localization
+@inject IAuthorizationService AuthorizationService
+@model ShapeViewModel<DisbursementBatch>
 
 @{
     var batch = Model.Value;
+    var canDownload = batch.HasFile
+        && batch.Status != DisbursementBatchStatus.Canceled
+        && (batch.Provider != DisbursementsConstants.Providers.Nacha || await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles));
+    var wasTaken = batch.DeliveredUtc is not null;
 }
 
 <a asp-controller="Disbursements" asp-action="Index" asp-route-BatchId="@batch.ItemId" class="dropdown-item">@T["Show its disbursements"]</a>
@@ -15,9 +22,13 @@
 {
     <a asp-action="Reopen" asp-route-id="@batch.ItemId" class="dropdown-item text-danger" data-title="@T["Reopen"]" data-message="@T["Reopen the batch? Do it only once you checked with the provider or the bank that nothing of it was sent: the next release sends it again."]" data-url-af="RemoveUrl UnsafeUrl">@T["Reopen after checking"]</a>
 }
-@if (batch.HasFile)
+@if (canDownload && wasTaken)
 {
-    <a asp-action="Download" asp-route-id="@batch.ItemId" class="dropdown-item">@T["Download the bank file"]</a>
+    <a asp-action="Download" asp-route-id="@batch.ItemId" class="dropdown-item" data-title="@T["Download the bank file"]" data-message="@T["The bank has this file already, or may have it. Download it only to look at it: uploading it again pays everything twice."]" data-url-af="RemoveUrl UnsafeUrl">@T["Download the bank file"]</a>
+}
+else if (canDownload)
+{
+    <a asp-action="Download" asp-route-id="@batch.ItemId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Download the bank file"]</a>
 }
 @if (batch.Status == DisbursementBatchStatus.Released)
 {

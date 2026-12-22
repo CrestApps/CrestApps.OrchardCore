@@ -130,6 +130,12 @@ jobs:
     - name: Surveys integration tests
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Surveys.IntegrationTests/CrestApps.OrchardCore.Surveys.IntegrationTests.csproj
+    # The Banking suite runs one real tenant with Direct Deposit and ACH Origination on and checks over HTTP that a bank
+    # file is made and sent once, that the bank's returns and corrections are applied once and to the right payment, and
+    # that a site from before ACH Origination moves its settings.
+    - name: Banking integration tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Banking.IntegrationTests/CrestApps.OrchardCore.Banking.IntegrationTests.csproj
     # The Agreements suite upgrades a tenant whose database is as the first release of Agreements left it, and drives
     # coverage, incidents, top-ups and renewals on real tenants.
     - name: Agreements integration tests

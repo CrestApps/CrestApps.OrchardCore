@@ -115,6 +115,7 @@ jobs:
                 'tests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.Commerce.IntegrationTests/CrestApps.OrchardCore.Commerce.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.Learning.IntegrationTests/CrestApps.OrchardCore.Learning.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
+                'tests/CrestApps.OrchardCore.Banking.IntegrationTests/CrestApps.OrchardCore.Banking.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.Surveys.IntegrationTests/CrestApps.OrchardCore.Surveys.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.Agreements.IntegrationTests/CrestApps.OrchardCore.Agreements.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.Signatures.IntegrationTests/CrestApps.OrchardCore.Signatures.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
@@ -233,6 +234,13 @@ jobs:
       if: matrix.suite == 'integration'
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Surveys.IntegrationTests/CrestApps.OrchardCore.Surveys.IntegrationTests.csproj
+    # The Banking suite runs one real tenant with Direct Deposit and ACH Origination on and checks over HTTP that a bank
+    # file is made and sent once, that the bank's returns and corrections are applied once and to the right payment, and
+    # that a site from before ACH Origination moves its settings.
+    - name: Banking integration tests
+      if: matrix.suite == 'integration'
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Banking.IntegrationTests/CrestApps.OrchardCore.Banking.IntegrationTests.csproj
     # The Agreements suite upgrades a tenant whose database is as the first release of Agreements left it, runs the
     # entitlements and coverage migration steps against the golden fixtures, posts the agreement editor back as a
     # browser does, and drives coverage, incidents, top-ups and renewals on real tenants.

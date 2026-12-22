@@ -1,5 +1,5 @@
 using System.Globalization;
-using CrestApps.Core;
+using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
@@ -57,19 +57,30 @@ public sealed class NachaPrenoteVerifier : IBankAccountVerifier
         }
 
         var bankAccounts = _serviceProvider.GetRequiredService<IBankAccountManager>();
-        var origin = (await bankAccounts.ListByOwnersAsync([default], cancellationToken))
-            .Where(entry => entry.Status != BankAccountStatus.Closed && entry.TryGet<NachaOriginSettings>(out var settings) && settings.Enabled)
-            .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault();
+        var profiles = _serviceProvider.GetRequiredService<IAchOriginatorProfileService>();
+        BankAccount origin = null;
+
+        foreach (var candidate in (await bankAccounts.ListByOwnersAsync([default], cancellationToken))
+            .Where(entry => entry.Status != BankAccountStatus.Closed)
+            .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            if (await profiles.FindForAccountAsync(candidate, cancellationToken) is not null)
+            {
+                origin = candidate;
+
+                break;
+            }
+        }
 
         if (origin is null)
         {
-            return BankAccountVerificationResult.Refused(S["Set up bank files on one of the business's accounts first."]);
+            return BankAccountVerificationResult.Refused(S["Add an ACH originator for one of the business's accounts first, under Banking."]);
         }
 
         // A new number gets a new test entry; asking again for the same number gives the same one.
         var version = (account.NumberChangedUtc ?? account.CreatedUtc).Ticks.ToString(CultureInfo.InvariantCulture);
-        var result = await _serviceProvider.GetRequiredService<IDisbursementService>().CreateAsync(new DisbursementRequest
+        var disbursements = _serviceProvider.GetRequiredService<IDisbursementService>();
+        var request = new DisbursementRequest
         {
             Payee = account.Owner,
             PayeeName = account.HolderName,
@@ -79,19 +90,42 @@ public sealed class NachaPrenoteVerifier : IBankAccountVerifier
             SourceBankAccountId = origin.ItemId,
             DestinationBankAccountId = account.ItemId,
             SourceKind = DisbursementsConstants.PrenoteSourceKind,
-            SourceId = account.ItemId + ":" + version,
             Memo = S["Test entry"],
             IsPrenote = true,
-        }, cancellationToken);
+        };
 
-        return result.Succeeded
-            ? BankAccountVerificationResult.Started()
-            : BankAccountVerificationResult.Refused(string.Join(" ", result.Errors));
+        for (var attempt = 1; ; attempt++)
+        {
+            request.SourceId = attempt == 1 ? $"{account.ItemId}:{version}" : $"{account.ItemId}:{version}:{attempt}";
+
+            var result = await disbursements.CreateAsync(request, cancellationToken);
+
+            if (result.Succeeded)
+            {
+                return BankAccountVerificationResult.Started();
+            }
+
+            if (result.Disbursement is not { } earlier)
+            {
+                return BankAccountVerificationResult.Refused(string.Join(" ", result.Errors));
+            }
+
+            // A test entry that never reached the bank tested nothing, so the next one is a new attempt with its own key.
+            if (NachaPrenoteObserver.NeverReachedTheBank(earlier))
+            {
+                continue;
+            }
+
+            return BankAccountVerificationResult.Refused(earlier.Status == DisbursementStatus.Returned
+                ? S["The bank returned the test entry of these numbers ({0}). Correct the account's numbers first.", earlier.FailureCode]
+                : string.Join(" ", result.Errors));
+        }
     }
 }
 
 /// <summary>
-/// Finishes a prenote check: a settled test entry verifies the account, a returned one fails it.
+/// Finishes a prenote check: a settled test entry verifies the account, one the bank returned fails it, and one that
+/// never reached the bank takes the account back to unverified, so it can be checked again.
 /// </summary>
 public sealed class NachaPrenoteObserver : IDisbursementObserver
 {
@@ -116,7 +150,9 @@ public sealed class NachaPrenoteObserver : IDisbursementObserver
 
         var disbursement = change.Disbursement;
 
-        if (!disbursement.IsPrenote || change.Kind is not (DisbursementChangeKind.Settled or DisbursementChangeKind.Returned) || string.IsNullOrEmpty(disbursement.DestinationBankAccountId))
+        if (!disbursement.IsPrenote
+            || change.Kind is not (DisbursementChangeKind.Settled or DisbursementChangeKind.Returned or DisbursementChangeKind.Failed or DisbursementChangeKind.Canceled)
+            || string.IsNullOrEmpty(disbursement.DestinationBankAccountId))
         {
             return;
         }
@@ -124,18 +160,40 @@ public sealed class NachaPrenoteObserver : IDisbursementObserver
         var account = await _bankAccounts.FindByIdAsync(disbursement.DestinationBankAccountId, cancellationToken);
 
         // The test entry checked the number it was sent to; a number changed since is checked again.
-        if (account is null || account.Status != BankAccountStatus.VerificationSent)
+        if (account is null || account.NumberChangedUtc > disbursement.CreatedUtc)
         {
             return;
         }
 
         if (change.Kind == DisbursementChangeKind.Settled)
         {
-            await _bankAccountService.ChangeStatusAsync(account, BankAccountStatus.Verified, null, NachaPrenoteVerifier.VerifierName, cancellationToken);
+            if (account.Status == BankAccountStatus.VerificationSent)
+            {
+                await _bankAccountService.ChangeStatusAsync(account, BankAccountStatus.Verified, null, NachaPrenoteVerifier.VerifierName, cancellationToken);
+            }
+
+            return;
+        }
+
+        // Also when it was taken as good before: the bank may return it, or say it never had the file, later than that.
+        if (account.Status != BankAccountStatus.VerificationSent
+            && !(account.Status == BankAccountStatus.Verified && account.VerificationMethod == NachaPrenoteVerifier.VerifierName))
+        {
+            return;
+        }
+
+        if (NeverReachedTheBank(disbursement))
+        {
+            await _bankAccountService.ChangeStatusAsync(account, BankAccountStatus.Unverified, disbursement.FailureReason, null, cancellationToken);
         }
         else
         {
             await _bankAccountService.ChangeStatusAsync(account, BankAccountStatus.Failed, disbursement.FailureCode ?? disbursement.FailureReason, NachaPrenoteVerifier.VerifierName, cancellationToken);
         }
     }
+
+    // One whose file was rejected after it was taken as good is returned without a code of the bank.
+    internal static bool NeverReachedTheBank(Disbursement disbursement)
+        => disbursement.Status is DisbursementStatus.Failed or DisbursementStatus.Canceled
+            || (disbursement.Status == DisbursementStatus.Returned && string.IsNullOrEmpty(disbursement.FailureCode));
 }
