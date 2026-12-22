@@ -131,10 +131,13 @@ Some payments are not decided when the provider is asked: a bank debit clears, f
 | --- | --- | --- |
 | The payment was accepted and is settling | `VerifyAsync` returns `PaymentStatus.Processing` | The attempt stays `Pending` with `SettlingUtc` set. Nothing is paid. |
 | It isn't known whether a charge was taken | `BeginAsync` returns `PaymentBeginResult.Unresolved(message)`, or throws during an off-session charge | The attempt stays `Pending` with `IsUnanswered` set. It is looked up, or repeated with **the same idempotency key**, and never replaced by a new one. |
+| It can't be asked now | `VerifyAsync` returns `PaymentStatus.Unknown` with `CouldNotCheck` set | Nothing is decided. A charge an earlier version forgot isn't replaced by another one. |
 | It was refused | `PaymentBeginResult.Decline(...)`, or `PaymentStatus.Failed` from `VerifyAsync`, with a `FailureKind` | The attempt is `Failed`. |
 | A payment that had cleared was taken back by the payer's bank | `IPaymentResolutionService.ReturnedAsync` | The attempt is `Returned`, and what it paid is owed again. |
 
-Return `PaymentBeginResult.Failure(...)` only when the provider is certain that nothing was taken. A time-out, a server error or a lost connection is `Unresolved`.
+Return `PaymentBeginResult.Failure(...)` only when the provider is certain that nothing was taken. A time-out, a server error or a lost connection is `Unresolved`, and so is an answer the provider gives before it looks at the charge, such as a wrong or restricted API key, a conflict with another request, or a rate limit.
+
+When an unanswered charge is repeated, only an answer about the money ends it: a decline of the payment method. A provider sets `RefusedBeforeCharging` on a decline that is about the request itself, such as a parameter it doesn't accept, because it may answer that without looking at the first request. The attempt then stays unanswered, as it does when a repeat is refused before the provider is asked: its checkout is locked, the provider is turned off, or an `ICheckoutPaymentGate` refuses it.
 
 `FailureKind` says what can be done about a refused payment. It is an open string; the built-in kinds are in `PaymentFailureKinds` (`Payments.Abstractions`):
 
@@ -145,6 +148,8 @@ Return `PaymentBeginResult.Failure(...)` only when the provider is certain that 
 | `AuthorizationRevoked` | The payer withdrew the permission to charge it. | Not retried. The payer is asked for another payment method. |
 
 A provider module with other rules, such as a limit on how often a returned debit may be sent again, adds its own kind with `services.Configure<PaymentFailureRetryOptions>(options => options.RetryDays["MyKind"] = [2, 4])` (`Transactions.Core`).
+
+**A payment the payer left open.** An attempt the payer opened in their browser isn't money on its way. When the scheduled charge of the same debt is due, it waits while the payer is active: up to 30 minutes after they last opened the payment, and two hours in all. Then `ICheckoutEngine.CloseUnpaidAsync` asks the provider to cancel the payment with `CancelPaymentContext.VoidOnly`, and the saved payment method is charged only after the provider confirmed that nobody can finish it any more. A provider that supports saved payment methods honors `VoidOnly`: it never gives money back, and answers `PaymentCancelResult.Pending()` when the payment was taken, is being processed or can't be checked. When the payment can't be closed for a day, a person is told once with a [payment issue](transactions.md#payments-and-refunds).
 
 **Reporting a late outcome.** A provider module calls `IPaymentResolutionService` (`Checkout.Abstractions`) from its webhook or its own sweep. It names the payment by its attempt's id, which exists before the provider is asked, so it is worth sending to the provider as metadata, or by its provider key and reference:
 
@@ -169,7 +174,11 @@ return result.IsHandled ? Results.Ok() : Results.StatusCode(StatusCodes.Status50
 | `CheckAsync` | Asks the providers about the open payments of one checkout. The reconciliation sweep calls it. |
 | `PostWaitingReturnsAsync` | Posts returns that were saved while the process stopped or a handler failed. The reconciliation sweep calls it. |
 
-Every call can be repeated and can come in any order. The result's `Status` says what came of it: `Applied`; `AlreadyApplied`, for a notice delivered twice; `Ignored`, for an older notice such as *cleared* after *returned*; `NotFound`, for a payment not known yet; `TryAgain`, when the payment is being worked on or `VerifyAsync` doesn't say the same yet. Let the provider deliver `NotFound` and `TryAgain` again, and let exceptions reach the webhook's caller, a `ConcurrencyException` included.
+Every call can be repeated and can come in any order. The result's `Status` says what came of it: `Applied`; `AlreadyApplied`, for a notice delivered twice; `Ignored`, for an older notice such as *cleared* after *returned*; `NotFound`, for a payment not known yet; `TryAgain`, when the payment is being worked on or `VerifyAsync` doesn't say the same yet. Let the provider deliver `NotFound` and `TryAgain` again, and let exceptions reach the webhook's caller, a `ConcurrencyException` included. An attempt is saved with a concurrency check, so an outcome that was decided on an older copy of it never replaces a newer one; `IPaymentAttemptStore.ReloadAsync` reads the current copy.
+
+:::note
+Of the providers in this repository, only the [test payment provider](#magic-amounts) reports returned payments today. Stripe's card payments settle at once, and disputes aren't reported as returns.
+:::
 
 **A person decides in the end.** A charge that stays unanswered for a day, or a payment still settling after ten days, is recorded once as a [payment issue](transactions.md#payments-and-refunds) (`PaymentIssueKinds.PaymentUnresolved`). The charge is still not repeated with a new key. The limits are `PaymentResolutionOptions.UnansweredAfter` and `SettlingAfter` (`Checkout.Core`).
 
@@ -225,7 +234,7 @@ If a completing handler throws, that transaction is discarded whole, so a half-f
 
 ## Abandoned checkouts
 
-A checkout nobody finishes still holds whatever the provider set aside for it. After **Session lifetime** (Checkout settings, default 24 hours) the sweep calls `ICheckoutEngine.ExpireAsync`, which cancels the pending attempts at the provider and marks the checkout `Expired`. A checkout that has already collected money is never expired — it is an unfulfilled purchase, which the sweep finishes instead.
+A checkout nobody finishes still holds whatever the provider set aside for it. After **Session lifetime** (Checkout settings, default 24 hours) the sweep calls `ICheckoutEngine.ExpireAsync`, which cancels the pending attempts at the provider and marks the checkout `Expired`. That includes a checkout the buyer left on the payment page, counted from when they last opened the payment. It stays open when the provider can't confirm that a payment is closed, or while a payment is being processed. A checkout that has already collected money is never expired — it is an unfulfilled purchase, which the sweep finishes instead.
 
 ## Discounts and coupons
 

@@ -273,17 +273,19 @@ Some payments take a few days, such as one from a bank account. Meanwhile the tr
 
 - the customer sees that the payment is on its way and can't pay the balance a second time;
 - no reminder and no late fee goes out, and the transaction isn't overdue;
-- nothing else is charged, and you can't cancel the transaction.
+- nothing else is charged, and you can't cancel the transaction, its order or its payment plan.
 
 When it goes through, the balance is paid and the customer gets a receipt. When it fails, it is tried again on the retry schedule above. When the payment method can't be charged any more, such as a closed account, it isn't tried again: the customer is asked to pay another way, and a [payment issue](payments-and-refunds.md#handle-payment-issues) is recorded.
 
 Sometimes the provider never says whether it took the money. The site keeps asking, and after a day it records a payment issue. Then:
 
 1. Look for the payment in the provider's dashboard.
-2. If no money was taken, open the transaction and click **Not taken** on the **Payment being processed** card.
+2. If no money was taken, open the transaction and click **Not taken** on the **Payment being processed** card. The card says from when you can: two hours after the provider was last asked. A scheduled charge is asked for again every hour during the first day.
 3. Confirm with **Close as not taken**. The balance can be paid again.
 
 Only do this after you checked: if the money was taken after all, the customer could pay twice. The site asks the provider once more first, and records the payment if it is there.
+
+A customer can also open the pay link and leave without paying. The scheduled charge waits for them for two hours at most, then closes their payment and charges the saved payment method. If the provider can't close their payment for a day, a payment issue is recorded and the page shows **The charge is waiting for another payment**. Cancel that payment in the provider's dashboard, then click **Not taken**.
 
 ### A payment the bank returned
 

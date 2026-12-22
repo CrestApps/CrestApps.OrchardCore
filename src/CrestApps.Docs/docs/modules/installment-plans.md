@@ -174,7 +174,7 @@ transaction by `ProcessAsync` when it is due, with its declined attempts and nex
 | The card was declined, and retries are left | The payment is `Failed`, and so is its transaction (`TransactionStatus.Failed`, still collectable). The next try is scheduled from `RetryDays`, and the customer is told *We could not take your payment*. A retry that goes through settles the transaction. |
 | The card was declined on the last retry | The payment is handed to the customer: its transaction becomes `Outstanding` with no automatic collection. The payer is told *Your payment is overdue* ([who that is](#customer-notices)), and the overdue reminders take over. It is not charged again unless an administrator clicks **Charge now**. |
 | An administrator's **Charge now** on or after the due date was declined | The charge counts as one of the payment's attempts: the payment and its transaction are `Failed` and the next retry follows `RetryDays` (no notice to the customer). A payment already handed to the customer is charged once, with no retry. |
-| An administrator's **Charge now** before the due date was declined | The payment stays `Scheduled`, and it is still charged (with its retries) from its due date. An early charge is a favor, not a deadline. |
+| An administrator's **Charge now** before the due date was declined, or failed days later | The payment stays `Scheduled`, and it is still charged (with its retries) from its due date. An early charge is a favor, not a deadline. |
 
 ### Statuses
 
@@ -200,7 +200,7 @@ Every change is recorded in the plan's history as an `InstallmentPlanEvent`, wit
 
 `CancelAsync` keeps the payments already received:
 
-- It is refused while a payment is being processed, since that money may still arrive.
+- It is refused while any of its payments is being processed or charged, one the customer pays by link included, since that money may still arrive.
 - It cancels every payment not yet received, together with its transaction.
 - It closes a draft's open checkout session.
 - It tells a customer whose plan had started (any status but `Draft`) *Your payment plan was canceled*.
@@ -337,7 +337,7 @@ Like every Orchard Core background task, its schedule can be changed, or the tas
 
 The Installment Plans notices go through Orchard Core's `INotificationService` when the Notifications feature is enabled, so they honor each user's preferred notification methods.
 
-When another party than the customer owes the payments, such as the account they ordered for, *Your payment is overdue* and the reminders that ask for a payment go to that party's billing contacts, and to the customer only when it has none. The customer's own notices don't name the payment method that was charged, unless it is theirs or they manage the payer's billing. See [Reminders](transactions.md#reminders).
+When another party than the customer owes the payments, such as the account they ordered for, *Your payment is overdue* and the reminders that ask for a payment go to that party's billing contacts, and to the customer only when it has none. *We could not take your payment* goes to both. An overdue notice to someone without a user account has a link that pays it without signing in. The customer's own notices don't name the payment method that was charged, unless it is theirs or they manage the payer's billing. See [Reminders](transactions.md#reminders).
 
 The plan's page and the `getInstallmentPlan` AI tool show the payment method that would be charged now: for a plan nobody chose one for, the payer's default today.
 
