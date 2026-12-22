@@ -46,6 +46,27 @@ public sealed class DefaultPaymentMethodOwnerResolverTests
     }
 
     [Fact]
+    public async Task GetOwnersAsync_AKindTypedInAnotherCase_IsReturnedAsItsSourceRegisteredIt()
+    {
+        // Arrange: some databases compare text exactly, so methods kept for the Account are not found for the account.
+        var typed = new PartyRef("account", "account-1");
+        var profiles = new Mock<IPartyBillingProfileService>();
+        profiles.Setup(service => service.GetAsync(It.IsAny<PartyRef>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((PartyRef party, CancellationToken _) => new PartyBillingProfile { Party = party, PaymentMethodOwner = new PartyRef("user", "user-1") });
+
+        var resolver = new DefaultPaymentMethodOwnerResolver(profiles.Object, new PartyDirectory([Source(PartyKinds.Account), Source(PartyKinds.User)]));
+
+        // Act
+        var owners = await resolver.GetOwnersAsync(typed, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal([new PartyRef(PartyKinds.Account, "account-1"), _user], owners);
+    }
+
+    private static IPartySource Source(string kind)
+        => Mock.Of<IPartySource>(source => source.Kind == kind);
+
+    [Fact]
     public async Task GetOwnersAsync_AnEmptyPayer_ReturnsNone()
     {
         // Arrange
