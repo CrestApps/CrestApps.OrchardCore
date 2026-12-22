@@ -207,6 +207,55 @@ public sealed class BankDebitCorrectionTests
         Assert.False(sent.NeedsReview, sent.ReviewNote);
     }
 
+    // Staff follow the manual: they set the account to unverified and check it again.
+    [Theory]
+    [InlineData(BankAccountStatus.Unverified, false)]
+    [InlineData(BankAccountStatus.VerificationSent, false)]
+    [InlineData(BankAccountStatus.Unverified, true)]
+    public async Task ADebitMadeAfterAHandImport_GoesOn_WhileTheAccountIsCheckedAgain(BankAccountStatus status, bool isSent)
+    {
+        // Arrange
+        var (account, debit) = await MadeAfterAHandImportAsync();
+        var originator = _context.Ach.Profiles.Entries.Single();
+
+        if (isSent)
+        {
+            await _context.SendAsync(await _context.FileAsync(originator));
+        }
+
+        _context.Ach.Banking.Now = _context.Ach.Banking.Now.AddHours(1);
+
+        // Act
+        Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, BankAccountStatus.Unverified, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, status, cancellationToken: TestContext.Current.CancellationToken));
+        await _context.Service.StopAsync(account.ItemId, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((isSent ? BankDebitStatus.Transmitted : BankDebitStatus.Created, false), (debit.Status, debit.NeedsReview));
+
+        if (!isSent)
+        {
+            Assert.Contains("checked again", debit.WaitingReason, StringComparison.Ordinal);
+            Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, BankAccountStatus.Verified, "Called the bank", cancellationToken: TestContext.Current.CancellationToken));
+            await _context.FileAsync(originator);
+            Assert.Equal(BankDebitStatus.Batched, debit.Status);
+        }
+    }
+
+    [Fact]
+    public async Task ADebitMadeAfterAHandImport_Ends_WhenAPersonEntersAnotherNumber()
+    {
+        // Arrange
+        var (account, debit) = await MadeAfterAHandImportAsync();
+
+        // Act
+        await ChangeNumberAsync(account, "555000111");
+        await _context.Service.StopAsync(account.ItemId, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((BankDebitStatus.Canceled, BankDebitFailure.AccountUnusable), (debit.Status, debit.Failure));
+    }
+
     [Fact]
     public async Task ANumberAPersonChangedBetweenTwoCorrections_NeedsANewAuthorization()
     {
@@ -261,6 +310,25 @@ public sealed class BankDebitCorrectionTests
         _context.Authorize("6789");
 
         return (account, (await _context.Service.CreateAsync(BankDebitsTestContext.Request(account), TestContext.Current.CancellationToken)).Debit);
+    }
+
+    // The payer signed again for the corrected number, and pays.
+    private async Task<(BankAccount Account, BankDebit Debit)> MadeAfterAHandImportAsync()
+    {
+        var (account, sent) = await SentAsync();
+
+        _context.Ach.Banking.Now = _context.Ach.Banking.Now.AddHours(1);
+        await _context.CorrectAsync(sent, "C01", "987654321", isImportedByHand: true);
+        Assert.Equal((BankAccountStatus.Verified, true), (account.Status, account.NeedsCheckBeforePayout));
+        _context.Ach.Banking.Now = _context.Ach.Banking.Now.AddHours(1);
+        _context.Authorizations.Authorizations.Clear();
+        _context.Authorize("4321");
+
+        var result = await _context.Service.CreateAsync(BankDebitsTestContext.Request(account, "2"), TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded, string.Join(' ', result.Errors));
+
+        return (account, result.Debit);
     }
 
     private async Task CorrectForAPayoutAsync(BankAccount account, bool changesTheNumber)

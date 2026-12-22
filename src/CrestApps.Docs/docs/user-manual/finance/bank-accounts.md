@@ -71,7 +71,7 @@ A **Verified** account can also show **Check before paying**. Its number was cor
 
 1. Ask the account holder for the new number, by a phone number you already have, and compare the last digits.
 2. Open the account, set it to **Unverified** and save.
-3. [Verify it](#check-an-account) again.
+3. [Verify it](#check-an-account) again. Debits that were asked for wait until then.
 
 ## Link the bank instead
 

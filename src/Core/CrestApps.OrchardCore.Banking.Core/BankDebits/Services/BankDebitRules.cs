@@ -291,10 +291,11 @@ public sealed class BankDebitRules
             BankDebitFailure.NoLongerOwed);
     }
 
-    // An account that also receives money is checked again after the bank corrected it. It is the same account all along.
+    // An account that also receives money is checked again after the bank corrected it. It is the same account all along. A
+    // number a person imported is checked again whenever staff get to it, so a debit can be younger than the correction.
     private static bool IsOnlyCorrected(BankAccount account, DateTime sinceUtc)
         => account is { Status: BankAccountStatus.Unverified or BankAccountStatus.VerificationSent }
-            && BankAccountNumberHistory.WasCorrectedSince(account, sinceUtc)
+            && (account.NeedsCheckBeforePayout || BankAccountNumberHistory.WasCorrectedSince(account, sinceUtc))
             && !BankAccountNumberHistory.WasReplacedSince(account, sinceUtc);
 
     internal static BankDebitVerdict Waits(string reason, BankDebitFailure failure = BankDebitFailure.None)
