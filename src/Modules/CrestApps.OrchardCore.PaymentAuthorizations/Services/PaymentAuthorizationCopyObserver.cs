@@ -140,7 +140,7 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
             return;
         }
 
-        await _outbox.SendAsync(new TemplatedEmail
+        var sent = await _outbox.SendAsync(new TemplatedEmail
         {
             Kind = kind,
             To = recipient.Email,
@@ -162,6 +162,11 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
                 ["Url"] = message.Url ?? string.Empty,
             },
         }), cancellationToken);
+
+        if (sent.Status == TemplatedEmailOutboxStatus.Skipped)
+        {
+            _logger.LogWarning("The '{Kind}' e-mail of the payment authorization '{AuthorizationId}' was not sent, because the site turned it off or can't send e-mail.", kind, authorization.ItemId.SanitizeLogValue());
+        }
     }
 
     // A message without a link, because the person can't open the page or the site's address isn't known, still says how to

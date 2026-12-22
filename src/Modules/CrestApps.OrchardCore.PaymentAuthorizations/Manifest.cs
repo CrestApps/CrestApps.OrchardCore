@@ -23,6 +23,9 @@ using OrchardCore.Modules.Manifest;
         ResourcesConstants.Feature.Area,
         SignaturesConstants.Features.Signatures,
         TemplatedEmailOutboxConstants.Feature,
+
+        // The outbox keeps nothing while this is off, and a signer without an account would never get their copy.
+        OrchardCoreFeatureIds.Email,
         UsersConstants.Feature.Area,
     ]
 )]

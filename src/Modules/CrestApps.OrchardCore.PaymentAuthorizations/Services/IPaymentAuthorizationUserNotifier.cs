@@ -14,6 +14,6 @@ internal interface IPaymentAuthorizationUserNotifier
     /// <param name="authorization">The authorization it is about.</param>
     /// <param name="message">The message.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns><see langword="false"/> when the user no longer exists.</returns>
+    /// <returns><see langword="false"/> when it reached them in no way: the user no longer exists, or turned every kind of notification off.</returns>
     Task<bool> NotifyAsync(PaymentAuthorizationRecipient recipient, PaymentAuthorization authorization, PaymentAuthorizationMessage message, CancellationToken cancellationToken = default);
 }

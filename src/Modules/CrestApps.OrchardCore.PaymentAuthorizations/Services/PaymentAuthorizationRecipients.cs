@@ -42,10 +42,19 @@ internal sealed class PaymentAuthorizationRecipients
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The person.</returns>
     public async Task<PaymentAuthorizationRecipient> GetSignerAsync(PaymentAuthorization authorization, CancellationToken cancellationToken)
-        => new(
+    {
+        var user = await FindUserAsync(authorization.SignerUserId);
+
+        // Whoever asked may have left the address out because the signer has an account.
+        var email = string.IsNullOrWhiteSpace(authorization.SignerEmail) && user is not null
+            ? await _users.GetEmailAsync(user)
+            : authorization.SignerEmail;
+
+        return new PaymentAuthorizationRecipient(
             authorization.SignerUserId,
-            authorization.SignerEmail,
-            await FindUserAsync(authorization.SignerUserId) is { } user && await CanOpenAsync(authorization, user, cancellationToken));
+            email,
+            user is not null && await CanOpenAsync(authorization, user, cancellationToken));
+    }
 
     /// <summary>
     /// Gets the payer's billing contact and the people who manage its billing, without the person who signed. Each address

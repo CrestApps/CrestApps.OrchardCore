@@ -29,7 +29,7 @@ internal sealed class PaymentAuthorizationUserNotifier : IPaymentAuthorizationUs
             return false;
         }
 
-        await _notifications.SendAsync(user, new NotificationMessage
+        var result = await _notifications.SendAsync(user, new NotificationMessage
         {
             Type = PaymentAuthorizationsConstants.NotificationTypes.Changed,
             ReferenceId = authorization.ItemId,
@@ -41,6 +41,6 @@ internal sealed class PaymentAuthorizationUserNotifier : IPaymentAuthorizationUs
             Url = !recipient.CanOpen ? null : $"{PaymentAuthorizationsConstants.MyAuthorizationsPath}/{authorization.ItemId}",
         }, cancellationToken);
 
-        return true;
+        return result.SuccessfulCount > 0;
     }
 }
