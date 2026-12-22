@@ -15,6 +15,10 @@ using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Entities;
+using OrchardCore.Notifications;
+using OrchardCore.Notifications.Indexes;
+using OrchardCore.Notifications.Models;
 using OrchardCore.Settings;
 using YesSql;
 
@@ -401,6 +405,11 @@ public sealed partial class PaymentAuthorizationTests
         Assert.Contains("To revoke it, contact", copy.Text, StringComparison.Ordinal);
         Assert.Equal(NameOf(payer) + "@example.com", told.To);
         Assert.Contains("Robin Outsider signed a payment authorization", told.Text, StringComparison.Ordinal);
+        Assert.Contains("tell ", told.Text, StringComparison.Ordinal);
+
+        // The payer has an account, so they are notified too, with all of it.
+        var notification = Assert.Single(await ListNotificationsAsync(payer));
+        Assert.Equal(told.Text.ReplaceLineEndings("\n"), notification.GetOrCreate<NotificationBodyInfo>().TextBody.ReplaceLineEndings("\n"));
         Assert.Contains($"https://contoso.example/payment-authorizations/{id}", told.Text, StringComparison.Ordinal);
     }
 
@@ -682,6 +691,11 @@ public sealed partial class PaymentAuthorizationTests
         Assert.DoesNotContain(Name, erased.Scope.SourceDescription, StringComparison.Ordinal);
         Assert.Null(await FindSignatureAsync(requested));
     }
+
+    private Task<Notification[]> ListNotificationsAsync(PartyRef user)
+        => _site.InTenantAsync(async services => (await services.GetRequiredService<ISession>()
+            .Query<Notification, NotificationIndex>(index => index.UserId == user.Id, collection: NotificationConstants.NotificationCollection)
+            .ListAsync(TestContext.Current.CancellationToken)).ToArray());
 
     [Fact]
     public async Task ThePurge_DeletesAWholeBatch_NotOnlyTheFirst()

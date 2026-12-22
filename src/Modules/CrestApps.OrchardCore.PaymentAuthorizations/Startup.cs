@@ -107,8 +107,7 @@ public sealed class Startup : StartupBase
 }
 
 /// <summary>
-/// With Notifications on, a signer who has an account gets their copy as a notification, which reaches them the way they
-/// chose.
+/// With Notifications on, someone who has an account is also notified of their copy, the way they chose.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.Notifications)]
 public sealed class NotificationsStartup : StartupBase

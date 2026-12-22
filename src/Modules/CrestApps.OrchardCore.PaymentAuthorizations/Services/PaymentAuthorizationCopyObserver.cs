@@ -14,8 +14,8 @@ namespace CrestApps.OrchardCore.PaymentAuthorizations.Services;
 
 /// <summary>
 /// Sends the person who signed their copy of the authorization, tells the payer's billing contact and the people who
-/// manage its billing that it was signed, and confirms when it is revoked: as a notification to someone who has an account
-/// while Notifications is on, by e-mail otherwise.
+/// manage its billing that it was signed, and confirms when it is revoked. These are messages a person must be able to
+/// keep, so they always go by e-mail, and someone who has an account is notified too while Notifications is on.
 /// </summary>
 internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationObserver
 {
@@ -126,16 +126,13 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
 
     private async Task SendAsync(PaymentAuthorization authorization, PaymentAuthorizationRecipient recipient, string kind, PaymentAuthorizationMessage message, CancellationToken cancellationToken)
     {
-        if (_notifier is not null
+        var isNotified = _notifier is not null
             && !string.IsNullOrEmpty(recipient.UserId)
-            && await _notifier.NotifyAsync(recipient, authorization, message, cancellationToken))
-        {
-            return;
-        }
+            && await _notifier.NotifyAsync(recipient, authorization, message, cancellationToken);
 
         if (string.IsNullOrEmpty(recipient.Email))
         {
-            _logger.LogWarning("Someone to tell of the payment authorization '{AuthorizationId}' has no e-mail address and can't be notified, so they got no message.", authorization.ItemId.SanitizeLogValue());
+            _logger.LogWarning("Someone to tell of the payment authorization '{AuthorizationId}' has no e-mail address. Notified on the site instead: {IsNotified}.", authorization.ItemId.SanitizeLogValue(), isNotified);
 
             return;
         }

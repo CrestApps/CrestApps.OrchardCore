@@ -30,7 +30,7 @@ var result = await authorizations.RequestAsync(new PaymentAuthorizationCreate
 {
     Payer = new PartyRef("Account", account.ItemId),
     Rail = PaymentAuthorizationsConstants.Rails.BankDebit,
-    MethodReference = savedMethod.Id,
+    MethodReference = savedMethod.ItemId,
     MethodLabel = "Contoso Bank checking",
     Last4 = "6789",
     HolderType = BankAccountHolderType.Business,
@@ -51,11 +51,26 @@ var result = await authorizations.RequestAsync(new PaymentAuthorizationCreate
 
 The text is written once, from the template of the rail, and kept with its version and SHA-256. Signatures sends it, gets it signed and keeps the evidence. The authorization is **Waiting to be signed** until then and allows nothing.
 
-- **`MethodReference`** is an opaque reference to the saved method, such as the provider's ID. Something that looks like an account or card number is refused, also with a prefix in front of it, and the message doesn't repeat it. The same goes for the name of the method, the name of the signer and the description. A number like that in the payer's name or in the title of the record the payments are for is masked down to its last four digits instead, because whoever asks can't always change them. A shorter number, such as a phone number, stays, and so do dates such as `2026-12-31` and `12/31/2026`. The title of a record also keeps a number behind a prefix, such as `INV-2026120001` or `WO#20261222`, unless the prefix is a word for an account or a card or the number is as long as a card number.
+- **`MethodReference`** is an opaque reference to the saved method: the `ItemId` of a payment method [Checkout keeps](#use-it-with-a-saved-payment-method), or the provider's ID of one it doesn't keep. The authorization and the charge must name the same one. Something that looks like an account or card number is refused, also with a prefix in front of it, and the message doesn't repeat it. The same goes for the name of the method, the name of the signer and the description. A number like that in the payer's name or in the title of the record the payments are for is masked down to its last four digits instead, because whoever asks can't always change them. [What counts as such a number](#what-counts-as-an-account-or-card-number) is below.
 - **`SourceDescription`** is extra wording for the payer. It never changes what is allowed: the text and every page say what the scope really covers and show the description beside it.
 - **Before you show `SignUrl`** to anyone but the signer, call `RecordLinkShownAsync`. Whoever has the link can sign, so the authorization keeps who saw it and its page shows it.
 - **`RequestAsync` saves your session**, like Signatures does, before the e-mail goes out. So do `ReserveAsync`, `ReleaseAsync`, `RevokeAsync` and `RecordLinkShownAsync`. Make your own changes first, and read a record of yours again before you change it after the call: the session no longer knows what it read before, and saving that would add a second document.
 - **Check the user's permission before you call**: the service trusts its caller.
+
+### What counts as an account or card number
+
+In a name, a title, a message or a reason, these are masked down to the last four digits, and refused in the description:
+
+- Eight digits or more in a row, and twelve or more in groups, such as `4242 4242 4242 4242`.
+- Eight to eleven digits in groups near a word for an account or a card, such as `routing 021 000 021`, and five or more right behind one, such as `account 1234 567`. Without such a word, eight to eleven digits in groups stay on purpose: they are mostly phone numbers and record numbers.
+
+These stay:
+
+- Dates, such as `2026-12-31` and `12/31/2026`.
+- A phone number in groups, such as `702-555-0100`, and one with a plus sign and its country code, such as `+17025550100`, unless a word for an account is near. One without groups or a plus sign, such as `7025550100`, is masked: nothing tells it from an account number.
+- In the title of a record only, up to twelve digits behind a usual word for a record, such as `INV-2026120001`, `SO-20261222-0001` or `WO#20261222`. Behind any other word, eight digits in a row are masked, because it may be the name of a bank.
+
+The name of the payment method and the name of the signer hold no number at all: five digits in a row, or eight in groups, are refused.
 
 ## Check and count a charge
 
@@ -66,7 +81,7 @@ var reservation = await authorizations.ReserveAsync(new PaymentAuthorizationQuer
 {
     Payer = invoice.Payer,
     Rail = PaymentAuthorizationsConstants.Rails.BankDebit,
-    MethodReference = savedMethod.Id,
+    MethodReference = savedMethod.ItemId,
     Amount = invoice.Balance,
     Currency = invoice.Currency,
     Sources = [new RecordRef("Invoice", invoice.ItemId), new RecordRef("Agreement", invoice.AgreementId)],
@@ -86,11 +101,13 @@ if (!reservation.Succeeded)
 
 ### Use it with a saved payment method
 
-A payment method kept by [Checkout](checkout.md) belongs to a `PartyRef`, like the payer of an authorization, and its `ItemId` can be the `MethodReference`. Three things are yours to check, because the reference is opaque here:
+A payment method kept by [Checkout](checkout.md) belongs to a `PartyRef`, like the payer of an authorization, and its `ItemId` is the `MethodReference`, never the ID the provider gave it. Three things are yours to check, because the reference is opaque here:
 
 - **The payer is the party you bill**, not always the party that keeps the method. A customer's invoice can be paid with a method their user keeps: the payer is then the customer, in the authorization and in the charge.
 - **The method may pay for that payer.** Get the owners from `IPaymentMethodOwnerResolver.GetOwnersAsync(payer)` and find the method with `ISavedPaymentMethodStore.FindAsync(owner, id)` for one of them, when you ask for the authorization and again before each charge.
 - **You name the rail.** A saved method doesn't say whether it is a card or a bank account that is debited.
+
+Staff who fill in **Request a payment authorization** can't pick a kept method there. They copy its **Saved payment method ID** from the **Saved payment methods** source of the [Report Builder](report-builder/index.md), which needs **Manage payments and refunds**. A module that asks for the authorization passes the `ItemId` itself.
 
 The same card kept by a user and by an account is two saved methods. An authorization for one doesn't allow a charge to the other.
 
@@ -142,7 +159,7 @@ A changed text gets the next version, and a version is never used again. The ver
 
 ## Copies
 
-The person who signed gets the full text when it is granted and a confirmation when it is revoked. When it is granted, the payer's billing contact and the people who manage its billing (up to 50) get a copy too, with the name of who signed: a link can reach the wrong person, and the payer should hear of it. Each address gets one message. They go as an Orchard Core notification of the type **Payment authorizations** when they have an account and **Notifications** is on, and by e-mail otherwise. Orchard Core keeps every notification in the user's notification center, so nobody who can open it gets the copy twice. Someone without the **Manage notifications** permission who gets notifications in no other way gets the e-mail. Someone who signs with their account and gave no address gets it at the address of the account. When the site turned one of these e-mails off, the log names the authorization. The e-mails are the kinds `PaymentAuthorizationCopy`, `PaymentAuthorizationPayerCopy` and `PaymentAuthorizationRevoked` of the `Payment authorizations` group. Only someone who can open the payer's page gets a link to it. The others read how to revoke: your **How to revoke** text, or to contact the business. A copy may arrive twice when the server stops while it is sent.
+The person who signed gets the full text when it is granted and a confirmation when it is revoked. When it is granted, the payer's billing contact and the people who manage its billing (up to 50) get a copy too, with the name of who signed: a link can reach the wrong person, and the payer should hear of it. Each address gets one message. They always go by e-mail, because a person must be able to keep them. Someone who has an account is also notified, as an Orchard Core notification of the type **Payment authorizations**, while **Notifications** is on. The notification never takes the place of the e-mail: Orchard Core doesn't say which way a notification was sent, a text message is no place for an authorization, and the notification center lists only its first line. So someone who gets notifications by e-mail gets two messages. Someone who signs with their account and gave no address gets it at the address of the account. When the site turned one of these e-mails off, the log names the authorization. The e-mails are the kinds `PaymentAuthorizationCopy`, `PaymentAuthorizationPayerCopy` and `PaymentAuthorizationRevoked` of the `Payment authorizations` group. Only someone who can open the payer's page gets a link to it. The others read how to revoke: your **How to revoke** text, or to contact the business. A copy may arrive twice when the server stops while it is sent.
 
 The signed copy to download is the certificate PDF of Signatures. There is none when a name or the text can't be written as a PDF without losing a character: the authorization is granted all the same, its page tells staff why, and the payer reads that the text on their page is what was signed. The copies that are sent hold the text itself, so they never depend on the PDF. See [the certificate](signatures.md#the-certificate).
 

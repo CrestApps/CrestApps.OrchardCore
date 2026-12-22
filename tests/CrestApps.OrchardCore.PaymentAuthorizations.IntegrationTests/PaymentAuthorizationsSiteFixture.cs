@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests;
 
 /// <summary>
 /// One real Orchard Core host for the Payment Authorizations suite: the Default tenant set up blank with Payment
-/// Authorizations, the Timeline, Workflows, recipes and deployment, and a front-end theme the payer's pages render in.
+/// Authorizations, the Timeline, Notifications, Workflows, recipes and deployment, and a front-end theme the payer's pages render in.
 /// </summary>
 public sealed class PaymentAuthorizationsSiteFixture : IAsyncLifetime
 {
@@ -19,6 +19,7 @@ public sealed class PaymentAuthorizationsSiteFixture : IAsyncLifetime
     [
         "OrchardCore.Workflows",
         "OrchardCore.Deployment",
+        "OrchardCore.Notifications",
         TimelineConstants.Features.Timeline,
         PaymentAuthorizationsConstants.Features.PaymentAuthorizations,
     ];

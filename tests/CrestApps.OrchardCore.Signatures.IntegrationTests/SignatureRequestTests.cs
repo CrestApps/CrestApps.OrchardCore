@@ -425,6 +425,28 @@ public sealed partial class SignatureRequestTests : IClassFixture<SignaturesSite
     }
 
     [Fact]
+    public async Task AnErasure_OfASignerNamedOnlyInTheEvidence_ClearsThem_AndDoesNotFail()
+    {
+        // Arrange: only the evidence of a request that no longer counts as signed says which user it was.
+        const string UserId = "member-evidence-only";
+        var created = await CreateAsync(new RecordRef("TestRecord", "evidence-only"), "Eve Evidence");
+        await _site.InTenantAsync(async services =>
+        {
+            var store = services.GetRequiredService<SignatureRequestStore>();
+            var request = await store.FindByIdAsync(created.Request.ItemId, TestContext.Current.CancellationToken);
+            request.Status = SignatureRequestStatus.Revoked;
+            request.Evidence = new AssentEvidence { SignerName = "Eve Evidence", SignerUserId = UserId };
+            await store.UpdateAsync(request, TestContext.Current.CancellationToken);
+        });
+
+        // Act
+        await _site.InTenantAsync(services => services.GetRequiredService<IPersonalDataService>().AnonymizeAsync(new PersonalDataSubject(UserId), "[erased]", TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.DoesNotContain("Eve Evidence", await TimelineTextAsync(created.Request.Owner), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AdminPages_ListTheRequests_AndShowTheEvidence()
     {
         // Arrange

@@ -5,14 +5,27 @@ namespace CrestApps.OrchardCore.SensitiveData;
 
 /// <summary>
 /// Finds and masks what looks like a bank account or card number in a text people type, such as a name, a title or a
-/// reason: eight digits in a row, or twelve in groups. Dates are left out before the digits are counted, and anything
-/// shorter, such as a phone number, stays.
+/// reason: eight digits in a row, twelve in groups, or fewer in groups near a word for an account or a card. Dates are
+/// left out before the digits are counted. A phone number written in groups or with its country code and a plus sign stays;
+/// one of eight digits or more in a row without the plus sign can't be told from an account number and is masked.
 /// </summary>
 public static partial class AccountNumberMask
 {
     private const int DefaultInARow = 8;
     private const int DefaultInGroups = 12;
     private const int VisibleDigits = 4;
+
+    // How many digits in groups are an account number near a word for one, and right behind it.
+    private const int InGroupsNearAccountWord = 8;
+    private const int InGroupsAfterAccountWord = 5;
+
+    // How far from the digits a word still says what they are.
+    private const int MaxWordsAway = 5;
+    private const int MaxCharactersAway = 80;
+
+    // The digits of a phone number with its country code. No phone number has the check digit of a card by design.
+    private const int MaxPhoneDigits = 15;
+    private const int MinCardDigits = 13;
 
     // A bank account can be shorter, but every card number is longer, so no prefix lets one through.
     private const int MaxRecordNumberDigits = 12;
@@ -25,14 +38,54 @@ public static partial class AccountNumberMask
         "ABA", "AC", "ACC", "ACH", "AMEX", "BIC", "BSB", "CC", "CHK", "CREDIT", "DDA", "DEBIT", "DISCOVER", "EFT", "MC", "NO", "NR", "NUM", "PAN", "RTN", "SAV", "SORT", "SWIFT", "VISA",
     };
 
+    // The same in a sentence, where fewer words are clear enough: "no" and "number" are said of anything.
+    private static readonly HashSet<string> _accountWordsInText = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ABA", "AC", "ACC", "ACCOUNT", "ACCOUNTS", "ACCT", "ACCTS", "ACH", "AMEX", "BANK", "BANKACCOUNT", "BSB", "CARD", "CARDS", "CHECKING", "CREDIT", "DDA", "DEBIT", "IBAN", "MASTERCARD", "PAN", "ROUTING", "RTN", "SAVINGS", "SORT", "VISA",
+    };
+
+    private static readonly HashSet<string> _phoneWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CALL", "CELL", "CONTACT", "DIAL", "FAX", "MOBILE", "PHONE", "REACH", "RING", "SMS", "TEL", "TELEPHONE", "TEXT", "WHATSAPP",
+    };
+
+    // What can stand between a word for an account and its number.
+    private static readonly HashSet<string> _fillerWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CODE", "IS", "NO", "NR", "NUM", "NUMBER", "NUMBERS",
+    };
+
+    // The words that number a record. Any other word may be the name of a bank, so it lets no number through.
+    private static readonly HashSet<string> _recordPrefixes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "AGR", "AGREEMENT", "BILL", "BOOKING", "CASE", "CN", "CONTRACT", "CTR", "DOC", "EST", "ESTIMATE", "INV", "INVOICE", "JOB", "ORD", "ORDER", "PO", "PRJ", "PROJ", "PROJECT", "QTE", "QUO", "QUOTE", "REQ", "RMA", "SO", "SUB", "TICKET", "TKT", "WO",
+    };
+
+    private enum NearbyWord
+    {
+        None,
+        Account,
+        RightAfterAccount,
+        Other,
+    }
+
     /// <summary>
-    /// Gets whether a text holds what looks like an account or card number.
+    /// Gets whether a text holds what looks like an account or card number: what <see cref="Apply"/> would mask.
     /// </summary>
     /// <param name="text">The text.</param>
-    /// <param name="inARow">How many digits in a row are one.</param>
-    /// <param name="inGroups">How many digits are one when spaces, dashes, dots, slashes or underscores stand between them.</param>
     /// <returns><see langword="true"/> when it may hold one.</returns>
-    public static bool IsFound(string text, int inARow = DefaultInARow, int inGroups = DefaultInGroups)
+    public static bool IsFound(string text)
+        => !string.IsNullOrEmpty(text) && Find(text, FindDates(text)).Any();
+
+    /// <summary>
+    /// Gets whether a text holds at least so many digits, dates left out, for a field that needs no number at all, such as
+    /// the name of a payment method. A phone number counts too.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="inARow">How many digits in a row are too many.</param>
+    /// <param name="inGroups">How many digits are too many when spaces, dashes, dots, slashes or underscores stand between them.</param>
+    /// <returns><see langword="true"/> when it holds that many.</returns>
+    public static bool HasDigits(string text, int inARow, int inGroups)
     {
         if (string.IsNullOrEmpty(text))
         {
@@ -40,30 +93,8 @@ public static partial class AccountNumberMask
         }
 
         var leftOut = FindDates(text);
-        var row = 0;
-        var group = 0;
 
-        for (var i = 0; i < text.Length; i++)
-        {
-            if (char.IsDigit(text[i]) && !leftOut[i])
-            {
-                if (++row >= inARow || ++group >= inGroups)
-                {
-                    return true;
-                }
-
-                continue;
-            }
-
-            row = 0;
-
-            if (!leftOut[i] && !IsSeparator(text[i]))
-            {
-                group = 0;
-            }
-        }
-
-        return false;
+        return FindRuns(text, leftOut).Any(run => run.Digits >= inGroups || FindRows(text, leftOut, run, inARow).Any());
     }
 
     /// <summary>
@@ -76,8 +107,8 @@ public static partial class AccountNumberMask
 
     /// <summary>
     /// Does what <see cref="Apply"/> does to the title of a record, and also leaves a record number with its prefix, such
-    /// as INV-2026120001 or WO#20261222. A number after a word for an account or a card, one in the shape of an IBAN and
-    /// one as long as a card number are masked all the same.
+    /// as INV-2026120001 or WO#20261222. Only the usual words for a record let a number through. One after a word for an
+    /// account or a card, one in the shape of an IBAN and one as long as a card number are masked all the same.
     /// </summary>
     /// <param name="title">The title.</param>
     /// <returns>The title to keep.</returns>
@@ -98,66 +129,276 @@ public static partial class AccountNumberMask
     private static string Hide(string text, bool[] leftOut)
     {
         var characters = text.ToCharArray();
-        var start = 0;
 
-        while (start < characters.Length)
+        foreach (var number in Find(text, leftOut))
         {
-            var end = start;
-            var digits = 0;
+            var count = number.Digits - VisibleDigits;
 
-            while (end < characters.Length && (char.IsDigit(characters[end]) || IsSeparator(characters[end])))
+            for (var i = number.Start; count > 0; i++)
             {
-                digits += char.IsDigit(characters[end]) && !leftOut[end] ? 1 : 0;
-                end++;
+                if (char.IsDigit(characters[i]) && !leftOut[i])
+                {
+                    characters[i] = '*';
+                    count--;
+                }
             }
-
-            if (digits >= DefaultInGroups)
-            {
-                HideDigits(characters, leftOut, start, digits - VisibleDigits);
-            }
-            else
-            {
-                HideRows(characters, leftOut, start, end);
-            }
-
-            start = end + 1;
         }
 
         return new string(characters);
     }
 
-    // There are too few digits for one number in groups, so only those that are enough in a row are hidden.
-    private static void HideRows(char[] characters, bool[] leftOut, int start, int end)
+    // Finds the numbers to hide.
+    private static IEnumerable<DigitRun> Find(string text, bool[] leftOut)
     {
-        while (start < end)
+        foreach (var run in FindRuns(text, leftOut))
         {
-            var next = start;
-
-            while (next < end && char.IsDigit(characters[next]) && !leftOut[next])
+            // Nothing is hidden of fewer digits, whatever stands near them.
+            if (run.Digits <= VisibleDigits)
             {
-                next++;
+                continue;
             }
 
-            if (next - start >= DefaultInARow)
+            var word = FindNearbyWord(text, run);
+
+            if (word is not (NearbyWord.Account or NearbyWord.RightAfterAccount) && IsInternationalPhoneNumber(text, run))
             {
-                HideDigits(characters, leftOut, start, next - start - VisibleDigits);
+                continue;
             }
 
-            start = next + 1;
+            if (run.Digits >= DefaultInGroups
+                || (word is NearbyWord.Account or NearbyWord.RightAfterAccount && run.Digits >= InGroupsNearAccountWord)
+                || (word == NearbyWord.RightAfterAccount && run.Digits >= InGroupsAfterAccountWord && !IsAmount(text, run)))
+            {
+                yield return run;
+
+                continue;
+            }
+
+            // There are too few digits for one number in groups, so only those that are enough in a row are hidden.
+            foreach (var row in FindRows(text, leftOut, run, DefaultInARow))
+            {
+                yield return row;
+            }
         }
     }
 
-    private static void HideDigits(char[] characters, bool[] leftOut, int start, int count)
+    // Finds the digits with only separators between them. Those left out don't count, and don't end a run either.
+    private static IEnumerable<DigitRun> FindRuns(string text, bool[] leftOut)
     {
-        for (var i = start; count > 0; i++)
+        var start = 0;
+
+        while (start < text.Length)
         {
-            if (char.IsDigit(characters[i]) && !leftOut[i])
+            var end = start;
+            var digits = 0;
+
+            while (end < text.Length && (char.IsDigit(text[end]) || IsSeparator(text[end])))
             {
-                characters[i] = '*';
-                count--;
+                digits += char.IsDigit(text[end]) && !leftOut[end] ? 1 : 0;
+                end++;
             }
+
+            if (digits > 0)
+            {
+                // Without the separators around it: a full stop after a number ends the sentence.
+                var first = start;
+                var last = end;
+
+                while (!char.IsDigit(text[first]))
+                {
+                    first++;
+                }
+
+                while (!char.IsDigit(text[last - 1]))
+                {
+                    last--;
+                }
+
+                yield return new DigitRun(first, last, digits);
+            }
+
+            start = end + 1;
         }
     }
+
+    private static IEnumerable<DigitRun> FindRows(string text, bool[] leftOut, DigitRun run, int length)
+    {
+        var start = run.Start;
+
+        while (start < run.End)
+        {
+            var end = start;
+
+            while (end < run.End && char.IsDigit(text[end]) && !leftOut[end])
+            {
+                end++;
+            }
+
+            if (end - start >= length)
+            {
+                yield return new DigitRun(start, end, end - start);
+            }
+
+            start = end + 1;
+        }
+    }
+
+    // The nearest word before the digits that says what they are, or the nearest one after them when none before does.
+    private static NearbyWord FindNearbyWord(string text, DigitRun run)
+    {
+        var isRightAfter = true;
+        var words = 0;
+        var at = run.Start;
+
+        while (at > 0 && words < MaxWordsAway && run.Start - at < MaxCharactersAway)
+        {
+            var character = text[at - 1];
+
+            if (!char.IsLetter(character))
+            {
+                if (EndsSentence(text, at - 1))
+                {
+                    break;
+                }
+
+                isRightAfter = isRightAfter && (IsSeparator(character) || character is ':' or '#' or '(');
+                at--;
+
+                continue;
+            }
+
+            var start = at - 1;
+
+            while (start > 0 && char.IsLetter(text[start - 1]))
+            {
+                start--;
+            }
+
+            var word = text[start..at];
+
+            if (_accountWordsInText.Contains(word) || IsAccountAbbreviation(text, start, at))
+            {
+                return isRightAfter ? NearbyWord.RightAfterAccount : NearbyWord.Account;
+            }
+
+            if (_phoneWords.Contains(word) || (words == 0 && _recordPrefixes.Contains(word)))
+            {
+                return NearbyWord.Other;
+            }
+
+            isRightAfter = isRightAfter && _fillerWords.Contains(word);
+            words++;
+            at = start;
+        }
+
+        words = 0;
+        at = run.End;
+
+        while (at < text.Length && words < MaxWordsAway && at - run.End < MaxCharactersAway)
+        {
+            if (!char.IsLetter(text[at]))
+            {
+                if (text[at] == ',' || EndsSentence(text, at))
+                {
+                    break;
+                }
+
+                at++;
+
+                continue;
+            }
+
+            var end = at + 1;
+
+            while (end < text.Length && char.IsLetter(text[end]))
+            {
+                end++;
+            }
+
+            var word = text[at..end];
+
+            if (_accountWordsInText.Contains(word) || (end + 1 < text.Length && IsAccountAbbreviation(text, end + 1, end + 2)))
+            {
+                return NearbyWord.Account;
+            }
+
+            if (_phoneWords.Contains(word))
+            {
+                return NearbyWord.Other;
+            }
+
+            words++;
+            at = end;
+        }
+
+        return NearbyWord.None;
+    }
+
+    // "A/C", of which the C stands at the start.
+    private static bool IsAccountAbbreviation(string text, int start, int end)
+        => end - start == 1
+            && text[start] is 'C' or 'c'
+            && start >= 2
+            && text[start - 1] == '/'
+            && text[start - 2] is 'A' or 'a'
+            && (start == 2 || !char.IsLetter(text[start - 3]))
+            && (end == text.Length || !char.IsLetter(text[end]));
+
+    // A dot after a short word is an abbreviation, as in "Acct. no. 1234".
+    private static bool EndsSentence(string text, int index)
+    {
+        if (text[index] is '!' or '?' or ';')
+        {
+            return true;
+        }
+
+        if (text[index] != '.' || (index + 1 < text.Length && !char.IsWhiteSpace(text[index + 1])))
+        {
+            return false;
+        }
+
+        var start = index;
+
+        while (start > 0 && index - start < 5 && char.IsLetter(text[start - 1]))
+        {
+            start--;
+        }
+
+        return index - start is 0 or > 4;
+    }
+
+    // A plus sign and the digits of a country code and a phone number. A number as long as a card's that also has its
+    // check digit is taken for a card.
+    private static bool IsInternationalPhoneNumber(string text, DigitRun run)
+        => run.Start > 0
+            && text[run.Start - 1] == '+'
+            && (run.Start == 1 || !char.IsLetterOrDigit(text[run.Start - 2]))
+            && run.Digits is >= DefaultInARow and <= MaxPhoneDigits
+            && (run.Digits < MinCardDigits || !HasCardCheckDigit(text.AsSpan(run.Start, run.End - run.Start)));
+
+    private static bool HasCardCheckDigit(ReadOnlySpan<char> number)
+    {
+        var sum = 0;
+        var isDoubled = false;
+
+        for (var i = number.Length - 1; i >= 0; i--)
+        {
+            if (!char.IsDigit(number[i]))
+            {
+                continue;
+            }
+
+            var digit = (int)char.GetNumericValue(number[i]) * (isDoubled ? 2 : 1);
+            sum += digit > 9 ? digit - 9 : digit;
+            isDoubled = !isDoubled;
+        }
+
+        return sum % 10 == 0;
+    }
+
+    // An amount such as 1500.00.
+    private static bool IsAmount(string text, DigitRun run)
+        => Amount().IsMatch(text.AsSpan(run.Start, run.End - run.Start));
 
     // Marks the digits of dates, such as 2026-12-31, 12/31/2026 and 2026-2027. One that a dash or the like ties to more
     // digits is a part of a longer number, unless those are a date too, as in 2026-01-01-2026-12-31.
@@ -250,7 +491,11 @@ public static partial class AccountNumberMask
     {
         var start = end;
 
-        while (start > 0 && (char.IsLetter(title[start - 1]) || IsDash(title[start - 1]) || title[start - 1] is '#' or '_'))
+        while (start > 0
+            && (char.IsLetter(title[start - 1])
+                || IsDash(title[start - 1])
+                || title[start - 1] is '#' or '_'
+                || (title[start - 1] == '/' && start > 1 && char.IsLetter(title[start - 2]))))
         {
             start--;
         }
@@ -268,17 +513,24 @@ public static partial class AccountNumberMask
             return false;
         }
 
+        var isRecord = false;
+
         foreach (var word in Words().EnumerateMatches(title.AsSpan(start, end - start)))
         {
             var letters = title.Substring(start + word.Index, word.Length);
 
-            if (_accountWords.Contains(letters) || _accountWordParts.Any(part => letters.Contains(part, StringComparison.OrdinalIgnoreCase)))
+            if (_accountWords.Contains(letters)
+                || IsAccountAbbreviation(title, start + word.Index, start + word.Index + word.Length)
+                || _accountWordParts.Any(part => letters.Contains(part, StringComparison.OrdinalIgnoreCase)))
             {
                 return false;
             }
+
+            // The last word counts, as in CONTOSO-INV-2026120001.
+            isRecord = _recordPrefixes.Contains(letters);
         }
 
-        return true;
+        return isRecord;
     }
 
     // Two letters for the country and two digits.
@@ -328,4 +580,9 @@ public static partial class AccountNumberMask
 
     [GeneratedRegex(@"\p{L}+", RegexOptions.CultureInvariant)]
     private static partial Regex Words();
+
+    [GeneratedRegex(@"^[0-9]+\.[0-9]{2}$", RegexOptions.CultureInvariant)]
+    private static partial Regex Amount();
+
+    private readonly record struct DigitRun(int Start, int End, int Digits);
 }

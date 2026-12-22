@@ -238,12 +238,12 @@ public sealed class PartyBankAccountsController : Controller
         }
 
         // A number typed into a name would be shown to everyone who sees the account.
-        if (AccountNumberMask.IsFound(model.Name, inARow: 5, inGroups: 8))
+        if (AccountNumberMask.HasDigits(model.Name, inARow: 5, inGroups: 8))
         {
             ModelState.AddModelError(nameof(model.Name), S["Don't put the account number in the name."]);
         }
 
-        if (AccountNumberMask.IsFound(model.HolderName, inARow: 5, inGroups: 8))
+        if (AccountNumberMask.HasDigits(model.HolderName, inARow: 5, inGroups: 8))
         {
             ModelState.AddModelError(nameof(model.HolderName), S["Enter the name of the account holder as the bank knows it."]);
         }

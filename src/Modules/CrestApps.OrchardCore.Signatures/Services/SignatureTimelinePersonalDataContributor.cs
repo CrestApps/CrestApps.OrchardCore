@@ -76,7 +76,14 @@ internal sealed class SignatureTimelinePersonalDataContributor : IPersonalDataCo
 
         foreach (var request in requests)
         {
-            var hasOnlyParty = string.IsNullOrWhiteSpace(request.Signer.UserId) && string.IsNullOrWhiteSpace(request.Signer.Email);
+            var userId = string.IsNullOrWhiteSpace(request.Signer.UserId) ? request.Evidence?.SignerUserId : request.Signer.UserId;
+            var hasOnlyParty = string.IsNullOrWhiteSpace(userId) && string.IsNullOrWhiteSpace(request.Signer.Email);
+
+            // Nothing says who signs but a name, which others can have too.
+            if (hasOnlyParty && request.Signer.Party.IsEmpty)
+            {
+                continue;
+            }
 
             // Someone else who signs for the person keeps their name. Without an address or a user, the party is all that
             // says who signs.
@@ -86,7 +93,7 @@ internal sealed class SignatureTimelinePersonalDataContributor : IPersonalDataCo
             }
 
             // It is only used to scrub, which looks at addresses and names, so the party's id can stand in for a user's.
-            signer ??= new PersonalDataSubject(hasOnlyParty ? request.Signer.Party.Id : request.Signer.UserId, request.Signer.Email);
+            signer ??= new PersonalDataSubject(hasOnlyParty ? request.Signer.Party.Id : userId, request.Signer.Email);
             signer.AddEmail(request.Signer.Email);
             signer.AddName(request.Signer.Name);
         }

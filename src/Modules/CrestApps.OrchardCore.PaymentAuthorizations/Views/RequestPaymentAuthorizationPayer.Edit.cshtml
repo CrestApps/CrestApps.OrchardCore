@@ -40,7 +40,7 @@
     <div class="ocat-end">
         <input asp-for="MethodReference" class="form-control" autocomplete="off" required maxlength="@PaymentAuthorizationsConstants.MaxMethodReferenceLength" />
         <span asp-validation-for="MethodReference" class="text-danger"></span>
-        <span class="hint">@T["The ID your payment provider gave the saved account or card. A payment is allowed only with this method."]</span>
+        <span class="hint">@T["When the method is one the Saved payment methods report lists, enter its saved payment method ID from there. Otherwise enter the ID your payment provider gave the account or card. A payment is allowed only when it uses the same ID."]</span>
     </div>
 </div>
 
