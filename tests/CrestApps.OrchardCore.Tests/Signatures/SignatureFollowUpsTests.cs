@@ -249,7 +249,7 @@ public sealed class SignatureFollowUpsTests
         // Act
         var result = await kit.SignThroughLinkAsync(requestId, new SignatureSubmission { Method = AssentMethod.Typed, SignerName = "Pat Doe", TypedName = "Pat Doe", Agreed = true, UserId = "u9", UserEmail = visitorEmail });
         var signed = await kit.FindAsync(requestId);
-        var foundByUser = await kit.Harness.RunAsync(services => services.GetRequiredService<SignatureRequestStore>().ListBySignerAsync([], ["u9"], TestContext.Current.CancellationToken), commit: false);
+        var foundByUser = await kit.Harness.RunAsync(services => services.GetRequiredService<SignatureRequestStore>().ListBySignerAsync([], ["u9"], [], TestContext.Current.CancellationToken), commit: false);
 
         // Assert: a search for the bystander's own data, as an erasure does, doesn't find the signature either.
         Assert.True(result.Succeeded, string.Join(" ", result.Errors));
@@ -302,7 +302,7 @@ public sealed class SignatureFollowUpsTests
         var requestId = await kit.CreateRequestAsync(new SignatureSigner { Name = "Ann Doe", Party = new PartyRef(PartyKinds.User, "member1") });
 
         // Act
-        var found = await kit.Harness.RunAsync(services => services.GetRequiredService<SignatureRequestStore>().ListBySignerAsync([], ["member1"], TestContext.Current.CancellationToken), commit: false);
+        var found = await kit.Harness.RunAsync(services => services.GetRequiredService<SignatureRequestStore>().ListBySignerAsync([], ["member1"], [], TestContext.Current.CancellationToken), commit: false);
 
         // Assert
         Assert.Equal(requestId, Assert.Single(found).ItemId);

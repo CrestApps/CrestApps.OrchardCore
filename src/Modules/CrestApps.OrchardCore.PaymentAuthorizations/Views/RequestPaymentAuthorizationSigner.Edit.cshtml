@@ -1,0 +1,38 @@
+@model RequestPaymentAuthorizationViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="SignerName">
+    <label asp-for="SignerName" class="ocat-label">@T["Signer's full name"]</label>
+    <div class="ocat-end">
+        <input asp-for="SignerName" class="form-control" autocomplete="off" maxlength="200" />
+        <span asp-validation-for="SignerName" class="text-danger"></span>
+        <span class="hint">@T["Leave the name and e-mail empty to ask the payer's billing contact."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="SignerEmail">
+    <label asp-for="SignerEmail" class="ocat-label">@T["Signer's e-mail"]</label>
+    <div class="ocat-end">
+        <input asp-for="SignerEmail" class="form-control" type="email" autocomplete="off" />
+        <span asp-validation-for="SignerEmail" class="text-danger"></span>
+        <span class="hint">@T["The signer gets their copy here. A signer whose user account may pay for the payer can also sign from their Payment authorizations page."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="SendEmail" class="form-check-input" />
+            <label asp-for="SendEmail" class="form-check-label">@T["E-mail the signing link"]</label>
+            <span class="hint dashed">@T["Clear it to copy the link and send it yourself."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Message">
+    <label asp-for="Message" class="ocat-label">@T["Note to the signer"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Message" class="form-control" rows="2" maxlength="1000"></textarea>
+        <span asp-validation-for="Message" class="text-danger"></span>
+        <span class="hint">@T["Shown above the text on the signing page."]</span>
+    </div>
+</div>
