@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Signatures.Core.Services;
 using CrestApps.OrchardCore.Signatures.Models;
@@ -20,6 +21,34 @@ public sealed class SignatureRequestFaults
     /// Gets or sets the request that can't be read.
     /// </summary>
     public string FindFailsFor { get; set; }
+
+    /// <summary>
+    /// Gets or sets the request a link shown to staff can't be written down for.
+    /// </summary>
+    public string LinkShownFailsFor { get; set; }
+}
+
+/// <summary>
+/// Fails to write down that a link was shown where a test says so, as when the payer is being charged at that moment.
+/// </summary>
+public sealed class FaultySignatureOwner : ISignatureOwnerProvider
+{
+    private readonly SignatureRequestFaults _faults;
+
+    public FaultySignatureOwner(SignatureRequestFaults faults)
+    {
+        _faults = faults;
+    }
+
+    public string OwnerKind => PaymentAuthorizationsConstants.RecordKind;
+
+    public Task<bool> CanManageAsync(ClaimsPrincipal user, RecordRef owner, CancellationToken cancellationToken = default)
+        => Task.FromResult(true);
+
+    public Task LinkShownAsync(SignatureRequest request, string userId, CancellationToken cancellationToken = default)
+        => request.ItemId == _faults.LinkShownFailsFor
+            ? throw new InvalidOperationException("The authorization is busy on purpose.")
+            : Task.CompletedTask;
 }
 
 /// <summary>

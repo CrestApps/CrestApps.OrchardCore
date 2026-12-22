@@ -49,6 +49,7 @@ public sealed class PaymentAuthorizationsSiteFixture : IAsyncLifetime
                 services.AddSingleton(Observed);
                 services.AddSingleton(Faults);
                 services.Replace(ServiceDescriptor.Scoped<ISignatureRequestService, FaultySignatureRequests>());
+                services.AddScoped<ISignatureOwnerProvider, FaultySignatureOwner>();
                 services.AddScoped<IPaymentAuthorizationObserver, RecordingObserver>();
             }),
         });

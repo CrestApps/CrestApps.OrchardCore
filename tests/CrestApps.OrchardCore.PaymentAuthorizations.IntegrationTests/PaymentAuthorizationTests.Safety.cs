@@ -1,10 +1,14 @@
 using System.Net;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.PaymentAuthorizations.Core.Indexes;
 using CrestApps.OrchardCore.PaymentAuthorizations.Core.Services;
 using CrestApps.OrchardCore.PaymentAuthorizations.Models;
 using CrestApps.OrchardCore.PaymentAuthorizations.Services;
 using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Retention;
 using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Testing;
@@ -12,6 +16,7 @@ using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Settings;
+using YesSql;
 
 namespace CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests;
 
@@ -238,13 +243,80 @@ public sealed partial class PaymentAuthorizationTests
         Assert.DoesNotContain("/new-link", staffPage, StringComparison.Ordinal);
         Assert.False(staffRevoke.IsSuccessStatusCode);
         Assert.False(staffLink.IsSuccessStatusCode);
-        Assert.Equal((SignatureRequestStatus.Pending, before.ExpiresUtc), (untouched.Status, untouched.ExpiresUtc));
+        Assert.Equal((SignatureRequestStatus.Pending, before.LinkNonce), (untouched.Status, untouched.LinkNonce));
 
         Assert.Contains("/new-link", adminPage, StringComparison.Ordinal);
-        Assert.True(renewed.ExpiresUtc > before.ExpiresUtc);
+        Assert.NotEqual(before.LinkNonce, renewed.LinkNonce);
         Assert.False(string.IsNullOrEmpty(Assert.Single(seen.LinkViews).UserId));
         Assert.Contains("data-payment-authorization-link-shown", details, StringComparison.Ordinal);
         Assert.Contains("See the signature request", details, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ALinkThatCannotBeWrittenDown_IsNotShown_AndStaffAreAskedToTryAgain()
+    {
+        // Arrange
+        var requested = await RequestAsync(await CreatePayerAsync(), change: create => create.SignerEmail = null);
+        var address = $"Admin/signatures/requests/{requested.Authorization.SignatureRequestId}";
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var admin = await _site.CreateClientAsync(TestSiteLogin.UserName);
+        var token = OrchardTestHost.AntiforgeryToken(await admin.GetStringAsync(address, cancellationToken));
+        _site.Faults.LinkShownFailsFor = requested.Authorization.SignatureRequestId;
+
+        // Act
+        using var failed = await PostAsync(admin, $"{address}/new-link", token);
+        var page = await admin.GetStringAsync(address, cancellationToken);
+        _site.Faults.LinkShownFailsFor = null;
+        using var renewed = await PostAsync(admin, $"{address}/new-link", token);
+
+        // Assert: no error page, no link, and the next try works.
+        Assert.Equal(HttpStatusCode.Redirect, failed.StatusCode);
+        Assert.Contains("shown right now. Make a new link in a moment.", page, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, renewed.StatusCode);
+        Assert.Single((await FindAsync(requested)).LinkViews);
+    }
+
+    [Fact]
+    public async Task ANumberInThePayersNameOrTheRecordsTitle_IsMaskedInTheSignedText()
+    {
+        // Arrange: a record whose title holds an account number, and a payer whose name holds a card number.
+        var payer = await CreatePayerAsync();
+        var covered = await RequestAsync(payer);
+        await ChangeAsync(covered.Authorization.ItemId, authorization => authorization.PayerName = "Fabrikam 000123456789");
+
+        // Act
+        var requested = await RequestAsync(payer, change: create =>
+        {
+            create.PayerName = "Nora 4242.4242.4242.4242";
+            create.Scope.SourceScope = PaymentAuthorizationSourceScope.Record;
+            create.Scope.Source = new RecordRef(PaymentAuthorizationsConstants.RecordKind, covered.Authorization.ItemId);
+            create.Scope.SourceDescription = "calls to 702-555-0100";
+        });
+        var authorization = await FindAsync(requested);
+
+        // Assert: only the last four digits are left, and a phone number in the description stays.
+        Assert.Equal("Nora ****.****.****.4242", authorization.PayerName);
+        Assert.Contains("Fabrikam ********6789", authorization.Scope.SourceName, StringComparison.Ordinal);
+        Assert.Contains("Fabrikam ********6789", authorization.Text, StringComparison.Ordinal);
+        Assert.Contains("Nora ****.****.****.4242", authorization.Text, StringComparison.Ordinal);
+        Assert.Contains("702-555-0100", authorization.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("000123456789", authorization.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("4242.4242", authorization.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ASignerAskedWithoutAnAddress_GetsTheirCopyAtTheAddressOfTheirAccount()
+    {
+        // Arrange
+        var payer = await CreatePayerAsync();
+        var requested = await RequestAsync(payer, change: create => create.SignerEmail = null);
+
+        // Act
+        await SignAsync(requested);
+        var copy = Assert.Single(await ListEmailsAsync(requested.Authorization.ItemId));
+
+        // Assert
+        Assert.Equal((PaymentAuthorizationsConstants.EmailKinds.Copy, NameOf(payer) + "@example.com"), (copy.Kind, copy.To));
     }
 
     [Fact]
@@ -367,14 +439,174 @@ public sealed partial class PaymentAuthorizationTests
         Assert.Equal((PaymentAuthorizationStatus.Active, NameOf(own.Authorization.Payer)), ((await FindAsync(granted)).Status, (await FindAsync(granted)).PayerName));
     }
 
-    private Task EraseAsync(PersonalDataSubject subject)
-        => _site.InTenantAsync(async services =>
-        {
-            var contributor = services.GetServices<IPersonalDataContributor>()
-                .Single(contributor => contributor.GetType().Name == "PaymentAuthorizationPersonalDataContributor");
+    [Fact]
+    public async Task ErasingASignerOfSeveral_LeavesOneDocumentOfEach_WithoutThePerson()
+    {
+        // Arrange: one that waits, which the erasure withdraws and saves, then one declined and one withdrawn.
+        const string Name = "Nora Thrice";
+        const string Email = "nora.thrice@example.com";
+        var payer = await CreatePayerAsync();
+        var waiting = await RequestAsync(payer, change: Signer);
+        var declined = await RequestAsync(payer, change: Signer);
+        var withdrawn = await RequestAsync(payer, change: Signer);
+        var token = await CreateTokenAsync(declined);
+        var answer = await _site.InTenantAsync(services => services.GetRequiredService<ISignatureRequestService>().DeclineAsync(token, "Nora Thrice says no", Typed(Name), TestContext.Current.CancellationToken));
+        Assert.True(answer.Succeeded, string.Join(" ", answer.Errors));
+        Assert.True((await RevokeAsync(withdrawn.Authorization.ItemId, payer.Id)).Changed);
 
-            await contributor.AnonymizeAsync(new PersonalDataAnonymizeContext(subject, "(erased)", new PersonalDataAnonymizeResult()), TestContext.Current.CancellationToken);
+        // Act
+        await EraseAsync(new PersonalDataSubject(email: Email));
+
+        // Assert
+        foreach (var requested in new[] { waiting, declined, withdrawn })
+        {
+            var documents = await ListDocumentsAsync(requested.Authorization.ItemId);
+
+            // A second document with the same id would leave everything in the first.
+            var erased = Assert.Single(documents);
+            var json = JsonSerializer.Serialize(erased);
+
+            Assert.Equal(PaymentAuthorizationStatus.Cancelled, erased.Status);
+            Assert.Equal(("(erased)", null, null, null, null), (erased.SignerName, erased.SignerEmail, erased.MethodLabel, erased.Last4, erased.Text));
+            Assert.DoesNotContain(Name, json, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Email, json, StringComparison.OrdinalIgnoreCase);
+            Assert.Null(await FindSignatureAsync(requested));
+            Assert.Empty(await ListTimelineAsync(requested));
+        }
+
+        static void Signer(PaymentAuthorizationCreate create)
+        {
+            create.SignerName = Name;
+            create.SignerEmail = Email;
+            create.SignerUserId = null;
+        }
+    }
+
+    [Fact]
+    public async Task AnErasure_SavesNothingItself_SoItsCallerKeepsOneDocumentAndCanTakeItBack()
+    {
+        // Arrange: the caller holds a record of its own, as the erasure of a customer holds the customer.
+        const string Email = "sam.waiting@example.com";
+        var held = await RequestAsync(await CreatePayerAsync());
+        var waiting = await RequestAsync(await CreatePayerAsync(), change: create =>
+        {
+            create.SignerName = "Sam Waiting";
+            create.SignerEmail = Email;
+            create.SignerUserId = null;
         });
+
+        // Act: once the caller gives up, once it goes on and saves its own record.
+        await _site.InTenantAsync(async services =>
+        {
+            await EraseInAsync(services, new PersonalDataSubject(email: Email));
+            await services.GetRequiredService<ISession>().CancelAsync();
+        });
+        var (kept, keptSignature) = (await FindAsync(waiting), await FindSignatureAsync(waiting));
+
+        await _site.InTenantAsync(async services =>
+        {
+            var store = services.GetRequiredService<PaymentAuthorizationStore>();
+            var record = await store.FindByIdAsync(held.Authorization.ItemId, TestContext.Current.CancellationToken);
+            await EraseInAsync(services, new PersonalDataSubject(email: Email));
+            record.MethodLabel = "Changed by the caller";
+            await store.UpdateAsync(record, TestContext.Current.CancellationToken);
+        });
+
+        // Assert
+        Assert.Equal((PaymentAuthorizationStatus.Pending, "Sam Waiting"), (kept.Status, kept.SignerName));
+        Assert.Equal(SignatureRequestStatus.Pending, keptSignature?.Status);
+        Assert.Equal("Changed by the caller", Assert.Single(await ListDocumentsAsync(held.Authorization.ItemId)).MethodLabel);
+        Assert.Equal((PaymentAuthorizationStatus.Cancelled, "(erased)"), ((await FindAsync(waiting)).Status, (await FindAsync(waiting)).SignerName));
+        Assert.Null(await FindSignatureAsync(waiting));
+    }
+
+    [Fact]
+    public async Task AnErasure_KeepsWhatWasSignedAMomentAgo()
+    {
+        // Arrange: signed, and not granted yet.
+        var signed = await CreateSignedButWaitingAsync(daysAgo: 0);
+
+        // Act
+        await EraseAsync(new PersonalDataSubject(userId: signed.Authorization.Payer.Id));
+
+        // Assert: it is evidence, and what grants it later still finds it.
+        Assert.Equal(PaymentAuthorizationStatus.Pending, (await FindAsync(signed)).Status);
+        Assert.Equal("Pat Payer", (await FindAsync(signed)).SignerName);
+        Assert.Equal(SignatureRequestStatus.Signed, (await FindSignatureAsync(signed))?.Status);
+    }
+
+    [Fact]
+    public async Task ErasingASigner_AlsoRemovesTheirNameAsThePayer_ButNotTheNameOfAnAccount()
+    {
+        // Arrange: a contact who signs for themself, one who pays with someone else, and an account they sign for.
+        const string Name = "Nora Contact";
+        const string Email = "nora.contact@example.com";
+        var user = await CreatePayerAsync();
+        var own = await RequestAsync(user, change: create => Set(create, PartyKinds.Contact, "NORA CONTACT"));
+        var shared = await RequestAsync(user, change: create => Set(create, PartyKinds.Contact, "Nora Contact-Smith, nora.contact@example.com"));
+        var account = await RequestAsync(user, change: create => Set(create, PartyKinds.Account, "Contoso Supply"));
+
+        // Act
+        await EraseAsync(new PersonalDataSubject(email: Email));
+
+        // Assert
+        Assert.Equal("(erased)", (await FindAsync(own)).PayerName);
+        Assert.DoesNotContain(Email, (await FindAsync(shared)).PayerName, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(("Contoso Supply", "(erased)"), ((await FindAsync(account)).PayerName, (await FindAsync(account)).SignerName));
+
+        static void Set(PaymentAuthorizationCreate create, string kind, string payerName)
+        {
+            create.Payer = new PartyRef(kind, Guid.NewGuid().ToString("n")[..26]);
+            create.PayerName = payerName;
+            create.SignerName = Name;
+            create.SignerEmail = Email;
+            create.SignerUserId = null;
+        }
+    }
+
+    [Fact]
+    public async Task ThePurge_DeletesAWholeBatch_NotOnlyTheFirst()
+    {
+        // Arrange: deleting one also deletes its signature request, its timeline and its charges.
+        var ended = new[] { await CreateEndedAsync(), await CreateEndedAsync(), await CreateEndedAsync() };
+
+        foreach (var requested in ended)
+        {
+            await SetRetainUntilAsync(requested.Authorization.ItemId, days: -1);
+        }
+
+        // Act
+        await _site.InTenantAsync(async services =>
+        {
+            var policy = services.GetServices<IRetentionPolicy>().OfType<PaymentAuthorizationRetentionPolicy>().Single();
+
+            Assert.True(policy.TryGetCutoff(DateTime.UtcNow, out var cutoff));
+            await policy.PurgeBatchAsync(cutoff, 100, TestContext.Current.CancellationToken);
+        });
+
+        // Assert
+        foreach (var requested in ended)
+        {
+            Assert.Empty(await ListDocumentsAsync(requested.Authorization.ItemId));
+            Assert.Null(await FindSignatureAsync(requested));
+            Assert.Empty(await ListTimelineAsync(requested));
+            Assert.NotNull(await _site.InTenantAsync(services => services.GetRequiredService<PaymentAuthorizationAuditStore>().FindForAuthorizationAsync(requested.Authorization.ItemId, TestContext.Current.CancellationToken)));
+        }
+    }
+
+    // Every document with the id, where the store only gives the first.
+    private Task<PaymentAuthorization[]> ListDocumentsAsync(string authorizationId)
+        => _site.InTenantAsync(async services => (await services.GetRequiredService<ISession>()
+            .Query<PaymentAuthorization, PaymentAuthorizationIndex>(index => index.ItemId == authorizationId, collection: PaymentAuthorizationsConstants.CollectionName)
+            .ListAsync(TestContext.Current.CancellationToken)).ToArray());
+
+    private Task EraseAsync(PersonalDataSubject subject)
+        => _site.InTenantAsync(services => EraseInAsync(services, subject));
+
+    private static Task EraseInAsync(IServiceProvider services, PersonalDataSubject subject)
+        => services.GetServices<IPersonalDataContributor>()
+            .Single(contributor => contributor.GetType().Name == "PaymentAuthorizationPersonalDataContributor")
+            .AnonymizeAsync(new PersonalDataAnonymizeContext(subject, "(erased)", new PersonalDataAnonymizeResult()), TestContext.Current.CancellationToken);
 
     private Task<PaymentAuthorizationResult> RevokeAsync(string authorizationId, string userId)
         => _site.InTenantAsync(services => services.GetRequiredService<IPaymentAuthorizationService>().RevokeAsync(new PaymentAuthorizationRevoke
@@ -398,7 +630,7 @@ public sealed partial class PaymentAuthorizationTests
         return requested;
     }
 
-    private Task RunMaintenanceAsync()
+    private Task<int> RunMaintenanceAsync()
         => _site.InTenantAsync(services => services.GetRequiredService<PaymentAuthorizationMaintenance>().RunAsync(TestContext.Current.CancellationToken));
 
     private Task MoveToLastYearAsync(PaymentAuthorizationReservation reservation)

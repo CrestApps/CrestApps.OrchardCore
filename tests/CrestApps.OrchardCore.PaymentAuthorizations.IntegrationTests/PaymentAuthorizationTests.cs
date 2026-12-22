@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Core.Emails;
 using CrestApps.OrchardCore.Parties.Models;
@@ -360,10 +361,10 @@ public sealed partial class PaymentAuthorizationTests : IClassFixture<PaymentAut
             return Assert.Single(result.Steps);
         });
 
-    // The payer's name is the user's, so tests can sign in as them.
+    // The payer's name is the user's, so tests can sign in as them. It has only letters: many digits in it would be masked.
     private async Task<PartyRef> CreatePayerAsync()
     {
-        var name = "payer" + Guid.NewGuid().ToString("n")[..12];
+        var name = "payer" + RandomNumberGenerator.GetString("abcdefghijklmnopqrstuvwxyz", 12);
         var userId = await _site.InTenantAsync(services => OrchardTestHost.CreateUserAsync(services, name));
 
         _names[userId] = name;
