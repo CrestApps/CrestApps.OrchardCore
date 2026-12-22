@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Banking.BankDebits.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<BankDebitClearedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> @T["Bank Debit Cleared"]</h4>
+<p>@T["Starts when the clearing time of a debit ended without a return, so it counts as paid."]</p>
