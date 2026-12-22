@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.PaymentAuthorizations.Core.FollowUps;
 using CrestApps.OrchardCore.PaymentAuthorizations.Core.Indexes;
 using CrestApps.OrchardCore.PaymentAuthorizations.Core.Services;
 using CrestApps.OrchardCore.PaymentAuthorizations.Models;
@@ -14,6 +15,7 @@ using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Entities;
 using OrchardCore.Notifications;
@@ -690,6 +692,50 @@ public sealed partial class PaymentAuthorizationTests
         Assert.Equal(("(erased)", "(erased)", null), (erased.PayerName, erased.SignerName, erased.SignerEmail));
         Assert.DoesNotContain(Name, erased.Scope.SourceDescription, StringComparison.Ordinal);
         Assert.Null(await FindSignatureAsync(requested));
+    }
+
+    [Fact]
+    public async Task ANotificationThatFails_NeitherHoldsBackTheEMails_NorSendsThemTwice()
+    {
+        // Arrange: the payer, who is told after the signer, can't be notified.
+        var payer = await CreatePayerAsync();
+        var requested = await RequestAsync(payer, change: create =>
+        {
+            create.SignerName = "Robin Outsider";
+            create.SignerEmail = "outsider@example.com";
+            create.SignerUserId = null;
+        });
+        _site.NotificationFaults.FailsFor = payer.Id;
+
+        // Act: signing tells the observers, and running the queue again would tell those that failed.
+        try
+        {
+            await SignAsync(requested, "Robin Outsider");
+            await _site.InTenantAsync(services => MakeWorkDueAsync(services.GetRequiredService<ISession>(), requested.Authorization.ItemId));
+            await _site.InTenantAsync(services => services.GetRequiredService<LeasedWorkRunner<PaymentAuthorizationWork>>().RunDueAsync(TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            _site.NotificationFaults.FailsFor = null;
+        }
+
+        // Assert
+        Assert.Equal(
+            [PaymentAuthorizationsConstants.EmailKinds.Copy, PaymentAuthorizationsConstants.EmailKinds.PayerCopy],
+            (await ListEmailsAsync(requested.Authorization.ItemId)).Select(email => email.Kind).Order(StringComparer.Ordinal));
+        Assert.Empty(await ListNotificationsAsync(payer));
+    }
+
+    private static async Task MakeWorkDueAsync(ISession session, string authorizationId)
+    {
+        foreach (var work in await session.Query<PaymentAuthorizationWork>(collection: PaymentAuthorizationWork.CollectionName).ListAsync(TestContext.Current.CancellationToken))
+        {
+            if (work.AuthorizationId == authorizationId)
+            {
+                work.NextAttemptUtc = DateTime.UtcNow.AddMinutes(-1);
+                await session.SaveAsync(work, collection: PaymentAuthorizationWork.CollectionName, cancellationToken: TestContext.Current.CancellationToken);
+            }
+        }
     }
 
     private Task<Notification[]> ListNotificationsAsync(PartyRef user)

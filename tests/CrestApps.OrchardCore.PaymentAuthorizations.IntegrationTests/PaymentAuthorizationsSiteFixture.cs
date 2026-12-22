@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Timeline;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Notifications;
 
 namespace CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests;
 
@@ -49,10 +50,14 @@ public sealed class PaymentAuthorizationsSiteFixture : IAsyncLifetime
             {
                 services.AddSingleton(Observed);
                 services.AddSingleton(Faults);
+                services.AddSingleton(NotificationFaults);
                 services.Replace(ServiceDescriptor.Scoped<ISignatureRequestService, FaultySignatureRequests>());
                 services.AddScoped<ISignatureOwnerProvider, FaultySignatureOwner>();
                 services.AddScoped<IPaymentAuthorizationObserver, RecordingObserver>();
-            }),
+            })
+
+            // After the module that registers the real one.
+            .ConfigureServices(services => services.Replace(ServiceDescriptor.Scoped<INotificationService, FaultyNotifications>()), order: 10_000),
         });
 
         await _host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, _features);
@@ -69,6 +74,11 @@ public sealed class PaymentAuthorizationsSiteFixture : IAsyncLifetime
                 ["Site"] = "CrestApps.OrchardCore.StorefrontTheme",
             });
     }
+
+    /// <summary>
+    /// Gets who can't be notified on purpose.
+    /// </summary>
+    public NotificationFaults NotificationFaults { get; } = new();
 
     /// <summary>
     /// Runs the steps of a recipe.

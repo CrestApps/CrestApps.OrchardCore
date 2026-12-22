@@ -126,9 +126,7 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
 
     private async Task SendAsync(PaymentAuthorization authorization, PaymentAuthorizationRecipient recipient, string kind, PaymentAuthorizationMessage message, CancellationToken cancellationToken)
     {
-        var isNotified = _notifier is not null
-            && !string.IsNullOrEmpty(recipient.UserId)
-            && await _notifier.NotifyAsync(recipient, authorization, message, cancellationToken);
+        var isNotified = await NotifyAsync(authorization, recipient, message, cancellationToken);
 
         if (string.IsNullOrEmpty(recipient.Email))
         {
@@ -163,6 +161,27 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
         if (sent.Status == TemplatedEmailOutboxStatus.Skipped)
         {
             _logger.LogWarning("The '{Kind}' e-mail of the payment authorization '{AuthorizationId}' was not sent, because the site turned it off or can't send e-mail.", kind, authorization.ItemId.SanitizeLogValue());
+        }
+    }
+
+    // A notification comes besides the e-mail. One that fails must not hold the e-mail back, and must not make the queue
+    // tell this observer again, which would send the e-mails before it twice.
+    private async Task<bool> NotifyAsync(PaymentAuthorization authorization, PaymentAuthorizationRecipient recipient, PaymentAuthorizationMessage message, CancellationToken cancellationToken)
+    {
+        if (_notifier is null || string.IsNullOrEmpty(recipient.UserId))
+        {
+            return false;
+        }
+
+        try
+        {
+            return await _notifier.NotifyAsync(recipient, authorization, message, cancellationToken);
+        }
+        catch (Exception exception) when (!(exception is OperationCanceledException && cancellationToken.IsCancellationRequested))
+        {
+            _logger.LogError(exception, "Someone to tell of the payment authorization '{AuthorizationId}' could not be notified on the site. The e-mail is sent all the same.", authorization.ItemId.SanitizeLogValue());
+
+            return false;
         }
     }
 
