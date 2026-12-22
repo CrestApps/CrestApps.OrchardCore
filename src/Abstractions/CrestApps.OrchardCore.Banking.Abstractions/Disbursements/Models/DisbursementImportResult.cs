@@ -16,6 +16,11 @@ public sealed class DisbursementImportResult
     public int Corrected { get; set; }
 
     /// <summary>
+    /// Gets or sets how many of the corrected bank accounts must be checked before money goes to them.
+    /// </summary>
+    public int AccountsToCheck { get; set; }
+
+    /// <summary>
     /// Gets or sets what could not be read or applied, and why: lines that matched nothing, dishonored returns, and
     /// controls that do not match the file. Only the first ones are kept.
     /// </summary>

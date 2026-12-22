@@ -148,6 +148,8 @@ When an unanswered charge is repeated, only an answer about the money ends it: a
 | none, or `Retryable` | It failed this time, such as a declined card or insufficient funds. | Retried on the debt's schedule: after 1, 3 and 5 days by default. |
 | `MethodInvalid` | The payment method can't be charged, such as a closed account. | Not retried. The payer is asked for another payment method. |
 | `AuthorizationRevoked` | The payer withdrew the permission to charge it. | Not retried. The payer is asked for another payment method. |
+| `AmountChanged` | The balance was paid in part, or whole, another way before anything was taken. | Not a decline: no retry is used up and nobody is told that it failed. What is still owed is charged on the next run. |
+| `NotRepeatable` | It can't be charged again by itself, and the payment method is fine. | Not retried. The payer is asked to pay, and may use the same payment method. |
 
 A provider module with other rules, such as a limit on how often a returned debit may be sent again, adds its own kind with `services.Configure<PaymentFailureRetryOptions>(options => options.RetryDays["MyKind"] = [2, 4])` (`Transactions.Core`).
 
@@ -179,10 +181,10 @@ return result.IsHandled ? Results.Ok() : Results.StatusCode(StatusCodes.Status50
 Every call can be repeated and can come in any order. The result's `Status` says what came of it: `Applied`; `AlreadyApplied`, for a notice delivered twice; `Ignored`, for an older notice such as *cleared* after *returned*; `NotFound`, for a payment not known yet; `TryAgain`, when the payment is being worked on or `VerifyAsync` doesn't say the same yet. Let the provider deliver `NotFound` and `TryAgain` again, and let exceptions reach the webhook's caller, a `ConcurrencyException` included. An attempt is saved with a concurrency check, so an outcome that was decided on an older copy of it never replaces a newer one; `IPaymentAttemptStore.ReloadAsync` reads the current copy.
 
 :::note
-Of the providers in this repository, only the [test payment provider](#magic-amounts) reports returned payments today. Stripe's card payments settle at once, and disputes aren't reported as returns.
+Of the providers in this repository, [bank debits](bank-debits.md) and the [test payment provider](#magic-amounts) report returned payments today. Stripe's card payments settle at once, and disputes aren't reported as returns.
 :::
 
-**A person decides in the end.** A charge that stays unanswered for a day, or a payment still settling after ten days, is recorded once as a [payment issue](transactions.md#payments-and-refunds) (`PaymentIssueKinds.PaymentUnresolved`). The charge is still not repeated with a new key. The limits are `PaymentResolutionOptions.UnansweredAfter` and `SettlingAfter` (`Checkout.Core`).
+**A person decides in the end.** A charge that stays unanswered for a day, or a payment still settling after ten days, is recorded once as a [payment issue](transactions.md#payments-and-refunds) (`PaymentIssueKinds.PaymentUnresolved`). The charge is still not repeated with a new key. The limits are `PaymentResolutionOptions.UnansweredAfter` and `SettlingAfter` (`Checkout.Core`). A provider whose payments take longer sets its own time in `SettlingAfterByProvider`, by its key; bank debits use 45 days.
 
 ### Refunds — the durable refund ledger
 

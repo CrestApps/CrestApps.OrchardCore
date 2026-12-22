@@ -106,6 +106,36 @@ public sealed class AchReturnRepeatTests
         Assert.Single(test.Context.Items.Entries);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ALineLikeAnEarlierOne_ForAFileNobodySent_WaitsForAPerson_AndCantBeTriedAgain(bool isNotice)
+    {
+        // Arrange: the bank sent the line before the payment was made, and the payment's file is not recorded as sent.
+        var test = await AchReturnTest.CreateAsync(sent: false);
+        var line = isNotice ? AchReturnFiles.Notice(test.First, "C01", "987654321") : AchReturnFiles.Return(test.First, "R01");
+        var trace = test.First.TraceNumber;
+        test.First.TraceNumber = "none";
+        var earlier = Assert.Single((await test.ImportAsync(AchReturnFiles.Build(line))).Items);
+        test.First.TraceNumber = trace;
+        earlier.ReceivedUtc = test.First.CreatedUtc.AddDays(-1);
+
+        // Act: the same line without a trace number of its own, then the file is marked sent and the line is tried again.
+        var item = Assert.Single((await test.ImportAsync(AchReturnFiles.Build(line with { BankTrace = string.Empty }), applyNotices: true)).Items);
+        var (note, canRetry) = (item.Note, item.CanRetry);
+
+        Assert.True((await test.Context.FileService.MarkTransmittedAsync(test.File.ItemId, "pat", TestContext.Current.CancellationToken)).Succeeded);
+        await test.Context.ReturnService.RetryAsync(item.ItemId, null, TestContext.Current.CancellationToken);
+
+        // Assert: both reasons are told, and nothing happened to the payment or its account.
+        Assert.False(canRetry);
+        Assert.Contains("may be the earlier one", note, StringComparison.Ordinal);
+        Assert.Contains(test.File.FileName, note, StringComparison.Ordinal);
+        Assert.Equal(AchReturnItemStatus.NeedsReview, item.Status);
+        Assert.Empty(test.Handler.Returned);
+        Assert.Equal("123456789", await test.NumberOfAsync(test.FirstAccount));
+    }
+
     // Imports the line and says that its payment was not returned.
     private static async Task AnswerAsync(AchReturnTest test, AchReturnFiles.Line line)
     {

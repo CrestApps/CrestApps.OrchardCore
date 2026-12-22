@@ -458,6 +458,7 @@ const sidebars = {
                 'user-manual/finance/checks',
                 'user-manual/finance/disbursements',
                 'user-manual/finance/ach-files',
+                'user-manual/finance/bank-debits',
                 'user-manual/finance/approvals',
                 'user-manual/finance/pay-setup',
                 'user-manual/finance/payroll-employers',
@@ -917,6 +918,7 @@ const sidebars = {
             items: [
                 'modules/banking',
                 'modules/ach-origination',
+                'modules/bank-debits',
                 'modules/ach',
                 'modules/plaid',
                 'modules/approvals',

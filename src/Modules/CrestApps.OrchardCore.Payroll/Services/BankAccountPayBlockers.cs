@@ -40,6 +40,10 @@ internal sealed class BankAccountPayBlockers : IPayProfileBlockerProvider
             {
                 blockers.Add(new PayBlocker("BankAccountUnverified", S["The bank account {0} isn't verified yet.", account.Name]));
             }
+            else if (!account.CanReceivePayments())
+            {
+                blockers.Add(new PayBlocker("BankAccountUnverified", S["The numbers of the bank account {0} were corrected by hand, so it has to be checked again.", account.Name]));
+            }
         }
     }
 }

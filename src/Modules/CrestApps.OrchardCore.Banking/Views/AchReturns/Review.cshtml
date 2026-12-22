@@ -1,4 +1,4 @@
-@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
 @model AchReturnReviewViewModel
 
 @{
@@ -16,7 +16,7 @@
 <div class="alert alert-info">
     @if (!string.IsNullOrEmpty(item.Name))
     {
-        <p class="mb-1">@T["{0} for {1} to {2}, trace number {3}.", item.Code, CurrencyScale.FormatForDisplay(item.Amount, "USD"), item.Name, item.TraceNumber]</p>
+        <p class="mb-1">@T["{0} for {1} to {2}, trace number {3}.", item.Code, AccountCheckAmounts.Display(item.SourceKind, item.Amount, "USD"), item.Name, item.TraceNumber]</p>
     }
     else if (isHeld)
     {

@@ -11,9 +11,9 @@
 {
     <div class="alert @(result.Problems.Count > 0 ? "alert-warning" : "alert-success")">
         <p class="mb-1">@T.Plural(result.Returned, "1 disbursement marked returned.", "{0} disbursements marked returned.") @T.Plural(result.Corrected, "1 bank account corrected.", "{0} bank accounts corrected.")</p>
-        @if (result.Corrected > 0)
+        @if (result.AccountsToCheck > 0)
         {
-            <p class="mb-1">@T["Corrected accounts are unverified again: check them before money goes to them."]</p>
+            <p class="mb-1">@T.Plural(result.AccountsToCheck, "1 corrected account must be checked before money goes to it.", "{0} corrected accounts must be checked before money goes to them.")</p>
         }
         @if (result.Problems.Count > 0)
         {

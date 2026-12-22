@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The bank's return files, as the unit tests build them. -->
+    <Compile Include="../CrestApps.OrchardCore.Tests/AchOrigination/AchReturnFiles.cs" Link="AchReturnFiles.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 

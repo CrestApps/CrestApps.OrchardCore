@@ -16,4 +16,10 @@ public sealed class PaymentResolutionOptions
     /// than a bank debit needs.
     /// </summary>
     public TimeSpan SettlingAfter { get; set; } = TimeSpan.FromDays(10);
+
+    /// <summary>
+    /// Gets how long a payment may be settling for the providers that need another time than <see cref="SettlingAfter"/>, by
+    /// the key of the provider.
+    /// </summary>
+    public IDictionary<string, TimeSpan> SettlingAfterByProvider { get; } = new Dictionary<string, TimeSpan>(StringComparer.OrdinalIgnoreCase);
 }

@@ -1,0 +1,67 @@
+@using CrestApps.OrchardCore.Ach
+@using CrestApps.OrchardCore.Currencies
+@using OrchardCore.Modules
+
+@inject ILocalClock LocalClock
+@inject Microsoft.Extensions.Localization.IStringLocalizer<BankDebit> Localizer
+
+@model ShapeViewModel<BankDebit>
+
+@{
+    var debit = Model.Value;
+    var tags = new ShapeViewModel<BankDebit>(debit);
+
+    tags.Metadata.Type = "BankDebit_Tags_SummaryAdmin";
+
+    async Task<string> LocalAsync(DateTime utc) => (await LocalClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)))).ToString("g");
+}
+<div class="card mb-3">
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+        <span class="me-auto">@T["The debit"]</span>
+        @await DisplayAsync(tags)
+    </div>
+    <div class="card-body">
+        <div class="row row-cols-2 row-cols-md-4 g-3">
+            <div><div class="text-secondary small">@T["Amount"]</div><div class="fw-semibold">@CurrencyScale.FormatForDisplay(debit.Amount, debit.Currency) @debit.Currency</div></div>
+            <div><div class="text-secondary small">@T["Payer"]</div><div class="fw-semibold text-break">@debit.PayerName</div></div>
+            <div><div class="text-secondary small">@T["Account"]</div><div class="text-break">@T["{0}, ending in {1}", debit.AccountHolder, debit.AccountLastFour]</div></div>
+            <div><div class="text-secondary small">@T["Pays"]</div><div class="text-break">@(string.IsNullOrEmpty(debit.Description) ? T["Not described"].Value : debit.Description)</div></div>
+            <div><div class="text-secondary small">@T["Entry class"]</div><div>@debit.SecCode</div></div>
+        </div>
+        <ul class="list-unstyled mt-3 mb-0">
+            <li>@(string.IsNullOrEmpty(debit.CreatedBy) ? T["Asked for {0}.", await LocalAsync(debit.CreatedUtc)] : T["Asked for {0} by {1}.", await LocalAsync(debit.CreatedUtc), debit.CreatedBy])</li>
+            @if (debit.Status == BankDebitStatus.Created && debit.NotBefore is { } from)
+            {
+                <li>@T["It is presented again not before {0}.", from.ToString("d")]</li>
+            }
+            @if (debit.Status == BankDebitStatus.Created && !string.IsNullOrEmpty(debit.WaitingReason))
+            {
+                <li class="text-warning-emphasis">@T["Why it was last left out of a bank file: {0}", debit.WaitingReason]</li>
+            }
+            @if (debit.ClearedUtc is { } cleared)
+            {
+                <li>@T["Counted as paid {0}.", await LocalAsync(cleared)]</li>
+            }
+            @if (debit.EndedUtc is { } ended)
+            {
+                <li>@T["Ended without the money {0}.", await LocalAsync(ended)]</li>
+            }
+            @if (!string.IsNullOrEmpty(debit.ReturnCode))
+            {
+                <li class="text-danger">@debit.ReturnCode @AchReturnCodes.Describe(debit.ReturnCode, Localizer)</li>
+            }
+            @if (!string.IsNullOrEmpty(debit.FailureReason) && debit.FailureReason != debit.ReturnCode)
+            {
+                <li>@debit.FailureReason</li>
+            }
+            @if (!string.IsNullOrEmpty(debit.ReviewNote))
+            {
+                <li>@debit.ReviewNote</li>
+            }
+            @if (debit.ReviewedUtc is { } reviewed)
+            {
+                <li>@T["Reviewed {0} by {1}.", await LocalAsync(reviewed), debit.ReviewedBy ?? T["the site"].Value]</li>
+            }
+        </ul>
+    </div>
+</div>

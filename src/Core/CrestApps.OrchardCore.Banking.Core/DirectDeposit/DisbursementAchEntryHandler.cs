@@ -121,6 +121,7 @@ public sealed class DisbursementAchEntryHandler : IAchEntryHandler
         {
             Returned = applied.Count(item => item.Kind == AchReturnItemKind.Return),
             Corrected = applied.Count(item => item.Kind == AchReturnItemKind.NoticeOfChange),
+            AccountsToCheck = applied.Count(item => item.NeedsAccountCheck),
         };
 
         imported.Problems.AddRange(result.Problems);

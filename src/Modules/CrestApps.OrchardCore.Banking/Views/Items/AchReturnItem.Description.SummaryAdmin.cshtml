@@ -1,4 +1,4 @@
-@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
 @using OrchardCore.Modules
 @inject ILocalClock LocalClock
 @model ShapeViewModel<AchReturnItem>
@@ -11,7 +11,7 @@
 <div class="admin-list-secondary">
     @if (item.Amount > 0)
     {
-        <span>@CurrencyScale.FormatForDisplay(item.Amount, "USD") USD · </span>
+        <span>@AccountCheckAmounts.Display(item.SourceKind, item.Amount, "USD") USD · </span>
     }
     @T["trace number {0}", item.TraceNumber] · @T["received {0}", received]
     @if (item.Status == AchReturnItemStatus.Pending && item.DueDate is { } due)

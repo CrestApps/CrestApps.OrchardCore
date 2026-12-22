@@ -23,6 +23,16 @@ public interface IAchEntryHandler
         => Task.FromResult<AchOriginatedEntry>(null);
 
     /// <summary>
+    /// Says why a file must not leave the site any more, such as a debit whose authorization was revoked after the file was
+    /// made. Asked each time the file is sent or downloaded.
+    /// </summary>
+    /// <param name="file">The file.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Why not, or <see langword="null"/> when it may.</returns>
+    Task<string> CheckSendAsync(AchOriginatedFile file, CancellationToken cancellationToken = default)
+        => Task.FromResult<string>(null);
+
+    /// <summary>
     /// Closes the record of a returned entry. Only plain returns get here: a dishonored or contested return waits for a
     /// person.
     /// </summary>
