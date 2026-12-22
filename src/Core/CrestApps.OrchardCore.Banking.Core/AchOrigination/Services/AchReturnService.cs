@@ -697,13 +697,13 @@ public sealed class AchReturnService : IAchReturnService
             {
                 Review(item, misfit);
             }
+            else if (isUnclear)
+            {
+                Review(item, SeenBefore(await FindUnsentFileAsync(match, cancellationToken)));
+            }
             else if (await FindUnsentFileAsync(match, cancellationToken) is { } unsent)
             {
                 HoldUntilSent(item, unsent);
-            }
-            else if (isUnclear)
-            {
-                Review(item, SeenBefore());
             }
             else
             {
@@ -851,8 +851,12 @@ public sealed class AchReturnService : IAchReturnService
             ? file.TransmittedUtc ?? file.DownloadedUtc ?? file.TransmissionStartedUtc
             : entry.CreatedUtc;
 
-    private string SeenBefore()
-        => S["The bank sent the same before this payment was sent, so this may be the earlier one again. Ask the bank which payment it means."];
+    // A person must answer this one even when the payment's file is also not recorded as sent: marking the file sent says
+    // nothing about which payment the bank means, so it can't be tried again without the question.
+    private string SeenBefore(AchOriginatedFile unsent)
+        => unsent is null
+            ? S["The bank sent the same before this payment was sent, so this may be the earlier one again. Ask the bank which payment it means."]
+            : S["The bank sent the same before this payment was made, so this may be the earlier one again. The bank file {0} of the payment is not recorded as sent either. Ask the bank which payment it means.", unsent.FileName];
 
     // One nobody found a payment for, whatever a person noted about it, is looked at again: the person may not have been
     // allowed to see the payment.
@@ -982,13 +986,13 @@ public sealed class AchReturnService : IAchReturnService
             {
                 Review(item, misfit);
             }
+            else if (isUnclear)
+            {
+                Review(item, SeenBefore(await FindUnsentFileAsync(match, cancellationToken)));
+            }
             else if (await FindUnsentFileAsync(match, cancellationToken) is { } unsent)
             {
                 HoldUntilSent(item, unsent);
-            }
-            else if (isUnclear)
-            {
-                Review(item, SeenBefore());
             }
             else
             {
