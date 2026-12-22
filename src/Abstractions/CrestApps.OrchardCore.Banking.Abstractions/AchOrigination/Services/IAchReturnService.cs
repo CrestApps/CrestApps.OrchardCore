@@ -1,0 +1,54 @@
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
+using CrestApps.OrchardCore.SourceAccess;
+
+namespace CrestApps.OrchardCore.Banking.AchOrigination.Services;
+
+/// <summary>
+/// Takes in the bank's returns and notices of change: each is matched to the entry the site sent and applied once,
+/// however often its file is imported.
+/// </summary>
+public interface IAchReturnService
+{
+    /// <summary>
+    /// Imports a file. Everything in it is saved together, so a file that failed part way is simply imported again.
+    /// </summary>
+    /// <param name="request">The file.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>What the import did.</returns>
+    Task<AchReturnImportResult> ImportAsync(AchReturnImportRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Imports the files waiting at the transports of the originators that are on.
+    /// </summary>
+    /// <param name="applyNotices">Whether notices of change are applied at once.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>What the imports did together.</returns>
+    Task<AchReturnImportResult> ReceiveAsync(bool applyNotices, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Applies a waiting notice of change to the bank account the entry was sent to. It is left for a person when the
+    /// account's numbers changed since, so a correction never lands on other numbers than it was given for.
+    /// </summary>
+    /// <param name="id">The notice's id.</param>
+    /// <param name="access">The sources the person may act on.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The notice as it stands, or <see langword="null"/> when there is none.</returns>
+    Task<AchReturnItem> ApplyNoticeAsync(string id, SourceAccessFilter access, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Applies every waiting notice of change.
+    /// </summary>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>How many were applied.</returns>
+    Task<int> ApplyPendingNoticesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Records that a person settled a return or notice by hand. It changes no payment and no bank account.
+    /// </summary>
+    /// <param name="id">The id.</param>
+    /// <param name="note">What the person did.</param>
+    /// <param name="access">The sources the person may act on.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Whether it changed.</returns>
+    Task<bool> ReviewAsync(string id, string note, SourceAccessFilter access, CancellationToken cancellationToken = default);
+}
