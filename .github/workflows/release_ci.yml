@@ -130,6 +130,14 @@ jobs:
     - name: Surveys integration tests
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Surveys.IntegrationTests/CrestApps.OrchardCore.Surveys.IntegrationTests.csproj
+    # The Agreements suite upgrades a tenant whose database is as the first release of Agreements left it, and drives
+    # coverage, incidents, top-ups and renewals on real tenants.
+    - name: Agreements integration tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Agreements.IntegrationTests/CrestApps.OrchardCore.Agreements.IntegrationTests.csproj
+    - name: Signatures integration tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Signatures.IntegrationTests/CrestApps.OrchardCore.Signatures.IntegrationTests.csproj
     # The Follow-ups suite runs one real tenant with a kind of follow-up of its own and checks that a due step is sent
     # once when its queue item is delivered again or its follow-up is paused while the step goes out, and that a workflow
     # and the admin pages act on it.

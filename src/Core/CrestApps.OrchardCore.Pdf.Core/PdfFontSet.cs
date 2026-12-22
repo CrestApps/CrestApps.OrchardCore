@@ -40,6 +40,53 @@ public sealed class PdfFontSet
     }
 
     /// <summary>
+    /// Finds an installed font that has all of some characters, for a document the font of
+    /// <see cref="GetInstalled"/> can't write whole. It looks at the fonts installed now, so one installed after the site
+    /// started is found, and reads every font file until one has the characters: use it only when they are missing.
+    /// </summary>
+    /// <param name="characters">The characters, without those a document can lose, such as
+    /// <see cref="PdfTextCoverage.Characters"/>.</param>
+    /// <returns>The fonts, or <see langword="null"/> when no installed font has all of the characters.</returns>
+    public static PdfFontSet FindInstalled(IEnumerable<char> characters)
+    {
+        ArgumentNullException.ThrowIfNull(characters);
+
+        return PdfFontResolver.TryCreate(out var resolver)
+            ? Find(resolver, string.Concat(characters))
+            : null;
+    }
+
+    /// <summary>
+    /// Finds the first font of a resolver that has all of some characters.
+    /// </summary>
+    /// <param name="resolver">The fonts to look at.</param>
+    /// <param name="characters">The characters.</param>
+    /// <returns>The fonts, or <see langword="null"/>.</returns>
+    internal static PdfFontSet Find(PdfFontResolver resolver, string characters)
+    {
+        foreach (var family in resolver.Families)
+        {
+            var regular = resolver.Resolve(family, isBold: false);
+
+            if (Read(regular.Path) is not { } file || !PdfFontFace.Has(file, characters))
+            {
+                continue;
+            }
+
+            var bold = resolver.Resolve(family, isBold: true);
+            var boldFile = bold.SimulateBold ? null : Read(bold.Path);
+            var fonts = new PdfFontSet(file, boldFile is not null && PdfFontFace.Has(boldFile, characters) ? boldFile : null);
+
+            if (fonts.Regular is not null)
+            {
+                return fonts;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Gets the regular TrueType file, or <see langword="null"/> when documents are written in Helvetica.
     /// </summary>
     public byte[] Regular { get; }

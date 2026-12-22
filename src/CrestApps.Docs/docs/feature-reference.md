@@ -226,7 +226,9 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Teams` | Teams | [Teams](modules/teams.md) |
 | `CrestApps.OrchardCore.Agreements` | Agreements | [Agreements](modules/agreements.md) |
 | `CrestApps.OrchardCore.Agreements.Invoicing` | Agreement Billing | [Agreement Billing](modules/agreements-invoicing.md) |
+| `CrestApps.OrchardCore.Signatures` | Signatures | [Signatures](modules/signatures.md) |
 | `CrestApps.OrchardCore.Waivers` | Waivers and Consent Forms | [Waivers](modules/waivers.md) |
+| `CrestApps.OrchardCore.Waivers.SigningLinks` | Waiver Signing Links | [Waivers](modules/waivers.md#signing-links) |
 | `CrestApps.OrchardCore.BusinessHours` | Business Hours | [Business Hours](modules/business-hours.md#the-business-hours-feature) |
 | `CrestApps.OrchardCore.ServiceLevels` | Service Levels | [Service Levels](modules/service-levels.md) |
 | `CrestApps.OrchardCore.Timeline` | Timeline | [Timeline](modules/timeline.md) |

@@ -78,6 +78,12 @@ public class EstimateDetailViewModel
 /// </summary>
 public class EstimatePublicViewModel
 {
+    /// <summary>
+    /// Gets or sets the SHA-256 of what the page shows, which comes back with an acceptance, so a customer never accepts
+    /// another text than the one they read.
+    /// </summary>
+    public string DocumentSha256 { get; set; }
+
     public Estimate Estimate { get; set; }
 
     public BusinessDocument Document { get; set; }
@@ -89,4 +95,10 @@ public class EstimatePublicViewModel
     public bool CanAnswer { get; set; }
 
     public bool IsExpired { get; set; }
+
+    /// <summary>
+    /// Gets or sets the statement shown next to the accept button, or <see langword="null"/> when the estimate has no terms
+    /// to agree to. The evidence of an acceptance keeps it.
+    /// </summary>
+    public string AcceptanceStatement { get; set; }
 }

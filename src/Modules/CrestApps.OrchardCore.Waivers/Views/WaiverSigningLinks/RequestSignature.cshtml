@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.Waivers.SigningLinks
+@model RequestWaiverSignatureViewModel
+
+<zone Name="Title">
+    <breadcrumb name="WaiversRequestSignature" title="@T["Request a signature of {0}", Model.Document.Name]">
+        <breadcrumb-item id="WaiversIndex" action="Index" controller="Waivers" area="CrestApps.OrchardCore.Waivers" permission="@WaiversPermissions.ManageWaivers.Name">@T["Waivers"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="RequestSignature" asp-route-id="@Model.Document.ItemId" method="post" class="no-multisubmit">
+    @Html.ValidationSummary(true, string.Empty, new { @class = "alert alert-danger" })
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button type="submit" class="btn btn-primary">@T["Send the link"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-controller="Waivers">@T["Cancel"]</a>
+    </div>
+</form>

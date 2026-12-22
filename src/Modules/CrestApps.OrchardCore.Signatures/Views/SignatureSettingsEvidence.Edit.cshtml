@@ -1,0 +1,25 @@
+@using CrestApps.Core.Security
+@model SignatureSettingsViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="LinkLifetimeDays">
+    <label asp-for="LinkLifetimeDays" class="ocat-label">@T["Days a signing link works"]</label>
+    <div class="ocat-limited">
+        <input asp-for="LinkLifetimeDays" class="form-control" type="number" min="1" max="3650" />
+        <span asp-validation-for="LinkLifetimeDays" class="text-danger"></span>
+        <span class="hint">@T["How long a person has to sign, unless the module that asks for the signature sets its own time. A new link starts the time again."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="RemoteAddressMode">
+    <label asp-for="RemoteAddressMode" class="ocat-label">@T["Keep the address of a signer"]</label>
+    <div class="ocat-limited">
+        <select asp-for="RemoteAddressMode" class="form-select">
+            <option value="@RemoteAddressStorageMode.Hashed">@T["Hashed (recommended)"]</option>
+            <option value="@RemoteAddressStorageMode.Encrypted">@T["Encrypted"]</option>
+            <option value="@RemoteAddressStorageMode.PlainText">@T["Plain text"]</option>
+            <option value="@RemoteAddressStorageMode.Disabled">@T["Disabled"]</option>
+        </select>
+        <span class="hint">@T["How the evidence of a signature keeps the network address it was signed from. 'Hashed' keeps only a hash made with a random key of this site: it can confirm that a given address is the one recorded, but can't show it. 'Encrypted' keeps the address encrypted with this site's data protection keys, and 'Plain text' keeps it as it is; these two are stronger evidence. 'Disabled' keeps no address; the browser's user agent is still kept."]</span>
+        <span class="hint">@T["A change applies to new signatures. Signatures already made keep their address as it was kept."]</span>
+    </div>
+</div>
