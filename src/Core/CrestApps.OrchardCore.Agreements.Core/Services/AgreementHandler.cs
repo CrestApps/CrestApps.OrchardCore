@@ -320,14 +320,16 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         return await changes.CanKeepAsync(stored, AsSaved(agreement, stored), cancellationToken);
     }
 
-    // The change of an agreement in force, or a renewal that is in force at once; null for any other. Resolved when needed:
-    // what keeps the changes of an agreement is built from its manager.
+    // The change of an agreement in force, or one that comes into force: it is activated or signed, is added so, or renews
+    // another. Null for any other. Resolved when needed: what keeps the changes of an agreement is built from its manager.
     private AgreementChange ChangeOf(Agreement stored, Agreement agreement)
-        => (stored is null
-                ? agreement.Status == AgreementStatus.Active && !string.IsNullOrEmpty(agreement.ParentAgreementId)
-                : stored.Status is not (AgreementStatus.Draft or AgreementStatus.PendingSignature))
-            ? _services.GetService<AgreementChanges>()?.Of(stored, AsSaved(agreement, stored))
+    {
+        var wasInForce = stored is { Status: not (AgreementStatus.Draft or AgreementStatus.PendingSignature) };
+
+        return wasInForce || agreement.Status == AgreementStatus.Active
+            ? _services.GetService<AgreementChanges>()?.Of(wasInForce ? stored : null, AsSaved(agreement, stored))
             : null;
+    }
 
     private Agreement AsSaved(Agreement agreement, Agreement stored)
     {

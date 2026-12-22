@@ -124,13 +124,21 @@ internal sealed class AgreementChanges
         return new SiteActs(this);
     }
 
+    /// <summary>
+    /// Says that the site itself makes the changes when nobody is signed in: what runs then, such as a workflow or the recipe a
+    /// site is set up from, was set up by someone who may.
+    /// </summary>
+    /// <returns>What ends it, or <see langword="null"/> when someone is signed in, who then makes them.</returns>
+    public IDisposable ActAsSiteUnlessSignedIn()
+        => _httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated == true ? null : ActAsSite();
+
     private static ClaimsPrincipal Nobody()
         => new(new ClaimsIdentity());
 
     /// <summary>
     /// Describes a change for the modules that check it, before it is saved.
     /// </summary>
-    /// <param name="before">The agreement as it was read, or <see langword="null"/> for a renewal that is new.</param>
+    /// <param name="before">The agreement as it was read, or <see langword="null"/> for one that comes into force.</param>
     /// <param name="agreement">The agreement as it would be saved.</param>
     /// <returns>The change.</returns>
     public AgreementChange Of(Agreement before, Agreement agreement)

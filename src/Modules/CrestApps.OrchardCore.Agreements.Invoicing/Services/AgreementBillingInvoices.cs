@@ -1,3 +1,4 @@
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -85,7 +86,7 @@ internal sealed class AgreementBillingInvoices
 
             if (!marked.Succeeded && _logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning("The milestone {MilestoneId} of the agreement {AgreementId} couldn't be marked {Status}; it is tried again on the next run: {Errors}", milestoneId, agreementId, status, string.Join(" ", marked.Errors));
+                _logger.LogWarning("The milestone {MilestoneId} of the agreement {AgreementId} couldn't be marked {Status}; it is tried again on the next run: {Errors}", milestoneId.SanitizeLogValue(), agreementId.SanitizeLogValue(), status, string.Join(" ", marked.Errors).SanitizeLogValue());
             }
         });
 
@@ -216,7 +217,7 @@ internal sealed class AgreementBillingInvoices
         {
             string problem = null;
 
-            await _work.RunAsync(async services => problem = await IssueAsync(services, invoiceId, isAutomatic, isAutomatic && !held.Contains(invoiceId) ? accountId : null, cancellationToken));
+            await _work.RunAsync(async services => problem = await IssueAsync(services, invoiceId, isAutomatic && !held.Contains(invoiceId) ? accountId : null, cancellationToken));
             await _work.RunAsync(async services =>
             {
                 var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
@@ -227,13 +228,22 @@ internal sealed class AgreementBillingInvoices
                 }
 
                 entry.IsHandled = problem is null;
+
+                // Collected by hand, the customer gets it to pay it.
+                if (entry.IsHandled && !isAutomatic
+                    && await services.GetRequiredService<IInvoiceStore>().FindByIdAsync(invoiceId, cancellationToken) is { Status: InvoiceStatus.Open, SentUtc: null }
+                    && (await AgreementBillingWork.SettingsAsync(services)).SendInvoices)
+                {
+                    AgreementBillingPayments.AskToSend(entry, services);
+                }
+
                 record.Problem = problem is null ? record.Problem : string.Join(" ", new[] { record.Problem, problem }.Where(text => !string.IsNullOrEmpty(text)));
                 await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
             });
         }
     }
 
-    private async Task<string> IssueAsync(IServiceProvider services, string invoiceId, bool isAutomatic, string chargedAccountId, CancellationToken cancellationToken)
+    private async Task<string> IssueAsync(IServiceProvider services, string invoiceId, string chargedAccountId, CancellationToken cancellationToken)
     {
         var invoices = services.GetRequiredService<IInvoiceManager>();
         var invoice = await invoices.FindByIdAsync(invoiceId, cancellationToken);
@@ -274,20 +284,6 @@ internal sealed class AgreementBillingInvoices
             if (!issued.Succeeded)
             {
                 return S["An invoice was made but not issued: {0}", string.Join(" ", issued.Errors)];
-            }
-
-            invoice = issued.Invoice;
-        }
-
-        var settings = await AgreementBillingWork.SettingsAsync(services);
-
-        if (!isAutomatic && settings.SendInvoices && invoice.SentUtc is null && services.GetService<IInvoiceSender>() is { } sender)
-        {
-            var sent = await sender.SendAsync(new InvoiceSendRequest { InvoiceId = invoiceId }, cancellationToken);
-
-            if (!sent.Succeeded && _logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("The invoice {InvoiceId} was issued but couldn't be sent: {Errors}", invoiceId, string.Join(" ", sent.Errors));
             }
         }
 

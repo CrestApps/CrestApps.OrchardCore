@@ -19,8 +19,8 @@ public interface IAgreementTermsValidator
     Task<IReadOnlyList<ValidationResult>> ValidateAsync(Agreement agreement, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Checks a change of an agreement in force, or a renewal that is in force at once, by what it comes to: a change can
-    /// make days that are over cost more. Called once everything else about the agreement is right, before it is saved.
+    /// Checks a change of an agreement in force, or one that comes into force, by what it comes to: either can make days
+    /// that are over cost more. Called once everything else about the agreement is right, before it is saved.
     /// </summary>
     /// <param name="change">The change.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>

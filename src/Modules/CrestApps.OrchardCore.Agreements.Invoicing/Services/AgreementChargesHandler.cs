@@ -8,9 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 
 /// <summary>
-/// Sends the invoice of an agreement that isn't charged because reminders are paused, and writes down that an automatic
-/// charge was given up, because no payment method is left or it was declined for good. That tells it from one someone took
-/// off: only the first is charged once there is a payment method again.
+/// Has billing look at the agreement of an invoice whose automatic charge waits, and writes down that such a charge was
+/// given up, because no payment method is left or it was declined for good. That tells it from one someone took off: only the
+/// first is charged once there is a payment method again.
 /// </summary>
 internal sealed class AgreementChargesHandler : TransactionEventHandlerBase
 {
@@ -55,11 +55,11 @@ internal sealed class AgreementChargesHandler : TransactionEventHandlerBase
     /// <inheritdoc/>
     public override async Task AutoChargeHeldAsync(Transaction transaction, string reason, CancellationToken cancellationToken = default)
     {
-        // The customer was to be charged and isn't, so the invoice itself is how they know of it; a reminder it is not. One
-        // with days to credit asks for too much, and one that is no longer charged at all is sent by billing.
-        if (await AgreementChargeHold.FindAsync(_services, transaction, cancellationToken) is (AgreementChargeHoldKind.Paused, { Status: InvoiceStatus.Open, AmountDue: > 0, SentUtc: null } invoice))
+        // The customer was to be charged and isn't, so the invoice itself is how they know of it; a reminder it is not. Billing
+        // sends it, or takes the charge off when the agreement no longer has it charged. The hourly run does when this is lost.
+        if (await InvoiceTransactionLink.FindInvoiceAsync(_services.GetRequiredService<IInvoiceStore>(), transaction, cancellationToken) is { } invoice)
         {
-            await AgreementBillingPayments.SendAsync(_services, invoice.ItemId, cancellationToken);
+            await AgreementInvoicesObserver.LookAgain(invoice);
         }
     }
 }

@@ -176,8 +176,8 @@ A module can have a charge of its debts wait with an `ITransactionChargeHold`, r
 charged. A charge that is held stays scheduled and is looked at again an hour later; nothing failed and no retry is
 used up. `AutoChargeHeldAsync(transaction, reason)` is raised once, when it starts to wait (`TransactionAutoCharge.HeldSinceUtc`),
 so the module that has it wait can ask the customer to pay another way. The caller finds the reason in
-`SavedPaymentMethodChargeResult.HeldReason`. A charge that is in flight (`ProcessingAttemptId`) is still followed while it is
-held: `ITransactionCommandService.FinishChargeAsync` asks the provider about it, and repeats one it never answered with its own
+`SavedPaymentMethodChargeResult.HeldReason`. A hold takes nothing back: a charge that was sent to the provider before
+(`ProcessingAttemptId`) can still take the money, and is followed while it is held: `ITransactionCommandService.FinishChargeAsync` asks the provider about it, and repeats one it never answered with its own
 idempotency key, but starts no other. The hold only reads: the transaction is locked. [Agreement Billing](agreements-invoicing.md) holds the charges of agreements this way.
 
 Each command takes the lock `Transactions:AutoCharge:{id}`. The ledger's charge commands

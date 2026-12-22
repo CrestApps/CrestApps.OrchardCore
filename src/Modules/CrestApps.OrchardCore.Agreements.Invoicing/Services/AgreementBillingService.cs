@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -21,9 +22,6 @@ namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 internal sealed class AgreementBillingService : IAgreementBillingService
 {
     private const string LockPrefix = "Agreements.Billing.";
-
-    // An agreement this old when it is first seen was here before billing was, and isn't billed for the past.
-    private const int DaysBilledBack = 31;
 
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(10);
@@ -98,13 +96,13 @@ internal sealed class AgreementBillingService : IAgreementBillingService
 
                 if (!result.Succeeded && _logger.IsEnabled(LogLevel.Warning))
                 {
-                    _logger.LogWarning("The billing of the agreement {AgreementId} isn't up to date: {Errors}", agreementId, string.Join(" ", result.Errors));
+                    _logger.LogWarning("The billing of the agreement {AgreementId} isn't up to date: {Errors}", agreementId.SanitizeLogValue(), string.Join(" ", result.Errors).SanitizeLogValue());
                 }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 // One agreement that fails doesn't keep the others from being billed.
-                _logger.LogError(exception, "The billing of the agreement {AgreementId} failed and is tried again on the next run.", agreementId);
+                _logger.LogError(exception, "The billing of the agreement {AgreementId} failed and is tried again on the next run.", agreementId.SanitizeLogValue());
             }
         }
 
@@ -219,6 +217,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
         await _payments.FollowInvoicesAsync(agreementId, cancellationToken);
         await _payments.FollowChargesAsync(agreementId, result, cancellationToken);
         await _payments.FollowInvoicesAsync(agreementId, cancellationToken);
+        await _payments.SendDueAsync(agreementId, cancellationToken);
         await TellAsync(agreementId, cancellationToken);
         await SettleAsync(agreementId, cancellationToken);
     }
@@ -266,7 +265,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
                     return;
                 }
 
-                record = await StartRecordAsync(services, agreement, terms, start, cancellationToken);
+                record = await StartRecordAsync(services, agreement, start, cancellationToken);
 
                 if (record is null)
                 {
@@ -381,7 +380,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
         return bills;
     }
 
-    private static async Task<AgreementBillingRecord> StartRecordAsync(IServiceProvider services, Agreement agreement, AgreementBillingTerms terms, AgreementBillingStart start, CancellationToken cancellationToken)
+    private static async Task<AgreementBillingRecord> StartRecordAsync(IServiceProvider services, Agreement agreement, AgreementBillingStart start, CancellationToken cancellationToken)
     {
         var clock = services.GetRequiredService<IClock>();
         var today = await AgreementBillingWork.TodayAsync(services);
@@ -396,40 +395,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
             return null;
         }
 
-        var settings = await AgreementBillingWork.SettingsAsync(services);
-
-        // The settings are for new agreements: one that renews another goes on as that one was collected, and by hand when it
-        // was never billed here, as one that is only found does.
-        // Another account than that one's isn't charged because of it, nor than the one automatically was chosen for.
-        var isOtherAccount = parent is not null && start?.CollectionMode is null && parent.AccountId != agreement.AccountId;
-        var isForItsAccount = AgreementBillingReader.IsForItsAccount(agreement, terms);
-        var mode = start?.CollectionMode
-            ?? (isOtherAccount ? AgreementCollectionMode.Manual : parent?.DefaultCollectionMode)
-            ?? (start is null || !string.IsNullOrEmpty(agreement.ParentAgreementId) ? AgreementCollectionMode.Manual : settings.DefaultCollectionMode);
-        var from = parent is not null
-            ? parent.BillFrom > agreement.StartDate ? parent.BillFrom : agreement.StartDate
-            : start is not null && agreement.StartDate >= today.AddDays(-DaysBilledBack) || agreement.StartDate > today ? agreement.StartDate : today;
-
-        var collection = terms.CollectionMode switch
-        {
-            null => mode,
-            AgreementCollectionMode.AutoPay when !(isForItsAccount ?? !isOtherAccount) => AgreementCollectionMode.Manual,
-            _ => terms.CollectionMode.Value,
-        };
-        var isChanged = collection == AgreementCollectionMode.Manual && start?.CollectionMode is null
-            && (isForItsAccount == false || isOtherAccount && (terms.CollectionMode ?? parent.DefaultCollectionMode) == AgreementCollectionMode.AutoPay);
-
-        return new AgreementBillingRecord
-        {
-            ItemId = agreement.ItemId,
-            AccountId = agreement.AccountId,
-            Currency = AgreementBillingWork.CurrencyOf(agreement),
-            DefaultCollectionMode = mode,
-            CollectionMode = collection,
-            AccountChangedUtc = isChanged ? clock.UtcNow : null,
-            BillFrom = terms.BillFrom ?? start?.BillFrom ?? from,
-            CreatedUtc = clock.UtcNow,
-        };
+        return AgreementBillingReader.Open(agreement, parent, start, await AgreementBillingWork.SettingsAsync(services), today, clock.UtcNow);
     }
 
     // Tells the observers what is written down for them, then crosses it out. One that fails is told again on the next
@@ -461,7 +427,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                _logger.LogError(exception, "An observer failed on the {Kind} notice of the agreement {AgreementId}; it is told again on the next run.", notice.Kind, agreementId);
+                _logger.LogError(exception, "An observer failed on the {Kind} notice of the agreement {AgreementId}; it is told again on the next run.", notice.Kind, agreementId.SanitizeLogValue());
 
                 return;
             }

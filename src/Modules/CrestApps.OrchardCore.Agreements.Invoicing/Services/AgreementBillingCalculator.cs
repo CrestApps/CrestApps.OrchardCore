@@ -291,6 +291,37 @@ internal static class AgreementBillingCalculator
         return stretches;
     }
 
+    /// <summary>
+    /// Tells whether an agreement runs on any of some days: it isn't suspended on all of them.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="first">The first day.</param>
+    /// <param name="last">The last day; before the first when there are none.</param>
+    /// <returns>Whether it does.</returns>
+    public static bool RunsBetween(Agreement agreement, DateOnly first, DateOnly last)
+    {
+        var suspended = SuspendedDaysOf(agreement);
+
+        for (var day = first; day <= last;)
+        {
+            var index = suspended.FindIndex(days => days.First <= day && !(days.Last < day));
+
+            if (index < 0)
+            {
+                return true;
+            }
+
+            if (suspended[index].Last is not { } until)
+            {
+                return false;
+            }
+
+            day = until.AddDays(1);
+        }
+
+        return false;
+    }
+
     // From the day the agreement was suspended to the day before it was resumed. One canceled while suspended never ran
     // again.
     private static List<(DateOnly First, DateOnly? Last)> SuspendedDaysOf(Agreement agreement)

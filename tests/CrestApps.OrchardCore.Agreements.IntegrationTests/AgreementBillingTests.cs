@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Security.Claims;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Accounts;
@@ -64,7 +65,12 @@ public sealed class AgreementBillingTests
 
         // Act: activated, then brought up to date again.
         var id = await CreateAgreementAsync(tenant, accountId, AgreementCollectionMode.AutoPay);
-        var activated = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(id, AgreementAction.Activate, TestContext.Current.CancellationToken));
+        var activated = await _host.InTenantAsync(tenant, async services =>
+        {
+            SignIn(services);
+
+            return await services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(id, AgreementAction.Activate, TestContext.Current.CancellationToken);
+        });
         Assert.True(activated.Succeeded, string.Join(" ", activated.Errors));
         await BillAsync(tenant, id);
         await BillAsync(tenant, id);
@@ -468,12 +474,18 @@ public sealed class AgreementBillingTests
                 agreement.Put(new AgreementBillingTerms { CollectionMode = value });
             }
 
+            SignIn(services);
+
             var validation = await manager.ValidateAsync(agreement, TestContext.Current.CancellationToken);
             Assert.True(validation.Succeeded, string.Join(" ", validation.Errors.Select(error => error.ErrorMessage)));
             await manager.CreateAsync(agreement, TestContext.Current.CancellationToken);
 
             return agreement.ItemId;
         });
+
+    // An agreement that is charged for the days of the month that are over is put in force by someone who may.
+    private static void SignIn(IServiceProvider services)
+        => services.GetRequiredService<IHttpContextAccessor>().HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "admin"), new Claim(ClaimTypes.Name, "admin"), new Claim(ClaimTypes.Role, "Administrator")], "Test"));
 
     // As the hourly task does it. What a payment settles is written once the scope ends, so a second call sees it.
     private Task<AgreementBillingResult> BillAsync(TestTenant tenant, string id)

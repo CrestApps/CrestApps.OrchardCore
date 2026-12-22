@@ -14,6 +14,9 @@ namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 /// </summary>
 internal sealed class AgreementBillingReader
 {
+    // An agreement this old when it is first seen was here before billing was, and isn't billed for the past.
+    private const int DaysBilledBack = 31;
+
     private const string OveragePrefix = "overage:";
     private const string MilestonePrefix = "milestone:";
     private const string TopUpPrefix = "topup:";
@@ -39,6 +42,54 @@ internal sealed class AgreementBillingReader
         _records = records;
         _sources = sources;
         S = stringLocalizer;
+    }
+
+    /// <summary>
+    /// Works out what the billing of an agreement starts with: how it is collected and from which day.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="parent">What was billed of the one it renews, if anything.</param>
+    /// <param name="start">What was agreed, or <see langword="null"/> when it is only found by the hourly run.</param>
+    /// <param name="settings">The site's settings.</param>
+    /// <param name="today">The day, in the site's time zone.</param>
+    /// <param name="utcNow">The time it is, in UTC.</param>
+    /// <returns>Its record, which isn't saved.</returns>
+    public static AgreementBillingRecord Open(Agreement agreement, AgreementBillingRecord parent, AgreementBillingStart start, AgreementBillingSettings settings, DateOnly today, DateTime utcNow)
+    {
+        var terms = agreement.TryGet<AgreementBillingTerms>(out var found) ? found : new AgreementBillingTerms();
+
+        // The settings are for new agreements: one that renews another goes on as that one was collected, and by hand when it
+        // was never billed here, as one that is only found does.
+        // Another account than that one's isn't charged because of it, nor than the one automatically was chosen for.
+        var isOtherAccount = parent is not null && start?.CollectionMode is null && parent.AccountId != agreement.AccountId;
+        var isForItsAccount = IsForItsAccount(agreement, terms);
+        var mode = start?.CollectionMode
+            ?? (isOtherAccount ? AgreementCollectionMode.Manual : parent?.DefaultCollectionMode)
+            ?? (start is null || !string.IsNullOrEmpty(agreement.ParentAgreementId) ? AgreementCollectionMode.Manual : settings.DefaultCollectionMode);
+        var from = parent is not null
+            ? parent.BillFrom > agreement.StartDate ? parent.BillFrom : agreement.StartDate
+            : start is not null && agreement.StartDate >= today.AddDays(-DaysBilledBack) || agreement.StartDate > today ? agreement.StartDate : today;
+
+        var collection = terms.CollectionMode switch
+        {
+            null => mode,
+            AgreementCollectionMode.AutoPay when !(isForItsAccount ?? !isOtherAccount) => AgreementCollectionMode.Manual,
+            _ => terms.CollectionMode.Value,
+        };
+        var isChanged = collection == AgreementCollectionMode.Manual && start?.CollectionMode is null
+            && (isForItsAccount == false || isOtherAccount && (terms.CollectionMode ?? parent.DefaultCollectionMode) == AgreementCollectionMode.AutoPay);
+
+        return new AgreementBillingRecord
+        {
+            ItemId = agreement.ItemId,
+            AccountId = agreement.AccountId,
+            Currency = AgreementBillingWork.CurrencyOf(agreement),
+            DefaultCollectionMode = mode,
+            CollectionMode = collection,
+            AccountChangedUtc = isChanged ? utcNow : null,
+            BillFrom = terms.BillFrom ?? start?.BillFrom ?? from,
+            CreatedUtc = utcNow,
+        };
     }
 
     /// <summary>

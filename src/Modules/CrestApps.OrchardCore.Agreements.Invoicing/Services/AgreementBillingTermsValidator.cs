@@ -59,7 +59,7 @@ internal sealed class AgreementBillingTermsValidator : IAgreementTermsValidator
         // What days before today come to is billed at once, and charged to the customer when the agreement is collected
         // automatically, as a renewal is when the one before was. The site itself only does what was agreed before.
         if (change.IsBySite
-            || await _services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(change.Before is null ? change.After.ParentAgreementId : change.After.ItemId, cancellationToken) is not { } record
+            || await FindRecordAsync(change, cancellationToken) is not { } record
             || AgreementBillingReader.CollectionModeOf(change.After, record) != AgreementCollectionMode.AutoPay
             || await _services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(change.User, InvoicingPermissions.IssueInvoices)
             || !await BillsThePastAsync(change, record, cancellationToken))
@@ -67,20 +67,43 @@ internal sealed class AgreementBillingTermsValidator : IAgreementTermsValidator
             return [];
         }
 
-        return [new ValidationResult(S["This agreement is charged automatically, and with this change days before today are billed too, which charges the customer. You need permission to issue invoices to make it."])];
+        return [new ValidationResult(change.Before is null && string.IsNullOrEmpty(change.After.ParentAgreementId)
+            ? S["This agreement is charged automatically, and days before today are billed as soon as it is active, which charges the customer. Have it start today, turn off its automatic renewal if it ended already, or have someone who may issue invoices activate it."]
+            : S["This agreement is charged automatically, and with this change days before today are billed too, which charges the customer. You need permission to issue invoices to make it."])];
+    }
+
+    // What was billed of the agreement, or what its billing would start with. One that was just activated has no record until
+    // the notice of that is told, and what is changed meanwhile counts for it.
+    private async Task<AgreementBillingRecord> FindRecordAsync(AgreementChange change, CancellationToken cancellationToken)
+    {
+        var records = _services.GetRequiredService<AgreementBillingStore>();
+
+        if (change.Before is not null && await records.FindByIdAsync(change.After.ItemId, cancellationToken) is { } record)
+        {
+            return record;
+        }
+
+        if (change.After.Status != AgreementStatus.Active || string.IsNullOrEmpty(change.After.AccountId))
+        {
+            return null;
+        }
+
+        var parent = string.IsNullOrEmpty(change.After.ParentAgreementId) ? null : await records.FindByIdAsync(change.After.ParentAgreementId, cancellationToken);
+
+        return AgreementBillingReader.Open(change.After, parent, new AgreementBillingStart(), await AgreementBillingWork.SettingsAsync(_services), await AgreementBillingWork.TodayAsync(_services), _services.GetRequiredService<IClock>().UtcNow);
     }
 
     private async Task<bool> BillsThePastAsync(AgreementChange change, AgreementBillingRecord record, CancellationToken cancellationToken)
     {
         var today = AgreementPeriods.DayOf(change.After, _services.GetRequiredService<IClock>().UtcNow);
 
-        if (change.Before is null)
+        if (change.Before is null && !AgreementBillingReader.HasMoney(change.After))
         {
-            return change.After.StartDate < today && AgreementBillingReader.HasMoney(change.After);
+            return false;
         }
 
         // Whoever says it goes from an earlier day has the running periods worked out again, though nothing is due of them yet.
-        if (change.EffectiveDate < today)
+        if (change.Before is not null && change.EffectiveDate < today)
         {
             return true;
         }
@@ -90,14 +113,17 @@ internal sealed class AgreementBillingTermsValidator : IAgreementTermsValidator
             var reader = _services.GetRequiredService<AgreementBillingReader>();
             var outcome = await change.GetOutcomeAsync(cancellationToken);
 
-            // The hourly task renews one whose end is moved into the past, from the day after that, at the prices of its renewal.
-            if (outcome.Amendment is not null && RenewsLate(change.After, today))
+            // The hourly task renews one whose end is moved into the past, or that comes into force after its end, from the day
+            // after that, at the prices of its renewal. One that is suspended is renewed once it is resumed.
+            if ((change.Before is null || outcome.Amendment is not null) && RenewsLate(change.After, today))
             {
                 return true;
             }
 
             var day = await AgreementBillingWork.TodayAsync(_services);
-            var before = await reader.ReadPastAsync(outcome.Before, record, day, null, cancellationToken);
+            var before = outcome.Before is null
+                ? new Dictionary<string, (decimal Least, decimal Most)>(StringComparer.Ordinal)
+                : await reader.ReadPastAsync(outcome.Before, record, day, null, cancellationToken);
             var after = await reader.ReadPastAsync(outcome.After, record, day, outcome.Amendment, cancellationToken);
 
             return after.Keys.Union(before.Keys, StringComparer.Ordinal).Any(key => after.GetValueOrDefault(key).Least > before.GetValueOrDefault(key).Most);
@@ -112,7 +138,7 @@ internal sealed class AgreementBillingTermsValidator : IAgreementTermsValidator
     }
 
     private static bool RenewsLate(Agreement agreement, DateOnly today)
-        => agreement is { Status: AgreementStatus.Active or AgreementStatus.Paused or AgreementStatus.Expired, RenewedById: null or "", RenewalPolicy.AutoRenew: true, EndDate: { } end }
-            && end.AddDays(1) < today
+        => agreement is { Status: AgreementStatus.Active or AgreementStatus.Paused, RenewedById: null or "", RenewalPolicy.AutoRenew: true, EndDate: { } end }
+            && AgreementBillingCalculator.RunsBetween(agreement, end.AddDays(1), today.AddDays(-1))
             && AgreementBillingReader.HasMoney(agreement);
 }

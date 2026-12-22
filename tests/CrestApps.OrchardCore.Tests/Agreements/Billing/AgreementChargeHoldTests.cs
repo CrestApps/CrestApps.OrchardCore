@@ -127,6 +127,218 @@ public sealed class AgreementChargeHoldTests
         Assert.All(kit.Harness.ChargedCards, card => Assert.Equal("card-1", card));
     }
 
+    // The mail server was down, or the site stopped before it was sent. Billing sends it later, once.
+    [Theory]
+    [InlineData("the mail server was down")]
+    [InlineData("the site stopped")]
+    public async Task AnInvoiceThatCouldntBeSentWhileRemindersArePaused_IsSentLater_Once(string reason)
+    {
+        // Arrange
+        await using var kit = await CreateAsync(_automaticInTenDays, services =>
+        {
+            DueInTenDays(services);
+            HaveAnAddress(services);
+
+            if (reason == "the site stopped")
+            {
+                // Nobody heard that the charge waits.
+                services.Remove(services.Single(descriptor => descriptor.ImplementationType == typeof(AgreementChargesHandler)));
+            }
+        });
+        kit.SetCard(true);
+        await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        await PauseAsync(kit, null, "party", true);
+        kit.Harness.CanSendEmail = reason != "the mail server was down";
+
+        // Act
+        kit.Now = new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc);
+        await kit.ChargeDueAsync();
+        kit.Harness.CanSendEmail = true;
+        await RunHourlyAsync(kit, hours: 30);
+
+        // Assert
+        Assert.NotNull(Assert.Single(await kit.InvoicesAsync()).SentUtc);
+        Assert.Single(kit.Harness.Observed, told => told.StartsWith("Sent", StringComparison.Ordinal));
+        Assert.Empty(kit.Harness.ChargedCards);
+    }
+
+    // It isn't tried forever, nor on every run; without an address, one try is what tells staff.
+    [Theory]
+    [InlineData(true, 6)]
+    [InlineData(false, 1)]
+    public async Task AnInvoiceThatCantBeSent_IsTriedAFewTimes_OrOnceWithoutAnAddress(bool hasAddress, int expected)
+    {
+        // Arrange
+        var sends = new List<DateTime>();
+        AgreementBillingKit made = null;
+        await using var kit = made = await CreateAsync(_automaticInTenDays, services =>
+        {
+            DueInTenDays(services);
+
+            if (hasAddress)
+            {
+                HaveAnAddress(services);
+            }
+
+            var sender = new Mock<IInvoiceSender>();
+            sender
+                .Setup(service => service.SendAsync(It.IsAny<InvoiceSendRequest>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(() =>
+                {
+                    sends.Add(made.Now);
+                    var refused = new InvoiceSendResult();
+                    refused.Errors.Add("The mail server is down.");
+
+                    return refused;
+                });
+            services.AddSingleton(sender.Object);
+        });
+        kit.SetCard(true);
+        await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        await PauseAsync(kit, null, "party", true);
+
+        // Act
+        kit.Now = new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc);
+        await kit.ChargeDueAsync();
+        await RunHourlyAsync(kit, hours: 24 * 7);
+
+        // Assert (ever further apart)
+        Assert.Equal(expected, sends.Count);
+        var pauses = sends.Zip(sends.Skip(1), (one, next) => next - one).ToList();
+        Assert.Equal(pauses.Order(), pauses);
+        Assert.All(pauses, pause => Assert.True(pause >= TimeSpan.FromHours(1), $"{pause} is too soon."));
+    }
+
+    // Such as one whose document can't be made. The others are sent all the same.
+    [Fact]
+    public async Task AnInvoiceWhoseSendingFails_DoesntKeepTheOthersFromBeingSent()
+    {
+        // Arrange
+        var sends = new List<string>();
+        await using var kit = await CreateAsync(new AgreementBillingSettings { DefaultCollectionMode = AgreementCollectionMode.Manual, SendInvoices = true }, services =>
+        {
+            HaveAnAddress(services);
+
+            var sender = new Mock<IInvoiceSender>();
+            sender
+                .Setup(service => service.SendAsync(It.IsAny<InvoiceSendRequest>(), It.IsAny<CancellationToken>()))
+                .Callback<InvoiceSendRequest, CancellationToken>((request, _) => sends.Add(request.InvoiceId))
+                .ThrowsAsync(new InvalidOperationException("The document can't be made."));
+            services.AddSingleton(sender.Object);
+        });
+
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        sends.Clear();
+
+        // Act (November's is due again, together with the ones since)
+        kit.Now = new DateTime(2027, 1, 2, 9, 0, 0, DateTimeKind.Utc);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        var invoices = await kit.InvoicesAsync();
+        Assert.True(invoices.Count > 1, "Only one invoice was made.");
+        Assert.Equal(invoices.Select(invoice => invoice.ItemId).Order(StringComparer.Ordinal), sends.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+    }
+
+    // It asks for money that is on its way: the payment clears, or falls through and the customer has to know.
+    [Theory]
+    [InlineData("reminders are paused")]
+    [InlineData("a stopped charge is put back")]
+    [InlineData("it is collected by hand")]
+    public async Task AnInvoiceWithAPaymentInFlight_IsSentOnlyOnceThatFallsThrough(string reason)
+    {
+        // Arrange
+        string inFlight = null;
+        var settings = new AgreementBillingSettings
+        {
+            DefaultCollectionMode = reason == "a stopped charge is put back" ? AgreementCollectionMode.Manual : AgreementCollectionMode.AutoPay,
+            PaymentTermId = "ten-days",
+            SendInvoices = reason == "it is collected by hand",
+        };
+        await using var kit = await CreateAsync(settings, services =>
+        {
+            DueInTenDays(services);
+            HaveAnAddress(services);
+            var payments = new Mock<IPaymentsInFlight>();
+            payments
+                .Setup(service => service.FindAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((string id, CancellationToken _) => id == inFlight ? new PaymentAttempt { ItemId = "attempt-1" } : null);
+            services.AddSingleton(payments.Object);
+        });
+        kit.SetCard(true);
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        inFlight = invoice.TransactionId;
+        kit.Now = new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        if (reason == "it is collected by hand")
+        {
+            await kit.CollectAsync(agreement.ItemId, AgreementCollectionMode.Manual);
+        }
+        else
+        {
+            await PauseAsync(kit, null, "party", true);
+            await kit.CollectAsync(agreement.ItemId, AgreementCollectionMode.AutoPay);
+        }
+
+        await kit.ChargeDueAsync();
+        await RunHourlyAsync(kit, hours: 48);
+        var whileInFlight = Assert.Single(await kit.InvoicesAsync()).SentUtc;
+        inFlight = null;
+        await RunHourlyAsync(kit, hours: 1);
+
+        // Assert
+        Assert.Null(whileInFlight);
+        Assert.Equal(kit.Now, Assert.Single(await kit.InvoicesAsync()).SentUtc);
+        Assert.Single(kit.Harness.Observed, told => told.StartsWith("Sent", StringComparison.Ordinal));
+    }
+
+    // Another part of its payment schedule: the invoice asks for all of them.
+    [Fact]
+    public async Task AnInvoiceWithAnotherPartInFlight_WaitsToo()
+    {
+        // Arrange
+        string inFlight = null;
+        await using var kit = await CreateAsync(configure: services =>
+        {
+            HaveAnAddress(services);
+            var payments = new Mock<IPaymentsInFlight>();
+            payments
+                .Setup(service => service.FindAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((string id, CancellationToken _) => id == inFlight ? new PaymentAttempt { ItemId = "attempt-1" } : null);
+            services.AddSingleton(payments.Object);
+        });
+        kit.SetCard(true);
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var invoiceId = Assert.Single(await kit.InvoicesAsync()).ItemId;
+        var parts = await AgreementCollectionTests.SplitAsync(kit, invoiceId);
+        inFlight = parts[0];
+        await kit.CollectAsync(agreement.ItemId, AgreementCollectionMode.AutoPay);
+        await PauseAsync(kit, null, "party", true);
+
+        // Act (the second part falls due)
+        kit.Now = new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc);
+        await kit.ChargeDueAsync();
+        await kit.SyncDueAsync();
+        var whileInFlight = (await kit.Harness.FindInvoiceAsync(invoiceId)).SentUtc;
+        inFlight = null;
+        await RunHourlyAsync(kit, hours: 1);
+
+        // Assert
+        Assert.Null(whileInFlight);
+        Assert.Equal(kit.Now, (await kit.Harness.FindInvoiceAsync(invoiceId)).SentUtc);
+    }
+
+    private static async Task RunHourlyAsync(AgreementBillingKit kit, int hours)
+    {
+        for (var hour = 0; hour < hours; hour++)
+        {
+            kit.Now = kit.Now.AddHours(1);
+            await kit.SyncDueAsync();
+        }
+    }
+
     // Where an account's invoices are sent; without it none is.
     private static void HaveAnAddress(IServiceCollection services)
     {

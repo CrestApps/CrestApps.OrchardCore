@@ -62,6 +62,17 @@ public sealed class AgreementBillingInvoice
     public List<string> StoppedTransactionIds { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets when it is sent to the customer next, in UTC: it isn't charged automatically now, and they don't have it
+    /// yet. <see langword="null"/> when it isn't to be sent, or was tried often enough.
+    /// </summary>
+    public DateTime? SendOnUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets how often sending it was tried since it was to be sent.
+    /// </summary>
+    public int SendTries { get; set; }
+
+    /// <summary>
     /// Gets or sets when it was made, in UTC.
     /// </summary>
     public DateTime CreatedUtc { get; set; }
