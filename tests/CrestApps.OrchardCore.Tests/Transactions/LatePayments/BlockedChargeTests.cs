@@ -174,6 +174,36 @@ public sealed class BlockedChargeTests
     }
 
     [Fact]
+    public async Task NotTaken_ForAChargeAnEarlierVersionForgot_IsRefused_WhileTheProviderIsProcessingIt()
+    {
+        // Arrange: it couldn't be looked up for over a day, and now it can.
+        var harness = await ForgetChargeAsync();
+        harness.Provider.Only.State = ChargeState.Settling;
+        harness.Provider.CannotLookUp = true;
+        await harness.PassAsync(TimeSpan.FromHours(36));
+        Assert.Single(harness.Issues);
+        harness.Provider.CannotLookUp = false;
+        harness.Provider.SearchFinds = true;
+
+        // Act 1
+        var confirmed = await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
+        await harness.PassAsync(TimeSpan.FromHours(3));
+
+        // Assert 1
+        Assert.False(confirmed.Succeeded);
+        Assert.Contains("can't be closed as not taken", Assert.Single(confirmed.Errors), StringComparison.Ordinal);
+        Assert.Single(harness.Provider.Charges);
+
+        // Act 2
+        harness.Provider.Only.State = ChargeState.Cleared;
+        await harness.PassAsync(TimeSpan.FromHours(1));
+
+        // Assert 2
+        Assert.Single(harness.Provider.Charges);
+        Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
+    }
+
+    [Fact]
     public async Task AChargeMovedToAnotherDay_WaitsForThePayerAgainOnThatDay()
     {
         // Arrange: the payer had the pay link open when staff charged the balance early, so it goes back to its day.

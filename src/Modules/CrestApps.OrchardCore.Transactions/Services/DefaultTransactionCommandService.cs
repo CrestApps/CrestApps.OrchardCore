@@ -1333,6 +1333,13 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
             return null;
         }
 
+        if (IsForgotten(attempt))
+        {
+            // Only charges of a saved payment method were forgotten, by a version that didn't record that yet. A provider says
+            // that a payment is settling only when nobody can still be paying it in a browser.
+            attempt.IsOffSession = true;
+        }
+
         try
         {
             var answer = await provider.VerifyAsync(
