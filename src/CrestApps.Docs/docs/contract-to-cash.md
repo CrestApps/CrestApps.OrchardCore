@@ -1,0 +1,160 @@
+---
+sidebar_label: Contract to Cash
+title: From a Proposal to the Payment
+description: "How proposals, signatures, agreements, invoicing, bank debits and client sites work together: the features, the order to set them up, and five example workflows."
+user_manual:
+  - user-manual/use-cases/proposal-to-payment
+  - user-manual/commerce/automate-agreements-and-payments
+---
+
+A services business sells a plan, gets it signed, bills it every month and collects the money. No single module does all of that. Each step below belongs to one module, and the next module picks up its result. This page shows how they fit, what to turn on, and which workflow events join them. The people who do the work read [Win a client and get paid every month](user-manual/use-cases/proposal-to-payment.md).
+
+## The steps and who owns them
+
+| Step | Module | What it hands over |
+| --- | --- | --- |
+| A company, its people and the deal | [Accounts](modules/accounts.md) and the [CRM](omnichannel/crm.md) | An account, the party every later record names |
+| An offer with a monthly plan, hours and one-time work | [Proposals](modules/proposals.md), on Invoicing's estimates | A frozen offer with a link |
+| Reminders while it isn't signed | [Follow-ups](modules/follow-ups.md) | Nothing: they stop when the client signs or declines |
+| The signature on the proposal and the master agreement | [Signatures](modules/signatures.md) and [Waivers](modules/waivers.md) | The signed copy with its evidence |
+| The contract: term, hours, renewal | [Agreements](modules/agreements.md) | An active agreement, balances of its hours |
+| What it costs each period, and hours past the plan | [Agreement Billing](modules/agreements-invoicing.md) | Issued invoices, charged on their due date or collected by hand |
+| The invoice and what is owed | [Invoicing](modules/invoicing.md) and [Transactions](modules/transactions.md) | A ledger entry, reminders, a receipt |
+| Permission to charge an account | [Payment Authorizations](modules/payment-authorizations.md) | A signed authorization every charge is checked against |
+| Money from a bank account | [Bank Debits](modules/bank-debits.md) and [ACH Origination](modules/ach-origination.md), on the [ACH library](modules/ach.md) | A bank file to send, and later a cleared or returned payment |
+| Money back to a client | [Disbursements](modules/banking.md#disbursements-and-direct-deposit) | A credit in the next bank file |
+| Work that uses the hours | [Tickets](modules/tickets/integrations.md#agreements) and [Time Tracker](modules/time-tracker.md) | Billable time |
+| A site for the client | [Tenant Hierarchy](modules/tenant-hierarchy.md) | A child tenant that belongs to the account |
+
+Nothing copies a number from one step to the next by hand: the proposal's recurring lines become the agreement's, the agreement's become the invoice's, and a payment settles the ledger entry the invoice posted.
+
+## Turn on the features
+
+Most features turn on what they need. **Proposals** brings Agreements, Agreement Billing, Invoicing with Estimates and Recurring, Signatures and Waivers. Add the rest as you need them:
+
+| To | Turn on |
+| --- | --- |
+| Write and sign proposals | `CrestApps.OrchardCore.Proposals` |
+| Remind clients who haven't signed | `CrestApps.OrchardCore.FollowUps` |
+| Remind clients who owe money, and send receipts | `CrestApps.OrchardCore.Transactions.Notification`, `CrestApps.OrchardCore.Transactions.Receipts` |
+| Let clients pay online, and keep a card for automatic payment | `CrestApps.OrchardCore.Checkout` with a [payment provider](modules/payments.md) |
+| Let clients pay from a bank account | `CrestApps.OrchardCore.Checkout.BankDebits`, which brings Bank Debits, ACH Origination, Disbursements and Payment Authorizations |
+| Let a client's people sign in and manage its billing | `CrestApps.OrchardCore.Accounts.Members` |
+| Give an account a billing e-mail and a tax number | `CrestApps.OrchardCore.Accounts.B2B` |
+| Take requests and count their time | `CrestApps.OrchardCore.Tickets`, `CrestApps.OrchardCore.Tickets.Portal` |
+| Automate the steps below | `OrchardCore.Workflows`, `OrchardCore.Workflows.Timers`, `OrchardCore.Notifications`, `OrchardCore.Email` |
+| Run a site for each client | `CrestApps.OrchardCore.TenantHierarchy.Platform` in the Default tenant |
+
+:::note[The Default tenant can't be the parent]
+Client sites belong to a parent tenant, and the Default tenant never is one. Run the business in a tenant of its own, and make that tenant a parent from the Default tenant ([how](user-manual/administration/tenant-hierarchy.md#make-a-tenant-a-parent)). That turns on `CrestApps.OrchardCore.TenantHierarchy.Parent` there. Do it before you set up the workflows, because their client site tasks exist only in a parent tenant.
+:::
+
+## Set it up in this order
+
+Later steps refer to earlier ones, so a recipe should have them in this order as well.
+
+1. **Money basics.** A payment term (step `PaymentTerms`), then `InvoicingSettings` and `TransactionReminderSettings` in the `Settings` step.
+2. **The master agreement**, a waiver document that allows signing for someone else (step `WaiverDocuments`). Name it in `ProposalSettings.MasterAgreementDocumentId`.
+3. **An agreement type for each plan** (step `AgreementTypes`): the monthly line, the included hours, the price of an hour past them, the term and what happens at its end.
+4. **How agreements are collected**: `AgreementBillingSettings`.
+5. **Bank debits**, when you use them: the business's bank account and its ACH originator, then the `BankDebitSettings` step. Never put account numbers in a recipe you keep.
+6. **A desk for the team's own tasks** (step `TicketDesks`, audience `Internal`), so onboarding and renewal tasks don't mix with client requests, and no client is e-mailed about them.
+7. **The workflows.**
+
+An agreement type for a plan with five hours a month, renewed for a year at 3 percent more:
+
+```json
+{
+  "name": "AgreementTypes",
+  "AgreementTypes": [
+    {
+      "Name": "Standard",
+      "Kind": "RecurringService",
+      "TermMonths": 12,
+      "RoundingMinutes": 15,
+      "Currency": "USD",
+      "Entitlements": [
+        { "Name": "Included hours", "Kind": "Hours", "Amount": 300, "Period": "Month", "OverageRate": 150 }
+      ],
+      "Additions": [
+        { "Description": "Standard plan", "Quantity": 1, "UnitPrice": 800, "Frequency": "Month", "Timing": "Advance", "ProRata": "Daily" }
+      ],
+      "RenewalPolicy": { "AutoRenew": true, "UpliftPercent": 3, "TermMonths": 12 }
+    }
+  ]
+}
+```
+
+`Amount` of an `Hours` entitlement is in minutes. For a plan whose clients sign each new term, use `"ByProposal": true` instead of `"AutoRenew": true`.
+
+## Example workflows
+
+The **Contract to cash workflows** recipe (`ContractToCashWorkflows`, under **Tools** → **Recipes**) adds the five workflows below and one they share. The five are added turned off. The [User Manual](user-manual/commerce/automate-agreements-and-payments.md) shows an administrator how to check them and turn them on.
+
+They use the events of each module instead of a scheduled search, so they start when something happens.
+
+| Workflow | Starts on | Does |
+| --- | --- | --- |
+| Set up a client whose proposal was signed | **Proposal Converted** (`ProposalConvertedEvent`) | For a first agreement: **Create Child Tenant**, then **Create Ticket** with the onboarding steps. Always: a notification |
+| Chase a missing payment method | **Agreement Payment Setup Missing** (`AgreementPaymentSetupMissingEvent`) | A notification. After three mornings without **Agreement Payment Setup Completed**: an e-mail to the client, then a ticket |
+| Suspend an agreement that stays overdue | **Agreement Overdue** (`AgreementOverdueEvent`) | After seven mornings without **Agreement Payments Current**: **Change Agreement Status** (`Suspend`) and **Suspend Child Tenant**. When everything is paid: `Resume` and **Resume Child Tenant** |
+| Tell the client before an agreement ends | **Agreement Expiring** (`AgreementExpiringEvent`) | An e-mail to the client and a ticket |
+| Offer more hours at 80 percent | **Agreement Threshold Reached** (`AgreementThresholdReachedEvent`) | An e-mail to the client, or a notification when it can't be sent |
+
+### What the events carry
+
+All agreement events have `AgreementId`, `Number`, `Name`, `Status`, `Kind`, `AccountId`, `StartDate`, `EndDate` and `VersionNumber` in `Workflow.Input`, and the agreement's id as their correlation id. **Agreement Overdue** adds `InvoiceId`, and **Agreement Threshold Reached** adds `Percent`. At 100 percent **Agreement Exhausted** starts instead. **Proposal Converted** has the client as a [party](modules/parties.md), such as `Account:4d33nzx1h8tcms96qw9qsjn9xj`, and `RenewsAgreementId` when the proposal renews an agreement.
+
+The tenant tasks take a record as `Kind:Id`, and an account is a content item, so its owner reference is `Content:` and the same id:
+
+```liquid
+{{ Workflow.Input.Client | replace: 'Account:', 'Content:' }}
+```
+
+### Wait for days, and stop when the client pays
+
+A **Timer Event** fires at the times of its schedule. It can't say "in seven days", and a second pass over the same timer in one workflow doesn't wait again, because the timer keeps the moment it first started. The recipe therefore has a small workflow, **Wait until the next morning**: a **Started by Workflow Event** and a timer at 8 in the site's time zone. Each run is a new instance with a new timer.
+
+The workflows that wait have this shape:
+
+1. The event, then a **Fork Task** with two branches.
+2. The first branch is a **For Loop Task** that counts mornings. Each pass runs **Wait until the next morning** with **Execute Workflow Task**, which waits for it to finish, and then an **If Else Task** looks whether the other branch set a property, such as `IsPaid`.
+3. The second branch is the event that ends the wait. The correlation id sends it only to the workflow of the same agreement. It sets the property, and undoes what the first branch did, if it did it.
+
+To change the grace period, change the **To** value of the loop. Keep **Wait until the next morning** turned on: a workflow that waits needs it.
+
+### What to know before you turn them on
+
+- **Agreement Overdue** is about invoices the agreement's billing made. The first invoice of a proposal isn't one of them. To act on that one too, use **Invoice Overdue** from [Invoicing](modules/invoicing.md).
+- An invoice with a payment on its way doesn't fall overdue: a bank debit takes days to clear. One that was overdue already stays overdue until the money is there, because the bank can still return it.
+- A suspended agreement isn't billed. With **Credit unused days** on, the days it was suspended are credited when it resumes. Turn that setting off if a client who didn't pay shouldn't get them back.
+- **Suspend Child Tenant** is set to every site of the account. An account with two agreements loses its sites when either one stays unpaid. Name the site in `TenantName` if that isn't what you want.
+- **Resume Child Tenant** leaves a site that a person suspended as it is.
+- With the Tenant Hierarchy off, the workflow editor shows its tasks as missing, and a workflow stops there. Remove these steps if you don't run client sites.
+- Agreements also notifies the account's manager at 80 and 100 percent of the hours and before the end, without a workflow (see [Agreements](modules/agreements.md)).
+- An agreement task in a workflow that nobody started by hand acts for the site. Read [Workflow tasks](modules/agreements.md#workflow-tasks) before you give anyone else the right to edit workflows.
+
+## What your attorney and your bank must check
+
+The site keeps texts, signatures and proof. It doesn't know which law applies to you, and nothing in these pages is legal advice. The built-in texts are drafts.
+
+Have an attorney review, before the first client signs:
+
+| Text or rule | Where it is |
+| --- | --- |
+| The consent to sign and receive records electronically, and how the evidence is kept (in the United States the ESIGN Act and the state's version of UETA) | [Signatures](modules/signatures.md) |
+| The master agreement and the terms of the proposal | [Waivers](modules/waivers.md), [Proposals](modules/proposals.md) |
+| The authorizations to debit a bank account or charge a card, the copy the payer gets, and how long you keep them | [Payment Authorizations](modules/payment-authorizations.md) |
+| Automatic renewal: what the client must be told before signing, the notice before each renewal and how they can stop it. Some states have their own rules for these evergreen terms | The renewal of the [agreement](modules/agreements.md), and the e-mail of the **Tell the client before an agreement ends** workflow |
+| Suspending a client's service and site for an unpaid invoice, and late fees | The master agreement, and the workflow that suspends |
+
+Confirm with the bank that takes your ACH files, or with an ACH adviser:
+
+- which entry classes you may use, such as CCD for businesses, and PPD or WEB for people
+- your limits, the prefunding or reserve it asks for, and that it accepts a test file from the site
+- how many days pass before a debit counts as paid, for businesses and for people, who can dispute a debit for much longer
+- how often and when a returned debit may be presented again, and its return rate limits
+- what a notice of change does to the authorization
+- account checks and fraud screening for debits authorized online, and the yearly Nacha rules audit
+
+The full list for debits is in [Bank Debits](modules/bank-debits.md#what-your-bank-and-your-attorney-must-confirm).

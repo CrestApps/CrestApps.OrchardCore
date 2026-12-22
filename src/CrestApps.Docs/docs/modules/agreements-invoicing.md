@@ -159,7 +159,7 @@ var result = await billing.StartAsync(agreement.ItemId);
 
 `IAgreementBillingObserver` hears `OnPaymentSetupMissingAsync`, `OnPaymentSetupCompletedAsync`, `OnOverdueAsync` (with the invoice) and `OnPaymentsCurrentAsync` (nothing is overdue any more), each at least once, so do nothing the second time.
 
-With **Workflows** on, they are the events **Agreement Payment Setup Missing**, **Agreement Payment Setup Completed**, **Agreement Overdue** and **Agreement Payments Current**.
+With **Workflows** on, they are the events **Agreement Payment Setup Missing**, **Agreement Payment Setup Completed**, **Agreement Overdue** and **Agreement Payments Current**. An invoice with a payment on its way (`IPaymentsInFlight`), such as a bank debit that hasn't cleared, doesn't fall overdue. One that is overdue already stays so until the money arrives. [From a proposal to the payment](../contract-to-cash.md#example-workflows) has workflows that use these events.
 
 ## Recipes and deployment
 

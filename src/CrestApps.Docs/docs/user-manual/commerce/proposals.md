@@ -42,6 +42,8 @@ They can also choose **I don't want to sign** and tell you why.
 
 ## After they sign
 
+To open an onboarding ticket, or a site for the client, when they sign, see [Automate agreements and payments](automate-agreements-and-payments.md).
+
 The estimate's page has a **Proposal** card with links to the agreement and the first invoice.
 
 - The agreement is active and [billed](../administration/agreement-billing.md) from its start.
