@@ -259,10 +259,20 @@ internal sealed class BankDebitPaymentProvider :
         {
             // The confirmation page belongs to a completed checkout, and this one completes days from now. The page the payer
             // came from shows the payment as processing.
-            result.RedirectUrl = CheckoutReturnInfo.GetFrom(context.Session)?.ReturnUrl;
+            result.RedirectUrl = ReturnUrlOf(context);
         }
 
         return result;
+    }
+
+    // The checkout page opens it as it is, so an application path is made a real one here.
+    private string ReturnUrlOf(BeginPaymentContext context)
+    {
+        var url = CheckoutReturnInfo.GetFrom(context.Session)?.ReturnUrl;
+
+        return url?.StartsWith("~/", StringComparison.Ordinal) is true
+            ? $"{_httpContextAccessor.HttpContext?.Request.PathBase}{url[1..]}"
+            : url;
     }
 
     // What was refused before a debit was made took no money for sure. Without anyone there it is a final answer, so the
