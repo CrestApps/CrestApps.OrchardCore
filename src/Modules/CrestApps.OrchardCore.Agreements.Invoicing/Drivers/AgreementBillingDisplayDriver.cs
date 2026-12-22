@@ -157,11 +157,14 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
     private async Task<bool> MayChangeAsync()
         => _httpContextAccessor.HttpContext?.User is { } user && await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.IssueInvoices);
 
-    private async ValueTask FillAsync(AgreementBillingStatusViewModel model, Agreement agreement, AgreementBillingRecord record)
+    internal async ValueTask FillAsync(AgreementBillingStatusViewModel model, Agreement agreement, AgreementBillingRecord record)
     {
         var user = _httpContextAccessor.HttpContext?.User;
         var today = await SiteDates.GetTodayAsync(_siteService, _clock);
         var plans = new List<AgreementBillingPlanViewModel>();
+
+        // What a plan comes to is the price of the recurring lines, which not everyone who sees invoices may see.
+        var canSeePrices = user is not null && await _authorizationService.AuthorizeAsync(user, AgreementsPermissions.ViewAgreementFinancials);
 
         foreach (var (key, planId) in record.Plans)
         {
@@ -179,7 +182,7 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
                     Timing = timing,
                     Status = plan.Status,
                     NextRunDate = plan.Status == RecurringPlanStatus.Active ? plan.NextRunDate : null,
-                    Total = plan.Totals?.Total ?? 0,
+                    Total = canSeePrices ? plan.Totals?.Total ?? 0 : null,
                     Currency = plan.Currency,
                 });
             }

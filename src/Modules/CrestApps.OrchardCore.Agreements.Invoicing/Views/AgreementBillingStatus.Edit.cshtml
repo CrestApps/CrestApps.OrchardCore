@@ -82,7 +82,7 @@
                     <span class="badge text-bg-light border fw-normal">@PlanStatus(plan.Status)</span>
                     @if (plan.NextRunDate is { } run)
                     {
-                        <span class="text-body-secondary d-block">@T["{0} on {1}", MoneyFormatter.Format(plan.Total, plan.Currency), run.ToString("d", CultureInfo.CurrentCulture)]</span>
+                        <span class="text-body-secondary d-block">@(plan.Total is { } total ? T["{0} on {1}", MoneyFormatter.Format(total, plan.Currency), run.ToString("d", CultureInfo.CurrentCulture)] : T["On {0}", run.ToString("d", CultureInfo.CurrentCulture)])</span>
                     }
                 </dd>
             }

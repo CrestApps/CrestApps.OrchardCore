@@ -34,9 +34,9 @@ public class AgreementBillingPlanViewModel
     public DateOnly? NextRunDate { get; set; }
 
     /// <summary>
-    /// Gets or sets the total of its next invoice as things stand, tax included.
+    /// Gets or sets the total of its next invoice as things stand, tax included; <see langword="null"/> when the user may not see prices.
     /// </summary>
-    public decimal Total { get; set; }
+    public decimal? Total { get; set; }
 
     /// <summary>
     /// Gets or sets the currency.
