@@ -118,6 +118,28 @@ public sealed class UnansweredChargeTests
     }
 
     [Fact]
+    public async Task NotTaken_TellsThePayerANeutralReason_AndKeepsWhoConfirmedItOnTheTransaction()
+    {
+        // Arrange
+        var harness = new LatePaymentHarness(staffName: "Ada Staff");
+        harness.Provider.Connection = Connection.LostBeforeTheProvider;
+        await harness.RunDueChargeAsync();
+        await harness.PassAsync(TimeSpan.FromHours(30));
+
+        // Act
+        await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
+
+        // Assert: what notices, plans, bookings and workflows are given names nobody.
+        Assert.Equal("The payment provider never answered, and no money was found to be taken.", Assert.Single(harness.Events.DeclineReasons));
+        Assert.DoesNotContain("Ada", harness.Attempt.FailureReason, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ada", harness.Transaction.AutoCharge.LastFailure, StringComparison.Ordinal);
+        Assert.All(harness.Transaction.Events, entry => Assert.DoesNotContain("Ada", entry.Message + entry.Reason, StringComparison.Ordinal));
+
+        var note = Assert.Single(harness.Transaction.Events, entry => entry.Type == TransactionEventType.Note && entry.Message.Contains("not taken", StringComparison.Ordinal));
+        Assert.Equal(("staff-1", "Ada Staff"), (note.ActorId, note.ActorName));
+    }
+
+    [Fact]
     public async Task NotTaken_WhenTheProviderKnowsBetter_RecordsThePaymentInstead()
     {
         // Arrange

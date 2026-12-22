@@ -281,7 +281,7 @@ Sometimes the provider never says whether it took the money. The site keeps aski
 
 1. Look for the payment in the provider's dashboard.
 2. If no money was taken, open the transaction and click **Not taken** on the **Payment being processed** card. The card says from when you can: two hours after the provider was last asked. A scheduled charge is asked for again every hour during the first day.
-3. Confirm with **Close as not taken**. The balance can be paid again.
+3. Confirm with **Close as not taken**. The balance can be paid again. The transaction's history shows who closed the payment; the customer isn't told a name.
 
 Only do this after you checked: if the money was taken after all, the customer could pay twice. The site asks the provider once more first, and records the payment if it is there.
 

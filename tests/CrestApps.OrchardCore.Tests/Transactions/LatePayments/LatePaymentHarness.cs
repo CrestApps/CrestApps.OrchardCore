@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Handlers;
 using CrestApps.OrchardCore.Checkout.Core.Models;
@@ -18,6 +19,7 @@ using CrestApps.OrchardCore.Transactions.Core.Models;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -43,7 +45,7 @@ internal sealed class LatePaymentHarness
 
     private readonly ServiceProvider _services;
 
-    public LatePaymentHarness(decimal owed = 100m, int[] chargeRetryDays = null)
+    public LatePaymentHarness(decimal owed = 100m, int[] chargeRetryDays = null, string staffName = null)
     {
         Clock = new TestClock(Start);
         Attempts = new InMemoryPaymentAttemptStore { Clock = Clock };
@@ -90,6 +92,8 @@ internal sealed class LatePaymentHarness
                 return true;
             });
 
+        // Set here, in the test's own flow: set where the services are first used, it would be gone when that call returns.
+        var accessor = new HttpContextAccessor { HttpContext = staffName is null ? null : SignedIn(staffName) };
         var services = new ServiceCollection();
         var session = new Mock<ISession>().Object;
         var distributedLock = new LocalLock(NullLogger<LocalLock>.Instance);
@@ -152,7 +156,12 @@ internal sealed class LatePaymentHarness
             NullLogger<DefaultCheckoutEngine>.Instance,
             sp.GetServices<ICheckoutPaymentGate>(),
             issues.Object));
-        services.AddSingleton<ITransactionCommandService>(sp => TransactionCommandServiceFactory.Create(sp.GetRequiredService<ITransactionManager>(), Clock, sp, distributedLock));
+        services.AddSingleton<ITransactionCommandService>(sp => TransactionCommandServiceFactory.Create(
+            sp.GetRequiredService<ITransactionManager>(),
+            Clock,
+            sp,
+            distributedLock,
+            httpContextAccessor: accessor));
         services.AddSingleton<ISavedPaymentMethodChargeService>(sp => new DefaultSavedPaymentMethodChargeService(
             sp.GetRequiredService<ITransactionManager>(),
             sp.GetRequiredService<ITransactionCommandService>(),
@@ -230,6 +239,12 @@ internal sealed class LatePaymentHarness
     public CustomerPaymentMethod DefaultCard { get; set; }
 
     public Transaction Transaction => Transactions.Transactions.Single();
+
+    private static DefaultHttpContext SignedIn(string name)
+        => new()
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "staff-1"), new Claim(ClaimTypes.Name, name)], "test")),
+        };
 
     public PaymentAttempt Attempt => Assert.Single(AllAttempts);
 

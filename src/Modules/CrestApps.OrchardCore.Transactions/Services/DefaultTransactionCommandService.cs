@@ -1494,6 +1494,9 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         PaymentAttempt attempt;
 
+        var isForgotten = false;
+        var closed = false;
+
         // The lock a charge is made under, so a payment is never closed while its charge is being sent.
         var (locker, locked) = await _distributedLock.TryAcquireLockAsync(ChargeLockPrefix + transactionId, _lockTimeout, _lockExpiration);
 
@@ -1544,7 +1547,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 return result.Fail(S["The payment provider says this payment was taken, so it was recorded instead."]);
             }
 
-            var isForgotten = IsForgotten(attempt);
+            isForgotten = IsForgotten(attempt);
 
             // The provider's word comes before a person's. Only a payment it can't be asked about is closed on theirs.
             if (isBlocking && (attempt.IsOpen() || isForgotten) && await AskProviderAsync(attempt, cancellationToken) is { } answer)
@@ -1584,16 +1587,11 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                     return result.Fail(S["The payment provider has this payment and is still processing it, so it can't be closed. It is recorded when it clears or fails."]);
                 }
 
-                var closed = new TransactionEvent();
-
-                await SetActorAsync(closed);
-
+                // The payer is told this reason, so who confirmed it is only on the transaction.
                 attempt.State = PaymentAttemptState.Failed;
                 attempt.IsUnanswered = false;
                 attempt.FailureKind = PaymentFailureKinds.Retryable;
-                attempt.FailureReason = string.IsNullOrEmpty(closed.ActorName)
-                    ? S["The payment provider never answered, and no money was found to be taken."].Value
-                    : S["The payment provider never answered, and {0} confirmed that no money was taken.", closed.ActorName].Value;
+                attempt.FailureReason = S["The payment provider never answered, and no money was found to be taken."].Value;
 
                 try
                 {
@@ -1605,13 +1603,21 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                     return result.Fail(S["This payment was changed meanwhile. Reload the page and try again."]);
                 }
 
+                closed = true;
+
                 // Its checkout ends with it.
                 await checkoutEngine.TryCompleteAsync(attempt.SessionId, cancellationToken);
             }
         }
 
-        // Outside the charge lock, which a scheduled charge takes while it holds its own.
-        if (attempt.IsOffSession && _serviceProvider.GetService<ISavedPaymentMethodChargeService>() is { } charges)
+        if (closed)
+        {
+            await RecordNotTakenAsync(transactionId, attempt, cancellationToken);
+        }
+
+        // Outside the charge lock, which a scheduled charge takes while it holds its own. A charge an earlier version forgot was
+        // recorded as not taken by that version.
+        if (attempt.IsOffSession && !isForgotten && _serviceProvider.GetService<ISavedPaymentMethodChargeService>() is { } charges)
         {
             await charges.ResolveAsync(transactionId, attempt.ItemId, cancellationToken);
         }
@@ -1619,6 +1625,36 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
         result.Transaction = await _transactionManager.FindByIdAsync(transactionId, cancellationToken) ?? transaction;
 
         return result;
+    }
+
+    // Says on the transaction, which only staff read, who closed a payment as not taken.
+    private async Task RecordNotTakenAsync(string transactionId, PaymentAttempt attempt, CancellationToken cancellationToken)
+    {
+        var recorded = await ExecuteAsync(transactionId, async (transaction, result) =>
+        {
+            var amount = attempt.ExpectedAmount + attempt.ExpectedTaxAmount;
+            var note = new TransactionEvent
+            {
+                Id = IdGenerator.GenerateId(),
+                CreatedUtc = _clock.UtcNow,
+                Type = TransactionEventType.Note,
+                PaymentAttemptId = attempt.ItemId,
+                Message = S["The payment of {0} {1} was closed as not taken, after no money was found at the payment provider.", CurrencyScale.Format(amount, attempt.Currency), attempt.Currency].Value,
+            };
+
+            await SetActorAsync(note);
+
+            transaction.Events.Add(note);
+            transaction.UpdatedUtc = note.CreatedUtc;
+            result.Event = note;
+
+            return NoFollowUp;
+        }, saveOnFailure: false, save: true, cancellationToken);
+
+        if (!recorded.Succeeded)
+        {
+            _logger.LogWarning("Payment attempt '{AttemptId}' was closed as not taken, but that couldn't be noted on transaction '{TransactionId}': {Errors}", attempt.ItemId, transactionId, string.Join(" ", recorded.Errors));
+        }
     }
 
     /// <inheritdoc/>
