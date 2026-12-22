@@ -29,4 +29,10 @@ public class AgreementBillingTermsViewModel
     /// </summary>
     [BindNever]
     public bool IsBilled { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the user may change either: it takes the permission to issue invoices.
+    /// </summary>
+    [BindNever]
+    public bool CanChange { get; set; }
 }

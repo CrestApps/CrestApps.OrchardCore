@@ -5,22 +5,26 @@ using CrestApps.OrchardCore.Agreements.Invoicing.ViewModels;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Invoicing.Core;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
+using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Drivers;
 
 /// <summary>
 /// The Billing card of the agreement editor: how the agreement is collected and, for those who may see invoices, how its
-/// billing stands.
+/// billing stands. How it is collected and from when are changed by those who may issue invoices, since either makes money
+/// move.
 /// </summary>
 internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
 {
@@ -38,10 +42,12 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
     private readonly IInvoiceManager _invoices;
     private readonly IRecurringPlanManager _plans;
     private readonly ISiteService _siteService;
-    private readonly ILocalClock _localClock;
+    private readonly IClock _clock;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IServiceProvider _services;
+
+    internal readonly IStringLocalizer S;
 
     public AgreementBillingDisplayDriver(
         IAgreementBillingService billing,
@@ -49,20 +55,22 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
         IInvoiceManager invoices,
         IRecurringPlanManager plans,
         ISiteService siteService,
-        ILocalClock localClock,
+        IClock clock,
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
-        IServiceProvider services)
+        IServiceProvider services,
+        IStringLocalizer<AgreementBillingDisplayDriver> stringLocalizer)
     {
         _billing = billing;
         _setup = setup;
         _invoices = invoices;
         _plans = plans;
         _siteService = siteService;
-        _localClock = localClock;
+        _clock = clock;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
         _services = services;
+        S = stringLocalizer;
     }
 
     /// <inheritdoc/>
@@ -77,6 +85,7 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
             model.BillFrom = record?.BillFrom ?? stored.BillFrom;
             model.DefaultCollectionMode = record?.DefaultCollectionMode ?? (await _siteService.GetSettingsAsync<AgreementBillingSettings>()).DefaultCollectionMode;
             model.IsBilled = record?.Charges.Count > 0;
+            model.CanChange = await MayChangeAsync();
         }).Location(l => l.Zone("Content", "6").Card(_billingSource, "60"));
 
         if (record is null)
@@ -94,12 +103,28 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)
     {
-        var model = new AgreementBillingTermsViewModel();
+        var record = context.IsNew ? null : await _billing.FindAsync(agreement.ItemId);
+        var terms = agreement.TryGet<AgreementBillingTerms>(out var found) ? found : new AgreementBillingTerms();
+
+        // A field that isn't posted, such as one shown read only, stays as it is.
+        var model = new AgreementBillingTermsViewModel { CollectionMode = terms.CollectionMode, BillFrom = record?.BillFrom ?? terms.BillFrom };
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var record = context.IsNew ? null : await _billing.FindAsync(agreement.ItemId);
-        var terms = agreement.TryGet<AgreementBillingTerms>(out var found) ? found : new AgreementBillingTerms();
+        if (!await MayChangeAsync())
+        {
+            if (model.CollectionMode != terms.CollectionMode)
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.CollectionMode), S["You need permission to issue invoices to change how the agreement is collected."]);
+            }
+
+            if (model.BillFrom != (record?.BillFrom ?? terms.BillFrom))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.BillFrom), S["You need permission to issue invoices to change the day the agreement is billed from."]);
+            }
+
+            return await EditAsync(agreement, context);
+        }
 
         terms.CollectionMode = model.CollectionMode;
 
@@ -129,10 +154,13 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
     protected override void BuildPrefix(Agreement model, string htmlFieldPrefix)
         => Prefix = string.IsNullOrEmpty(htmlFieldPrefix) ? FieldPrefix : $"{htmlFieldPrefix}.{FieldPrefix}";
 
+    private async Task<bool> MayChangeAsync()
+        => _httpContextAccessor.HttpContext?.User is { } user && await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.IssueInvoices);
+
     private async ValueTask FillAsync(AgreementBillingStatusViewModel model, Agreement agreement, AgreementBillingRecord record)
     {
         var user = _httpContextAccessor.HttpContext?.User;
-        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+        var today = await SiteDates.GetTodayAsync(_siteService, _clock);
         var plans = new List<AgreementBillingPlanViewModel>();
 
         foreach (var (key, planId) in record.Plans)
@@ -157,6 +185,17 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
             }
         }
 
+        // Those that stand void, however long ago: what they billed is billed again only when someone asks.
+        var voided = new List<Invoice>();
+
+        foreach (var entry in record.Invoices.Where(entry => entry is { IsVoid: true, IsReleased: false }).Reverse())
+        {
+            if (await _invoices.FindByIdAsync(entry.InvoiceId) is { } invoice)
+            {
+                voided.Add(invoice);
+            }
+        }
+
         var invoices = new List<Invoice>();
 
         foreach (var entry in record.Invoices.AsEnumerable().Reverse().Take(InvoicesShown))
@@ -178,6 +217,8 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
         model.Invoices = invoices;
         model.IsOverdue = record.OverdueSinceUtc is not null || invoices.Exists(invoice => invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0 && invoice.DueDate < today);
         model.Problem = record.Problem;
+        model.Voided = voided;
+        model.Skipped = record.Skipped;
         model.KeepsPaymentMethods = _services.GetService<ISavedPaymentMethodStore>() is not null;
 
         // Asked now rather than read from the record, so it clears as soon as a payment method is added.

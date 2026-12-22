@@ -47,15 +47,25 @@ public sealed class AgreementBillingController : Controller
     [HttpPost]
     [Admin("agreements/bill/{id}", "AgreementsBill")]
     public async Task<IActionResult> Run(string id)
+        => await MayBillAsync() ? await ShowAsync(id, await _billing.SyncAsync(id, HttpContext.RequestAborted)) : Forbid();
+
+    /// <summary>
+    /// Bills again what a void invoice of an agreement asked for.
+    /// </summary>
+    /// <param name="id">The agreement.</param>
+    /// <param name="invoiceId">The void invoice.</param>
+    /// <returns>Back to the agreement.</returns>
+    [HttpPost]
+    [Admin("agreements/bill/{id}/again/{invoiceId}", "AgreementsBillAgain")]
+    public async Task<IActionResult> BillAgain(string id, string invoiceId)
+        => await MayBillAsync() ? await ShowAsync(id, await _billing.BillAgainAsync(id, invoiceId, HttpContext.RequestAborted)) : Forbid();
+
+    private async Task<bool> MayBillAsync()
+        => await _authorizationService.AuthorizeAsync(User, AgreementsPermissions.ManageAgreements)
+            && await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.IssueInvoices);
+
+    private async Task<IActionResult> ShowAsync(string id, AgreementBillingResult result)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, AgreementsPermissions.ManageAgreements)
-            || !await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.IssueInvoices))
-        {
-            return Forbid();
-        }
-
-        var result = await _billing.SyncAsync(id, HttpContext.RequestAborted);
-
         if (!result.Succeeded)
         {
             await _notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]);

@@ -106,6 +106,50 @@
                     </ul>
                 </dd>
             }
+            @if (Model.Skipped.Count > 0)
+            {
+                <dt class="col-sm-4">@T["Not billed"]</dt>
+                <dd class="col-sm-8" data-agreement-skipped>
+                    <span class="d-block text-body-secondary">@T["Due before {0}, the first day billed:", Model.BillFrom.ToString("d", CultureInfo.CurrentCulture)]</span>
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var skipped in Model.Skipped)
+                        {
+                            <li>
+                                <span>@skipped.Description</span>
+                                <span class="text-body-secondary">@T.Plural(skipped.Count, "due on {1}", "{0} times, last on {1}", skipped.LastDueDate.ToString("d", CultureInfo.CurrentCulture))</span>
+                            </li>
+                        }
+                    </ul>
+                </dd>
+            }
+            @if (Model.Voided.Count > 0)
+            {
+                <dt class="col-sm-4">@T["Void invoices"]</dt>
+                <dd class="col-sm-8">
+                    <span class="d-block text-body-secondary">@T["What they asked for isn't billed again by itself."]</span>
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var invoice in Model.Voided)
+                        {
+                            <li class="d-flex flex-wrap align-items-center gap-2 mb-1" data-agreement-void-invoice>
+                                <a asp-action="Detail" asp-controller="InvoicesAdmin" asp-area="@InvoicingConstants.Features.Area" asp-route-itemId="@invoice.ItemId">@invoice.Number</a>
+                                <span>@MoneyFormatter.Format(invoice.Totals?.Total ?? 0m, invoice.Currency)</span>
+                                @if (Model.CanBill)
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary"
+                                       role="button"
+                                       href="@Url.Action("BillAgain", "AgreementBilling", new { area = AgreementInvoicingConstants.Features.Area, id = Model.AgreementId, invoiceId = invoice.ItemId })"
+                                       data-url-af="RemoveUrl UnsafeUrl"
+                                       data-title="@T["Bill again"]"
+                                       data-message="@T["Bill what the void invoice {0} asked for again, as it comes to now? Changes on this page that aren't saved are lost.", invoice.Number]"
+                                       data-ok-text="@T["Bill again"]"
+                                       data-cancel-text="@T["Cancel"]"
+                                       aria-label="@T["Bill invoice {0} again", invoice.Number]">@T["Bill again"]</a>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </dd>
+            }
         </dl>
         @if (Model.CanBill)
         {

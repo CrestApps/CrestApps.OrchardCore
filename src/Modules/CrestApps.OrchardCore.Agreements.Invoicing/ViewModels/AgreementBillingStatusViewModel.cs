@@ -39,6 +39,16 @@ public class AgreementBillingStatusViewModel
     public IReadOnlyList<Invoice> Invoices { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets its void invoices whose charges weren't billed again, the latest first.
+    /// </summary>
+    public IReadOnlyList<Invoice> Voided { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets what isn't billed because it was due before the first day billed.
+    /// </summary>
+    public IReadOnlyList<AgreementBillingSkipped> Skipped { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets whether an invoice is overdue.
     /// </summary>
     public bool IsOverdue { get; set; }
