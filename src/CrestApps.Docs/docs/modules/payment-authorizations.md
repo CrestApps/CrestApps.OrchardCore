@@ -15,7 +15,7 @@ It is three projects:
 | `CrestApps.OrchardCore.PaymentAuthorizations.Core` | The YesSql stores and indexes, the service, the rules that match a charge, the built-in texts, the queue of observers, the retention policy, `AddPaymentAuthorizationsCore()` |
 | `CrestApps.OrchardCore.PaymentAuthorizations` | The **Payment Authorizations** feature: the admin pages, the payer's pages, the settings, the copies, the background tasks, the workflow events and the recipe and deployment steps |
 
-The feature depends on [Signatures](signatures.md), the templated e-mail outbox, Resources and Users.
+The feature depends on [Signatures](signatures.md), the templated e-mail outbox, **Email**, Resources and Users. Set up an e-mail provider: without one, the copies wait in the outbox and are given up after about 17 hours.
 
 :::warning[Have a lawyer review the texts]
 
@@ -51,10 +51,10 @@ var result = await authorizations.RequestAsync(new PaymentAuthorizationCreate
 
 The text is written once, from the template of the rail, and kept with its version and SHA-256. Signatures sends it, gets it signed and keeps the evidence. The authorization is **Waiting to be signed** until then and allows nothing.
 
-- **`MethodReference`** is an opaque reference to the saved method, such as the provider's ID. Something that looks like an account or card number is refused, also with a prefix in front of it, and the message doesn't repeat it. The same goes for the name of the method, the name of the signer and the description.
+- **`MethodReference`** is an opaque reference to the saved method, such as the provider's ID. Something that looks like an account or card number is refused, also with a prefix in front of it, and the message doesn't repeat it. The same goes for the name of the method, the name of the signer and the description. A number like that in the payer's name or in the title of the record the payments are for is masked down to its last four digits instead, because whoever asks can't always change them. A shorter number, such as a phone number, stays.
 - **`SourceDescription`** is extra wording for the payer. It never changes what is allowed: the text and every page say what the scope really covers and show the description beside it.
 - **Before you show `SignUrl`** to anyone but the signer, call `RecordLinkShownAsync`. Whoever has the link can sign, so the authorization keeps who saw it and its page shows it.
-- **`RequestAsync` saves your session**, like Signatures does, before the e-mail goes out.
+- **`RequestAsync` saves your session**, like Signatures does, before the e-mail goes out. So do `ReserveAsync`, `ReleaseAsync`, `RevokeAsync` and `RecordLinkShownAsync`. Make your own changes first, and read a record of yours again before you change it after the call: the session no longer knows what it read before, and saving that would add a second document.
 - **Check the user's permission before you call**: the service trusts its caller.
 
 ## Check and count a charge
@@ -132,7 +132,7 @@ A changed text gets the next version, and a version is never used again. The ver
 
 ## Copies
 
-The person who signed gets the full text when it is granted and a confirmation when it is revoked. When it is granted, the payer's billing contact and the people who manage its billing (up to 50) get a copy too, with the name of who signed: a link can reach the wrong person, and the payer should hear of it. Each address gets one message. They go as an Orchard Core notification of the type **Payment authorizations** when they have an account and **Notifications** is on, by e-mail otherwise. The e-mails are the kinds `PaymentAuthorizationCopy`, `PaymentAuthorizationPayerCopy` and `PaymentAuthorizationRevoked` of the `Payment authorizations` group. Only someone who can open the payer's page gets a link to it. The others read how to revoke: your **How to revoke** text, or to contact the business. A copy may arrive twice when the server stops while it is sent.
+The person who signed gets the full text when it is granted and a confirmation when it is revoked. When it is granted, the payer's billing contact and the people who manage its billing (up to 50) get a copy too, with the name of who signed: a link can reach the wrong person, and the payer should hear of it. Each address gets one message. They go as an Orchard Core notification of the type **Payment authorizations** when they have an account and **Notifications** is on, and by e-mail otherwise, also when they turned every notification off. Someone who signs with their account and gave no address gets it at the address of the account. When the site turned one of these e-mails off, the log names the authorization. The e-mails are the kinds `PaymentAuthorizationCopy`, `PaymentAuthorizationPayerCopy` and `PaymentAuthorizationRevoked` of the `Payment authorizations` group. Only someone who can open the payer's page gets a link to it. The others read how to revoke: your **How to revoke** text, or to contact the business. A copy may arrive twice when the server stops while it is sent.
 
 The signed copy to download is the certificate PDF of Signatures. There is none when a name or the text can't be written as a PDF without losing a character: the authorization is granted all the same, its page tells staff why, and the payer reads that the text on their page is what was signed. The copies that are sent hold the text itself, so they never depend on the PDF. See [the certificate](signatures.md#the-certificate).
 
@@ -157,7 +157,7 @@ There is no HTTP API and no workflow task: other modules use the service.
 
 When an authorization ends, it gets the date it is kept until: two years later, unless **Years to keep an authorization** says otherwise. A later change of the setting doesn't move that date. After it, the retention task deletes the authorization, its signature request with the signed copy, its timeline, and its counted charges. An audit row stays with the payer's reference, the rail, the version and SHA-256 of the text, the dates and the number of charges. An authorization that waits or is in force is never deleted.
 
-An erasure of personal data keeps authorizations that were signed, for the same reason signed documents are kept, and says how many in its result. One that waits is withdrawn and its link stops working. One that was never granted loses the names, addresses and text of the person, and its signature request and timeline are deleted; the name of a payer who is someone else stays.
+An erasure of personal data keeps authorizations that were signed, for the same reason signed documents are kept, and says how many in its result. One that waits is withdrawn and its link stops working. One that was never granted loses the names, addresses and text of the person, and its signature request and timeline are deleted. The payer's name goes too when the payer is the user erased or has the same name as the signer erased; the name of a payer who is someone else stays.
 
 ## Recipes and deployment
 
