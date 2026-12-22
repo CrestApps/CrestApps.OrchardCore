@@ -73,9 +73,8 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
                 authorization.Text,
                 url,
                 S["See or revoke this authorization"],
-                string.IsNullOrEmpty(signer.Email)
-                    ? S["You signed a payment authorization for {0}.", authorization.PayerName]
-                    : S["You signed a payment authorization for {0}. Your copy comes by e-mail.", authorization.PayerName]), cancellationToken);
+                S["You signed a payment authorization for {0}.", authorization.PayerName],
+                S["You signed a payment authorization for {0}. Your copy comes by e-mail.", authorization.PayerName]), cancellationToken);
         }
 
         // Someone else may have signed in the payer's name, so the payer hears of it too.
@@ -131,10 +130,10 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
 
     private async Task SendAsync(PaymentAuthorization authorization, PaymentAuthorizationRecipient recipient, string kind, PaymentAuthorizationMessage message, CancellationToken cancellationToken)
     {
-        var isNotified = await NotifyAsync(authorization, recipient, message, cancellationToken);
-
         if (string.IsNullOrEmpty(recipient.Email))
         {
+            var isNotified = await NotifyAsync(authorization, recipient, message, cancellationToken);
+
             _logger.LogWarning("Someone to tell of the payment authorization '{AuthorizationId}' has no e-mail address. Notified on the site instead: {IsNotified}.", authorization.ItemId.SanitizeLogValue(), isNotified);
 
             return;
@@ -167,10 +166,17 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
         {
             _logger.LogWarning("The '{Kind}' e-mail of the payment authorization '{AuthorizationId}' was not sent, because the site turned it off or can't send e-mail.", kind, authorization.ItemId.SanitizeLogValue());
         }
+
+        // After the e-mail, so it promises one only when the e-mail service took it. One that waits may never be sent.
+        await NotifyAsync(
+            authorization,
+            recipient,
+            sent.Status == TemplatedEmailOutboxStatus.Sent && message.NoticeWhenSent is not null ? message with { Notice = message.NoticeWhenSent } : message,
+            cancellationToken);
     }
 
-    // A notification comes besides the e-mail. One that fails must not hold the e-mail back, and must not make the queue
-    // tell this observer again, which would send the e-mails before it twice.
+    // A notification comes besides the e-mail. One that fails must not make the queue tell this observer again, which would
+    // send the e-mails before it twice.
     private async Task<bool> NotifyAsync(PaymentAuthorization authorization, PaymentAuthorizationRecipient recipient, PaymentAuthorizationMessage message, CancellationToken cancellationToken)
     {
         if (_notifier is null || string.IsNullOrEmpty(recipient.UserId))
@@ -184,7 +190,7 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
         }
         catch (Exception exception) when (!(exception is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {
-            _logger.LogError(exception, "Someone to tell of the payment authorization '{AuthorizationId}' could not be notified on the site. The e-mail is sent all the same.", authorization.ItemId.SanitizeLogValue());
+            _logger.LogError(exception, "Someone to tell of the payment authorization '{AuthorizationId}' could not be notified on the site. Their e-mail is not affected.", authorization.ItemId.SanitizeLogValue());
 
             return false;
         }

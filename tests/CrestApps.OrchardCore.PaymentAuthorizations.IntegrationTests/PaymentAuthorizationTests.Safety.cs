@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.PaymentAuthorizations.Core.FollowUps;
 using CrestApps.OrchardCore.PaymentAuthorizations.Core.Indexes;
@@ -727,6 +728,26 @@ public sealed partial class PaymentAuthorizationTests
             [PaymentAuthorizationsConstants.EmailKinds.Copy, PaymentAuthorizationsConstants.EmailKinds.PayerCopy],
             (await ListEmailsAsync(requested.Authorization.ItemId)).Select(email => email.Kind).Order(StringComparer.Ordinal));
         Assert.Empty(await ListNotificationsAsync(payer));
+    }
+
+    [Theory]
+    [InlineData(TemplatedEmailOutboxStatus.Sent, true)]
+    [InlineData(TemplatedEmailOutboxStatus.Queued, false)]
+    [InlineData(TemplatedEmailOutboxStatus.Skipped, false)]
+    public async Task TheNotificationOfTheSigner_PromisesACopy_OnlyWhenItWasSent(TemplatedEmailOutboxStatus status, bool isPromised)
+    {
+        // Arrange
+        var payer = await CreatePayerAsync();
+        var requested = await RequestAsync(payer);
+        _site.EmailAnswers.Statuses[requested.Authorization.ItemId] = status;
+
+        // Act
+        await SignAsync(requested);
+        var notice = Assert.Single(await ListNotificationsAsync(payer)).GetOrCreate<NotificationBodyInfo>().TextBody;
+
+        // Assert
+        Assert.StartsWith($"You signed a payment authorization for {NameOf(payer)}.", notice, StringComparison.Ordinal);
+        Assert.Equal(isPromised, notice.Contains("Your copy comes by e-mail.", StringComparison.Ordinal));
     }
 
     [Fact]

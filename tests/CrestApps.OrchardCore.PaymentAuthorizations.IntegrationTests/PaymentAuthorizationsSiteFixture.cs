@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.PaymentAuthorizations.Services;
 using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Testing;
@@ -51,13 +52,20 @@ public sealed class PaymentAuthorizationsSiteFixture : IAsyncLifetime
                 services.AddSingleton(Observed);
                 services.AddSingleton(Faults);
                 services.AddSingleton(NotificationFaults);
+                services.AddSingleton(EmailAnswers);
                 services.Replace(ServiceDescriptor.Scoped<ISignatureRequestService, FaultySignatureRequests>());
                 services.AddScoped<ISignatureOwnerProvider, FaultySignatureOwner>();
                 services.AddScoped<IPaymentAuthorizationObserver, RecordingObserver>();
             })
 
-            // After the module that registers the real one.
-            .ConfigureServices(services => services.Replace(ServiceDescriptor.Scoped<INotificationService, FaultyNotifications>()), order: 10_000),
+            // After the modules that register the real ones.
+            .ConfigureServices(
+                services =>
+                {
+                    services.Replace(ServiceDescriptor.Scoped<INotificationService, FaultyNotifications>());
+                    services.Replace(ServiceDescriptor.Scoped<ITemplatedEmailOutbox, AnsweredEmails>());
+                },
+                order: 10_000),
         });
 
         await _host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, _features);
@@ -79,6 +87,11 @@ public sealed class PaymentAuthorizationsSiteFixture : IAsyncLifetime
     /// Gets who can't be notified on purpose.
     /// </summary>
     public NotificationFaults NotificationFaults { get; } = new();
+
+    /// <summary>
+    /// Gets what becomes of the e-mails a test names.
+    /// </summary>
+    public EmailAnswers EmailAnswers { get; } = new();
 
     /// <summary>
     /// Runs the steps of a recipe.
