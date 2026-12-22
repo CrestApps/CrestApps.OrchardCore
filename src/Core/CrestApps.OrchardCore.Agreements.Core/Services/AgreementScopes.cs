@@ -33,4 +33,23 @@ public static class AgreementScopes
         await work(scope.ServiceProvider);
         await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync();
     }
+
+    /// <summary>
+    /// Runs work in a scope of its own in which the site itself changes agreements, whoever is behind the request. Only for
+    /// what someone who may has decided before, such as an agreement a client signs as it was sent to them.
+    /// </summary>
+    /// <param name="services">The current services.</param>
+    /// <param name="work">The work.</param>
+    /// <returns>A task.</returns>
+    public static Task RunForSiteAsync(IServiceProvider services, Func<IServiceProvider, Task> work)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+
+        return RunAsync(services, scoped =>
+        {
+            scoped.GetRequiredService<AgreementChanges>().ActForSite();
+
+            return work(scoped);
+        });
+    }
 }

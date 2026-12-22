@@ -87,6 +87,7 @@ public static class AgreementsServiceCollectionExtensions
         }
 
         services.AddNumberSequence();
+        services.AddScoped<AgreementPersonalDataEraser>();
         services.AddPersonalDataContributor<AgreementPersonalDataContributor>();
 
         return services;

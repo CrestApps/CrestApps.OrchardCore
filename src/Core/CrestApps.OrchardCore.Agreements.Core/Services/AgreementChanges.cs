@@ -73,6 +73,7 @@ internal sealed class AgreementChanges
 
     private (string Reason, DateOnly? EffectiveDate)? _stated;
     private ClaimsPrincipal _user;
+    private bool _isSite;
 
     public AgreementChanges(
         ICatalogManager<AgreementAmendment> amendments,
@@ -112,13 +113,21 @@ internal sealed class AgreementChanges
         => _user = user;
 
     /// <summary>
+    /// Says that the site itself makes the changes, whoever is behind the request: a task that runs in the background has an
+    /// anonymous user, not none, and a client who signs an agreement isn't the one whose permissions count. What is
+    /// changed must have been decided by someone who may.
+    /// </summary>
+    public void ActForSite()
+        => _isSite = true;
+
+    /// <summary>
     /// Describes a change for the modules that check it, before it is saved.
     /// </summary>
     /// <param name="before">The agreement as it was read, or <see langword="null"/> for a renewal that is new.</param>
     /// <param name="agreement">The agreement as it would be saved.</param>
     /// <returns>The change.</returns>
     public AgreementChange Of(Agreement before, Agreement agreement)
-        => new(before, agreement, _stated?.EffectiveDate, _user ?? _httpContextAccessor.HttpContext?.User, cancellationToken => LookAheadAsync(before, agreement, cancellationToken));
+        => new(before, agreement, _stated?.EffectiveDate, _isSite ? null : _user ?? _httpContextAccessor.HttpContext?.User, cancellationToken => LookAheadAsync(before, agreement, cancellationToken));
 
     // Copies of the agreement without and with the change, both closed until today: what KeepAsync would keep, and then what
     // the hourly task would close.

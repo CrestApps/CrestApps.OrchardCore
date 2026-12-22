@@ -38,6 +38,7 @@ internal sealed class AgreementPersonalDataContributor : IPersonalDataContributo
     private readonly AgreementStore _agreements;
     private readonly AgreementAmendmentStore _amendments;
     private readonly IEnumerable<IAgreementPartPersonalData> _parts;
+    private readonly AgreementPersonalDataEraser _eraser;
 
     internal readonly IStringLocalizer S;
 
@@ -48,18 +49,21 @@ internal sealed class AgreementPersonalDataContributor : IPersonalDataContributo
     /// <param name="agreements">The agreements.</param>
     /// <param name="amendments">The amendments.</param>
     /// <param name="parts">What knows the personal data in the terms modules keep on agreements.</param>
+    /// <param name="eraser">Erases a person from an agreement.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AgreementPersonalDataContributor(
         ISession session,
         AgreementStore agreements,
         AgreementAmendmentStore amendments,
         IEnumerable<IAgreementPartPersonalData> parts,
+        AgreementPersonalDataEraser eraser,
         IStringLocalizer<AgreementPersonalDataContributor> stringLocalizer)
     {
         _session = session;
         _agreements = agreements;
         _amendments = amendments;
         _parts = parts;
+        _eraser = eraser;
         S = stringLocalizer;
     }
 
@@ -70,13 +74,13 @@ internal sealed class AgreementPersonalDataContributor : IPersonalDataContributo
 
         foreach (var agreement in await FindAgreementsAsync(subject, cancellationToken))
         {
-            ForEachPart(PropertiesOf(agreement), subject, (known, part) => known.Identify(part, subject));
+            _eraser.ForEachPart(PropertiesOf(agreement), subject, (known, part) => known.Identify(part, subject));
         }
 
         foreach (var amendment in await FindAmendmentsAsync(subject, [], cancellationToken))
         {
-            ForEachPart(PropertiesOf(Parse(amendment.Before)), subject, (known, part) => known.Identify(part, subject));
-            ForEachPart(PropertiesOf(Parse(amendment.After)), subject, (known, part) => known.Identify(part, subject));
+            _eraser.ForEachPart(PropertiesOf(Parse(amendment.Before)), subject, (known, part) => known.Identify(part, subject));
+            _eraser.ForEachPart(PropertiesOf(Parse(amendment.After)), subject, (known, part) => known.Identify(part, subject));
         }
     }
 
@@ -101,7 +105,7 @@ internal sealed class AgreementPersonalDataContributor : IPersonalDataContributo
                 record.Fields[nameof(Agreement.Notes)] = agreement.Notes;
             }
 
-            ForEachPart(PropertiesOf(agreement), context.Subject, (known, part) => known.Export(part, record), own.Contains(agreement.ItemId));
+            _eraser.ForEachPart(PropertiesOf(agreement), context.Subject, (known, part) => known.Export(part, record), own.Contains(agreement.ItemId));
         }
 
         foreach (var amendment in await FindAmendmentsAsync(context.Subject, own, cancellationToken))
@@ -111,7 +115,7 @@ internal sealed class AgreementPersonalDataContributor : IPersonalDataContributo
             record.Fields[nameof(AgreementAmendment.EffectiveDate)] = amendment.EffectiveDate.ToString("O");
 
             // The terms after it are the terms before the next one, or the agreement's own.
-            ForEachPart(PropertiesOf(Parse(amendment.Before)), context.Subject, (known, part) => known.Export(part, record), own.Contains(amendment.AgreementId));
+            _eraser.ForEachPart(PropertiesOf(Parse(amendment.Before)), context.Subject, (known, part) => known.Export(part, record), own.Contains(amendment.AgreementId));
         }
     }
 
@@ -143,24 +147,7 @@ internal sealed class AgreementPersonalDataContributor : IPersonalDataContributo
 
         foreach (var agreement in agreements)
         {
-            agreement.Name = context.Scrub(agreement.Name) is { Length: > 0 } name ? name : S["Agreement {0}", agreement.Number].Value;
-            agreement.Notes = own.Contains(agreement.ItemId) ? null : context.Scrub(agreement.Notes);
-
-            foreach (var line in agreement.Additions ?? [])
-            {
-                line.Description = context.Scrub(line.Description);
-            }
-
-            foreach (var entitlement in agreement.Entitlements ?? [])
-            {
-                entitlement.Name = context.Scrub(entitlement.Name);
-            }
-
-            if (agreement.Properties is { } stored && JsonSerializer.SerializeToNode(stored) is JsonObject properties)
-            {
-                ErasePartsOf(properties, context, own.Contains(agreement.ItemId));
-                agreement.Properties = JsonSerializer.Deserialize<Dictionary<string, object>>(properties) ?? [];
-            }
+            _eraser.Erase(agreement, context);
 
             // Not a change of its terms: an amendment would keep the very data that is erased.
             await _agreements.UpdateShapeAsync(agreement, cancellationToken);
@@ -183,7 +170,7 @@ internal sealed class AgreementPersonalDataContributor : IPersonalDataContributo
 
         if (PropertiesOf(node) is { } properties)
         {
-            ErasePartsOf(properties, context, isOwn);
+            _eraser.ErasePartsOf(properties, context, isOwn);
         }
 
         if (isOwn)
@@ -196,30 +183,8 @@ internal sealed class AgreementPersonalDataContributor : IPersonalDataContributo
         return node.ToJsonString();
     }
 
-    private void ErasePartsOf(JsonObject properties, PersonalDataAnonymizeContext context, bool isOwn)
-    {
-        ForEachPart(properties, context.Subject, (known, part) => known.Erase(part, context), isOwn);
-        context.Subject.ScrubJson(properties, context.ReplacementText);
-    }
-
-    private void ForEachPart(JsonObject properties, PersonalDataSubject subject, Action<IAgreementPartPersonalData, JsonObject> act, bool isOwn = false)
-    {
-        foreach (var known in _parts)
-        {
-            if (properties?[known.PartName] is JsonObject part && (isOwn || known.IsAbout(part, subject)))
-            {
-                act(known, part);
-            }
-        }
-    }
-
-    // An account is the person's own only when the request says so.
-    private static bool IsOwn(Agreement agreement, PersonalDataSubject subject)
-        => !string.IsNullOrEmpty(agreement.AccountId)
-            && subject.Parties.Any(party => string.Equals(party.Kind, PartyKinds.Account, StringComparison.OrdinalIgnoreCase) && string.Equals(party.Id, agreement.AccountId, StringComparison.Ordinal));
-
     private static HashSet<string> OwnIds(IEnumerable<Agreement> agreements, PersonalDataSubject subject)
-        => agreements.Where(agreement => IsOwn(agreement, subject)).Select(agreement => agreement.ItemId).ToHashSet(StringComparer.Ordinal);
+        => agreements.Where(agreement => AgreementPersonalDataEraser.IsOwn(agreement, subject)).Select(agreement => agreement.ItemId).ToHashSet(StringComparer.Ordinal);
 
     private bool IsAbout(JsonObject properties, PersonalDataSubject subject)
         => properties is not null && _parts.Any(known => properties[known.PartName] is JsonObject part && known.IsAbout(part, subject));
@@ -238,7 +203,7 @@ internal sealed class AgreementPersonalDataContributor : IPersonalDataContributo
         => FindAsync<Agreement, AgreementIndex>(
             (ids, token) => _session.Query<Agreement, AgreementIndex>(index => index.ItemId.IsIn(ids), collection: AgreementsConstants.CollectionName).ListAsync(token),
             index => index.ItemId,
-            agreement => IsOwn(agreement, subject)
+            agreement => AgreementPersonalDataEraser.IsOwn(agreement, subject)
                 || subject.IsMentionedIn(agreement.Name)
                 || subject.IsMentionedIn(agreement.Notes)
                 || (agreement.Additions ?? []).Exists(line => subject.IsMentionedIn(line.Description))
