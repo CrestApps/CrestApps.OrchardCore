@@ -682,6 +682,29 @@ public sealed class DefaultInstallmentPlanServiceTests
     }
 
     [Fact]
+    public async Task AnEarlyChargeThatFailsDaysLater_NamesTheDueDateThePlanShows_WestOfUtc()
+    {
+        // Arrange: a due date is a day, kept as midnight, which is the evening before in Denver.
+        var context = new TestContextBuilder();
+        context.LocalClock = new FixedOffsetLocalClock(() => context.Clock.UtcNow, TimeSpan.FromHours(-7));
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service);
+        var payment = plan.Payments[1];
+        payment.DueUtc = payment.DueUtc.Date;
+        var transaction = await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken);
+
+        // Act
+        await new InstallmentPlanAutoChargeHandler(service).AutoChargeDeclinedAsync(transaction, "Insufficient funds.", payment.DueUtc, TestContext.Current.CancellationToken);
+
+        // Assert: the notice and the plan's history name the day the plan's page shows.
+        var due = $" on {payment.DueUtc:d}.";
+        context.Notifications.Verify(
+            notifications => notifications.SendAsync(It.IsAny<object>(), It.Is<INotificationMessage>(message => message.TextBody.Contains(due, StringComparison.Ordinal)), It.IsAny<CancellationToken>()),
+            Times.Once);
+        Assert.Contains(due, plan.Events[^1].Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ChargeAsync_ForAPaymentHandedToTheCustomer_ChargesItOnceWithoutRetries()
     {
         // Arrange: the payment's charges ran out and it was handed to the customer.
@@ -1727,6 +1750,8 @@ public sealed class DefaultInstallmentPlanServiceTests
 
         public TestClock Clock { get; } = new(_now);
 
+        public FixedOffsetLocalClock LocalClock { get; set; }
+
         public FakePlanCheckoutEngine Engine { get; private set; }
 
         public Mock<UserManager<IUser>> UserManager { get; } = new(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
@@ -1900,6 +1925,7 @@ public sealed class DefaultInstallmentPlanServiceTests
                 NullLogger<DefaultInstallmentPlanService>.Instance,
                 new PassThroughStringLocalizer<DefaultInstallmentPlanService>(),
                 savedPaymentMethodStore: SavedCards.Object,
+                localClock: LocalClock,
                 chargeService: Charges,
                 paymentMethodOwnerResolver: PaymentMethodOwners,
                 membership: membership,
