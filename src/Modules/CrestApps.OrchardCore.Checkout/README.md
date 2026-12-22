@@ -46,6 +46,8 @@ bug to fix later:
 | `ICheckoutRefundService` | The only way to issue a refund, so the ledger, tax allocation, and over-refund protection always apply. |
 | `ISavedPaymentMethodStore` | The payment methods each party (a user, an account...) kept for charges made without them, filled by every checkout that keeps one and by an account's **Payment methods** page. Charge one with `ITransactionCommandService.ChargeSavedPaymentMethodAsync`. |
 | `IPaymentMethodOwnerResolver` | The parties whose payment methods pay what a party owes: the party, then the one its billing profile names (`PaymentMethodOwner`). |
+| `TransactionPaymentMethodOwners` | Whose payment methods pay a transaction, and the default to charge: the one place every module that charges without anyone present asks. |
+| `ICheckoutGatewayModeProvider` | Implemented by a provider with a test and a live mode, so payment methods kept in the other one are never charged. |
 | `ICheckoutPaymentMethodSetupProvider` | Implemented by a provider that keeps a payment method without a payment, for an account's **Payment methods** page. |
 
 ## Adding a step
