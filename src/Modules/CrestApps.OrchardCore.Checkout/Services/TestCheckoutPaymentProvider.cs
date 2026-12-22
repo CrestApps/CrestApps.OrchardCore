@@ -282,7 +282,8 @@ public sealed class TestCheckoutPaymentProvider :
 
     /// <inheritdoc/>
     public Task<PaymentCancelResult> CancelAsync(CancelPaymentContext context, CancellationToken cancellationToken = default)
-        => Task.FromResult(context?.Attempt?.IsInFlight() == true
+        // A test payment that was begun is paid, or will be by itself.
+        => Task.FromResult(context?.Attempt?.IsInFlight() == true || (context?.VoidOnly == true && !string.IsNullOrEmpty(context.Attempt?.ProviderReference))
             ? PaymentCancelResult.Pending()
             : PaymentCancelResult.Success());
 
