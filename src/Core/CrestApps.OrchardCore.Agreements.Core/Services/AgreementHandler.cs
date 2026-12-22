@@ -93,7 +93,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     }
 
     /// <inheritdoc/>
-    public override Task UpdatingAsync(UpdatingContext<Agreement> context, CancellationToken cancellationToken = default)
+    public override async Task UpdatingAsync(UpdatingContext<Agreement> context, CancellationToken cancellationToken = default)
     {
         var stored = _store.StoredOf(context.Model.ItemId);
 
@@ -126,7 +126,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             context.Model.ExpiringNotifiedUtc = null;
         }
 
-        return Task.CompletedTask;
+        await SettlePartsAsync(context.Model, stored, isImport ? context.Data[nameof(Agreement.Properties)] as JsonObject : null, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -149,6 +149,8 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
                 },
             }, cancellationToken);
         }
+
+        await SettlePartsAsync(context.Model, null, null, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -252,6 +254,36 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         {
             context.Result.Fail(new ValidationResult(S["The usage of the agreement can't be read now, so its terms can't change. Try again later."], [nameof(Agreement.Entitlements)]));
         }
+
+        // Why it changes and from when, whoever said so: the editor, a tool or another module.
+        if (stored is { Status: not AgreementStatus.Draft and not AgreementStatus.PendingSignature })
+        {
+            foreach (var error in _services.GetService<AgreementChanges>()?.ValidateStated(agreement) ?? [])
+            {
+                context.Result.Fail(error);
+            }
+        }
+
+        // What it comes to is asked only once the rest is right.
+        if (context.Result.Succeeded && ChangeOf(stored, agreement) is { } change)
+        {
+            foreach (var validator in _termsValidators)
+            {
+                foreach (var error in await validator.ValidateChangeAsync(change, cancellationToken) ?? [])
+                {
+                    context.Result.Fail(error);
+                }
+            }
+        }
+    }
+
+    // Other modules' parts follow the rest of the agreement. Resolved when needed: they may use its services.
+    private async Task SettlePartsAsync(Agreement agreement, Agreement stored, JsonObject imported, CancellationToken cancellationToken)
+    {
+        foreach (var part in _services.GetServices<IAgreementPartDescriber>())
+        {
+            await part.SettleAsync(agreement, stored, imported?[part.PartName] as JsonObject, cancellationToken);
+        }
     }
 
     private static string CurrencyOf(Agreement agreement)
@@ -280,10 +312,26 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             return true;
         }
 
+        return await changes.CanKeepAsync(stored, AsSaved(agreement, stored), cancellationToken);
+    }
+
+    // The change of an agreement in force, or one that comes into force: it is activated or signed, is added so, or renews
+    // another. Null for any other. Resolved when needed: what keeps the changes of an agreement is built from its manager.
+    private AgreementChange ChangeOf(Agreement stored, Agreement agreement)
+    {
+        var wasInForce = stored is { Status: not (AgreementStatus.Draft or AgreementStatus.PendingSignature) };
+
+        return wasInForce || agreement.Status == AgreementStatus.Active
+            ? _services.GetService<AgreementChanges>()?.Of(wasInForce ? stored : null, AsSaved(agreement, stored))
+            : null;
+    }
+
+    private Agreement AsSaved(Agreement agreement, Agreement stored)
+    {
         var saved = JsonSerializer.Deserialize<Agreement>(JsonSerializer.Serialize(agreement));
         StartAdded(saved, stored);
 
-        return await changes.CanKeepAsync(stored, saved, cancellationToken);
+        return saved;
     }
 
     // An import brings an agreement's terms. What happened to the agreement here since it was exported stays: its status

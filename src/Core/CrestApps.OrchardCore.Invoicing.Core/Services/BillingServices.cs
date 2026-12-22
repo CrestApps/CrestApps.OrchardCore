@@ -270,6 +270,7 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
         public const string LineSourcePrefix = "billable:";
 
         private readonly IEnumerable<IBillableSource> _sources;
+        private readonly IEnumerable<IBillableCoverage> _coverages;
         private readonly IInvoiceManager _invoices;
         private readonly IDocumentCalculator _calculator;
         private readonly ISiteService _siteService;
@@ -278,12 +279,14 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
 
         public DefaultBillingService(
             IEnumerable<IBillableSource> sources,
+            IEnumerable<IBillableCoverage> coverages,
             IInvoiceManager invoices,
             IDocumentCalculator calculator,
             ISiteService siteService,
             IStringLocalizer<DefaultBillingService> stringLocalizer)
         {
             _sources = sources;
+            _coverages = coverages;
             _invoices = invoices;
             _calculator = calculator;
             _siteService = siteService;
@@ -291,10 +294,25 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
         }
 
         /// <inheritdoc/>
-        public Task<IReadOnlyList<BillableCandidate>> ListUnbilledAsync(string source, BillableQuery query, CancellationToken cancellationToken = default)
-            => Find(source) is { } found
-                ? found.ListUnbilledAsync(query, cancellationToken)
-                : Task.FromResult<IReadOnlyList<BillableCandidate>>([]);
+        public async Task<IReadOnlyList<BillableCandidate>> ListUnbilledAsync(string source, BillableQuery query, CancellationToken cancellationToken = default)
+        {
+            if (Find(source) is not { } found)
+            {
+                return [];
+            }
+
+            var unbilled = new List<BillableCandidate>();
+
+            foreach (var candidate in await found.ListUnbilledAsync(query, cancellationToken))
+            {
+                if (!await IsCoveredAsync(candidate, cancellationToken))
+                {
+                    unbilled.Add(candidate);
+                }
+            }
+
+            return unbilled;
+        }
 
         /// <inheritdoc/>
         public async Task<InvoiceCommandResult> AddToInvoiceAsync(string invoiceId, string source, IEnumerable<string> ids, BillableQuery query, CancellationToken cancellationToken = default)
@@ -419,6 +437,19 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
                     await source.ReleaseAsync(line.SourceId, cancellationToken);
                 }
             }
+        }
+
+        private async Task<bool> IsCoveredAsync(BillableCandidate candidate, CancellationToken cancellationToken)
+        {
+            foreach (var coverage in _coverages)
+            {
+                if (await coverage.IsCoveredAsync(candidate, cancellationToken))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private IBillableSource Find(string type)

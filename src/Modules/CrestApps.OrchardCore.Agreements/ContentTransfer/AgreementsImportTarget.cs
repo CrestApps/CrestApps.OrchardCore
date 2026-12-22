@@ -198,7 +198,11 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
 
         var types = (await _types.GetAllAsync(cancellationToken)).ToList();
         var timeZoneId = (await _localClock.GetLocalTimeZoneAsync())?.TimeZoneId;
-        var seesMoney = await CanSeeMoneyAsync(batch.Entry.Owner);
+        var owner = await FindOwnerAsync(batch.Entry.Owner);
+        var seesMoney = _services.GetService<IAuthorizationService>() is { } authorization && await authorization.AuthorizeAsync(owner, AgreementsPermissions.ViewAgreementFinancials);
+
+        // What a change of an agreement needs of a user is asked of them too.
+        _services.GetService<AgreementChanges>()?.ActFor(owner);
 
         var groups = batch.Rows
             .Where(row => !row.Failed)
@@ -352,14 +356,14 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         }
     }
 
-    // The file is imported in the background, for the person who uploaded it.
-    private async Task<bool> CanSeeMoneyAsync(string userId)
+    // The file is imported in the background, for the person who uploaded it; for someone who may nothing when they are gone.
+    private async Task<ClaimsPrincipal> FindOwnerAsync(string userId)
         => !string.IsNullOrEmpty(userId)
             && _services.GetService<UserManager<IUser>>() is { } users
             && _services.GetService<IUserClaimsPrincipalFactory<IUser>>() is { } principals
-            && _services.GetService<IAuthorizationService>() is { } authorization
             && await users.FindByIdAsync(userId) is { } user
-            && await authorization.AuthorizeAsync(await principals.CreateAsync(user), AgreementsPermissions.ViewAgreementFinancials);
+                ? await principals.CreateAsync(user)
+                : new ClaimsPrincipal(new ClaimsIdentity());
 
     // A new agreement from the type the first row names, or a blank one. Null when the type isn't found.
     private async Task<(Agreement Agreement, AgreementType Type)> NewAsync(List<ContentTransferImportRow> rows, List<AgreementType> types, CancellationToken cancellationToken)

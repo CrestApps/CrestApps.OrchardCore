@@ -36,9 +36,6 @@ public sealed class AccountPaymentMethodsJourneyTests
         StorefrontTheme,
     ];
 
-    // The close button of a notification: TheTheme's Bootstrap toast, which the storefront theme shows as it is.
-    private static readonly string[] _upstreamFindings = ["target-size: button.btn-close.btn-close-white"];
-
     private static readonly SemaphoreSlim _setUp = new(1, 1);
     private static bool _isSetUp;
 
@@ -133,7 +130,7 @@ public sealed class AccountPaymentMethodsJourneyTests
         var ux = await page.CheckUxAsync();
         await page.ScreenshotAsync(name);
 
-        PageAssert.NoFindings(name, page, accessibility, ux, _upstreamFindings);
+        PageAssert.NoFindings(name, page, accessibility, ux);
     }
 
     // The features the journey needs, enabled once for the run, with the storefront theme as the site's theme.

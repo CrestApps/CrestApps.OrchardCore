@@ -64,4 +64,31 @@ public sealed class AccessibilityCheckerTests
         // Assert
         Assert.Equal(["button-link-name: button: no accessible name"], findings);
     }
+
+    [Fact]
+    public async Task TheCloseButtonOfOrchardCoresNotification_IsUpstream_AndASmallOneOfOursIsNot()
+    {
+        // Arrange: the notification of an Orchard Core theme, and a toast and an alert as this repository makes them.
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
+        await page.Page.SetContentAsync("""
+            <!DOCTYPE html>
+            <html lang="en">
+              <head><title>Notifications</title><style>button { width: 17px; height: 21px; padding: 0; }</style></head>
+              <body>
+                <h1>Notifications</h1>
+                <div class="toast-container oc-notify-toast-container"><div class="toast">Saved <button type="button" class="btn-close btn-close-white me-2" aria-label="Close"></button></div></div>
+                <div class="toast-container"><div class="toast">A reminder <button type="button" class="btn-close btn-close-white" aria-label="Close"></button></div></div>
+                <div class="alert">A notice <button type="button" class="btn-close" aria-label="Close"></button></div>
+              </body>
+            </html>
+            """);
+
+        // Act
+        var findings = await AccessibilityChecker.CheckAsync(page.Page, tabPresses: 0);
+        var ours = findings.Where(finding => !AccessibilityChecker.IsUpstream(finding, [PageAssert.NotificationClose]));
+
+        // Assert
+        Assert.Equal(3, findings.Count);
+        Assert.Equal(["target-size: button.btn-close.btn-close-white: 17 x 21 px", "target-size: button.btn-close: 17 x 21 px"], ours);
+    }
 }

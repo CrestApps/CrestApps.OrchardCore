@@ -79,6 +79,39 @@ public sealed class AgreementAmendmentTextsTests
         Assert.DoesNotContain(all, text => text.Contains('{', StringComparison.Ordinal));
     }
 
+    // Hours without a rate aren't billed and are told of; at a rate of zero they are free.
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData(0, null)]
+    public async Task AnOverageRateOfZero_IsNotTheSameAsNone(int? was, int? becomes)
+    {
+        // Arrange
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Support";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2026, 11, 1);
+            item.Currency = "USD";
+            item.Entitlements = [new() { Id = "h", Name = "Support hours", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, OverageRate = was }];
+        });
+
+        // Act (as the editor saves it, without saying why)
+        await kit.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var edited = await manager.FindByIdAsync(agreement.ItemId, TestContext.Current.CancellationToken);
+            edited.Entitlements[0].OverageRate = becomes;
+            await manager.UpdateAsync(edited, cancellationToken: TestContext.Current.CancellationToken);
+
+            return true;
+        });
+        var amendments = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementAmendmentService>().ListAsync(agreement.ItemId, TestContext.Current.CancellationToken), commit: false);
+
+        // Assert
+        Assert.StartsWith("Entitlements: Support hours: OverageRate: ", Assert.Single(Assert.Single(amendments).Changes), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task TheAuditTrail_KeepsTheSameWords_WithoutMoney()
     {

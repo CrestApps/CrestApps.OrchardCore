@@ -4,7 +4,7 @@ description: How to build on the CrestApps Invoicing building block (CrestApps.O
 license: Apache-2.0
 metadata:
   author: CrestApps Team
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Building on Invoicing
@@ -31,6 +31,16 @@ Model it on `InvoicingWorkOrderBilling` (Invoicing module, `Services/`):
 - Bill a party (`DocumentParty.Party` is a `PartyRef`: `User`, `Customer`, `Account`...), not a copied name; the billing profile fills the contact at issue.
 - Lines are `DocumentLine` with a `Kind` (`Item` with a `ProductId`, `Service`, `Time`, `Expense`, `Usage`, `Fee`, `Deposit`, `Text`, `Section`), `Quantity`, `UnitPrice`, an optional `DiscountPercent` or `DiscountAmount` and `TaxCategoryCode`. Leave `Net`, `TaxAmount` and `Total` to the calculator.
 - Issue it with the command, or leave it a draft for staff to finish. Log and keep the draft when issue is refused.
+
+## Bill on a schedule
+
+Don't write a second scheduler. Keep a `RecurringPlan` with your `Source`, and register an `IRecurringPlanSource` that writes each run's lines (`PrepareAsync`) and saves your own records in the invoice's transaction (`InvoicingAsync`). Model it on `AgreementRecurringPlanSource` (`CrestApps.OrchardCore.Agreements.Invoicing`), which keeps one charge per billed thing under a stable key, saved with its invoice under optimistic concurrency. A plan whose source is off waits.
+
+Agreements are billed by that module already, their overage included: call `IAgreementBillingService.StartAsync(agreementId)`, listen with `IAgreementBillingObserver`, and leave work an agreement covers out of your own billing. A change of an agreement (`IAgreementAmendmentService.AmendAsync`) takes effect today or earlier; make a later one on that day, or put it in the renewal. See `src/CrestApps.Docs/docs/modules/agreements-invoicing.md`.
+
+To credit part of an invoice, use `ICreditNoteCommandService.CreateDraftAsync(invoiceId, amounts, reason, creditNoteId)`, with an amount before tax per line id. Pass an id of your own to save it on your record in the same transaction.
+
+To keep work that something else pays for off invoices, register an `IBillableCoverage`; don't filter in each billable source. Take days from `SiteDates` (Invoicing.Core), not `ILocalClock`, for what is dated, due or charged.
 
 ## React to what happens
 
