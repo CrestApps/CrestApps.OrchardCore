@@ -1,9 +1,14 @@
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Subscriptions.AI;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.Indexing;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
@@ -79,6 +84,8 @@ public sealed class SubscriptionAIToolTests
     private readonly Mock<ITenantProvisioningJobStore> _jobs = new();
     private readonly Mock<IInstallmentPlanStore> _plans = new();
     private readonly Mock<IInstallmentPlanService> _planService = new();
+    private readonly Mock<ITransactionManager> _transactions = new();
+    private readonly Mock<ISavedPaymentMethodStore> _cards = new();
     private readonly MemoryDistributedCache _cache = new(Options.Create(new MemoryDistributedCacheOptions()));
     private SubscriptionQuery _subscriptionQuery;
     private CreateInstallmentPlanRequest _createRequest;
@@ -304,6 +311,50 @@ public sealed class SubscriptionAIToolTests
         Assert.DoesNotContain("thompson@example.com", result, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(null, "1881")]
+    [InlineData("card-1", "4242")]
+    public async Task GetInstallmentPlan_APlanThatFollowsTheDefault_NamesTodaysDefault(string savedPaymentMethodId, string expected)
+    {
+        // Arrange: the plan last read another card, which has expired since.
+        SeedDefault(new SavedPaymentMethod { ProviderKey = "stripe", Brand = "visa", Last4 = "1881" });
+        _plan.SavedPaymentMethodId = savedPaymentMethodId;
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(GetInstallmentPlanTool.TheName, Build(), new() { ["planId"] = "plan-1" }));
+
+        // Assert
+        Assert.Contains(expected, json.GetProperty("savedCard").GetString(), StringComparison.Ordinal);
+        Assert.True(json.GetProperty("hasSavedCard").GetBoolean());
+    }
+
+    [Fact]
+    public async Task GetInstallmentPlan_APlanThatFollowsTheDefault_WithNoneLeft_SaysThereIsNoCard()
+    {
+        // Arrange
+        SeedDefault(null);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(GetInstallmentPlanTool.TheName, Build(), new() { ["planId"] = "plan-1" }));
+
+        // Assert
+        Assert.False(json.GetProperty("hasSavedCard").GetBoolean());
+    }
+
+    // The account that pays the plan keeps this payment method as its default today.
+    private void SeedDefault(SavedPaymentMethod paymentMethod)
+    {
+        var account = new PartyRef(PartyKinds.Account, "acme");
+        var transaction = new Transaction { ItemId = "tx-2", OwnerId = "customer-1" };
+        transaction.SetPayer(account);
+
+        _plan.CollectionMethod = InstallmentCollectionMethod.AutoCharge;
+        _plan.Payments[1].TransactionId = "tx-2";
+        _transactions.Setup(manager => manager.FindByIdAsync("tx-2", It.IsAny<CancellationToken>())).ReturnsAsync(transaction);
+        _cards.Setup(store => store.GetDefaultAsync(account, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(paymentMethod is null ? null : new CustomerPaymentMethod { ItemId = "card-2", Owner = account, PaymentMethod = paymentMethod });
+    }
+
     [Fact]
     public async Task CreateInstallmentPlan_PassesTheDateAsEntered_AndRelaysTheServicesErrors()
     {
@@ -426,6 +477,8 @@ public sealed class SubscriptionAIToolTests
         services.AddSingleton(_jobs.Object);
         services.AddSingleton(_plans.Object);
         services.AddSingleton(_planService.Object);
+        services.AddSingleton(_transactions.Object);
+        services.AddSingleton(_cards.Object);
         services.AddSingleton(clock.Object);
         services.AddSingleton(Mock.Of<YesSqlSession>());
         services.AddSingleton<IDistributedCache>(_cache);

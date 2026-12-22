@@ -56,13 +56,14 @@ A business document billed to a party, such as an invoice, needs the party's bil
 | `RemindersPaused` | Whether the party is sent no payment reminders (kept by Transactions). |
 | `LateFeesExempt` | Whether the party is charged no late fees (kept by Transactions). |
 | `CopyTo` | Extra e-mail addresses that get its billing documents; `AddCopyTo(email)` leaves out blanks, repeats and the contact's own address. |
+| `PaymentMethodOwner` | Another party whose [kept payment methods](checkout.md#who-pays-payer-resolution) may pay what this party owes, such as the user a customer record belongs to; empty when only the party's own are used. |
 
 Every `IPartyBillingProfileSource` of the party's kind, and every source of kind `PartyKinds.Any` (`*`), adds what it knows, in registration order: a later source fills or overrides what an earlier one set. When no source names the party, the name comes from `IPartyDirectory`. The service returns a profile for any party with a kind and an id, even when nothing is known about it, and `null` for an empty reference.
 
 | Kind | Sources, in order | Registered by |
 | --- | --- | --- |
 | `User` | `UserBillingProfileSource`: the display name from `IDisplayNameProvider`, the e-mail, and the user's phone in E.164 form (a phone typed another way, such as with spaces, is normalized when the Phone Numbers feature is on) | The CrestApps Users module |
-| `Customer` | `CustomerBillingProfileSource`: the record's name, e-mail, phone (normalized to E.164 with the billing address's country when the Phone Numbers feature is on), default billing address, default shipping address when it is another place, tax id and exemption | [Customers](customers.md) |
+| `Customer` | `CustomerBillingProfileSource`: the record's name, e-mail, phone (normalized to E.164 with the billing address's country when the Phone Numbers feature is on), default billing address, default shipping address when it is another place, tax id and exemption, and the record's user as `PaymentMethodOwner` | [Customers](customers.md) |
 | `Account` | `AccountBillingProfileSource`: the account's name and its [billing location](accounts.md#account-locations); then `B2BAccountBillingProfileSource`: the tax number, the billing e-mail and the terms | [Accounts](accounts.md), then [Accounts B2B](accounts-b2b.md#billing-profile) |
 | `Contact` | `ContactBillingProfileSource`: the contact's name, first e-mail, the number it is called on and the first address field on its type that holds an address, in editor order (part position, then field position, then stored order) | Omnichannel Management |
 

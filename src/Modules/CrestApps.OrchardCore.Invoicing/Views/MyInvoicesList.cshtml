@@ -15,7 +15,8 @@
 else
 {
     <form asp-action="Pay" asp-controller="MyInvoices" asp-area="@InvoicingConstants.Features.Area" method="post">
-        <div class="table-responsive">
+        @* Positioned, so the hidden column headings scroll with the table instead of widening the page on a phone. *@
+        <div class="table-responsive position-relative">
             <table class="table align-middle">
                 <thead>
                     <tr>

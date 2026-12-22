@@ -113,6 +113,26 @@ The person must sign in with the address the invitation was sent to: signing in 
 
 With Workflows on, the category **Accounts** of the workflow editor has the task **Invite to Account**, which takes the **Account ID**, the **E-mail** and the **Role**, and leaves through **Done** when the invitation is made and through **Failed** when it is refused. Two events start a workflow: **Account Invitation Sent** and **Account Invitation Accepted**. Use the second to greet a member who has just joined.
 
+## An account's payment methods
+
+With **Checkout** on, each admin of an account sees **Account payment methods** in the account menu on the storefront. An invoice billed to the account and charged automatically is charged to the account's default payment method, so nobody has to pay it by hand.
+
+1. Select **Account payment methods** in the account menu. The page is titled with the account's name.
+2. Select **Add a payment method**. When your site offers more than one way to keep one, choose the **Payment provider** first. With Stripe, you enter the card on Stripe's own page, and nothing is charged; Stripe then brings you back.
+3. The first payment method becomes the account's **Default**. Select **Make default** on another one to charge that one instead, or **Remove** to stop using it. Both also apply to invoices already waiting to be charged.
+
+Each payment method shows when it expires, when and by whom it was added, and when it was last charged. A member who is not an admin of the account does not see the page.
+
+A payment method belongs to the account, not to the person who added it. It is still charged after that person leaves the account. When someone who added a card leaves, check the list and select **Remove** if the card should not be used anymore.
+
+If the account has no payment method that can be charged, its invoices are sent to it to pay. The card of the person who placed the order is never used instead.
+
+:::note[For administrators]
+
+People need the **Manage the saved payment methods of the parties you pay for** permission. A site that turns on **Checkout** now gives it to everyone who signs in. A site that already used **Checkout** doesn't get it by updating: open **Access control** → **Roles**, edit **Authenticated**, tick the permission and save. Until then no account admin sees **Account payment methods**.
+
+:::
+
 ## An account's locations
 
 <YouTube video="accounts" title="Video of an account's locations and its account team" start={326} end={382} />

@@ -31,6 +31,7 @@ public sealed class TestCheckoutPaymentProvider :
     ICheckoutPaymentProvider,
     ICheckoutPaymentRefundProvider,
     ICheckoutSavedPaymentMethodProvider,
+    ICheckoutPaymentMethodSetupProvider,
     ICheckoutRecurringPaymentProvider
 {
     /// <summary>
@@ -259,6 +260,38 @@ public sealed class TestCheckoutPaymentProvider :
             ExpirationYear = _clock.UtcNow.Year + 5,
         });
     }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The test provider keeps a test payment method at once, with no page to finish at, and it can be charged
+    /// without anyone present like one a checkout kept.
+    /// </remarks>
+    public Task<PaymentMethodSetupResult> BeginSetupAsync(PaymentMethodSetupContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (context.Owner.IsEmpty)
+        {
+            return Task.FromResult(PaymentMethodSetupResult.Failure(S["There is no one to keep the test payment method for."]));
+        }
+
+        var id = IdGenerator.GenerateId();
+
+        return Task.FromResult(PaymentMethodSetupResult.Kept(new SavedPaymentMethod
+        {
+            ProviderKey = Key,
+            CustomerReference = CustomerReferencePrefix + context.Owner.Id,
+            PaymentMethodReference = PaymentMethodReferencePrefix + id,
+            Brand = "test",
+            Last4 = "4242",
+            ExpirationMonth = 12,
+            ExpirationYear = _clock.UtcNow.Year + 5,
+        }));
+    }
+
+    /// <inheritdoc/>
+    public Task<PaymentMethodSetupResult> CompleteSetupAsync(PaymentMethodSetupContext context, CancellationToken cancellationToken = default)
+        => Task.FromResult(PaymentMethodSetupResult.Failure(S["The test provider keeps a payment method at once; there is no setup to finish."]));
 
     /// <inheritdoc/>
     public Task<PaymentBeginResult> BeginRecurringAsync(BeginRecurringPaymentContext context, CancellationToken cancellationToken = default)

@@ -82,7 +82,7 @@ public sealed class StripePersonalDataContributor : ICommercePersonalDataContrib
             return;
         }
 
-        foreach (var customer in await GetCustomersAsync(customerService, context.Subject, context.Result.Warnings))
+        foreach (var customer in await GetCustomersAsync(customerService, context.Subject, context.Result.Warnings, warnOfPartyCustomers: true))
         {
             // An empty string is what the Stripe API takes to remove a value; a null leaves it as it is.
             var response = await customerService.UpdateAsync(customer.Id, new UpdateCustomerRequest
@@ -110,9 +110,11 @@ public sealed class StripePersonalDataContributor : ICommercePersonalDataContrib
             ? _serviceProvider.GetService<IStripeCustomerService>()
             : null;
 
-    private async Task<IReadOnlyList<CustomerResponse>> GetCustomersAsync(IStripeCustomerService customerService, CommercePersonalDataSubject subject, IList<string> warnings)
+    private async Task<IReadOnlyList<CustomerResponse>> GetCustomersAsync(IStripeCustomerService customerService, CommercePersonalDataSubject subject, IList<string> warnings, bool warnOfPartyCustomers = false)
     {
         var customers = new Dictionary<string, CustomerResponse>(StringComparer.Ordinal);
+
+        var partyCustomers = new HashSet<string>(StringComparer.Ordinal);
 
         var references = subject.ProviderCustomers
             .Where(customer => string.Equals(customer.ProviderKey, StripeConstants.ProcessorKey, StringComparison.OrdinalIgnoreCase))
@@ -146,6 +148,17 @@ public sealed class StripePersonalDataContributor : ICommercePersonalDataContrib
                         customer.Metadata?.ContainsKey(StripeWalletService.WalletUserMetadataKey) == true)
                     {
                         customers.TryAdd(customer.Id, customer);
+                    }
+                    else if (warnOfPartyCustomers &&
+                        !customers.ContainsKey(customer.Id) &&
+                        customer.Metadata?.TryGetValue(StripePaymentMethodSetupProvider.OwnerKindMetadataKey, out var ownerKind) == true &&
+                        partyCustomers.Add(customer.Id))
+                    {
+                        // The customer of an account whose billing contact they are: the account still pays with it, so it is
+                        // not redacted here.
+                        customer.Metadata.TryGetValue(StripePaymentMethodSetupProvider.OwnerIdMetadataKey, out var ownerId);
+
+                        warnings.Add($"The Stripe customer '{customer.Id}' belongs to the {ownerKind} '{ownerId}' and was kept. It still has the person's e-mail address, and may have their name, as its billing contact: replace them in Stripe with another contact's.");
                     }
                 }
             }

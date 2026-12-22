@@ -8,6 +8,8 @@ using CrestApps.OrchardCore.Checkout.Migrations;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Reports.DataSources;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer;
@@ -66,7 +68,7 @@ public sealed class CheckoutReportDataSourceTests : IAsyncLifetime
             var transaction = await session.BeginTransactionAsync(cancellationToken);
             var schemaBuilder = new SchemaBuilder(_store.Configuration, transaction);
 
-            await new CheckoutMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
+            await CheckoutMigrationTestHelper.Create(schemaBuilder).CreateAsync();
             await new CouponMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
 
             await transaction.CommitAsync(cancellationToken);
@@ -188,6 +190,54 @@ public sealed class CheckoutReportDataSourceTests : IAsyncLifetime
         TemporarySqliteDatabase.DisposeAndDelete(_store, _databasePath);
 
         return ValueTask.CompletedTask;
+    }
+
+    [Fact]
+    public async Task SavedPaymentMethods_FilteredOrGroupedByUser_NeverTakeAnAccountForAUser()
+    {
+        // Arrange: an account keeps one too.
+        await using var session = _store.CreateSession();
+        await session.SaveAsync(new CustomerPaymentMethod
+        {
+            ItemId = "method-3",
+            Owner = new PartyRef(PartyKinds.Account, "account-1"),
+            PaymentMethod = new SavedPaymentMethod { ProviderKey = "Stripe", PaymentMethodReference = "pm_account_secret", Brand = "visa", Last4 = "1881" },
+            AddedById = "admin-1",
+            CreatedUtc = _start.AddDays(2),
+            UpdatedUtc = _start.AddDays(2),
+        }, cancellationToken: TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var source = Source(session);
+        var grouped = new DataAggregateQuery
+        {
+            DataSet = CommerceReportDataSets.CheckoutSource.SavedPaymentMethods,
+            Context = new DataSourceContext { User = _user },
+            Groups = [new DataAggregateGroup { Field = SavedPaymentMethodsReportDataSet.UserIdField }],
+            Measures = [new DataAggregateMeasure { Function = DataAggregate.Count }],
+        };
+        var filtered = new DataAggregateQuery
+        {
+            DataSet = CommerceReportDataSets.CheckoutSource.SavedPaymentMethods,
+            Context = new DataSourceContext { User = _user },
+            Groups = [new DataAggregateGroup { Field = "ProviderKey" }],
+            Measures = [new DataAggregateMeasure { Function = DataAggregate.Count }],
+        };
+        filtered.Conditions.Add(new DataCondition { Field = SavedPaymentMethodsReportDataSet.UserIdField, Operator = DataFilterOperator.In, Values = ["account-1"] });
+
+        // Act
+        var groups = await ((IDataAggregateSource)source).AggregateAsync(grouped, TestContext.Current.CancellationToken);
+        var matches = await ((IDataAggregateSource)source).AggregateAsync(filtered, TestContext.Current.CancellationToken);
+        var rows = Rows(await ReportDesignerTestServices.ReadAsync(source, Query(CommerceReportDataSets.CheckoutSource.SavedPaymentMethods), TestContext.Current.CancellationToken));
+
+        // Assert: no column holds user ids alone, so the database leaves both to the report, which reads the rows.
+        Assert.Null(groups);
+        Assert.Null(matches);
+        Assert.Equal([null, "user-2", "user-1"], rows.Select(row => row[SavedPaymentMethodsReportDataSet.UserIdField]));
+
+        // The account's says who added it.
+        Assert.Equal(["admin-1", null, null], rows.Select(row => row[SavedPaymentMethodsReportDataSet.AddedByIdField]));
+        Assert.Equal(["Pat Admin", null, null], rows.Select(row => row[SavedPaymentMethodsReportDataSet.AddedByNameField]));
     }
 
     [Fact]
@@ -544,8 +594,8 @@ public sealed class CheckoutReportDataSourceTests : IAsyncLifetime
         var schemaBuilder = new SchemaBuilder(_store.Configuration, transaction);
 
         // Act
-        var checkout = await new CheckoutMigrations { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
-        var checkoutAgain = await new CheckoutMigrations { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
+        var checkout = await CheckoutMigrationTestHelper.Create(schemaBuilder).UpdateFrom1Async();
+        var checkoutAgain = await CheckoutMigrationTestHelper.Create(schemaBuilder).UpdateFrom1Async();
         var coupons = await new CouponMigrations { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
         var couponsAgain = await new CouponMigrations { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
 
@@ -657,8 +707,16 @@ public sealed class CheckoutReportDataSourceTests : IAsyncLifetime
             new CheckoutSessionsReportDataSet(session, authorizationService, new PassThroughStringLocalizer<CheckoutSessionsReportDataSet>()),
             new CouponsReportDataSet(session, authorizationService, new PassThroughStringLocalizer<CouponsReportDataSet>()),
             new CouponRedemptionsReportDataSet(session, authorizationService, new PassThroughStringLocalizer<CouponRedemptionsReportDataSet>()),
-            new SavedPaymentMethodsReportDataSet(session, authorizationService, Clock(), new PassThroughStringLocalizer<SavedPaymentMethodsReportDataSet>()),
+            new SavedPaymentMethodsReportDataSet(session, authorizationService, Clock(), new PassThroughStringLocalizer<SavedPaymentMethodsReportDataSet>(), Directory()),
         ]);
+    }
+
+    private static IPartyDirectory Directory()
+    {
+        var directory = new Mock<IPartyDirectory>();
+        directory.Setup(value => value.GetContactInfoAsync(new PartyRef(PartyKinds.User, "admin-1"), It.IsAny<CancellationToken>())).ReturnsAsync(new ContactInfo { Name = "Pat Admin", Email = "pat@example.test" });
+
+        return directory.Object;
     }
 
     // The second card expired in January 2028; the first is good until the end of 2030.
