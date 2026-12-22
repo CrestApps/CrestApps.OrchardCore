@@ -30,6 +30,7 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
     private readonly IEnumerable<IAgreementKind> _kinds;
     private readonly AgreementBillingOptions _billing;
     private readonly IStringLocalizerFactory _localizerFactory;
+    private readonly AgreementStore _store;
 
     internal readonly IStringLocalizer S;
 
@@ -40,6 +41,7 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
         IEnumerable<IAgreementKind> kinds,
         IOptions<AgreementBillingOptions> billing,
         IStringLocalizerFactory localizerFactory,
+        AgreementStore store,
         IStringLocalizer<AgreementDisplayDriver> stringLocalizer)
     {
         _timeZones = timeZones;
@@ -48,6 +50,7 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
         _kinds = kinds;
         _billing = billing.Value;
         _localizerFactory = localizerFactory;
+        _store = store;
         S = stringLocalizer;
     }
 
@@ -81,6 +84,7 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
         => Initialize<AgreementViewModel>("AgreementFields_Edit", async model =>
         {
             model.Number = agreement.Number;
+            model.EditVersion = context.IsNew ? null : StoredVersionOf(agreement);
             model.Name = agreement.Name;
             model.Status = agreement.Status;
             model.StatusMoves = !context.IsNew;
@@ -108,6 +112,12 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        // The page comes back with what was typed; the agreement as it is now opens with the page itself.
+        if (!context.IsNew && !string.Equals(model.EditVersion, StoredVersionOf(agreement), StringComparison.Ordinal))
+        {
+            context.Updater.ModelState.AddModelError(string.Empty, S["Someone else changed the agreement while you were saving, so your changes weren't saved. Check it and make them again."]);
+        }
+
         // The editor's rules, which the tools that change agreements without the editor apply too. The status is not
         // edited here: it moves only through the Lifecycle card's buttons (IAgreementLifecycleService), which keep to
         // the moves its state allows and tell the agreement's observers, such as billing.
@@ -127,7 +137,10 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
 
         agreement.Currency = string.IsNullOrWhiteSpace(model.Currency) ? null : model.Currency.Trim().ToUpperInvariant();
 
-
         return Edit(agreement, context);
     }
+
+    // Of the agreement as it is stored: the cards may have changed this one already.
+    private string StoredVersionOf(Agreement agreement)
+        => AgreementChanges.VersionOf(_store.StoredOf(agreement.ItemId) ?? agreement);
 }
