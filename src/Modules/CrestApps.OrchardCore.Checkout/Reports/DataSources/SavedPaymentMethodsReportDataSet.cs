@@ -1,7 +1,9 @@
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using CrestApps.OrchardCore.Checkout.Indexes;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer.DataSources;
 using CrestApps.OrchardCore.Transactions.Core;
@@ -42,17 +44,32 @@ public sealed class SavedPaymentMethodsReportDataSet : IndexedReportDataSet<Cust
     public const string OwnerIdField = "OwnerId";
 
     /// <summary>
+    /// The name of the field that holds the user who added the payment method.
+    /// </summary>
+    public const string AddedByIdField = "AddedById";
+
+    /// <summary>
+    /// The name of the field that holds the name of the user who added the payment method.
+    /// </summary>
+    public const string AddedByNameField = "AddedByName";
+
+    private readonly IPartyDirectory _directory;
+    private readonly Dictionary<string, string> _userNames = new(StringComparer.Ordinal);
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="SavedPaymentMethodsReportDataSet"/> class.
     /// </summary>
     /// <param name="session">The YesSql session the payment methods are read from.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="clock">The clock, to tell whether a card has expired.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="directory">The party directory, which names the users who added payment methods; <see langword="null"/> when no module keeps parties.</param>
     public SavedPaymentMethodsReportDataSet(
         ISession session,
         IAuthorizationService authorizationService,
         IClock clock,
-        IStringLocalizer<SavedPaymentMethodsReportDataSet> stringLocalizer)
+        IStringLocalizer<SavedPaymentMethodsReportDataSet> stringLocalizer,
+        IPartyDirectory directory = null)
         : base(
             new DataSetDescriptor(
                 CommerceReportDataSets.CheckoutSource.SavedPaymentMethods,
@@ -63,6 +80,8 @@ public sealed class SavedPaymentMethodsReportDataSet : IndexedReportDataSet<Cust
             null,
             TransactionsPermissions.ManageRefunds)
     {
+        _directory = directory;
+
         var S = stringLocalizer;
         var method = S["Payment method"].Value;
 
@@ -74,6 +93,9 @@ public sealed class SavedPaymentMethodsReportDataSet : IndexedReportDataSet<Cust
         AddField(UserIdField, S["User ID"], DataFieldType.Text, record => record.Owner.Kind == PartyKinds.User ? record.OwnerId : null, method).Identifier(ReportDataReferences.User());
         AddField(OwnerKindField, S["Owner kind"], DataFieldType.Text, record => record.Owner.Kind, method);
         AddField(OwnerIdField, S["Owner ID"], DataFieldType.Text, record => record.OwnerId, method).Identifier();
+        AddField(AddedByIdField, S["Added by user ID"], DataFieldType.Text, record => record.AddedById, method).Identifier(ReportDataReferences.User());
+        AddField(AddedByNameField, S["Added by"], DataFieldType.Text, record => IsAddedForAnotherParty(record) ? _userNames.GetValueOrDefault(record.AddedById) : null, method)
+            .Description = S["Who added the payment method for another party, such as an account. It belongs to that party, also after this person left."].Value;
         AddField(CreatedUtcField, S["Kept"], DataFieldType.DateTime, record => record.CreatedUtc, method);
 
         CompleteDescription();
@@ -88,26 +110,53 @@ public sealed class SavedPaymentMethodsReportDataSet : IndexedReportDataSet<Cust
         new Dictionary<string, Expression<Func<CustomerPaymentMethodIndex, string>>>(StringComparer.Ordinal)
         {
             [CommerceReportDataSets.ItemIdField] = index => index.ItemId,
+
+            // Joins from users find their rows; LoadAsync leaves out another party that has the same id.
             [UserIdField] = index => index.OwnerId,
             [OwnerIdField] = index => index.OwnerId,
         };
 
     /// <inheritdoc/>
     protected override void DescribeColumns(ReportIndexConditions<CustomerPaymentMethodIndex> columns)
-    {
-        columns.Text("ProviderKey", nameof(CustomerPaymentMethodIndex.ProviderKey));
-        columns.Text(OwnerKindField, nameof(CustomerPaymentMethodIndex.OwnerKind));
-    }
+        => columns.Text("ProviderKey", nameof(CustomerPaymentMethodIndex.ProviderKey));
 
     /// <inheritdoc/>
     protected override IReadOnlyDictionary<string, string> GetAggregateColumns()
     {
-        // The owner's identifier is kept in a column of another name.
-        var columns = new Dictionary<string, string>(base.GetAggregateColumns(), StringComparer.Ordinal)
-        {
-            [UserIdField] = nameof(CustomerPaymentMethodIndex.OwnerId),
-        };
+        // No column holds the user alone: OwnerId holds the id of a party of any kind, so grouping by it would count an
+        // account as a user. OwnerKind is empty on the rows not upgraded yet, which the field reads as a user's. A report
+        // that groups or filters by either reads the rows.
+        var columns = new Dictionary<string, string>(base.GetAggregateColumns(), StringComparer.Ordinal);
+
+        columns.Remove(UserIdField);
+        columns.Remove(OwnerKindField);
 
         return columns;
     }
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<CustomerPaymentMethod> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        // A join on the user reads the rows by OwnerId, which another kind of party could share.
+        var joinsUsers = query.Conditions?.Any(condition => condition is { IsJoinKey: true, Field: UserIdField }) == true;
+
+        await foreach (var method in base.LoadAsync(query, cancellationToken))
+        {
+            if (joinsUsers && method.Owner.Kind != PartyKinds.User)
+            {
+                continue;
+            }
+
+            if (_directory is not null && IsAddedForAnotherParty(method) && !_userNames.ContainsKey(method.AddedById))
+            {
+                _userNames[method.AddedById] = (await _directory.GetContactInfoAsync(new PartyRef(PartyKinds.User, method.AddedById), cancellationToken))?.Name;
+            }
+
+            yield return method;
+        }
+    }
+
+    // A buyer's own payment methods name nobody: this data source leaves buyers' names out.
+    private static bool IsAddedForAnotherParty(CustomerPaymentMethod method)
+        => !string.IsNullOrEmpty(method.AddedById) && method.Owner != new PartyRef(PartyKinds.User, method.AddedById);
 }
