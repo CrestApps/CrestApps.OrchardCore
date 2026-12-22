@@ -96,7 +96,10 @@ internal static class AgreementsRecipeSchemas
                     ("Timing", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Advance", "Arrears").Description("Billed at the start or the end of the period.")),
                     ("ProRata", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("None", "Daily").Description("How a part period is billed.")),
                     ("Start", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The line's first day.")),
-                    ("End", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The line's last day.")))
+                    ("End", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The line's last day.")),
+                    ("TaxCategoryCode", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The tax category it is invoiced with; empty is the product's.")),
+                    ("TaxTreatment", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Enum("Taxable", "Exempt", "ZeroRated", "ReverseCharge", "OutOfScope", null).Description("How it is taxed whatever its category; empty is as its category says.")),
+                    ("TaxTreatmentReason", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Why it is taxed so, as the invoices say.")))
                 .AdditionalProperties(true))
             .Description("The recurring lines billed each period.");
 

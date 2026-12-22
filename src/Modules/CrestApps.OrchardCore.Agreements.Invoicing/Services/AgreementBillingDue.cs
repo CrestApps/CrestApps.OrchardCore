@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Models;
 
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 
@@ -11,7 +12,13 @@ namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 /// <param name="UnitPrice">The price of one, when the quantity times it gives the amount to the cent.</param>
 /// <param name="Unit">What the quantity counts, such as hours.</param>
 /// <param name="Note">What explains the amount, or <see langword="null"/>.</param>
-internal sealed record AgreementBillingItem(AgreementBillingCharge Charge, string PlanKey, string ProductId, decimal UnitPrice, string Unit, string Note);
+internal sealed record AgreementBillingItem(AgreementBillingCharge Charge, string PlanKey, string ProductId, decimal UnitPrice, string Unit, string Note)
+{
+    /// <summary>
+    /// Gets the recurring line as it was agreed, or <see langword="null"/> for anything else.
+    /// </summary>
+    public AgreementAddition Terms { get; init; }
+}
 
 /// <summary>
 /// Days that were billed and no longer run.
