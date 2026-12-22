@@ -69,6 +69,7 @@ The buttons on the right:
 | **The outcome of a payment is unknown** | The provider never said whether it took the money. Look for the payment in the provider's dashboard. If the money was taken, the site records it once the provider reports it. The issue can also be about a payment the customer opened and left, which the provider can't close; cancel it in the dashboard. If no money was taken, click **Not taken** on the transaction (see [A payment being processed](transactions.md#a-payment-being-processed)). |
 | **A saved payment method could not be charged** | The customer was asked to pay. When the issue says the payment method can't be charged any more, ask the customer for another one. |
 | **A payment was more than what was owed** | A payment cleared after the balance was paid another way. Refund it, or give the customer credit. |
+| **Nobody was told about a payment** | A reminder, an invoice or a receipt was for an account that has no billing contact. Give the account a member who manages its billing, or a billing e-mail address, and tell them about this payment yourself. Later notices go to them. It is recorded once per transaction. |
 
 ## Refund a payment
 

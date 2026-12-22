@@ -59,6 +59,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
     private readonly IPartyBillingProfileService _billingProfiles;
     private readonly IPaymentsInFlight _paymentsInFlight;
     private readonly ITransactionPayLinkService _payLinks;
+    private readonly IUnreachablePayerReporter _unreachablePayers;
     private readonly ILocalClock _localClock;
     private readonly IInstallmentPlanStore _planStore;
     private readonly ITransactionManager _transactionManager;
@@ -117,8 +118,10 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         IPartyMembershipService membership = null,
         IPartyBillingProfileService billingProfiles = null,
         IPaymentsInFlight paymentsInFlight = null,
-        ITransactionPayLinkService payLinks = null)
+        ITransactionPayLinkService payLinks = null,
+        IUnreachablePayerReporter unreachablePayers = null)
     {
+        _unreachablePayers = unreachablePayers;
         _paymentsInFlight = paymentsInFlight;
         _payLinks = payLinks;
         _membership = membership;
@@ -912,11 +915,12 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                 AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined ({1}). It will be charged again on {2:d}.", payment.Number, reason, nextAttempt].Value, payment.Number);
 
                 var amount = CurrencyFormat.WithCode(payment.Amount, plan.Currency);
+                var delivered = false;
 
                 // The buyer knows the plan and the payer's billing contacts can put the payment method right, so both are told.
                 foreach (var recipient in await GetRecipientsAsync(plan, transaction, includeCustomer: true, cancellationToken))
                 {
-                    await NotifyAsync(
+                    delivered |= await NotifyAsync(
                         plan,
                         recipient.Owner,
                         recipient.Contact,
@@ -926,6 +930,11 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                             : S["The payment of {0} for {1} was not taken: {2}. We will try again on {3:d}.", amount, plan.Title, reason, nextAttempt].Value,
                         payUrl: null,
                         cancellationToken);
+                }
+
+                if (!delivered)
+                {
+                    await ReportUnreachablePayerAsync(payment, cancellationToken);
                 }
             }
 
@@ -1954,6 +1963,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         }
 
         var amount = CurrencyFormat.WithCode(payment.Amount, plan.Currency);
+        var delivered = false;
 
         foreach (var recipient in recipients)
         {
@@ -1980,7 +1990,22 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                     : S["Pay it online, no sign-in needed: {0}", payUrl].Value);
             }
 
-            await NotifyAsync(plan, recipient.Owner, recipient.Contact, S["Your payment is overdue"].Value, body, isGuest ? payUrl : null, cancellationToken);
+            delivered |= await NotifyAsync(plan, recipient.Owner, recipient.Contact, S["Your payment is overdue"].Value, body, isGuest ? payUrl : null, cancellationToken);
+        }
+
+        if (!delivered)
+        {
+            await ReportUnreachablePayerAsync(payment, cancellationToken);
+        }
+    }
+
+    // An account nobody can be told for is a person's to put right. The transaction is the one this scope loaded, which it
+    // may have changed already.
+    private async Task ReportUnreachablePayerAsync(InstallmentPlanPayment payment, CancellationToken cancellationToken)
+    {
+        if (_unreachablePayers is not null && await FindTransactionAsync(payment, cancellationToken) is { } transaction)
+        {
+            await _unreachablePayers.ReportAsync(transaction, cancellationToken);
         }
     }
 
@@ -2049,11 +2074,11 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             ? NotifyAsync(plan, customer, GetGuestContact(plan), subject, body, payUrl: null, cancellationToken)
             : Task.CompletedTask;
 
-    private async Task NotifyAsync(InstallmentPlan plan, CustomerOwner recipient, ICustomerContact contact, string subject, string body, string payUrl, CancellationToken cancellationToken)
+    private async Task<bool> NotifyAsync(InstallmentPlan plan, CustomerOwner recipient, ICustomerContact contact, string subject, string body, string payUrl, CancellationToken cancellationToken)
     {
         try
         {
-            await _ownerNotifier.NotifyAsync(
+            return await _ownerNotifier.NotifyAsync(
                 recipient,
                 contact,
                 new CustomerOwnerMessage
@@ -2072,6 +2097,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Could not notify the customer of installment plan '{PlanId}'.", plan.ItemId);
+
+            return false;
         }
     }
 

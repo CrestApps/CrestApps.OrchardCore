@@ -1173,6 +1173,33 @@ public sealed class DefaultInstallmentPlanServiceTests
     }
 
     [Fact]
+    public async Task ADeclinedChargeOfAnAccount_WithNobodyToTell_IsReportedToStaffOnce()
+    {
+        // Arrange: the account has no billing contact, and its debt has no buyer to reach.
+        var context = new TestContextBuilder();
+        KeepDefault(context, _acme, "acme-card", "1881");
+        var service = context.Build();
+        var balance = await SeedAccountBalanceAsync(context, transaction =>
+        {
+            transaction.GuestContactEmail = null;
+            transaction.PayerContact = null;
+        });
+        var plan = (await service.CreateScheduleAsync(ScheduleRequest(balance), TestContext.Current.CancellationToken)).Plan;
+        var first = await context.Transactions.FindByIdAsync(plan.Payments[0].TransactionId, TestContext.Current.CancellationToken);
+        context.Clock.UtcNow = plan.Payments[0].DueUtc;
+        first.AutoCharge.RetryDays = [1];
+
+        // Act: declined with a retry, then for good.
+        await context.DeclineAsync(first, "Declined.");
+        await context.DeclineAsync(first, "Declined.");
+
+        // Assert
+        var issue = Assert.Single(context.Issues);
+        Assert.Equal((PaymentIssueKinds.PayerNotTold, first.ItemId), (issue.Kind, issue.ReferenceId));
+        Assert.Empty(context.GuestMails);
+    }
+
+    [Fact]
     public async Task ADeclineWithNoPaymentMethodLeft_NamesNone()
     {
         // Arrange: the account removed its only payment method after the plan was made.
@@ -1680,6 +1707,8 @@ public sealed class DefaultInstallmentPlanServiceTests
 
         public List<MailMessage> GuestMails { get; } = [];
 
+        public List<PaymentIssue> Issues { get; } = [];
+
         public FakeChargeService Charges { get; private set; }
 
         public DefaultInstallmentPlanService Service { get; private set; }
@@ -1778,6 +1807,17 @@ public sealed class DefaultInstallmentPlanServiceTests
                 .Setup(payments => payments.FindAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((string transactionId, CancellationToken _) => InFlight.Contains(transactionId) ? new PaymentAttempt { ItemId = "attempt-1" } : null);
 
+            var membership = new PartyMembershipService([members.Object]);
+            var issues = new Mock<IPaymentIssueRecorder>();
+            issues
+                .Setup(recorder => recorder.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((PaymentIssue issue, CancellationToken _) =>
+                {
+                    Issues.Add(issue);
+
+                    return true;
+                });
+
             Service = new DefaultInstallmentPlanService(
                 Plans,
                 transactionManager,
@@ -1809,9 +1849,14 @@ public sealed class DefaultInstallmentPlanServiceTests
                 savedPaymentMethodStore: SavedCards.Object,
                 chargeService: Charges,
                 paymentMethodOwnerResolver: PaymentMethodOwners,
-                membership: new PartyMembershipService([members.Object]),
+                membership: membership,
                 paymentsInFlight: inFlight.Object,
-                payLinks: PayLinks);
+                payLinks: PayLinks,
+                unreachablePayers: new DefaultUnreachablePayerReporter(
+                    transactionManager,
+                    new ServiceCollection().AddSingleton(issues.Object).AddSingleton<IPartyMembershipService>(membership).BuildServiceProvider(),
+                    Clock,
+                    new PassThroughStringLocalizer<DefaultUnreachablePayerReporter>()));
 
             return Service;
         }

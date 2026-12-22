@@ -120,6 +120,7 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
         if (!await DeliverAsync(transaction, payers, reminder, cancellationToken))
         {
             await KeepIssuedInvoiceNumberAsync(transaction, invoice, cancellationToken);
+            await ReportUnreachablePayerAsync(transaction, cancellationToken);
 
             return false;
         }
@@ -201,6 +202,7 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
         if (!delivered)
         {
             await KeepIssuedInvoiceNumberAsync(transaction, invoice, cancellationToken);
+            await ReportUnreachablePayerAsync(transaction, cancellationToken);
 
             return false;
         }
@@ -260,6 +262,7 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
         if (!await DeliverAsync(transaction, payers, reminder, cancellationToken))
         {
             await KeepIssuedInvoiceNumberAsync(transaction, invoice, cancellationToken);
+            await ReportUnreachablePayerAsync(transaction, cancellationToken);
 
             return false;
         }
@@ -404,6 +407,15 @@ public sealed class DefaultTransactionReminderService : ITransactionReminderServ
         if (invoice.Issued && _serviceProvider.GetService<ITransactionManager>() is { } manager)
         {
             await manager.UpdateAsync(transaction, data: null, cancellationToken);
+        }
+    }
+
+    // An account nobody can be told for is a person's to put right.
+    private async Task ReportUnreachablePayerAsync(Transaction transaction, CancellationToken cancellationToken)
+    {
+        if (_serviceProvider.GetService<IUnreachablePayerReporter>() is { } reporter)
+        {
+            await reporter.ReportAsync(transaction, cancellationToken);
         }
     }
 

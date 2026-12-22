@@ -52,4 +52,9 @@ public static class PaymentIssueKinds
     /// the payment was settling. The money was taken and pays nothing until someone refunds it.
     /// </summary>
     public const string PaymentNotApplied = "PaymentNotApplied";
+
+    /// <summary>
+    /// A notice about a payment of an account reached nobody, because the account has no billing contact.
+    /// </summary>
+    public const string PayerNotTold = "PayerNotTold";
 }

@@ -127,6 +127,13 @@ payer's billing, and the billing contacts aren't told of one the buyer's own che
 (`TransactionPaymentMethodOwners.MayBeNamedToAsync`). A failed charge on the timeline of the buyer's page doesn't name it
 either. The same rule decides whether the export of a person's data names it.
 
+**When nobody can be told.** An account may have no billing contact, and its debt no buyer to reach, such as a work order
+that names only the contact at the job. The first notice that finds nobody records a payment issue
+(`PaymentIssueKinds.PayerNotTold`) and a note on the transaction, once (`Transaction.PayerNotToldUtc`). This covers
+reminders, invoices, receipts, refund notices and installment plan notices. A module that sends its own payment notice
+calls `IUnreachablePayerReporter.ReportAsync(transaction)` when it wasn't delivered; it does nothing when there was somebody
+to send it to, such as when the e-mail service failed.
+
 **Staged reminders.** `TransactionReminderSettings.Steps` lists the days, relative to the due date, a reminder is sent
 on, such as `[-3, 0, 7, 14, 30]`. When it is set it replaces the first delay, interval, maximum and upcoming reminder:
 `TransactionReminderSchedule.GetDueStep` gives the latest step whose day has come and that was not sent
@@ -699,7 +706,7 @@ It is also the only place a refund starts. **Refund** isn't offered on a payment
 
 **Commerce** → **Refunds** lists what came of them. A refund against a payment method that has no executable refund operation is recorded as **needing manual settlement** rather than silently dropped, and this screen is where an operator records the reference once they have moved the money by hand. Only a refund in that state can be closed this way; marking a failed gateway refund as done would tell the ledger the customer was paid when they were not.
 
-**Commerce** → **Payment issues** (`ManageRefunds`) lists the money operations that failed and must be finished by hand, open ones first: a refund the checkout could not issue while undoing a checkout it could not complete, a cancel, pause or resume the payment provider refused for a subscription (so the customer may still be billed), a promotion code whose use was not counted after a settled payment, a saved payment method that can't be charged any more, a payment the payer's bank returned, a payment whose outcome is still unknown after a day, and a payment that was more than what was owed. Each row says what to do, why it failed, the provider and its reference; **Mark resolved** records what the operator did. The code that hits the failure still logs it.
+**Commerce** → **Payment issues** (`ManageRefunds`) lists the money operations that failed and must be finished by hand, open ones first: a refund the checkout could not issue while undoing a checkout it could not complete, a cancel, pause or resume the payment provider refused for a subscription (so the customer may still be billed), a promotion code whose use was not counted after a settled payment, a saved payment method that can't be charged any more, a payment the payer's bank returned, a payment whose outcome is still unknown after a day, a payment that was more than what was owed, and a notice about an account's payment that had nobody to go to. Each row says what to do, why it failed, the provider and its reference; **Mark resolved** records what the operator did. The code that hits the failure still logs it.
 
 <YouTube video="payments-issues" title="Video of the Payment Issues list and of marking an issue resolved" />
 
