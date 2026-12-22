@@ -39,7 +39,7 @@ internal sealed class AgreementBillingDue
     public List<AgreementBillingCharge> Nothing { get; } = [];
 
     /// <summary>
-    /// Gets what isn't billed because it was due before the first day billed.
+    /// Gets what the agreement comes to and isn't billed, and why.
     /// </summary>
     public List<AgreementBillingSkipped> Skipped { get; } = [];
 
@@ -54,20 +54,23 @@ internal sealed class AgreementBillingDue
     public List<string> Problems { get; } = [];
 
     /// <summary>
-    /// Adds something that was due before the first day billed.
+    /// Adds something that isn't billed.
     /// </summary>
     /// <param name="description">What it is.</param>
     /// <param name="dueDate">The day it was due.</param>
-    public void Skip(string description, DateOnly dueDate)
+    /// <param name="reason">Why it isn't billed.</param>
+    /// <param name="hours">The hours past what is included, or <see langword="null"/> when it isn't about hours.</param>
+    public void Skip(string description, DateOnly dueDate, AgreementBillingSkipReason reason, decimal? hours = null)
     {
-        if (Skipped.Find(skipped => skipped.Description == description) is not { } known)
+        if (Skipped.Find(skipped => skipped.Description == description && skipped.Reason == reason && skipped.Hours.HasValue == hours.HasValue) is not { } known)
         {
-            Skipped.Add(new AgreementBillingSkipped { Description = description, Count = 1, LastDueDate = dueDate });
+            Skipped.Add(new AgreementBillingSkipped { Description = description, Reason = reason, Hours = hours, Count = 1, LastDueDate = dueDate });
 
             return;
         }
 
         known.Count++;
+        known.Hours += hours;
         known.LastDueDate = dueDate > known.LastDueDate ? dueDate : known.LastDueDate;
     }
 }

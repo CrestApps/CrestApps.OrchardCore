@@ -28,6 +28,16 @@ internal static class AgreementInvoiceBuilder
         => new(PartyKinds.Account, agreement.AccountId);
 
     /// <summary>
+    /// Tells whether an invoice bills someone else than the account the agreement has now, such as the one it had before.
+    /// Nothing charges those.
+    /// </summary>
+    /// <param name="invoice">The invoice.</param>
+    /// <param name="agreement">The agreement.</param>
+    /// <returns>Whether it does.</returns>
+    public static bool BillsSomeoneElse(Invoice invoice, Agreement agreement)
+        => invoice.BillTo?.Party is { IsEmpty: false } payer && payer != PayerOf(agreement);
+
+    /// <summary>
     /// Adds a line for each item. An invoice can't ask for nothing or less, so items that come to that are left for a
     /// later one.
     /// </summary>

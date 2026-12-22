@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,7 +51,7 @@ internal sealed class AgreementBillingCredits
                 var now = services.GetRequiredService<IClock>().UtcNow;
                 var due = await services.GetRequiredService<AgreementBillingReader>().ReadAsync(agreement, record, await AgreementBillingWork.TodayAsync(services), cancellationToken);
                 var parts = new Dictionary<string, List<(AgreementBillingCredit Credit, string ChargeLineId, string LineId)>>(StringComparer.Ordinal);
-                var waived = false;
+                var changed = false;
 
                 foreach (var credit in due.Credits)
                 {
@@ -90,6 +91,31 @@ internal sealed class AgreementBillingCredits
                                 continue;
                             }
 
+                            var notes = await services.GetRequiredService<ICreditNoteStore>().ListByInvoiceAsync(invoice.ItemId, cancellationToken);
+
+                            // What people credited of the line on their own counts first.
+                            foreach (var note in notes.Where(note => note.Status == CreditNoteStatus.Issued))
+                            {
+                                var given = note.Lines.Where(item => item.CreditedLineId == line.Id).Sum(item => note.PricesIncludeTax ? item.Total : item.Net)
+                                    + record.Charges.Where(other => other.CreditNoteId == note.ItemId && other.LineId == charge.LineId).Sum(other => other.Amount);
+
+                                if (Math.Min(part, given) is > 0 and var known)
+                                {
+                                    record.Charges.Add(Credited(credit with { Amount = known }, invoice.ItemId, charge.LineId, note.ItemId, now, isDrafted: false));
+                                    changed = true;
+                                    left -= known;
+                                    part -= known;
+                                }
+                            }
+
+                            // Nothing is left of the line, or of the invoice: what remains is let go.
+                            var creditable = CreditNoteRules.GetCreditable(invoice, notes);
+
+                            if (part <= 0 || creditable.Total <= 0 || !(creditable.Lines.GetValueOrDefault(line.Id) > 0))
+                            {
+                                continue;
+                            }
+
                             if (!parts.TryGetValue(invoice.ItemId, out var list))
                             {
                                 parts[invoice.ItemId] = list = [];
@@ -102,12 +128,12 @@ internal sealed class AgreementBillingCredits
 
                     if (left > 0)
                     {
-                        record.Charges.Add(Credited(credit with { Amount = left }, null, null, null, now));
-                        waived = true;
+                        record.Charges.Add(Credited(credit with { Amount = left }, null, null, null, now, isDrafted: false));
+                        changed = true;
                     }
                 }
 
-                if (waived)
+                if (changed)
                 {
                     await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
                     again = parts.Count > 0;
@@ -122,7 +148,7 @@ internal sealed class AgreementBillingCredits
                     // Written before the draft is: the credit note's command saves both, or neither.
                     foreach (var (credit, chargeLineId, _) in list)
                     {
-                        record.Charges.Add(Credited(credit, invoiceId, chargeLineId, creditNoteId, now));
+                        record.Charges.Add(Credited(credit, invoiceId, chargeLineId, creditNoteId, now, isDrafted: true));
                     }
 
                     record.IsSettled = false;
@@ -180,7 +206,7 @@ internal sealed class AgreementBillingCredits
         });
     }
 
-    private static AgreementBillingCharge Credited(AgreementBillingCredit credit, string invoiceId, string lineId, string creditNoteId, DateTime now)
+    private static AgreementBillingCharge Credited(AgreementBillingCredit credit, string invoiceId, string lineId, string creditNoteId, DateTime now, bool isDrafted)
         => new()
         {
             Key = credit.Key,
@@ -191,7 +217,7 @@ internal sealed class AgreementBillingCredits
             InvoiceId = invoiceId,
             LineId = lineId,
             CreditNoteId = creditNoteId,
-            IsDrafted = creditNoteId is not null,
+            IsDrafted = isDrafted,
             IsWaived = invoiceId is null,
             CreatedUtc = now,
         };

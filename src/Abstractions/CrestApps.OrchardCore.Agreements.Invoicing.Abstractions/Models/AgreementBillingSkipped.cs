@@ -1,7 +1,7 @@
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Models;
 
 /// <summary>
-/// Something an agreement had due before the first day it is billed from, so it isn't billed.
+/// Something an agreement comes to that isn't billed, and why.
 /// </summary>
 public sealed class AgreementBillingSkipped
 {
@@ -9,6 +9,16 @@ public sealed class AgreementBillingSkipped
     /// Gets or sets what it is, such as a recurring line or a milestone.
     /// </summary>
     public string Description { get; set; }
+
+    /// <summary>
+    /// Gets or sets why it isn't billed.
+    /// </summary>
+    public AgreementBillingSkipReason Reason { get; set; }
+
+    /// <summary>
+    /// Gets or sets the hours past what is included, or <see langword="null"/> when it isn't about hours.
+    /// </summary>
+    public decimal? Hours { get; set; }
 
     /// <summary>
     /// Gets or sets how often it was due.

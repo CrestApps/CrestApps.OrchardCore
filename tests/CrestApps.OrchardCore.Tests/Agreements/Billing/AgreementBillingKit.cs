@@ -55,6 +55,9 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
     /// <summary>Whether taking an automatic charge off fails, as while the ledger is busy.</summary>
     public bool RefuseCancel { get; set; }
 
+    /// <summary>Whether scheduling an automatic charge fails, as while the ledger is busy.</summary>
+    public bool RefuseSchedule { get; set; }
+
     /// <summary>What billing observers were told, in order.</summary>
     public List<string> Told { get; } = [];
 
@@ -206,14 +209,15 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
     /// <summary>Gives the account a default card, or takes it away.</summary>
     /// <param name="has">Whether it has one.</param>
     /// <param name="expires">The year it expires in.</param>
-    public void SetCard(bool has, int expires = 2030)
+    /// <param name="account">The account, and the end of its card's id.</param>
+    public void SetCard(bool has, int expires = 2030, string account = AccountId)
         => Harness.SavedCards
-            .Setup(store => store.GetDefaultAsync(new PartyRef(PartyKinds.Account, AccountId), It.IsAny<CancellationToken>()))
+            .Setup(store => store.GetDefaultAsync(new PartyRef(PartyKinds.Account, account), It.IsAny<CancellationToken>()))
             .ReturnsAsync(has
                 ? new CustomerPaymentMethod
                 {
-                    ItemId = "card-1",
-                    Owner = new PartyRef(PartyKinds.Account, AccountId),
+                    ItemId = account.Replace("account", "card", StringComparison.Ordinal),
+                    Owner = new PartyRef(PartyKinds.Account, account),
                     PaymentMethod = new SavedPaymentMethod { ProviderKey = "Stripe", Brand = "Visa", Last4 = "4242", ExpirationMonth = 12, ExpirationYear = expires },
                     IsDefault = true,
                 }
@@ -356,7 +360,7 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
     public ValueTask DisposeAsync()
         => Harness.DisposeAsync();
 
-    private Task CreateSchemaAsync()
+    private Task<bool> CreateSchemaAsync()
         => RunAsync(async services =>
         {
             var store = services.GetRequiredService<IStore>();
@@ -396,7 +400,7 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
         }
 
         public Task<SavedPaymentMethodChargeResult> ScheduleAsync(string transactionId, string savedPaymentMethodId, DateTime chargeOnUtc, CancellationToken cancellationToken = default)
-            => _inner.ScheduleAsync(transactionId, savedPaymentMethodId, chargeOnUtc, cancellationToken);
+            => _kit.RefuseSchedule ? Task.FromResult(new SavedPaymentMethodChargeResult().Fail("The transaction is busy.")) : _inner.ScheduleAsync(transactionId, savedPaymentMethodId, chargeOnUtc, cancellationToken);
 
         public Task<SavedPaymentMethodChargeResult> ScheduleAsync(SavedPaymentMethodChargeRequest request, CancellationToken cancellationToken = default)
             => _inner.ScheduleAsync(request, cancellationToken);

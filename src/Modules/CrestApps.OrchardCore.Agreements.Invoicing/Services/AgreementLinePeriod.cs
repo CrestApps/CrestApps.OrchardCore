@@ -38,6 +38,12 @@ internal sealed record AgreementLinePeriod(string Key, string PlanKey, DateOnly 
     public bool IsForgotten { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the period runs into the agreement's renewal, which doesn't bill all of it, so the
+    /// agreement bills its own days only, however the line is billed.
+    /// </summary>
+    public bool IsShared { get; init; }
+
+    /// <summary>
     /// Gets the terms the period is described and, when it is billed whole, priced with: those of its first day in
     /// advance, of its last day in arrears.
     /// </summary>
@@ -54,7 +60,7 @@ internal sealed record AgreementLinePeriod(string Key, string PlanKey, DateOnly 
     /// Gets a value indicating whether the period is billed whole however few of its days the line runs.
     /// </summary>
     public bool IsWhole
-        => Terms.ProRata != AdditionProRata.Daily;
+        => !IsShared && Terms.ProRata != AdditionProRata.Daily;
 
     /// <summary>
     /// Gets the day it is billed: the first day the line runs in advance, the last in arrears.

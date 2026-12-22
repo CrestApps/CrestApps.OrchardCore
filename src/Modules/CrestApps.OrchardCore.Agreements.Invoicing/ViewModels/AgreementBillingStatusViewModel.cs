@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Invoicing.Models;
 
 namespace CrestApps.OrchardCore.Agreements.Invoicing.ViewModels;
@@ -12,6 +13,11 @@ public class AgreementBillingStatusViewModel
     /// Gets or sets the agreement.
     /// </summary>
     public string AgreementId { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether it is collected by hand because it got another account to bill.
+    /// </summary>
+    public bool IsAccountChanged { get; set; }
 
     /// <summary>
     /// Gets or sets how it is collected.
@@ -39,12 +45,33 @@ public class AgreementBillingStatusViewModel
     public IReadOnlyList<Invoice> Invoices { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the open invoices that bill another account than the agreement now has, the latest first. They are
+    /// collected by hand.
+    /// </summary>
+    public IReadOnlyList<Invoice> OtherAccountInvoices { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the open invoices that aren't charged while their payment reminders are paused, the latest first.
+    /// </summary>
+    public IReadOnlyList<Invoice> PausedInvoices { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the renewal that isn't active yet and for whose days time was logged, or <see langword="null"/>.
+    /// </summary>
+    public Agreement PendingRenewal { get; set; }
+
+    /// <summary>
+    /// Gets or sets the hours logged for the days of <see cref="PendingRenewal"/>.
+    /// </summary>
+    public decimal WaitingHours { get; set; }
+
+    /// <summary>
     /// Gets or sets its void invoices whose charges weren't billed again, the latest first.
     /// </summary>
     public IReadOnlyList<Invoice> Voided { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets what isn't billed because it was due before the first day billed.
+    /// Gets or sets what the agreement comes to and isn't billed, and why.
     /// </summary>
     public IReadOnlyList<AgreementBillingSkipped> Skipped { get; set; } = [];
 

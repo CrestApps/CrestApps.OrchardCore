@@ -9,7 +9,8 @@ namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 
 /// <summary>
 /// Keeps an invoice of an agreement collected by hand from being charged automatically, whoever drafts it, such as the
-/// revision of one that was; and bills what was on a draft again once it is deleted.
+/// revision of one that was; so one that bills someone else than the agreement now does; and one with days to credit from
+/// being charged whole. Bills what was on a draft again once it is deleted.
 /// </summary>
 internal sealed class AgreementInvoiceHandler : CatalogEntryHandlerBase<Invoice>
 {
@@ -44,7 +45,10 @@ internal sealed class AgreementInvoiceHandler : CatalogEntryHandlerBase<Invoice>
         {
             if (await _services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken) is { } record
                 && (await _services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, cancellationToken) is not { } agreement
-                    || AgreementBillingReader.CollectionModeOf(agreement, record) == AgreementCollectionMode.Manual))
+                    || AgreementBillingReader.CollectionModeOf(agreement, record) == AgreementCollectionMode.Manual
+                    || AgreementInvoiceBuilder.BillsSomeoneElse(invoice, agreement)
+                    || (!string.IsNullOrEmpty(invoice.RevisionOfId) || record.Invoices.Exists(entry => entry.InvoiceId == invoice.ItemId))
+                        && await AgreementBillingPayments.IsHeldAsync(_services, agreement, record, invoice, cancellationToken)))
             {
                 invoice.AutoCharge = false;
 

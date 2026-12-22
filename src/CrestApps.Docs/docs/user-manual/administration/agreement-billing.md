@@ -23,7 +23,11 @@ technical_manual:
 
 Set what new agreements do under **Settings** → **Agreements** → **Billing**. To do otherwise for one agreement, open it, choose **Collected** on its **Billing** card, and save. Changing the settings later doesn't change agreements that are already billed. You need **Issue invoices** to change it; without it the fields are read only. A copy of an agreement starts with the settings, whatever the original does.
 
-When you change an agreement to **By hand**, the charges that were planned are taken off, also for invoices that aren't issued yet. When you change it back to **Automatically**, they are put back, and unpaid invoices that are due are charged. A charge you took off an invoice yourself stays off.
+When you change an agreement to **By hand**, the charges that were planned are taken off, also for invoices that aren't issued yet. When you change an agreement to **Automatically**, its unpaid invoices are charged too: at once when they are due, else on their due date. That includes invoices issued while it was collected by hand. A charge you took off an invoice yourself stays off.
+
+An invoice whose payment reminders are paused, because the customer disputes it or arranged to pay later, isn't charged. The card lists it under **Reminders paused**. Resume its reminders, and it is charged within the hour.
+
+When an agreement gets another account, it goes to **By hand**, and the card says so. Nothing of it is charged automatically any more, neither to the new account nor to the one before. To charge the new account, someone with **Issue invoices** chooses **Automatically** again, or chooses it in the same save as the account. Open invoices of the account before stay open, are listed under **Owed by another account**, and are never charged automatically: collect them by hand.
 
 The same settings page has the **Payment term** of these invoices, **Send invoices collected by hand** and **Credit unused days**.
 
@@ -39,7 +43,19 @@ An active agreement is billed on its own, within the hour:
 
 An agreement that starts, changes or ends inside a period is billed by the day for the lines set to be, and whole for the others.
 
-**Billed from** is the first day billed. Leave it empty to bill a new agreement for everything, also a deposit due before it starts. An agreement that was active for more than a month before its billing started is billed from the day it started, not for the past. Fill it in to say otherwise; it can't change once something is billed. What was due before that day is listed on the card under **Not billed**, so you can invoice it yourself if you need to.
+**Billed from** is the first day billed. Leave it empty to bill a new agreement for everything, also a deposit due before it starts. An agreement that was active for more than a month before its billing started is billed from the day it started, not for the past. Fill it in to say otherwise; it can't change once something is billed. What was due before that day is listed on the card under **Not billed**, so you can invoice it yourself if you need to. To bill a milestone listed there after all, mark it billable.
+
+## Extra hours without a rate
+
+Hours past what the agreement gives, when it has no **Overage rate**, are listed on the card under **Not billed**. They still belong to the agreement, so you don't find them when you bill time on another invoice. An overage rate you enter now bills the periods from now on. Those of earlier periods stay listed. To bill them too, open the **Lifecycle** card and, under **What you change now**, enter a **Reason** and the first day of the earliest period to bill under **In effect from**, and save. **Billed from** still limits how far back it goes. When the agreement is collected automatically, this charges the customer, so you need **Issue invoices**.
+
+Enter **0** as the rate when extra hours are free: they are then neither billed nor listed.
+
+Hours logged for a day before the agreement starts or after it ends aren't its own: bill them on any invoice. So are hours you log more than 90 days after an agreement ended.
+
+## Hours for a renewal that isn't active yet
+
+When an agreement ended and its renewal still waits, for a signature say, hours logged for the renewal's days are shown on the ended agreement's card under **Waiting for the renewal**. The renewal counts them once it is active, so you can't bill them on another invoice meanwhile. Cancel or delete the renewal to bill them yourself.
 
 ## See how the billing stands
 
@@ -48,7 +64,7 @@ The **Billing** card shows the next invoice, the plans, and the last invoices wi
 ## Delete or void an invoice
 
 - **Deleted** while it was a draft: what it asked for is billed again within the hour.
-- **Voided**: it isn't billed again by itself. Under **Void invoices** on the card, choose **Bill again** to bill what it asked for, as it comes to now.
+- **Voided**: it isn't billed again by itself. Under **Void invoices** on the card, choose **Bill again** to bill what it asked for, as it comes to now. When the agreement is collected automatically, it is charged too.
 
 ## No payment method to charge
 
@@ -60,6 +76,6 @@ When an agreement is collected automatically and its account has no default paym
 - **Canceled**: billing stops. Hours past what it gave are still billed once the last period closes.
 - **Changed**: the new terms are billed from the day they take effect. A line that is billed by the quarter instead of the month, say, starts after the last day already billed.
 
-If days were billed that no longer run, a **draft credit note** is made for them: when you cancel or reduce the agreement, or, after a suspension, when it resumes or is canceled. Until you issue or delete it, the unpaid invoice isn't charged automatically. Open the invoice, review the credit note, choose how it is given back, and issue it. Lines that aren't billed by the day are never credited. If you delete the draft, it is made again within the hour. To credit nothing, turn **Credit unused days** off.
+If days were billed that no longer run, a **draft credit note** is made for them: when you cancel or reduce the agreement, or, after a suspension, when it resumes or is canceled. Until you issue or delete it, the unpaid invoice isn't charged automatically. Open the invoice, review the credit note, choose how it is given back, and issue it. What you credited yourself on the same invoice line is taken into account. Lines that aren't billed by the day are never credited. If you delete the draft, it is made again within the hour. To credit nothing, turn **Credit unused days** off.
 
 Hours removed after their period closed give nothing back on their own. Issue a credit note by hand on the invoice that billed them.

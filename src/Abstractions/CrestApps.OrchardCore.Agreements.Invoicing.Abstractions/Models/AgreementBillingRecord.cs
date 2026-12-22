@@ -73,6 +73,13 @@ public sealed class AgreementBillingRecord : CatalogItem
     public DateTime? PaymentSetupMissingSinceUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets when the agreement, collected automatically until then, got another account to bill, in UTC. Nothing of
+    /// it is charged since, whichever account it bills, until someone has the new account charged automatically;
+    /// <see langword="null"/> otherwise.
+    /// </summary>
+    public DateTime? AccountChangedUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets since when an invoice of the agreement is overdue, in UTC; <see langword="null"/> when none is.
     /// </summary>
     public DateTime? OverdueSinceUtc { get; set; }

@@ -109,6 +109,222 @@ public sealed class AgreementInvoiceLineTests
             => new() { ItemId = id, UserId = "user-9", UserName = "Pat", Source = TimeTrackerConstants.Sources.Ticket, ChargedTo = chargedTo, StartUtc = start, EndUtc = start.AddHours(1) };
     }
 
+    // Only time the agreement counts is its own: what is outside of its term, or on one that never began, is billed elsewhere.
+    [Theory]
+    [InlineData("during", true)]
+    [InlineData("before", false)]
+    [InlineData("draft", false)]
+    [InlineData("sent for signature", false)]
+    [InlineData("ended", false)]
+    [InlineData("last evening", true)]
+    [InlineData("before the hours start", false)]
+    [InlineData("canceled", false)]
+    [InlineData("before it was canceled", true)]
+    [InlineData("suspended", true)]
+    [InlineData("renewed", true)]
+    [InlineData("renewed without hours", false)]
+    public async Task TimeIsCovered_OnlyWhileTheAgreementCountsIt(string when, bool expected)
+    {
+        // Arrange (the work starts on 10 November at 02:00 UTC, which is the 9th in New York)
+        await using var kit = await CreateAsync();
+        var start = new DateTime(2026, 11, 10, 2, 0, 0, DateTimeKind.Utc);
+        AgreementEntitlement[] hours = [new() { Id = "h", Name = "Support hours", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }];
+        var agreement = await kit.CreateAgreementAsync(item => item.Entitlements = [.. hours], tell: false);
+        var renewal = await kit.CreateAgreementAsync(
+            item =>
+            {
+                item.StartDate = new DateOnly(2026, 11, 6);
+                item.Entitlements = when == "renewed" ? [.. hours] : [];
+            },
+            tell: false);
+        await kit.ChangeAsync(agreement.ItemId, item =>
+        {
+            switch (when)
+            {
+                case "before":
+                    item.StartDate = new DateOnly(2026, 11, 11);
+                    break;
+                case "draft":
+                    item.Status = AgreementStatus.Draft;
+                    break;
+                case "sent for signature":
+                    item.Status = AgreementStatus.PendingSignature;
+                    break;
+                case "ended":
+                    item.EndDate = new DateOnly(2026, 11, 9);
+                    break;
+                case "last evening":
+                    item.TimeZoneId = "America/New_York";
+                    item.EndDate = new DateOnly(2026, 11, 9);
+                    break;
+                case "before the hours start":
+                    item.Entitlements[0].From = new DateOnly(2026, 11, 12);
+                    break;
+                case "canceled":
+                    item.Status = AgreementStatus.Canceled;
+                    item.CanceledUtc = start.AddDays(-2);
+                    break;
+                case "before it was canceled":
+                    item.Status = AgreementStatus.Canceled;
+                    item.CanceledUtc = start.AddDays(2);
+                    break;
+                case "suspended":
+                    item.Status = AgreementStatus.Paused;
+                    item.Suspensions = [new AgreementSuspension { FromUtc = start.AddDays(-3) }];
+                    break;
+                case "renewed" or "renewed without hours":
+                    item.Status = AgreementStatus.Renewed;
+                    item.EndDate = new DateOnly(2026, 11, 5);
+                    item.RenewedById = renewal.ItemId;
+                    break;
+            }
+        });
+
+        // Act
+        var covered = await IsCoveredAsync(kit, agreement.ItemId, start);
+
+        // Assert
+        Assert.Equal(expected, covered);
+    }
+
+    // Who works after the end while the renewal waits for a signature: once it is active it counts that time, so nobody bills
+    // it meanwhile. A renewal that comes to nothing, or has no hours, lets it go.
+    [Theory]
+    [InlineData(AgreementStatus.PendingSignature, true, true)]
+    [InlineData(AgreementStatus.Draft, true, true)]
+    [InlineData(AgreementStatus.PendingSignature, false, false)]
+    [InlineData(AgreementStatus.Canceled, true, false)]
+    public async Task TimeForARenewalThatIsntActiveYet_IsHeld(AgreementStatus status, bool hasHours, bool expected)
+    {
+        // Arrange (the first agreement ended on 5 November; the work is of the 10th)
+        await using var kit = await CreateAsync();
+        var start = new DateTime(2026, 11, 10, 14, 0, 0, DateTimeKind.Utc);
+        AgreementEntitlement[] hours = [new() { Id = "h", Name = "Support hours", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }];
+        var agreement = await kit.CreateAgreementAsync(
+            item =>
+            {
+                item.EndDate = new DateOnly(2026, 11, 5);
+                item.Entitlements = [.. hours];
+            },
+            tell: false);
+        var renewal = await kit.CreateAgreementAsync(
+            item =>
+            {
+                item.StartDate = new DateOnly(2026, 11, 6);
+                item.Status = status;
+                item.CanceledUtc = status == AgreementStatus.Canceled ? new DateTime(2026, 11, 5, 9, 0, 0, DateTimeKind.Utc) : null;
+                item.ParentAgreementId = agreement.ItemId;
+                item.Entitlements = hasHours ? [.. hours] : [];
+            },
+            tell: false);
+        await kit.ChangeAsync(agreement.ItemId, item =>
+        {
+            item.Status = AgreementStatus.Renewed;
+            item.RenewedById = renewal.ItemId;
+        });
+
+        // Act (charged to the one that ended, and to the renewal)
+        var covered = new[] { await IsCoveredAsync(kit, agreement.ItemId, start), await IsCoveredAsync(kit, renewal.ItemId, start) };
+
+        // Assert
+        Assert.Equal([expected, expected], covered);
+    }
+
+    // An agreement that ended counts what is logged for it for 90 days; what comes later is on no invoice of it, so a person
+    // can bill it. While a renewal goes on with the hours, that one counts it for a year.
+    [Theory]
+    [InlineData(90, false, true)]
+    [InlineData(91, false, false)]
+    [InlineData(91, true, true)]
+    [InlineData(366, true, true)]
+    [InlineData(410, true, false)]
+    public async Task TimeLoggedLongAfterTheEnd_IsCovered_OnlyWhileAnAgreementStillCountsIt(int daysAfterTheEnd, bool isRenewed, bool expected)
+    {
+        // Arrange (the agreement ends on 30 November 2026; the work is of the 20th)
+        await using var kit = await CreateAsync();
+        var start = new DateTime(2026, 11, 20, 14, 0, 0, DateTimeKind.Utc);
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.Entitlements = [new() { Id = "h", Name = "Support hours", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, OverageRate = 60m }];
+        });
+
+        if (isRenewed)
+        {
+            var renewed = await kit.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId, cancellationToken: TestContext.Current.CancellationToken));
+            await kit.ChangeAsync(renewed.Created.ItemId, item => item.EndDate = new DateOnly(2028, 12, 31));
+        }
+
+        for (var day = new DateOnly(2026, 12, 1); day <= new DateOnly(2026, 11, 30).AddDays(daysAfterTheEnd); day = day.AddDays(5))
+        {
+            kit.Now = day.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+            await kit.RunLifecycleAsync();
+        }
+
+        kit.Now = new DateOnly(2026, 11, 30).AddDays(daysAfterTheEnd).ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+
+        // Act (20 hours, logged now; what the agreements count of them)
+        var covered = await IsCoveredAsync(kit, agreement.ItemId, start, kit.Now);
+        kit.Usage.Add((agreement.ItemId, start, 1200));
+
+        for (var month = 0; month < 3; month++)
+        {
+            await kit.RunLifecycleAsync();
+            kit.Now = kit.Now.AddDays(20);
+        }
+
+        // Assert (what is covered is counted, and what isn't covered isn't)
+        var ended = await kit.FindAgreementAsync(agreement.ItemId);
+        var renewal = isRenewed ? await kit.FindAgreementAsync(ended.RenewedById) : null;
+        var counted = (ended.LateAdjustments ?? []).Sum(adjustment => adjustment.Amount) + (renewal?.ClosedPeriods ?? []).SelectMany(period => period.LateUsage ?? []).Sum(late => late.Amount);
+        Assert.Equal(expected, covered);
+        Assert.Equal(expected ? 1200 : 0, counted);
+    }
+
+    // The same while an agreement goes on: a period that closed more than a year before the first open one counts no more.
+    [Theory]
+    [InlineData("2027-11-20", true)]
+    [InlineData("2028-01-20", false)]
+    public async Task TimeLoggedMoreThanAYearLate_IsNotCovered(string logged, bool expected)
+    {
+        // Arrange (monthly periods from November 2026)
+        await using var kit = await CreateAsync();
+        var start = new DateTime(2026, 11, 20, 14, 0, 0, DateTimeKind.Utc);
+        var agreement = await kit.CreateAgreementAsync(item => item.Entitlements = [new() { Id = "h", Name = "Support hours", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, OverageRate = 60m }]);
+        var until = DateOnly.Parse(logged, System.Globalization.CultureInfo.InvariantCulture);
+
+        for (var day = new DateOnly(2026, 12, 5); day <= until; day = day.AddMonths(1))
+        {
+            kit.Now = day.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+            await kit.RunLifecycleAsync();
+        }
+
+        kit.Now = until.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+
+        // Act
+        var covered = await IsCoveredAsync(kit, agreement.ItemId, start, kit.Now);
+        kit.Usage.Add((agreement.ItemId, start, 1200));
+        kit.Now = kit.Now.AddDays(20);
+        await kit.RunLifecycleAsync();
+
+        // Assert
+        Assert.Equal(expected, covered);
+        Assert.Equal(expected ? 1200 : 0, (await kit.FindAgreementAsync(agreement.ItemId)).ClosedPeriods.SelectMany(period => period.LateUsage ?? []).Sum(late => late.Amount));
+    }
+
+    private static Task<bool> IsCoveredAsync(AgreementBillingKit kit, string agreementId, DateTime startUtc, DateTime? loggedUtc = null)
+        => kit.RunAsync(services => services.GetServices<IBillableCoverage>().Single().IsCoveredAsync(
+            new BillableCandidate
+            {
+                Id = "entry",
+                Kind = DocumentLineKind.Time,
+                Date = DateOnly.FromDateTime(startUtc),
+                StartUtc = startUtc,
+                LoggedUtc = loggedUtc,
+                ChargedTo = new RecordRef(AgreementsConstants.RecordKind, agreementId),
+            },
+            TestContext.Current.CancellationToken));
+
     private static ContentItem ProductOf(TaxationPart part)
     {
         var product = new ContentItem { ContentItemId = "product", ContentType = "Product" };

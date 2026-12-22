@@ -59,11 +59,12 @@ internal static class AgreementBillingCalculator
     /// </summary>
     /// <param name="agreement">The agreement.</param>
     /// <param name="timeline">Its recurring lines on each day.</param>
-    /// <param name="renewed">Whether another agreement carries it on after its end.</param>
+    /// <param name="isTakenOver">Tells whether its renewal bills a line's period, from its first to its last day, whole;
+    /// <see langword="null"/> when no renewal runs after it.</param>
     /// <param name="today">The day.</param>
     /// <param name="claims">The days billed already, the first billed first: they stay with the form that billed them.</param>
     /// <returns>The periods, the earliest first.</returns>
-    public static IReadOnlyList<AgreementLinePeriod> PeriodsOf(Agreement agreement, AgreementTermsTimeline timeline, bool renewed, DateOnly today, IReadOnlyList<AgreementLineClaim> claims = null)
+    public static IReadOnlyList<AgreementLinePeriod> PeriodsOf(Agreement agreement, AgreementTermsTimeline timeline, Func<string, DateOnly, DateOnly, bool> isTakenOver, DateOnly today, IReadOnlyList<AgreementLineClaim> claims = null)
     {
         ArgumentNullException.ThrowIfNull(agreement);
         ArgumentNullException.ThrowIfNull(timeline);
@@ -106,10 +107,16 @@ internal static class AgreementBillingCalculator
                         IsForgotten = !known.Exists(form => form.Frequency == frequency && form.Timing == timing),
                     };
 
-                    // A period billed whole belongs to the agreement that runs at its end.
-                    if (period.IsWhole && renewed && agreement.EndDate < end)
+                    // A period billed whole that goes on in the renewal is billed once: by the renewal when that bills all of
+                    // it, or else by each for its own days. One that was billed here already stays here.
+                    if (period.IsWhole && isTakenOver is not null && agreement.EndDate < end)
                     {
-                        continue;
+                        if (!billed.Exists(claim => claim.First <= end && claim.Last >= start) && isTakenOver(id, start, end))
+                        {
+                            continue;
+                        }
+
+                        period = period with { IsShared = true };
                     }
 
                     periods.Add(period);

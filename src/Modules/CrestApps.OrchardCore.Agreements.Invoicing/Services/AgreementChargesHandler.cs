@@ -37,6 +37,7 @@ internal sealed class AgreementChargesHandler : TransactionEventHandlerBase
             }
 
             entry.ChargeState = AgreementInvoiceChargeState.Awaiting;
+            entry.RetriesCharge = false;
 
             // A part of a payment schedule is put back on its own, not the whole invoice.
             if (InvoiceTransactionLink.IsScheduledPayment(transaction) && !entry.StoppedTransactionIds.Contains(transaction.ItemId))

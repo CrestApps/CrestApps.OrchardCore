@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
 
@@ -28,13 +29,23 @@ internal sealed class AgreementPaymentSetup
     {
         ArgumentNullException.ThrowIfNull(agreement);
 
-        if (string.IsNullOrEmpty(agreement.AccountId) || _services.GetService<ISavedPaymentMethodStore>() is not { } methods)
+        return await CanChargeAsync(AgreementInvoiceBuilder.PayerOf(agreement), cancellationToken);
+    }
+
+    /// <summary>
+    /// Tells whether whoever an invoice bills can be charged.
+    /// </summary>
+    /// <param name="payer">Whom it bills.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Whether they can; never without Checkout, which keeps the payment methods.</returns>
+    public async Task<bool> CanChargeAsync(PartyRef payer, CancellationToken cancellationToken = default)
+    {
+        if (payer.IsEmpty || _services.GetService<ISavedPaymentMethodStore>() is not { } methods)
         {
             return false;
         }
 
         // The same owners, and the same choice, as when an invoice is charged.
-        var payer = AgreementInvoiceBuilder.PayerOf(agreement);
         var owners = _services.GetService<IPaymentMethodOwnerResolver>() is { } resolver
             ? await resolver.GetOwnersAsync(payer, cancellationToken)
             : [payer];

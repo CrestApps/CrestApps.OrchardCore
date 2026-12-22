@@ -13,6 +13,13 @@ public sealed class AgreementBillingTerms
     public AgreementCollectionMode? CollectionMode { get; set; }
 
     /// <summary>
+    /// Gets or sets the account <see cref="AgreementCollectionMode.AutoPay"/> was chosen for: another one isn't charged
+    /// because of it. It is written when the agreement is saved, and stays when the agreement then gets another account
+    /// and is collected by hand. A recipe leaves it out.
+    /// </summary>
+    public string CollectionAccountId { get; set; }
+
+    /// <summary>
     /// Gets or sets the first day whose charges are billed; <see langword="null"/> for the start of a new agreement, or
     /// the day billing was turned on for one that was here before. Once something is billed, it no longer changes anything.
     /// </summary>
