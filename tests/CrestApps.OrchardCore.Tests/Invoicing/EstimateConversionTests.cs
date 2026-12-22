@@ -48,11 +48,14 @@ public sealed class EstimateConversionTests
         // Act
         var retried = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.ConvertSectionAsync(estimate.ItemId, "services", FakeTarget.TargetName, TestContext.Current.CancellationToken));
         var oneTime = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.ConvertSectionAsync(estimate.ItemId, EstimateSections.MainSectionId, FakeTarget.TargetName, TestContext.Current.CancellationToken));
+        var unknown = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.ConvertSectionAsync(estimate.ItemId, "extras", FakeTarget.TargetName, TestContext.Current.CancellationToken));
 
-        // Assert
+        // Assert: one the target can't convert is recorded as failed, and one the estimate doesn't have is refused.
         Assert.True(retried.Succeeded, string.Join(" ", retried.Errors));
         Assert.Equal((EstimateConversionStatus.Done, 2, "Fake:2"), (retried.Conversion.Status, retried.Conversion.Attempts, retried.Conversion.TargetRef));
-        Assert.False(oneTime.Succeeded);
+        Assert.Equal((EstimateConversionStatus.Failed, null), (oneTime.Conversion.Status, oneTime.Conversion.TargetRef));
+        Assert.False(unknown.Succeeded);
+        Assert.Equal(2, target.Calls);
     }
 
     [Fact]
