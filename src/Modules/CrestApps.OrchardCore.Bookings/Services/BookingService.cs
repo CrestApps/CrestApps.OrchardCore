@@ -634,8 +634,13 @@ public sealed class BookingService
 
         await using var _ = locker;
 
-        // Checked before anything is given back, so nothing is changed.
-        if (!locked || await IsBalanceBeingPaidAsync(first, cancellationToken))
+        // Both are checked before anything is given back, so nothing is changed.
+        if (!locked)
+        {
+            return (false, [S["This booking's balance is in use right now, so the booking can't be canceled. Try again in a moment."]]);
+        }
+
+        if (await IsBalanceBeingPaidAsync(first, cancellationToken))
         {
             return (false, [S["A payment of this booking's balance is still being processed, so the booking can't be canceled yet. Wait until the payment clears or fails."]]);
         }

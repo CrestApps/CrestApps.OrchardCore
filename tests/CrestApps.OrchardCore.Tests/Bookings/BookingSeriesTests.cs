@@ -484,7 +484,7 @@ public sealed class BookingSeriesTests : IDisposable
 
         // Assert
         Assert.False(succeeded);
-        Assert.Contains("still being processed", Assert.Single(errors), StringComparison.Ordinal);
+        Assert.Contains("Try again in a moment", Assert.Single(errors), StringComparison.Ordinal);
         Assert.Empty(_refunds);
         Assert.Empty(_waived);
     }
