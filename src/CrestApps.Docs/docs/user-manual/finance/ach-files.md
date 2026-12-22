@@ -76,7 +76,7 @@ A line must fit its payment: the trace number, the bank, the amount, and the acc
 
 | Status | Means | What to do |
 | --- | --- | --- |
-| **Applied** | The payment was marked returned, or the bank account was corrected. | For a return, ask the payee for another account. For a correction, verify the account again. |
+| **Applied** | The payment was marked returned, or the bank account was corrected. | For a return, ask the payee for another account. For a correction, verify the account again if it is **Unverified** now. |
 | **Waiting to be applied** | A notice of change: the payment went through, but the account's details must change before the next one. | Choose **Apply the change** by the day shown. |
 | **Needs a person** | The site changed nothing. The reason is shown with it. | When the menu shows **Try again**, do what the reason says first: turn the payment's feature on, or mark its file sent if the bank has it. For a return that doesn't fit its payment, ask your bank. If the payment did come back, choose **Apply to this payment**, pick the payment if there are several, and confirm. If it did not, choose **Settle the return**, tick the payment, write what the bank said, and choose **Record as not returned**: the payment is then marked paid with its batch. |
 | **No payment found** | No payment has this trace number, or the one that has it goes the other way: the bank sent back a debit and the payment is a deposit, or the reverse. | Check that the file is for this business. If you may not see every payment, ask someone who may to settle the return or to import the file too. Until then, a file with a payment that has the trace number is not sent. |

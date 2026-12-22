@@ -29,7 +29,7 @@ No bank has accepted a debit file made by this feature yet, and nothing here is 
 | `Settling` | The money moved, and the bank can still return it. | The clearing task, on the effective date |
 | `Cleared` | It counts as paid. | The clearing task, after the clearing time |
 | `Returned` | It ended without the money, also after it cleared. | The bank's return |
-| `Canceled` | It ended before it was in a file. | Staff, the module that asked for it, or a check that failed |
+| `Canceled` | It ended before it was presented. | Staff, the module that asked for it, or a check that failed |
 
 ## Asking for a debit
 
@@ -59,8 +59,48 @@ A debit is made only when all of this is true. The same checks run again when th
 3. The account has the last digits that the authorization shows. See [below](#an-authorization-for-another-account).
 4. The account's numbers did not change after the authorization was signed.
 5. No earlier return stopped the account or the authorization.
+6. The amount is still owed. This one is asked only for the file. See [below](#is-the-amount-still-owed).
 
 The entry class comes from the authorization: `CCD` for a business's account, `WEB` for a consumer's.
+
+### Is the amount still owed?
+
+Days can pass between a debit and its file, and the balance can be paid by check, credited or written off meanwhile. So a module that asks for debits also says what is still owed:
+
+```csharp
+internal sealed class MyRecordDebitSource : IBankDebitSource
+{
+    public string SourceKind => "MyRecord";
+
+    public Task<decimal?> GetOwedAsync(BankDebit debit, CancellationToken cancellationToken = default)
+        => /* what is still owed, 0 when nothing is, or null when nobody can tell now */;
+}
+```
+
+Register it with `AddBankDebitSource<MyRecordDebitSource>()`. **Pay by Bank Account** does it for Checkout's balances.
+
+| Answer | What happens |
+| --- | --- |
+| The amount of the debit or more | The debit goes on. |
+| Less, or nothing | The debit ends with `BankDebitFailure.NoLongerOwed` and is marked for a person. The rest is never collected by itself. |
+| `null`, or no source is registered | The debit waits, and a file that holds it is not sent. |
+
+A debit the bank returned for missing funds is asked again before it is presented again. A debit the bank already has can't be stopped this way: Checkout records a payment issue when both payments arrive.
+
+### When a debit waits
+
+These keep a debit waiting instead of ending it: the authorization's charges for this period are used up, the authorization doesn't cover the day of the file but covers today, or nobody can say what is owed. **Make a bank file** lists each with its reason. A debit that is presented again takes no further charge of the period. A file is made for a day within the next 30 days.
+
+### When an account's numbers change
+
+| Who changed them | The account | The authorization | Debits the bank has |
+| --- | --- | --- | --- |
+| A person, on this site | **Unverified** | A new one is needed. | Marked for a person |
+| The payer's own bank, with a notice of change about a debit or a small deposit | Stays as it is. A check that runs goes on. | A new one is needed, unless **Keep authorizations after the bank corrects an account** is on. | Go on |
+
+The payer's bank warrants that a corrected number is the same account, and Nacha's [account validation FAQ](https://www.nacha.org/system/files/2023-04/Account-Validation-FAQs-Oct-19-2020.pdf) says it need not be validated again. We found no rule that says whether the authorization goes on, so that setting is off. A file that was not sent yet is given up after a correction, and its debits go in a new one with the corrected numbers. When only the kind of account was corrected, the authorization stays.
+
+An account that receives direct deposit becomes **Unverified** after a correction about such a deposit, as before.
 
 ### An authorization for another account
 
@@ -72,7 +112,9 @@ An authorization for a single record is used before a broader one. A wrong one t
 
 `CreateFileAsync`, the **Make a bank file** page and the **Create Bank Debit Batch** workflow task put waiting debits in one file, the oldest first. The file takes as many as the originator's limits for one file and one day allow, and at most 1,000. The others wait. Same-day entries are off unless the originator allows them.
 
-If an authorization is revoked or an account fails after the file was made, a file that surely never left the site is given up and its other debits wait for a new one. If the bank may have the file, the debit is marked for a person, who asks the bank to stop it.
+If a debit may no longer be made after the file was made, a file that surely never left the site is given up and its other debits wait for a new one. If the bank may have the file, the debit is marked for a person, who asks the bank to stop it.
+
+While **Bank Debits** is off, its files can't be downloaded for the first time or sent, because nobody can check their debits. A file marked sent meanwhile is caught up with when the feature is on again: its debits clear from the day the file was sent.
 
 ## Returns
 
@@ -91,7 +133,7 @@ The codes come from the [ACH library](ach.md). A return is applied once. A new d
 The `SmallDeposits` verifier sends two deposits below one dollar by [Direct Deposit](banking.md#disbursements-and-direct-deposit). The account holder reads the amounts on their statement and enters them.
 
 - The amounts are stored encrypted. No screen, log, export, event or audit entry shows them. The bank file has to hold them, so whoever may download ACH files can read them there: give that permission to few people.
-- Each check has a few tries, counted before the answer is given, and a time limit. After the last wrong try the account is **Failed**.
+- Each check has a few tries, counted before the answer is given, and a time limit. The limit counts from the day the deposits were sent, or from the start when they never are. When the bank refuses one deposit, the other is canceled if it has not gone out. After the last wrong try the account is **Failed**.
 - The number of checks of one account number in 30 days is limited too, whoever adds the account.
 
 ## Settings, recipe and deployment
@@ -106,11 +148,14 @@ The `SmallDeposits` verifier sends two deposits below one dollar by [Direct Depo
   "RepresentmentDelayDays": 2,
   "MaxAmount": 5000,
   "EntryDescription": "PAYMENT",
+  "KeepAuthorizationAfterCorrection": false,
   "CheckTries": 3,
   "CheckDays": 14,
   "MaxChecksPerAccount": 3
 }
 ```
+
+`MaxAmount` is more than zero, or `null` for no limit. The step is refused for zero or less.
 
 ## Permissions, workflows and reports
 
@@ -132,9 +177,9 @@ The **Pay by Bank Account** feature adds the **Bank account** payment method to 
 
 - A payer sees and uses only the accounts of the parties whose bills they pay. A charge without a person, such as an automatic payment, uses only the payer's own saved accounts.
 - Only an account its owner chose to pay from becomes a saved payment method. A payroll or vendor account never does by itself.
-- A payment is canceled only while its debit is in no bank file.
+- A payment is canceled only while its debit is in no bank file, also while it waits to be presented again.
 - The payer's authorization is prepared from the kept account: its payment method and last digits are never typed.
-- A refund is an ACH credit to the account that was debited. It is refused before the debit cleared, and all refunds together never exceed the debit. A refund the bank returns after it was recorded as paid becomes a payment issue.
+- A refund is an ACH credit to the account that was debited. It is refused before the debit cleared, and all refunds together never exceed the debit. It is also refused while a return of the debit waits for a person, and after a person changed the account's numbers: send that money back another way. A refund the bank returns after it was recorded as paid becomes a payment issue.
 
 :::caution
 A consumer's bank can return an unauthorized debit about 60 days after it settled. If you refund a debit soon after it cleared and it is returned later, you pay twice.
@@ -147,6 +192,7 @@ Your bank:
 - your origination agreement, the entry classes and limits it allows, and whether it accepts these files, with a test file first
 - the clearing time, how often and when a debit may be presented again, and its return rate limits
 - how it wants to be told to stop a debit or reverse a file
+- whether an authorization goes on after a notice of change corrected the account's numbers
 
 Your attorney or an ACH adviser:
 

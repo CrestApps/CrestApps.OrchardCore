@@ -30,12 +30,13 @@ A bank debit takes what a customer owes from their bank account, after they sign
 | **Banking days before it is presented again** | Counted from the day the return was imported. |
 | **Largest debit** | Leave it empty for no limit besides those of the originator. |
 | **Description on the bank statement** | What payers read beside your company name. |
+| **Keep authorizations after the bank corrects an account** | Off, a customer signs again when their bank corrected the account's number. Ask your bank before you turn it on. |
 | **Tries to enter the amounts**, **Days to enter the amounts**, **Checks of one account in 30 days** | How strict the check with two small deposits is. |
 
 ## Send debits to your bank
 
 1. Open **Banking** → **Bank debits** and choose **Make a bank file**.
-2. Choose the originator and the day, then **Make the file**. Each account and authorization is checked again. The page says what was left out and why.
+2. Choose the originator and the day, then **Make the file**. Each account and authorization is checked again. The page says what was left out and why. A payment that was settled another way meanwhile, such as by check, is left out for good.
 3. [Send the file](ach-files.md#send-a-file-to-the-bank) like any other ACH file, and choose **Mark sent** once the bank has it.
 4. Import the bank's returns under **Banking** → **ACH returns** every banking day.
 
@@ -47,14 +48,17 @@ Select **Needs a person** in the filter to see debits someone must look at. Open
 
 - **The customer did not allow it.** The authorization is revoked already. Talk to the customer, and keep the authorization: the bank may ask for it.
 - **It was returned after it counted as paid.** The invoice is owed again.
+- **The balance was settled another way**, or less is owed than the debit takes. Nothing was collected. If something is still owed, ask the customer to pay the rest.
 - **The bank may have the debit already.** Ask your bank to stop it, or give the money back once it arrived.
 - **The authorization names another bank account.** The last digits the customer signed for are not those of the account it is linked to. Revoke the authorization and request a new one for the right account.
+
+A debit that waits, also one that waits to be presented again, can be canceled: open it and choose **Cancel the debit**. To cancel one in a file the bank doesn't have, mark the file not sent first.
 
 When it is dealt with, choose **Record as reviewed**. This changes no payment.
 
 ## Refunds
 
-Refund the payment as you refund any other. The money goes to the same bank account in your next disbursement file. You can refund only a debit that cleared.
+Refund the payment as you refund any other. The money goes to the same bank account in your next disbursement file. You can refund only a debit that cleared. If the account's numbers were changed since, send the money back another way.
 
 :::caution
 A person's bank can take back an unauthorized debit about 60 days later. A refund you already sent is not returned with it.

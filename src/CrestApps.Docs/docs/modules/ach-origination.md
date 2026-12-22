@@ -132,7 +132,7 @@ A return, dishonored or contested ones included, holds the payments with its tra
 
 What a person must look at (a cut file, control counts that do not match, a line that needs review) is in `AchReturnImportResult.Problems`, on the import page, in the log, and in `IAchEntryHandler.ImportedAsync`, also when the file returned no payment. Each of them gets the first 100, and `MoreProblems` counts the rest. Direct Deposit passes it on to its batch observers, which start **Disbursement returns applied**.
 
-Applying a notice changes the bank account the entry was sent to, only while it still has the numbers the entry was sent with. When the numbers changed since, the notice waits for a person. A corrected account becomes **Unverified**, also when only its type (checking or savings) was corrected, and a closed account is not changed. `AchReturnItem.DueDate` is the banking day to apply it by, counted from the day it was imported.
+Applying a notice changes the bank account the entry was sent to, only while it still has the numbers the entry was sent with. When the numbers changed since, the notice waits for a person. A closed account is not changed. An account the business collects from, or that small deposits check, keeps its status, because its bank answers for the correction. See [When an account's numbers change](bank-debits.md#when-an-accounts-numbers-change). Any other corrected account becomes **Unverified**, also when only its type (checking or savings) was corrected. `AchReturnItem.DueDate` is the banking day to apply it by, counted from the day it was imported.
 
 ## Extension points
 
