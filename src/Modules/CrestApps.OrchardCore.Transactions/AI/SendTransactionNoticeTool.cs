@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Transactions.Core.Services;
+using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,7 +46,7 @@ internal sealed class SendTransactionNoticeTool : TransactionAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sends the transaction's owner either its invoice with the link that pays it, or a payment reminder. A reminder needs the Transaction Reminders feature and an outstanding balance.";
+    public override string Description => "Sends whoever pays the transaction (the payer's billing contacts, or its owner) either its invoice with the link that pays it, or a payment reminder. A reminder needs the Transaction Reminders feature and an outstanding balance.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -71,7 +73,7 @@ internal sealed class SendTransactionNoticeTool : TransactionAIToolBase
             var result = await services.GetRequiredService<ITransactionCommandService>().SendInvoiceAsync(transaction.ItemId, cancellationToken);
 
             return result.Succeeded
-                ? Json(new { id = transaction.ItemId, notice, sent = true, message = "The invoice was sent to the transaction's owner." })
+                ? Json(new { id = transaction.ItemId, notice, sent = true, message = $"The invoice was sent to {await DescribeRecipientsAsync(services, transaction, cancellationToken)}." })
                 : $"Nothing was sent: {string.Join(" ", result.Errors)}";
         }
 
@@ -87,7 +89,7 @@ internal sealed class SendTransactionNoticeTool : TransactionAIToolBase
 
         if (!await reminders.SendReminderAsync(transaction, cancellationToken))
         {
-            return "Nothing was sent: the reminder could not be sent. The owner may not have a notification channel set up.";
+            return "Nothing was sent: the reminder could not be sent. Whoever pays this transaction may have no e-mail address or notification channel.";
         }
 
         if (await SaveAsync(services, transaction, cancellationToken) is { } saveError)
@@ -101,7 +103,18 @@ internal sealed class SendTransactionNoticeTool : TransactionAIToolBase
             notice,
             sent = true,
             remindersSent = transaction.ReminderCount,
-            message = "A payment reminder was sent to the transaction's owner.",
+            message = $"A payment reminder was sent to {await DescribeRecipientsAsync(services, transaction, cancellationToken)}.",
         });
+    }
+
+    private static async Task<string> DescribeRecipientsAsync(IServiceProvider services, Transaction transaction, CancellationToken cancellationToken)
+    {
+        var contacts = await TransactionBillingContacts.GetAsync(
+            transaction,
+            services.GetService<IPartyMembershipService>(),
+            services.GetService<IPartyBillingProfileService>(),
+            cancellationToken);
+
+        return contacts.Count > 0 ? "the payer's billing contacts" : "the transaction's owner";
     }
 }

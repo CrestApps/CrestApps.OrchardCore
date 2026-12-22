@@ -275,7 +275,7 @@ public sealed class BookingAIToolTests
 
         // Assert
         Assert.False(json.GetProperty("charged").GetBoolean());
-        Assert.StartsWith("The card wasn't charged", json.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("The balance wasn't charged", json.GetProperty("message").GetString(), StringComparison.Ordinal);
         Assert.StartsWith("Nothing was charged again", repeated, StringComparison.Ordinal);
         _transactions.Verify(manager => manager.FindByIdAsync("transaction-1", It.IsAny<CancellationToken>()), Times.Once);
     }

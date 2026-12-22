@@ -102,7 +102,7 @@ public sealed class TransactionChargeSavedPaymentMethodTests
         Assert.Equal(100m, result.Event.Amount);
         Assert.Contains("Visa •••• 4242", result.Event.Message, StringComparison.Ordinal);
         Assert.Contains(result.Transaction.Events, evt => evt.Type == TransactionEventType.PaymentFailed);
-        Assert.Equal(["The charge of a saved card was not accepted."], context.CanceledReasons);
+        Assert.Equal(["The charge of a saved payment method was not accepted."], context.CanceledReasons);
         context.PaymentMethods.Verify(store => store.MarkChargedAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -268,6 +268,20 @@ public sealed class TransactionChargeSavedPaymentMethodTests
             SessionId = "earlier-session",
             Status = CheckoutSessionStatus.AwaitingProvider,
         };
+
+        await context.Attempts.CreateAsync(new PaymentAttempt
+        {
+            ItemId = "attempt-earlier",
+            SessionId = "earlier-session",
+            ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
+            ReferenceId = "transaction-1",
+            ProviderKey = "test",
+            ProviderReference = "pi_earlier",
+            Currency = "USD",
+            ExpectedAmount = 100m,
+            State = PaymentAttemptState.Pending,
+            IsOffSession = true,
+        }, TestContext.Current.CancellationToken);
 
         context.Completion = new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Pending };
 

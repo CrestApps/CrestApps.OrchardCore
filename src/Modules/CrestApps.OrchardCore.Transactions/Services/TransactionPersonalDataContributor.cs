@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.PersonalData;
@@ -23,6 +24,7 @@ public sealed class TransactionPersonalDataContributor : ICommercePersonalDataCo
     private readonly ITransactionManager _transactionManager;
     private readonly ISavedPaymentMethodStore _savedPaymentMethodStore;
     private readonly IPartyMembershipService _membership;
+    private readonly IPaymentMethodOwnerResolver _paymentMethodOwnerResolver;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TransactionPersonalDataContributor"/> class.
@@ -30,14 +32,17 @@ public sealed class TransactionPersonalDataContributor : ICommercePersonalDataCo
     /// <param name="transactionManager">The transaction ledger.</param>
     /// <param name="savedPaymentMethodStore">The saved payment method store, or <see langword="null"/> when none is registered.</param>
     /// <param name="membership">The party membership service, or <see langword="null"/> when none is registered.</param>
+    /// <param name="paymentMethodOwnerResolver">The resolver that adds the parties paying for a payer, or <see langword="null"/> when none is registered.</param>
     public TransactionPersonalDataContributor(
         ITransactionManager transactionManager,
         ISavedPaymentMethodStore savedPaymentMethodStore = null,
-        IPartyMembershipService membership = null)
+        IPartyMembershipService membership = null,
+        IPaymentMethodOwnerResolver paymentMethodOwnerResolver = null)
     {
         _transactionManager = transactionManager;
         _savedPaymentMethodStore = savedPaymentMethodStore;
         _membership = membership;
+        _paymentMethodOwnerResolver = paymentMethodOwnerResolver;
     }
 
     /// <inheritdoc/>
@@ -111,11 +116,19 @@ public sealed class TransactionPersonalDataContributor : ICommercePersonalDataCo
             return null;
         }
 
-        var method = _savedPaymentMethodStore is null || string.IsNullOrEmpty(transaction.AutoCharge?.SavedPaymentMethodId)
-            ? null
-            : await _savedPaymentMethodStore.FindByIdAsync(transaction.AutoCharge.SavedPaymentMethodId, cancellationToken);
+        CustomerPaymentMethod method = null;
 
-        return await TransactionPaymentMethodOwners.MayBeNamedToAsync(transaction, method, transaction.GetOwner(), _membership, cancellationToken)
+        if (_savedPaymentMethodStore is not null && transaction.AutoCharge is { } charge)
+        {
+            method = charge.ChargesDefaultPaymentMethod
+                ? await TransactionPaymentMethodOwners.GetDefaultAsync(
+                    _savedPaymentMethodStore,
+                    await TransactionPaymentMethodOwners.GetAsync(transaction, _paymentMethodOwnerResolver, cancellationToken),
+                    cancellationToken)
+                : string.IsNullOrEmpty(charge.SavedPaymentMethodId) ? null : await _savedPaymentMethodStore.FindByIdAsync(charge.SavedPaymentMethodId, cancellationToken);
+        }
+
+        return await TransactionPaymentMethodOwners.MayBeNamedToAsync(transaction, method, transaction.GetOwner(), _membership, _paymentMethodOwnerResolver, ScheduledChargePaymentMethod.IsKeptAtCheckout(transaction), cancellationToken)
             ? description
             : null;
     }

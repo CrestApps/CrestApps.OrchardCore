@@ -35,6 +35,7 @@ public sealed class BookingService
     private readonly ITransactionCommandService _transactionCommands;
     private readonly IEnumerable<IBookingPaymentHandler> _paymentHandlers;
     private readonly BookingPricing _pricing;
+    private readonly IPaymentsInFlight _paymentsInFlight;
 
     internal readonly IStringLocalizer S;
 
@@ -53,7 +54,8 @@ public sealed class BookingService
         ITransactionManager transactionManager,
         ITransactionCommandService transactionCommands,
         IEnumerable<IBookingPaymentHandler> paymentHandlers,
-        BookingPricing pricing)
+        BookingPricing pricing,
+        IPaymentsInFlight paymentsInFlight = null)
     {
         _bookings = bookings;
         _balances = balances;
@@ -69,6 +71,7 @@ public sealed class BookingService
         _transactionCommands = transactionCommands;
         _paymentHandlers = paymentHandlers;
         _pricing = pricing;
+        _paymentsInFlight = paymentsInFlight;
         S = stringLocalizer;
     }
 
@@ -564,6 +567,20 @@ public sealed class BookingService
             .Where(candidate => candidate.StartsUtc >= booking.StartsUtc && IsCancelable(candidate))];
 
     /// <summary>
+    /// Whether a payment of the balance a booking still owes is being processed. The booking can't be canceled until it clears
+    /// or fails: money on its way can't be stopped, and would pay a balance that was let go of.
+    /// </summary>
+    public async Task<bool> IsBalanceBeingPaidAsync(Booking booking, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(booking);
+
+        return _paymentsInFlight is not null &&
+            await _balances.FindByOrderAsync(booking.OrderId, cancellationToken) is { Status: BookingBalanceStatus.Scheduled or BookingBalanceStatus.Failed } balance &&
+            !string.IsNullOrEmpty(balance.TransactionId) &&
+            await _paymentsInFlight.FindAsync(balance.TransactionId, cancellationToken) is not null;
+    }
+
+    /// <summary>
     /// Cancels a booking: refunds what its policy gives back (or <paramref name="refund"/>, when staff choose another
     /// amount), lets go of what's still owed on it, gives its dates back, and tells the buyer. A booking that is one time of a
     /// series is canceled alone; the rest of the series stays booked.
@@ -600,6 +617,13 @@ public sealed class BookingService
         }
 
         var first = bookings.MinBy(booking => booking.StartsUtc);
+
+        // Checked before anything is given back, so nothing is changed.
+        if (await IsBalanceBeingPaidAsync(first, cancellationToken))
+        {
+            return (false, [S["A payment of this booking's balance is still being processed, so the booking can't be canceled yet. Wait until the payment clears or fails."]]);
+        }
+
         var order = await _orders.FindByIdAsync(first.OrderId, cancellationToken);
         var quote = await QuoteCancellationAsync(bookings, cancellationToken);
         var amount = Math.Clamp(refund ?? quote.Refund, 0m, quote.Paid);

@@ -133,6 +133,8 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
         {
             result.Errors.Add(S["The invoice has no e-mail to send it to. Type one."]);
 
+            await ReportUnreachablePayerAsync(invoice, cancellationToken);
+
             return result;
         }
 
@@ -168,6 +170,30 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
         await _serviceProvider.GetRequiredService<InvoiceObserverNotifier>().NotifyAsync(sentInvoice, observer => observer.SentAsync(sentInvoice, cancellationToken));
 
         return result;
+    }
+
+    // Most invoices are sent without anyone watching: when an account's invoice has no address and nobody else of the
+    // account can be told either, staff are.
+    private async Task ReportUnreachablePayerAsync(Invoice invoice, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(invoice.TransactionId) ||
+            _serviceProvider.GetService<IUnreachablePayerReporter>() is not { } reporter ||
+            await _serviceProvider.GetRequiredService<ITransactionManager>().FindByIdAsync(invoice.TransactionId, cancellationToken) is not { } transaction)
+        {
+            return;
+        }
+
+        try
+        {
+            if (await reporter.ReportAsync(transaction, cancellationToken))
+            {
+                await _session.SaveChangesAsync(cancellationToken);
+            }
+        }
+        catch (ConcurrencyException)
+        {
+            _logger.LogWarning("Nobody was told about invoice '{InvoiceId}', and that could not be recorded because its transaction changed meanwhile.", invoice.ItemId);
+        }
     }
 
     // The delivery is recorded on the invoice read again, since issuing it may have committed the session.

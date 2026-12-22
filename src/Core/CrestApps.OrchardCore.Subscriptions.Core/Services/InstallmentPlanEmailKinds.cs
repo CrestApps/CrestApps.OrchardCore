@@ -11,6 +11,12 @@ public static class InstallmentPlanEmailKinds
     public const string PlanModelName = "InstallmentPlan";
 
     /// <summary>
+    /// The name of the template value that holds the link that pays an overdue payment without signing in, given to someone
+    /// who has no user account.
+    /// </summary>
+    public const string PayUrlValueName = "PayUrl";
+
+    /// <summary>
     /// A notice about the plan, such as a payment that failed or a plan that was canceled.
     /// </summary>
     public const string Notice = "installment-plan-notice";

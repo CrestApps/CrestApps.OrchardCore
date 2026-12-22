@@ -228,6 +228,7 @@ public sealed class DefaultInvoicePrepaymentService : IInvoicePrepaymentService
         {
             Party = party.Party,
             Contact = party.Contact,
+            ContactOnlyReceives = party.ContactOnlyReceives,
             ShippingAddress = party.ShippingAddress,
             TaxId = party.TaxId,
             TaxTreatment = party.TaxTreatment,

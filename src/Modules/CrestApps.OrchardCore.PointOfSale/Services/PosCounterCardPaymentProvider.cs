@@ -86,7 +86,14 @@ public sealed class PosCounterCardPaymentProvider : ICheckoutPaymentProvider, IC
     }
 
     public Task<PaymentCancelResult> CancelAsync(CancelPaymentContext context, CancellationToken cancellationToken = default)
-        => Task.FromResult(PaymentCancelResult.Success());
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        // Recorded once the terminal approved the card, so a payment with a reference took the money.
+        return Task.FromResult(context.VoidOnly && !string.IsNullOrEmpty(context.Attempt?.ProviderReference)
+            ? PaymentCancelResult.Pending()
+            : PaymentCancelResult.Success());
+    }
 
     // The money goes back on the terminal; this records that it did.
     public Task<PaymentRefundResult> RefundAsync(RefundPaymentContext context, CancellationToken cancellationToken = default)
