@@ -121,6 +121,17 @@ Suspending disables the tenant, resuming enables it, and removing calls Orchard 
 
 A parent that still has children cannot be removed, not even from the Default tenant's Tenants admin: the guard is registered as a tenant-level removing handler, which runs before the handlers that drop the tables, and as a host-level handler for an uninitialized parent.
 
+The setup runs once at a time per child: setup, suspend, resume and retry of one child wait for each other on a distributed lock. A setup error is stored on the registry entry without the child's connection string, its credentials or the bootstrap password.
+
+### The owner of a child
+
+A child can belong to one record of the parent tenant, such as a customer, an account or a contract. The registry entry keeps it in `Owner`, a `RecordRef` (`Kind:Id`, for example `Content:4tav...` for a content item), so the module knows no other module. Any kind that a module registers with `AddRecordSource<T>` can be an owner, and a kind that no enabled module registers is kept as it is. A record can own several children.
+
+- The list and the edit screen of the child name the owner and link to it, but only for a user who may see that record: `IRecordSource.CanViewAsync` decides. Everybody else sees **Owner not available**.
+- The admin page of a content item shows its children to users with `ViewChildTenants`, in the **Service** tab of an account and in a card on other content items. Another module shows the same list on the page of its own record with the view component, by name: `@await Component.InvokeAsync("OwnerChildTenants", new { kind = "Order", id = Model.OrderId })`. It shows nothing outside a parent tenant, for a user who may not view child tenants, or when the record owns none.
+- The edit screen changes the owner, and lets a user pick only records they may see. The change is recorded in the audit trail as an edit.
+- Moving a child to another parent drops its owner, because the record belongs to the old parent.
+
 ### Feature guard
 
 | Feature | Rule |
@@ -277,6 +288,51 @@ On a parent, the `TenantHierarchyAccessGrants` recipe step (`AccessGrantsStep`) 
 }
 ```
 
+## Child tenant owners in recipes and deployment plans
+
+On a parent, the `TenantHierarchyChildOwners` recipe step (`ChildOwnersStep`) sets the owner of children that exist. A child is named by its `ChildEntryId`, or by its `ChildSlug` when that entry id isn't known on the site. An empty `Owner` takes the owner away. The step never creates a child, and reports a child or an owner it cannot find as an error of the recipe. The **Child tenant owners** deployment step (`ChildOwnersDeploymentStep`, *Tenants*) writes the owner of every child that has one.
+
+```json
+{
+  "name": "TenantHierarchyChildOwners",
+  "Owners": [
+    { "ChildEntryId": "4entry0000000000000000001", "ChildSlug": "north", "Owner": "Content:4client000000000000000001" }
+  ]
+}
+```
+
+## Workflow tasks
+
+In a parent tenant with **Workflows** on, three tasks in the **Tenant hierarchy** category look after child tenants. They run through the same services as the screens, so the parent's policy and limits apply, and the audit trail records the workflow, as `Workflow: {name}`, instead of the user whose request happened to start it.
+
+| Task | Fields | What it makes sure of |
+| --- | --- | --- |
+| **Create Child Tenant** | `DisplayName`, `Slug`, `Description`, `RecipeName`, `Owner` | The child exists and is set up. The host and the database come from the policy. `RecipeName` may be empty when the policy allows one recipe. |
+| **Suspend Child Tenant** | `TenantName`, `Owner`, `AllOfOwner` | The child is suspended. |
+| **Resume Child Tenant** | `TenantName`, `Owner`, `AllOfOwner` | The child is running. |
+
+Every text field takes Liquid. `Owner` is written as `Kind:Id`, for example `Content:{{ Workflow.Input.ReferenceId }}`. `TenantName` takes the tenant name, the slug or the registry entry id. Each task ends with **Done** or **Failed**, and writes a result to the workflow output under `OutputName` (`ChildTenant` when it is empty):
+
+| Task | Output |
+| --- | --- |
+| Every task | `Error`, the reason of a failure |
+| Create | `Created` (whether this run created it), `EntryId`, `TenantName`, `Name`, `Slug`, `Address`, `Status`, `State`, `Owner` |
+| Suspend and resume | `Changed`, and `ChildTenants`, a list with the same values plus `Changed` and `Error` for each child |
+
+Read it in a later activity with, for example, `{{ Workflow.Output.ChildTenant.Address }}`. The output never holds a password, a token or a connection string. The bootstrap administrator of the child is disabled after setup, as for a child a person adds, and the parent's users open the child through [delegated access](#delegated-access).
+
+The tasks can be repeated:
+
+- **Create** recognizes its own request when the workflow retries it, and otherwise a child at the same address with the same owner. It then continues: a child whose setup never ran is set up, one whose setup failed is removed and created again, and one that is ready is left alone. Two runs at once wait for each other and create one child. An address that belongs to another owner, or to a child without an owner, fails the task.
+- **Suspend** and **Resume** succeed without a change when the child already is in that state. A child whose setup failed or whose removal is scheduled counts as suspended; neither can be resumed by a task.
+- They never guess. A name that is unknown, a child that does not belong to the `Owner` that is given as well, and an owner with several children all fail the task and change nothing. Turn on `AllOfOwner` to change every child of the owner. A field whose Liquid gives nothing fails the task too.
+
+**Resume Child Tenant** also resumes a child that a person suspended by hand. When that matters, let the workflow check why the child was suspended before it runs the task.
+
+The create task waits for the setup, which can take a minute. Start it from an event that runs in the background, not from a page a visitor is waiting for. Whoever can edit workflows can run these tasks, so give **Manage workflows** in a parent with the same care as **Create child tenants**.
+
+For example, with [Transactions](transactions.md) on, a workflow that starts with **Transaction overdue** and runs **Suspend Child Tenant**, and another that starts with **Transaction settled** and runs **Resume Child Tenant**, both with the record of the transaction as the owner, close a client's site while an invoice is unpaid.
+
 ## Deployment
 
 - Give every tenant its own host name, never a path prefix: `{firm}.platform.com` for parents and `{business}.{firm}.platform.com` for children. This needs wildcard DNS, a certificate for `*.platform.com` and one for `*.{firm}.platform.com` per parent.
@@ -301,6 +357,7 @@ On a parent, the `TenantHierarchyAccessGrants` recipe step (`AccessGrantsStep`) 
 | An outbound request to an internal address fails | `Egress:BlockPrivateNetworks` refuses loopback, link-local, private and shared addresses. Add the host to `Egress:AllowedHosts`, for example a local model server. |
 | Signing in to a parent or a child loops back to the sign-in page | The `__Host-` cookies need HTTPS. Serve every tenant over HTTPS, or turn `UseHostPrefixedCookies` off only on a test machine. |
 | A `TenantHierarchyAccessDeniedException` is logged | Code in one tenant tried to reach another tenant outside the broker. The log names both tenants. It is the guard working; find the module that made the call. |
+| A workflow task ends with **Failed** | The `Error` of its output says why, for example that the owner has several child tenants or that the limit is reached. Fix it and run the workflow again; the task continues where it stopped. |
 | A child's setup fails | The application log has the error. A database strategy needs a pool whose login can create databases, schemas and logins. Fix it, then click **Retry**. |
 | Users are signed out when a request reaches another node | The nodes do not share a data protection key ring or the shell settings. See [Deployment](#deployment). |
 | The address of a suspended child shows the platform's sign-in page | The application runs without `AddTenantHierarchy()`, so the unavailable-address guard is not installed. |

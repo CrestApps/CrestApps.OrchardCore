@@ -47,6 +47,8 @@ Open **Child tenants** → **All child tenants**. Each row shows the name, the a
 | **Setup failed** | The site could not be created. Click **Retry**, or **Discard** to give up on it. Its address becomes free again. |
 | **Changed by platform** | Your platform administrator removed this site or moved it to another organization. Click **Remove from list** to clear it. |
 
+When a child tenant belongs to a record on your site, such as a customer, its row names the record and links to it. A record that you may not see is shown as **Owner not available**.
+
 Your plan sets how many child tenants you may have. When you reach it, **Add child tenant** is greyed out, and pointing at it tells you the limit. Use the search box to find one by name or address, and the **State** and **Sort** menus to narrow and order the list.
 
 ## Add a child tenant
@@ -95,7 +97,7 @@ Open **Child tenants** → **All child tenants**, click **Manage** next to the c
 
 | Choice | What it does |
 | --- | --- |
-| **Edit** | Change the name, the address or the description. If you change the address, the old address stops working at once, so tell the people who use it. |
+| **Edit** | Change the name, the address, the description or the record it [belongs to](#link-a-child-tenant-to-a-customer). If you change the address, the old address stops working at once, so tell the people who use it. |
 | **Features** | Turn features of the child tenant on or off. Changing a feature restarts the child tenant, which takes a few seconds. Features that could reach other sites are hidden, and some features are always on. |
 | **Access** | Rules for this child tenant only. See [Decide who may open child tenants](#decide-who-may-open-child-tenants). |
 | **Activity** | Everything that happened to this child tenant, in the Audit Trail. |
@@ -106,6 +108,32 @@ Open **Child tenants** → **All child tenants**, click **Manage** next to the c
 <YouTube video="tenant-hierarchy-operations" title="Video of suspending and resuming several clients at once" start={102} end={142} />
 
 To change several child tenants at once, tick them in the list and use the bulk action menu: **Suspend**, **Resume**, **Reload** and **Remove** (a child tenant must be suspended before it can be removed).
+
+### Link a child tenant to a customer
+
+You can note which record on your site a child tenant was made for, such as a customer, an account or a contract.
+
+1. Click **Manage** → **Edit** next to the child tenant.
+2. Under **Belongs to**, choose the kind of record, then search for the record and pick it. You can pick only records that you may see.
+3. Click **Save**.
+
+The page of that customer in the admin then shows the child tenant with its state and address, and workflows can find the child tenant by its customer. Choose **No owner** to take the link away. One customer can have several child tenants.
+
+### Let workflows look after child tenants
+
+When **Workflows** is on, a workflow can do some of this work for you. Add these tasks to a workflow, under **Tenant hierarchy**:
+
+| Task | What it does |
+| --- | --- |
+| **Create Child Tenant** | Adds a child tenant and sets it up. Fill in the name, the address and, if you like, the owner. |
+| **Suspend Child Tenant** | Suspends the child tenant you name, or the one of an owner. |
+| **Resume Child Tenant** | Resumes it. |
+
+For example, suspend a client's site when an invoice is overdue, and resume it when the invoice is paid. Connect the **Failed** outcome of a task to something that tells your team, such as a notification: the task writes the reason to its result. If a workflow runs twice, nothing happens twice.
+
+When an owner has more than one child tenant, the suspend and resume tasks stop and change none, unless you turn on **Suspend every child tenant of the owner** or **Resume every child tenant of the owner**. A resume task also resumes a child tenant that someone on your team suspended by hand.
+
+The [Activity](#see-what-happened) shows the name of the workflow as the one who made the change.
 
 ### Remove a child tenant
 
