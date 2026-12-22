@@ -125,6 +125,7 @@ public sealed class UnansweredChargeTests
         harness.Provider.Connection = Connection.LostAfterTheCharge;
         await harness.RunDueChargeAsync();
         harness.Provider.SearchFinds = true;
+        harness.Clock.UtcNow = LatePaymentHarness.Start.AddHours(2);
 
         // Act
         var confirmed = await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
