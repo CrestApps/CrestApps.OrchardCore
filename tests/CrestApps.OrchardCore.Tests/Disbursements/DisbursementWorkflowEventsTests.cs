@@ -61,7 +61,9 @@ public sealed class DisbursementWorkflowEventsTests
         await context.Service.CancelBatchAsync(canceled, TestContext.Current.CancellationToken);
         var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [first.ItemId, second.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
-        await context.Service.ApplyReturnsAsync([new DisbursementReturn(second.TraceNumber, "R03", "No account"), new DisbursementReturn("999", "R01", "x")], TestContext.Current.CancellationToken);
+        await context.SendFileAsync(batch);
+        await context.ReturnAsync(second, "R03");
+        await context.ReturnAsync(new Disbursement { TraceNumber = "999999990000001" }, "R01");
         var settled = await context.Service.SettleBatchAsync(batch, TestContext.Current.CancellationToken);
 
         // Assert
@@ -75,8 +77,7 @@ public sealed class DisbursementWorkflowEventsTests
         Assert.Equal(DisbursementBatchStatus.Released, changes[4].PreviousStatus);
         Assert.Equal((1, settled), (changes[4].Settled, 1));
 
-        var returns = Assert.Single(context.BatchObserver.Returns);
-        Assert.Equal((1, 1), (returns.Returned, returns.Problems.Count));
+        Assert.Equal([(1, 0), (0, 1)], context.BatchObserver.Returns.Select(returns => (returns.Returned, returns.Problems.Count)));
 
         // The disbursements tell their own steps: added, removed, added again.
         Assert.Contains(context.Observer.Changes, change => change.Kind == DisbursementChangeKind.Unbatched && change.Disbursement.ItemId == first.ItemId);
@@ -97,5 +98,10 @@ public sealed class DisbursementWorkflowEventsTests
 
         Assert.Equal((2, 1, "pat"), (returns["Returned"], returns["Problems"], returns["Actor"]));
         Assert.Equal(["No match"], (string[])returns["ProblemMessages"]);
+
+        var broken = DisbursementsWorkflowObserver.ReturnsInput(new DisbursementImportResult { Problems = ["No match"], MoreProblems = 41 }, "pat");
+
+        Assert.Equal(42, broken["Problems"]);
+        Assert.Single((string[])broken["ProblemMessages"]);
     }
 }

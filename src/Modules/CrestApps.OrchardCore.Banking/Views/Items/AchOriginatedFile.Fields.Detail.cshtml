@@ -1,0 +1,73 @@
+@using CrestApps.OrchardCore.Currencies
+@using OrchardCore.Modules
+@inject ILocalClock LocalClock
+@inject IClock Clock
+@model ShapeViewModel<AchOriginatedFile>
+
+@{
+    var file = Model.Value;
+    var isBeingSent = AchFileStatuses.SendingUntilUtc(file) is { } until && until > Clock.UtcNow;
+    var (status, icon) = file.Status switch
+    {
+        AchFileStatus.Transmitting when isBeingSent => (T["Being sent"], "fa-solid fa-spinner text-info"),
+        AchFileStatus.Transmitting => (T["Being sent: check with the bank"], "fa-solid fa-triangle-exclamation text-danger"),
+        AchFileStatus.Transmitted => (T["Sent"], "fa-solid fa-paper-plane text-info"),
+        AchFileStatus.Acknowledged => (T["Accepted by the bank"], "fa-solid fa-circle-check text-success"),
+        AchFileStatus.Rejected => (T["Rejected or not sent"], "fa-solid fa-ban text-secondary"),
+        AchFileStatus.Created when file.DownloadedUtc is not null => (T["Downloaded, not marked sent"], "fa-solid fa-file-arrow-down text-warning"),
+        _ => (T["Not sent"], "fa-solid fa-file-circle-exclamation text-warning"),
+    };
+    async Task<string> LocalAsync(DateTime utc) => (await LocalClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)))).ToString("g");
+}
+
+<div class="card mb-3">
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+        <span class="me-auto">@T["The file"]</span>
+        <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="@icon me-1" aria-hidden="true"></i>@status</span>
+    </div>
+    <div class="card-body">
+        <div class="row row-cols-2 row-cols-md-4 g-3">
+            <div><div class="text-secondary small">@T["Pays"]</div><div class="fw-semibold">@CurrencyScale.FormatForDisplay(file.TotalCredits, "USD") USD</div></div>
+            <div><div class="text-secondary small">@T["Collects"]</div><div class="fw-semibold">@CurrencyScale.FormatForDisplay(file.TotalDebits, "USD") USD</div></div>
+            <div><div class="text-secondary small">@T["Entries"]</div><div class="fw-semibold">@file.EntryCount</div></div>
+            <div><div class="text-secondary small">@T["ACH originator"]</div><div class="fw-semibold text-break">@file.ProfileName</div></div>
+            <div><div class="text-secondary small">@T["File id modifier"]</div><div>@file.FileIdModifier</div></div>
+            <div><div class="text-secondary small">@T["Entry hash"]</div><div>@file.EntryHash</div></div>
+        </div>
+        <ul class="list-unstyled mt-3 mb-0">
+            <li>@(string.IsNullOrEmpty(file.CreatedBy) ? T["Made {0}.", await LocalAsync(file.CreatedUtc)] : T["Made {0} by {1}.", await LocalAsync(file.CreatedUtc), file.CreatedBy])</li>
+            @if (file.DownloadedUtc is { } downloaded)
+            {
+                <li>@(string.IsNullOrEmpty(file.DownloadedBy) ? T["Downloaded {0}.", await LocalAsync(downloaded)] : T["Downloaded {0} by {1}.", await LocalAsync(downloaded), file.DownloadedBy])</li>
+            }
+            @if (isBeingSent && file.TransmissionStartedUtc is { } sending)
+            {
+                <li>@T["{0} started to send it {1}. If it is still not recorded as sent at {2}, ask the bank whether it arrived.", string.IsNullOrEmpty(file.TransmittedBy) ? T["The site"].Value : file.TransmittedBy, await LocalAsync(sending), await LocalAsync(sending.Add(AchFileStatuses.SendingTime))]</li>
+            }
+            else if (file.Status == AchFileStatus.Transmitting && file.TransmissionStartedUtc is { } started)
+            {
+                <li class="text-danger">@T["{0} started to send it {1}, and the site does not know whether the bank has it.", string.IsNullOrEmpty(file.TransmittedBy) ? T["The site"].Value : file.TransmittedBy, await LocalAsync(started)]</li>
+            }
+            @if (file.TransmittedUtc is { } sent)
+            {
+                <li>@(string.IsNullOrEmpty(file.TransmittedBy) ? T["Sent {0}.", await LocalAsync(sent)] : T["Sent {0} by {1}.", await LocalAsync(sent), file.TransmittedBy])</li>
+            }
+            @if (!string.IsNullOrEmpty(file.TransportReference))
+            {
+                <li class="text-break">@T["Reference: {0}", file.TransportReference]</li>
+            }
+            @if (file.ProcessedUtc is { } processed)
+            {
+                <li>@T["The bank processed it: it sent back returns or notices of change, first recorded {0}.", await LocalAsync(processed)]</li>
+            }
+            @if (file.AcknowledgedUtc is { } accepted)
+            {
+                <li>@T["Accepted by the bank {0}.", await LocalAsync(accepted)]</li>
+            }
+            @if (file.RejectedUtc is { } rejected)
+            {
+                <li class="text-danger">@T["Rejected or not sent {0}: {1}", await LocalAsync(rejected), file.RejectionReason ?? string.Empty]</li>
+            }
+        </ul>
+    </div>
+</div>

@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.OrchardCore.Ach;
 using CrestApps.OrchardCore.Ach.Services;
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
@@ -138,7 +139,7 @@ public sealed class DisbursementReviewFixesTests
         var lee = new SourceAccessFilter(["PayStatement"], []);
 
         // Act
-        var result = await context.Service.ApplyReturnsAsync([new DisbursementReturn(groupA.TraceNumber, "R02", null)], lee, TestContext.Current.CancellationToken);
+        var result = await context.ReturnAsync(groupA, "R02", access: lee);
 
         // Assert
         Assert.Equal(0, result.Returned);
@@ -156,10 +157,9 @@ public sealed class DisbursementReviewFixesTests
         var ach = await context.AchAsync(origin, payee, 10m);
         var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [ach.ItemId], Arrival, TestContext.Current.CancellationToken);
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
-        var (returns, _, _) = new AchFileReader().ReadDisbursementReturns(AchCreditFileTests.ReturnFile(ach.TraceNumber, "R02"), RecipeRoundTrip.Localizer<DisbursementReviewFixesTests>());
 
         // Act
-        await context.Service.ApplyReturnsAsync(returns, TestContext.Current.CancellationToken);
+        await context.ReturnAsync(ach, "R02");
 
         // Assert
         Assert.Equal(DisbursementStatus.Returned, ach.Status);
@@ -169,14 +169,14 @@ public sealed class DisbursementReviewFixesTests
     }
 
     [Theory]
-    [InlineData("R61", false, "dishonored return", "Misrouted return")]
-    [InlineData("R61", true, "dishonored return", "Misrouted return")]
-    [InlineData("R63", false, "dishonored return", "R63")]
-    [InlineData("R66", true, "dishonored return", "R66")]
-    [InlineData("R79", false, "contested dishonored return", "R79")]
-    [InlineData("R73", false, "contested dishonored return", "Timely original return")]
-    [InlineData("R73", true, "contested dishonored return", "Timely original return")]
-    public async Task ApplyReturns_ADishonoredOrContestedReturn_ChangesNothing_AndIsReported(string code, bool alreadyReturned, string kind, string meaning)
+    [InlineData("R61", false, "A dishonored return")]
+    [InlineData("R61", true, "A dishonored return")]
+    [InlineData("R63", false, "A dishonored return")]
+    [InlineData("R66", true, "A dishonored return")]
+    [InlineData("R73", false, "A contested return")]
+    [InlineData("R73", true, "A contested return")]
+    [InlineData("R79", false, "A contested return")]
+    public async Task ADishonoredOrContestedReturn_ChangesNothing_AndIsReported(string code, bool alreadyReturned, string kind)
     {
         // Arrange: a return that answers an earlier return doesn't say that the payment came back.
         var context = new DisbursementsTestContext();
@@ -185,36 +185,27 @@ public sealed class DisbursementReviewFixesTests
         var ach = await context.AchAsync(origin, payee, 10m);
         var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [ach.ItemId], Arrival, TestContext.Current.CancellationToken);
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
-        var traceNumber = ach.TraceNumber;
 
         if (alreadyReturned)
         {
-            await context.Service.ApplyReturnsAsync([new DisbursementReturn(traceNumber, "R03", null)], TestContext.Current.CancellationToken);
+            await context.ReturnAsync(ach, "R03");
         }
 
         // Act
-        var (returns, notices, problems) = new AchFileReader().ReadDisbursementReturns(AchCreditFileTests.ReturnFile(traceNumber, code), RecipeRoundTrip.Localizer<DisbursementReviewFixesTests>());
-        var result = await context.Service.ApplyReturnsAsync(returns, TestContext.Current.CancellationToken);
+        var result = await context.ReturnAsync(ach, code);
 
         // Assert
         Assert.Equal(alreadyReturned ? DisbursementStatus.Returned : DisbursementStatus.Submitted, ach.Status);
         Assert.Equal(alreadyReturned ? "R03" : null, ach.FailureCode);
-        Assert.Equal(0, result.Returned);
-        Assert.Empty(returns);
-        Assert.Empty(notices);
-        var problem = Assert.Single(problems);
-        Assert.Contains(traceNumber, problem, StringComparison.Ordinal);
+        Assert.Equal((0, 1), (result.Returned, result.NeedsReview));
+        var problem = Assert.Single(result.Problems);
+        Assert.Contains(ach.TraceNumber, problem, StringComparison.Ordinal);
         Assert.Contains(code, problem, StringComparison.Ordinal);
         Assert.Contains(kind, problem, StringComparison.Ordinal);
-        Assert.Contains(meaning, problem, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void AChangeNotice_WrittenAsText_DoesNotShowTheCorrectedData()
-        => Assert.DoesNotContain("987654321", new DisbursementChangeNotice("021000020000001", "C01", "987654321").ToString(), StringComparison.Ordinal);
-
-    [Fact]
-    public async Task ApplyChangeNotices_WithoutManageBankAccounts_IsReported_AndWithIt_TheOwnersObserversHear()
+    public async Task ChangeNotice_WaitsForSomeoneWhoMayManageBankAccounts_AndAppliedIt_TheOwnersObserversHear()
     {
         // Arrange
         var context = new DisbursementsTestContext();
@@ -223,19 +214,17 @@ public sealed class DisbursementReviewFixesTests
         var ach = await context.AchAsync(origin, payee, 10m);
         var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [ach.ItemId], Arrival, TestContext.Current.CancellationToken);
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
-        var notice = new DisbursementChangeNotice(ach.TraceNumber, "C01", "987654321");
         context.Banking.Observer.Changes.Clear();
 
         // Act
-        var refused = await context.Service.ApplyChangeNoticesAsync([notice], SourceAccessFilter.Unrestricted, false, TestContext.Current.CancellationToken);
+        var refused = await context.ReturnAsync(ach, "C01", "987654321", applyNotices: false);
         var heardBefore = context.Banking.Observer.Changes.Count;
-        var applied = await context.Service.ApplyChangeNoticesAsync([notice], SourceAccessFilter.Unrestricted, true, TestContext.Current.CancellationToken);
+        var applied = await context.Ach.ReturnService.ApplyNoticeAsync(Assert.Single(refused.Items).ItemId, SourceAccessFilter.Unrestricted, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(0, refused.Corrected);
-        Assert.Contains("manage bank accounts", Assert.Single(refused.Problems), StringComparison.Ordinal);
+        Assert.Equal((0, 1), (refused.Corrected, refused.Pending));
         Assert.Equal(0, heardBefore);
-        Assert.Equal(1, applied.Corrected);
+        Assert.Equal(AchReturnItemStatus.Applied, applied.Status);
         Assert.NotEqual(BankAccountStatus.Verified, payee.Status);
         Assert.Contains(context.Banking.Observer.Changes, change => change.Account.ItemId == payee.ItemId);
     }
@@ -317,10 +306,7 @@ public sealed class DisbursementReviewFixesTests
         // Act
         var released = await context.Service.ReleaseBatchAsync(payroll, TestContext.Current.CancellationToken);
         var text = System.Text.Encoding.ASCII.GetString(context.Files.Files[payroll.ItemId]);
-        var settings = origin.TryGet<NachaOriginSettings>(out var stored) ? stored : null;
-        settings.CompanyEntryDescription = null;
-        origin.Put(settings);
-        await context.Banking.Manager.UpdateAsync(origin, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Single(context.Ach.Profiles.Entries).CompanyEntryDescription = null;
         var (plain, _) = await context.Service.CreateBatchAsync("Nacha", [second.ItemId], Arrival, TestContext.Current.CancellationToken);
         var refused = await context.Service.ReleaseBatchAsync(plain, TestContext.Current.CancellationToken);
 
@@ -329,32 +315,6 @@ public sealed class DisbursementReviewFixesTests
         Assert.Equal("PAYROLL   ", text.Split("\r\n")[1].Substring(53, 10));
         Assert.Contains("entry description", Assert.Single(refused), StringComparison.Ordinal);
         Assert.Equal(DisbursementBatchStatus.Open, plain.Status);
-    }
-
-    [Fact]
-    public async Task BankFileCard_NotOnTheForm_KeepsTheStoredSettings()
-    {
-        // Arrange: an account that sends bank files, saved from a form drawn while it had an owner (no card on it).
-        var context = new DisbursementsTestContext();
-        var origin = await context.OriginAsync();
-        var driver = new CrestApps.OrchardCore.Banking.Disbursements.Drivers.NachaOriginSettingsDisplayDriver(RecipeRoundTrip.Localizer<CrestApps.OrchardCore.Banking.Disbursements.Drivers.NachaOriginSettingsDisplayDriver>());
-
-        async Task<NachaOriginSettings> SaveAsync(CrestApps.OrchardCore.Banking.Disbursements.ViewModels.NachaOriginSettingsViewModel posted)
-        {
-            var updater = new CrestApps.OrchardCore.Tests.Taxation.Fakes.FakeUpdateModel(posted);
-
-            await driver.UpdateAsync(origin, new global::OrchardCore.DisplayManagement.Handlers.UpdateEditorContext(null, string.Empty, false, string.Empty, null, null, updater));
-
-            return origin.TryGet<NachaOriginSettings>(out var stored) ? stored : null;
-        }
-
-        // Act
-        var kept = await SaveAsync(new CrestApps.OrchardCore.Banking.Disbursements.ViewModels.NachaOriginSettingsViewModel());
-        var turnedOff = await SaveAsync(new CrestApps.OrchardCore.Banking.Disbursements.ViewModels.NachaOriginSettingsViewModel { Shown = true });
-
-        // Assert
-        Assert.Equal((true, "CONTOSO LTD"), (kept.Enabled, kept.CompanyName));
-        Assert.False(turnedOff.Enabled);
     }
 
     private static DateOnly Arrival

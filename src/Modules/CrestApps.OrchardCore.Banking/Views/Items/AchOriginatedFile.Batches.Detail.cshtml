@@ -1,0 +1,41 @@
+@using CrestApps.OrchardCore.Currencies
+@model ShapeViewModel<AchOriginatedFile>
+
+<div class="card mb-3">
+    <div class="card-header">@T["Batches"]</div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Batch"]</th>
+                        <th scope="col">@T["Class"]</th>
+                        <th scope="col">@T["Description"]</th>
+                        <th scope="col">@T["Arrives"]</th>
+                        <th scope="col" class="text-end">@T["Entries"]</th>
+                        <th scope="col" class="text-end">@T["Pays"]</th>
+                        <th scope="col" class="text-end">@T["Collects"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var batch in Model.Value.Batches)
+                    {
+                        <tr>
+                            <td>@batch.Number</td>
+                            <td>@batch.SecCode</td>
+                            <td>@batch.EntryDescription</td>
+                            <td class="text-nowrap">@batch.EffectiveDate.ToString("d")</td>
+                            <td class="text-end">@batch.EntryCount</td>
+                            <td class="text-end text-nowrap">@CurrencyScale.FormatForDisplay(batch.TotalCredits, "USD")</td>
+                            <td class="text-end text-nowrap">@CurrencyScale.FormatForDisplay(batch.TotalDebits, "USD")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.Value.Batches.Sum(batch => batch.EntryCount) > Model.Value.EntryCount)
+        {
+            <p class="hint mb-0 mt-2">@T["The batches count and total the offset entries on your own account too."]</p>
+        }
+    </div>
+</div>
