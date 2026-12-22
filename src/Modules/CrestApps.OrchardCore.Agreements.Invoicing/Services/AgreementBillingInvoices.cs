@@ -180,6 +180,7 @@ internal sealed class AgreementBillingInvoices
         var isAutomatic = false;
         string accountId = null;
         var held = new HashSet<string>(StringComparer.Ordinal);
+        var toSend = new HashSet<string>(StringComparer.Ordinal);
 
         await _work.RunAsync(async services =>
         {
@@ -198,10 +199,18 @@ internal sealed class AgreementBillingInvoices
             foreach (var entry in record.Invoices.Where(invoice => !invoice.IsHandled))
             {
                 // One that was drafted for the account before is collected from it by hand.
-                var isByHand = !isAutomatic || (await services.GetRequiredService<IInvoiceStore>().FindByIdAsync(entry.InvoiceId, cancellationToken))?.BillTo?.Party.Id is { } payer && payer != accountId;
+                var invoice = await services.GetRequiredService<IInvoiceStore>().FindByIdAsync(entry.InvoiceId, cancellationToken);
+                var isByHand = !isAutomatic || invoice?.BillTo?.Party.Id is { } payer && payer != accountId;
                 var state = isByHand ? AgreementInvoiceChargeState.Stopped
                     : entry.AwaitsCredit ? AgreementInvoiceChargeState.Held
                     : AgreementInvoiceChargeState.None;
+
+                // Collected by hand, the customer gets it to pay it. One for the account before that is issued already isn't
+                // sent now: whoever issued it decided about that.
+                if (isByHand && (!isAutomatic || invoice?.Status == InvoiceStatus.Draft))
+                {
+                    toSend.Add(entry.InvoiceId);
+                }
 
                 changed |= entry.ChargeState != state;
                 entry.ChargeState = state;
@@ -229,8 +238,7 @@ internal sealed class AgreementBillingInvoices
 
                 entry.IsHandled = problem is null;
 
-                // Collected by hand, the customer gets it to pay it.
-                if (entry.IsHandled && !isAutomatic
+                if (entry.IsHandled && toSend.Contains(invoiceId)
                     && await services.GetRequiredService<IInvoiceStore>().FindByIdAsync(invoiceId, cancellationToken) is { Status: InvoiceStatus.Open, SentUtc: null }
                     && (await AgreementBillingWork.SettingsAsync(services)).SendInvoices)
                 {
