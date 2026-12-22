@@ -38,6 +38,8 @@ Implement `IPartySource` (`Kind`, `SearchAsync`, `GetNamesAsync`) in the module 
 services.AddPartySource<VendorPartySource>();
 ```
 
+Implement `FindIdsByEmailAsync(email)` too when a party of the kind is a person with an e-mail address of their own, comparing addresses with `EmailAddresses.Normalize`. A [personal data request](personal-data.md) finds the records kept for a party this way, such as the [follow-ups](follow-ups.md#personal-data) for a customer without an account. The default finds nothing.
+
 ## Billing a party
 
 A business document billed to a party, such as an invoice, needs the party's billing details without a checkout. `IPartyBillingProfileService.GetAsync(party)` returns a `PartyBillingProfile`:
