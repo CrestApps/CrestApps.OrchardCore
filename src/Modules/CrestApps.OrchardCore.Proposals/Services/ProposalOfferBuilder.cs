@@ -161,7 +161,7 @@ internal sealed class ProposalOfferBuilder
 
         if (agreement is not null)
         {
-            offer.Summary = _summary.Describe(agreement, offer, forecast, await SiteDates.GetTodayAsync(_siteService, _clock), mode, waiverName, await DescribePartsAsync(agreement, cancellationToken));
+            offer.Summary = _summary.Describe(agreement, offer, forecast, await SiteDates.GetTodayAsync(_siteService, _clock), mode, waiverName, await DescribePartsAsync(agreement, cancellationToken), estimate.PricesIncludeTax);
             offer.AgreementPersonalPaths = [.. _eraser.FindPersonalPaths(ProposalAgreements.ReadFrozen(offer), ProposalSigners.Identify(offer.Signer))];
         }
         else if (waiverName is not null)

@@ -46,7 +46,8 @@ internal sealed class WorkOrderAgreementPartDescriber : IAgreementPartDescriber
 
         if (terms.Pricing == AgreementPricing.PerVisit)
         {
-            lines.Add(S["Each visit is invoiced at {0}", CurrencyFormat.WithCode(terms.PricePerVisit, agreement.Currency)]);
+            // The invoice of a visit adds tax to its price, whatever the site's prices are.
+            lines.Add(S["Each visit is invoiced at {0}, and tax is added where it applies", CurrencyFormat.WithCode(terms.PricePerVisit, agreement.Currency)]);
         }
         else if (lines.Count > 0)
         {

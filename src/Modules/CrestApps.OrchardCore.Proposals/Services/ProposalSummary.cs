@@ -19,7 +19,7 @@ internal sealed class ProposalSummary
         S = stringLocalizer;
     }
 
-    public List<string> Describe(Agreement agreement, ProposalOffer offer, AgreementBillingForecast forecast, DateOnly today, AgreementCollectionMode collectionMode, string waiverName, IEnumerable<string> partTerms = null)
+    public List<string> Describe(Agreement agreement, ProposalOffer offer, AgreementBillingForecast forecast, DateOnly today, AgreementCollectionMode collectionMode, string waiverName, IEnumerable<string> partTerms = null, bool pricesIncludeTax = false)
     {
         ArgumentNullException.ThrowIfNull(agreement);
         ArgumentNullException.ThrowIfNull(offer);
@@ -31,7 +31,7 @@ internal sealed class ProposalSummary
             Term(offer),
         };
 
-        lines.AddRange((agreement.Entitlements ?? []).Select(entitlement => Describe(entitlement, agreement.Currency)));
+        lines.AddRange((agreement.Entitlements ?? []).Select(entitlement => Describe(entitlement, agreement.Currency, pricesIncludeTax)));
 
         if (agreement.Hours is { Kind: not AgreementHoursKind.None } hours)
         {
@@ -202,7 +202,7 @@ internal sealed class ProposalSummary
     public static string Day(DateOnly date)
         => date.ToString("d", CultureInfo.CurrentCulture);
 
-    private string Describe(AgreementEntitlement entitlement, string currency)
+    private string Describe(AgreementEntitlement entitlement, string currency, bool pricesIncludeTax)
     {
         var what = entitlement.Kind switch
         {
@@ -238,6 +238,12 @@ internal sealed class ProposalSummary
             var amount = entitlement.Kind == EntitlementKind.Hours ? S["{0} hours", Number(topUp.Amount / 60m)].Value : Number(topUp.Amount);
 
             parts.Add(S["when {0}% is used, {1} more are bought for {2}", topUp.ThresholdPercent, amount, Money(topUp.Price, currency)]);
+        }
+
+        // Hours past it and top-ups are invoiced at these prices, by the site's setting.
+        if (!pricesIncludeTax && (entitlement.OverageRate is > 0m || entitlement.TopUp is { Price: > 0m }))
+        {
+            parts.Add(S["tax is added where it applies"]);
         }
 
         return string.Join("; ", parts);

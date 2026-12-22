@@ -92,6 +92,23 @@ public sealed class ProposalTermsRendererTests
         Assert.Contains(lines, line => line.StartsWith("Master services agreement", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheClientReads_ThatTaxIsAddedToExtraHours_UnlessThePricesIncludeIt(bool pricesIncludeTax)
+    {
+        // Arrange
+        var (_, offer, agreement) = Create();
+        agreement.Entitlements[0].OverageRate = 120m;
+
+        // Act
+        var lines = _summary.Describe(agreement, offer, new AgreementBillingForecast(), new DateOnly(2026, 12, 1), AgreementCollectionMode.Manual, null, pricesIncludeTax: pricesIncludeTax);
+
+        // Assert
+        var line = Assert.Single(lines, line => line.Contains("each hour past that is", StringComparison.Ordinal));
+        Assert.Equal(!pricesIncludeTax, line.EndsWith("; tax is added where it applies", StringComparison.Ordinal));
+    }
+
     internal static (Estimate Estimate, ProposalOffer Offer, Agreement Agreement) Create()
         => (new Estimate
         {

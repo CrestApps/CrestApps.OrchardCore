@@ -49,6 +49,7 @@ public sealed class WorkOrderAgreementPartDescriberTests
         // Assert
         var line = Assert.Single(lines);
         Assert.StartsWith("Each visit is invoiced at", line, StringComparison.Ordinal);
+        Assert.EndsWith(", and tax is added where it applies", line, StringComparison.Ordinal);
         Assert.Contains("95", line, StringComparison.Ordinal);
         Assert.Contains("USD", line, StringComparison.Ordinal);
     }
