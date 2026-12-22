@@ -41,6 +41,8 @@ public sealed class BankDebitsJourneyTests
 {
     private const string StorefrontTheme = "CrestApps.OrchardCore.StorefrontTheme";
     private const string OriginatorName = "Contoso bank debits";
+    private const string SmallOriginatorName = "Contoso small debits";
+    private const string SignerName = "Pat Payer";
 
     private static readonly string[] _features =
     [
@@ -57,6 +59,7 @@ public sealed class BankDebitsJourneyTests
     [
         "target-size: button.btn-close",
         "focus-visible: button \"All statuses\"",
+        "focus-visible: button \"All kinds\"",
     ];
 
     private static readonly SemaphoreSlim _setUp = new(1, 1);
@@ -129,11 +132,16 @@ public sealed class BankDebitsJourneyTests
         await LeaveAsync(customer, () => customer.Page.GetByRole(AriaRole.Link, new() { Name = "Allow payments" }).ClickAsync());
         await customer.Page.Locator("#MaxAmount").FillAsync("500");
         await customer.Page.Locator("#holder-business").CheckAsync();
+        // The site only knows a login name, which is not a name to sign with.
+        await Expect(customer.Page.Locator("#SignerName")).ToHaveValueAsync(string.Empty);
+        await customer.Page.Locator("#SignerName").FillAsync(SignerName);
         await CheckAsync(customer, "bank-debits-authorize");
         await SubmitAsync(customer, "[data-bank-account-authorize]");
         await customer.Page.Locator("[data-signature-form]").WaitForAsync();
+        await Expect(customer.Page.Locator("#SignerName")).ToHaveValueAsync(SignerName);
         await customer.Page.Locator("#method-typed").CheckAsync();
-        await customer.Page.Locator("#TypedName").FillAsync("Pat Payer");
+        await customer.Page.Locator("#TypedName").FillAsync(SignerName);
+        await CheckAsync(customer, "bank-debits-sign");
         await customer.Page.Locator("#Agree").CheckAsync();
         await SubmitAsync(customer, "[data-signature-form]");
         await customer.Page.Locator("[data-signature-page='Signed']").WaitForAsync();
@@ -174,7 +182,22 @@ public sealed class BankDebitsJourneyTests
         await CheckAsync(store, "bank-debits-admin-list");
         await OpenAsync(store, $"Admin/banking/bank-debits/details/{debit.ItemId}");
         Assert.DoesNotContain(number, await store.Page.ContentAsync(), StringComparison.Ordinal);
+        await Expect(store.Page.Locator("body")).ToContainTextAsync("by " + customerName);
         await CheckAsync(store, "bank-debits-admin-details");
+
+        // An originator with a limit below the debit leaves it out, and the debit says why.
+        await OpenAsync(store, "Admin/banking/bank-debits/file");
+        await store.Page.Locator("select[name$='OriginatorId']").SelectOptionAsync(new SelectOptionValue { Label = SmallOriginatorName });
+        await LeaveAsync(store, () => store.Page.Locator(".action-bar-bottom button[type='submit']").First.ClickAsync());
+        await Expect(store.Page.Locator(".validation-summary-errors").First).ToContainTextAsync("may collect in one file");
+        await CheckAsync(store, "bank-debits-admin-file-left-out");
+        await OpenAsync(store, $"Admin/banking/bank-debits/details/{debit.ItemId}");
+        await Expect(store.Page.Locator("body")).ToContainTextAsync("Why it was last left out of a bank file:");
+        await CheckAsync(store, "bank-debits-admin-waiting-details");
+        await OpenAsync(store, $"Admin/banking/bank-debits?Search={Uri.EscapeDataString(accountName)}");
+        await Expect(store.Page.Locator("body")).ToContainTextAsync("last left out of a bank file:");
+        await CheckAsync(store, "bank-debits-admin-waiting-list");
+
         await OpenAsync(store, "Admin/banking/bank-debits/file");
         await store.Page.Locator("select[name$='OriginatorId']").SelectOptionAsync(new SelectOptionValue { Label = OriginatorName });
         await CheckAsync(store, "bank-debits-admin-file");
@@ -195,14 +218,7 @@ public sealed class BankDebitsJourneyTests
 
         // Act and assert 7: the customer's bank says it was never allowed. The invoice is owed again, the authorization is
         // over, and a person is told.
-        await OpenAsync(store, "Admin/banking/ach-returns/import");
-        await store.Page.Locator("input[type='file']").SetInputFilesAsync(new FilePayload
-        {
-            Name = "returns.ach",
-            MimeType = "text/plain",
-            Buffer = Encoding.ASCII.GetBytes(AchReturnFiles.Build(new AchReturnFiles.Line(debit.Current.TraceNumber, "R10", 100_00, IsDebit: true, BankTrace: "02100002" + Random.Shared.Next(1_000_000, 9_999_999)))),
-        });
-        await LeaveAsync(store, () => store.Page.Locator(".action-bar-bottom button[type='submit']").First.ClickAsync());
+        await ImportAsync(store, new AchReturnFiles.Line(debit.Current.TraceNumber, "R10", 100_00, IsDebit: true, BankTrace: BankTrace()));
 
         for (var round = 0; round < 3; round++)
         {
@@ -212,7 +228,7 @@ public sealed class BankDebitsJourneyTests
         await OpenAsync(store, $"Admin/banking/bank-debits/details/{debit.ItemId}");
         await Expect(store.Page.Locator("body")).ToContainTextAsync("the customer did not allow this debit");
         await CheckAsync(store, "bank-debits-admin-returned");
-        await LeaveAsync(store, () => store.Page.GetByRole(AriaRole.Link, new() { Name = "Record as reviewed" }).ClickAsync());
+        await LeaveAsync(store, () => store.Page.GetByRole(AriaRole.Button, new() { Name = "Record as reviewed" }).ClickAsync());
         await CheckAsync(store, "bank-debits-admin-review");
         await store.Page.Locator("textarea").First.FillAsync("Called the customer.");
         await LeaveAsync(store, () => store.Page.Locator(".action-bar-bottom button[type='submit']").First.ClickAsync());
@@ -224,7 +240,33 @@ public sealed class BankDebitsJourneyTests
         await OpenAsync(customer, accounts);
         await Expect(customer.Page.Locator("[data-bank-account-authorization='Active']")).ToHaveCountAsync(0);
 
-        // Act and assert 8: the account is removed.
+        // Act and assert 8: a notice of change someone imports by hand corrects the number. The account stays verified for
+        // debits, and the pages say that it has to be checked before money goes to it.
+        var corrected = Random.Shared.NextInt64(1_000_000_000, 9_999_999_999).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        await ImportAsync(store, new AchReturnFiles.Line(debit.Current.TraceNumber, "C01", 0, CorrectedData: corrected, IsDebit: true, BankTrace: BankTrace()));
+        await Expect(store.Page.Locator("body")).ToContainTextAsync("1 notice of change waits to be applied.");
+        await OpenAsync(store, $"Admin/banking/ach-returns?Status=Pending&Search={debit.Current.TraceNumber}");
+
+        var apply = store.Page.Locator("a[href*='ach-returns/apply/']");
+
+        if (!await apply.First.IsVisibleAsync())
+        {
+            await store.Page.Locator(".dropdown, .btn-group, .dropup").Filter(new LocatorFilterOptions { Has = apply }).Last.Locator("[data-bs-toggle='dropdown']").First.ClickAsync();
+        }
+
+        await apply.First.ClickAsync();
+        await LeaveAsync(store, () => store.Page.Locator(".modal.show #modalOkButton").ClickAsync());
+        await Expect(store.Page.Locator("body")).ToContainTextAsync("It is still verified for debits");
+        Assert.DoesNotContain(corrected, await store.Page.ContentAsync(), StringComparison.Ordinal);
+        await CheckAsync(store, "bank-debits-admin-account-corrected");
+        await OpenAsync(store, $"Admin/banking/accounts?Search={corrected[^4..]}");
+        await Expect(store.Page.Locator("body")).ToContainTextAsync("Check before paying");
+        await Expect(store.Page.Locator("body")).ToContainTextAsync($"Bank account ending in {corrected[^4..]}");
+        await CheckAsync(store, "bank-debits-admin-account-to-check");
+
+        // Act and assert 9: the account is removed.
+        await OpenAsync(customer, accounts);
         await LeaveAsync(customer, () => customer.Page.GetByRole(AriaRole.Link, new() { Name = "Remove" }).First.ClickAsync());
         await CheckAsync(customer, "bank-debits-account-remove");
         await LeaveAsync(customer, () => SubmitAsync(customer, "[data-bank-account-remove]"));
@@ -272,6 +314,21 @@ public sealed class BankDebitsJourneyTests
         await page.Page.Locator("#RoutingNumber").FillAsync("021000021");
         await page.Page.Locator("#AccountNumber").FillAsync(number);
         await page.Page.Locator("#AccountNumberAgain").FillAsync(again);
+    }
+
+    private static string BankTrace()
+        => "02100002" + Random.Shared.Next(1_000_000, 9_999_999).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private static async Task ImportAsync(SitePage store, AchReturnFiles.Line line)
+    {
+        await OpenAsync(store, "Admin/banking/ach-returns/import");
+        await store.Page.Locator("input[type='file']").SetInputFilesAsync(new FilePayload
+        {
+            Name = "returns.ach",
+            MimeType = "text/plain",
+            Buffer = Encoding.ASCII.GetBytes(AchReturnFiles.Build(line)),
+        });
+        await LeaveAsync(store, () => store.Page.Locator(".action-bar-bottom button[type='submit']").First.ClickAsync());
     }
 
     private static async Task ConfirmAsync(SitePage page, int first, int second)
@@ -332,37 +389,8 @@ public sealed class BankDebitsJourneyTests
                 }),
             });
 
-            var fundingId = await InSiteAsync(async services =>
-            {
-                var manager = services.GetRequiredService<IBankAccountManager>();
-                var funding = await manager.NewAsync();
-
-                funding.Name = OriginatorName;
-                funding.HolderName = "Contoso Ltd";
-                funding.BankName = "First Bank";
-                Assert.Empty(services.GetRequiredService<IBankAccountService>().ApplyNumbers(funding, "021000021", "900777888"));
-                await manager.CreateAsync(funding);
-
-                return funding.ItemId;
-            });
-
-            await InSiteAsync(async services =>
-            {
-                var manager = services.GetRequiredService<INamedCatalogManager<AchOriginatorProfile>>();
-                var profile = await manager.NewAsync();
-
-                profile.Name = OriginatorName;
-                profile.IsEnabled = true;
-                profile.BankAccountId = fundingId;
-                profile.ImmediateOrigin = "1123456789";
-                profile.CompanyName = "CONTOSO LTD";
-                profile.CompanyIdentification = "1123456789";
-                profile.CompanyEntryDescription = "PAYMENT";
-                Assert.True((await manager.ValidateAsync(profile)).Succeeded);
-                await manager.CreateAsync(profile);
-
-                return profile.ItemId;
-            });
+            await AddOriginatorAsync(OriginatorName, "900777888", mostPerFile: null);
+            await AddOriginatorAsync(SmallOriginatorName, "900777999", mostPerFile: 50m);
 
             _isSetUp = true;
         }
@@ -370,6 +398,45 @@ public sealed class BankDebitsJourneyTests
         {
             _setUp.Release();
         }
+    }
+
+    private async Task AddOriginatorAsync(string name, string accountNumber, decimal? mostPerFile)
+    {
+        var fundingId = await InSiteAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IBankAccountManager>();
+            var funding = await manager.NewAsync();
+
+            funding.Name = name;
+            funding.HolderName = "Contoso Ltd";
+            funding.BankName = "First Bank";
+            Assert.Empty(services.GetRequiredService<IBankAccountService>().ApplyNumbers(funding, "021000021", accountNumber));
+            await manager.CreateAsync(funding);
+
+            return funding.ItemId;
+        });
+
+        await InSiteAsync(async services =>
+        {
+            var manager = services.GetRequiredService<INamedCatalogManager<AchOriginatorProfile>>();
+            var profile = await manager.NewAsync();
+
+            profile.Name = name;
+            profile.IsEnabled = true;
+            profile.BankAccountId = fundingId;
+            profile.ImmediateOrigin = "1123456789";
+            profile.CompanyName = "CONTOSO LTD";
+            profile.CompanyIdentification = "1123456789";
+            profile.CompanyEntryDescription = "PAYMENT";
+            profile.MaxFileDebits = mostPerFile;
+
+            var validation = await manager.ValidateAsync(profile);
+
+            Assert.True(validation.Succeeded, string.Join(" ", validation.Errors.Select(error => error.ErrorMessage)));
+            await manager.CreateAsync(profile);
+
+            return profile.ItemId;
+        });
     }
 
     private async Task<(PartyRef Account, string AccountName, string CustomerName)> CreateAccountAsync()
