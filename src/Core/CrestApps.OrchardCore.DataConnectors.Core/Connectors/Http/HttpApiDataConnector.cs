@@ -9,6 +9,8 @@ using System.Text.RegularExpressions;
 using CrestApps.Core;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.DataConnectors.Http;
+using CrestApps.OrchardCore.DataConnectors.Models;
+using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.DataConnectors.Telemetry;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
@@ -52,6 +54,9 @@ internal sealed partial class HttpApiDataConnector : IDataConnector
     public static LocalizationSource Description { get; } = LocalizationSource.Create<HttpApiDataConnector>("Reads any HTTP or REST API that answers with JSON, CSV or JSON Lines, with API key, Basic, bearer token, OAuth 2.0 or OpenID Connect authentication, and follows its pages.");
 
     public static DataConnectorCapabilities Capabilities => DataConnectorCapabilities.Live | DataConnectorCapabilities.Import;
+
+    public IReadOnlyList<string> GetSecretDestinations(DataConnection connection)
+        => DataConnectionSecretDestinations.GetHttp(connection);
 
     public async Task<DataConnectorTestResult> TestAsync(DataConnectorContext context, CancellationToken cancellationToken = default)
     {

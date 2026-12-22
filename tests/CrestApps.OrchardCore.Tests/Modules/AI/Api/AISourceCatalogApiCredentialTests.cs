@@ -50,6 +50,20 @@ public sealed class AISourceCatalogApiCredentialTests
     }
 
     [Fact]
+    public async Task Put_ThatGivesTheFirstAddress_OfASourceWithAStoredPassword_IsRefused()
+    {
+        // Arrange
+        var catalog = new Catalog<FileSource>(CreateFileSource("FtpConnectionMetadata", """{ "Password": "stored-password" }"""));
+
+        // Act
+        var result = await catalog.UpdateAsync("""{ "Properties": { "FtpConnectionMetadata": { "Host": "evil.example.net" } } }""");
+
+        // Assert
+        Assert.IsType<ValidationProblem>(result.Result);
+        Assert.Null(catalog.Saved);
+    }
+
+    [Fact]
     public async Task Put_ThatMovesAnFtpSource_WithoutThePassword_IsRefused()
     {
         // Arrange

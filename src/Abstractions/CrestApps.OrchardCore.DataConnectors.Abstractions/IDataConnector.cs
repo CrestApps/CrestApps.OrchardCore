@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.DataConnectors.Models;
 using OrchardCore.DataSources;
 using OrchardCore.Localization;
 
@@ -39,6 +40,18 @@ public interface IDataConnector
     /// Gets what the connector can do.
     /// </summary>
     static abstract DataConnectorCapabilities Capabilities { get; }
+
+    /// <summary>
+    /// Names the places the connection's secrets are sent to, such as the server and the token endpoint. A stored secret
+    /// stays with them: when a change of the connection adds a place, its secrets are asked for again or removed.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <returns>
+    /// The places, as text that is only compared, or <see langword="null"/> when the connector doesn't tell. Any change of
+    /// the connection's settings then counts as a move.
+    /// </returns>
+    IReadOnlyList<string> GetSecretDestinations(DataConnection connection)
+        => null;
 
     /// <summary>
     /// Checks that the connection's settings reach the external system.

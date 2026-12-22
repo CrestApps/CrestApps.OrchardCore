@@ -42,8 +42,8 @@ public sealed class UpdateSiteSettingsTool : AIFunction
 
     // The settings sections a chat never changes on any page: the admin chat widget, the MCP server, the A2A host, WebMCP,
     // how AI visitors are told apart (the limits on visitors count by it), the AI profile that replies to and triages
-    // tickets on every desk that names none (Settings › Service Desk), and the applications people sign in with whose
-    // sections have none of the words below.
+    // tickets on every desk that names none (Settings › Service Desk), the roles a subscriber gets at checkout, and the
+    // applications people sign in with whose sections have none of the words below.
     private static readonly HashSet<string> _deniedSections = new(StringComparer.OrdinalIgnoreCase)
     {
         "AIChatAdminWidgetSettings",
@@ -52,6 +52,7 @@ public sealed class UpdateSiteSettingsTool : AIFunction
         "WebMcpSettings",
         "AIVisitorIdentityOptions",
         "TicketAISettings",
+        "SubscriptionRoleSettings",
         "AzureADSettings",
         "MicrosoftAccountSettings",
         "FacebookSettings",
@@ -256,7 +257,7 @@ public sealed class UpdateSiteSettingsTool : AIFunction
         {
             shellReleaseManager.SuspendReleaseRequest();
 
-            return "Nothing was saved: saving this page would change the super user, the site salt or the home route, which these tools never change.";
+            return "Nothing was saved: saving this page would change the super user, the site salt, the home route, or the address or CDN address of the site, which these tools never change. A person changes them on the settings page.";
         }
 
         await siteService.UpdateSiteSettingsAsync(site);
@@ -302,6 +303,9 @@ public sealed class UpdateSiteSettingsTool : AIFunction
         {
             site.SuperUser,
             site.SiteSalt,
+            // Every page loads its scripts from the CDN address, and the links in e-mails start with the site's address.
+            site.CdnBaseUrl,
+            site.BaseUrl,
             HomeRoute = site.HomeRoute?.OrderBy(value => value.Key, StringComparer.Ordinal).Select(value => $"{value.Key}={value.Value}").ToArray(),
         });
 }

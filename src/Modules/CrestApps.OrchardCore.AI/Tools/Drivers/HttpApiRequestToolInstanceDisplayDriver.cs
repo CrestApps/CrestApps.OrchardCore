@@ -2,6 +2,7 @@ using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
@@ -92,9 +93,7 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
 
         // The editor never shows a stored credential, so whoever changes the address may not know it. Moving the tool to
         // another server must not hand the credential to that server.
-        var moved = !CredentialDestination.IsSameServer(existing.BaseUrl, model.BaseUrl) ||
-            (model.AuthenticationType == HttpApiRequestAuthenticationType.OAuth2 &&
-            !CredentialDestination.IsSameServer(existing.TokenEndpoint, model.TokenEndpoint));
+        var moved = ToolInstanceCredentialServers.HasMoved(existing, model.BaseUrl, model.AuthenticationType, model.TokenEndpoint);
 
         var settings = new HttpApiRequestToolSettings
         {

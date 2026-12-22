@@ -1,6 +1,7 @@
 using System.Data.Common;
 using CrestApps.Core;
 using CrestApps.OrchardCore.DataConnectors.Http;
+using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Relational;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
@@ -122,6 +123,22 @@ internal sealed class SqlServerDataConnector : RelationalDataConnector, IDataCon
         DataConnectorCapabilities.IncrementalImport |
         DataConnectorCapabilities.Discovery |
         DataConnectorCapabilities.ConditionPushdown;
+
+    public IReadOnlyList<string> GetSecretDestinations(DataConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+
+        var settings = connection.GetOrCreate<SqlServerConnectionSettings>();
+        var places = new List<string> { $"server {settings.Server?.Trim()}" };
+
+        if (settings.Authentication == SqlServerAuthenticationType.EntraServicePrincipal)
+        {
+            // The secret goes to Microsoft Entra, not to the server.
+            places.Add("entra");
+        }
+
+        return places;
+    }
 
     protected override string ListResourcesSql =>
         "SELECT TABLE_SCHEMA, TABLE_NAME, CASE TABLE_TYPE WHEN 'VIEW' THEN 'View' ELSE 'Table' END " +

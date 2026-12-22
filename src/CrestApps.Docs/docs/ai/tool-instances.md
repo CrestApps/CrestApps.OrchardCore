@@ -147,6 +147,8 @@ Enable **OrchardCore.Deployment** together with **AI tool instances**. The **AI 
 
 Secrets are never written to the export. During export, each source can remove its own sensitive data through an `IAIToolInstanceHandler`. The built-in sources use this to strip their credentials: the **HTTP API request** source clears the API key, bearer token, password, client secret, the values of its default headers, and any cached OAuth tokens, and the **Algolia** source clears the search-only API key. After importing on the target tenant, edit the instance and re-enter the required credentials.
 
+A recipe that updates an existing **HTTP API request** or **Algolia** instance keeps its stored credentials and header values when it leaves them out or blank and the instance stays on the same server. A recipe that moves the instance to another server or Algolia application, or its credentials to another token endpoint, removes the ones it doesn't give again and logs a warning. Credentials given in a recipe are stored protected.
+
 ### Recipe step
 
 The deployment step emits an `AIToolInstances` recipe step, which is also the step you author by hand in a recipe. On import, each entry is matched by `ItemId` first and then by `Name`; a matching instance is updated in place, otherwise a new instance is created from its `Source`. The source must be registered on the target tenant, so enable the feature that provides it before running the recipe.

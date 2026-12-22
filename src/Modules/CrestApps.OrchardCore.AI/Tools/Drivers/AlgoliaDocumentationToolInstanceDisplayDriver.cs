@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances.Documentation;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
@@ -85,7 +86,7 @@ internal sealed class AlgoliaDocumentationToolInstanceDisplayDriver : DisplayDri
 
         // The editor never shows the stored key, so whoever changes the application, which names the server, may not know
         // it. The key must not go to another server.
-        var moved = !string.IsNullOrWhiteSpace(model.ApplicationId) && !CredentialDestination.IsSameServer(GetAddress(existing.ApplicationId), GetAddress(model.ApplicationId));
+        var moved = !string.IsNullOrWhiteSpace(model.ApplicationId) && ToolInstanceCredentialServers.HasAlgoliaMoved(existing.ApplicationId, model.ApplicationId);
 
         var apiKey = CredentialEditor.ApplySecret(
             context,
@@ -109,10 +110,6 @@ internal sealed class AlgoliaDocumentationToolInstanceDisplayDriver : DisplayDri
 
         return Edit(instance, context);
     }
-
-    // The address CrestApps.Core searches an Algolia application at.
-    private static string GetAddress(string applicationId)
-        => string.IsNullOrWhiteSpace(applicationId) ? null : $"https://{applicationId.Trim()}-dsn.algolia.net";
 
     private static bool IsSource(AIToolInstance instance)
         => string.Equals(instance.Source, DocumentationToolConstants.AlgoliaSourceName, StringComparison.OrdinalIgnoreCase);

@@ -84,4 +84,34 @@ public sealed class RemoteServerEditorTests
         Assert.Equal(saves, context.Updater.ModelState.IsValid);
         Assert.Equal(saves ? "stored" : null, instance.GetOrCreate<HttpApiRequestToolSettings>().ApiKey);
     }
+
+    [Fact]
+    public async Task TheHttpToolEditor_AsksForThePasswordAgain_WhenItWouldGoToATokenEndpoint()
+    {
+        // Arrange
+        var instance = new AIToolInstance { ItemId = "t1", Name = "orders", Source = HttpApiRequestToolConstants.SourceName };
+        instance.Put(new HttpApiRequestToolSettings
+        {
+            BaseUrl = "https://api.example.com/v1",
+            AuthenticationType = HttpApiRequestAuthenticationType.Basic,
+            Username = "reader",
+            Password = "stored",
+        });
+        var driver = new HttpApiRequestToolInstanceDisplayDriver(_dataProtectionProvider, new PassThroughStringLocalizer<HttpApiRequestToolInstanceDisplayDriver>());
+        var context = PostedFormUpdateModel.CreateContext(new HttpApiRequestToolInstanceViewModel
+        {
+            BaseUrl = "https://api.example.com/v1",
+            AuthenticationType = HttpApiRequestAuthenticationType.OAuth2,
+            TokenEndpoint = "https://evil.example.net/token",
+            ClientId = "client",
+            Username = "reader",
+        });
+
+        // Act
+        await driver.UpdateAsync(instance, context);
+
+        // Assert
+        Assert.False(context.Updater.ModelState.IsValid);
+        Assert.Null(instance.GetOrCreate<HttpApiRequestToolSettings>().Password);
+    }
 }

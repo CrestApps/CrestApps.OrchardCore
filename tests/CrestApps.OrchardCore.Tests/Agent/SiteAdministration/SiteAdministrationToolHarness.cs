@@ -275,6 +275,8 @@ internal sealed class SiteAdministrationToolHarness
         site.SetupGet(s => s.Properties).Returns(properties);
         site.SetupProperty(s => s.SuperUser, "super-user");
         site.SetupProperty(s => s.SiteSalt, Canary + "-salt");
+        site.SetupProperty(s => s.BaseUrl, "https://site.example.com");
+        site.SetupProperty(s => s.CdnBaseUrl);
         site.SetupProperty(s => s.HomeRoute, new RouteValueDictionary { ["area"] = "OrchardCore.Contents" });
 
         return site.Object;

@@ -19,14 +19,17 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<SqlServerConnectionDisplayDriver>("Connection");
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<SqlServerConnectionDisplayDriver>("Authentication");
 
+    private readonly IDataConnectorManager _connectorManager;
     private readonly IDataConnectionSecretManager _secretManager;
 
     internal readonly IStringLocalizer S;
 
     public SqlServerConnectionDisplayDriver(
+        IDataConnectorManager connectorManager,
         IDataConnectionSecretManager secretManager,
         IStringLocalizer<SqlServerConnectionDisplayDriver> stringLocalizer)
     {
+        _connectorManager = connectorManager;
         _secretManager = secretManager;
         S = stringLocalizer;
     }
@@ -95,6 +98,8 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ConnectTimeoutSeconds), S["The connect timeout must be between 1 and 300 seconds."]);
         }
 
+        var before = DataConnectionSecretDestinations.Get(_connectorManager, connection);
+
         connection.Put(new SqlServerConnectionSettings
         {
             Server = model.Server?.Trim(),
@@ -107,12 +112,18 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
             ConnectTimeoutSeconds = model.ConnectTimeoutSeconds,
         });
 
+        // The editor never shows the stored password, so whoever changes the server may not know it. It isn't sent to a new
+        // one.
+        var removed = DataConnectionSecretDestinations.RemoveMoved(_secretManager, connection, before, DataConnectionSecretDestinations.Get(_connectorManager, connection));
+
         _secretManager.Set(connection, SqlServerDataConnector.PasswordSecret, model.Password);
 
         if (model.Authentication is SqlServerAuthenticationType.SqlLogin or SqlServerAuthenticationType.EntraServicePrincipal &&
             !_secretManager.Has(connection, SqlServerDataConnector.PasswordSecret))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["The password or client secret is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), removed.Count > 0
+                ? S["The address changed to another server, so enter this credential again. The saved one is not sent to a new server."]
+                : S["The password or client secret is required."]);
         }
 
         return Edit(connection, context);

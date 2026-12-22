@@ -179,7 +179,7 @@ Both deployment steps export every record, or only the ones ticked in the step. 
 
 What is left out of an export:
 
-- **Secrets.** They are encrypted with the exporting tenant's data protection keys, which no other site can read. Give them to the importing recipe in clear text under `Secrets`, keyed by name (`Password`, `ApiKey`, `BearerToken`, `ClientSecret`); they are encrypted as they are stored. An empty or missing secret keeps the one the connection already stores, as an empty box does in the editor. Keep a recipe that holds secrets out of source control, or read them from the site's configuration with `[js: configuration('Warehouse:Password')]`, as the example does.
+- **Secrets.** They are encrypted with the exporting tenant's data protection keys, which no other site can read. Give them to the importing recipe in clear text under `Secrets`, keyed by name (`Password`, `ApiKey`, `BearerToken`, `ClientSecret`); they are encrypted as they are stored. An empty or missing secret keeps the one the connection already stores, as an empty box does in the editor, unless the recipe moves the connection to another server or token endpoint: then the stored secret is removed and a warning is logged, and the editor asks for it again. Keep a recipe that holds secrets out of source control, or read them from the site's configuration with `[js: configuration('Warehouse:Password')]`, as the example does.
 - **Rows and refresh history.** The importing site imports an imported data set itself: a data set that holds no rows yet is queued (`Import.RefreshRequestedUtc`), and the refresh task imports it within a minute.
 
 ```json
@@ -285,6 +285,7 @@ public sealed class Startup : StartupBase
 ```
 
 - Read the connection's settings with `context.Connection.GetOrCreate<TSettings>()` and the data set's with `context.DataSet.GetOrCreate<TSettings>()`; a driver for `DataConnection` or `ConnectedDataSet` that checks `connection.Connector` edits them. Store secrets with `IDataConnectionSecretManager.Set` and read them with `context.Secrets.Get`.
+- Implement `GetSecretDestinations(DataConnection)` to name the places the connection's secrets are sent to, such as its server and its token endpoint. The stored secrets are kept until a change adds a place that wasn't there. A connector that doesn't implement it loses its stored secrets when a recipe changes any of the connection's settings without giving them again.
 - Return rows keyed by your own field names, the `Name`s `DescribeAsync` returns. The infrastructure maps them to the data set's fields, coerces the values, keeps the fields asked for and enforces the row limit.
 - Stream batches of `context.BatchSize` rows, honor the cancellation token, and stop at `context.MaxRows` when it is set.
 - Treat `context.Conditions` as hints and apply one only when it can't drop a matching row. Declare `ConditionPushdown` only if you apply some.

@@ -1,5 +1,6 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Workflows.Models;
 using CrestApps.OrchardCore.Diagnostics;
@@ -54,8 +55,8 @@ public sealed class AIQACohortBackgroundTask : IBackgroundTask
 
                 var evaluations = await evaluator.EvaluateNextAsync(cohort, cancellationToken);
 
-                await store.UpdateAsync(cohort, cancellationToken);
                 await session.SaveChangesAsync(cancellationToken);
+                await SaveProgressAsync(store, session, cohort, logger, cancellationToken);
 
                 foreach (var evaluation in evaluations)
                 {
@@ -77,6 +78,36 @@ public sealed class AIQACohortBackgroundTask : IBackgroundTask
         {
             // No cohort had a closed conversation to score.
             run.Skip();
+        }
+    }
+
+    // A pass asks a model about each conversation, so it can take minutes, and an administrator may have changed, disabled
+    // or deleted the cohort meanwhile. Only how far the pass came is saved, on the cohort as it is stored now.
+    private static async Task SaveProgressAsync(IAIQACohortStore store, ISession session, AIQACohort scored, ILogger logger, CancellationToken cancellationToken)
+    {
+        // The evaluations were just committed, so this reads the cohort again instead of returning the one the pass changed.
+        var cohort = await store.FindByIdAsync(scored.ItemId, cancellationToken);
+
+        if (cohort is null)
+        {
+            return;
+        }
+
+        cohort.CursorUtc = scored.CursorUtc;
+        cohort.Progress = scored.Progress;
+
+        try
+        {
+            await store.SaveProgressAsync(cohort, cancellationToken);
+            await session.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyException)
+        {
+            // It was changed in this very moment. The next pass starts where this one did, and skips what was scored.
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("QA cohort '{CohortId}' was changed while its progress was saved, so its next pass starts from the same conversation.", scored.ItemId.SanitizeLogValue());
+            }
         }
     }
 }

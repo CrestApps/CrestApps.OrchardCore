@@ -224,21 +224,20 @@ public sealed class AgentToolAccessTests
         Assert.True(allowed.IsAllowed);
     }
 
-    [Theory]
-    [InlineData("open", true)]
-    [InlineData(null, false)]
-    public async Task ListingTheWholeMediaLibrary_NeedsEveryFolder(string path, bool expected)
+    [Fact]
+    public async Task ListingTheWholeMediaLibrary_LeavesOutTheFoldersOfOtherUsers()
     {
         // Arrange: the caller manages the normal folders and their own, not the ones of other users.
         var harness = new MediaToolHarness { Authorize = (permission, resource) => permission.Name != "ManageMediaFolder" || resource?.ToString() != "_Users/other" };
-        harness.Store.AddFolder("open").AddFolder("_Users").AddFolder("_Users/other");
+        harness.Store.AddFile("open/a.txt").AddFile("_Users/other/b.txt");
         using var services = harness.Build();
 
         // Act
-        var decision = await AIToolAccessTestServices.DecideAsync(ListMediaFilesTool.TheName, services, new() { ["path"] = path, ["recursive"] = true });
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new ListMediaFilesTool(), services, new() { ["recursive"] = true });
 
         // Assert
-        Assert.Equal(expected, decision.IsAllowed);
+        Assert.Contains("open/a.txt", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("other", result, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -520,20 +519,22 @@ public sealed class AgentToolAccessTests
     }
 
     [Fact]
-    public async Task ARecursiveMediaList_NeedsEveryFolderBelowWhereItStarts()
+    public async Task ARecursiveMediaList_LeavesOutTheFoldersTheCallerMayNotManage_WithoutNamingThem()
     {
         // Arrange
         var harness = new MediaToolHarness { Authorize = (permission, resource) => permission.Name != "ManageMediaFolder" || resource?.ToString().StartsWith("open/private", StringComparison.Ordinal) != true };
-        harness.Store.AddFolder("open").AddFolder("open/public").AddFolder("open/private");
+        harness.Store.AddFile("open/a.txt").AddFile("open/public/b.txt").AddFile("open/private/c.txt").AddFile("open/private/deep/d.txt");
         using var services = harness.Build();
 
         // Act
-        var recursive = await AIToolAccessTestServices.DecideAsync(ListMediaFilesTool.TheName, services, new() { ["path"] = "open", ["recursive"] = true });
-        var oneFolder = await AIToolAccessTestServices.DecideAsync(ListMediaFilesTool.TheName, services, new() { ["path"] = "open" });
+        var recursive = await AgentToolTestContext.InvokeCheckedAsync(new ListMediaFilesTool(), services, new() { ["path"] = "open", ["recursive"] = true });
+        var fromThePrivateFolder = await AIToolAccessTestServices.DecideAsync(ListMediaFilesTool.TheName, services, new() { ["path"] = "open/private", ["recursive"] = true });
 
         // Assert
-        Assert.False(recursive.IsAllowed);
-        Assert.True(oneFolder.IsAllowed);
+        Assert.Contains("open/a.txt", recursive, StringComparison.Ordinal);
+        Assert.Contains("open/public/b.txt", recursive, StringComparison.Ordinal);
+        Assert.DoesNotContain("private", recursive, StringComparison.Ordinal);
+        Assert.False(fromThePrivateFolder.IsAllowed);
     }
 
     [Theory]

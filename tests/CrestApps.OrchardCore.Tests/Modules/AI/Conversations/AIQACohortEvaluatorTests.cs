@@ -10,8 +10,10 @@ using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Indexes;
 using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.AI.Services;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -38,6 +40,7 @@ public sealed class AIQACohortEvaluatorTests : IAsyncLifetime
 
     private DateTime _now = _start;
     private bool _hasJudge = true;
+    private Func<Task> _whileJudging;
     private IStore _store;
 
     private AIQACohort _cohort = new()
@@ -59,7 +62,7 @@ public sealed class AIQACohortEvaluatorTests : IAsyncLifetime
         var options = Options.Create(_options);
 
         _store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={_databasePath};Pooling=False"));
-        _store.RegisterIndexes([new AIChatSessionIndexProvider(options), new AIConversationEvaluationIndexProvider(options)], _options.AICollectionName);
+        _store.RegisterIndexes([new AIChatSessionIndexProvider(options), new AIConversationEvaluationIndexProvider(options), new AIQACohortIndexProvider(options)], _options.AICollectionName);
 
         await _store.InitializeAsync(cancellationToken);
         await _store.InitializeCollectionAsync(_options.AICollectionName, cancellationToken);
@@ -70,6 +73,7 @@ public sealed class AIQACohortEvaluatorTests : IAsyncLifetime
 
         await schemaBuilder.CreateAIChatSessionIndexSchemaAsync(_options);
         await AIConversationEvaluationIndexSchema.CreateAsync(schemaBuilder, _options);
+        await AIQACohortIndexSchema.CreateAsync(schemaBuilder, _options);
         await transaction.CommitAsync(cancellationToken);
     }
 
@@ -338,6 +342,91 @@ public sealed class AIQACohortEvaluatorTests : IAsyncLifetime
         Assert.Equal(_start.AddMinutes(1), _cohort.CursorUtc);
     }
 
+    [Fact]
+    public async Task TwoCohortsWithOneName_EachScoreTheirConversations()
+    {
+        // Arrange
+        await SaveConversationAsync("a", _start.AddMinutes(1), isClosed: true);
+        await PassAsync(_start.AddMinutes(20));
+        _cohort = new AIQACohort
+        {
+            ItemId = "cohort-2",
+            Name = _cohort.Name,
+            ProfileIds = [ProfileId],
+            SamplePercent = 100,
+            CheckKnowledge = false,
+            CursorUtc = _start,
+        };
+
+        // Act
+        await PassAsync(_start.AddMinutes(20));
+
+        // Assert
+        Assert.Equal(["a", "a"], _judged);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnEditMadeDuringAPass_IsKept(bool isDeleted)
+    {
+        // Arrange
+        await SaveConversationAsync("a", _start.AddMinutes(1), isClosed: true);
+        await InStoreAsync(store => store.CreateAsync(_cohort));
+        _now = _start.AddMinutes(20);
+        _whileJudging = () => InStoreAsync(async store =>
+        {
+            var cohort = await store.FindByIdAsync(_cohort.ItemId);
+
+            if (isDeleted)
+            {
+                await store.DeleteAsync(cohort);
+
+                return;
+            }
+
+            cohort.Enabled = false;
+            cohort.PassingScore = 95;
+            await store.UpdateAsync(cohort);
+        });
+
+        await using var session = _store.CreateSession();
+        using var services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(session)
+            .AddSingleton<IAIQACohortStore>(new AIQACohortStore(session, Options.Create(_options)))
+            .AddSingleton(CreateEvaluator(session))
+            .BuildServiceProvider();
+
+        // Act
+        await new AIQACohortBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken);
+
+        // Assert
+        AIQACohort saved = null;
+        await InStoreAsync(async store => saved = await store.FindByIdAsync(_cohort.ItemId));
+
+        Assert.Equal(["a"], await ListScoredAsync());
+
+        if (isDeleted)
+        {
+            Assert.Null(saved);
+
+            return;
+        }
+
+        Assert.False(saved.Enabled);
+        Assert.Equal(95, saved.PassingScore);
+        Assert.Equal(_start.AddMinutes(1), saved.CursorUtc);
+    }
+
+    private async Task InStoreAsync(Func<IAIQACohortStore, ValueTask> action)
+    {
+        await using var session = _store.CreateSession();
+
+        await action(new AIQACohortStore(session, Options.Create(_options)));
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
     private async Task PassAsync(DateTime utcNow)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -378,7 +467,15 @@ public sealed class AIQACohortEvaluatorTests : IAsyncLifetime
         var judge = new Mock<IAIConversationEvaluator>();
         judge
             .Setup(evaluator => evaluator.EvaluateAsync(It.IsAny<AIConversationEvaluationRequest>(), It.IsAny<CancellationToken>()))
-            .Returns((AIConversationEvaluationRequest request, CancellationToken _) => Task.FromResult(Judge(request.Turns[0].Text)));
+            .Returns(async (AIConversationEvaluationRequest request, CancellationToken _) =>
+            {
+                if (_whileJudging is not null)
+                {
+                    await _whileJudging();
+                }
+
+                return Judge(request.Turns[0].Text);
+            });
 
         var profileManager = new Mock<IAIProfileManager>().Object;
 

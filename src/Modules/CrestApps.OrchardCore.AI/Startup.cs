@@ -667,6 +667,9 @@ public sealed class ToolInstancesStartup : StartupBase
             ServiceDescriptor.Transient<IAIToolInstanceHandler, HttpApiRequestToolInstanceExportHandler>(),
         ]);
 
+        // Has to follow AddToolInstances: it corrects the credentials after CrestApps.Core's handler merged a recipe.
+        services.AddScoped<ICatalogEntryHandler<AIToolInstance>, AIToolInstanceCredentialHandler>();
+
         services
             .AddDataMigration<AIToolInstanceIndexMigrations>()
             .AddDisplayDriver<AIToolInstance, AIToolInstanceDisplayDriver>()

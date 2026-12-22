@@ -23,16 +23,19 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<HttpConnectionDisplayDriver>("Connection");
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<HttpConnectionDisplayDriver>("Authentication");
 
+    private readonly IDataConnectorManager _connectorManager;
     private readonly IDataConnectionSecretManager _secretManager;
     private readonly DataConnectionEditor _editor;
 
     internal readonly IStringLocalizer S;
 
     public HttpConnectionDisplayDriver(
+        IDataConnectorManager connectorManager,
         IDataConnectionSecretManager secretManager,
         DataConnectionEditor editor,
         IStringLocalizer<HttpConnectionDisplayDriver> stringLocalizer)
     {
+        _connectorManager = connectorManager;
         _secretManager = secretManager;
         _editor = editor;
         S = stringLocalizer;
@@ -94,25 +97,47 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        var before = DataConnectionSecretDestinations.Get(_connectorManager, connection);
+
         _editor.ApplyHttp(connection, model, (key, message) => context.Updater.ModelState.AddModelError(Prefix, key, message));
+
+        // The editor never shows a stored secret, so whoever changes the server may not know it. It isn't sent to a new one.
+        var removed = DataConnectionSecretDestinations.RemoveMoved(_secretManager, connection, before, DataConnectionSecretDestinations.Get(_connectorManager, connection));
 
         _secretManager.Set(connection, HttpAuthenticationSecrets.ApiKey, model.ApiKey?.Trim());
         _secretManager.Set(connection, HttpAuthenticationSecrets.Password, model.Password);
         _secretManager.Set(connection, HttpAuthenticationSecrets.BearerToken, model.BearerToken?.Trim());
         _secretManager.Set(connection, HttpAuthenticationSecrets.ClientSecret, model.ClientSecret);
 
-        if (model.AuthenticationType == HttpAuthenticationType.ApiKey && !_secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey))
+        foreach (var secret in removed.Where(name => IsUsed(model, name) && !_secretManager.Has(connection, name)))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, secret, S["The address changed to another server, so enter this credential again. The saved one is not sent to a new server."]);
+        }
+
+        if (model.AuthenticationType == HttpAuthenticationType.ApiKey && !removed.Contains(HttpAuthenticationSecrets.ApiKey) && !_secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key is required."]);
         }
 
-        if (model.AuthenticationType == HttpAuthenticationType.Bearer && !_secretManager.Has(connection, HttpAuthenticationSecrets.BearerToken))
+        if (model.AuthenticationType == HttpAuthenticationType.Bearer && !removed.Contains(HttpAuthenticationSecrets.BearerToken) && !_secretManager.Has(connection, HttpAuthenticationSecrets.BearerToken))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.BearerToken), S["The bearer token is required."]);
         }
 
         return Edit(connection, context);
     }
+
+    // The fields of the secrets are named after them.
+    private static bool IsUsed(HttpConnectionViewModel model, string secret)
+        => model.AuthenticationType switch
+        {
+            HttpAuthenticationType.ApiKey => secret == HttpAuthenticationSecrets.ApiKey,
+            HttpAuthenticationType.Basic => secret == HttpAuthenticationSecrets.Password,
+            HttpAuthenticationType.Bearer => secret == HttpAuthenticationSecrets.BearerToken,
+            HttpAuthenticationType.OAuth2 or HttpAuthenticationType.OpenIdConnect => secret == HttpAuthenticationSecrets.ClientSecret ||
+                (secret == HttpAuthenticationSecrets.Password && model.GrantType == OAuthGrantType.Password),
+            _ => false,
+        };
 
     private static bool Applies(DataConnection connection)
         => string.Equals(connection.Connector, HttpApiDataConnector.Name, StringComparison.OrdinalIgnoreCase) || DataConnectionEditor.IsElasticsearch(connection);

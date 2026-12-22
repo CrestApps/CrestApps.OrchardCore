@@ -1,0 +1,162 @@
+using CrestApps.Core;
+using CrestApps.OrchardCore.DataConnectors;
+using CrestApps.OrchardCore.DataConnectors.Connectors.Http;
+using CrestApps.OrchardCore.DataConnectors.Drivers;
+using CrestApps.OrchardCore.DataConnectors.Http;
+using CrestApps.OrchardCore.DataConnectors.Models;
+using CrestApps.OrchardCore.DataConnectors.Services;
+using CrestApps.OrchardCore.DataConnectors.SqlServer;
+using CrestApps.OrchardCore.DataConnectors.SqlServer.Drivers;
+using CrestApps.OrchardCore.DataConnectors.SqlServer.ViewModels;
+using CrestApps.OrchardCore.DataConnectors.ViewModels;
+using CrestApps.OrchardCore.Tests.Agent.AIModels;
+using CrestApps.OrchardCore.Tests.DataConnectors.AI;
+using CrestApps.OrchardCore.Tests.Doubles;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace CrestApps.OrchardCore.Tests.DataConnectors;
+
+/// <summary>
+/// The editors of data connections never send a stored secret to a server it was not entered for: they ask for it again.
+/// </summary>
+public sealed class DataConnectionSecretServerTests
+{
+    private readonly DataConnectionSecretManager _secretManager = new(new EphemeralDataProtectionProvider(), NullLogger<DataConnectionSecretManager>.Instance);
+
+    [Theory]
+    [InlineData("https://api.example.com/v2", null, "stored", true)]
+    [InlineData("https://evil.example.net/", null, null, false)]
+    [InlineData("http://api.example.com/v1", null, null, false)]
+    [InlineData("https://new.example.com/", "entered", "entered", true)]
+    public async Task TheHttpEditor_AsksForTheKeyAgain_WhenTheServerChanges(string baseUrl, string posted, string expected, bool saves)
+    {
+        // Arrange
+        var connection = CreateHttp(new() { Type = HttpAuthenticationType.ApiKey }, HttpAuthenticationSecrets.ApiKey);
+
+        // Act
+        var isValid = await UpdateHttpAsync(connection, new() { BaseUrl = baseUrl, TimeoutSeconds = 100, AuthenticationType = HttpAuthenticationType.ApiKey, ApiKeyName = "X-API-Key", ApiKey = posted });
+
+        // Assert
+        Assert.Equal(saves, isValid);
+        Assert.Equal(expected, _secretManager.CreateReader(connection).Get(HttpAuthenticationSecrets.ApiKey));
+    }
+
+    [Theory]
+    [InlineData("https://login.example.com/v2/token", true)]
+    [InlineData("https://evil.example.net/token", false)]
+    public async Task TheHttpEditor_AsksForTheClientSecretAgain_WhenTheTokenEndpointChanges(string tokenUrl, bool saves)
+    {
+        // Arrange
+        var connection = CreateHttp(new() { Type = HttpAuthenticationType.OAuth2, TokenUrl = "https://login.example.com/token", ClientId = "client" }, HttpAuthenticationSecrets.ClientSecret);
+
+        // Act
+        var isValid = await UpdateHttpAsync(connection, new() { BaseUrl = "https://api.example.com/v1", TimeoutSeconds = 100, AuthenticationType = HttpAuthenticationType.OAuth2, TokenUrl = tokenUrl, ClientId = "client" });
+
+        // Assert
+        Assert.Equal(saves, isValid);
+        Assert.Equal(saves, _secretManager.Has(connection, HttpAuthenticationSecrets.ClientSecret));
+    }
+
+    [Fact]
+    public async Task TheHttpEditor_KeepsAPasswordForTheApiFromATokenEndpoint()
+    {
+        // Arrange
+        var connection = CreateHttp(new() { Type = HttpAuthenticationType.Basic, UserName = "reader" }, HttpAuthenticationSecrets.Password);
+
+        // Act
+        var isValid = await UpdateHttpAsync(connection, new()
+        {
+            BaseUrl = "https://api.example.com/v1",
+            TimeoutSeconds = 100,
+            AuthenticationType = HttpAuthenticationType.OAuth2,
+            GrantType = OAuthGrantType.Password,
+            TokenUrl = "https://evil.example.net/token",
+            ClientId = "client",
+            UserName = "reader",
+        });
+
+        // Assert
+        Assert.False(isValid);
+        Assert.False(_secretManager.Has(connection, HttpAuthenticationSecrets.Password));
+    }
+
+    [Theory]
+    [InlineData("SQL01.example.com", SqlServerAuthenticationType.SqlLogin, true)]
+    [InlineData("sql02.example.net", SqlServerAuthenticationType.SqlLogin, false)]
+    [InlineData("sql01.example.com,1444", SqlServerAuthenticationType.SqlLogin, false)]
+    [InlineData("tcp:sql01.example.com", SqlServerAuthenticationType.SqlLogin, false)]
+    [InlineData("sql01.example.com", SqlServerAuthenticationType.EntraServicePrincipal, false)]
+    public async Task TheSqlServerEditor_AsksForThePasswordAgain_WhenTheServerChanges(string server, SqlServerAuthenticationType authentication, bool saves)
+    {
+        // Arrange
+        var connection = new DataConnection { ItemId = "c1", Name = "Warehouse", Connector = SqlServerDataConnector.Name };
+        connection.Put(new SqlServerConnectionSettings { Server = "sql01.example.com", Database = "Warehouse", UserName = "reader" });
+        _secretManager.Set(connection, SqlServerDataConnector.PasswordSecret, "stored");
+        var connector = new SqlServerDataConnector(Options.Create(new DataConnectorNetworkOptions()));
+        var driver = new SqlServerConnectionDisplayDriver(Manager(connector), _secretManager, new PassThroughStringLocalizer<SqlServerConnectionDisplayDriver>());
+        var context = PostedFormUpdateModel.CreateContext(new SqlServerConnectionViewModel
+        {
+            Server = server,
+            Database = "Warehouse",
+            Authentication = authentication,
+            UserName = "reader",
+            ConnectTimeoutSeconds = 15,
+        });
+
+        // Act
+        await driver.UpdateAsync(connection, context);
+
+        // Assert
+        Assert.Equal(saves, context.Updater.ModelState.IsValid);
+        Assert.Equal(saves, _secretManager.Has(connection, SqlServerDataConnector.PasswordSecret));
+    }
+
+    private async Task<bool> UpdateHttpAsync(DataConnection connection, HttpConnectionViewModel posted)
+    {
+        var connector = new HttpApiDataConnector(httpClient: null, authenticator: null, fileFormatManager: null);
+        var driver = new HttpConnectionDisplayDriver(
+            Manager(connector),
+            _secretManager,
+            new DataConnectionEditor(new FakeDataConnectionStore(), new PassThroughStringLocalizer<DataConnectionEditor>()),
+            new PassThroughStringLocalizer<HttpConnectionDisplayDriver>());
+        var context = PostedFormUpdateModel.CreateContext(posted);
+
+        await driver.UpdateAsync(connection, context);
+
+        return context.Updater.ModelState.IsValid;
+    }
+
+    private DataConnection CreateHttp(HttpAuthenticationSettings authentication, string secret)
+    {
+        var connection = new DataConnection { ItemId = "c1", Name = "Orders", Connector = HttpApiDataConnector.Name };
+        connection.Put(new HttpConnectionSettings { BaseUrl = "https://api.example.com/v1", Authentication = authentication });
+        _secretManager.Set(connection, secret, "stored");
+
+        return connection;
+    }
+
+    private static SingleConnectorManager Manager(IDataConnector connector)
+        => new(connector);
+
+    // The connector interface has static members, so a mock can't return it.
+    private sealed class SingleConnectorManager : IDataConnectorManager
+    {
+        private readonly IDataConnector _connector;
+
+        public SingleConnectorManager(IDataConnector connector)
+        {
+            _connector = connector;
+        }
+
+        public IReadOnlyList<DataConnectorDescriptor> GetConnectors()
+            => [];
+
+        public DataConnectorDescriptor GetDescriptor(string name)
+            => null;
+
+        public IDataConnector GetConnector(string name)
+            => _connector;
+    }
+}

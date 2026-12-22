@@ -1,7 +1,9 @@
 using CrestApps.OrchardCore.DataConnectors.Drivers;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Services;
+using CrestApps.Core.Support;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
@@ -21,6 +23,7 @@ internal sealed class DataConnectionStep : NamedRecipeStepHandler
     private readonly IDataConnectorManager _connectorManager;
     private readonly IDataConnectionSecretManager _secretManager;
     private readonly IClock _clock;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -31,12 +34,14 @@ internal sealed class DataConnectionStep : NamedRecipeStepHandler
     /// <param name="connectorManager">The registered connectors.</param>
     /// <param name="secretManager">The manager that protects the connections' secrets.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public DataConnectionStep(
         IDataConnectionStore connectionStore,
         IDataConnectorManager connectorManager,
         IDataConnectionSecretManager secretManager,
         IClock clock,
+        ILogger<DataConnectionStep> logger,
         IStringLocalizer<DataConnectionStep> stringLocalizer)
         : base(StepKey)
     {
@@ -44,6 +49,7 @@ internal sealed class DataConnectionStep : NamedRecipeStepHandler
         _connectorManager = connectorManager;
         _secretManager = secretManager;
         _clock = clock;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -115,15 +121,25 @@ internal sealed class DataConnectionStep : NamedRecipeStepHandler
             connection.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
 
             connection.Properties ??= new Dictionary<string, object>();
+
+            var before = DataConnectionSecretDestinations.Get(_connectorManager, connection);
+
             DataConnectorRecipeJson.MergeProperties(connection.Properties, model.Properties);
+
+            var removed = DataConnectionSecretDestinations.RemoveMoved(_secretManager, connection, before, DataConnectionSecretDestinations.Get(_connectorManager, connection));
 
             foreach (var secret in model.Secrets ?? [])
             {
                 if (!string.IsNullOrWhiteSpace(secret.Key))
                 {
-                    // An empty value keeps the stored secret, as an empty box does in the editor.
+                    // An empty value keeps the stored secret, as an empty box does in the editor, unless the connection moved.
                     _secretManager.Set(connection, secret.Key.Trim(), secret.Value);
                 }
+            }
+
+            if (removed.Any(secret => !_secretManager.Has(connection, secret)))
+            {
+                _logger.LogWarning("The data connection '{ConnectionName}' moved to another server and its credentials were not given for it. The stored ones were removed, because they are not sent to a new server. Enter the credentials of the new server.", connection.Name.SanitizeLogValue());
             }
 
             if (isNew)

@@ -57,18 +57,6 @@ internal sealed class ManageMediaPathPolicy : AIToolPermissionPolicy
         var isList = context.ToolName == ListMediaFilesTool.TheName && paths.Count == 1;
         var isRecursive = isList && context.Arguments.GetFirstValueOrDefault("recursive", false);
 
-        // A recursive list reads every folder below the one it starts in, and each folder can have its own permission.
-        if (isRecursive)
-        {
-            await foreach (var entry in _mediaFileStore.GetDirectoryContentAsync(paths[0], includeSubDirectories: true))
-            {
-                if (entry.IsDirectory)
-                {
-                    paths.Add(entry.Path);
-                }
-            }
-        }
-
         foreach (var path in paths)
         {
             // The path is the resource. It must be passed as an object: a text would name an authorization policy.
@@ -88,18 +76,16 @@ internal sealed class ManageMediaPathPolicy : AIToolPermissionPolicy
             return AIToolAccessDecision.Allow();
         }
 
-        // Every folder of a recursive list was checked above.
-        return AIToolAccessDecision.Allow(new ManageableMediaFolders(isRecursive
-            ? paths.ToHashSet(StringComparer.Ordinal)
-            : await FindManageableFoldersAsync(context, paths[0])));
+        return AIToolAccessDecision.Allow(new ManageableMediaFolders(await FindManageableFoldersAsync(context, paths[0], isRecursive)));
     }
 
-    // As the Media Library: a sub-folder the caller may not manage is left out, and its name is not shown.
-    private async Task<HashSet<string>> FindManageableFoldersAsync(AIToolAccessContext context, string path)
+    // As the Media Library: a sub-folder the caller may not manage is left out, and its name is not shown. A recursive list
+    // reads every folder below the one it starts in, and each folder can have its own permission.
+    private async Task<HashSet<string>> FindManageableFoldersAsync(AIToolAccessContext context, string path, bool includeSubDirectories)
     {
         var folders = new HashSet<string>(StringComparer.Ordinal);
 
-        await foreach (var entry in _mediaFileStore.GetDirectoryContentAsync(path))
+        await foreach (var entry in _mediaFileStore.GetDirectoryContentAsync(path, includeSubDirectories))
         {
             if (entry.IsDirectory && await AuthorizationService.AuthorizeAsync(context.User, MediaPermissions.ManageMediaFolder, (object)entry.Path))
             {

@@ -88,8 +88,8 @@ public static class IngestionSourceCredentials
     /// <param name="changed">The changed connection.</param>
     /// <param name="proxy">Whether to compare the proxy instead of the server.</param>
     /// <returns>
-    /// <see langword="true"/> when the server changes; <see langword="false"/> when it stays or the stored connection names
-    /// none.
+    /// <see langword="true"/> when the server changes, or when the change names one and the stored connection doesn't, as one
+    /// that uses its provider's default address; <see langword="false"/> when it stays.
     /// </returns>
     public static bool HasMoved(string connectionName, JsonObject stored, JsonObject changed, bool proxy = false)
     {
@@ -97,11 +97,6 @@ public static class IngestionSourceCredentials
         ArgumentNullException.ThrowIfNull(changed);
 
         var storedNames = GetAddressNames(stored, proxy);
-
-        if (storedNames.Count == 0)
-        {
-            return false;
-        }
 
         var defaultPort = !proxy && connectionName is not null && _defaultPorts.TryGetValue(connectionName, out var port) ? port : 0;
 
@@ -150,12 +145,12 @@ public static class IngestionSourceCredentials
             return;
         }
 
-        if (GetAddressNames(storedObject, proxy: false).Count > 0)
+        if (GetAddressNames(storedObject, proxy: false).Count > 0 || GetAddressNames(changedObject, proxy: false).Count > 0)
         {
             serverMoved = HasMoved(name, storedObject, changedObject);
         }
 
-        if (GetAddressNames(storedObject, proxy: true).Count > 0)
+        if (GetAddressNames(storedObject, proxy: true).Count > 0 || GetAddressNames(changedObject, proxy: true).Count > 0)
         {
             proxyMoved = HasMoved(name, storedObject, changedObject, proxy: true);
         }

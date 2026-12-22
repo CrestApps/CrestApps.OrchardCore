@@ -476,6 +476,7 @@ public sealed class AIQACohortEvaluator
                 instructions: null,
                 cohort.JudgeDeploymentName,
                 knowledge,
+                cohort.ItemId,
                 cancellationToken);
 
             if (evaluation is not null)
@@ -534,6 +535,7 @@ public sealed class AIQACohortEvaluator
     private sealed class ConversationBatches
     {
         private readonly AIQACohortEvaluator _evaluator;
+        private readonly string _cohortId;
         private readonly string _label;
         private readonly Queue<string[]> _batches;
         private readonly HashSet<string> _loaded = new(StringComparer.Ordinal);
@@ -543,12 +545,8 @@ public sealed class AIQACohortEvaluator
         {
             _evaluator = evaluator;
             _batches = new Queue<string[]>(sessionIds.Distinct(StringComparer.Ordinal).Chunk(BatchSize));
-
-            // As the evaluation's index row holds it.
-            var label = cohort.GetLabel().Trim();
-            _label = label.Length > AIConversationEvaluationIndexSchema.LabelLength
-                ? label[..AIConversationEvaluationIndexSchema.LabelLength]
-                : label;
+            _cohortId = cohort.ItemId;
+            _label = cohort.GetLabel().Trim();
         }
 
         /// <summary>
@@ -566,14 +564,18 @@ public sealed class AIQACohortEvaluator
 
         private async Task LoadAsync(string[] ids, CancellationToken cancellationToken)
         {
-            var label = _label;
             var session = _evaluator._session;
             var collectionName = _evaluator._storeOptions.AICollectionName;
 
-            var scored = (await session.QueryIndex<AIConversationEvaluationIndex>(
-                    index => index.SessionId.IsIn(ids) && index.Label == label,
+            // Two cohorts can have one name, so an evaluation is matched by its cohort. One saved before evaluations named
+            // their cohort is matched by its label.
+            var scored = (await session.Query<AIConversationEvaluation, AIConversationEvaluationIndex>(
+                    index => index.SessionId.IsIn(ids),
                     collectionName)
                 .ListAsync(cancellationToken))
+                .Where(evaluation => string.IsNullOrEmpty(evaluation.CohortId)
+                    ? string.Equals(evaluation.Label, _label, StringComparison.Ordinal)
+                    : string.Equals(evaluation.CohortId, _cohortId, StringComparison.Ordinal))
                 .Select(evaluation => evaluation.SessionId)
                 .ToHashSet(StringComparer.Ordinal);
 
