@@ -330,6 +330,58 @@ public sealed class AgreementChargeHoldTests
         Assert.Equal(kit.Now, (await kit.Harness.FindInvoiceAsync(invoiceId)).SentUtc);
     }
 
+    // A bank takes days to settle a debit: a customer whose payment is on its way isn't told to be late, or suspended.
+    [Fact]
+    public async Task AnInvoiceWithAPaymentInFlight_IsOverdueOnlyOnceThatFallsThrough()
+    {
+        // Arrange (due on issue)
+        string inFlight = null;
+        await using var kit = await CreateAsync(configure: services => PayInFlight(services, () => inFlight));
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        inFlight = Assert.Single(await kit.InvoicesAsync()).TransactionId;
+        kit.Now = kit.Now.AddDays(3);
+
+        // Act
+        await kit.SyncDueAsync();
+        var whileInFlight = (await kit.FindAsync(agreement.ItemId)).OverdueSinceUtc;
+        inFlight = null;
+        await kit.SyncDueAsync();
+
+        // Assert
+        Assert.Null(whileInFlight);
+        Assert.NotNull((await kit.FindAsync(agreement.ItemId)).OverdueSinceUtc);
+        Assert.Equal(["Overdue"], kit.Told.Where(told => told is "Overdue" or "Current"));
+    }
+
+    // The payment can still be returned, so a suspended customer isn't let back in for having sent one.
+    [Fact]
+    public async Task AnOverdueInvoice_StaysOverdueWhileItsPaymentIsInFlight()
+    {
+        // Arrange (due on issue)
+        string inFlight = null;
+        await using var kit = await CreateAsync(configure: services => PayInFlight(services, () => inFlight));
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        kit.Now = kit.Now.AddDays(3);
+        await kit.SyncDueAsync();
+
+        // Act
+        inFlight = Assert.Single(await kit.InvoicesAsync()).TransactionId;
+        await kit.SyncDueAsync();
+
+        // Assert
+        Assert.NotNull((await kit.FindAsync(agreement.ItemId)).OverdueSinceUtc);
+        Assert.Equal(["Overdue"], kit.Told.Where(told => told is "Overdue" or "Current"));
+    }
+
+    private static void PayInFlight(IServiceCollection services, Func<string> transactionId)
+    {
+        var payments = new Mock<IPaymentsInFlight>();
+        payments
+            .Setup(service => service.FindAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, CancellationToken _) => id == transactionId() ? new PaymentAttempt { ItemId = "attempt-1" } : null);
+        services.AddSingleton(payments.Object);
+    }
+
     private static async Task RunHourlyAsync(AgreementBillingKit kit, int hours)
     {
         for (var hour = 0; hour < hours; hour++)

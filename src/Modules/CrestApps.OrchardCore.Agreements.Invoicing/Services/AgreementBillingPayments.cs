@@ -501,13 +501,40 @@ internal sealed class AgreementBillingPayments
     // couldn't be taken off yet: the customer would pay twice.
     private static async Task<bool> IsBeingPaidAsync(IServiceProvider services, AgreementBillingInvoice entry, Invoice invoice, CancellationToken cancellationToken)
     {
-        var payments = services.GetService<IPaymentsInFlight>();
+        if (await IsInFlightAsync(services, invoice, cancellationToken))
+        {
+            return true;
+        }
+
+        if (entry.ChargeState != AgreementInvoiceChargeState.Stopped)
+        {
+            return false;
+        }
+
         var transactions = services.GetRequiredService<ITransactionManager>();
 
         foreach (var id in TransactionsOf(invoice))
         {
-            if (payments is not null && await payments.FindAsync(id, cancellationToken) is not null
-                || entry.ChargeState == AgreementInvoiceChargeState.Stopped && await transactions.FindByIdAsync(id, cancellationToken) is { AutoCharge: not null })
+            if (await transactions.FindByIdAsync(id, cancellationToken) is { AutoCharge: not null })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Whether money for an invoice, in whole or for a part of it, is on its way: a bank takes days to settle a debit.
+    private static async Task<bool> IsInFlightAsync(IServiceProvider services, Invoice invoice, CancellationToken cancellationToken)
+    {
+        if (services.GetService<IPaymentsInFlight>() is not { } payments)
+        {
+            return false;
+        }
+
+        foreach (var id in TransactionsOf(invoice))
+        {
+            if (await payments.FindAsync(id, cancellationToken) is not null)
             {
                 return true;
             }
@@ -709,7 +736,11 @@ internal sealed class AgreementBillingPayments
                 var isClosed = invoice is null
                     || invoice.Status is InvoiceStatus.Void or InvoiceStatus.Uncollectible
                     || invoice.Status == InvoiceStatus.Open && invoice.AmountDue <= 0;
-                var isOverdue = !isClosed && invoice.Status == InvoiceStatus.Open && invoice.DueDate < today;
+
+                // A payment on its way keeps an invoice from falling overdue, as the ledger has it, but doesn't settle one
+                // that already is: only the money does, and the payment can still be returned.
+                var isOverdue = !isClosed && invoice.Status == InvoiceStatus.Open && invoice.DueDate < today
+                    && (entry.IsOverdue || !await IsInFlightAsync(services, invoice, cancellationToken));
 
                 if (invoice?.ReplacedById is { Length: > 0 } replacement && !record.Invoices.Exists(other => other.InvoiceId == replacement))
                 {
