@@ -119,7 +119,8 @@ public sealed class EstimateAcceptanceRequest
     public string IpAddress { get; set; }
 
     /// <summary>
-    /// Gets or sets the signed-in user, if any.
+    /// Gets or sets the signed-in user, if any. The evidence names them as the signer only when the estimate is billed to
+    /// them; otherwise it says that another account was signed in.
     /// </summary>
     public string UserId { get; set; }
 
@@ -140,6 +141,12 @@ public sealed class EstimateAcceptanceRequest
     /// none: the evidence then says so. It is ignored for an acceptance staff record, which no page showed the customer.
     /// </summary>
     public string StatementShown { get; set; }
+
+    /// <summary>
+    /// Gets or sets the SHA-256 of the text the page showed, when the page sends it back. The acceptance is refused when the
+    /// estimate would show another text now, so the evidence never holds something the customer did not read.
+    /// </summary>
+    public string DocumentShownSha256 { get; set; }
 
     /// <summary>
     /// Gets or sets the day it is in the site's time zone, which decides whether the estimate has expired.

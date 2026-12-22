@@ -27,9 +27,16 @@ public sealed class AssentEvidence
     public string SignerEmail { get; set; }
 
     /// <summary>
-    /// Gets or sets the id of the signed-in user who signed, when they were signed in.
+    /// Gets or sets the id of the user who signed, when the signer was signed in as the user the document was meant for.
     /// </summary>
     public string SignerUserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of a user who was signed in on the browser when the document was signed, but whom nothing links
+    /// to the signer, such as a colleague whose computer was used. It is a circumstance of the signature: never treat this
+    /// user as the person who signed.
+    /// </summary>
+    public string OtherSignedInUserId { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the staff member who recorded the assent, when it was given somewhere else (<see cref="AssentMethod.Recorded"/>).

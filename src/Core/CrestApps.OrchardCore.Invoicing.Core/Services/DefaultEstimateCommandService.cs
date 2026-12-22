@@ -2,6 +2,8 @@ using System.Globalization;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Numbering;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Signatures.Core.Services;
 using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Signatures.Services;
 using Microsoft.AspNetCore.Http;
@@ -190,8 +192,20 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
+            // What the customer accepts is the document their page shows, with what the template and other modules add to it.
+            var document = await _serviceProvider.GetRequiredService<IInvoiceDocumentBuilder>().BuildAsync(estimate, cancellationToken);
+            var documentText = EstimateAcceptanceText.Write(estimate, document);
+
+            if (!string.IsNullOrEmpty(request.DocumentShownSha256) && !AssentHashing.Matches(documentText, request.DocumentShownSha256))
+            {
+                result.Fail(S["The estimate changed while you read it. Read it again, then accept it."]);
+
+                return null;
+            }
+
             var now = _clock.UtcNow;
             var recorded = !string.IsNullOrEmpty(request.RecordedByUserId);
+            var isCustomer = !string.IsNullOrEmpty(request.UserId) && estimate.BillTo?.Party == new PartyRef(PartyKinds.User, request.UserId);
             var statement = recorded ? null : request.StatementShown?.Trim();
 
             // The evidence is kept the way every signature and assent is. An acceptance staff record for the customer
@@ -201,11 +215,12 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             {
                 Method = recorded ? AssentMethod.Recorded : AssentMethod.Typed,
                 SignerName = name,
-                SignerUserId = recorded ? null : request.UserId,
+                SignerUserId = !recorded && isCustomer ? request.UserId : null,
+                OtherSignedInUserId = recorded || isCustomer ? null : request.UserId,
                 RecordedByUserId = request.RecordedByUserId,
                 DocumentTitle = S["Estimate {0}", estimate.Number].Value,
                 DocumentVersion = estimate.Revision.ToString(CultureInfo.InvariantCulture),
-                DocumentText = EstimateAcceptanceText.Write(estimate),
+                DocumentText = documentText,
                 DocumentFormat = EstimateAcceptanceText.Format,
                 KeepDocumentText = true,
                 ConsentText = string.IsNullOrEmpty(statement) || string.IsNullOrWhiteSpace(estimate.Terms)

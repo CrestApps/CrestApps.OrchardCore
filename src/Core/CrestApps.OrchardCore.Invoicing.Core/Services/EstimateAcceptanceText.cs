@@ -1,27 +1,31 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.BusinessDocuments.Models;
 using CrestApps.OrchardCore.Invoicing.Models;
 
 namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 
 /// <summary>
-/// Writes what an estimate says as one text, which the evidence of its acceptance keeps with its SHA-256. The fields and
-/// their names are written out here, not taken from the models: a field added to a model later never changes what an
-/// acceptance looks like. Anyone can check an acceptance from the evidence alone, without the estimate.
+/// Writes what an estimate says as one text, which the evidence of its acceptance keeps with its SHA-256: its values, and
+/// the document its page showed the customer, with what the template and other modules added to it. The fields and their
+/// names are written out here, not taken from the models: a field added to a model later never changes what an acceptance
+/// looks like. Anyone can check an acceptance from the evidence alone, without the estimate.
 /// </summary>
 /// <remarks>
 /// Never change what a version writes. To write something else, add the next version and keep <see cref="Format"/> in step;
-/// acceptances kept before stay as they are, because their text is kept, not made again.
+/// acceptances kept before stay as they are, because their text is kept, not made again. <c>estimate/1</c> had the values
+/// without the document.
 /// </remarks>
 public static class EstimateAcceptanceText
 {
     /// <summary>
     /// The name and version of the format, kept as <c>AssentEvidence.DocumentFormat</c>.
     /// </summary>
-    public const string Format = "estimate/1";
+    public const string Format = "estimate/2";
 
     private static readonly JsonSerializerOptions _options = new()
     {
@@ -33,14 +37,16 @@ public static class EstimateAcceptanceText
     };
 
     /// <summary>
-    /// Writes everything the customer reads on an estimate: its number and revision, dates, currency, parties, purchase
-    /// order, reference, lines, charges, taxes, totals, deposit, notes, terms and footer.
+    /// Writes the values of an estimate (its number and revision, dates, currency, parties, purchase order, reference,
+    /// lines, charges, taxes, totals, deposit, notes, terms and footer) and the document the customer reads.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
+    /// <param name="document">The document its page shows, from <c>IInvoiceDocumentBuilder</c>.</param>
     /// <returns>The text.</returns>
-    public static string Write(Estimate estimate)
+    public static string Write(Estimate estimate, BusinessDocument document)
     {
         ArgumentNullException.ThrowIfNull(estimate);
+        ArgumentNullException.ThrowIfNull(document);
 
         var content = new JsonObject
         {
@@ -64,9 +70,80 @@ public static class EstimateAcceptanceText
             ["notes"] = estimate.Notes,
             ["terms"] = estimate.Terms,
             ["footer"] = estimate.Footer,
+            ["document"] = Document(document),
         };
 
         return content.ToJsonString(_options);
+    }
+
+    // Everything the page prints but the status, which says how the estimate stands and not what it offers.
+    private static JsonObject Document(BusinessDocument document)
+    {
+        var columns = (document.Columns ?? []).Where(column => column is not null).ToArray();
+
+        return new JsonObject
+        {
+            ["title"] = document.Title,
+            ["number"] = document.Number,
+            ["watermark"] = document.Watermark,
+            ["issuer"] = Party(document.Issuer),
+            ["recipientTitle"] = document.RecipientTitle,
+            ["recipient"] = Party(document.Recipient),
+            ["shipToTitle"] = document.ShipToTitle,
+            ["shipTo"] = Party(document.ShipTo),
+            ["fields"] = new JsonArray([.. (document.Fields ?? []).Where(field => field is not null).Select(field => new JsonObject
+            {
+                ["label"] = field.Label,
+                ["value"] = field.Value,
+            })]),
+            ["columns"] = new JsonArray([.. columns.Select(column => JsonValue.Create(column.Title))]),
+            ["rows"] = new JsonArray([.. (document.Rows ?? []).Where(row => row is not null).Select(row => Row(row, columns))]),
+            ["totals"] = new JsonArray([.. (document.Totals ?? []).Where(total => total is not null).Select(total => new JsonObject
+            {
+                ["label"] = total.Label,
+                ["value"] = total.Value,
+            })]),
+            ["sections"] = new JsonArray([.. (document.Sections ?? []).Where(section => section is not null).Select(section => new JsonObject
+            {
+                ["title"] = section.Title,
+                ["text"] = section.Text,
+                ["imageSha256"] = section.Image is null ? null : Convert.ToHexStringLower(SHA256.HashData(section.Image)),
+                ["imageDescription"] = section.ImageDescription,
+            })]),
+            ["footer"] = document.Footer,
+        };
+    }
+
+    private static JsonObject Party(BusinessDocumentParty party)
+        => party is null
+            ? null
+            : new JsonObject
+            {
+                ["name"] = party.Name,
+                ["lines"] = new JsonArray([.. (party.Lines ?? []).Select(line => JsonValue.Create(line))]),
+                ["taxId"] = party.TaxId,
+                ["email"] = party.Email,
+                ["phone"] = party.Phone,
+                ["website"] = party.Website,
+            };
+
+    // The cells in the order of the columns. A heading or a note may have its text in a cell no column shows, which the page
+    // prints across the row, so those cells follow by name.
+    private static JsonObject Row(BusinessDocumentRow row, BusinessDocumentColumn[] columns)
+    {
+        var cells = row.Cells ?? new Dictionary<string, string>();
+        var shown = columns.Select(column => column.Name is not null && cells.TryGetValue(column.Name, out var value) ? value : null);
+        var others = cells
+            .Where(cell => !columns.Any(column => string.Equals(column.Name, cell.Key, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(cell => cell.Key, StringComparer.Ordinal)
+            .Select(cell => cell.Value);
+
+        return new JsonObject
+        {
+            ["kind"] = row.Kind.ToString(),
+            ["cells"] = new JsonArray([.. shown.Concat(others).Select(cell => JsonValue.Create(cell))]),
+            ["detail"] = row.Detail,
+        };
     }
 
     private static JsonObject Issuer(DocumentIssuer issuer)
