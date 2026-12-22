@@ -244,6 +244,14 @@ internal sealed class AgreementBillingService : IAgreementBillingService
             bills = true;
 
             var changed = false;
+
+            // The activation itself may have started the billing already: what this caller agreed counts from now on.
+            if (start?.CollectionMode is { } agreed && record.DefaultCollectionMode != agreed)
+            {
+                record.DefaultCollectionMode = agreed;
+                changed = true;
+            }
+
             var mode = AgreementBillingReader.CollectionModeOf(agreement, record);
 
             if (record.CollectionMode != mode)
@@ -268,7 +276,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
                     changed = true;
                 }
 
-                if (terms.BillFrom is { } from && record.BillFrom != from)
+                if ((terms.BillFrom ?? start?.BillFrom) is { } from && record.BillFrom != from)
                 {
                     record.BillFrom = from;
                     changed = true;

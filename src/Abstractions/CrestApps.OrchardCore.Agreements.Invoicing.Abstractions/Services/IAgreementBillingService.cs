@@ -11,7 +11,9 @@ public interface IAgreementBillingService
 {
     /// <summary>
     /// Creates the billing of an agreement that was just activated, such as one made from an accepted estimate, and bills
-    /// what is due. Calling it again changes nothing; without it, billing starts on its own shortly after the activation.
+    /// what is due. Without it, billing starts on its own with the activation. Calling it again bills nothing more. What it
+    /// is told counts from then on, unless the agreement has <see cref="AgreementBillingTerms"/> that say otherwise. To
+    /// have the very first invoice collected as agreed, put those on the agreement before it is activated.
     /// </summary>
     /// <param name="agreementId">The agreement, active.</param>
     /// <param name="start">How to bill it, or <see langword="null"/> for the agreement's own terms.</param>

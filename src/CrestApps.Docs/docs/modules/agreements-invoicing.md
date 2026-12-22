@@ -57,6 +57,10 @@ Turning the feature off loses nothing. Its plans wait, since a plan whose `Sourc
 | Canceled or ended | The plans stop. What was due is still billed, and so is the overage of its last period when it closes |
 | Amended | Each day is billed on the terms in effect that day, from the amendment's effective day. More of something inside a billed period is a charge for its days, less is a credit |
 | Renewed | The renewal has plans of its own from its first day |
+| Canceled with a renewal that hasn't started | Neither is billed any more |
+| Expired, then given a later end | It goes on where it stopped: its plans run again, and only the days that weren't billed are |
+| Hours removed | Their period closes at the change and its overage is billed at the rate it had |
+| Work that turns up after a period closed | It is billed as Agreements counts it: with the next period, or as a record of its own, which is a line of its own. A closed record keeps its days, hours and rate, whatever the agreement's terms or time zone become |
 | Collected by hand from now on | Scheduled charges are canceled, and no invoice is charged any more |
 
 **Credits.** Days that were billed and no longer run go on a **draft** credit note of the invoice that billed them. Someone reviews and issues it, and decides whether it lowers what is owed, is refunded or is kept as credit. With `CreditUnusedDays` off, there is no credit note and the days are waived.
@@ -84,18 +88,23 @@ Customers find their invoices where all their invoices are, and see only those o
 ## Use it from code
 
 ```csharp
-// Start the billing of an agreement in force, with what was agreed when it was accepted.
-var result = await billing.StartAsync(agreementId, new AgreementBillingStart
-{
-    CollectionMode = AgreementCollectionMode.AutoPay,
-});
+// What was agreed when it was accepted, on the agreement before it is activated.
+agreement.Put(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.AutoPay });
+await agreements.CreateAsync(agreement);
+await session.SaveChangesAsync();
+await lifecycle.ApplyAsync(agreement.ItemId, AgreementAction.Activate);
+
+// Billing starts with the activation; this makes sure of it, and gives what was billed or why nothing was.
+var result = await billing.StartAsync(agreement.ItemId);
 ```
+
+`AgreementBillingStart` gives `StartAsync` a mode and a first day for an agreement without terms of its own. Its activation may have issued an invoice by then, so they count for what follows.
 
 `IAgreementBillingService`:
 
 | Member | What it does |
 | --- | --- |
-| `StartAsync(agreementId, start)` | Starts the billing of an agreement in force and brings it up to date. Repeating it changes nothing |
+| `StartAsync(agreementId, start)` | Starts the billing of an agreement in force and brings it up to date. Repeating it bills nothing more |
 | `SyncAsync(agreementId)` | Brings it up to date: plans, what is due, credits, payment |
 | `SyncDueAsync()` | Every agreement that needs it; the **Agreement billing** background task runs it hourly |
 | `FindAsync(agreementId)` | The billing record, or `null` |

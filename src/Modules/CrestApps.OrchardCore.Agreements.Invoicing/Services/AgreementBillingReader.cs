@@ -221,8 +221,10 @@ internal sealed class AgreementBillingReader
     {
         foreach (var period in agreement.ClosedPeriods ?? [])
         {
-            // The amounts of a closed period never change: time recorded after it closed counts in the period it is
-            // recorded in, and is billed with that one.
+            // What a closed period holds never changes: neither its amounts and rate, nor its days, which are those of its
+            // StartUtc and EndUtc in the time zone the agreement had, so they aren't worked out again. One closed early,
+            // by a change of terms, is billed for what was used until then. Time recorded after a period closed counts in
+            // the period it is recorded in, and is billed with that one.
             if (period.IsHistory
                 || period is not { Kind: EntitlementKind.Hours, Overage: > 0, OverageRate: > 0 }
                 || period.End < record.BillFrom

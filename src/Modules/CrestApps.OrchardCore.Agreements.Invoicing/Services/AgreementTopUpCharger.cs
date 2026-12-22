@@ -57,8 +57,17 @@ internal sealed class AgreementTopUpCharger : IAgreementTopUpCharger
 
         var key = AgreementBillingReader.KeyOfTopUp(purchase.Id);
 
-        if (record.Charges.Exists(charge => charge.Key == key))
+        var amount = CurrencyScale.Round(price, record.Currency);
+
+        if (record.Charges.Find(charge => charge.Key == key) is { } written)
         {
+            // Tried again for a purchase that wasn't saved, perhaps at another price since.
+            if (written.InvoiceId is null && written.Amount != amount)
+            {
+                written.Amount = amount;
+                await _records.UpdateAsync(record, cancellationToken);
+            }
+
             return null;
         }
 
@@ -75,7 +84,7 @@ internal sealed class AgreementTopUpCharger : IAgreementTopUpCharger
             Kind = AgreementBillingChargeKind.TopUp,
             Description = S["Top-up: {0}", string.IsNullOrWhiteSpace(entitlement.Name) ? agreement.Name : entitlement.Name],
             Quantity = 1,
-            Amount = CurrencyScale.Round(price, record.Currency),
+            Amount = amount,
             ServiceStart = purchase.From,
             ServiceEnd = purchase.To,
             DueDate = today,
