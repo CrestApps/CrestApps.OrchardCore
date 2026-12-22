@@ -90,7 +90,7 @@ Periods follow the calendar in the site's time zone: a week runs from Monday to 
 services.AddPaymentAuthorizationObserver<PlanAuthorizationObserver>();
 ```
 
-`GrantedAsync`, `RevokedAsync` and `ExpiredAsync` run after the change is saved, each observer in a scope of its own. Throw when it fails: it is told again later, less and less often. Make it safe to run twice.
+`GrantedAsync`, `RevokedAsync` and `ExpiredAsync` run after the change is saved, each observer in a scope of its own. Throw when it fails: it is told again later, less and less often. Make it safe to run twice. An observer whose feature is off when the change is made isn't told, so never rely on being told to stop charging: `ReserveAsync` is what refuses.
 
 | Status | Meaning |
 | --- | --- |

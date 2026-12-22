@@ -11,14 +11,9 @@ public sealed class LeasedWorkRunnerOptions<T>
     where T : CatalogItem, ILeasedWorkItem
 {
     /// <summary>
-    /// Gets or sets how many items are claimed at a time.
+    /// Gets or sets how many items one run takes at most, so a long backlog never holds the background task.
     /// </summary>
-    public int BatchSize { get; set; } = 20;
-
-    /// <summary>
-    /// Gets or sets how many batches one run takes, so a long backlog never holds the background task.
-    /// </summary>
-    public int MaxBatches { get; set; } = 10;
+    public int MaxPerRun { get; set; } = 200;
 
     /// <summary>
     /// Gets or sets how long a claim lasts. Longer than the work ever takes.

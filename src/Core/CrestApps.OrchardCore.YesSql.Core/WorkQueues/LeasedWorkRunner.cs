@@ -71,7 +71,8 @@ public sealed class LeasedWorkRunner<T>
     }
 
     /// <summary>
-    /// Does the work that is due, up to the run's budget.
+    /// Does the work that is due, up to the most one run takes. Each item is claimed only when its turn comes, so its lease
+    /// never runs out while others are done before it.
     /// </summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests. Work already claimed is finished.</param>
     /// <returns>How many items were done and how many were not.</returns>
@@ -80,25 +81,23 @@ public sealed class LeasedWorkRunner<T>
         var done = 0;
         var failed = 0;
 
-        for (var batch = 0; batch < _options.MaxBatches && !cancellationToken.IsCancellationRequested; batch++)
+        while (done + failed < _options.MaxPerRun && !cancellationToken.IsCancellationRequested)
         {
-            var claimed = await _queue.ClaimDueAsync(_options.BatchSize, _options.Lease, cancellationToken);
+            var claimed = await _queue.ClaimDueAsync(1, _options.Lease, cancellationToken);
 
-            foreach (var work in claimed)
+            if (claimed.Count == 0)
             {
-                if (await SettleAsync(work))
-                {
-                    done++;
-                }
-                else
-                {
-                    failed++;
-                }
+                // Nothing is due, or another server took it first and goes on with the rest.
+                break;
             }
 
-            if (claimed.Count < _options.BatchSize)
+            if (await SettleAsync(claimed[0]))
             {
-                break;
+                done++;
+            }
+            else
+            {
+                failed++;
             }
         }
 
