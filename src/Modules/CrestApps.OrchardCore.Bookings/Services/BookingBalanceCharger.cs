@@ -143,6 +143,15 @@ public sealed class BookingBalanceCharger
 
         var stored = await _balances.FindByIdAsync(balance.ItemId, cancellationToken) ?? balance;
 
+        if (charged.Succeeded &&
+            charged.ChargeStatus is null or SavedPaymentMethodChargeStatus.NotCharged &&
+            await _transactions.FindByIdAsync(balance.TransactionId, cancellationToken) is { } current &&
+            await SettleIfClosedAsync(stored, current, cancellationToken))
+        {
+            // Paid, waived or canceled while the charge waited for its turn: nothing was left to charge.
+            return null;
+        }
+
         return charged.HeldReason ?? stored.LastFailure ?? charged.Transaction?.AutoCharge?.LastFailure ?? string.Join(" ", charged.Errors);
     }
 

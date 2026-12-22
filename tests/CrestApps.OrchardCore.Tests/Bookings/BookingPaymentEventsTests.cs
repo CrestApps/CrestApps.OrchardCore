@@ -289,6 +289,46 @@ public sealed class BookingPaymentEventsTests
         Assert.Empty(_recorder.Received);
     }
 
+    // Paid from the pay link, waived or canceled while the charge waited for its turn: the charge service then charges
+    // nothing and gives no reason, so staff read that it wasn't charged, with nothing after it.
+    [Theory]
+    [InlineData("paid", BookingBalanceStatus.Paid)]
+    [InlineData("waived", BookingBalanceStatus.Paid)]
+    [InlineData("canceled", BookingBalanceStatus.Canceled)]
+    public async Task ChargeAsync_WhenNothingIsOwedAnyMoreOnceItIsItsTurn_SettlesTheBalance(string change, BookingBalanceStatus expected)
+    {
+        // Arrange
+        _bookings.Add(NewBooking("b1", BookingStatus.Confirmed, total: 500m, confirmed: true));
+        _balance = NewBalance();
+        _balance.NextAttemptUtc = _now;
+
+        var transaction = NewBalanceTransaction();
+        transaction.TotalAmount = 400m;
+        transaction.Status = TransactionStatus.Outstanding;
+        transaction.AutoCharge = new TransactionAutoCharge { SourceSessionId = "deposit-session", NextAttemptUtc = _now };
+
+        var charges = new Mock<ISavedPaymentMethodChargeService>();
+        charges
+            .Setup(service => service.ChargeAsync("tx1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                transaction.AutoCharge = null;
+                transaction.AmountPaid = change == "paid" ? 400m : 0m;
+                transaction.AmountAdjusted = change == "waived" ? 400m : 0m;
+                transaction.Status = change == "canceled" ? TransactionStatus.Canceled : TransactionStatus.Paid;
+
+                return new SavedPaymentMethodChargeResult { Transaction = transaction };
+            });
+
+        // Act
+        var failure = await CreateCharger(transaction, charges.Object).ChargeAsync(_balance, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(failure);
+        Assert.Equal((expected, (DateTime?)null), (_balance.Status, _balance.NextAttemptUtc));
+        Assert.Empty(_recorder.Failed);
+    }
+
     [Fact]
     public async Task RecordReturnedAsync_MakesAPaidBalanceOwedAgain_AndReportsItOnce()
     {
