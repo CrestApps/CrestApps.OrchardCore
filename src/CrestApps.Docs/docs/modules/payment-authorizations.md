@@ -62,13 +62,15 @@ The text is written once, from the template of the rail, and kept with its versi
 In a name, a title, a message or a reason, these are masked down to the last four digits, and refused in the description:
 
 - Eight digits or more in a row, and twelve or more in groups, such as `4242 4242 4242 4242`.
-- Eight to eleven digits in groups near a word for an account or a card, such as `routing 021 000 021`, and five or more right behind one, such as `account 1234 567`. Without such a word, eight to eleven digits in groups stay on purpose: they are mostly phone numbers and record numbers.
+- Eight to eleven digits in groups near a word for an account or a card, such as `routing 021 000 021`, and five or more right behind one, such as `account 1234 567`. A whole amount right behind **debit** or **credit**, such as `ACH debit 25000`, stays. Without such a word, eight to eleven digits in groups stay on purpose: they are mostly phone numbers and record numbers.
+
+- An IBAN, also in groups, such as `NL91 ABNA 0417 1643 00`.
 
 These stay:
 
-- Dates, such as `2026-12-31` and `12/31/2026`.
-- A phone number in groups, such as `702-555-0100`, and one with a plus sign and its country code, such as `+17025550100`, unless a word for an account is near. One without groups or a plus sign, such as `7025550100`, is masked: nothing tells it from an account number.
-- In the title of a record only, up to twelve digits behind a usual word for a record, such as `INV-2026120001`, `SO-20261222-0001` or `WO#20261222`. Behind any other word, eight digits in a row are masked, because it may be the name of a bank.
+- Dates, such as `2026-12-31` and `12/31/2026`, months such as `12/2026`, and ranges such as `2026 - 2027`. With more digits right beside it, a month or a range with spaces counts as a part of the number.
+- A phone number in groups, such as `702-555-0100`, and one with a plus sign and its country code, such as `+17025550100`, unless a word for an account is near. More than twelve digits behind a plus sign must be in groups, such as `+49 1512 3456789`. One without groups or a plus sign, such as `7025550100`, is masked: nothing tells it from an account number.
+- In the title of a record only, up to twelve digits behind a usual word for a record or the prefix one of our modules gives its numbers, such as `INV-2026120001`, `SA-2026120001` or `WO#20261222`. Behind any other word, eight digits in a row are masked, because it may be the name of a bank.
 
 The name of the payment method and the name of the signer hold no number at all: five digits in a row, or eight in groups, are refused.
 

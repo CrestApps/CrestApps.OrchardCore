@@ -1,4 +1,10 @@
+using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Assets.Core.Services;
+using CrestApps.OrchardCore.Dispatch;
 using CrestApps.OrchardCore.SensitiveData;
+using CrestApps.OrchardCore.Skills;
+using CrestApps.OrchardCore.Transactions.FinancialDocuments;
+using CrestApps.OrchardCore.WorkOrders;
 
 namespace CrestApps.OrchardCore.Tests.Core.Security;
 
@@ -26,6 +32,18 @@ public sealed class AccountNumberMaskTests
     [InlineData("The account ending in 1234, or card 5678")]
     [InlineData("Charge my card 1500.00 a month")]
     [InlineData("Invoice 1234-5678 on my card")]
+    [InlineData("Card support 2026 - 2027")]
+    [InlineData("Bank fees 2026 \u2013 2027")]
+    [InlineData("Credit line 01/2026 - 12/2026")]
+    [InlineData("Card 12/2026")]
+    [InlineData("Support 2026-01 - 2026-12")]
+    [InlineData("Bank fees 2026-12-31 - 01/2027")]
+    [InlineData("Monthly ACH debit 25000")]
+    [InlineData("Credit: 1500")]
+    [InlineData("Credit 25000 a month")]
+    [InlineData("+442079460958")]
+    [InlineData("+86 138 1234 1078 2026-12-31")]
+    [InlineData("+49 1512 3456789")]
     [InlineData("Invoice INV-2026-000123")]
     [InlineData("Contoso")]
     [InlineData("")]
@@ -53,6 +71,15 @@ public sealed class AccountNumberMaskTests
     [InlineData("000123456789, 2026-01-01 - 2026-12-31", "********6789, 2026-01-01 - 2026-12-31")]
     [InlineData("12-03-45 12345678", "**-**-** ****5678")]
 
+    [InlineData("4242 4242 4242 4242 12/2026", "**** **** **** **** **/2026")]
+    [InlineData("4242 4242 2026 - 2027", "**** **** **** - 2027")]
+
+    // An IBAN in groups, which holds letters too.
+    [InlineData("NL91 ABNA 0417 1643 00", "NL** ABNA **** **43 00")]
+    [InlineData("Pay to nl91-abna-0417-1643-00 now", "Pay to nl**-abna-****-**43-00 now")]
+    [InlineData("NL91ABNA0417164300", "NL**ABNA******4300")]
+    [InlineData("GB29 NWBK 6016 1331 9268 19", "GB** NWBK **** **** **68 19")]
+
     // What only looks like a date is a part of the number.
     [InlineData("4242-2026-12-31-4242-4242", "****-****-**-**-****-4242")]
     [InlineData("2026-13-45 2026-13-45", "****-**-** ****-13-45")]
@@ -72,6 +99,11 @@ public sealed class AccountNumberMaskTests
     [InlineData("Use A/C 1234 5678", "Use A/C **** 5678")]
     [InlineData("1234 5678 A/C", "**** 5678 A/C")]
     [InlineData("account number 12345", "account number *2345")]
+    [InlineData("Account number. 021 000 021", "Account number. *** **0 021")]
+    [InlineData("debit card 12345678", "debit card ****5678")]
+    [InlineData("debit 1234 567", "debit ***4 567")]
+    [InlineData("debit number 12345", "debit number *2345")]
+    [InlineData("account a 1234 5678", "account a **** 5678")]
     [InlineData("Sort code 12-34-56", "Sort code **-34-56")]
     [InlineData("IBAN: 1234 567", "IBAN: ***4 567")]
     [InlineData("My account phone 702-555-0100, account 702-555-0100", "My account phone 702-555-0100, account ***-***-0100")]
@@ -90,6 +122,10 @@ public sealed class AccountNumberMaskTests
     [InlineData("+1 702 555 0100 12345678", "+* *** *** **** ****5678")]
     [InlineData("X+17025550100", "X+*******0100")]
     [InlineData("Call 7025550100", "Call ******0100")]
+    [InlineData("+424242424242,4242", "+************,4242")]
+    [InlineData("+4242424242423", "+*********2423")]
+    [InlineData("+4242 4242 4242 423", "+**** **** ***2 423")]
+    [InlineData("+378 2822 4631 0005 2026-12-31", "+*** **** **** 0005 2026-12-31")]
     public void APlusSign_LetsOnlyAPhoneNumberThrough(string text, string kept)
         => Assert.Equal(kept, AccountNumberMask.Apply(text));
 
@@ -118,6 +154,34 @@ public sealed class AccountNumberMaskTests
     }
 
     [Theory]
+    [InlineData(AgreementsConstants.NumberPrefix)]
+    [InlineData(DispatchConstants.VisitNumberPrefix)]
+    [InlineData(SkillsConstants.DefaultCertificateNumberPrefix)]
+    [InlineData(WorkOrdersConstants.NumberPrefix)]
+    [InlineData(AssetNumbers.Prefix)]
+
+    // Tickets, estimates, purchase orders and returns.
+    [InlineData("T-")]
+    [InlineData("EST-")]
+    [InlineData("PO-")]
+    [InlineData("RMA-")]
+    public void TheNumbersOurModulesGive_StayInATitle(string prefix)
+        => Assert.Equal($"Contoso {prefix}2026120001", AccountNumberMask.ApplyToTitle($"Contoso {prefix}2026120001"));
+
+    [Theory]
+    [InlineData(FinancialDocumentKind.Receipt)]
+    [InlineData(FinancialDocumentKind.Invoice)]
+    [InlineData(FinancialDocumentKind.CreditNote)]
+    [InlineData(FinancialDocumentKind.RefundDocument)]
+    public void TheNumbersOfFinancialDocuments_StayInATitle(FinancialDocumentKind kind)
+    {
+        var pattern = FinancialDocumentSeries.GetDefaultFormat(kind).Pattern;
+        var number = pattern[..pattern.IndexOf('{', StringComparison.Ordinal)] + "2026120001";
+
+        Assert.Equal(number, AccountNumberMask.ApplyToTitle(number));
+    }
+
+    [Theory]
     [InlineData("ACCT-000123456789", "ACCT-********6789")]
     [InlineData("Account#12345678", "Account#****5678")]
     [InlineData("BankAcct-12345678", "BankAcct-****5678")]
@@ -126,6 +190,8 @@ public sealed class AccountNumberMaskTests
     [InlineData("Account/INV-12345678", "Account/INV-****5678")]
     [InlineData("Chase-123456789012", "Chase-********9012")]
     [InlineData("Konto-12345678", "Konto-****5678")]
+    [InlineData("N/A-12345678", "N/A-****5678")]
+    [InlineData("Plan-B-A-12345678", "Plan-B-A-****5678")]
     [InlineData("ACCT-NO-12345678", "ACCT-NO-****5678")]
     [InlineData("ACH-12345678", "ACH-****5678")]
     [InlineData("IBAN-12345678", "IBAN-****5678")]
