@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.PaymentAuthorizations.Core.FollowUps;
 using CrestApps.OrchardCore.PaymentAuthorizations.Models;
 using CrestApps.OrchardCore.PaymentAuthorizations.Services;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.SensitiveData;
 using CrestApps.OrchardCore.Signatures.Core.Services;
 using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Signatures.Services;
@@ -129,7 +130,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
 
         // Part of the text that is signed. It comes from the payer's record, which staff can't always change, so a number in
         // it is masked instead of refused.
-        authorization.PayerName = Fit(PaymentMethodDetails.MaskAccountNumber(authorization.PayerName), MaxNameLength);
+        authorization.PayerName = Fit(AccountNumberMask.Apply(authorization.PayerName), MaxNameLength);
         request.Initialize?.Invoke(authorization);
         authorization.Scope.SourceName = Fit(PlainText.OneLine(await GetSourceNameAsync(authorization.Scope, cancellationToken)), MaxNameLength);
 
@@ -164,7 +165,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
                     UserId = authorization.SignerUserId,
                     Party = authorization.Payer,
                 },
-                Message = PaymentMethodDetails.Mask(Clean(request.Message)),
+                Message = AccountNumberMask.Apply(Clean(request.Message)),
                 RequestedByUserId = authorization.RequestedByUserId,
                 RequestedByName = Clean(request.RequestedByName),
                 SendEmail = request.SendEmail,
@@ -300,7 +301,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
             return result.Fail(S["The payment authorization was not found."]);
         }
 
-        var reason = Fit(PaymentMethodDetails.Mask(Clean(revoke.Reason)), MaxReasonLength);
+        var reason = Fit(AccountNumberMask.Apply(Clean(revoke.Reason)), MaxReasonLength);
         var requestClosed = false;
 
         if (found.Status == PaymentAuthorizationStatus.Pending)
@@ -639,7 +640,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
             result.Fail(S["The name of the person who signs must not hold an account or card number."]);
         }
 
-        if (PaymentMethodDetails.HasAccountNumber(PlainText.OneLine(scope.SourceDescription)))
+        if (AccountNumberMask.IsFound(PlainText.OneLine(scope.SourceDescription)))
         {
             result.Fail(S["The description of the payments must not hold an account or card number."]);
         }
@@ -889,7 +890,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
 
         authorization.Status = status;
         authorization.EndedUtc = now;
-        authorization.EndReason = Fit(PaymentMethodDetails.Mask(Clean(reason)), MaxReasonLength);
+        authorization.EndReason = Fit(AccountNumberMask.Apply(Clean(reason)), MaxReasonLength);
         authorization.RetainUntilUtc = await _retention.GetRetainUntilUtcAsync(now);
     }
 
@@ -904,7 +905,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
 
             case PaymentAuthorizationSourceScope.Record:
                 var kind = _descriptions.GetKind(_records.GetSource(scope.Source.Kind), scope.Source.Kind);
-                var title = PaymentMethodDetails.MaskAccountNumber(PlainText.OneLine((await _records.GetSummaryAsync(scope.Source, cancellationToken))?.Title));
+                var title = AccountNumberMask.ApplyToTitle(PlainText.OneLine((await _records.GetSummaryAsync(scope.Source, cancellationToken))?.Title));
 
                 return string.IsNullOrWhiteSpace(title) ? scope.Source.ToString() : S["{0}: {1}", kind, title].Value;
 

@@ -4,6 +4,7 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.SensitiveData;
 using CrestApps.OrchardCore.Signatures.Core.FollowUps;
 using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Signatures.Services;
@@ -360,7 +361,8 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
                 return result.Fail(GetStateMessage(result.LinkState));
             }
 
-            var text = Clean(reason);
+            // Kept on the request and copied to the timeline of the record, so a number typed here would stay in both.
+            var text = AccountNumberMask.Apply(Clean(reason));
 
             request.Status = SignatureRequestStatus.Declined;
             request.ClosedUtc = DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc);
@@ -415,7 +417,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
             request.Status = SignatureRequestStatus.Revoked;
             request.ClosedUtc = DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc);
             request.RevokedByUserId = Clean(userId);
-            request.RevokeReason = Clean(reason);
+            request.RevokeReason = AccountNumberMask.Apply(Clean(reason));
 
             followUps = await _followUps.AddAsync(request, SignatureRequestEvent.Revoked, CancellationToken.None);
 

@@ -305,6 +305,49 @@ public sealed partial class PaymentAuthorizationTests
     }
 
     [Fact]
+    public async Task ADateRangeOrARecordNumber_StaysInTheSignedText()
+    {
+        // Arrange: a record whose title holds both.
+        const string Title = "INV-20261222-0001, support 2026-01-01 - 2026-12-31";
+        var payer = await CreatePayerAsync();
+        var covered = await RequestAsync(payer);
+        await ChangeAsync(covered.Authorization.ItemId, authorization => authorization.PayerName = Title);
+
+        // Act
+        var requested = await RequestAsync(payer, change: create =>
+        {
+            create.Scope.SourceScope = PaymentAuthorizationSourceScope.Record;
+            create.Scope.Source = new RecordRef(PaymentAuthorizationsConstants.RecordKind, covered.Authorization.ItemId);
+            create.Scope.SourceDescription = "support 2026-01-01 - 2026-12-31";
+        });
+        var authorization = await FindAsync(requested);
+
+        // Assert
+        Assert.Contains(Title, authorization.Scope.SourceName, StringComparison.Ordinal);
+        Assert.Contains(Title, authorization.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ACardNumberInAReasonToDecline_IsMaskedOnTheRequestAndTheTimeline()
+    {
+        // Arrange
+        var requested = await RequestAsync(await CreatePayerAsync());
+        var token = await CreateTokenAsync(requested);
+
+        // Act
+        var answer = await _site.InTenantAsync(services => services.GetRequiredService<ISignatureRequestService>().DeclineAsync(token, "Since 2026-12-31 use 4242 4242 4242 4242 or call 702-555-0100", Typed("Pat Payer"), TestContext.Current.CancellationToken));
+        var signature = await FindSignatureAsync(requested);
+        var entries = await ListTimelineAsync(requested);
+
+        // Assert
+        Assert.True(answer.Succeeded, string.Join(" ", answer.Errors));
+        Assert.Equal("Since 2026-12-31 use **** **** **** 4242 or call 702-555-0100", signature.DeclineReason);
+        Assert.Contains(entries, entry => entry.Body.Contains("**** **** **** 4242", StringComparison.Ordinal));
+        Assert.DoesNotContain(entries, entry => entry.Body.Contains("4242 4242", StringComparison.Ordinal));
+        Assert.DoesNotContain("4242 4242", (await FindAsync(requested)).EndReason, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ASignerAskedWithoutAnAddress_GetsTheirCopyAtTheAddressOfTheirAccount()
     {
         // Arrange

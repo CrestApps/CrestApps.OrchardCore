@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.SensitiveData;
+
 namespace CrestApps.OrchardCore.PaymentAuthorizations.Core.Services;
 
 /// <summary>
@@ -32,107 +34,12 @@ internal static class PaymentMethodDetails
         => string.IsNullOrEmpty(value) || (value.Length <= 4 && value.All(char.IsAsciiDigit));
 
     /// <summary>
-    /// Gets whether a text people read holds more digits in a row than the last four of a number.
+    /// Gets whether a name holds more digits in a row than the last four of a number. A date is none.
     /// </summary>
     /// <param name="value">The text.</param>
     /// <returns><see langword="true"/> when it may hold an account or card number.</returns>
     public static bool HasLongNumber(string value)
-        => LongestRun(value, separators: false) > 4 || LongestRun(value, separators: true) >= 8;
-
-    /// <summary>
-    /// Gets whether a free text holds what looks like an account or card number: eight digits in a row, or twelve in
-    /// groups. A year, a date written with dashes or a short record number is none.
-    /// </summary>
-    /// <param name="value">The text.</param>
-    /// <returns><see langword="true"/> when it may hold one.</returns>
-    public static bool HasAccountNumber(string value)
-        => LongestRun(value, separators: false) >= AccountNumberDigits || LongestRun(value, separators: true) >= GroupedNumberDigits;
-
-    /// <summary>
-    /// Replaces the digits of what <see cref="HasAccountNumber"/> finds, all but the last four, in a name or a title that
-    /// can't be refused because whoever asks can't change it. Anything shorter, such as a phone number, stays.
-    /// </summary>
-    /// <param name="value">The text.</param>
-    /// <returns>The text to keep.</returns>
-    public static string MaskAccountNumber(string value)
-    {
-        if (!HasAccountNumber(value))
-        {
-            return value;
-        }
-
-        var characters = value.ToCharArray();
-        var start = 0;
-
-        while (start < characters.Length)
-        {
-            var end = start;
-
-            while (end < characters.Length && (char.IsDigit(characters[end]) || IsSeparator(characters[end])))
-            {
-                end++;
-            }
-
-            HideNumber(characters.AsSpan(start, end - start));
-            start = end + 1;
-        }
-
-        return new string(characters);
-    }
-
-    /// <summary>
-    /// Replaces the digits of long numbers in a free text, all but the last four, so an account or card number someone
-    /// typed there is never kept.
-    /// </summary>
-    /// <param name="value">The text.</param>
-    /// <returns>The text to keep.</returns>
-    public static string Mask(string value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            return value;
-        }
-
-        var characters = MaskAccountNumber(value).ToCharArray();
-
-        for (var start = 0; start < characters.Length; start++)
-        {
-            if (!char.IsAsciiDigit(characters[start]))
-            {
-                continue;
-            }
-
-            // A number people write in groups, such as 4242 4242 4242 4242, is one number.
-            var end = start;
-            var digits = 1;
-
-            for (var i = start + 1; i < characters.Length; i++)
-            {
-                if (char.IsAsciiDigit(characters[i]))
-                {
-                    digits++;
-                    end = i;
-                }
-                else if (characters[i] is not (' ' or '-') || !char.IsAsciiDigit(characters[i - 1]))
-                {
-                    break;
-                }
-            }
-
-            for (var hide = digits >= 8 ? digits - 4 : 0; hide > 0; start++)
-            {
-                if (char.IsAsciiDigit(characters[start]))
-                {
-                    characters[start] = '*';
-                    hide--;
-                }
-            }
-
-            start = end;
-        }
-
-        return new string(characters);
-    }
+        => AccountNumberMask.IsFound(value, inARow: 5, inGroups: 8);
 
     // A GUID at the end can hold many digits in a row by chance, so only what is before it is looked at.
     private static string WithoutGuid(string value)
@@ -147,7 +54,7 @@ internal static class PaymentMethodDetails
 
     private static bool HasNumberOfItsOwn(string value)
     {
-        if (LongestRun(value, separators: true) >= GroupedNumberDigits)
+        if (AccountNumberMask.IsFound(value, inARow: GroupedNumberDigits, inGroups: GroupedNumberDigits))
         {
             return true;
         }
@@ -163,7 +70,7 @@ internal static class PaymentMethodDetails
             }
 
             var part = value[start..i];
-            var run = LongestRun(part, separators: false);
+            var run = LongestRun(part);
 
             if (run >= AccountNumberDigits && run == part.Count(char.IsDigit))
             {
@@ -176,72 +83,15 @@ internal static class PaymentMethodDetails
         return false;
     }
 
-    // Takes digits and what may stand between them. In groups they are one number when there are enough of them; otherwise
-    // only a run that is long enough by itself is.
-    private static void HideNumber(Span<char> number)
-    {
-        var digits = 0;
-
-        foreach (var character in number)
-        {
-            digits += char.IsDigit(character) ? 1 : 0;
-        }
-
-        if (digits >= GroupedNumberDigits)
-        {
-            HideDigits(number, digits - 4);
-
-            return;
-        }
-
-        for (var start = 0; start < number.Length; start++)
-        {
-            var end = start;
-
-            while (end < number.Length && char.IsDigit(number[end]))
-            {
-                end++;
-            }
-
-            if (end - start >= AccountNumberDigits)
-            {
-                HideDigits(number[start..end], end - start - 4);
-            }
-
-            start = end;
-        }
-    }
-
-    private static void HideDigits(Span<char> number, int count)
-    {
-        for (var i = 0; count > 0; i++)
-        {
-            if (char.IsDigit(number[i]))
-            {
-                number[i] = '*';
-                count--;
-            }
-        }
-    }
-
-    private static bool IsSeparator(char character)
-        => char.IsWhiteSpace(character) || character is '-' or '.' or '/' or '_';
-
-    private static int LongestRun(string value, bool separators)
+    private static int LongestRun(string value)
     {
         var longest = 0;
         var run = 0;
 
-        foreach (var character in value ?? string.Empty)
+        foreach (var character in value)
         {
-            if (char.IsDigit(character))
-            {
-                longest = Math.Max(longest, ++run);
-            }
-            else if (!separators || !IsSeparator(character))
-            {
-                run = 0;
-            }
+            run = char.IsDigit(character) ? run + 1 : 0;
+            longest = Math.Max(longest, run);
         }
 
         return longest;
