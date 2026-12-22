@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Banking.BankDebits.Models;
+using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
@@ -23,11 +24,15 @@ internal static class SmallDeposits
         var store = serviceProvider.GetRequiredService<IDisbursementStore>();
         var service = serviceProvider.GetRequiredService<IDisbursementService>();
 
-        foreach (var id in check.DisbursementIds.ToArray())
+        // Found by what they are for: a check that stopped after its first deposit doesn't know the deposit yet.
+        for (var index = 0; index < check.Amounts.Count; index++)
         {
-            if (await store.FindByIdAsync(id, cancellationToken) is { Status: DisbursementStatus.Pending } deposit)
+            foreach (var deposit in await store.ListBySourceAsync(DisbursementsConstants.AccountCheckSourceKind, BankAccountCheckService.SourceIdOf(check, index), cancellationToken))
             {
-                await service.CancelAsync(deposit, reason, cancellationToken);
+                if (deposit.Status == DisbursementStatus.Pending)
+                {
+                    await service.CancelAsync(deposit, reason, cancellationToken);
+                }
             }
         }
     }

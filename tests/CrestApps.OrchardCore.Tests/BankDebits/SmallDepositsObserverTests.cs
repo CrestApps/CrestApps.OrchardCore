@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.SensitiveData;
 using CrestApps.OrchardCore.Tests.Banking;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -22,9 +23,12 @@ namespace CrestApps.OrchardCore.Tests.BankDebits;
 public sealed class SmallDepositsObserverTests
 {
     [Theory]
-    [InlineData(DisbursementStatus.Pending, DisbursementStatus.Canceled)]
-    [InlineData(DisbursementStatus.Submitted, DisbursementStatus.Submitted)]
-    public async Task WhenADepositComesBack_TheOtherOneIsNotSent(DisbursementStatus other, DisbursementStatus expected)
+    [InlineData(DisbursementStatus.Pending, true, DisbursementStatus.Canceled)]
+    [InlineData(DisbursementStatus.Submitted, true, DisbursementStatus.Submitted)]
+
+    // Making them stopped half way, so the check doesn't know its deposits.
+    [InlineData(DisbursementStatus.Pending, false, DisbursementStatus.Canceled)]
+    public async Task WhenADepositComesBack_TheOtherOneIsNotSent(DisbursementStatus other, bool isKnown, DisbursementStatus expected)
     {
         // Arrange
         var banking = new BankingTestContext();
@@ -44,6 +48,8 @@ public sealed class SmallDepositsObserverTests
         clock.SetupGet(entry => entry.UtcNow).Returns(() => banking.Now);
         store.Setup(entry => entry.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns((string id, CancellationToken _) => ValueTask.FromResult(deposits.FirstOrDefault(deposit => deposit.ItemId == id)));
+        store.Setup(entry => entry.ListBySourceAsync(DisbursementsConstants.AccountCheckSourceKind, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, string sourceId, CancellationToken _) => [.. deposits.Where(deposit => deposit.SourceId == sourceId)]);
         service.Setup(entry => entry.CancelAsync(It.IsAny<Disbursement>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Callback((Disbursement deposit, string _, CancellationToken _) => deposit.Status = DisbursementStatus.Canceled)
             .ReturnsAsync(true);
@@ -54,7 +60,8 @@ public sealed class SmallDepositsObserverTests
             BankAccountId = account.ItemId,
             NumberVersion = BankAccountCheckService.VersionOf(account),
             Status = BankAccountCheckStatus.Sending,
-            DisbursementIds = [.. deposits.Select(deposit => deposit.ItemId)],
+            Amounts = [new ProtectedValue(), new ProtectedValue()],
+            DisbursementIds = isKnown ? [.. deposits.Select(deposit => deposit.ItemId)] : [],
         }, TestContext.Current.CancellationToken);
 
         var services = new ServiceCollection()
