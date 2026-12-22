@@ -53,6 +53,11 @@ public sealed class TenantHierarchyTestHost : IAsyncDisposable
         options.Configuration["TenantHierarchy:Scheme"] = "http";
         options.Configuration["TenantHierarchy:PlatformDomain"] = "localhost";
 
+        // A pooled SQLite connection remembers the tables it saw when it was last used. One from before a parent's tables
+        // were created reports "no such table" when it is used again while another connection writes, instead of waiting,
+        // because SQLite cannot read the new list of tables from a locked file. A new connection waits for the lock.
+        options.Configuration["OrchardCore:OrchardCore_Data_Sqlite:UseConnectionPooling"] = bool.FalseString;
+
         foreach (var entry in configuration ?? new Dictionary<string, string>())
         {
             options.Configuration[entry.Key] = entry.Value;
