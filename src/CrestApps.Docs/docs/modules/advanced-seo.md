@@ -290,7 +290,30 @@ A page's Markdown comes from the first `IContentMarkdownProvider` that gives one
 
 <YouTube video="seo-ai-crawlers-and-indexnow" title="Video of the AI crawler rules on the Robots page: the four kinds, a preset, one crawler, an added crawler and robots.txt" start={116} end={311} />
 
-Advanced SEO adds rules for the crawlers of AI companies to Orchard Core's `robots.txt`, through an `IRobotsProvider`, and its cards sit on Orchard Core's **Robots** settings page (`SeoConstants.RobotsSettingsGroupId`), below the **Rules** card. Crawlers are grouped by purpose: search (such as `OAI-SearchBot`), fetches a user asked for (such as `ChatGPT-User`), training (such as `GPTBot`) and AI use tokens (such as `Google-Extended`). Each group gets **No rule**, **Allow** or **Disallow**, a crawler can have its own override, and allowed crawlers get the admin path and the `Allow` and `Disallow` rules of the `User-agent: *` group the other providers write (Orchard Core's **Additional rules**, for example), because a crawler with a group of its own ignores the `*` group. There is no second place to type paths. The **Preview** card warns when another provider also writes a group for an AI crawler these settings name. Nothing is written until you pick a policy. Modules add crawlers to `AICrawlerOptions.Crawlers`; administrators add others on the Robots page, saved in `AICrawlerSettings.CustomCrawlers` (a user agent the module list already has is ignored).
+Advanced SEO adds rules for the crawlers of AI companies to Orchard Core's `robots.txt`, through an `IRobotsHandler`, and its cards sit on Orchard Core's **Robots** settings page (`SeoConstants.RobotsSettingsGroupId`), below the **Rules** card. Crawlers are grouped by purpose: search (such as `OAI-SearchBot`), fetches a user asked for (such as `ChatGPT-User`), training (such as `GPTBot`) and AI use tokens (such as `Google-Extended`). Each group gets **No rule**, **Allow** or **Disallow**, a crawler can have its own override, and allowed crawlers get the admin path and the `Allow` and `Disallow` rules of the `User-agent: *` group the other handlers write (Orchard Core's **Additional rules**, for example), because a crawler with a group of its own ignores the `*` group. `Disallow: /` is not copied, so a site can close itself to all robots and still allow an AI crawler. There is no second place to type paths. Each crawler has one group: rules another handler writes for the same crawler are merged into it, and the **AI crawlers** card names those crawlers. Orchard Core's **Preview** card shows the result. Nothing is written until you pick a policy. Modules add crawlers to `AICrawlerOptions.Crawlers`; administrators add others on the Robots page, saved in `AICrawlerSettings.CustomCrawlers` (a user agent the module list already has is ignored).
+
+### Add your own robots.txt rules
+
+Orchard Core builds `robots.txt` with a `RobotsBuilder` that every `IRobotsHandler` (`OrchardCore.Seo.Abstractions`) adds to. To keep robots away from the pages of your module, add a handler. The rule joins the `User-agent: *` group, next to the site's own rules:
+
+```csharp
+internal sealed class MembersRobotsHandler : IRobotsHandler
+{
+    public Task BuildAsync(RobotsBuilder builder)
+    {
+        builder.ForAllUserAgents().Disallow("/members");
+
+        return Task.CompletedTask;
+    }
+}
+
+// In a startup marked [RequireFeatures("OrchardCore.Seo")]:
+services.AddTransient<IRobotsHandler, MembersRobotsHandler>();
+```
+
+Allowed AI crawlers get that rule too. Handlers run in the order of their registration, and Advanced SEO registers its own in a startup with an `Order` of 10,000, so the default order is early enough. Rules from the obsolete `IRobotsProvider` are added after every handler: they reach `robots.txt`, but not the groups of the AI crawlers.
+
+To read the file the site serves, from the static file or built, use `IRobotsFileService`.
 
 ## Breadcrumbs
 
@@ -402,6 +425,7 @@ When **Reviews** is enabled, a product with approved reviews also gets an `aggre
 | `IContentMarkdownRenderer` | Get the Markdown of a content item's page. |
 | `ISeoContentVisibility` | Ask whether an item is offered to search engines and AI agents, with its URL. |
 | `AICrawlerOptions.Crawlers` | Add an AI crawler to the AI crawler list on the Robots page. |
+| `IRobotsHandler` (Orchard Core) | Add rules or sitemaps to `robots.txt`. See [Add your own robots.txt rules](#add-your-own-robotstxt-rules). |
 | `ISeoCheck`, `AddSeoCheck<TCheck>()` | Add a check to the page audit. |
 
 ```csharp
