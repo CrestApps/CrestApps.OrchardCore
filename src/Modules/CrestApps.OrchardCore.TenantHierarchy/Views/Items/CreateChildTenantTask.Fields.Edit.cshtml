@@ -1,0 +1,51 @@
+@using CrestApps.OrchardCore.TenantHierarchy.Workflows
+
+@model CreateChildTenantTaskViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="DisplayName" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="DisplayName" class="form-control code" />
+        <span class="hint">@T["The name everybody sees. With Liquid support."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Slug" class="ocat-label ocat-label-required">@T["Address"]</label>
+    <div class="ocat-end">
+        <input asp-for="Slug" class="form-control code" />
+        <span class="hint">@T["The first part of the address, in lowercase letters, digits and hyphens. The rest comes from the policy of this parent tenant. With Liquid support."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <div class="ocat-end">
+        <input asp-for="Description" class="form-control code" />
+        <span class="hint">@T["Optional. Shown in the list of child tenants. With Liquid support."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="RecipeName" class="ocat-label">@T["Setup recipe"]</label>
+    <div class="ocat-end">
+        <input asp-for="RecipeName" class="form-control code" />
+        <span class="hint">@T["The name of a setup recipe the policy allows. Leave empty when it allows only one. With Liquid support."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Owner" class="ocat-label">@T["Owner"]</label>
+    <div class="ocat-end">
+        <input asp-for="Owner" class="form-control code" />
+        <span class="hint">@T["Optional. The record the child tenant belongs to, as its kind and ID. For a content item, write Content: and then its content item ID. With Liquid support."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
+    <div class="ocat-end">
+        <input asp-for="OutputName" class="form-control code" />
+        <span class="hint">@T["The name the result is saved under in the workflow output. Leave empty for ChildTenant. When the task fails, its Error holds the reason."]</span>
+    </div>
+</div>

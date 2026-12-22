@@ -1,0 +1,37 @@
+@using CrestApps.OrchardCore.TenantHierarchy.Workflows
+
+@model ChildTenantStateTaskViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="TenantName" class="ocat-label">@T["Child tenant"]</label>
+    <div class="ocat-end">
+        <input asp-for="TenantName" class="form-control code" />
+        <span class="hint">@T["The tenant name or the first part of the address. Leave empty to find the child tenant by its owner. With Liquid support."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Owner" class="ocat-label">@T["Owner"]</label>
+    <div class="ocat-end">
+        <input asp-for="Owner" class="form-control code" />
+        <span class="hint">@T["The record the child tenant belongs to, as its kind and ID. For a content item, write Content: and then its content item ID. With Liquid support. When the child tenant is named as well, it must belong to this owner."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="AllOfOwner" class="form-check-input" />
+            <label asp-for="AllOfOwner" class="form-check-label">@T["Resume every child tenant of the owner"]</label>
+            <span class="hint dashed">@T["When this is off and the owner has more than one child tenant, the task fails and changes none."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
+    <div class="ocat-end">
+        <input asp-for="OutputName" class="form-control code" />
+        <span class="hint">@T["The name the result is saved under in the workflow output. Leave empty for ChildTenant. When the task fails, its Error holds the reason."]</span>
+    </div>
+</div>
