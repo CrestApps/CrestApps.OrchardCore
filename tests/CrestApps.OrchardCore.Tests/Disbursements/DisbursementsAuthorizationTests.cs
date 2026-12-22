@@ -69,11 +69,11 @@ public sealed class DisbursementsAuthorizationTests
     {
         // Arrange
         var context = new DisbursementsTestContext();
-        var ach = await context.AchAsync(await context.OriginAsync(), await context.PayeeAsync());
+        var ach = await context.AchAsync(await context.OriginAsync(), await context.PayeeAsync(), 10m, "statement-a", "groupA");
         var (batch, _) = await context.Service.CreateBatchAsync("Nacha", [ach.ItemId], new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken);
         await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken);
         var batches = BatchesController(context, "pat", enabledFeatures: DisbursementsConstants.Features.DirectDeposit);
-        var content = Encoding.ASCII.GetBytes(AchReturnFiles.Build(new AchReturnFiles.Line(ach.TraceNumber, "R61", 125050)));
+        var content = Encoding.ASCII.GetBytes(AchReturnFiles.Build(new AchReturnFiles.Line(ach.TraceNumber, "R61", 1000)));
 
         // Act
         var view = Assert.IsType<ViewResult>(await batches.ReturnsPost(new FormFile(new MemoryStream(content), 0, content.Length, "file", "returns.ach")));

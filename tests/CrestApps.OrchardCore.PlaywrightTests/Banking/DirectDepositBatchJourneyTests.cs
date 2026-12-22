@@ -93,8 +93,9 @@ public sealed class DirectDepositBatchJourneyTests
         // The first viewport returns the entry; a file imported again finds it returned already and changes nothing.
         await Assertions.Expect(page.Page.Locator(".alert").First).ToContainTextAsync(new Regex("(1 disbursement|0 disbursements) marked returned\\. 0 bank accounts corrected\\."));
 
-        // The dishonored return changes nothing and is the only problem of the complete file.
-        await Assertions.Expect(page.Page.Locator(".alert li")).ToHaveTextAsync([new Regex($"{traceNumbers[1]}: R61 is a dishonored return \\(Misrouted return\\)")]);
+        // The dishonored return changes nothing and is the only problem of the complete file. Imported again, both lines are
+        // known already, and the page says so.
+        await Assertions.Expect(page.Page.Locator(".alert li")).ToHaveTextAsync([new Regex($"R61 for trace number {traceNumbers[1]} needs a person: A dishonored return|2 lines of the file were imported before")]);
         await CheckAsync(page, "banking-disbursement-returns-imported");
     }
 

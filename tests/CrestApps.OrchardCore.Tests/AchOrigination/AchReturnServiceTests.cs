@@ -101,9 +101,11 @@ public sealed class AchReturnServiceTests
 
     [Theory]
     [InlineData("R61", AchReturnItemKind.DishonoredReturn)]
-    [InlineData("R68", AchReturnItemKind.DishonoredReturn)]
+    [InlineData("R63", AchReturnItemKind.DishonoredReturn)]
+    [InlineData("R66", AchReturnItemKind.DishonoredReturn)]
+    [InlineData("R70", AchReturnItemKind.DishonoredReturn)]
     [InlineData("R71", AchReturnItemKind.ContestedReturn)]
-    [InlineData("R74", AchReturnItemKind.ContestedReturn)]
+    [InlineData("R79", AchReturnItemKind.ContestedReturn)]
     public async Task ImportAsync_ADishonoredOrContestedReturn_IsForAPersonAndClosesNoPayment(string code, AchReturnItemKind kind)
     {
         // Arrange
