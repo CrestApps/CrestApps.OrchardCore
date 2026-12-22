@@ -66,6 +66,7 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<PaymentIssueIndexProvider>();
         services.AddScoped<ICheckoutReconciliationService, CheckoutReconciliationService>();
         services.AddScoped<ICheckoutEngine, DefaultCheckoutEngine>();
+        services.AddScoped<IPaymentResolutionService, DefaultPaymentResolutionService>();
         services.AddScoped<ICheckoutPaymentProviderResolver, CheckoutPaymentProviderResolver>();
         services.AddScoped<ICheckoutRecurringPaymentProviderResolver, CheckoutRecurringPaymentProviderResolver>();
 

@@ -25,6 +25,13 @@ namespace CrestApps.OrchardCore.Stripe.Services;
 /// </summary>
 public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, ICheckoutPaymentRefundProvider, ICheckoutSavedPaymentMethodProvider
 {
+    // Stripe's search can run behind what Stripe did, so "nothing found" only counts once the charge is this old.
+    private static readonly TimeSpan _searchLag = TimeSpan.FromHours(1);
+
+    // Stripe replays an idempotency key for a day. After that no repeat of the charge can still be under way, and a charge
+    // the search doesn't know was never made.
+    private static readonly TimeSpan _idempotencyWindow = TimeSpan.FromHours(24);
+
     private readonly IStripePaymentIntentService _paymentIntentService;
     private readonly IStripePaymentMethodService _paymentMethodService;
     private readonly IStripeSubscriptionService _subscriptionService;
@@ -311,7 +318,19 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
             // A begin whose answer never arrived (a Stripe server error, a timeout) may still have made the
             // PaymentIntent. When Stripe has one for this attempt, it's recorded on the attempt and verified like any
             // other, so a charge Stripe took is never left unseen.
-            attempt.ProviderReference = await FindPaymentIntentAsync(attempt);
+            var (reference, searched) = await FindPaymentIntentAsync(attempt);
+
+            if (reference is null && searched && attempt.IsUnanswered && IsOlderThan(attempt, _idempotencyWindow))
+            {
+                return new PaymentVerificationResult
+                {
+                    Status = PaymentStatus.Failed,
+                    FailureKind = PaymentFailureKinds.Retryable,
+                    FailureReason = S["Stripe never answered this charge and has no payment for it a day later, so no money was taken."].Value,
+                };
+            }
+
+            attempt.ProviderReference = reference;
         }
 
         if (string.IsNullOrEmpty(attempt.ProviderReference))
@@ -388,6 +407,27 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
                     GatewayMode = gatewayMode,
                 };
 
+            case "processing" when attempt.IsOffSession:
+                // Accepted, and nobody has anything left to do: Stripe settles it, which takes days for a bank debit.
+                return new PaymentVerificationResult
+                {
+                    Status = PaymentStatus.Processing,
+                    Currency = intent.Currency,
+                    GatewayMode = gatewayMode,
+                };
+
+            case "requires_payment_method" when attempt.IsOffSession:
+                // A charge made without the payer that ended here was refused, and no browser will ever try it again.
+                return new PaymentVerificationResult
+                {
+                    Status = PaymentStatus.Failed,
+                    TransactionId = intent.Id,
+                    Currency = intent.Currency,
+                    GatewayMode = gatewayMode,
+                    FailureKind = PaymentFailureKinds.Retryable,
+                    FailureReason = intent.LastPaymentErrorMessage,
+                };
+
             default:
                 // requires_payment_method, requires_confirmation, requires_action, processing, ...: the
                 // customer has not finished paying. Leave the obligation outstanding.
@@ -412,7 +452,16 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
         {
             // A begin whose answer never arrived may still have made the PaymentIntent: it's voided, or refunded when it
             // was paid, like any other.
-            attempt.ProviderReference = await FindPaymentIntentAsync(attempt);
+            var (reference, searched) = await FindPaymentIntentAsync(attempt);
+
+            if (reference is null && attempt.IsUnanswered && (!searched || !IsOlderThan(attempt, _searchLag)))
+            {
+                // The card may have been charged and the search may not know yet. Saying it's canceled would let the same
+                // debt be charged again, so it stays open and is canceled, or refunded, once Stripe finds it.
+                return PaymentCancelResult.Pending();
+            }
+
+            attempt.ProviderReference = reference;
         }
 
         if (string.IsNullOrEmpty(attempt.ProviderReference))
@@ -561,7 +610,7 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
             // A transport failure says nothing about the credential; the caller may try again with the same key.
             _logger.LogError(ex, "Failed to charge a delegated credential with Stripe for checkout attempt '{AttemptId}'.", attempt.ItemId);
 
-            return PaymentBeginResult.Failure(ex.Message);
+            return PaymentBeginResult.Unresolved(ex.Message);
         }
 
         if (response.Succeeded)
@@ -598,7 +647,7 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
             // making a second charge.
             _logger.LogWarning("Stripe didn't take the delegated credential for checkout attempt '{AttemptId}': {Error}", attempt.ItemId, response.ErrorMessage);
 
-            return PaymentBeginResult.Failure(response.ErrorMessage ?? S["Stripe didn't take the payment. Try again."].Value);
+            return PaymentBeginResult.Unresolved(response.ErrorMessage ?? S["Stripe didn't take the payment. Try again."].Value);
         }
 
         if (confirmsEarlierPayment)
@@ -642,19 +691,24 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
         return $"{attempt.IdempotencyKey}_3ds_{Convert.ToHexStringLower(hash.AsSpan(0, 8))}";
     }
 
-    // The PaymentIntent Stripe made for an attempt whose begin ended without Stripe's answer, or null. A failed search
-    // leaves things as they were: the attempt is treated as never begun, the way it was before the search.
-    private async Task<string> FindPaymentIntentAsync(PaymentAttempt attempt)
+    private bool IsOlderThan(PaymentAttempt attempt, TimeSpan age)
+        => attempt.CreatedUtc != default && _clock.UtcNow - attempt.CreatedUtc >= age;
+
+    // The PaymentIntent Stripe made for an attempt whose begin ended without Stripe's answer, or null, and whether Stripe
+    // was searched at all: a search that failed says nothing, which is not the same as finding nothing.
+    private async Task<(string Reference, bool Searched)> FindPaymentIntentAsync(PaymentAttempt attempt)
     {
         try
         {
-            return await _paymentIntentService.FindByCheckoutAttemptAsync(attempt.ItemId);
+            var reference = await _paymentIntentService.FindByCheckoutAttemptAsync(attempt.ItemId);
+
+            return (string.IsNullOrEmpty(reference) ? null : reference, true);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Could not search Stripe for a PaymentIntent of checkout attempt '{AttemptId}'.", attempt.ItemId);
 
-            return null;
+            return (null, false);
         }
     }
 
@@ -722,11 +776,11 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
         }
         catch (Exception ex)
         {
-            // A transport failure says nothing about the card. It is reported as a failure to start, not a
-            // decline, so the caller tries again instead of telling the customer their card was refused.
+            // A transport failure says nothing about the card, nor about the money: Stripe may have taken it and the
+            // answer got lost. The caller keeps this attempt and its idempotency key until Stripe says which.
             _logger.LogError(ex, "Failed to charge a saved Stripe payment method for checkout attempt '{AttemptId}'.", attempt.ItemId);
 
-            return PaymentBeginResult.Failure(ex.Message);
+            return PaymentBeginResult.Unresolved(ex.Message);
         }
 
         if (!response.Succeeded)
@@ -744,7 +798,7 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
                 // key, so the next try replays whatever Stripe did rather than charging the card again.
                 _logger.LogWarning("Stripe didn't take the saved-card charge for checkout attempt '{AttemptId}': {Error}", attempt.ItemId, response.ErrorMessage);
 
-                return PaymentBeginResult.Failure(response.ErrorMessage ?? S["Stripe didn't take the payment. Try again."].Value);
+                return PaymentBeginResult.Unresolved(response.ErrorMessage ?? S["Stripe didn't say whether it took the payment."].Value, response.PaymentIntentId);
             }
 
             return PaymentBeginResult.Decline(response.ErrorMessage ?? S["The card was declined."].Value, response.PaymentIntentId);

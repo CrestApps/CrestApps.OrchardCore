@@ -289,7 +289,7 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
 
             foreach (var obligationId in expectedObligations)
             {
-                var (step, providerError, declined, requiresAuthentication, cardBrand) = await BeginObligationAsync(
+                var begunObligation = await BeginObligationAsync(
                     session,
                     invoice,
                     provider,
@@ -298,10 +298,25 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
                     options,
                     cancellationToken);
 
-                outcome.CardBrand ??= cardBrand;
+                outcome.CardBrand ??= begunObligation.CardBrand;
 
-                if (step is null)
+                if (begunObligation.Step is null)
                 {
+                    var declined = begunObligation.Declined;
+
+                    // The server asked for the money and the provider may have taken it. There is no buyer to try again, so
+                    // the checkout waits for the provider from here on. (An agent's credential can be sent again, with the
+                    // same idempotency key, so its checkout stays open to it.)
+                    var waits = begunObligation.OutcomeUnknown && CheckoutPaymentDataKeys.IsSet(options.ProviderData, CheckoutPaymentDataKeys.OffSession);
+
+                    if (waits)
+                    {
+                        session.Status = CheckoutSessionStatus.PaymentPending;
+                        session.ModifiedUtc = _clock.UtcNow;
+
+                        await _sessionStore.SaveAsync(session, cancellationToken);
+                    }
+
                     // The provider refused. Leave the attempts that were already created in place: they are
                     // durable records of real remote resources and the reconciliation sweep resolves them.
                     // They are committed here, inside the lock, so a retry that starts the instant this
@@ -310,14 +325,18 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
 
                     var failure = PaymentBeginOutcome.Failure(declined
                         ? "The payment was declined. Please try again or choose another payment method."
-                        : "The payment could not be started. Please try again or choose another payment method.");
+                        : waits
+                            ? "The payment provider hasn't confirmed this payment yet. We'll keep checking, so please don't pay again."
+                            : "The payment could not be started. Please try again or choose another payment method.");
 
-                    failure.ProviderErrorMessage = providerError;
+                    failure.ProviderErrorMessage = begunObligation.ProviderError;
                     failure.Declined = declined;
-                    failure.RequiresAuthentication = requiresAuthentication;
-                    failure.CardBrand = cardBrand;
+                    failure.RequiresAuthentication = begunObligation.RequiresAuthentication;
+                    failure.CardBrand = begunObligation.CardBrand;
+                    failure.OutcomeUnknown = begunObligation.OutcomeUnknown;
+                    failure.FailureKind = begunObligation.FailureKind;
 
-                    var failureOutcome = requiresAuthentication
+                    var failureOutcome = begunObligation.RequiresAuthentication
                         ? CheckoutTelemetry.PaymentBeginRequiresAuthentication
                         : declined
                             ? CheckoutTelemetry.PaymentBeginDeclined
@@ -329,7 +348,7 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
                     return failure;
                 }
 
-                outcome.Steps.Add(step);
+                outcome.Steps.Add(begunObligation.Step);
             }
 
             session.Status = CheckoutSessionStatus.AwaitingProvider;
@@ -412,6 +431,8 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
 
             if (IsTerminal(session.Status))
             {
+                await ReleaseEndedAsync(session, cancellationToken);
+
                 return new CheckoutCompletionResult
                 {
                     Status = session.Status == CheckoutSessionStatus.Canceled
@@ -688,7 +709,8 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
             // an unfulfilled purchase, which is the sweep's job to finish, not this method's job to close.
             var attempts = await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken);
 
-            if (attempts.Any(attempt => attempt.State == PaymentAttemptState.Succeeded))
+            // Neither is money that may have been taken: a payment in flight ends the checkout one way or the other.
+            if (attempts.Any(attempt => attempt.State == PaymentAttemptState.Succeeded || attempt.IsInFlight()))
             {
                 return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Pending };
             }
@@ -783,7 +805,7 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
 
     // Begins (or resumes) one obligation. An obligation that already has a non-failed attempt is resumed
     // rather than re-created, which is what makes a refreshed payment page or a double submit safe.
-    private async Task<(PaymentBeginStep Step, string ProviderError, bool Declined, bool RequiresAuthentication, string CardBrand)> BeginObligationAsync(
+    private async Task<BegunObligation> BeginObligationAsync(
         CheckoutSession session,
         CheckoutInvoice invoice,
         ICheckoutPaymentProvider provider,
@@ -810,12 +832,38 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
         if (attempt?.State == PaymentAttemptState.Succeeded)
         {
             // Already paid. Nothing for the client to do for this obligation.
-            return (new PaymentBeginStep
+            return new BegunObligation
             {
-                ObligationId = obligationId,
-                AttemptId = attempt.ItemId,
-                RequiresAction = false,
-            }, null, false, false, null);
+                Step = new PaymentBeginStep
+                {
+                    ObligationId = obligationId,
+                    AttemptId = attempt.ItemId,
+                    RequiresAction = false,
+                },
+            };
+        }
+
+        // The provider has the payment and is settling it, or the server charged it without the payer: asking again, or
+        // letting someone pay it in a browser, could take the money twice.
+        if (attempt?.SettlingUtc is not null)
+        {
+            return new BegunObligation
+            {
+                Step = new PaymentBeginStep
+                {
+                    ObligationId = obligationId,
+                    AttemptId = attempt.ItemId,
+                    RequiresAction = false,
+                },
+            };
+        }
+
+        if (attempt is { IsOffSession: true } && !CheckoutPaymentDataKeys.IsSet(options.ProviderData, CheckoutPaymentDataKeys.OffSession))
+        {
+            return new BegunObligation
+            {
+                ProviderError = "A payment for this is still being processed. Please wait until it's confirmed before paying again.",
+            };
         }
 
         // One obligation is paid one way. A payment begun with another provider (an agent's card waiting on the bank,
@@ -823,7 +871,10 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
         // confirms it's canceled; otherwise both could settle and the buyer would pay twice.
         if (attempt is null && !await TryReleaseOtherProvidersAsync(session, provider.Key, obligationId, existingAttempts, cancellationToken))
         {
-            return (null, "A payment for this checkout is already under way with another payment method. Finish it, or try again in a few minutes.", false, false, null);
+            return new BegunObligation
+            {
+                ProviderError = "A payment for this checkout is already under way with another payment method. Finish it, or try again in a few minutes.",
+            };
         }
 
         if (attempt is null)
@@ -847,6 +898,32 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
             // Persist BEFORE the provider is contacted. A crash between these two lines must leave a record
             // that the reconciliation sweep can resolve, not an invisible charge.
             await _attemptStore.CreateAsync(attempt, cancellationToken);
+        }
+
+        var offSession = CheckoutPaymentDataKeys.IsSet(options.ProviderData, CheckoutPaymentDataKeys.OffSession);
+
+        // The provider can take the money in this very call, with nobody in a browser to finish or see it.
+        var takesMoneyNow = offSession || CheckoutPaymentDataKeys.GetValue(options.ProviderData, CheckoutPaymentDataKeys.DelegatedCredential) is not null;
+
+        // The same charge was sent before and never answered, so only an answer about the money ends the doubt.
+        var wasUnanswered = attempt.IsUnanswered;
+
+        if (takesMoneyNow)
+        {
+            // Committed, not only staged, before the provider is asked. A process that stops during the call leaves an
+            // attempt that says the money may have been taken, and the next charge repeats this one, with the same
+            // idempotency key, instead of making another.
+            attempt.IsUnanswered = true;
+            attempt.IsOffSession = offSession;
+
+            if (offSession)
+            {
+                attempt.CustomerReference = CheckoutPaymentDataKeys.GetValue(options.ProviderData, CheckoutPaymentDataKeys.SavedCustomerReference);
+                attempt.PaymentMethodReference = CheckoutPaymentDataKeys.GetValue(options.ProviderData, CheckoutPaymentDataKeys.SavedPaymentMethodReference);
+            }
+
+            await _attemptStore.UpdateAsync(attempt, cancellationToken);
+            await _session.SaveChangesAsync(cancellationToken);
         }
 
         PaymentBeginResult result;
@@ -880,7 +957,8 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
         {
             _logger.LogError(exception, "Provider '{ProviderKey}' threw while beginning obligation '{ObligationId}' of checkout '{SessionId}'.", provider.Key, obligationId, session.SessionId);
 
-            return (null, null, false, false, null);
+            // A call that takes the money and throws says nothing about the money.
+            return new BegunObligation { OutcomeUnknown = takesMoneyNow };
         }
 
         if (!result.Succeeded)
@@ -893,7 +971,9 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
                 // reason and reference, keeps the ledger truthful and stops a later begin from resuming an
                 // attempt that can never settle.
                 attempt.State = PaymentAttemptState.Failed;
+                attempt.IsUnanswered = false;
                 attempt.FailureReason = result.ErrorMessage;
+                attempt.FailureKind = result.FailureKind;
 
                 if (!string.IsNullOrEmpty(result.ProviderReference))
                 {
@@ -903,7 +983,32 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
                 await _attemptStore.UpdateAsync(attempt, cancellationToken);
             }
 
-            return (null, result.ErrorMessage, result.Declined, result.Declined && result.RequiresAuthentication, result.CardBrand);
+            // A provider that didn't start the charge took nothing, unless the same charge was sent before and never
+            // answered: refusing to start it now says nothing about that one.
+            var outcomeUnknown = !result.Declined && (result.OutcomeUnknown || wasUnanswered);
+
+            if (!result.Declined && (takesMoneyNow || attempt.IsUnanswered))
+            {
+                attempt.IsUnanswered = outcomeUnknown;
+                attempt.FailureReason = result.ErrorMessage;
+
+                if (outcomeUnknown && !string.IsNullOrEmpty(result.ProviderReference))
+                {
+                    attempt.ProviderReference = result.ProviderReference;
+                }
+
+                await _attemptStore.UpdateAsync(attempt, cancellationToken);
+            }
+
+            return new BegunObligation
+            {
+                ProviderError = result.ErrorMessage,
+                Declined = result.Declined,
+                RequiresAuthentication = result.Declined && result.RequiresAuthentication,
+                OutcomeUnknown = outcomeUnknown,
+                FailureKind = result.FailureKind,
+                CardBrand = result.CardBrand,
+            };
         }
 
         // Record the provider's reference immediately so the remote resource can always be found again,
@@ -911,16 +1016,44 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
         attempt.ProviderReference = result.ProviderReference;
         attempt.State = PaymentAttemptState.Pending;
 
+        if (attempt.IsUnanswered)
+        {
+            attempt.IsUnanswered = false;
+            attempt.FailureReason = null;
+        }
+
         await _attemptStore.UpdateAsync(attempt, cancellationToken);
 
-        return (new PaymentBeginStep
+        return new BegunObligation
         {
-            ObligationId = obligationId,
-            AttemptId = attempt.ItemId,
-            ClientSecret = result.ClientSecret,
-            RedirectUrl = result.RedirectUrl,
-            RequiresAction = result.RequiresAction || !string.IsNullOrEmpty(result.RedirectUrl),
-        }, null, false, false, result.CardBrand);
+            Step = new PaymentBeginStep
+            {
+                ObligationId = obligationId,
+                AttemptId = attempt.ItemId,
+                ClientSecret = result.ClientSecret,
+                RedirectUrl = result.RedirectUrl,
+                RequiresAction = result.RequiresAction || !string.IsNullOrEmpty(result.RedirectUrl),
+            },
+            CardBrand = result.CardBrand,
+        };
+    }
+
+    // What came of beginning one obligation: the step the client takes, or why there is none.
+    private sealed class BegunObligation
+    {
+        public PaymentBeginStep Step { get; init; }
+
+        public string ProviderError { get; init; }
+
+        public bool Declined { get; init; }
+
+        public bool RequiresAuthentication { get; init; }
+
+        public bool OutcomeUnknown { get; init; }
+
+        public string FailureKind { get; init; }
+
+        public string CardBrand { get; init; }
     }
 
     // Establishes the recurring agreement for one interval. A provider whose capabilities claim recurring
@@ -986,6 +1119,12 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
     // payment the buyer finished in another tab is never dropped.
     private async Task<bool> TrySupersedeAsync(CheckoutSession session, PaymentAttempt attempt, CancellationToken cancellationToken)
     {
+        // A payment that may be taken without anyone doing anything more is never set aside.
+        if (attempt.IsInFlight())
+        {
+            return false;
+        }
+
         if (attempt.State == PaymentAttemptState.Pending && _providerResolver.GetProvider(attempt.ProviderKey) is { } provider)
         {
             try
@@ -996,6 +1135,11 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
                 {
                     _logger.LogWarning("Attempt '{AttemptId}' of checkout '{SessionId}' was paid before the total changed, so it stands.", attempt.ItemId, session.SessionId);
 
+                    return false;
+                }
+
+                if (verification.Status == PaymentStatus.Processing)
+                {
                     return false;
                 }
             }
@@ -1057,6 +1201,11 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
                     {
                         _logger.LogWarning("Attempt '{AttemptId}' of checkout '{SessionId}' was paid through '{ProviderKey}', so no payment is begun with '{NewProviderKey}'.", other.ItemId, session.SessionId, other.ProviderKey, providerKey);
 
+                        return false;
+                    }
+
+                    if (verification.Status == PaymentStatus.Processing)
+                    {
                         return false;
                     }
                 }
@@ -1444,6 +1593,22 @@ public sealed class DefaultCheckoutEngine : ICheckoutEngine
                 }
             }
         }
+    }
+
+    // A checkout that ended while its provider wouldn't confirm the cancellation still has a payment that may settle. The
+    // provider is asked to cancel it again, which voids it, or gives the money back when it was taken meanwhile, so nothing
+    // is ever kept for a checkout that ended.
+    private async Task ReleaseEndedAsync(CheckoutSession session, CancellationToken cancellationToken)
+    {
+        var attempts = await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken);
+
+        if (attempts?.Any(attempt => attempt.IsOpen()) != true)
+        {
+            return;
+        }
+
+        await CancelAttemptsAsync(session, "The checkout ended before the payment was confirmed.", cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
     }
 
     // Releases remote resources for a checkout the customer abandoned. A provider that reports the

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.Entities;
 using Xunit;
@@ -352,7 +353,7 @@ public sealed class CheckoutReconciliationServiceTests
     {
         var resolver = new CheckoutPaymentProviderResolver(providers);
 
-        return new CheckoutReconciliationService(store, resolver, NullLogger<CheckoutReconciliationService>.Instance);
+        return new CheckoutReconciliationService(store, resolver, new TestClock(DateTime.UtcNow), NullLogger<CheckoutReconciliationService>.Instance);
     }
 
     private static PaymentAttempt NewAttempt(string obligationId, PaymentAttemptState state)

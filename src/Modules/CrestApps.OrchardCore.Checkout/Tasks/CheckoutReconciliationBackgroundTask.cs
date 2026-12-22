@@ -92,6 +92,10 @@ public sealed class CheckoutReconciliationBackgroundTask : IBackgroundTask
         var completed = 0;
         var failed = 0;
 
+        // It completes the checkout through the engine, then lets a scheduled charge that waited for the payment go on and
+        // has a person look at a payment whose outcome stays unknown.
+        var resolution = serviceProvider.GetService<IPaymentResolutionService>();
+
         foreach (var sessionId in sessionIds)
         {
             if (cancellationToken.IsCancellationRequested)
@@ -108,7 +112,9 @@ public sealed class CheckoutReconciliationBackgroundTask : IBackgroundTask
                 // unfulfilled purchase; verifying the attempt without running completion would leave it that
                 // way forever. The engine is idempotent, so a session the customer finished in the meantime is
                 // reported as already completed and nothing runs twice.
-                var result = await engine.TryCompleteAsync(sessionId, cancellationToken);
+                var result = resolution is null
+                    ? await engine.TryCompleteAsync(sessionId, cancellationToken)
+                    : await resolution.CheckAsync(sessionId, cancellationToken);
 
                 run.AddItems(1, CheckoutTelemetry.GetResult(result.Status));
 
@@ -128,6 +134,11 @@ public sealed class CheckoutReconciliationBackgroundTask : IBackgroundTask
                 run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
                 logger.LogError(exception, "Failed to reconcile checkout session '{SessionId}' during the background sweep.", sessionId);
             }
+        }
+
+        if (resolution is not null)
+        {
+            run.AddItems(await resolution.PostWaitingReturnsAsync(cancellationToken), "returns_posted");
         }
 
         var expired = await ExpireAbandonedAsync(sessionStore, siteService, engine, logger, run, cancellationToken);

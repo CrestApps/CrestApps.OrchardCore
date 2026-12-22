@@ -252,7 +252,7 @@ public sealed class DefaultCheckoutEngineReviewTests
         var recurringResolver = new Mock<ICheckoutRecurringPaymentProviderResolver>();
         recurringResolver.Setup(r => r.GetProvider(ProviderKey)).Returns(provider);
 
-        var reconciliation = new CheckoutReconciliationService(attemptStore, providerResolver.Object, NullLogger<CheckoutReconciliationService>.Instance);
+        var reconciliation = new CheckoutReconciliationService(attemptStore, providerResolver.Object, new TestClock(DateTime.UtcNow), NullLogger<CheckoutReconciliationService>.Instance);
 
         var distributedLock = new Mock<IDistributedLock>();
         distributedLock
