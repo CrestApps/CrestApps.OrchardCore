@@ -31,6 +31,10 @@
             {
                 <li>@T["It is presented again not before {0}.", from.ToString("d")]</li>
             }
+            @if (debit.Status == BankDebitStatus.Created && !string.IsNullOrEmpty(debit.WaitingReason))
+            {
+                <li class="text-warning-emphasis">@T["Why it was last left out of a bank file: {0}", debit.WaitingReason]</li>
+            }
             @if (debit.ClearedUtc is { } cleared)
             {
                 <li>@T["Counted as paid {0}.", await LocalAsync(cleared)]</li>

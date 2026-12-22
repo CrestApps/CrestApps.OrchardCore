@@ -105,8 +105,10 @@ public sealed class BankDebitRules
         var account = string.IsNullOrEmpty(debit.BankAccountId) ? null : await _bankAccounts.FindByIdAsync(debit.BankAccountId, cancellationToken);
         var batchedUtc = debit.Status == BankDebitStatus.Created ? null : debit.Current?.BatchedUtc;
         var verdict = CheckAccount(account);
+        var needsCheck = !verdict.IsAllowed;
 
-        if (!verdict.IsAllowed && !IsOnlyCorrected(debit, account, batchedUtc))
+        // A debit is only made for a verified account, so it was verified when this one was made.
+        if (needsCheck && !IsOnlyCorrected(account, batchedUtc ?? debit.CreatedUtc))
         {
             return verdict;
         }
@@ -131,8 +133,19 @@ public sealed class BankDebitRules
 
         verdict = await CheckOwedAsync(debit, cancellationToken);
 
-        return verdict.IsAllowed && debit.Status == BankDebitStatus.Batched && batchedUtc is { } made && BankAccountNumberHistory.WasCorrectedSince(account, made)
-            ? new BankDebitVerdict(S["The payer's bank corrected the bank account after the file was made."], BankDebitFailure.None) { Kind = BankDebitVerdictKind.NeedsNewFile }
+        if (!verdict.IsAllowed)
+        {
+            return verdict;
+        }
+
+        if (debit.Status == BankDebitStatus.Batched && batchedUtc is { } made && BankAccountNumberHistory.WasCorrectedSince(account, made))
+        {
+            return new BankDebitVerdict(S["The payer's bank corrected the bank account after the file was made."], BankDebitFailure.None) { Kind = BankDebitVerdictKind.NeedsNewFile };
+        }
+
+        // What the bank has already goes on.
+        return needsCheck && debit.Status == BankDebitStatus.Created
+            ? Waits(S["The bank corrected the bank account, and it has to be checked again before anything is collected from it."])
             : verdict;
     }
 
@@ -244,8 +257,8 @@ public sealed class BankDebitRules
             Currency = debit.Currency,
         };
 
-    // Days pass between a debit and its bank file, and the balance can be settled another way meanwhile. A part that is still
-    // owed is not collected by itself, because nobody asked for that amount.
+    // Days pass between a debit and its bank file, and the balance can be settled another way meanwhile. The debit is
+    // not made smaller for a part that is still owed: whoever asked for it decides whether to ask for that.
     private async Task<BankDebitVerdict> CheckOwedAsync(BankDebit debit, CancellationToken cancellationToken)
     {
         var source = _sources.FirstOrDefault(candidate => string.Equals(candidate.SourceKind, debit.Source.Kind, StringComparison.Ordinal));
@@ -260,7 +273,8 @@ public sealed class BankDebitRules
             return Waits(S["Nobody can say right now whether the amount is still owed."]);
         }
 
-        if (owed >= debit.Amount)
+        // A balance can have a fraction of a cent, which no debit can take.
+        if (CurrencyScale.Round(owed, debit.Currency) >= debit.Amount)
         {
             return BankDebitVerdict.Allowed;
         }
@@ -272,13 +286,11 @@ public sealed class BankDebitRules
             BankDebitFailure.NoLongerOwed);
     }
 
-    // An account that also receives money is checked again after the bank corrected it. What the bank has already goes on.
-    private static bool IsOnlyCorrected(BankDebit debit, BankAccount account, DateTime? batchedUtc)
-        => debit.Status is BankDebitStatus.Transmitted or BankDebitStatus.Settling
-            && account is { Status: BankAccountStatus.Unverified or BankAccountStatus.VerificationSent }
-            && batchedUtc is { } made
-            && BankAccountNumberHistory.WasCorrectedSince(account, made)
-            && !BankAccountNumberHistory.WasReplacedSince(account, made);
+    // An account that also receives money is checked again after the bank corrected it. It is the same account all along.
+    private static bool IsOnlyCorrected(BankAccount account, DateTime sinceUtc)
+        => account is { Status: BankAccountStatus.Unverified or BankAccountStatus.VerificationSent }
+            && BankAccountNumberHistory.WasCorrectedSince(account, sinceUtc)
+            && !BankAccountNumberHistory.WasReplacedSince(account, sinceUtc);
 
     internal static BankDebitVerdict Waits(string reason, BankDebitFailure failure = BankDebitFailure.None)
         => new(reason, failure) { Kind = BankDebitVerdictKind.Waits };

@@ -24,6 +24,10 @@
     {
         <span> · @T["not before {0}", from.ToString("d")]</span>
     }
+    @if (debit.Status == BankDebitStatus.Created && !string.IsNullOrEmpty(debit.WaitingReason))
+    {
+        <span> · @T["last left out of a bank file: {0}", debit.WaitingReason]</span>
+    }
     @if (!string.IsNullOrEmpty(debit.ReturnCode))
     {
         <span> · @debit.ReturnCode @AchReturnCodes.Describe(debit.ReturnCode, Localizer)</span>

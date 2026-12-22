@@ -33,6 +33,21 @@ public sealed class BankDebitStillOwedTests
     }
 
     [Fact]
+    public async Task CreateFileAsync_WhenTheBalanceHasAFractionOfACent_CollectsTheDebit()
+    {
+        // Arrange: whoever asked for the debit rounded the same balance.
+        var debit = await CreateAsync(await AccountAsync(), "1");
+
+        _context.Balances.Owed["1"] = debit.Amount - 0.004m;
+
+        // Act
+        var result = await CreateFileAsync(await _context.Ach.OriginatorAsync());
+
+        // Assert
+        Assert.Equal((1, BankDebitStatus.Batched), (result.Count, debit.Status));
+    }
+
+    [Fact]
     public async Task CreateFileAsync_WhenAReturnedDebitWasPaidMeanwhile_IsNotPresentedAgain()
     {
         // Arrange

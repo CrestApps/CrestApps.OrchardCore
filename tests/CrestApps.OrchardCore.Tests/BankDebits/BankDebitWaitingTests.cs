@@ -27,11 +27,29 @@ public sealed class BankDebitWaitingTests
         Assert.Equal((BankDebitStatus.Created, BankDebitFailure.None), (debit.Status, debit.Failure));
         Assert.Equal(1, result.Waiting);
         Assert.Contains("limit", Assert.Single(result.Problems), StringComparison.Ordinal);
+        Assert.Contains("limit", debit.WaitingReason, StringComparison.Ordinal);
 
         // Act and assert: it goes on in the next period.
         _context.Authorizations.IsLimitReached = false;
         await _context.FileAsync(originator);
-        Assert.Equal(BankDebitStatus.Batched, debit.Status);
+        Assert.Equal((BankDebitStatus.Batched, (string)null), (debit.Status, debit.WaitingReason));
+    }
+
+    [Fact]
+    public async Task CreateFileAsync_WithADebitAboveTheOriginatorsLimit_SaysWhyItWaits_AndADebitThatEndsWaitsForNothing()
+    {
+        // Arrange
+        var (_, debit) = await CreateAsync();
+        var originator = await _context.Ach.OriginatorAsync(change: profile => profile.MaxFileDebits = 100m);
+
+        // Act
+        await CreateFileAsync(originator);
+        var reason = debit.WaitingReason;
+        await _context.Service.CancelAsync(debit.ItemId, "Not needed", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("one file", reason, StringComparison.Ordinal);
+        Assert.Equal((BankDebitStatus.Canceled, (string)null), (debit.Status, debit.WaitingReason));
     }
 
     [Fact]

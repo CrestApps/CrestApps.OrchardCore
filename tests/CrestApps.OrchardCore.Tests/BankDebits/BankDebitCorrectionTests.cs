@@ -53,6 +53,70 @@ public sealed class BankDebitCorrectionTests
         Assert.False(next.Succeeded);
     }
 
+    // The bank corrected it about a payout. With only its kind corrected the authorization stays; with its number, only
+    // when the site keeps it.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task ACorrectionThatNeedsANewCheck_LeavesWaitingDebitsWaiting_AndSaysWhy(bool changesTheNumber, bool keeps)
+    {
+        // Arrange
+        var (account, debit) = await WaitingAsync();
+        var originator = await _context.Ach.OriginatorAsync();
+
+        _context.Settings.KeepAuthorizationAfterCorrection = keeps;
+        await CorrectForAPayoutAsync(account, changesTheNumber);
+
+        // Act
+        await _context.Service.StopAsync(account.ItemId, null, TestContext.Current.CancellationToken);
+        var refused = await _context.Service.CreateFileAsync(new BankDebitFileRequest { OriginatorId = originator.ItemId }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((null, 1, 0), (refused.FileId, refused.Waiting, refused.Ended));
+        Assert.Equal((BankDebitStatus.Created, BankDebitFailure.None), (debit.Status, debit.Failure));
+        Assert.Contains("checked again", debit.WaitingReason, StringComparison.Ordinal);
+
+        // Act and assert: it goes on when the account is checked.
+        Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, BankAccountStatus.Verified, "Called the bank", cancellationToken: TestContext.Current.CancellationToken));
+        await _context.FileAsync(originator);
+        Assert.Equal((BankDebitStatus.Batched, (string)null), (debit.Status, debit.WaitingReason));
+    }
+
+    [Fact]
+    public async Task ACorrectionThatNeedsANewCheck_GivesUpTheFileThatWasNotSent_AndItsDebitWaits()
+    {
+        // Arrange
+        var (account, debit) = await WaitingAsync();
+        var originator = await _context.Ach.OriginatorAsync();
+        var fileId = await _context.FileAsync(originator);
+
+        await CorrectForAPayoutAsync(account, changesTheNumber: false);
+
+        // Act
+        var refused = await _context.Ach.FileService.TransmitAsync(fileId, TestContext.Current.CancellationToken);
+
+        await _context.Service.StopAsync(account.ItemId, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(refused.Succeeded);
+        Assert.Equal((BankDebitStatus.Created, false), (debit.Status, debit.NeedsReview));
+        Assert.Contains("checked again", debit.WaitingReason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ANumberAPersonChanged_EndsTheWaitingDebit()
+    {
+        // Arrange
+        var (account, debit) = await WaitingAsync();
+
+        // Act
+        await ChangeNumberAsync(account, "987654321");
+        await _context.Service.StopAsync(account.ItemId, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((BankDebitStatus.Canceled, BankDebitFailure.AccountUnusable), (debit.Status, debit.Failure));
+    }
+
     [Fact]
     public async Task ANumberAPersonChanged_AsksStaffToStopTheSentDebit()
     {
@@ -136,6 +200,22 @@ public sealed class BankDebitCorrectionTests
         Assert.Equal((BankDebitStatus.Created, false, (string)null), (debit.Status, debit.NeedsReview, debit.FailureReason));
         Assert.NotEqual(fileId, await _context.FileAsync(_context.Ach.Profiles.Entries.Single()));
         Assert.Equal("4321", _context.Ach.Entries.Entries[^1].AccountNumberLastFour);
+    }
+
+    private async Task<(BankAccount Account, BankDebit Debit)> WaitingAsync()
+    {
+        var account = await _context.Ach.AccountAsync("123456789");
+
+        _context.Authorize("6789");
+
+        return (account, (await _context.Service.CreateAsync(BankDebitsTestContext.Request(account), TestContext.Current.CancellationToken)).Debit);
+    }
+
+    private async Task CorrectForAPayoutAsync(BankAccount account, bool changesTheNumber)
+    {
+        _context.Ach.Banking.Now = _context.Ach.Banking.Now.AddHours(1);
+        Assert.Empty(_context.Ach.Banking.Service.ApplyCorrection(account, null, changesTheNumber ? "987654321" : null, BankAccountKind.Savings));
+        Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, BankAccountStatus.Unverified, "The bank corrected the account.", cancellationToken: TestContext.Current.CancellationToken));
     }
 
     private async Task ChangeNumberAsync(BankAccount account, string number)

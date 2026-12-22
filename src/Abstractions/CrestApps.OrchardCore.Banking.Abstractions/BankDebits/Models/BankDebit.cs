@@ -123,6 +123,12 @@ public sealed class BankDebit : CatalogItem
     public DateOnly? NotBefore { get; set; }
 
     /// <summary>
+    /// Gets or sets why it was last left out of a bank file, or <see langword="null"/>. It is cleared when the debit goes in
+    /// a file or ends.
+    /// </summary>
+    public string WaitingReason { get; set; }
+
+    /// <summary>
     /// Gets or sets when it was made, in UTC.
     /// </summary>
     public DateTime CreatedUtc { get; set; }

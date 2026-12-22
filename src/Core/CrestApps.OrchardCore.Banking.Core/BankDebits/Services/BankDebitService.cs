@@ -594,6 +594,7 @@ public sealed class BankDebitService : IBankDebitService
         if (verdict.Kind != BankDebitVerdictKind.Ends)
         {
             result.Problems.Add(S["{0} from {1} waits: {2}", Money(debit.Amount), debit.PayerName, verdict.Reason]);
+            await KeepWaitingReasonAsync(id, verdict.Reason, cancellationToken);
 
             return null;
         }
@@ -623,6 +624,20 @@ public sealed class BankDebitService : IBankDebitService
             return;
         }
 
+        var saysWhy = false;
+
+        async Task LeaveOutAsync(BankDebit debit, string reason)
+        {
+            result.Waiting++;
+
+            if (!string.Equals(debit.WaitingReason, reason, StringComparison.Ordinal))
+            {
+                debit.WaitingReason = reason;
+                saysWhy = true;
+                await _store.UpdateAsync(debit, cancellationToken);
+            }
+        }
+
         // A file above the originator's limits is refused as a whole, so it takes the oldest debits that fit and the others
         // wait for the next one.
         var most = new[] { originator.MaxFileDebits, originator.MaxDayDebits }.Where(limit => limit is not null).Min();
@@ -631,17 +646,23 @@ public sealed class BankDebitService : IBankDebitService
 
         foreach (var id in ids)
         {
-            if (await _store.ReloadAsync(id, cancellationToken) is not { Status: BankDebitStatus.Created } debit
-                || !(await _rules.CheckAsync(debit, effectiveDate, today, cancellationToken)).IsAllowed)
+            if (await _store.ReloadAsync(id, cancellationToken) is not { Status: BankDebitStatus.Created } debit)
             {
                 result.Waiting++;
 
                 continue;
             }
 
+            if (await _rules.CheckAsync(debit, effectiveDate, today, cancellationToken) is { IsAllowed: false } verdict)
+            {
+                await LeaveOutAsync(debit, verdict.Reason);
+
+                continue;
+            }
+
             if (debit.Presentments.Count > 1 && debit.OriginatorId != originator.ItemId)
             {
-                result.Waiting++;
+                await LeaveOutAsync(debit, S["Only the ACH originator that presented it before may present it again."]);
                 result.Problems.Add(S["{0} from {1} is presented again only by the ACH originator that presented it before.", Money(debit.Amount), debit.PayerName]);
 
                 continue;
@@ -649,7 +670,7 @@ public sealed class BankDebitService : IBankDebitService
 
             if (debit.Amount > most)
             {
-                result.Waiting++;
+                await LeaveOutAsync(debit, S["It is above what {0} may collect in one file.", originator.Name]);
                 result.Problems.Add(S["{0} from {1} is above what {2} may collect in one file.", Money(debit.Amount), debit.PayerName, originator.Name]);
 
                 continue;
@@ -657,7 +678,7 @@ public sealed class BankDebitService : IBankDebitService
 
             if (chosen.Count >= MaxDebitsPerFile || total + debit.Amount > most)
             {
-                result.Waiting++;
+                await LeaveOutAsync(debit, S["The last file was full. It goes in a next one."]);
 
                 continue;
             }
@@ -668,6 +689,11 @@ public sealed class BankDebitService : IBankDebitService
 
         if (chosen.Count == 0)
         {
+            if (saysWhy)
+            {
+                await _session.SaveChangesAsync(cancellationToken);
+            }
+
             return;
         }
 
@@ -691,10 +717,30 @@ public sealed class BankDebitService : IBankDebitService
                 result.Problems.Add(error);
             }
 
-            result.Waiting += chosen.Count;
-
             // Lets go of the bank's number sequence, which stays locked until the unit of work is saved.
             await _session.SaveChangesAsync(cancellationToken);
+
+            // What is wrong can name another payer, so only a debit that was alone in the file says it.
+            var why = chosen.Count == 1
+                ? S["The bank file could not be made: {0}", string.Join(' ', submitted.Errors)]
+                : S["The bank file could not be made, because of its ACH originator or of one of its debits. Make the file by hand to see why."];
+
+            foreach (var id in chosen.Select(debit => debit.ItemId).ToArray())
+            {
+                if (await _store.ReloadAsync(id, cancellationToken) is { Status: BankDebitStatus.Created } debit)
+                {
+                    await LeaveOutAsync(debit, why);
+                }
+                else
+                {
+                    result.Waiting++;
+                }
+            }
+
+            if (saysWhy)
+            {
+                await _session.SaveChangesAsync(cancellationToken);
+            }
 
             return;
         }
@@ -710,6 +756,7 @@ public sealed class BankDebitService : IBankDebitService
             debit.OriginatorId = originator.ItemId;
             debit.AccountLastFour = await _bankAccounts.FindByIdAsync(debit.BankAccountId, cancellationToken) is { } account ? BankAccountNumbers.LastDigits(account) : debit.AccountLastFour;
             debit.Status = BankDebitStatus.Batched;
+            debit.WaitingReason = null;
             await _changes.SaveAsync(debit, BankDebitChangeKind.Batched, cancellationToken: cancellationToken);
         }
 
@@ -731,6 +778,11 @@ public sealed class BankDebitService : IBankDebitService
 
         // One in a file goes on under an authorization that ran out meanwhile, because it covered the day of the file.
         var verdict = await _rules.CheckAsync(debit, debit.Status == BankDebitStatus.Created ? today : null, today, cancellationToken);
+
+        if (verdict.Kind == BankDebitVerdictKind.Waits && debit.Status == BankDebitStatus.Created)
+        {
+            await KeepWaitingReasonAsync(id, verdict.Reason, cancellationToken);
+        }
 
         if (verdict.IsAllowed || verdict.Kind == BankDebitVerdictKind.Waits)
         {
@@ -755,6 +807,11 @@ public sealed class BankDebitService : IBankDebitService
             if (debit.Status == BankDebitStatus.Created)
             {
                 verdict = await _rules.CheckAsync(debit, today, today, cancellationToken);
+
+                if (verdict.Kind == BankDebitVerdictKind.Waits)
+                {
+                    await KeepWaitingReasonAsync(id, verdict.Reason, cancellationToken);
+                }
             }
         }
 
@@ -793,6 +850,24 @@ public sealed class BankDebitService : IBankDebitService
         return true;
     }
 
+    // Staff read on the debit why it is still not in a bank file. Nothing is lost when somebody else changes it right now:
+    // it is asked again for the next file.
+    private async Task KeepWaitingReasonAsync(string id, string reason, CancellationToken cancellationToken)
+    {
+        await using var locker = await LockAsync(BankDebitLockKeys.Waiting);
+
+        if (locker is null
+            || await _store.ReloadAsync(id, cancellationToken) is not { Status: BankDebitStatus.Created } debit
+            || string.Equals(debit.WaitingReason, reason, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        debit.WaitingReason = reason;
+        await _store.UpdateAsync(debit, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
+    }
+
     // Ends a debit that is in no file, under the lock of the waiting ones, and saves it. One the bank returned before ends
     // with that return.
     private async Task EndAsync(BankDebit debit, BankDebitVerdict verdict, CancellationToken cancellationToken)
@@ -803,6 +878,7 @@ public sealed class BankDebitService : IBankDebitService
         debit.EndedUtc = _clock.UtcNow;
         debit.Failure = wasPresented && verdict.Failure == BankDebitFailure.None ? BankDebitFailure.InsufficientFunds : verdict.Failure;
         debit.FailureReason = verdict.Reason;
+        debit.WaitingReason = null;
 
         // Staff correct what is wrong, or decide about what is still owed.
         if (verdict.Failure is BankDebitFailure.AuthorizationMismatch or BankDebitFailure.NoLongerOwed)
