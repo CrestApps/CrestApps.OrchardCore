@@ -1,0 +1,57 @@
+@model BankDebitPaymentMethodViewModel
+
+@{
+    var ready = Model.Accounts.FirstOrDefault(account => account.Problem is null)?.MethodId;
+}
+
+<div data-bank-debit-payment>
+    @if (!Model.CanPay)
+    {
+        <p class="mb-0">@(Model.IsSignedIn ? T["Only a person who pays the bills of this customer can use its bank accounts. Choose another way to pay."] : T["Sign in to pay from a bank account, or choose another way to pay."])</p>
+    }
+    else if (Model.Accounts.Count == 0)
+    {
+        <p>@T["There is no verified bank account to pay from. Adding one takes a few banking days, because it is verified with two small deposits."]</p>
+        <a class="btn btn-outline-primary btn-sm" href="@Model.ManageUrl">@T["Add or verify a bank account"]</a>
+    }
+    else
+    {
+        <fieldset>
+            <legend class="h6">@T["Pay from"]</legend>
+            @foreach (var account in Model.Accounts)
+            {
+                var inputId = "bank-account-" + account.MethodId;
+
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="radio" name="bank-debit-account" id="@inputId" value="@account.MethodId" checked="@(account.MethodId == ready)" disabled="@(account.Problem is not null)" />
+                    <label class="form-check-label" for="@inputId">@account.Name</label>
+                    @if (account.Problem is not null)
+                    {
+                        <div class="small text-body-secondary">
+                            @(account.AuthorizeUrl is null ? account.Problem : T["You have not allowed this payment from this account yet."].Value)
+                            @if (account.AuthorizeUrl is not null)
+                            {
+                                <a href="@account.AuthorizeUrl">@T["Allow it"]</a>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </fieldset>
+        <p class="small text-body-secondary mb-1">@T["The payment shows as processing until your bank has had time to complete it, usually for a week or more. If the bank returns it, the amount is owed again."]</p>
+        <a class="small" href="@Model.ManageUrl">@T["Manage bank accounts"]</a>
+    }
+    <p class="text-danger mt-2 mb-0 d-none" role="alert" data-bank-debit-error>@T["Choose a bank account you allowed this payment from."]</p>
+</div>
+
+<script at="Foot" depends-on="checkout-payment">
+    checkoutPayment.register('@CheckoutBankDebitsConstants.ProviderKey', {
+        prepare: async function () {
+            var chosen = document.querySelector('input[name="bank-debit-account"]:checked:not(:disabled)');
+
+            document.querySelector('[data-bank-debit-error]').classList.toggle('d-none', !!chosen);
+
+            return chosen ? { '@CheckoutBankDebitsConstants.PaymentMethodDataKey': chosen.value } : false;
+        }
+    });
+</script>
