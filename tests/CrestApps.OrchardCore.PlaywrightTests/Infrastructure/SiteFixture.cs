@@ -54,6 +54,8 @@ public sealed class SiteFixture : IAsyncLifetime
         "CrestApps.OrchardCore.FollowUps",
         "CrestApps.OrchardCore.Signatures",
         "CrestApps.OrchardCore.Waivers.SigningLinks",
+        "CrestApps.OrchardCore.AI.Mcp.Resources.Ftp",
+        "CrestApps.OrchardCore.AI.Mcp.Resources.Sftp",
         SiteTheme,
     ];
 

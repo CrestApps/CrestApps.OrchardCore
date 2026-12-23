@@ -49,6 +49,8 @@ When creating an SFTP resource in the admin UI, you can configure:
 | **Password** | SSH authentication password (encrypted in storage) |
 | **Private key** | SSH private key for key-based authentication (encrypted in storage) |
 
+The stored credentials are only sent to the server they were entered for. When you change the host, the port or the proxy on the resource's page, enter the password or the private key again. When you change the proxy, enter its password again too, or remove the saved one.
+
 ## Usage
 
 ### Creating an SFTP Resource via Admin UI
