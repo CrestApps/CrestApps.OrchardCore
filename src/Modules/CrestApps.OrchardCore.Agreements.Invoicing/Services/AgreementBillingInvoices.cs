@@ -210,6 +210,14 @@ internal sealed class AgreementBillingInvoices
                 if (isByHand && (!isAutomatic || invoice?.Status == InvoiceStatus.Draft))
                 {
                     toSend.Add(entry.InvoiceId);
+
+                    // Once issued, one for the account before no longer tells who issued it. So that it is sent is written
+                    // down first, for a stop in between. What is not issued after all is not sent (SendDueAsync).
+                    if (isAutomatic && entry.SendOnUtc is null && (await AgreementBillingWork.SettingsAsync(services)).SendInvoices)
+                    {
+                        AgreementBillingPayments.AskToSend(entry, services);
+                        changed = true;
+                    }
                 }
 
                 changed |= entry.ChargeState != state;
