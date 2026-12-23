@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Tests.Plaid;
 public sealed class PlaidWebhookInboxHandlerTests
 {
     [Fact]
-    public async Task PermissionRevoked_TakesTheLinkedAccountBackToUnverified_AndDropsTheItem()
+    public async Task PermissionRevoked_FailsTheLinkedAccount_SoNothingWaitsForIt_AndDropsTheItem()
     {
         // Arrange
         var (banking, plaid, handler, account) = await CreateAsync();
@@ -20,11 +20,53 @@ public sealed class PlaidWebhookInboxHandlerTests
         await handler.HandleAsync(Webhook("ITEM", "USER_PERMISSION_REVOKED", "item-1"), TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(BankAccountStatus.Unverified, account.Status);
+        Assert.Equal(BankAccountStatus.Failed, account.Status);
         Assert.False(account.CanReceivePayments());
         Assert.Contains("Plaid", account.StatusReason, StringComparison.Ordinal);
         Assert.Empty(plaid.Store.Items);
         Assert.Single(plaid.Handler.CallsTo("item/remove"));
+    }
+
+    // Somebody set it to be checked again, and no check can bring the number back.
+    [Fact]
+    public async Task PermissionRevoked_WhileTheAccountIsToBeCheckedAgain_FailsIt()
+    {
+        // Arrange
+        var (banking, plaid, handler, account) = await CreateAsync();
+
+        Assert.True(await banking.Service.ChangeStatusAsync(account, BankAccountStatus.Unverified, cancellationToken: TestContext.Current.CancellationToken));
+
+        // Act
+        await handler.HandleAsync(Webhook("ITEM", "USER_PERMISSION_REVOKED", "item-1"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(BankAccountStatus.Failed, account.Status);
+        Assert.Empty(plaid.Store.Items);
+    }
+
+    // The bank gives the same number again, or another one.
+    [Theory]
+    [InlineData("9900009606")]
+    [InlineData("9900009699")]
+    public async Task AFailedAccount_IsVerifiedAgain_WhenItsHolderLinksTheBankAgain(string accountNumber)
+    {
+        // Arrange
+        var (banking, _, handler, account) = await CreateAsync();
+
+        await handler.HandleAsync(Webhook("ITEM", "USER_PERMISSION_REVOKED", "item-1"), TestContext.Current.CancellationToken);
+
+        // Act
+        var errors = banking.Service.ApplyLink(account, PlaidConstants.ProviderName, new BankAccountLinkResult
+        {
+            Succeeded = true,
+            Status = BankAccountStatus.Verified,
+            RoutingNumber = BankingTestContext.ValidRoutingNumber,
+            AccountNumber = accountNumber,
+        });
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.Equal((BankAccountStatus.Verified, null), (account.Status, account.StatusReason));
     }
 
     [Fact]
@@ -137,7 +179,7 @@ public sealed class PlaidWebhookInboxHandlerTests
     }
 
     [Fact]
-    public async Task PermissionRevoked_ForAnItemLinkedToTwoBankAccounts_UnverifiesBoth_AndRemovesTheItemAtPlaidOnce()
+    public async Task PermissionRevoked_ForAnItemLinkedToTwoBankAccounts_FailsBoth_AndRemovesTheItemAtPlaidOnce()
     {
         // Arrange
         var (banking, plaid, handler, account) = await CreateAsync();
@@ -147,8 +189,8 @@ public sealed class PlaidWebhookInboxHandlerTests
         await handler.HandleAsync(Webhook("ITEM", "USER_PERMISSION_REVOKED", "item-1"), TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(BankAccountStatus.Unverified, account.Status);
-        Assert.Equal(BankAccountStatus.Unverified, savings.Status);
+        Assert.Equal(BankAccountStatus.Failed, account.Status);
+        Assert.Equal(BankAccountStatus.Failed, savings.Status);
         Assert.Empty(plaid.Store.Items);
         Assert.Single(plaid.Handler.CallsTo("item/remove"));
     }
@@ -165,7 +207,7 @@ public sealed class PlaidWebhookInboxHandlerTests
 
         // Assert
         Assert.Equal(BankAccountStatus.Verified, account.Status);
-        Assert.Equal(BankAccountStatus.Unverified, savings.Status);
+        Assert.Equal(BankAccountStatus.Failed, savings.Status);
         var kept = Assert.Single(plaid.Store.Items);
         Assert.Equal(account.ItemId, kept.BankAccountId);
         Assert.Empty(plaid.Handler.CallsTo("item/remove"));

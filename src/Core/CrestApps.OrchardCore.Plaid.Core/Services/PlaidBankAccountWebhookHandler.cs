@@ -67,13 +67,16 @@ public sealed class PlaidBankAccountWebhookHandler : IPlaidWebhookHandler
 
             var account = await _manager.FindByIdAsync(item.BankAccountId, cancellationToken);
 
+            // Failed, not unverified: another check can't bring the number back, so nothing may wait for one. An account somebody
+            // set to be checked again still has the number, because the item is dropped when another one is entered.
             if (account is not null
-                && account.Status is BankAccountStatus.Verified or BankAccountStatus.VerificationSent
-                && string.Equals(account.VerificationMethod, PlaidConstants.ProviderName, StringComparison.Ordinal))
+                && (account.Status == BankAccountStatus.Unverified
+                    || (account.Status is BankAccountStatus.Verified or BankAccountStatus.VerificationSent
+                        && string.Equals(account.VerificationMethod, PlaidConstants.ProviderName, StringComparison.Ordinal))))
             {
                 await _bankAccountService.ChangeStatusAsync(
                     account,
-                    BankAccountStatus.Unverified,
+                    BankAccountStatus.Failed,
                     S["The account holder took back Plaid's access at the bank, so this account number no longer works. Link the bank again or enter the numbers."],
                     cancellationToken: cancellationToken);
             }

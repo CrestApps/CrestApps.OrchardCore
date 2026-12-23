@@ -7,7 +7,9 @@ namespace CrestApps.OrchardCore.Banking.Models;
 public enum BankAccountStatus
 {
     /// <summary>
-    /// Entered, or its number changed, and not checked yet.
+    /// Entered, or its number changed, and not checked yet, or to be checked again. What is to be paid from the account waits
+    /// for the check, so only give this status to an account nobody knows anything bad about. A number that is known not to
+    /// work is <see cref="Failed"/>.
     /// </summary>
     Unverified,
 
@@ -22,7 +24,8 @@ public enum BankAccountStatus
     Verified,
 
     /// <summary>
-    /// The check failed, or the bank returned a payment: the account is wrong or closed at the bank.
+    /// The check failed, the bank returned a payment, or the number no longer works. What is to be paid from the account ends
+    /// instead of waiting. It can be checked or linked again, or get other numbers.
     /// </summary>
     Failed,
 

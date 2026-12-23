@@ -133,7 +133,7 @@
                 }
                 else if (account.Status == BankAccountStatus.Failed)
                 {
-                    <p class="mb-0">@T["The account couldn't be verified, or its bank refused a payment. Remove it and add another account, or contact us."]</p>
+                    <p class="mb-0">@T["The account couldn't be verified, or its bank doesn't accept payments from it any more. Remove it and add another account, or contact us."]</p>
                 }
                 else if (!account.PaysFrom)
                 {

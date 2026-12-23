@@ -58,7 +58,7 @@ Open the account and set **Status** under **Verification**:
 | **Unverified** | Entered, or its number changed, and not checked yet. |
 | **Verification sent** | A check was started and no answer has come back yet. |
 | **Verified** | Checked: payments can go to it. |
-| **Failed** | The check failed, or the bank sent a payment back. |
+| **Failed** | The check failed, the bank sent a payment back, or the number no longer works. |
 | **Closed** | No longer used. A closed account never opens again; add a new one instead. |
 
 Write in **Reason** how you checked it, such as "Called the bank". When a feature that checks accounts for you is on, the page offers a **Check With** button for it.
@@ -93,7 +93,7 @@ When **Plaid Bank Account Linking** is set up, the account holder can link their
 - To replace the numbers of an account you already have, open it and choose **Link your Bank instead**.
 - An administrator can open any account and choose **Link with Plaid** from the action bar's menu, for example while sitting with the account holder, who signs in to their own bank.
 
-If the bank can't give the numbers at once, nothing is saved and you can enter the numbers yourself. Some banks (such as Chase, PNC and US Bank) give an account number made for Plaid: if the account holder later removes Plaid's access at their bank, that number stops working, so the account goes back to **Unverified** with the reason, and no payment goes to it until it is linked again or the numbers are entered.
+If the bank can't give the numbers at once, nothing is saved and you can enter the numbers yourself. Some banks (such as Chase, PNC and US Bank) give an account number made for Plaid: if the account holder later removes Plaid's access at their bank, that number stops working, so the account becomes **Failed** with the reason. No payment goes to it, and payments from it end, until it is linked again or other numbers are entered and checked.
 
 ### Set up Plaid
 
