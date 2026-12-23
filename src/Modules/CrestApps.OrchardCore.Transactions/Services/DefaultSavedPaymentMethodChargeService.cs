@@ -181,7 +181,14 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         }, cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<SavedPaymentMethodChargeResult> ChargeAsync(string transactionId, CancellationToken cancellationToken = default)
+    public Task<SavedPaymentMethodChargeResult> ChargeAsync(string transactionId, CancellationToken cancellationToken = default)
+        => ChargeAsync(transactionId, dueBy: null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<SavedPaymentMethodChargeResult> ChargeIfDueAsync(string transactionId, DateTime utcNow, CancellationToken cancellationToken = default)
+        => ChargeAsync(transactionId, utcNow, cancellationToken);
+
+    private async Task<SavedPaymentMethodChargeResult> ChargeAsync(string transactionId, DateTime? dueBy, CancellationToken cancellationToken)
     {
         var reactions = new ChargeReactions();
 
@@ -190,6 +197,14 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             if (transaction.AutoCharge is not { } scheduled)
             {
                 result.Fail(S["No charge of a saved payment method is scheduled on this transaction."]);
+
+                return false;
+            }
+
+            if (scheduled.NextAttemptUtc > dueBy)
+            {
+                // Another sweep charged it, or someone moved it to another day, after this one listed it.
+                result.NextAttemptUtc = scheduled.NextAttemptUtc;
 
                 return false;
             }
@@ -590,7 +605,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 // with it.
                 await using var scope = _serviceProvider.CreateAsyncScope();
 
-                var result = await scope.ServiceProvider.GetRequiredService<ISavedPaymentMethodChargeService>().ChargeAsync(transactionId, cancellationToken);
+                var result = await scope.ServiceProvider.GetRequiredService<ISavedPaymentMethodChargeService>().ChargeIfDueAsync(transactionId, utcNow, cancellationToken);
 
                 if (result.ChargeStatus == SavedPaymentMethodChargeStatus.Succeeded)
                 {

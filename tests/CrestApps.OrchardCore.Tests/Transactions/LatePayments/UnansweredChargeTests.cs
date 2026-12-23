@@ -415,25 +415,26 @@ public sealed class UnansweredChargeTests
     }
 
     [Fact]
-    public async Task AChargeForgottenBeforeTheUpdate_WhoseLookUpTimesOut_IsNotReplaced()
+    public async Task AChargeForgottenBeforeTheUpdate_WhoseLookUpTimesOut_IsNotReplaced_AndIsReported()
     {
         // Arrange
         var harness = await ForgetAChargeAsync();
         harness.Provider.Connection = Connection.TimesOutAfterTheCharge;
-        harness.Clock.UtcNow += TimeSpan.FromHours(1);
 
-        // Act: the look-up times out, now and an hour later, whether or not the time-out reaches the caller.
-        await Record.ExceptionAsync(harness.RunDueChargeAsync);
-        harness.Clock.UtcNow += TimeSpan.FromHours(1);
-        await Record.ExceptionAsync(harness.RunDueChargeAsync);
-        var asked = harness.Provider.Requests.Count;
+        // Act 1: every look-up times out for more than a day.
+        await harness.PassAsync(TimeSpan.FromHours(30));
 
+        // Assert 1: nothing else was charged, and a person was told once.
+        Assert.Single(harness.Provider.Requests);
+        var issue = Assert.Single(harness.Issues);
+        Assert.Equal((PaymentIssueKinds.PaymentUnresolved, LatePaymentHarness.TransactionId), (issue.Kind, issue.ReferenceId));
+
+        // Act 2
         harness.Provider.Connection = Connection.Works;
         harness.Provider.SearchFinds = true;
         await harness.PassAsync(TimeSpan.FromHours(2));
 
-        // Assert: nothing was charged in the meantime, and the money the first charge took is recorded.
-        Assert.Equal(1, asked);
+        // Assert 2: the money the first charge took is recorded.
         Assert.Single(harness.Provider.Requests);
         Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
     }

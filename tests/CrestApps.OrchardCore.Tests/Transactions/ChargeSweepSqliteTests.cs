@@ -131,8 +131,8 @@ public sealed class ChargeSweepSqliteTests : IAsyncLifetime
     {
         var charges = new Mock<ISavedPaymentMethodChargeService>();
         charges
-            .Setup(service => service.ChargeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns(async (string transactionId, CancellationToken cancellationToken) =>
+            .Setup(service => service.ChargeIfDueAsync(It.IsAny<string>(), _now, It.IsAny<CancellationToken>()))
+            .Returns(async (string transactionId, DateTime _, CancellationToken cancellationToken) =>
             {
                 if (beforeCharge is not null)
                 {
