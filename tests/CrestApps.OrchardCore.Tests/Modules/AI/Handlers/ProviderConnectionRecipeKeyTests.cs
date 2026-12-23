@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI;
@@ -182,11 +183,54 @@ public sealed class ProviderConnectionRecipeKeyTests
     }
 
     /// <summary>
-    /// Verifies that a move never leaves the connection with its old secret when the recipe writes the name of another one
-    /// in a letter case the import doesn't merge.
+    /// Verifies that an address written under a name in another letter case is a move like any other. The store reads the
+    /// names in any case, so the connection is read again here as it would be on the next request.
+    /// </summary>
+    [Theory]
+    [InlineData(OpenAIConstants.ClientName, true)]
+    [InlineData(OpenAIConstants.ClientName, false)]
+    [InlineData(AzureOpenAIConstants.ClientName, true)]
+    [InlineData(AzureOpenAIConstants.ClientName, false)]
+    [InlineData(AzureAIInferenceConstants.ClientName, true)]
+    [InlineData(AzureAIInferenceConstants.ClientName, false)]
+    public async Task ANamedSecret_StaysWithItsServer_WhenTheAddressIsInAnotherLetterCase(string source, bool hasStoredAddress)
+    {
+        // Arrange
+        var stored = CreateConnection(source, SecretName);
+
+        if (!hasStoredAddress)
+        {
+            stored.Properties.Remove(GetMetadataName(source));
+        }
+
+        var manager = CreateManager(ReadAgain(stored), CreateSettingsHandler(source, new WarningCounter()));
+        var connection = await manager.FindByIdAsync(ConnectionId, TestContext.Current.CancellationToken);
+        var data = new JsonObject
+        {
+            ["Properties"] = new JsonObject
+            {
+                [GetMetadataName(source).ToLowerInvariant()] = new JsonObject { ["endpoint"] = OtherServer, ["AuthenticationType"] = nameof(AzureAuthenticationType.ApiKey) },
+            },
+        };
+
+        // Act
+        await manager.UpdateAsync(connection, data, TestContext.Current.CancellationToken);
+        connection = ReadAgain(connection);
+
+        // Assert
+        Assert.Equal(OtherServer, Read(connection).Address);
+        Assert.Null(connection.GetStoredSecret("ApiKey", null).SecretName);
+    }
+
+    private static AIProviderConnection ReadAgain(AIProviderConnection connection)
+        => JsonSerializer.Deserialize<AIProviderConnection>(JsonSerializer.Serialize(connection));
+
+    /// <summary>
+    /// Verifies that a move takes the secret the recipe names, in whichever letter case it writes the members, and never
+    /// leaves the connection with its old one.
     /// </summary>
     [Fact]
-    public async Task MovingTheConnection_WithANameInAnotherLetterCase_NeverKeepsTheOldSecret()
+    public async Task MovingTheConnection_WithANameInAnotherLetterCase_UsesTheSecretItNames()
     {
         // Arrange
         var manager = CreateManager(CreateConnection(OpenAIConstants.ClientName, SecretName), CreateSettingsHandler(OpenAIConstants.ClientName, new WarningCounter()));
@@ -199,7 +243,7 @@ public sealed class ProviderConnectionRecipeKeyTests
 
         // Assert
         Assert.Equal(OtherServer, connection.GetOrCreate<OpenAIConnectionMetadata>().Endpoint.ToString());
-        Assert.NotEqual(SecretName, connection.GetStoredSecret("ApiKey", null).SecretName);
+        Assert.Equal("Another.Secret", connection.GetStoredSecret("ApiKey", null).SecretName);
     }
 
     /// <summary>
