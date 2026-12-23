@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Settings;
+using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
@@ -42,7 +43,7 @@ internal sealed class ContentItemPreparationService
         _schemaDefinitions = schemaDefinitions;
     }
 
-    public async ValueTask<ContentItem> PrepareAsync(
+    public ValueTask<ContentItem> PrepareAsync(
         ContentTypeDefinition contentDefinition,
         JsonObject contentItemNode,
         ContentItem existingContentItem = null,
@@ -51,10 +52,54 @@ internal sealed class ContentItemPreparationService
         ArgumentNullException.ThrowIfNull(contentDefinition);
         ArgumentNullException.ThrowIfNull(contentItemNode);
 
+        return PrepareAsync(contentDefinition, contentItemNode, existingContentItem, new Dictionary<string, ContentItem>(StringComparer.OrdinalIgnoreCase), cancellationToken);
+    }
+
+    /// <summary>
+    /// Prepares the items nested in a payload that is merged into a stored item, in place.
+    /// </summary>
+    /// <param name="contentDefinition">The content type of the stored item.</param>
+    /// <param name="contentItemNode">The payload.</param>
+    /// <param name="storedItemNode">The JSON of the stored item.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public ValueTask PrepareNestedItemsAsync(
+        ContentTypeDefinition contentDefinition,
+        JsonObject contentItemNode,
+        JsonObject storedItemNode,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(contentDefinition);
+        ArgumentNullException.ThrowIfNull(contentItemNode);
+        ArgumentNullException.ThrowIfNull(storedItemNode);
+
+        var replacedItems = new Dictionary<string, ContentItem>(StringComparer.OrdinalIgnoreCase);
+
+        AddReplacedItems(storedItemNode, contentItemNode, replacedItems);
+
+        return PrepareNestedContentItemsAsync(contentDefinition, contentItemNode, replacedItems, cancellationToken);
+    }
+
+    /// <summary>
+    /// Gets the title of a content item, which is its display text too. The title part sets the display text of a content
+    /// item of its own only, and the content editor shows the display text as the title of a nested one.
+    /// </summary>
+    /// <param name="contentItemNode">The JSON of the content item.</param>
+    /// <returns>The title, or <see langword="null"/> when the content item has none.</returns>
+    public static string GetTitle(JsonObject contentItemNode)
+        => (contentItemNode["TitlePart"] as JsonObject)?["Title"] is JsonValue value && value.TryGetValue<string>(out var title) ? title : null;
+
+    private async ValueTask<ContentItem> PrepareAsync(
+        ContentTypeDefinition contentDefinition,
+        JsonObject contentItemNode,
+        ContentItem existingContentItem,
+        Dictionary<string, ContentItem> replacedItems,
+        CancellationToken cancellationToken)
+    {
         var contentType = contentDefinition.Name;
         var contentItemId = GetStringPropertyValue(contentItemNode, nameof(ContentItem.ContentItemId));
         var contentItem = existingContentItem;
         var isUpdate = false;
+        var isStored = false;
 
         if (contentItem is null && !string.IsNullOrWhiteSpace(contentItemId))
         {
@@ -65,9 +110,25 @@ internal sealed class ContentItemPreparationService
         if (contentItem is null)
         {
             contentItem = await _contentManager.NewAsync(contentType);
+
+            // A nested item is stored in its parent, so the payload names one that is written again. It stays the same item,
+            // of the same owner. An ID is used once: the editors need the IDs of the nested items to be unique.
+            if (!string.IsNullOrWhiteSpace(contentItemId) && replacedItems.Remove(contentItemId, out var replacedItem))
+            {
+                contentItem.ContentItemId = replacedItem.ContentItemId;
+                contentItem.Owner = replacedItem.Owner;
+                contentItem.Author = replacedItem.Author;
+                contentItem.CreatedUtc = replacedItem.CreatedUtc;
+                isStored = true;
+            }
+        }
+        else
+        {
+            isStored = true;
+            AddReplacedItems(JsonSerializer.SerializeToNode(contentItem, _jsonSerializerOptions.SerializerOptions).AsObject(), contentItemNode, replacedItems);
         }
 
-        await PrepareNestedContentItemsAsync(contentDefinition, contentItemNode, cancellationToken);
+        await PrepareNestedContentItemsAsync(contentDefinition, contentItemNode, replacedItems, cancellationToken);
 
         var payloadModel = contentItemNode.Deserialize<ContentItem>(_jsonSerializerOptions.SerializerOptions);
 
@@ -75,6 +136,15 @@ internal sealed class ContentItemPreparationService
         {
             throw new InvalidOperationException($"The content item payload for '{contentType}' could not be mapped to a content item.");
         }
+
+        // The merge clears the owner, the author and the display text when the payload leaves them out. The owner of a stored
+        // item decides who may change it, so the payload never changes it: that is changeContentItemOwner's job, with its own
+        // permission.
+        var owner = isStored
+            ? contentItem.Owner
+            : payloadModel.Owner ?? contentItem.Owner;
+        var author = payloadModel.Author ?? contentItem.Author;
+        var displayText = payloadModel.DisplayText ?? contentItem.DisplayText;
 
         if (isUpdate || existingContentItem is not null)
         {
@@ -85,12 +155,31 @@ internal sealed class ContentItemPreparationService
             contentItem.Merge(payloadModel);
         }
 
+        contentItem.Owner = owner;
+        contentItem.Author = author;
+        contentItem.DisplayText = GetTitle((JsonObject)contentItem.Content) ?? displayText;
+
         return contentItem;
+    }
+
+    // The stored nested items that the payload writes again or removes, by their ID.
+    private void AddReplacedItems(JsonObject storedItemNode, JsonObject contentItemNode, Dictionary<string, ContentItem> replacedItems)
+    {
+        foreach (var node in NestedContentItemPayload.GetReplacedItems(storedItemNode, contentItemNode, _schemaDefinitions))
+        {
+            var replacedItem = node.Deserialize<ContentItem>(_jsonSerializerOptions.SerializerOptions);
+
+            if (!string.IsNullOrEmpty(replacedItem?.ContentItemId))
+            {
+                replacedItems.TryAdd(replacedItem.ContentItemId, replacedItem);
+            }
+        }
     }
 
     private async ValueTask PrepareNestedContentItemsAsync(
         ContentTypeDefinition contentDefinition,
         JsonObject contentItemNode,
+        Dictionary<string, ContentItem> replacedItems,
         CancellationToken cancellationToken)
     {
         foreach (var container in GetContainedContentContainers(contentDefinition, contentItemNode))
@@ -114,7 +203,9 @@ internal sealed class ContentItemPreparationService
                 var nestedContentItem = await PrepareAsync(
                     nestedContentDefinition,
                     nestedItemNode,
-                    cancellationToken: cancellationToken);
+                    existingContentItem: null,
+                    replacedItems,
+                    cancellationToken);
 
                 nestedItems[index] = JsonSerializer.SerializeToNode(
                     nestedContentItem,

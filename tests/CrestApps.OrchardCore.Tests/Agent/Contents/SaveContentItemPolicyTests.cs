@@ -1,26 +1,24 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.Tests.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
-using OrchardCore.ContentManagement.Metadata;
-using OrchardCore.ContentManagement.Metadata.Builders;
-using OrchardCore.ContentManagement.Metadata.Settings;
-using OrchardCore.Json;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Contents;
 
 /// <summary>
 /// The rule of createOrUpdateContentItem checks the items nested in the payload: a caller who may save the page may still
-/// not edit, create or pull in every item the payload nests in it.
+/// not edit, create, pull in or remove every item the payload nests in it or leaves out.
 /// </summary>
 public sealed class SaveContentItemPolicyTests
 {
-    private static readonly JsonSerializerOptions _serializerOptions = new DocumentJsonSerializerOptions().SerializerOptions;
+    private const string ParagraphOther = """{ "ContentItemId": "paragraph-other", "ContentType": "Paragraph" }""";
+    private const string QuoteMine = """{ "ContentItemId": "quote-mine", "ContentType": "Quote" }""";
+    private const string QuoteOther = """{ "ContentItemId": "quote-other", "ContentType": "Quote" }""";
+    private const string SectionMine = """{ "ContentItemId": "section-mine", "ContentType": "Section", "Columns": { "ContentItems": [{ "ContentItemId": "quote-deep", "ContentType": "Quote" }] } }""";
+    private const string SectionOther = """{ "ContentItemId": "section-other", "ContentType": "Section", "Columns": { "ContentItems": [{ "ContentItemId": "quote-held", "ContentType": "Quote" }] } }""";
 
     private readonly Mock<IContentManager> _contentManager = new();
 
@@ -64,6 +62,42 @@ public sealed class SaveContentItemPolicyTests
         { "an item of its own of the caller", """ "FlowPart": { "Widgets": [{ "ContentItemId": "article-mine", "ContentType": "Article" }] } """ },
     };
 
+    /// <summary>
+    /// The parts of a payload for the page that remove a stored nested item the caller may not delete.
+    /// </summary>
+    public static TheoryData<string, string> RefusedRemovals => new()
+    {
+        { "an item left out of the list", Widgets(ParagraphOther, QuoteMine, SectionMine, SectionOther) },
+        { "an item sent without its ID", Widgets(ParagraphOther, QuoteMine, """{ "ContentType": "Quote" }""", SectionMine, SectionOther) },
+        { "an empty list", Widgets() },
+        { "an empty list in another case", """ "flowpart": { "WIDGETS": [] } """ },
+        { "the list twice", $$""" "flowpart": { "Widgets": [] }, {{Widgets(ParagraphOther, QuoteMine, QuoteOther, SectionMine, SectionOther)}} """ },
+        { "an item whose ID property is there twice", Widgets(ParagraphOther, QuoteMine, """{ "contentItemId": "quote-other", "ContentItemId": "made-up", "ContentType": "Quote" }""", SectionMine, SectionOther) },
+        { "an empty zone", """ "WidgetsListPart": { "Widgets": { "Footer": [] } } """ },
+        { "an item of the caller that holds it", Widgets(ParagraphOther, QuoteMine, QuoteOther, SectionOther) },
+        { "an item of the caller sent without its list", Widgets(ParagraphOther, QuoteMine, QuoteOther, """{ "ContentItemId": "section-mine", "ContentType": "Section" }""", SectionOther) },
+        { "an item of the caller sent with an empty list", Widgets(ParagraphOther, QuoteMine, QuoteOther, """{ "ContentItemId": "section-mine", "ContentType": "Section", "Columns": { "ContentItems": [] } }""", SectionOther) },
+        { "an empty list of an item of its own", Widgets(ParagraphOther, QuoteMine, QuoteOther, SectionMine, SectionOther, """{ "ContentItemId": "section-standalone", "ContentType": "Section", "Columns": { "ContentItems": [] } }""") },
+    };
+
+    /// <summary>
+    /// The parts of a payload for the page that remove nothing, or only stored nested items the caller may delete.
+    /// </summary>
+    public static TheoryData<string, string> AllowedRemovals => new()
+    {
+        { "nothing", Widgets(ParagraphOther, QuoteMine, QuoteOther, SectionMine, SectionOther) },
+        { "an item of the caller", Widgets(ParagraphOther, QuoteOther, SectionMine, SectionOther) },
+        { "an item of a type that is not securable", Widgets(QuoteMine, QuoteOther, SectionMine, SectionOther) },
+        { "nothing, in another order", Widgets(SectionOther, SectionMine, QuoteOther, QuoteMine, ParagraphOther) },
+        { "nothing, with an item moved into another", Widgets(ParagraphOther, QuoteMine, """{ "ContentItemId": "section-mine", "ContentType": "Section", "Columns": { "ContentItems": [{ "ContentItemId": "quote-deep" }, { "ContentItemId": "quote-other" }] } }""", SectionOther) },
+        { "the item of the caller that held a moved item", Widgets(ParagraphOther, QuoteMine, QuoteOther, """{ "ContentItemId": "quote-deep", "ContentType": "Quote" }""", SectionOther) },
+        { "nothing, with another zone", """ "WidgetsListPart": { "Widgets": { "Header": [] } } """ },
+        { "nothing, without the list", """ "FlowPart": { } """ },
+        { "nothing, with null for the part", """ "FlowPart": null """ },
+        { "nothing, with null for the list", """ "FlowPart": { "Widgets": null } """ },
+        { "nothing, with an object for the list", """ "FlowPart": { "Widgets": { } } """ },
+    };
+
     [Theory]
     [MemberData(nameof(RefusedParts))]
     public async Task APayload_ThatNestsAnItemTheCallerMayNotEdit_IsRefused(string scenario, string parts)
@@ -104,7 +138,7 @@ public sealed class SaveContentItemPolicyTests
     public async Task ANewNestedItem_OfASecurableTypeTheCallerMayNotCreate_IsRefused(string page, string nestedItem)
     {
         // Arrange
-        using var services = CreateServices((_, item) => item.ContentType != "Quote");
+        using var services = CreateServices(MayNotEditQuotes);
 
         // Act
         var decision = await DecideAsync(services, page, $$""" "FlowPart": { "Widgets": [{{nestedItem}}] } """);
@@ -112,10 +146,9 @@ public sealed class SaveContentItemPolicyTests
         // Assert
         Assert.False(decision.IsAllowed);
 
-        var (permission, resource) = Assert.Single(Checks(services), check => check.Resource is ContentItem { ContentType: "Quote" });
+        var (_, resource) = Assert.Single(Checks(services), check => check.Permission == "EditContent" && check.Resource is ContentItem { ContentType: "Quote" });
         var checkedItem = Assert.IsType<ContentItem>(resource);
 
-        Assert.Equal("EditContent", permission);
         Assert.Equal(AgentToolTestContext.UserId, checkedItem.Owner);
         Assert.Null(checkedItem.ContentItemId);
         VerifyNoDraftIsMade();
@@ -125,7 +158,7 @@ public sealed class SaveContentItemPolicyTests
     public async Task ANewNestedItem_IsFoundAtAnyDepth()
     {
         // Arrange
-        using var services = CreateServices((_, item) => item.ContentType != "Quote");
+        using var services = CreateServices(MayNotEditQuotes);
         var nestedItem = """{ "ContentType": "Quote" }""";
 
         for (var depth = 0; depth < 12; depth++)
@@ -175,7 +208,7 @@ public sealed class SaveContentItemPolicyTests
     public async Task TheRefusal_IsTheSame_WhetherOrNotTheNestedItemExists()
     {
         // Arrange
-        using var services = CreateServices((_, item) => item.ContentType != "Quote");
+        using var services = CreateServices(MayNotEditQuotes);
 
         // Act
         var existing = await DecideAsync(services, "\"ContentItemId\": \"page-1\"", """ "FlowPart": { "Widgets": [{ "ContentItemId": "quote-standalone", "ContentType": "Quote" }] } """);
@@ -187,9 +220,69 @@ public sealed class SaveContentItemPolicyTests
         Assert.Equal(missing.Reason, existing.Reason);
     }
 
-    // The caller may edit every page, and elsewhere only their own items.
+    [Theory]
+    [MemberData(nameof(RefusedRemovals))]
+    public async Task APayload_ThatRemovesAnItemTheCallerMayNotDelete_IsRefused(string scenario, string parts)
+    {
+        // Arrange
+        using var services = CreateServices(MayRemoveOnlyTheirOwn);
+
+        // Act
+        var decision = await DecideAsync(services, "\"ContentItemId\": \"page-1\"", parts);
+
+        // Assert
+        Assert.False(decision.IsAllowed, $"The call ran with {scenario}.");
+
+        var (permission, resource) = Checks(services)[^1];
+
+        Assert.Equal("DeleteContent", permission);
+        Assert.Equal("other", Assert.IsType<ContentItem>(resource).Owner);
+        VerifyNoDraftIsMade();
+    }
+
+    [Theory]
+    [MemberData(nameof(AllowedRemovals))]
+    public async Task APayload_ThatRemovesOnlyItemsTheCallerMayDelete_IsAllowed(string scenario, string parts)
+    {
+        // Arrange
+        using var services = CreateServices(MayRemoveOnlyTheirOwn);
+
+        // Act
+        var decision = await DecideAsync(services, "\"ContentItemId\": \"page-1\"", parts);
+
+        // Assert
+        Assert.True(decision.IsAllowed, $"The call was refused when it removes {scenario}.");
+        VerifyNoDraftIsMade();
+    }
+
+    [Fact]
+    public async Task TheItemsAPayloadNames_AreReadInOneQuery()
+    {
+        // Arrange
+        using var services = CreateServices((_, _) => true);
+
+        // Act
+        await DecideAsync(services, "\"ContentItemId\": \"page-1\"", Widgets(ParagraphOther, QuoteMine, QuoteOther, SectionMine, SectionOther));
+
+        // Assert
+        _contentManager.Verify(manager => manager.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<VersionOptions>()), Times.Once);
+        _contentManager.Verify(manager => manager.GetAsync(It.Is<string>(contentItemId => contentItemId != "page-1"), It.IsAny<VersionOptions>()), Times.Never);
+    }
+
+    // The caller may remove every item, and edit every page and elsewhere only their own items.
     private static bool MayEditPagesAndTheirOwn(Permission permission, ContentItem item)
-        => item.ContentType == "Page" || item.Owner == AgentToolTestContext.UserId;
+        => permission.Name == "DeleteContent" || NestedContentItemTestPage.MayChangePagesAndTheirOwn(permission, item);
+
+    // The caller may edit every item, and remove only their own.
+    private static bool MayRemoveOnlyTheirOwn(Permission permission, ContentItem item)
+        => permission.Name != "DeleteContent" || item.Owner == AgentToolTestContext.UserId;
+
+    // The caller may do anything but edit or create a quote.
+    private static bool MayNotEditQuotes(Permission permission, ContentItem item)
+        => permission.Name == "DeleteContent" || item.ContentType != "Quote";
+
+    private static string Widgets(params string[] widgets)
+        => $$""" "FlowPart": { "Widgets": [{{string.Join(", ", widgets)}}] } """;
 
     private static async Task<AIToolAccessDecision> DecideAsync(IServiceProvider services, string page, string parts, bool isDraft = true)
     {
@@ -208,75 +301,5 @@ public sealed class SaveContentItemPolicyTests
         => _contentManager.Verify(manager => manager.GetAsync(It.IsAny<string>(), VersionOptions.DraftRequired), Times.Never);
 
     private ServiceProvider CreateServices(Func<Permission, ContentItem, bool> authorize)
-    {
-        var definitions = new[]
-        {
-            new ContentTypeDefinitionBuilder().WithName("Page").WithPart("TitlePart").WithPart("FlowPart").WithPart("WidgetsListPart").Build(),
-            new ContentTypeDefinitionBuilder().WithName("Article").WithPart("TitlePart").Build(),
-            new ContentTypeDefinitionBuilder().WithName("Paragraph").Stereotype("Widget").Build(),
-            new ContentTypeDefinitionBuilder().WithName("Quote").Stereotype("Widget").Securable().Build(),
-            new ContentTypeDefinitionBuilder().WithName("Section").Stereotype("Widget").Securable().WithPart("Columns", "BagPart").Build(),
-        };
-
-        var definitionManager = new Mock<IContentDefinitionManager>();
-        definitionManager
-            .Setup(manager => manager.GetTypeDefinitionAsync(It.IsAny<string>()))
-            .ReturnsAsync((string name) => definitions.FirstOrDefault(definition => string.Equals(definition.Name, name, StringComparison.OrdinalIgnoreCase)));
-
-        var contentItems = JsonNode.Parse(
-            """
-            [
-              {
-                "ContentItemId": "page-1",
-                "ContentType": "Page",
-                "Owner": "other",
-                "FlowPart": {
-                  "Widgets": [
-                    { "ContentItemId": "paragraph-other", "ContentType": "Paragraph", "Owner": "other" },
-                    { "ContentItemId": "quote-mine", "ContentType": "Quote", "Owner": "user-1" },
-                    { "ContentItemId": "quote-other", "ContentType": "Quote", "Owner": "other" },
-                    {
-                      "ContentItemId": "section-mine",
-                      "ContentType": "Section",
-                      "Owner": "user-1",
-                      "Columns": {
-                        "ContentItems": [{ "ContentItemId": "quote-deep", "ContentType": "Quote", "Owner": "other" }]
-                      }
-                    }
-                  ]
-                },
-                "WidgetsListPart": {
-                  "Widgets": {
-                    "Footer": [{ "ContentItemId": "quote-zone", "ContentType": "Quote", "Owner": "other" }]
-                  }
-                }
-              },
-              { "ContentItemId": "article-mine", "ContentType": "Article", "Owner": "user-1" },
-              { "ContentItemId": "article-other", "ContentType": "Article", "Owner": "other" },
-              { "ContentItemId": "quote-standalone", "ContentType": "Quote", "Owner": "other" },
-              {
-                "ContentItemId": "section-standalone",
-                "ContentType": "Section",
-                "Owner": "user-1",
-                "Columns": {
-                  "ContentItems": [{ "ContentItemId": "quote-inside", "ContentType": "Quote", "Owner": "other" }]
-                }
-              }
-            ]
-            """);
-
-        foreach (var contentItem in contentItems.Deserialize<ContentItem[]>(_serializerOptions))
-        {
-            _contentManager
-                .Setup(manager => manager.GetAsync(contentItem.ContentItemId, VersionOptions.Latest))
-                .ReturnsAsync(contentItem);
-        }
-
-        var services = AgentToolTestContext.CreateServices(authorize: (permission, resource) => authorize(permission, Assert.IsType<ContentItem>(resource)));
-
-        services.AddSingleton(_contentManager.Object);
-        services.AddSingleton(definitionManager.Object);
-
-        return services.BuildServiceProvider();
-    }
+        => NestedContentItemTestPage.CreateServices(_contentManager, authorize);
 }

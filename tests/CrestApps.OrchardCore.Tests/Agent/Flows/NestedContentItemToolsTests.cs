@@ -354,10 +354,68 @@ public sealed class NestedContentItemToolsTests
         harness.VerifyNothingSaved();
     }
 
-    /// <summary>
-    /// A page with a Flow part that holds a paragraph and a section; the section has a Bag part named Columns that
-    /// takes paragraphs only and holds one.
-    /// </summary>
+    [Fact]
+    public async Task SaveNestedContentItem_ForAnExistingNestedItem_KeepsItsOwnerAndTheItemsNestedInIt()
+    {
+        // Arrange
+        var harness = new Harness();
+        harness.Widgets[1]["Owner"] = "owner-1";
+        harness.Widgets[1]["Columns"]["ContentItems"][0]["Owner"] = "owner-2";
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["nestedContentItemId"] = "section-1",
+            ["contentItem"] = JsonNode.Parse(
+                """
+                {
+                  "owner": "user-1",
+                  "Owner": "user-1",
+                  "TitlePart": { "Title": "Three columns" },
+                  "Columns": {
+                    "ContentItems": [
+                      { "ContentItemId": "column-1", "ContentType": "Paragraph", "Owner": "user-1", "ParagraphPart": { "Text": "Changed column" } },
+                      { "ContentItemId": "column-1", "ContentType": "Paragraph", "ParagraphPart": { "Text": "A copy" } }
+                    ]
+                  }
+                }
+                """),
+        });
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("saved").GetBoolean());
+
+        var section = harness.Widgets[1];
+        var columns = section["Columns"]["ContentItems"].AsArray();
+
+        Assert.Equal("section-1", section["ContentItemId"].GetValue<string>());
+        Assert.Equal("owner-1", section["Owner"].GetValue<string>());
+        Assert.Equal("Three columns", section["DisplayText"].GetValue<string>());
+        Assert.Single(section.AsObject(), property => string.Equals(property.Key, "Owner", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(new[] { "column-1", "new-2" }, columns.Select(column => column["ContentItemId"].GetValue<string>()));
+        Assert.Equal("owner-2", columns[0]["Owner"].GetValue<string>());
+        Assert.Equal("Changed column", columns[0]["ParagraphPart"]["Text"].GetValue<string>());
+    }
+
+    [Fact]
+    public async Task SaveNestedContentItem_ForANewNestedItem_NeverTakesAnIdFromThePayload()
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["contentItem"] = JsonNode.Parse("""{ "contentItemId": "none", "ContentItemId": "widget-1", "ContentType": "Quote" }"""),
+        });
+
+        // Assert
+        Assert.Equal(new[] { "widget-1", "section-1", "new-1" }, harness.Widgets.Select(widget => widget["ContentItemId"].GetValue<string>()));
+        harness.ContentManager.Verify(manager => manager.GetAsync("widget-1", It.IsAny<VersionOptions>()), Times.Never);
+    }
+
     [Fact]
     public async Task ANestedItemOfASecurableType_NeedsThePermissionOnThatItem()
     {
@@ -384,6 +442,10 @@ public sealed class NestedContentItemToolsTests
         Assert.True(removeParagraph.IsAllowed);
     }
 
+    /// <summary>
+    /// A page with a Flow part that holds a paragraph and a section; the section has a Bag part named Columns that
+    /// takes paragraphs only and holds one.
+    /// </summary>
     private sealed class Harness
     {
         private static readonly JsonSerializerOptions _serializerOptions = new DocumentJsonSerializerOptions().SerializerOptions;

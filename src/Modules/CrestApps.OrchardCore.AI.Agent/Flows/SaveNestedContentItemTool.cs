@@ -169,6 +169,9 @@ public sealed class SaveNestedContentItemTool : AIFunction
                 }
 
                 TakeString(payload, nameof(ContentItem.ContentItemId));
+
+                // The owner decides who may change the nested item, so an update does not change it.
+                TakeString(payload, nameof(ContentItem.Owner));
                 payload[nameof(ContentItem.ContentType)] = nestedDefinition.Name;
 
                 error = await ValidatePayloadAsync(services, nestedDefinition, payload, cancellationToken);
@@ -178,7 +181,14 @@ public sealed class SaveNestedContentItemTool : AIFunction
                     return error;
                 }
 
+                await services.GetRequiredService<ContentItemPreparationService>().PrepareNestedItemsAsync(nestedDefinition, payload, nestedNode, cancellationToken);
+
                 nestedNode.Merge(payload, _replaceArrays);
+
+                if (ContentItemPreparationService.GetTitle(nestedNode) is { } title)
+                {
+                    nestedNode[nameof(ContentItem.DisplayText)] = title;
+                }
             }
 
             target = entry.Container;
@@ -467,22 +477,27 @@ public sealed class SaveNestedContentItemTool : AIFunction
     }
 
     /// <summary>
-    /// Removes a property from the payload, whatever its casing, and returns its text.
+    /// Removes a property from the payload, whatever its casing and also when it is there more than once, and returns the
+    /// text of the first one.
     /// </summary>
     private static string TakeString(JsonObject payload, string name)
     {
-        var key = payload
+        var keys = payload
             .Select(property => property.Key)
-            .FirstOrDefault(propertyName => string.Equals(propertyName, name, StringComparison.OrdinalIgnoreCase));
+            .Where(propertyName => string.Equals(propertyName, name, StringComparison.OrdinalIgnoreCase))
+            .ToList();
 
-        if (key is null)
+        if (keys.Count == 0)
         {
             return null;
         }
 
-        var value = NestedContentItemTree.GetString(payload, key);
+        var value = NestedContentItemTree.GetString(payload, keys[0]);
 
-        payload.Remove(key);
+        foreach (var key in keys)
+        {
+            payload.Remove(key);
+        }
 
         return value;
     }
