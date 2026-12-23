@@ -1,4 +1,5 @@
-﻿using CrestApps.Core.AI.Mcp;
+﻿using System.Text.Json.Nodes;
+using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.AI.Sftp.Models;
@@ -41,8 +42,27 @@ public sealed class Startup : StartupBase
         });
 
         services.Configure<McpResourceSecretOptions>(options
-            => options.DataProtectionPurposes[nameof(SftpConnectionMetadata)] = SftpResourceConstants.DataProtectionPurpose);
+            => options.Metadata[nameof(SftpConnectionMetadata)] = new McpResourceCredentials(SftpResourceConstants.DataProtectionPurpose, IsSameServer));
         services.AddDisplayDriver<McpResource, SftpResourceDisplayDriver>();
         services.AddScoped<IMcpResourceHandler, SftpMcpResourceHandler>();
     }
+
+    private static bool IsSameServer(JsonObject stored, JsonObject incoming, string credential)
+    {
+        var sameProxy = McpResourceCredentials.IsSameAddress(stored, incoming, nameof(SftpConnectionMetadata.ProxyHost), nameof(SftpConnectionMetadata.ProxyPort), defaultPort: null) &&
+            string.Equals(GetText(stored, nameof(SftpConnectionMetadata.ProxyType)), GetText(incoming, nameof(SftpConnectionMetadata.ProxyType)), StringComparison.OrdinalIgnoreCase);
+
+        if (string.Equals(credential, nameof(SftpConnectionMetadata.ProxyPassword), StringComparison.OrdinalIgnoreCase))
+        {
+            return sameProxy;
+        }
+
+        // Through another proxy, another server can answer at the same address. Only the host key tells them apart, so the
+        // two can't change together.
+        return McpResourceCredentials.IsSameAddress(stored, incoming, nameof(SftpConnectionMetadata.Host), nameof(SftpConnectionMetadata.Port), defaultPort: 22) &&
+            (sameProxy || string.Equals(GetText(stored, nameof(SftpConnectionMetadata.HostKeyFingerprint)), GetText(incoming, nameof(SftpConnectionMetadata.HostKeyFingerprint)), StringComparison.Ordinal));
+    }
+
+    private static string GetText(JsonObject metadata, string name)
+        => McpResourceCredentials.GetText(metadata, name);
 }

@@ -97,7 +97,7 @@ When creating an SFTP resource in the admin UI, you can configure:
 }
 ```
 
-Passwords, private keys and passphrases given in the recipe are encrypted when they are imported. Leave one out or empty to keep the value the resource already has.
+Passwords, private keys and passphrases given in the recipe are encrypted when they are imported. Leave one out or empty to keep the value the resource already has. A recipe that changes the host or the port must also bring them, or name their [secrets](../../modules/credentials-and-secrets.md): the stored ones are removed, so they are never sent to another server. The same goes for a recipe that changes the proxy and the host key fingerprint together. The proxy password is removed when the type, host or port of the proxy changes.
 
 > **Note**: Passwords and private keys are not exported for security reasons. You must manually set them after importing into a site that does not have the resource yet.
 

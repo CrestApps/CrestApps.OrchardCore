@@ -41,7 +41,9 @@ public sealed class Startup : StartupBase
         });
 
         services.Configure<McpResourceSecretOptions>(options
-            => options.DataProtectionPurposes[nameof(FtpConnectionMetadata)] = FtpResourceConstants.DataProtectionPurpose);
+            => options.Metadata[nameof(FtpConnectionMetadata)] = new McpResourceCredentials(
+                FtpResourceConstants.DataProtectionPurpose,
+                (stored, incoming, _) => McpResourceCredentials.IsSameAddress(stored, incoming, nameof(FtpConnectionMetadata.Host), nameof(FtpConnectionMetadata.Port), defaultPort: 21)));
         services.AddDisplayDriver<McpResource, FtpResourceDisplayDriver>();
         services.AddScoped<IMcpResourceHandler, FtpMcpResourceHandler>();
     }

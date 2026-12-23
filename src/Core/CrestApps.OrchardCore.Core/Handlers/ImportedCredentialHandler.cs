@@ -105,12 +105,12 @@ public sealed class ImportedCredentialHandler<T> : CatalogEntryHandlerBase<T>
     private static bool RemoveText(JsonObject json, string name)
         => FindText(json, name) is { } key && json.Remove(key);
 
-    // The name the member has in the JSON, or null when it holds no text.
+    // The name the member has in the JSON, or null when it holds no text. A key of digits may be written as a number.
     private static string FindText(JsonObject json, string name)
         => json?.FirstOrDefault(property => string.Equals(property.Key, name, StringComparison.OrdinalIgnoreCase) &&
             property.Value is JsonValue value &&
-            value.GetValueKind() == JsonValueKind.String &&
-            !string.IsNullOrWhiteSpace(value.GetValue<string>())).Key;
+            value.GetValueKind() is JsonValueKind.String or JsonValueKind.Number &&
+            !string.IsNullOrWhiteSpace(value.ToString())).Key;
 
     private static bool IsReferences(string name)
         => string.Equals(name, nameof(SecretReferences), StringComparison.OrdinalIgnoreCase);

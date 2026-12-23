@@ -5,6 +5,7 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.Mcp.Core;
 using CrestApps.OrchardCore.Core.Handlers;
@@ -12,6 +13,7 @@ using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using OrchardCore.Modules;
@@ -22,6 +24,7 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
 {
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly McpResourceSecretOptions _secretOptions;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -31,18 +34,21 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
     /// <param name="httpContextAccessor">The http context accessor.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="dataProtectionProvider">The data protection provider.</param>
-    /// <param name="secretOptions">The purposes the credentials of each resource type are protected for.</param>
+    /// <param name="secretOptions">The descriptions of the credentials of each resource type.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public McpResourceHandler(
         IHttpContextAccessor httpContextAccessor,
         IClock clock,
         IDataProtectionProvider dataProtectionProvider,
         IOptions<McpResourceSecretOptions> secretOptions,
+        ILogger<McpResourceHandler> logger,
         IStringLocalizer<McpResourceHandler> stringLocalizer)
         : base(httpContextAccessor, clock)
     {
         _dataProtectionProvider = dataProtectionProvider;
         _secretOptions = secretOptions.Value;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -161,50 +167,194 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
 
     private void PopulateProperties(McpResource entry, JsonObject properties)
     {
-        // A copy, matched ignoring case as the properties are, that the other handlers of the data never see.
-        var incoming = JsonNode.Parse(properties.ToJsonString(), new JsonNodeOptions { PropertyNameCaseInsensitive = true }).AsObject();
+        // Copies, matched ignoring case as the properties are, that the other handlers of the data never see.
+        var incoming = Copy(properties);
+        var stored = Copy(JsonSerializer.SerializeToNode(entry.Properties, ExtensibleEntityExtensions.JsonSerializerOptions));
 
-        foreach (var (name, value) in incoming)
+        // The names of secrets sit under the names of their credentials, and are not values to protect.
+        var bringsReferences = incoming.TryGetPropertyValue(nameof(SecretReferences), out var references);
+
+        RemoveCredentialsOfAnotherServer(entry, incoming, stored);
+
+        incoming.Remove(nameof(SecretReferences));
+
+        foreach (var name in incoming.Select(member => member.Key).ToArray())
         {
-            if (value is JsonObject metadata)
-            {
-                ProtectCredentials(name, metadata);
-            }
+            ProtectCredentials(entry, incoming, name);
+        }
+
+        if (bringsReferences)
+        {
+            incoming[nameof(SecretReferences)] = references?.DeepClone();
         }
 
         // An export carries no credential, so one the data leaves out or empty stays as it is stored.
-        var stored = JsonSerializer.SerializeToNode(entry.Properties, ExtensibleEntityExtensions.JsonSerializerOptions) as JsonObject;
-
         IngestionSourceSecrets.KeepStored(incoming, stored);
 
         foreach (var (name, value) in incoming)
         {
-            entry.Properties[name] = value?.DeepClone();
-        }
-    }
-
-    private void ProtectCredentials(string metadataName, JsonObject metadata)
-    {
-        _secretOptions.DataProtectionPurposes.TryGetValue(metadataName, out var purpose);
-
-        var credentials = metadata
-            .Where(member => IngestionSourceSecrets.IsSecret(member.Key) && member.Value?.GetValueKind() == JsonValueKind.String)
-            .Select(member => (member.Key, Value: member.Value.GetValue<string>()))
-            .ToArray();
-
-        foreach (var (name, value) in credentials)
-        {
-            // Without a purpose the feature that reads the credential is off, and clear text is never stored.
-            if (purpose is null || string.IsNullOrWhiteSpace(value))
+            if (IsReferences(name))
             {
-                metadata.Remove(name);
+                entry.MergeSecretReferences(value);
 
                 continue;
             }
 
-            metadata[name] = _dataProtectionProvider.ApplySecret(purpose, existing: null, value);
+            entry.Properties[name] = value?.DeepClone();
         }
     }
+
+    // A credential was entered for one server. An import that names another server must not have it sent there.
+    private void RemoveCredentialsOfAnotherServer(McpResource entry, JsonObject incoming, JsonObject stored)
+    {
+        var named = SecretReferencesExtensions.GetCredentialsInSecrets(incoming).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var referenced = SecretReferencesExtensions.GetCredentialsInSecrets(stored).Where(credential => !named.Contains(credential)).ToArray();
+
+        foreach (var (name, value) in incoming)
+        {
+            if (IsReferences(name) || stored[name] is not JsonObject storedMetadata)
+            {
+                continue;
+            }
+
+            // Data that clears the settings leaves the server too, or the next import could name another one unnoticed.
+            var metadata = value as JsonObject ?? [];
+            var before = storedMetadata.DeepClone().AsObject();
+            var brought = FindCredentials(metadata)
+                .Where(found => !string.IsNullOrWhiteSpace(found.Holder[found.Credential].ToString()))
+                .Select(found => found.Credential)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var (holder, credential) in FindCredentials(storedMetadata))
+            {
+                if (!IsSameServer(name, before, metadata, credential))
+                {
+                    holder.Remove(credential);
+                    LogNotKept(entry, credential, brought);
+                }
+            }
+
+            foreach (var credential in referenced)
+            {
+                if (!IsSameServer(name, before, metadata, credential))
+                {
+                    entry.SetSecretName(credential, null);
+                    LogNotKept(entry, credential, brought);
+                }
+            }
+        }
+    }
+
+    private bool IsSameServer(string metadataName, JsonObject stored, JsonObject incoming, string credential)
+    {
+        if (_secretOptions.Metadata.TryGetValue(metadataName, out var credentials))
+        {
+            return credentials.IsSameServer(stored, incoming, credential);
+        }
+
+        // The feature that knows which members are the address is off, so any other setting may be part of it.
+        return JsonNode.DeepEquals(WithoutCredentials(stored), WithoutCredentials(incoming));
+    }
+
+    private void ProtectCredentials(McpResource entry, JsonObject properties, string name)
+    {
+        // Without a purpose the feature that reads the credential is off, and clear text is never stored.
+        var purpose = _secretOptions.Metadata.TryGetValue(name, out var credentials) ? credentials.DataProtectionPurpose : null;
+
+        var found = IsCredential(name, properties[name])
+            ? [(properties, name)]
+            : FindCredentials(properties[name]);
+
+        foreach (var (holder, credential) in found)
+        {
+            var value = holder[credential].ToString();
+
+            holder.Remove(credential);
+
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                continue;
+            }
+
+            if (purpose is null)
+            {
+                _logger.LogWarning(
+                    "The credential '{Credential}' in '{Metadata}' of the MCP resource '{ResourceId}' was not imported, because no enabled feature protects it.",
+                    credential.SanitizeLogValue(),
+                    name.SanitizeLogValue(),
+                    entry.ItemId.SanitizeLogValue());
+
+                continue;
+            }
+
+            holder[credential] = _dataProtectionProvider.ApplySecret(purpose, existing: null, value);
+        }
+    }
+
+    private void LogNotKept(McpResource entry, string credential, HashSet<string> brought)
+    {
+        if (brought.Contains(credential))
+        {
+            return;
+        }
+
+        _logger.LogWarning(
+            "The stored credential '{Credential}' of the MCP resource '{ResourceId}' was removed, because an import changed the server it was entered for. Enter it again.",
+            credential.SanitizeLogValue(),
+            entry.ItemId.SanitizeLogValue());
+    }
+
+    private static JsonObject WithoutCredentials(JsonObject metadata)
+    {
+        var copy = metadata.DeepClone().AsObject();
+
+        foreach (var (holder, credential) in FindCredentials(copy))
+        {
+            holder.Remove(credential);
+        }
+
+        return copy;
+    }
+
+    // Every credential in a metadata object, at any depth, with the object that holds it.
+    private static List<(JsonObject Holder, string Credential)> FindCredentials(JsonNode node)
+    {
+        var found = new List<(JsonObject, string)>();
+
+        switch (node)
+        {
+            case JsonObject json:
+                foreach (var (name, value) in json)
+                {
+                    if (IsCredential(name, value))
+                    {
+                        found.Add((json, name));
+                    }
+                    else
+                    {
+                        found.AddRange(FindCredentials(value));
+                    }
+                }
+
+                break;
+            case JsonArray array:
+                found.AddRange(array.SelectMany(FindCredentials));
+
+                break;
+        }
+
+        return found;
+    }
+
+    // A password of digits may be written as a number. A flag such as ValidateAnyCertificate is a setting.
+    private static bool IsCredential(string name, JsonNode value)
+        => IngestionSourceSecrets.IsSecret(name) && value?.GetValueKind() is JsonValueKind.String or JsonValueKind.Number;
+
+    private static bool IsReferences(string name)
+        => string.Equals(name, nameof(SecretReferences), StringComparison.OrdinalIgnoreCase);
+
+    private static JsonObject Copy(JsonNode properties)
+        => JsonNode.Parse(properties?.ToJsonString() ?? "{}", new JsonNodeOptions { PropertyNameCaseInsensitive = true }) as JsonObject ?? [];
 
     /// <summary>
     /// Builds the full resource URI from source type, item ID, and user-provided path.
