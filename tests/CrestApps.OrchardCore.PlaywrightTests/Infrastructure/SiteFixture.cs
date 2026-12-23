@@ -67,7 +67,7 @@ public sealed class SiteFixture : IAsyncLifetime
     ];
 
     // The Blank recipe sets no site theme, and a public page has no layout without one.
-    private const string SiteTheme = "CrestApps.OrchardCore.StorefrontTheme";
+    private const string SiteTheme = "CrestApps.OrchardCore.CrestAppsTheme";
 
     private BrowserPool _browsers;
 

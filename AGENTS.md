@@ -341,7 +341,7 @@ Every admin create, edit, settings, import or other form page keeps its buttons 
 * `tests/js/lint/admin-forms-use-action-bar.test.js` guards the rule. Check the page in both actions layouts and at phone width before you hand it off.
 
 #### Front-End Pages (the CrestApps Theme)
-- The **CrestApps Theme** (`CrestApps.OrchardCore.CrestAppsTheme`, on the **Theming** module) is the default front-end theme. A new module with front-end views is built, reviewed and browser-tested in it, and a recipe that sets up a site uses it unless the site needs another theme, such as the Storefront theme.
+- The **CrestApps Theme** (`CrestApps.OrchardCore.CrestAppsTheme`, on the **Theming** module) is the default front-end theme. A new module with front-end views is built, reviewed and browser-tested in it, and a recipe that sets up a site uses it unless the site needs a theme of its own. Every theme is a project in `src/Themes`, never in `src/Modules`.
 - Views use Bootstrap's classes and variables (`btn-primary`, `text-body-secondary`, `var(--bs-border-color)`), never fixed colors, so they follow the site's color scheme and both color modes and still work in other Bootstrap themes. Check a page in light and in dark mode.
 - A module never depends on the theme. The site's logo and name come from `IThemeBrandingService`, and the schemes from `IThemeSchemeService` (`CrestApps.OrchardCore.Theming.Abstractions`); don't add another logo or color setting for the site's header.
 - See `src/CrestApps.Docs/docs/modules/theming.md`.
@@ -379,7 +379,7 @@ src/
 ├── Core/           # CrestApps.OrchardCore.{X}.Core: implementations, stores, indexes (no UI); shared platform
 │                   #   libraries CrestApps.OrchardCore.Core and CrestApps.OrchardCore.YesSql.Core
 ├── Modules/        # CrestApps.OrchardCore.{X}: about 120 Orchard Core modules (manifest, startups, drivers, views)
-├── Themes/         # CrestApps.OrchardCore.CrestAppsTheme (the default front-end theme) and CrestApps.OrchardCore.StorefrontTheme
+├── Themes/         # CrestApps.OrchardCore.CrestAppsTheme, the default front-end theme
 ├── CrestApps.Docs/ # Docusaurus documentation site (User Manual and Technical Manual)
 ├── Startup/        # Runnable hosts: Cms.Web (main app), Aspire.AppHost, Asterisk.Web (dev diagnostics),
 │                   #   Samples.McpClient, Samples.A2AClient
