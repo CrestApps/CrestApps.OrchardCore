@@ -25,6 +25,7 @@ internal sealed class PaySchedulesRecipeStepSchema : IRecipeStep
                         .Properties(
                             ("ItemId", Text("The schedule's 26-character id; omit it to match by name or create one.")),
                             ("Name", Text("The schedule's name.")),
+                            ("HoursScheduleId", Text("The business hours schedule whose closed days are days off, or null for weekends.")),
                             ("Frequency", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Weekly", "Biweekly", "SemiMonthly", "Monthly", "FourWeekly", "Quarterly", "Yearly").Description("How often a period starts.")),
                             ("AnchorDate", Text("A day a period starts on (yyyy-MM-dd), for weekly, every-two-weeks and every-four-weeks schedules; its month starts quarterly and yearly ones.")),
                             ("WeekStart", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday").Description("The day the overtime week starts.")),

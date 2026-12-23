@@ -25,6 +25,7 @@ using OrchardCore.Navigation;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using OrchardCore.Settings.Deployment;
 
 namespace CrestApps.OrchardCore.Learning.Packages;
 
@@ -118,6 +119,9 @@ public sealed class DeploymentStartup : StartupBase
     {
         services.TryAddScoped<LearnerUserLookup>();
         services.AddDeployment<LearningPackageRuntimeStatesDeploymentSource, LearningPackageRuntimeStatesDeploymentStep, LearningPackageRuntimeStatesDeploymentStepDisplayDriver>();
+        services.AddSiteSettingsPropertyDeploymentStep<LearningPackageContentHostSettings, DeploymentStartup>(
+            S => S["Learning package content host"],
+            S => S["The host learning packages are served from."]);
     }
 }
 
@@ -134,5 +138,6 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IRecipeStep, LearningPackageRuntimeStatesRecipeStepSchema>();
         services.AddScoped<ISiteSettingsSchemaDefinition, LearningPackageContentHostSettingsSchema>();
         services.AddDeploymentStepSchema<LearningPackageRuntimeStatesDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, LearningPackagePartSchemaDefinition>();
     }
 }

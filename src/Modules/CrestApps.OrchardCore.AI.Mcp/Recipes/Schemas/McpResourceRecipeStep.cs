@@ -63,7 +63,7 @@ public sealed class McpResourceRecipeStep : IRecipeStep
 
         return RecipeStepSchemaBuilders.BuildNamedStep(
             "McpResource",
-            [("Resources", RecipeStepSchemaBuilders.Array(resourceSchema, 1).Description("The MCP resources to create or update."))],
+            [("Resources", RecipeStepSchemaBuilders.Array(resourceSchema).Description("The MCP resources to create or update."))],
             ["Resources"]);
     }
 }

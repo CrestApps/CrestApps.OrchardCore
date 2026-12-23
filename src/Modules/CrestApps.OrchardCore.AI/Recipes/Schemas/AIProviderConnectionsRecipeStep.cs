@@ -112,7 +112,6 @@ public sealed class AIProviderConnectionsRecipeStep : IRecipeStep
                 ("Connections", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(connectionSchema)
-                    .MinItems(1)
                     .Description("The AI provider connections to create or update.")))
             .Required("name", "Connections")
             .AdditionalProperties(true)

@@ -50,7 +50,7 @@ public sealed class DataConnectionRecipeStep : IRecipeStep
 
         return RecipeStepSchemaBuilders.BuildNamedStep(
             "DataConnection",
-            [("Connections", RecipeStepSchemaBuilders.Array(connectionSchema, 1).Description("The data connections to create or update."))],
+            [("Connections", RecipeStepSchemaBuilders.Array(connectionSchema).Description("The data connections to create or update."))],
             ["Connections"]);
     }
 }
@@ -127,7 +127,7 @@ public sealed class ConnectedDataSetRecipeStep : IRecipeStep
 
         return RecipeStepSchemaBuilders.BuildNamedStep(
             "ConnectedDataSet",
-            [("DataSets", RecipeStepSchemaBuilders.Array(dataSetSchema, 1).Description("The connected data sets to create or update. Imported data sets that hold no rows yet are queued for their first import."))],
+            [("DataSets", RecipeStepSchemaBuilders.Array(dataSetSchema).Description("The connected data sets to create or update. Imported data sets that hold no rows yet are queued for their first import."))],
             ["DataSets"]);
     }
 }

@@ -38,10 +38,7 @@ public sealed class QueriesRecipeStep : IRecipeStep
         return new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
-                ("name", new JsonSchemaBuilder()
-                    .Type(SchemaValueType.String)
-                    .Const("Queries")
-                    .Description("Recipe step discriminator. Must be 'Queries'.")),
+                ("name", RecipeStepSchemaBuilders.StepName("Queries", "queries")),
                 ("Queries", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(querySchema)

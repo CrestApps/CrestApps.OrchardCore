@@ -16,5 +16,6 @@ public sealed class RecipeSchemasStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ISiteSettingsSchemaDefinition, FundraisingSettingsSchema>();
+        services.AddScoped<IContentSchemaDefinition, FundraisingCampaignPartSchemaDefinition>();
     }
 }

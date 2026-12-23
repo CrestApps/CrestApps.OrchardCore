@@ -66,7 +66,7 @@ internal sealed class AgreementAmendmentsDeploymentStepSchema : DeploymentStepSc
 {
     public override string StepType => nameof(AgreementAmendmentsDeploymentStep);
 
-    protected override string DisplayText => "Agreement Amendments";
+    protected override string DisplayText => "Agreement amendments";
 
     protected override string Description => "Exports every agreement amendment.";
 

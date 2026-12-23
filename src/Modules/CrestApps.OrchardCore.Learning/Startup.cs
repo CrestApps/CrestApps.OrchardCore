@@ -261,6 +261,11 @@ public sealed class RecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, LearningEnrollmentsRecipeStepSchema>();
         services.AddDeploymentStepSchema<LearningEnrollmentsDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, CoursePartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, CourseOutlinePartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, CourseItemPartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, AcknowledgementPartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, VideoLessonPartSchemaDefinition>();
     }
 }
 

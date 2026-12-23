@@ -29,7 +29,6 @@ public sealed class TimeZoneMapsRecipeStep : RecipeStepSchemaBase
                 ("Maps", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(mapSchema)
-                    .MinItems(1)
                     .Description("The time zone maps to create, or to update when their ItemId or Name matches a stored map.")))
             .Required("name", "Maps")
             .AdditionalProperties(true)

@@ -173,7 +173,7 @@ internal sealed class ReportDesignsRecipeStepSchema : RecipeStepSchemaBase
                 ("format", NullableText("A .NET format string applied to the values.")),
                 ("hidden", RecipeStepSchemaBuilders.Boolean().Description("Whether the column is computed but not shown.")),
                 ("shelf", RecipeStepSchemaBuilders.String().Enum("Columns", "Rows").Description("The shelf a pivot places the column on.")),
-                ("colors", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Description("The colors of the column's header and cells: headerColor, headerBackgroundColor, color, backgroundColor, a color scale and color rules.")),
+                ("colors", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Description("The colors of the column's header and cells: headerColor, headerBackgroundColor, color, backgroundColor, a color scale (scale: lowColor, midColor, highColor and target) and color rules (rules: operator, values, color and target).")),
                 ("showAs", RecipeStepSchemaBuilders.String().Enum("Value", "PercentOfTotal", "RunningTotal", "DifferenceFromPrevious", "PercentDifference", "Rank").Description("How a measure's values are shown.")),
                 ("showAsDirection", RecipeStepSchemaBuilders.String().Enum("Down", "Across", "Table").Description("The direction a showAs calculation runs in a pivot.")),
                 ("link", new JsonSchemaBuilder()

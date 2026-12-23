@@ -29,6 +29,31 @@ public static class SurveyModelSchemaBuilder
         => BuildObject(type, settingsSchemas ?? [], new HashSet<Type>(), exclude);
 
     /// <summary>
+    /// Builds the schema of a record as a recipe step writes it: the members of the model, and the ones the step adds or
+    /// describes better.
+    /// </summary>
+    /// <param name="type">The model.</param>
+    /// <param name="members">The members the step describes itself. One with the name of a model member replaces it.</param>
+    /// <param name="exclude">The model members the step leaves out.</param>
+    public static JsonSchemaBuilder BuildRecord(Type type, IEnumerable<(string Name, JsonSchemaBuilder Schema)> members, params string[] exclude)
+    {
+        ArgumentNullException.ThrowIfNull(members);
+
+        // Properties() replaces the properties set before it, so every member goes in one call.
+        var properties = DescribeProperties(type, [], new HashSet<Type>(), exclude);
+
+        foreach (var (name, schema) in members)
+        {
+            properties[name] = schema;
+        }
+
+        return new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object | SchemaValueType.Null)
+            .Properties(properties)
+            .AdditionalProperties(true);
+    }
+
+    /// <summary>
     /// Builds the schema of a settings type from its public properties.
     /// </summary>
     /// <param name="settingsType">The settings type.</param>
@@ -46,6 +71,12 @@ public static class SurveyModelSchemaBuilder
     }
 
     private static JsonSchemaBuilder BuildObject(Type type, IReadOnlyList<JsonSchemaBuilder> settingsSchemas, HashSet<Type> visiting, string[] exclude)
+        => new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object | SchemaValueType.Null)
+            .Properties(DescribeProperties(type, settingsSchemas, visiting, exclude))
+            .AdditionalProperties(true);
+
+    private static Dictionary<string, JsonSchemaBuilder> DescribeProperties(Type type, IReadOnlyList<JsonSchemaBuilder> settingsSchemas, HashSet<Type> visiting, string[] exclude)
     {
         var properties = new Dictionary<string, JsonSchemaBuilder>(StringComparer.Ordinal);
 
@@ -66,10 +97,7 @@ public static class SurveyModelSchemaBuilder
             visiting.Remove(type);
         }
 
-        return new JsonSchemaBuilder()
-            .Type(SchemaValueType.Object | SchemaValueType.Null)
-            .Properties(properties)
-            .AdditionalProperties(true);
+        return properties;
     }
 
     private static JsonSchemaBuilder Describe(string name, Type type, IReadOnlyList<JsonSchemaBuilder> settingsSchemas, HashSet<Type> visiting)
