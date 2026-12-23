@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Core.Controllers;
 using CrestApps.OrchardCore.Core.Models;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.Core.Services;
 using QueryContext = CrestApps.Core.Models.QueryContext;
 using Microsoft.AspNetCore.Authorization;
@@ -37,6 +38,9 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     private readonly IAgreementAccessService _access;
     private readonly IEnumerable<IAgreementPartDescriber> _parts;
     private readonly ISession _session;
+    private readonly SiteCalendar _siteCalendar;
+
+    private string _siteTimeZoneId;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementsController"/> class.
@@ -51,6 +55,7 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         IAgreementAccessService access,
         IEnumerable<IAgreementPartDescriber> parts,
         ISession session,
+        SiteCalendar siteCalendar,
         IHtmlLocalizer<AgreementsController> htmlLocalizer,
         IStringLocalizer<AgreementsController> stringLocalizer)
         : base(manager, authorizationService, updateModelAccessor, displayManager, notifier, htmlLocalizer, stringLocalizer)
@@ -59,6 +64,7 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         _access = access;
         _parts = parts;
         _session = session;
+        _siteCalendar = siteCalendar;
     }
 
     /// <inheritdoc/>
@@ -141,6 +147,9 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     protected override void InitializeClone(Agreement clone, Agreement source)
     {
         clone.Number = null;
+
+        // It has no closed periods that were counted without one.
+        clone.TimeZoneId = string.IsNullOrEmpty(clone.TimeZoneId) ? _siteTimeZoneId : clone.TimeZoneId;
         clone.Status = AgreementStatus.Draft;
         clone.SignedUtc = null;
         clone.CanceledUtc = null;
@@ -221,8 +230,12 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     /// Shows the editor of a new agreement.
     /// </summary>
     [Admin("agreements/create", "AgreementsCreate")]
-    public Task<IActionResult> Create(string cloneId = null)
-        => CreateAsync(cloneId);
+    public async Task<IActionResult> Create(string cloneId = null)
+    {
+        _siteTimeZoneId = await _siteCalendar.GetTimeZoneIdAsync();
+
+        return await CreateAsync(cloneId);
+    }
 
     /// <summary>
     /// Saves a new agreement.
@@ -230,8 +243,12 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     [HttpPost]
     [ActionName(nameof(Create))]
     [Admin("agreements/create", "AgreementsCreate")]
-    public Task<IActionResult> CreatePost(string cloneId = null)
-        => CreatePostAsync(cloneId);
+    public async Task<IActionResult> CreatePost(string cloneId = null)
+    {
+        _siteTimeZoneId = await _siteCalendar.GetTimeZoneIdAsync();
+
+        return await CreatePostAsync(cloneId);
+    }
 
     /// <summary>
     /// Shows the editor of an agreement.
@@ -269,8 +286,12 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     /// </summary>
     [HttpPost]
     [Admin("agreements/clone/{id}", "AgreementsClone")]
-    public Task<IActionResult> Clone(string id)
-        => ClonePostAsync(id);
+    public async Task<IActionResult> Clone(string id)
+    {
+        _siteTimeZoneId = await _siteCalendar.GetTimeZoneIdAsync();
+
+        return await ClonePostAsync(id);
+    }
 
     /// <summary>
     /// Deletes a draft agreement.

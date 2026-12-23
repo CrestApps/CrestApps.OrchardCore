@@ -28,11 +28,11 @@ An agreement is what you agreed with an account: a support contract with ten hou
 4. Under **Coverage**, add a rule for the work it covers: choose the desks and ticket types, or tick **Add this rule even with nothing filled in** to cover all work (see [What an agreement covers](#what-an-agreement-covers)). An agreement without rules covers no tickets. Under **Tickets**, choose the service level of its tickets. On a site updated from an earlier version, **Tickets** shows **Covers the account's tickets** with the desks and ticket types instead, until its agreements have been given rules.
 5. Under **Visits**, add the recurring visits it covers, if any (see [Work Orders](../field-service/work-orders.md#recurring-visits-with-a-service-agreement)).
 6. Select **Save**. A new agreement is a draft.
-
-An agreement can have no time zone, for example when it was imported without one. Its **Time zone** then says **Not set (its days are counted in UTC)**, and stays that way until you choose one.
 7. On the **Lifecycle** card of the saved agreement, select **Activate** (or **Send for signature**, then **Mark as signed**). Only an **Active** agreement is used for new work.
 
 The **General** card shows the status but doesn't change it: the buttons of the **Lifecycle** card do, and offer only the moves the agreement's status allows (**Suspend** and **Resume**, **Cancel agreement**). An agreement expires on its own after its end, or is renewed.
+
+An agreement can have no time zone, for example when it was imported without one. Its **Time zone** then says **Not set (its days are counted in UTC)**, and stays that way until you choose one. A copy of it gets the site's.
 
 Only a draft agreement can be deleted; cancel one that was in force instead. **Copy as a draft** starts a new draft agreement with the terms of an existing one: what it gives, covers and bills, and its milestones, all still to be billed. The copy keeps none of the original's history: no purchases or top-ups, no signature and no place among the original's renewals.
 

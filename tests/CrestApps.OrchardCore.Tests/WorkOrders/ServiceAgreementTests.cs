@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
@@ -368,6 +369,35 @@ public sealed class ServiceAgreementTests
         Assert.Equal("Pat", terms.Contact.Name);
         Assert.Equal((120m, "USD"), (terms.PricePerVisit, moved.Currency));
         Assert.Equal("yearly", Assert.Single(terms.Schedules).Id);
+    }
+
+    // The site is in New York; an agreement the site has already is in Paris.
+    [Theory]
+    [InlineData(false, false, null, "America/New_York")]
+    [InlineData(false, true, null, null)]
+    [InlineData(false, true, "Asia/Tokyo", "Asia/Tokyo")]
+    [InlineData(true, false, null, "Europe/Paris")]
+    [InlineData(true, true, null, null)]
+    [InlineData(true, true, "Asia/Tokyo", "Asia/Tokyo")]
+    public async Task AnOlderRecipe_SetsTheTimeZone_OnlyWhenItNamesOne(bool isKnown, bool namesOne, string timeZoneId, string expected)
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var id = isKnown
+            ? await setup.Harness.RunAsync(services => CreateAgreementAsync(services, setup.TypeId, (agreement, _) => agreement.TimeZoneId = "Europe/Paris"))
+            : "4recipeagreement0000000001";
+        var node = new JsonObject { ["ItemId"] = id, ["Name"] = "Furnace care", ["StartDate"] = "2026-10-01" };
+
+        if (namesOne)
+        {
+            node["TimeZoneId"] = timeZoneId;
+        }
+
+        // Act
+        var converted = await setup.Harness.RunAsync(services => services.GetRequiredService<ServiceAgreementUpgrade>().FromRecipeAsync(node, TestContext.Current.CancellationToken), commit: false);
+
+        // Assert
+        Assert.Equal((!isKnown, expected), (converted.Value.IsNew, converted.Value.Agreement.TimeZoneId));
     }
 
     [Fact]
