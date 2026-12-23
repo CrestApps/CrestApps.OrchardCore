@@ -393,7 +393,7 @@ What the bank gave to send the files (immediate origin and destination, company 
 
 #### Prenotes
 
-With Direct Deposit on, Banking's **Check with** offers **Test entry (prenote)** (`NachaPrenoteVerifier`, an `IBankAccountVerifier`). It records a zero-amount disbursement from the first business account with an ACH originator that is on and puts the account in **Verification sent**. When the batch settles without a return the account is **Verified**; when the bank returns the entry it is **Failed** (`NachaPrenoteObserver`). A new number gets a new test entry. The entry goes in the CCD batch when an organization owns the account, or when the owner signed a [payment authorization](./payment-authorizations.md) for it as a business account, and in the PPD batch otherwise.
+With Direct Deposit on, Banking's **Check with** offers **Test entry (prenote)** (`NachaPrenoteVerifier`, an `IBankAccountVerifier`). It records a zero-amount disbursement from the first business account with an ACH originator that is on and puts the account in **Verification sent**. When the batch settles without a return the account is **Verified**; when the bank returns the entry it is **Failed** (`NachaPrenoteObserver`). A new number gets a new test entry. The entry goes in the CCD batch for a business account and in the PPD batch for a person's. What the owner chose when they last signed a [payment authorization](./payment-authorizations.md) for the account decides which it is. Only when nobody signed one, an account that belongs to an organization (a party of the kind `Account`) counts as a business account and any other as a person's.
 
 #### Return and change files
 

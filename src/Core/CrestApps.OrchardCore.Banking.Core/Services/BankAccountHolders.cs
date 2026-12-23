@@ -26,16 +26,16 @@ internal static class BankAccountHolders
     /// </returns>
     public static async Task<bool> IsBusinessAsync(IServiceProvider services, BankAccount account, CancellationToken cancellationToken)
     {
-        var digits = BankAccountNumbers.LastDigits(account);
-
-        if (!string.IsNullOrEmpty(digits) && services.GetService<IPaymentAuthorizationService>() is { } authorizations)
+        if (services.GetService<IPaymentAuthorizationService>() is { } authorizations)
         {
-            foreach (var authorization in await authorizations.ListForPayersAsync([account.Owner], cancellationToken))
+            // They come in the order they were made, which is not always the order they were signed in.
+            var signed = (await authorizations.ListForPayersAsync([account.Owner], cancellationToken))
+                .Where(authorization => IsSignedFor(authorization, account))
+                .OrderByDescending(authorization => authorization.GrantedUtc);
+
+            foreach (var authorization in signed)
             {
-                if (authorization.GrantedUtc is not null
-                    && authorization.Rail == PaymentAuthorizationsConstants.Rails.BankDebit
-                    && string.Equals(authorization.Last4, digits, StringComparison.Ordinal)
-                    && authorization.TryGet<BankDebitAuthorizationDetails>(out var details))
+                if (authorization.TryGet<BankDebitAuthorizationDetails>(out var details))
                 {
                     return details.HolderType == BankAccountHolderType.Business;
                 }
@@ -44,4 +44,13 @@ internal static class BankAccountHolders
 
         return account.Owner.Kind == PartyKinds.Account;
     }
+
+    // An authorization keeps the last digits the owner saw. A correction by the bank is still the same account; other numbers
+    // a person entered may be anyone's.
+    private static bool IsSignedFor(PaymentAuthorization authorization, BankAccount account)
+        => authorization.GrantedUtc is { } granted
+            && authorization.Rail == PaymentAuthorizationsConstants.Rails.BankDebit
+            && !string.IsNullOrEmpty(authorization.Last4)
+            && !BankAccountNumberHistory.WasReplacedSince(account, granted)
+            && string.Equals(authorization.Last4, BankAccountNumberHistory.LastDigitsAt(account, granted), StringComparison.Ordinal);
 }

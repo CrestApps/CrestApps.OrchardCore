@@ -57,20 +57,80 @@ public sealed class BankAccountCheckEntryClassTests
 
         IBankAccountVerifier verifier = isTestEntry
             ? new NachaPrenoteVerifier(ServicesOf(context, authorizations), RecipeRoundTrip.Localizer<NachaPrenoteVerifier>())
-            : new SmallDepositsVerifier(ServicesOf(context, authorizations), RecipeRoundTrip.Localizer<SmallDepositsVerifier>());
+            : SmallDeposits(context, authorizations);
 
         // Act
+        var codes = await CheckAsync(context, account, verifier);
+
+        // Assert
+        Assert.Equal(isTestEntry ? [expected] : [expected, expected], codes);
+    }
+
+    // The owner signed for the digits of that day. The bank's correction keeps it the same account, and numbers a person
+    // enters may be another one, even with the same last digits.
+    [Theory]
+    [InlineData(true, "987654321", "CCD")]
+    [InlineData(false, "987654321", "PPD")]
+    [InlineData(false, "555556789", "PPD")]
+    public async Task TheSignedHolder_StaysWithTheAccount_AfterTheNumberChanged(bool isCorrection, string number, string expected)
+    {
+        // Arrange
+        var context = new DisbursementsTestContext();
+        await context.OriginAsync();
+        var account = await context.Banking.CreateAsync("123456789", new PartyRef(PartyKinds.Customer, "owner-1"));
+        var authorizations = new InMemoryPaymentAuthorizationService(() => _arrival);
+
+        authorizations.Authorizations.Add(Authorization(account.Owner, "6789", BankAccountHolderType.Business, isSigned: true));
+
+        Assert.Empty(isCorrection
+            ? context.Banking.Service.ApplyCorrection(account, null, number, null)
+            : context.Banking.Service.ApplyNumbers(account, null, number));
+
+        // Act
+        var codes = await CheckAsync(context, account, SmallDeposits(context, authorizations));
+
+        // Assert
+        Assert.Equal([expected, expected], codes);
+    }
+
+    // An authorization can wait a long time for its signature, while a newer one is signed at once.
+    [Fact]
+    public async Task TheSignedHolder_IsTheOneSignedLast_NotTheOneMadeLast()
+    {
+        // Arrange: the list has the one made last first.
+        var context = new DisbursementsTestContext();
+        await context.OriginAsync();
+        var account = await context.Banking.CreateAsync("123456789", new PartyRef(PartyKinds.Customer, "owner-1"));
+        var authorizations = new InMemoryPaymentAuthorizationService(() => _arrival);
+        var madeLast = Authorization(account.Owner, "6789", BankAccountHolderType.Consumer, isSigned: true);
+        var signedLast = Authorization(account.Owner, "6789", BankAccountHolderType.Business, isSigned: true);
+
+        signedLast.GrantedUtc = madeLast.GrantedUtc.Value.AddDays(3);
+        authorizations.Authorizations.Add(madeLast);
+        authorizations.Authorizations.Add(signedLast);
+
+        // Act
+        var codes = await CheckAsync(context, account, SmallDeposits(context, authorizations));
+
+        // Assert
+        Assert.Equal(["CCD", "CCD"], codes);
+    }
+
+    private static async Task<string[]> CheckAsync(DisbursementsTestContext context, BankAccount account, IBankAccountVerifier verifier)
+    {
         var started = await verifier.StartAsync(account, TestContext.Current.CancellationToken);
         Assert.True(started.Succeeded, started.Message);
+
         var made = context.Store.Entries.Select(disbursement => disbursement.ItemId).ToArray();
         var (batch, problems) = await context.Service.CreateBatchAsync("Nacha", made, _arrival, TestContext.Current.CancellationToken);
         Assert.Empty(problems);
         Assert.Empty(await context.Service.ReleaseBatchAsync(batch, TestContext.Current.CancellationToken));
 
-        // Assert
-        Assert.Equal(isTestEntry ? 1 : 2, made.Length);
-        Assert.Equal(made.Select(_ => expected), context.Ach.Entries.Entries.Select(entry => entry.SecCode));
+        return [.. context.Ach.Entries.Entries.Select(entry => entry.SecCode)];
     }
+
+    private static SmallDepositsVerifier SmallDeposits(DisbursementsTestContext context, IPaymentAuthorizationService authorizations)
+        => new(ServicesOf(context, authorizations), RecipeRoundTrip.Localizer<SmallDepositsVerifier>());
 
     private static BankAccountHolderType Opposite(BankAccountHolderType? holder)
         => holder == BankAccountHolderType.Business ? BankAccountHolderType.Consumer : BankAccountHolderType.Business;
