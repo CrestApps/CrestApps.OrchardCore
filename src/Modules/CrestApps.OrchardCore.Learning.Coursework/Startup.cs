@@ -168,5 +168,7 @@ public sealed class RecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, LearningSubmissionsRecipeStepSchema>();
         services.AddDeploymentStepSchema<LearningSubmissionsDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, CourseworkPartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, RubricPartSchemaDefinition>();
     }
 }

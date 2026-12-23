@@ -44,6 +44,7 @@ using OrchardCore.Recipes;
 using OrchardCore.ResourceManagement;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using OrchardCore.Settings.Deployment;
 using OrchardCore.Workflows.Helpers;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
 
@@ -283,6 +284,9 @@ public sealed class DeploymentStartup : StartupBase
         services.AddDeployment<InvoicesDeploymentSource, InvoicesDeploymentStep>();
         services.AddDisplayDriver<DeploymentStep, InvoicesDeploymentStepDisplayDriver>();
         services.AddDeployment<CreditNotesDeploymentSource, CreditNotesDeploymentStep, SummaryDeploymentStepDisplayDriver<CreditNotesDeploymentStep>>();
+        services.AddSiteSettingsPropertyDeploymentStep<InvoicingSettings, DeploymentStartup>(
+            S => S["Invoicing settings"],
+            S => S["What a new invoice starts with: its payment term, currency, texts and whether customers may pay part of it."]);
     }
 }
 

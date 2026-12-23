@@ -16,6 +16,7 @@ public sealed class RecipesSchemaStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ISiteSettingsSchemaDefinition, PhoneNumberVerificationsSettingsSchema>();
+        services.AddScoped<IContentSchemaDefinition, PhoneNumberVerificationPartSchemaDefinition>();
     }
 }
 
