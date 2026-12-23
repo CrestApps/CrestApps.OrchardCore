@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Core.Handlers;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -80,7 +81,18 @@ internal sealed class McpConnectionHandler : CatalogEntryAuditHandlerBase<McpCon
         {
             connection.Properties ??= new Dictionary<string, object>();
 
-            foreach (var (key, value) in properties) { connection.Properties[key] = value; }
+            foreach (var (key, value) in properties)
+            {
+                // A recipe that names one secret keeps the others, such as the one of a certificate's password.
+                if (string.Equals(key, nameof(SecretReferences), StringComparison.OrdinalIgnoreCase))
+                {
+                    connection.MergeSecretReferences(value);
+
+                    continue;
+                }
+
+                connection.Properties[key] = value;
+            }
         }
 
         return Task.CompletedTask;

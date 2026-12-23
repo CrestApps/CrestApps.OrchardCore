@@ -23,6 +23,7 @@ public sealed class AbstractApiPhoneNumberVerificationSettingsSchema : SiteSetti
                     "How the provider authenticates: with the API key, or with a user name and password.",
                     nameof(PhoneNumberVerificationAuthenticationType.ApiKey),
                     nameof(PhoneNumberVerificationAuthenticationType.Basic))),
+                (nameof(AbstractApiPhoneNumberVerificationSettings.ApiKeySecretName), SecretName("AbstractApi API key")),
                 (nameof(AbstractApiPhoneNumberVerificationSettings.ProtectedApiKey), PhoneNumberVerificationSchemaBuilders.ProtectedSecret("The API key, used with ApiKey authentication.", ProtectorPurpose)),
                 (nameof(AbstractApiPhoneNumberVerificationSettings.Username), PhoneNumberVerificationSchemaBuilders.NullableString("The user name, used with Basic authentication.")),
                 (nameof(AbstractApiPhoneNumberVerificationSettings.ProtectedPassword), PhoneNumberVerificationSchemaBuilders.ProtectedSecret("The password, used with Basic authentication.", ProtectorPurpose)))

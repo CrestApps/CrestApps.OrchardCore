@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Themes.Services;
 
 [assembly: AssemblyFixture(typeof(SiteFixture))]
 
@@ -48,6 +49,7 @@ public sealed class SiteFixture : IAsyncLifetime
     /// </summary>
     public static readonly string[] Features =
     [
+        "CrestApps.OrchardCore.PaymentAuthorizations",
         "CrestApps.OrchardCore.BusinessHours",
         "CrestApps.OrchardCore.FollowUps",
         "CrestApps.OrchardCore.Signatures",
@@ -172,6 +174,38 @@ public sealed class SiteFixture : IAsyncLifetime
         return page;
     }
 
+    /// <summary>
+    /// Opens a page of another site at a viewport, such as one a journey hosts itself because it needs its own host
+    /// configuration. Skips the calling test when there is no browser.
+    /// </summary>
+    /// <param name="address">The address of the site.</param>
+    /// <param name="viewport">The viewport.</param>
+    /// <returns>The page, not signed in.</returns>
+    public async Task<SitePage> OpenAsync(Uri address, Viewport viewport)
+    {
+        if (SkipReason is not null)
+        {
+            Assert.Skip(SkipReason);
+        }
+
+        return await SitePage.OpenAsync(_browsers.Next(), address, viewport);
+    }
+
+    /// <summary>
+    /// Shows the hosted site in another theme until the result is disposed, which brings back the theme it had: the
+    /// journeys share the site, so one that leaves its theme behind changes what the next one sees.
+    /// </summary>
+    /// <param name="themeId">The theme, whose feature is enabled.</param>
+    /// <returns>What brings the site's own theme back.</returns>
+    public async Task<IAsyncDisposable> UseThemeAsync(string themeId)
+    {
+        var previous = await Host.InTenantAsync(ShellSettings.DefaultShellName, services => services.GetRequiredService<ISiteThemeService>().GetSiteThemeNameAsync());
+
+        await SetThemeAsync(themeId);
+
+        return new ThemeInUse(this, previous);
+    }
+
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
@@ -184,5 +218,23 @@ public sealed class SiteFixture : IAsyncLifetime
         {
             await Host.DisposeAsync();
         }
+    }
+
+    private Task SetThemeAsync(string themeId)
+        => Host.InTenantAsync(ShellSettings.DefaultShellName, services => services.GetRequiredService<ISiteThemeService>().SetSiteThemeAsync(themeId));
+
+    private sealed class ThemeInUse : IAsyncDisposable
+    {
+        private readonly SiteFixture _site;
+        private readonly string _previous;
+
+        public ThemeInUse(SiteFixture site, string previous)
+        {
+            _site = site;
+            _previous = previous;
+        }
+
+        public async ValueTask DisposeAsync()
+            => await _site.SetThemeAsync(_previous);
     }
 }

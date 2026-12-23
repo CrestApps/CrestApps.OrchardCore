@@ -172,6 +172,16 @@ public sealed class StripeStandIn
     /// Gets the card kept by each setup the person finished at Stripe's page.
     /// </summary>
     public ConcurrentDictionary<string, string> FinishedSetups { get; } = [];
+
+    /// <summary>
+    /// Gets the charge taken for each idempotency key: asked again with the same key, Stripe answers with the same charge.
+    /// </summary>
+    public ConcurrentDictionary<string, string> ChargeKeys { get; } = [];
+
+    /// <summary>
+    /// Gets the payment methods whose charges are taken without the answer reaching the site.
+    /// </summary>
+    public ConcurrentDictionary<string, bool> LostAnswers { get; } = [];
 }
 
 /// <summary>
@@ -234,10 +244,25 @@ internal sealed class StripeStandInHandler : HttpMessageHandler
 
         if (isPost && path == "/v1/payment_intents")
         {
-            var chargeId = "pi_" + Guid.NewGuid().ToString("N");
-            _stripe.Charges[chargeId] = form;
+            var newId = "pi_" + Guid.NewGuid().ToString("N");
+            var chargeId = request.Headers.TryGetValues("Idempotency-Key", out var keys)
+                ? _stripe.ChargeKeys.GetOrAdd(keys.First(), newId)
+                : newId;
 
-            return Ok(Charge(chargeId, form));
+            _stripe.Charges.TryAdd(chargeId, form);
+
+            if (_stripe.LostAnswers.ContainsKey(form.GetValueOrDefault("payment_method", string.Empty)))
+            {
+                throw new HttpRequestException("The answer never arrived.");
+            }
+
+            return Ok(Charge(chargeId, _stripe.Charges[chargeId]));
+        }
+
+        // Stripe's search finds a new charge about a minute later, so in a test it finds none.
+        if (path == "/v1/payment_intents/search")
+        {
+            return Ok(new JsonObject { ["object"] = "search_result", ["data"] = new JsonArray(), ["has_more"] = false, ["url"] = path });
         }
 
         if (path.StartsWith("/v1/payment_intents/", StringComparison.Ordinal) && _stripe.Charges.TryGetValue(id, out var charge))

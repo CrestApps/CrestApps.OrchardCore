@@ -416,6 +416,7 @@ public sealed class ParentIsolationTests
             var posts = new Dictionary<string, IEnumerable<KeyValuePair<string, string>>>
             {
                 [$"/Admin/children/{id}/suspend"] = Fields(token),
+                [$"/Admin/children/{id}/keep-suspended"] = Fields(token),
                 [$"/Admin/children/{id}/resume"] = Fields(token),
                 [$"/Admin/children/{id}/reload"] = Fields(token),
                 [$"/Admin/children/{id}/restore"] = Fields(token),

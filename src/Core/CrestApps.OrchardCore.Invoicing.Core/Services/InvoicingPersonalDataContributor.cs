@@ -173,9 +173,11 @@ public sealed class InvoicingPersonalDataContributor : ICommercePersonalDataCont
     private static string Amount(decimal value)
         => value.ToString(CultureInfo.InvariantCulture);
 
-    // The person's own parties: them as a user, their customer records, and their guest checkouts. Not the business
-    // accounts they act for.
-    private async Task<IReadOnlyList<Invoice>> FindInvoicesAsync(CommercePersonalDataSubject subject, CancellationToken cancellationToken)
+    /// <summary>
+    /// Returns the person's own parties: them as a user, their customer records, and their guest checkouts. Not the
+    /// business accounts they act for.
+    /// </summary>
+    internal static async Task<HashSet<PartyRef>> PersonalPartiesAsync(CommercePersonalDataSubject subject, IPartyMembershipService membership, CancellationToken cancellationToken)
     {
         var parties = new HashSet<PartyRef>();
 
@@ -190,7 +192,7 @@ public sealed class InvoicingPersonalDataContributor : ICommercePersonalDataCont
 
             parties.Add(new PartyRef(PartyKinds.User, owner.Id));
 
-            foreach (var party in await _membership.GetPartiesAsync(owner.Id, cancellationToken))
+            foreach (var party in await membership.GetPartiesAsync(owner.Id, cancellationToken))
             {
                 if (string.Equals(party.Kind, PartyKinds.Customer, StringComparison.Ordinal))
                 {
@@ -199,6 +201,12 @@ public sealed class InvoicingPersonalDataContributor : ICommercePersonalDataCont
             }
         }
 
+        return parties;
+    }
+
+    private async Task<IReadOnlyList<Invoice>> FindInvoicesAsync(CommercePersonalDataSubject subject, CancellationToken cancellationToken)
+    {
+        var parties = await PersonalPartiesAsync(subject, _membership, cancellationToken);
         var found = new Dictionary<string, Invoice>(StringComparer.Ordinal);
 
         // Invoices billed by e-mail alone, or to the person's customer record, found by the e-mails known for them. One

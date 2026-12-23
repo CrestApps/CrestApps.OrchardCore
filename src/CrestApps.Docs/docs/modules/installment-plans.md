@@ -50,7 +50,7 @@ The settings are site settings, edited on **Settings** → **Installment plans**
 | Setting | Property | Default | Meaning |
 | --- | --- | --- | --- |
 | Collect scheduled payments by | `DefaultCollectionMethod` | `0` (charge the saved card) | What a new plan preselects. `0` charges the kept card on each due date; `1` invoices the customer. The administrator can change it for each plan. |
-| Retry a declined card after (days) | `RetryDays` | `[1, 3, 5]` | The number of days after each declined automatic charge before the next try, in order. After the last retry, the payment is handed to the customer. An empty list hands a declined payment to the customer straight away. |
+| Retry a declined charge after (days) | `RetryDays` | `[1, 3, 5]` | The number of days after each declined automatic charge before the next try, in order. After the last retry, the payment is handed to the customer. An empty list hands a declined payment to the customer straight away. |
 | Offer for balances from | `CheckoutSources` | `[]` | The transaction sources (`Transaction.Source`) whose balances the built-in option provider lets a customer split at checkout, for example `pay-later`. Empty offers nothing from these settings. |
 | Numbers of payments offered | `CheckoutInstallmentCounts` | `[]` | The choices the built-in provider offers, for example `[3, 6]`. Up to six numbers between 2 and 120. |
 | Payments fall due | `CheckoutFrequency` | `2` (monthly) | How often the payments chosen at checkout fall due: `0` weekly, `1` every two weeks, `2` monthly, `3` every three months. |
@@ -167,11 +167,15 @@ transaction by `ProcessAsync` when it is due, with its declined attempts and nex
 
 | What happened | Result |
 | --- | --- |
-| The gateway could not be reached, or refused to start | Nothing is known about the card. The charge is tried again an hour later and does not use up a retry. |
+| The gateway answered that nothing was charged, without saying anything about the card | The charge is tried again an hour later and does not use up a retry. |
+| The payment is being processed, or the gateway never answered | The payment stays `Scheduled` and the plan isn't past due. Nothing new is charged, **Charge now** is refused, and the plan can't be canceled until the payment clears or fails. |
+| The payment method can't be charged any more, such as a closed account | The payment is handed to the customer at once, without retries. |
+| The bank returned a payment that had been received | The payment is `Failed` and owed again, and a completed plan is `PastDue` again. It isn't charged again on its own; an administrator can click **Charge now**. |
 | The card was declined, and retries are left | The payment is `Failed`, and so is its transaction (`TransactionStatus.Failed`, still collectable). The next try is scheduled from `RetryDays`, and the customer is told *We could not take your payment*. A retry that goes through settles the transaction. |
 | The card was declined on the last retry | The payment is handed to the customer: its transaction becomes `Outstanding` with no automatic collection. The payer is told *Your payment is overdue* ([who that is](#customer-notices)), and the overdue reminders take over. It is not charged again unless an administrator clicks **Charge now**. |
 | An administrator's **Charge now** on or after the due date was declined | The charge counts as one of the payment's attempts: the payment and its transaction are `Failed` and the next retry follows `RetryDays` (no notice to the customer). A payment already handed to the customer is charged once, with no retry. |
-| An administrator's **Charge now** before the due date was declined | The payment stays `Scheduled`, and it is still charged (with its retries) from its due date. An early charge is a favor, not a deadline. |
+| An administrator's **Charge now** before the due date was declined, or failed days later | The payment stays `Scheduled`, and it is still charged (with its retries) from its due date. An early charge is a favor, not a deadline. |
+| The payment was paid from the pay link, or canceled, while an administrator's **Charge now** waited for its turn | Nothing is charged. The plan is brought up to date, and the administrator reads *This payment does not need collecting.* |
 
 ### Statuses
 
@@ -197,6 +201,7 @@ Every change is recorded in the plan's history as an `InstallmentPlanEvent`, wit
 
 `CancelAsync` keeps the payments already received:
 
+- It is refused while any of its payments is being processed or charged, one the customer pays by link included, since that money may still arrive.
 - It cancels every payment not yet received, together with its transaction.
 - It closes a draft's open checkout session.
 - It tells a customer whose plan had started (any status but `Draft`) *Your payment plan was canceled*.
@@ -333,7 +338,7 @@ Like every Orchard Core background task, its schedule can be changed, or the tas
 
 The Installment Plans notices go through Orchard Core's `INotificationService` when the Notifications feature is enabled, so they honor each user's preferred notification methods.
 
-When another party than the customer owes the payments, such as the account they ordered for, *Your payment is overdue* and the reminders that ask for a payment go to that party's billing contacts, and to the customer only when it has none. The customer's own notices don't name the payment method that was charged, unless it is theirs or they manage the payer's billing. See [Reminders](transactions.md#reminders).
+When another party than the customer owes the payments, such as the account they ordered for, *Your payment is overdue* and the reminders that ask for a payment go to that party's billing contacts, and to the customer only when it has none. *We could not take your payment* goes to both. An overdue notice to someone without a user account has a link that pays it without signing in. The customer's own notices don't name the payment method that was charged, unless it is theirs or they manage the payer's billing. See [Reminders](transactions.md#reminders).
 
 The plan's page and the `getInstallmentPlan` AI tool show the payment method that would be charged now: for a plan nobody chose one for, the payer's default today.
 

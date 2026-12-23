@@ -75,6 +75,40 @@ public sealed class SavedPaymentMethodChargeServiceTests
         Assert.Empty(harness.DeclinedCharges);
     }
 
+    // Staff ask for a charge that waits while the sweep makes it: the sweep takes the scheduled charge off with it.
+    [Fact]
+    public async Task AChargeAskedForWhileTheSweepMadeIt_ChargesNothing_AndIsNoFailure()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var transactionId = await SeedDebtAsync(harness, new TransactionAutoCharge { SourceSessionId = "deposit-session", NextAttemptUtc = InvoicingTestHarness.Now });
+        await SweepAsync(harness, InvoicingTestHarness.Now.AddHours(1));
+
+        // Act
+        var result = await ChargeAsync(harness, transactionId);
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Null(result.ChargeStatus);
+        Assert.Equal((TransactionStatus.Paid, null), (result.Transaction.Status, result.Transaction.AutoCharge));
+        Assert.Equal(["kept:deposit-session"], harness.ChargedCards);
+    }
+
+    [Fact]
+    public async Task ADebtThatIsStillOwed_WithNoChargeScheduled_IsNotCharged_AndSaysWhy()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var transactionId = await SeedDebtAsync(harness, charge: null);
+
+        // Act
+        var result = await ChargeAsync(harness, transactionId);
+
+        // Assert
+        Assert.Equal("No charge of a saved payment method is scheduled on this transaction.", Assert.Single(result.Errors));
+        Assert.Empty(harness.ChargedCards);
+    }
+
     [Fact]
     public async Task AChargeSetOnTheTransaction_IsChargedByTheSweepOnItsDay()
     {

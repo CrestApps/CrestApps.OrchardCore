@@ -225,7 +225,10 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Skills.IssuedCertificates` | Skills: Issued Certificates | [Skills](modules/skills.md#issued-certificates) |
 | `CrestApps.OrchardCore.Teams` | Teams | [Teams](modules/teams.md) |
 | `CrestApps.OrchardCore.Agreements` | Agreements | [Agreements](modules/agreements.md) |
+| `CrestApps.OrchardCore.Agreements.Invoicing` | Agreement Billing | [Agreement Billing](modules/agreements-invoicing.md) |
+| `CrestApps.OrchardCore.Proposals` | Proposals | [Proposals](modules/proposals.md) |
 | `CrestApps.OrchardCore.Signatures` | Signatures | [Signatures](modules/signatures.md) |
+| `CrestApps.OrchardCore.PaymentAuthorizations` | Payment Authorizations | [Payment Authorizations](modules/payment-authorizations.md) |
 | `CrestApps.OrchardCore.Waivers` | Waivers and Consent Forms | [Waivers](modules/waivers.md) |
 | `CrestApps.OrchardCore.Waivers.SigningLinks` | Waiver Signing Links | [Waivers](modules/waivers.md#signing-links) |
 | `CrestApps.OrchardCore.BusinessHours` | Business Hours | [Business Hours](modules/business-hours.md#the-business-hours-feature) |
@@ -265,6 +268,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Banking.Disbursements` | Disbursements | [Banking](modules/banking.md#disbursements-and-direct-deposit) |
 | `CrestApps.OrchardCore.Banking.AchOrigination` | ACH Origination | [ACH Origination](modules/ach-origination.md) |
 | `CrestApps.OrchardCore.Banking.DirectDeposit` | Direct Deposit | [Banking](modules/banking.md#providers) |
+| `CrestApps.OrchardCore.Banking.BankDebits` | Bank Debits | [Bank Debits](modules/bank-debits.md) |
 | `CrestApps.OrchardCore.Plaid` | Plaid Bank Account Linking | [Plaid](modules/plaid.md) |
 
 ## Geo
@@ -343,6 +347,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Commerce.Foundation` | Commerce Foundation (dependency only) | [Commerce](modules/commerce.md#the-commerce-foundation-and-commerce-features) |
 | `CrestApps.OrchardCore.Commerce` | Commerce (dependency only) | [Commerce](modules/commerce.md#the-commerce-foundation-and-commerce-features) |
 | `CrestApps.OrchardCore.Checkout` | Checkout | [Checkout](modules/checkout.md) |
+| `CrestApps.OrchardCore.Checkout.BankDebits` | Pay by Bank Account (needs Checkout and Bank Debits) | [Bank Debits](modules/bank-debits.md#paying-in-checkout) |
 | `CrestApps.OrchardCore.Checkout.MailingLists` | Mailing List Welcome Coupon (needs Checkout and Mailing Lists) | [Mailing Lists](modules/mailing-lists.md#welcome-coupon) |
 | `CrestApps.OrchardCore.Markets` | Markets | [Markets](modules/markets.md) |
 | `CrestApps.OrchardCore.Accounts.B2B` | Accounts B2B | [Accounts B2B](modules/accounts-b2b.md) |

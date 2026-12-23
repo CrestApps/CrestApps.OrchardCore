@@ -127,7 +127,7 @@ public sealed class UpcomingPaymentReminderTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SendUpcomingReminderAsync_WhenAnAccountPays_TellsTheBuyer_AndNamesItsCardOnlyWhenTheyManageItsBilling(bool managesBilling)
+    public async Task SendUpcomingReminderAsync_WhenAnAccountPays_TellsTheBuyerAndItsBillingContacts_AndNamesItsCardOnlyToThem(bool managesBilling)
     {
         // Arrange
         var cards = new Mock<ISavedPaymentMethodStore>();
@@ -146,11 +146,14 @@ public sealed class UpcomingPaymentReminderTests
 
         // Assert
         Assert.True(result);
-        var (userId, message) = Assert.Single(sent);
-        Assert.Equal("customer-1", userId);
-        Assert.Equal(managesBilling, message.TextBody.Contains("1881", StringComparison.Ordinal));
-        Assert.Equal(managesBilling, message.Summary.Contains("1881", StringComparison.Ordinal));
-        Assert.Contains("USD 150.00", message.TextBody, StringComparison.Ordinal);
+        Assert.Equal(["admin-1", "customer-1"], sent.Select(item => item.UserId).Order());
+        Assert.All(sent, item =>
+        {
+            var mayKnow = managesBilling || item.UserId == "admin-1";
+            Assert.Equal(mayKnow, item.Message.TextBody.Contains("1881", StringComparison.Ordinal));
+            Assert.Equal(mayKnow, item.Message.Summary.Contains("1881", StringComparison.Ordinal));
+            Assert.Contains("USD 150.00", item.Message.TextBody, StringComparison.Ordinal);
+        });
     }
 
     [Theory]
@@ -268,6 +271,60 @@ public sealed class UpcomingPaymentReminderTests
         // Assert
         Assert.Equal(1, sent);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("-3, 0, 7")]
+    public async Task BackgroundTask_SendsNothing_WhileAPaymentIsBeingProcessed(string steps)
+    {
+        // Arrange: one payment coming due and one overdue, each with a payment on its way.
+        var events = new RecordingTransactionEventHandler();
+        var store = new FakeTransactionStore(
+            CreateOwed("coming", _now.AddDays(2)),
+            CreateOwed("overdue", _now.AddDays(-10)));
+
+        var inFlight = new Dictionary<string, PaymentAttempt> { ["coming"] = new(), ["overdue"] = new() };
+        var paymentsInFlight = new Mock<IPaymentsInFlight>();
+        paymentsInFlight.Setup(payments => payments.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => inFlight);
+
+        var sent = 0;
+        var settings = new TransactionReminderSettings
+        {
+            Steps = [.. steps.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(step => int.Parse(step, System.Globalization.CultureInfo.InvariantCulture))],
+        };
+        var services = new ServiceCollection()
+            .AddSingleton(SiteServiceFactory.Create(settings))
+            .AddSingleton<global::OrchardCore.Modules.IClock>(new TestClock(_now))
+            .AddSingleton<ITransactionManager>(TransactionManagerFactory.Create(store, events))
+            .AddSingleton<ITransactionEventHandler>(events)
+            .AddSingleton<ITransactionReminderService>(CreateService(_ => sent++))
+            .AddSingleton(paymentsInFlight.Object)
+            .AddLogging()
+            .BuildServiceProvider();
+        var task = new TransactionReminderBackgroundTask();
+
+        // Act
+        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+        var whileProcessing = (sent, events.Overdue.Count);
+        inFlight = [];
+        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+
+        // Assert: neither chased nor overdue until the payment ends, and both as usual after it failed.
+        Assert.Equal((0, 0), whileProcessing);
+        Assert.Equal(2, sent);
+    }
+
+    private static Transaction CreateOwed(string itemId, DateTime dueUtc)
+        => new()
+        {
+            ItemId = itemId,
+            OwnerId = "customer-1",
+            Currency = "USD",
+            TotalAmount = 150m,
+            Status = TransactionStatus.Outstanding,
+            DueUtc = dueUtc,
+            CreatedUtc = _now.AddDays(-30),
+        };
 
     private static DefaultTransactionReminderService CreateService(Action<INotificationMessage> onSend, ISavedPaymentMethodStore cards = null)
         => CreateService((_, message) => onSend(message), cards);

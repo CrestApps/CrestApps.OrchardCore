@@ -19,6 +19,9 @@ namespace CrestApps.OrchardCore.Signatures.Controllers;
 /// </summary>
 public sealed class SignController : Controller
 {
+    // More than the longest reason that is kept needs, also when the form writes every character as nine.
+    private const int MaxFormValueLength = 32 * 1024;
+
     private readonly ISignatureRequestService _requests;
     private readonly SignatureLinkTokens _tokens;
     private readonly IClientIPAddressAccessor _clientIPAddressAccessor;
@@ -144,6 +147,7 @@ public sealed class SignController : Controller
     /// <returns>The page.</returns>
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequestFormLimits(ValueLengthLimit = MaxFormValueLength)]
     public async Task<IActionResult> Decline(string link, string declineReason)
     {
         var token = SigningLinkCookies.Read(HttpContext, link);

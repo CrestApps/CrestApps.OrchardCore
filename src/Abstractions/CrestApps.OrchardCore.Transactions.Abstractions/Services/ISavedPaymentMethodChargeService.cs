@@ -35,7 +35,11 @@ public interface ISavedPaymentMethodChargeService
 
     /// <summary>
     /// Charges a transaction whose charge is scheduled, now, and records what came of it: removed when it went through,
-    /// moved to the next retry when it was declined, or handed to the owner when no retry is left.
+    /// moved to the next retry when it was declined, or handed to the owner when no retry is left. While an earlier charge
+    /// is in flight it stays scheduled and nothing new is charged; the earlier one is checked again. While an
+    /// <see cref="ITransactionChargeHold"/> holds it, it stays scheduled too, and nothing is charged
+    /// (<see cref="SavedPaymentMethodChargeResult.HeldReason"/>). When nothing is owed any more, it charges nothing and
+    /// succeeds without a <see cref="SavedPaymentMethodChargeResult.ChargeStatus"/>, also when no charge is scheduled.
     /// </summary>
     /// <param name="transactionId">The transaction to charge.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -54,6 +58,20 @@ public interface ISavedPaymentMethodChargeService
     /// <param name="transactionId">The transaction.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<SavedPaymentMethodChargeResult> CancelAsync(string transactionId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Records the outcome of a charge that was in flight, on the transaction's timeline and on its scheduled charge: the
+    /// charge is removed when the payment cleared, and retried or handed to the payer when it failed, exactly as if the
+    /// failure had been the immediate answer. It charges nothing itself, does nothing while the payment is still open, and
+    /// may be called again.
+    /// </summary>
+    /// <param name="transactionId">The transaction identifier.</param>
+    /// <param name="paymentAttemptId">The payment attempt that has an outcome.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <remarks>It does nothing by default, so an implementation written before it existed keeps compiling; its sweep
+    /// then deals with the payment.</remarks>
+    Task<SavedPaymentMethodChargeResult> ResolveAsync(string transactionId, string paymentAttemptId, CancellationToken cancellationToken = default)
+        => Task.FromResult(new SavedPaymentMethodChargeResult());
 }
 
 /// <summary>
@@ -89,6 +107,12 @@ public sealed class SavedPaymentMethodChargeRequest
     /// schedule of the reminder settings. See <see cref="TransactionAutoCharge.RetryDays"/>.
     /// </summary>
     public int[] RetryDays { get; set; }
+
+    /// <summary>
+    /// Gets or sets the day the charge was planned for, in UTC, when it is made before that because the payer asked. If it
+    /// isn't taken, at once or days later, it goes back to that day. See <see cref="TransactionAutoCharge.PlannedUtc"/>.
+    /// </summary>
+    public DateTime? PlannedUtc { get; set; }
 }
 
 /// <summary>
@@ -116,6 +140,12 @@ public sealed class SavedPaymentMethodChargeResult
     /// Gets or sets when the charge is tried again, when it is.
     /// </summary>
     public DateTime? NextAttemptUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets why nothing was charged for now, when an <see cref="ITransactionChargeHold"/> holds the charge. It stays
+    /// scheduled.
+    /// </summary>
+    public string HeldReason { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the transaction was handed to its owner to pay, because no retry was left

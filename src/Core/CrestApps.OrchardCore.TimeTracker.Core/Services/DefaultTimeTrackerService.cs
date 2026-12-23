@@ -293,6 +293,13 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
             return TimeTrackerResult.Fail(S["It overlaps other time from {0} to {1}.", await LocalAsync(same.StartUtc), same.IsOpen ? S["now"].Value : await LocalAsync(same.EndUtc.Value)]);
         }
 
+        // Billed time isn't changed until its invoice lets it go. Cut in two, only its first piece would say that it is
+        // billed, and the rest would be billed again.
+        if (covered.FirstOrDefault(other => !string.IsNullOrEmpty(other.BilledInvoiceId)) is { } billed)
+        {
+            return TimeTrackerResult.Fail(S["It overlaps time from {0} to {1} that is billed on an invoice, so it can't be added. Take that time off the invoice first.", await LocalAsync(billed.StartUtc), billed.IsOpen ? S["now"].Value : await LocalAsync(billed.EndUtc.Value)]);
+        }
+
         var open = TimeTrackerIndexProvider.OpenEnd;
         var edited = new List<(TimeEntry Entry, string Before)>();
         var created = new List<TimeEntry>();
@@ -334,7 +341,8 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                     ChargedTo = other.ChargedTo,
                     Note = other.Note,
                     CreatedBy = actor,
-                    CreatedUtc = now,
+                    CreatedUtc = other.CreatedUtc,
+                    ReleasedUtc = other.ReleasedUtc,
                 };
 
                 await _entries.CreateAsync(rest, cancellationToken);
@@ -448,6 +456,12 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
             {
                 return TimeTrackerResult.Fail(S["This time is billed on another invoice already."]);
             }
+        }
+
+        // From now on others may bill it, or count it, again.
+        if (string.IsNullOrEmpty(invoiceId) && !string.IsNullOrEmpty(entry.BilledInvoiceId))
+        {
+            entry.ReleasedUtc = _clock.UtcNow;
         }
 
         entry.BilledInvoiceId = string.IsNullOrEmpty(invoiceId) ? null : invoiceId;
@@ -642,37 +656,39 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         var to = last > sync.ToUtc ? last : sync.ToUtc;
         var existing = await _session.Query<TimeEntry, TimeEntryIndex>(index => index.UserId == sync.UserId && index.StartUtc < to && index.EndUtc > from, collection: TimeTrackerConstants.CollectionName)
             .ListAsync(cancellationToken);
-        var unused = existing.Where(entry => entry.ManagedBy == sync.ManagedBy).ToList();
-        var overridden = existing.Where(entry => entry.ManagedBy is not null && overrides.Contains(entry.ManagedBy)).ToList();
+
+        // Time on an invoice stays as it was billed, whatever a clock says since: its clock's other time is kept around it.
+        var billed = existing.Where(entry => !string.IsNullOrEmpty(entry.BilledInvoiceId)).ToList();
+        var unused = existing.Where(entry => entry.ManagedBy == sync.ManagedBy && !billed.Contains(entry)).ToList();
+        var overridden = existing.Where(entry => entry.ManagedBy is not null && overrides.Contains(entry.ManagedBy) && !billed.Contains(entry)).ToList();
         var ended = new List<TimeEntry>();
         var kept = new List<(DateTime Start, DateTime End)>();
 
         // A sync of a range keeps what it kept before the range: an entry running into it ends at its start, or goes
-        // on when the range starts in the same stage.
+        // on, up to other time, when the range starts in the same stage.
+        TimeEntry continued = null, continuation = null;
+
         if (sync.ReplacesRangeOnly)
         {
             foreach (var before in unused.Where(entry => entry.StartUtc < sync.FromUtc).ToList())
             {
                 unused.Remove(before);
 
-                var next = desired.FirstOrDefault(piece => piece.Start == sync.FromUtc);
-
-                if (next.Entry is not null && next.Entry.StageId == before.StageId && next.Entry.SourceRef == before.SourceRef)
+                if (continued is null
+                    && desired.FirstOrDefault(piece => piece.Start == sync.FromUtc).Entry is { } next
+                    && next.StageId == before.StageId
+                    && next.SourceRef == before.SourceRef)
                 {
-                    desired.Remove(next);
-                    before.EndUtc = next.End == open ? null : next.End;
-                }
-                else
-                {
-                    before.EndUtc = sync.FromUtc;
+                    (continued, continuation) = (before, next);
                 }
 
+                before.EndUtc = sync.FromUtc;
                 await _entries.UpdateAsync(before, cancellationToken);
-                kept.Add((before.StartUtc, before.EndUtc ?? open));
+                kept.Add((before.StartUtc, sync.FromUtc));
             }
         }
 
-        foreach (var left in existing.Where(entry => entry.ManagedBy != sync.ManagedBy && !overridden.Contains(entry) && entry.EndUtc is null))
+        foreach (var left in existing.Where(entry => entry.ManagedBy != sync.ManagedBy && !overridden.Contains(entry) && !billed.Contains(entry) && entry.EndUtc is null))
         {
             if (desired.FirstOrDefault(piece => piece.Start > left.StartUtc) is { Entry: not null } next)
             {
@@ -682,17 +698,27 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
             }
         }
 
-        var others = existing.Where(entry => entry.ManagedBy != sync.ManagedBy && !overridden.Contains(entry)).Select(entry => (Start: entry.StartUtc, End: entry.EndUtc ?? open)).OrderBy(span => span.Start).ToList();
+        var others = existing.Where(entry => billed.Contains(entry) || entry.ManagedBy != sync.ManagedBy && !overridden.Contains(entry)).Select(entry => (Start: entry.StartUtc, End: entry.EndUtc ?? open)).OrderBy(span => span.Start).ToList();
 
         foreach (var (entry, start, end) in desired)
         {
-            string originId = null;
+            var isContinued = continued is not null && ReferenceEquals(entry, continuation);
+            var originId = isContinued ? continued.OriginId ?? continued.ItemId : null;
 
             foreach (var (pieceStart, pieceEnd) in Subtract(start, end, others))
             {
                 kept.Add((pieceStart, pieceEnd));
 
                 DateTime? pieceEndUtc = pieceEnd == open ? null : pieceEnd;
+
+                if (isContinued && pieceStart == continued.EndUtc)
+                {
+                    continued.EndUtc = pieceEndUtc;
+                    await _entries.UpdateAsync(continued, cancellationToken);
+
+                    continue;
+                }
+
                 var same = unused.FirstOrDefault(old => old.StageId == entry.StageId && old.StartUtc == pieceStart && old.EndUtc == pieceEndUtc && old.SourceRef == entry.SourceRef);
 
                 if (same is not null)
@@ -772,12 +798,25 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                     Note = other.Note,
                     ManagedBy = other.ManagedBy,
                     CreatedBy = other.CreatedBy,
-                    CreatedUtc = now,
+                    CreatedUtc = other.CreatedUtc,
+                    ReleasedUtc = other.ReleasedUtc,
                 }, cancellationToken);
             }
         }
 
         await _session.SaveChangesAsync(cancellationToken);
+
+        foreach (var entry in billed)
+        {
+            var isKept = entry.ManagedBy == sync.ManagedBy
+                ? desired.Exists(piece => piece.Entry.StageId == entry.StageId && piece.Start <= entry.StartUtc && piece.End >= entry.EndUtc)
+                : entry.ManagedBy is null || !overrides.Contains(entry.ManagedBy) || !desired.Exists(piece => piece.Start < entry.EndUtc && piece.End > entry.StartUtc);
+
+            if (!isKept && _logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("The clock {Clock} no longer has the time entry {EntryId}, or has other time there. The entry is on the invoice {InvoiceId}, so it stays as it is.", sync.ManagedBy, entry.ItemId, entry.BilledInvoiceId);
+            }
+        }
 
         foreach (var left in ended)
         {

@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.Disbursements;
+using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Banking.Models;
@@ -166,7 +167,7 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
             request.Batches.Add(new AchFileCreateBatch
             {
                 SecCode = group.Key ? AchSecCodes.Ccd : AchSecCodes.Ppd,
-                EntryDescription = batch.EntryDescription,
+                EntryDescription = AccountCheckAmounts.AreHidden(batch.SourceKind) ? DisbursementsConstants.AccountCheckEntryDescription : batch.EntryDescription,
                 EffectiveDate = batch.EffectiveDate,
                 Entries = group.Select(disbursement => new AchFileCreateEntry
                 {

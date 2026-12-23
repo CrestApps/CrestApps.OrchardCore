@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <OrchardCoreVersion>4.0.0-preview-19266</OrchardCoreVersion>
+    <OrchardCoreVersion>4.0.0-preview-19272</OrchardCoreVersion>
     <CrestAppsCoreVersion>2.0.0-preview.422</CrestAppsCoreVersion>
     <ModelContextProtocolVersion>2.4.0</ModelContextProtocolVersion>
   </PropertyGroup>
@@ -11,16 +11,16 @@
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <PackageVersion Include="CrestApps.AgentSkills.Mcp.OrchardCore" Version="1.4.1" />
     <PackageVersion Include="DocumentFormat.OpenXml" Version="3.5.1" />
-    <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="[8.19.27,9.0.0)" />
+    <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="[8.19.30,9.0.0)" />
     <PackageVersion Include="Fluid.Core" Version="3.0.1" />
     <PackageVersion Include="Google.OrTools" Version="9.15.6755" />
-    <PackageVersion Include="libphonenumber-csharp" Version="9.0.44" />
+    <PackageVersion Include="libphonenumber-csharp" Version="9.0.45" />
     <PackageVersion Include="JsonSchema.Net" Version="9.7.1" />
     <PackageVersion Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00018" />
-    <PackageVersion Include="MailKit" Version="4.18.2" />
+    <PackageVersion Include="MailKit" Version="5.1.1" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
-    <PackageVersion Include="MimeKit" Version="4.18.2" />
+    <PackageVersion Include="MimeKit" Version="5.1.1" />
     <PackageVersion Include="NodaTime" Version="3.3.7" />
     <PackageVersion Include="NLayer" Version="3.0.1" />
     <PackageVersion Include="NLog" Version="6.2.2" />
@@ -191,23 +191,23 @@
     <!-- Microsoft Packages -->
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
     <PackageVersion Include="Azure.Messaging.EventGrid" Version="5.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Azure.SignalR" Version="1.34.0" />
-    <PackageVersion Include="Microsoft.Extensions.Compliance.Abstractions" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Compliance.Redaction" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.FileProviders.Physical" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Localization.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Azure.SignalR" Version="1.34.1" />
+    <PackageVersion Include="Microsoft.Extensions.Compliance.Abstractions" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.Compliance.Redaction" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.FileProviders.Physical" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.Localization.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup>
     <!-- OpenIddict Packages: the version Orchard Core's OpenId module is built with. -->
-    <PackageVersion Include="OpenIddict.Server" Version="7.10.0" />
-    <PackageVersion Include="OpenIddict.Validation" Version="7.10.0" />
+    <PackageVersion Include="OpenIddict.Server" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Validation" Version="7.10.1" />
   </ItemGroup>
   <ItemGroup>
     <!-- Testing Packages -->
@@ -236,9 +236,9 @@
     <!-- Transitive Packages -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="MySqlConnector" Version="3.0.0" />
-    <PackageVersion Include="System.Memory.Data" Version="11.0.0" />
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
-    <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.0" />
+    <PackageVersion Include="System.Memory.Data" Version="11.0.1" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.1" />
     <PackageVersion Include="SSH.NET" Version="2026.0.1" />
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>

@@ -844,7 +844,7 @@ Times are in the user's or the site's time zone. The execution state is kept in 
 | --- | --- | --- |
 | `getWorkflowType` | `OrchardCore.Workflows` | Gets information about a workflow type. |
 | `listWorkflowTypes` | `OrchardCore.Workflows` | Lists information about workflow types. |
-| `createOrUpdateWorkflow` | `OrchardCore.Workflows` + `OrchardCore.Recipes.Core` | Creates or updates a workflow. The recipe it imports can hold any step. Asks for approval. |
+| `createOrUpdateWorkflow` | `OrchardCore.Workflows` + `OrchardCore.Recipes.Core` | Creates or updates a workflow. The recipe it imports can hold any step. Asks for approval. A recipe that names a secret takes the **View secrets** permission. |
 | `listWorkflowActivities` | `OrchardCore.Workflows` + `OrchardCore.Recipes.Core` | Lists all available tasks and activities for workflows. |
 
 ### Workflow design tools
@@ -854,7 +854,7 @@ Times are in the user's or the site's time zone. The execution state is kept in 
 | Function | Description |
 | --- | --- |
 | `getWorkflowActivity` | For up to 10 activity names, returns the JSON schema of the activity's `Properties`, its outcomes and whether they depend on its settings, its outputs and the values it provides to later activities. |
-| `editWorkflowDraft` | Builds a new workflow from a list of operations (`addActivity`, `connect`, `addVariable`, `setSettings`) and saves it disabled. It generates the IDs, checks the result first and saves nothing when there are errors; `validateOnly` only checks. Changing an existing workflow is refused with the designer link. |
+| `editWorkflowDraft` | Builds a new workflow from a list of operations (`addActivity`, `connect`, `addVariable`, `setSettings`) and saves it disabled. It generates the IDs, checks the result first and saves nothing when there are errors; `validateOnly` only checks. Changing an existing workflow is refused with the designer link. Naming a secret, as **Send Signed Webhook** can, takes the **View secrets** permission. |
 | `listWorkflowTypeVersions` | Lists a workflow's published versions, the most recent first, with who published each and when, and marks the version that runs now. |
 | `cloneWorkflowType` | Copies a workflow's published activities, transitions, variables and settings under a new name. The copy is always disabled. |
 | `setWorkflowTypeEnabled` | Turns a workflow on (`enabled: true`) or off (`enabled: false`) at once, without publishing. Turned off, its events no longer start instances; instances that already wait are kept. Asks for approval. |
@@ -1557,7 +1557,7 @@ The tools declare who may call them ([Who may call a tool](#who-may-call-a-tool)
 | --- | --- |
 | `listChildTenants` | Lists the child tenants with entry id, name, address, state, description and creation date, by text and state, and optionally the child limit, address pattern, grace period and setup recipes the platform allows. Offers the open link for the child tenants the signed-in caller has been granted entry to. |
 | `saveChildTenant` | Creates a child tenant from a name, a slug, a description and one of the allowed setup recipes, and queues its setup, or changes the name, slug and description of one. Asks for approval. |
-| `changeChildTenantState` | Suspends, resumes or reloads up to 50 child tenants. Asks for approval. |
+| `changeChildTenantState` | Suspends, resumes or reloads up to 50 child tenants, with an optional reason, or keeps ones suspended that a workflow suspended. Asks for approval. |
 | `removeChildTenant` | Removes a suspended child tenant and its database, at once or after the grace period. Needs its exact display name. Asks for approval. |
 | `restoreChildTenant` | Cancels a pending removal; the child tenant stays suspended. Asks for approval. |
 | `retryChildTenantSetup` | Removes a failed child tenant and creates it again with the same name, address and recipe, and queues its setup. Asks for approval. |
@@ -2651,7 +2651,7 @@ A service agreement is a shared agreement (the Agreements feature) with field-se
 | Function | Description |
 | --- | --- |
 | `getServiceAgreement` | Gets one agreement's field-service terms: customer, contact, place, assets, period, the hours it covers, pricing, each schedule with its repeat rule and next three visit days, and the latest 50 work orders it made. |
-| `saveServiceAgreement` | Creates or updates an agreement with the editor's rules; only the fields given change. Active starts making work orders ahead of each visit; Paused and Canceled stop them. A new agreement starts in the user's time zone. It also sets the hours the agreement covers (`hoursKind`, `hours`, `roundingMinutes`), and its `currency`, which a price per visit needs, with the agreement editor's rules: once the agreement has prices, only a user who may view agreement prices changes the currency. Asks for approval, as running does: an active agreement makes the same work orders, visits and customer notices through the hourly task. |
+| `saveServiceAgreement` | Creates or updates an agreement with the editor's rules; only the fields given change. Active starts making work orders ahead of each visit; Paused and Canceled stop them. A new agreement gets the site's time zone unless you give one. It also sets the hours the agreement covers (`hoursKind`, `hours`, `roundingMinutes`), and its `currency`, which a price per visit needs, with the agreement editor's rules: once the agreement has prices, only a user who may view agreement prices changes the currency. Asks for approval, as running does: an active agreement makes the same work orders, visits and customer notices through the hourly task. |
 | `runServiceAgreement` | Makes the work orders of an active agreement that are due now, once each, as the hourly task does; it can also expire the agreement or raise its expiring event. With Dispatch creating visits for new work orders, each gets a visit. Asks for approval. |
 | `deleteServiceAgreement` | Deletes a draft agreement; any other is canceled instead. The work orders it made are kept. Asks for approval. |
 

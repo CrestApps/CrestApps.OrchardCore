@@ -113,6 +113,15 @@ internal sealed class TransactionEntryReversedEventSchema : TransactionEventActi
     protected override string Description => "Starts when a payment recorded by hand or an adjustment is taken back with a reversing entry, so it is owed again";
 }
 
+internal sealed class TransactionPaymentReturnedEventSchema : TransactionEventActivitySchemaBase
+{
+    public override string Name => "TransactionPaymentReturnedEvent";
+
+    protected override string DisplayText => "Transaction Payment Returned";
+
+    protected override string Description => "Starts when the payer's bank returns a payment after it had cleared, so it is owed again";
+}
+
 internal sealed class RecordTransactionPaymentTaskSchema : TransactionTaskActivitySchemaBase
 {
     public override string Name => "RecordTransactionPaymentTask";

@@ -57,7 +57,7 @@ internal sealed class TaxationDocumentTaxProvider : IDocumentTaxProvider
             request.Items.Add(new TaxableItem
             {
                 Id = line.Id,
-                Kind = line.Kind is DocumentLineKind.Service or DocumentLineKind.Time ? TaxableItemKind.Service : TaxableItemKind.Physical,
+                Kind = line.Kind is DocumentLineKind.Service or DocumentLineKind.Time or DocumentLineKind.Recurring ? TaxableItemKind.Service : TaxableItemKind.Physical,
                 Quantity = line.Quantity,
                 UnitPrice = line.UnitPrice,
                 DiscountAmount = GetDiscount(line),

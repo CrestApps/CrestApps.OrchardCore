@@ -1,13 +1,10 @@
 using CrestApps.Core;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
-using CrestApps.OrchardCore.Staff.Models;
-using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Records;
@@ -27,9 +24,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
-using OrchardCore.Notifications;
-using OrchardCore.Users;
-using OrchardCore.Users.Services;
 using YesSql;
 using ISession = YesSql.ISession;
 
@@ -38,8 +32,8 @@ namespace CrestApps.OrchardCore.Tests.Tickets;
 /// <summary>
 /// Tickets on agreements: the billable time logged on an agreement's tickets counts against its hours (not the time in a
 /// desk's stage for time not billed, nor a ticket marked no charge); a new ticket takes the earliest agreement in force
-/// whose ticket terms cover its desk and type until the coverage rules are verified; time logged after a renewal counts
-/// against the renewal; and the account's manager is told when the hours pass a share.
+/// whose ticket terms cover its desk and type until the coverage rules are verified; and time logged after a renewal
+/// counts against the renewal.
 /// </summary>
 public sealed class TicketAgreementUsageTests
 {
@@ -91,6 +85,37 @@ public sealed class TicketAgreementUsageTests
         var entry = Assert.Single(usage);
         Assert.Equal(60, entry.Minutes);
         Assert.Equal("a1 a1", entry.Description);
+    }
+
+    // As time logged before its agreement was active: a person billed it, so the agreement doesn't count it as well.
+    [Fact]
+    public async Task TimeOnAnInvoice_DoesntUseTheHours_UntilTheInvoiceLetsItGo()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var stageId = await harness.RunAsync(async services =>
+        {
+            var stage = await AddTicketStageAsync(services);
+            await services.GetRequiredService<ISession>().SaveAsync(Ticket("a1", "gold", null));
+
+            return stage;
+        });
+        await LogAsync(harness, "a1", stageId, 1.0, 2.0);
+        await LogAsync(harness, "a1", stageId, 3.0, 3.5);
+        var id = (await harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery { SourceRef = TicketTime.SourceRefOf("a1") }), commit: false)).MinBy(entry => entry.StartUtc).ItemId;
+
+        // Act
+        await harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().SetBilledAsync(id, "invoice-1", "line-1"));
+        var billed = await MinutesAsync();
+        await harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().SetBilledAsync(id, null, null));
+        var released = await MinutesAsync();
+
+        // Assert
+        Assert.Equal([30], billed);
+        Assert.Equal([60, 30], released);
+
+        async Task<IEnumerable<double>> MinutesAsync()
+            => (await harness.RunAsync(services => ActivatorUtilities.CreateInstance<TicketAgreementUsageProvider>(services).ListAsync(new Agreement { ItemId = "gold" }, _day, _day.AddDays(1)), commit: false)).OrderBy(entry => entry.StartUtc).Select(entry => entry.Minutes);
     }
 
     [Fact]
@@ -430,47 +455,6 @@ public sealed class TicketAgreementUsageTests
 
         // Assert
         Assert.Equal(300, Assert.Single(usage).Minutes);
-    }
-
-    [Fact]
-    public async Task TheAccountsManager_IsToldWhenTheHoursPassAShare()
-    {
-        // Arrange (Contoso's account team names staff member s1, who signs in as user u1)
-        var account = new ContentItem { ContentItemId = "contoso", ContentType = "Account", DisplayText = "Contoso" };
-        account.Apply(new AccountTeamPart { OwnerStaffId = "s1" });
-        var contentManager = new Mock<IContentManager>();
-        contentManager.Setup(manager => manager.GetAsync("contoso", It.IsAny<VersionOptions>())).ReturnsAsync(account);
-        var staff = new Mock<IStaffDirectory>();
-        staff.Setup(directory => directory.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Dictionary<string, StaffMember> { ["s1"] = new StaffMember { ItemId = "s1", UserId = "u1" } });
-        var user = Mock.Of<IUser>();
-        var users = new Mock<IUserService>();
-        users.Setup(service => service.GetUserByUniqueIdAsync("u1")).ReturnsAsync(user);
-        var sent = new List<(IUser User, INotificationMessage Message)>();
-        var notifications = new Mock<INotificationService>();
-        notifications.Setup(service => service.SendAsync(It.IsAny<object>(), It.IsAny<INotificationMessage>(), It.IsAny<CancellationToken>()))
-            .Callback((object to, INotificationMessage message, CancellationToken _) => sent.Add(((IUser)to, message)))
-            .Returns(Task.FromResult(default(NotificationSendResult)));
-        var services = new ServiceCollection().AddSingleton(staff.Object).BuildServiceProvider();
-        var notifier = new CrestApps.OrchardCore.Agreements.Services.AgreementAccountManagerNotifier(
-            contentManager.Object,
-            notifications.Object,
-            users.Object,
-            services,
-            Microsoft.Extensions.Options.Options.Create(new global::OrchardCore.Admin.AdminOptions()),
-            new PassThroughStringLocalizer<CrestApps.OrchardCore.Agreements.Services.AgreementAccountManagerNotifier>());
-        var agreement = new Agreement { ItemId = "gold", Number = "SA-00001", Name = "Gold support", AccountId = "contoso" };
-
-        // Act
-        await notifier.OnHoursUsedAsync(agreement, 80, new AgreementBalance { CoveredMinutes = 600, UsedMinutes = 510 }, TestContext.Current.CancellationToken);
-
-        // Assert
-        var (to, message) = Assert.Single(sent);
-        Assert.Same(user, to);
-        Assert.Equal("Contoso has used 80% of the hours of agreement SA-00001", message.Subject);
-        Assert.Equal(AgreementsConstants.NotificationTypes.Hours, message.Type);
-        Assert.Equal("gold", message.ReferenceId);
-        Assert.Equal("~/Admin/agreements/edit/gold", message.Url);
     }
 
     private static Task<CalendarTestHarness> CreateAsync(Action<IServiceCollection> configure = null)

@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Numbering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -28,6 +29,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     private readonly ISession _session;
     private readonly INumberSequence _numberSequence;
     private readonly IClock _clock;
+    private readonly SiteCalendar _siteCalendar;
     private readonly IEnumerable<IAgreementTermsValidator> _termsValidators;
     private readonly IEnumerable<IAgreementKind> _kinds;
     private readonly AgreementStore _store;
@@ -40,6 +42,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         ISession session,
         INumberSequence numberSequence,
         IClock clock,
+        SiteCalendar siteCalendar,
         IEnumerable<IAgreementTermsValidator> termsValidators,
         IEnumerable<IAgreementKind> kinds,
         AgreementStore store,
@@ -50,6 +53,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         _session = session;
         _numberSequence = numberSequence;
         _clock = clock;
+        _siteCalendar = siteCalendar;
         _termsValidators = termsValidators;
         _kinds = kinds;
         _store = store;
@@ -62,6 +66,14 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     public override async Task InitializingAsync(InitializingContext<Agreement> context, CancellationToken cancellationToken = default)
     {
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
+
+        // The site's, whoever makes it and however: an agreement is with the company, and is billed by the site's days. One
+        // imported without a time zone keeps none, because its closed periods were counted that way.
+        if (string.IsNullOrEmpty(context.Model.TimeZoneId)
+            && (context.Data as JsonObject)?.Any(pair => string.Equals(pair.Key, nameof(Agreement.TimeZoneId), StringComparison.OrdinalIgnoreCase)) != true)
+        {
+            context.Model.TimeZoneId = await _siteCalendar.GetTimeZoneIdAsync();
+        }
 
         // An export made before coverage rules names what the agreement covers in the terms of other modules only.
         if (context.Data is JsonObject { Count: > 0 } data
@@ -83,7 +95,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
 
         if (context.Model.StartDate == default)
         {
-            context.Model.StartDate = DateOnly.FromDateTime(_clock.UtcNow);
+            context.Model.StartDate = AgreementPeriods.DayOf(context.Model, _clock.UtcNow);
         }
 
         context.Model.Hours ??= new AgreementHours();
@@ -93,7 +105,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     }
 
     /// <inheritdoc/>
-    public override Task UpdatingAsync(UpdatingContext<Agreement> context, CancellationToken cancellationToken = default)
+    public override async Task UpdatingAsync(UpdatingContext<Agreement> context, CancellationToken cancellationToken = default)
     {
         var stored = _store.StoredOf(context.Model.ItemId);
 
@@ -126,12 +138,17 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             context.Model.ExpiringNotifiedUtc = null;
         }
 
-        return Task.CompletedTask;
+        await SettlePartsAsync(context.Model, stored, isImport ? context.Data[nameof(Agreement.Properties)] as JsonObject : null, cancellationToken);
     }
 
     /// <inheritdoc/>
     public override async Task CreatingAsync(CreatingContext<Agreement> context, CancellationToken cancellationToken = default)
     {
+        if (context.Model.CreatedUtc == default)
+        {
+            context.Model.CreatedUtc = _clock.UtcNow;
+        }
+
         context.Model.Name = context.Model.Name?.Trim();
         context.Model.Currency = CurrencyOf(context.Model);
         AgreementLineIds.Assign(context.Model, null, isImport: true);
@@ -149,6 +166,8 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
                 },
             }, cancellationToken);
         }
+
+        await SettlePartsAsync(context.Model, null, null, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -203,6 +222,11 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             context.Result.Fail(new ValidationResult(S["The renewal uplift is between -{0}% and {0}%.", AgreementsConstants.MaxUpliftPercent], [nameof(Agreement.RenewalPolicy)]));
         }
 
+        if (agreement.RenewalPolicy is { AutoRenew: true, ByProposal: true })
+        {
+            context.Result.Fail(new ValidationResult(S["The agreement renews on its own or by a proposal, not both."], [nameof(Agreement.RenewalPolicy)]));
+        }
+
         if (agreement.ExpiringNoticeDays is < 0 or > 365)
         {
             context.Result.Fail(new ValidationResult(S["The notice before the end is between 0 and 365 days."], [nameof(Agreement.ExpiringNoticeDays)]));
@@ -252,6 +276,36 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         {
             context.Result.Fail(new ValidationResult(S["The usage of the agreement can't be read now, so its terms can't change. Try again later."], [nameof(Agreement.Entitlements)]));
         }
+
+        // Why it changes and from when, whoever said so: the editor, a tool or another module.
+        if (stored is { Status: not AgreementStatus.Draft and not AgreementStatus.PendingSignature })
+        {
+            foreach (var error in _services.GetService<AgreementChanges>()?.ValidateStated(agreement) ?? [])
+            {
+                context.Result.Fail(error);
+            }
+        }
+
+        // What it comes to is asked only once the rest is right.
+        if (context.Result.Succeeded && ChangeOf(stored, agreement) is { } change)
+        {
+            foreach (var validator in _termsValidators)
+            {
+                foreach (var error in await validator.ValidateChangeAsync(change, cancellationToken) ?? [])
+                {
+                    context.Result.Fail(error);
+                }
+            }
+        }
+    }
+
+    // Other modules' parts follow the rest of the agreement. Resolved when needed: they may use its services.
+    private async Task SettlePartsAsync(Agreement agreement, Agreement stored, JsonObject imported, CancellationToken cancellationToken)
+    {
+        foreach (var part in _services.GetServices<IAgreementPartDescriber>())
+        {
+            await part.SettleAsync(agreement, stored, imported?[part.PartName] as JsonObject, cancellationToken);
+        }
     }
 
     private static string CurrencyOf(Agreement agreement)
@@ -280,10 +334,26 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             return true;
         }
 
+        return await changes.CanKeepAsync(stored, AsSaved(agreement, stored), cancellationToken);
+    }
+
+    // The change of an agreement in force, or one that comes into force: it is activated or signed, is added so, or renews
+    // another. Null for any other. Resolved when needed: what keeps the changes of an agreement is built from its manager.
+    private AgreementChange ChangeOf(Agreement stored, Agreement agreement)
+    {
+        var wasInForce = stored is { Status: not (AgreementStatus.Draft or AgreementStatus.PendingSignature) };
+
+        return wasInForce || agreement.Status == AgreementStatus.Active
+            ? _services.GetService<AgreementChanges>()?.Of(wasInForce ? stored : null, AsSaved(agreement, stored))
+            : null;
+    }
+
+    private Agreement AsSaved(Agreement agreement, Agreement stored)
+    {
         var saved = JsonSerializer.Deserialize<Agreement>(JsonSerializer.Serialize(agreement));
         StartAdded(saved, stored);
 
-        return await changes.CanKeepAsync(stored, saved, cancellationToken);
+        return saved;
     }
 
     // An import brings an agreement's terms. What happened to the agreement here since it was exported stays: its status

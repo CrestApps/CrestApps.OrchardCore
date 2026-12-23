@@ -1,4 +1,4 @@
-@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
 @model AchReturnReviewViewModel
 
 @if (Model.Payments.Count > 0)
@@ -14,7 +14,7 @@
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="@Html.NameFor(model => model.NotReturned)" id="@id" value="@payment.OwnerId" checked="@Model.NotReturned.Contains(payment.OwnerId)" />
                     <label class="form-check-label" for="@id">
-                        @T["{0} to {1} was not returned", CurrencyScale.FormatForDisplay(payment.Amount, "USD") + " USD", payment.Name]
+                        @T["{0} to {1} was not returned", AccountCheckAmounts.Display(payment.SourceKind, payment.Amount, "USD") + " USD", payment.Name]
                         <partial name="_AchPaymentHint" model="payment" />
                     </label>
                 </div>

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.Agreements.Invoicing</RootNamespace>
+    <Title>CrestApps OrchardCore Agreement Billing Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for billing agreements through invoices: how an agreement is collected (by hand or charged
+      automatically), what was billed of it, the service that starts and brings its billing up to date, and the
+      observers told when its account has no way to be charged, falls behind or is paid up again.
+    </Description>
+    <PackageTags>$(PackageTags) Agreements Invoicing Billing AutoPay Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CrestApps.Core.Abstractions" />
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Agreements.Abstractions\CrestApps.OrchardCore.Agreements.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Invoicing.Abstractions\CrestApps.OrchardCore.Invoicing.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

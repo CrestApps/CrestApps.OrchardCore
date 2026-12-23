@@ -7,17 +7,8 @@ namespace CrestApps.OrchardCore.Agreements.ViewModels;
 /// <summary>
 /// The Lifecycle card of the agreement editor.
 /// </summary>
-public class AgreementLifecycleViewModel
+public class AgreementLifecycleViewModel : AgreementRenewalViewModel
 {
-    /// <summary>Gets or sets whether the agreement renews on its own.</summary>
-    public bool AutoRenew { get; set; }
-
-    /// <summary>Gets or sets the uplift on renewal, in percent.</summary>
-    public decimal UpliftPercent { get; set; }
-
-    /// <summary>Gets or sets how many months a renewal runs.</summary>
-    public int? RenewalTermMonths { get; set; }
-
     /// <summary>Gets or sets the milestones; the editor adds new ones from a template row.</summary>
     public List<MilestoneRowViewModel> Milestones { get; set; } = [];
 

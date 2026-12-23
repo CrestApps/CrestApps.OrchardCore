@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Signatures.Core.FollowUps;
@@ -15,6 +16,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Admin;
@@ -35,6 +37,9 @@ namespace CrestApps.OrchardCore.Signatures.Controllers;
 [Admin]
 public sealed class SignatureRequestsController : Controller
 {
+    // More than the longest reason that is kept needs, also when the form writes every character as nine.
+    private const int MaxFormValueLength = 32 * 1024;
+
     private readonly SignatureRequestStore _store;
     private readonly ISignatureRequestService _requests;
     private readonly IAssentEvidenceFactory _evidence;
@@ -44,6 +49,7 @@ public sealed class SignatureRequestsController : Controller
     private readonly IAttachmentAccessService _access;
     private readonly IClock _clock;
     private readonly INotifier _notifier;
+    private readonly ILogger _logger;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -61,6 +67,7 @@ public sealed class SignatureRequestsController : Controller
         IAttachmentAccessService access,
         IClock clock,
         INotifier notifier,
+        ILogger<SignatureRequestsController> logger,
         IHtmlLocalizer<SignatureRequestsController> htmlLocalizer,
         IStringLocalizer<SignatureRequestsController> stringLocalizer)
     {
@@ -73,6 +80,7 @@ public sealed class SignatureRequestsController : Controller
         _access = access;
         _clock = clock;
         _notifier = notifier;
+        _logger = logger;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -190,6 +198,7 @@ public sealed class SignatureRequestsController : Controller
     /// </summary>
     [HttpPost]
     [Admin("signatures/requests/{id}/revoke", "SignatureRequestsRevoke")]
+    [RequestFormLimits(ValueLengthLimit = MaxFormValueLength)]
     public async Task<IActionResult> Revoke(string id, string reason)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SignaturesPermissions.ManageSignatureRequests))
@@ -204,7 +213,7 @@ public sealed class SignatureRequestsController : Controller
             return NotFound();
         }
 
-        if (!await CanReadAsync(request))
+        if (!await CanReadAsync(request) || !await CanManageForOwnerAsync(request))
         {
             return Forbid();
         }
@@ -251,7 +260,7 @@ public sealed class SignatureRequestsController : Controller
             return NotFound();
         }
 
-        if (!await CanReadAsync(request))
+        if (!await CanReadAsync(request) || !await CanManageForOwnerAsync(request))
         {
             return Forbid();
         }
@@ -266,6 +275,24 @@ public sealed class SignatureRequestsController : Controller
             }
 
             return RedirectToAction(nameof(Details), new { id });
+        }
+
+        if (!result.EmailSent)
+        {
+            try
+            {
+                foreach (var owner in GetOwnerProviders(result.Request))
+                {
+                    await owner.LinkShownAsync(result.Request, User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
+                }
+            }
+            catch (Exception exception) when (!exception.IsFatal() && !HttpContext.RequestAborted.IsCancellationRequested)
+            {
+                _logger.LogWarning(exception, "The new link of the signature request '{RequestId}' could not be written down as shown, so it was not shown.", id.SanitizeLogValue());
+                await _notifier.WarningAsync(H["The signing link can't be shown right now. Make a new link in a moment."]);
+
+                return RedirectToAction(nameof(Details), new { id });
+            }
         }
 
         await _notifier.SuccessAsync(result.EmailSent
@@ -356,6 +383,24 @@ public sealed class SignatureRequestsController : Controller
     private Task<bool> CanReadAsync(SignatureRequest request)
         => _access.CanViewAsync(User, new RecordRef(SignaturesConstants.RecordKind, request.ItemId), HttpContext.RequestAborted);
 
+    // The module that owns the record signed may ask for a permission of its own to revoke the request or make a new link.
+    private async Task<bool> CanManageForOwnerAsync(SignatureRequest request)
+    {
+        foreach (var owner in GetOwnerProviders(request))
+        {
+            if (!await owner.CanManageAsync(User, request.Owner, HttpContext.RequestAborted))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private IEnumerable<ISignatureOwnerProvider> GetOwnerProviders(SignatureRequest request)
+        => HttpContext.RequestServices.GetServices<ISignatureOwnerProvider>()
+            .Where(owner => string.Equals(owner.OwnerKind, request.Owner.Kind, StringComparison.Ordinal));
+
     private async Task<SignatureRequestDetailsViewModel> BuildDetailsAsync(SignatureRequest request)
     {
         var status = request.GetStatus(_clock.UtcNow);
@@ -380,7 +425,9 @@ public sealed class SignatureRequestsController : Controller
             AddressText = addressText,
             RevokedByName = await GetUserNameAsync(request.RevokedByUserId),
             OtherSignedInName = await GetUserNameAsync(request.Evidence?.OtherSignedInUserId),
-            CanManage = canManage && status is (SignatureRequestStatus.Pending or SignatureRequestStatus.Expired),
+            CanManage = canManage
+                && status is (SignatureRequestStatus.Pending or SignatureRequestStatus.Expired)
+                && await CanManageForOwnerAsync(request),
         };
     }
 

@@ -32,4 +32,10 @@ public enum PaymentAttemptState
     /// The attempt was canceled before it succeeded.
     /// </summary>
     Canceled,
+
+    /// <summary>
+    /// The charge had succeeded and the payer's bank took the money back later. It is final: the money isn't held any
+    /// more, so the attempt pays nothing and can't be refunded.
+    /// </summary>
+    Returned,
 }

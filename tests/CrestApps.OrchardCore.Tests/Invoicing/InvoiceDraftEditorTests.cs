@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.Taxation.Models;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
@@ -96,6 +97,27 @@ public sealed class InvoiceDraftEditorTests
         Assert.Equal(["line-2", "line-1"], invoice.Lines.Take(2).Select(line => line.Id));
         var picked = invoice.Lines[2];
         Assert.Equal(("Field Watch", "product-7", "WAT-7", "standard"), (picked.Name, picked.ProductId, picked.Sku, picked.TaxCategoryCode));
+    }
+
+    [Theory]
+    [InlineData("support", "exempt", true)]
+    [InlineData("support", "EXEMPT", true)]
+    [InlineData("hosting", "exempt", false)]
+    [InlineData("support", "standard", false)]
+    [InlineData(null, "exempt", false)]
+    [InlineData("support", null, false)]
+    public void Apply_KeepsWhyALineIsNotTaxed_OnlyForTheProductAndCategoryItWasSaidOf(string productId, string category, bool isKept)
+    {
+        // Arrange
+        var estimate = new Invoice { Currency = "USD" };
+        estimate.Lines.Add(new DocumentLine { Id = "line-1", Name = "Support", Quantity = 1m, UnitPrice = 50m, ProductId = "support", TaxCategoryCode = "exempt", TaxTreatment = TaxTreatment.OutOfScope, TaxTreatmentReason = "Not taxed here" });
+
+        // Act: the price changes too, as in a revision.
+        InvoiceDraftEditor.ApplyLines([new InvoiceLineEditViewModel { Id = "line-1", Name = "Support", Quantity = 1m, UnitPrice = 60m, ProductId = productId, TaxCategoryCode = category }], estimate, keepText: false);
+
+        // Assert
+        var line = Assert.Single(estimate.Lines);
+        Assert.Equal(isKept ? (TaxTreatment.OutOfScope, "Not taxed here") : ((TaxTreatment?)null, null), (line.TaxTreatment, line.TaxTreatmentReason));
     }
 
     [Fact]

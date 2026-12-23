@@ -1,8 +1,10 @@
 using System.Net;
 using CrestApps.Core;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.SensitiveData;
 using CrestApps.OrchardCore.Signatures.Core.FollowUps;
 using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Signatures.Services;
@@ -27,6 +29,8 @@ namespace CrestApps.OrchardCore.Signatures.Core.Services;
 /// </summary>
 public sealed class DefaultSignatureRequestService : ISignatureRequestService
 {
+    private const int MaxReasonLength = 2000;
+
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
 
@@ -359,11 +363,10 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
                 return result.Fail(GetStateMessage(result.LinkState));
             }
 
-            var text = Clean(reason);
-
+            // Kept on the request and copied to the timeline of the record, so a number typed here would stay in both.
+            request.DeclineReason = AccountNumberMask.Apply(Clean(reason), MaxReasonLength);
             request.Status = SignatureRequestStatus.Declined;
             request.ClosedUtc = DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc);
-            request.DeclineReason = text?.Length > 2000 ? text[..2000] : text;
 
             followUps = await _followUps.AddAsync(request, SignatureRequestEvent.Declined, CancellationToken.None);
 
@@ -414,7 +417,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
             request.Status = SignatureRequestStatus.Revoked;
             request.ClosedUtc = DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc);
             request.RevokedByUserId = Clean(userId);
-            request.RevokeReason = Clean(reason);
+            request.RevokeReason = AccountNumberMask.Apply(Clean(reason), MaxReasonLength);
 
             followUps = await _followUps.AddAsync(request, SignatureRequestEvent.Revoked, CancellationToken.None);
 
@@ -501,6 +504,30 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
     public Task<IReadOnlyList<SignatureRequest>> ListForOwnerAsync(RecordRef owner, CancellationToken cancellationToken = default)
         => _store.ListForOwnerAsync(owner, cancellationToken);
 
+    /// <inheritdoc/>
+    public async Task<bool> DeleteAsync(string requestId, CancellationToken cancellationToken = default)
+    {
+        var request = string.IsNullOrWhiteSpace(requestId) ? null : await _store.FindByIdAsync(requestId, cancellationToken);
+
+        if (request is null || request.GetStatus(_clock.UtcNow) == SignatureRequestStatus.Pending)
+        {
+            return false;
+        }
+
+        if (_services.GetService<IAttachmentService>() is { } attachments)
+        {
+            // Every copy ever kept for the request, not only the last one noted on it.
+            foreach (var attachment in await attachments.ListAsync(new RecordRef(SignaturesConstants.RecordKind, request.ItemId), cancellationToken))
+            {
+                await attachments.DeleteAsync(attachment.ItemId, cancellationToken);
+            }
+        }
+
+        await _store.DeleteAsync(request, cancellationToken);
+
+        return true;
+    }
+
     /// <summary>
     /// Gets what a link opens for a request, and for the person signed in, when a submission says who it is.
     /// </summary>
@@ -545,7 +572,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
     /// <param name="request">The request.</param>
     /// <param name="submission">Who uses the link.</param>
     /// <returns><see langword="true"/> when someone else is signed in.</returns>
-    internal static bool IsWrongPerson(SignatureRequest request, SignatureSubmission submission)
+    public static bool IsWrongPerson(SignatureRequest request, SignatureSubmission submission)
     {
         if (submission is null || string.IsNullOrEmpty(submission.UserId))
         {

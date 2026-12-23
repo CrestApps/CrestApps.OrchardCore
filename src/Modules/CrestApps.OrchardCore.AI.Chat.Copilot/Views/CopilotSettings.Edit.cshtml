@@ -59,16 +59,9 @@
     <div class="ocat-wrapper" asp-validation-class-for="ClientSecret">
         <label asp-for="ClientSecret" class="ocat-label @(!Model.HasSecret ? "ocat-label-required" : "")">@T["Client secret"]</label>
         <div class="ocat-end">
-            <input asp-for="ClientSecret" type="password" class="form-control" placeholder="@T["Enter a new secret to update"]" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <secret-input asp-for="ClientSecret" secret-name="Copilot.ClientSecret" />
             <span asp-validation-for="ClientSecret" class="text-danger"></span>
-            @if (Model.HasSecret)
-            {
-                <span class="hint text-success">@T["A client secret has been securely stored. Enter a new value to replace it, or leave empty to keep the existing secret."]</span>
-            }
-            else
-            {
-                <span class="hint">@T["The client secret from your GitHub app."]</span>
-            }
+            <span class="hint">@T["The client secret from your GitHub app."]</span>
         </div>
     </div>
 </div>
@@ -134,16 +127,16 @@
     <div class="ocat-wrapper" asp-validation-class-for="ApiKey">
         <label asp-for="ApiKey" class="ocat-label">@T["API key"]</label>
         <div class="ocat-end">
-            <input asp-for="ApiKey" type="password" class="form-control" placeholder="@T["Enter API key"]" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <secret-input asp-for="ApiKey" secret-name="Copilot.ApiKey" />
             <span asp-validation-for="ApiKey" class="text-danger"></span>
             @if (Model.HasApiKey)
             {
-                <span class="hint text-success">@T["An API key has been securely stored. Enter a new value to replace it, or leave empty to keep the existing key."]</span>
+                <div class="form-check mt-1">
+                    <input asp-for="RemoveApiKey" type="checkbox" class="form-check-input" />
+                    <label asp-for="RemoveApiKey" class="form-check-label">@T["Remove the saved key"]</label>
+                </div>
             }
-            else
-            {
-                <span class="hint">@T["The API key from your provider. Optional for local providers like Ollama."]</span>
-            }
+            <span class="hint">@T["The API key from your provider. Optional for local providers like Ollama."]</span>
         </div>
     </div>
 

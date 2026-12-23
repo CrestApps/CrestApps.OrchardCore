@@ -59,7 +59,7 @@ Each account is a YesSql document in the `Banking` collection, with `BankAccount
 | `Failed` | `Unverified`, `VerificationSent`, `Verified`, `Closed` |
 | `Closed` | none: a closed account never opens again |
 
-Only a `Verified` account can receive payments (`BankAccount.CanReceivePayments()`). A new routing or account number always takes the account back to `Unverified`, so money never goes to a number nobody checked. An account may be stored without numbers (an import without sensitive data writes it that way); it can then be neither checked nor paid until someone enters them.
+Only a `Verified` account can receive payments (`BankAccount.CanReceivePayments()`), and not while `NeedsCheckBeforePayout` is set: a [notice of change someone imported by hand](ach-origination.md#returns-and-notices-of-change) corrected its number, and it was not checked since. Ask `CanReceivePayments()`, not the status, before money goes to an account. A new routing or account number a person enters always takes the account back to `Unverified`, so money never goes to a number nobody checked. The admin editor refuses to verify an account in the save that changes its numbers. It changes the status only when somebody chose another one than the page showed, and refuses that while the account has a different status by then. It also refuses **Verified** when the numbers changed since the page was opened, and takes the routing number the page showed as not changed. A recipe step verifies an account only when it gives both numbers. An account may be stored without numbers (an import without sensitive data writes it that way); it can then be neither checked nor paid until someone enters them.
 
 The admin editor requires the routing and account numbers when a payee's account (one with an `Owner`) is added, and on a person's own account page. One of the business's own accounts can be saved without them, known by its last four digits or by nothing, until something needs them: printing the check line on blank stock (`CheckPrinter` refuses it and names the account), a bank file, or a disbursement from or to the account (`IDisbursementService.CreateAsync` refuses it). Checks can be issued on it, queued for pre-printed stock or recorded as written by hand.
 
@@ -69,7 +69,8 @@ Write numbers and status through `IBankAccountService`, never by setting the fie
 
 | Member | Does |
 | --- | --- |
-| `ApplyNumbers(account, routingNumber, accountNumber)` | Checks both numbers for the account's country, normalizes them and protects the account number. A blank value keeps the stored one; a number equal to the stored one changes nothing. Returns the refused numbers and why. |
+| `ApplyNumbers(account, routingNumber, accountNumber)` | Checks both numbers for the account's country, normalizes them and protects the account number. A blank value keeps the stored one; a number equal to the stored one changes nothing. Other numbers, and the first ones of an account that had none, leave it `Unverified`. Returns the refused numbers and why. |
+| `ApplyCorrection(account, routingNumber, accountNumber, kind)` | Writes a correction the account's own bank sent. The status and the verification stay, and `BankAccount.Corrections` remembers the last digits before it. Use it only for what the bank said, such as a notice of change. |
 | `TrySetStatus(account, status, reason, verificationMethod)` | Moves an unsaved account when the table allows it. |
 | `ChangeStatusAsync(...)` | The same, and saves. |
 | `StartVerificationAsync(account, verifierName)` | Asks a verifier to check the account and saves the status it returns. |

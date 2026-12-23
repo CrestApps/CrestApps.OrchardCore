@@ -123,6 +123,69 @@ The rules that prevent orphaned records:
 
 A cached webhook notification is only a hint; it never completes a checkout on its own. If the provider cannot yet confirm success, the obligation stays *outstanding* and the checkout is **not** marked paid — a later reconciliation (or webhook) settles it. This is the guarantee that our side never shows *paid* while the payment failed at the provider.
 
+### Payments that take days, and answers that never come
+
+Some payments are not decided when the provider is asked: a bank debit clears, fails or is returned days later, and a connection can break after the provider took the money and before its answer arrived. Both keep their payment attempt open, and while it is, nothing else is charged for the same debt.
+
+| What the provider says | How it says it | What happens |
+| --- | --- | --- |
+| The payment was accepted and is settling | `VerifyAsync` returns `PaymentStatus.Processing` | The attempt stays `Pending` with `SettlingUtc` set. Nothing is paid. |
+| It isn't known whether a charge was taken | `BeginAsync` returns `PaymentBeginResult.Unresolved(message)`, or throws during an off-session charge | The attempt stays `Pending` with `IsUnanswered` set. It is looked up, or repeated with **the same idempotency key**, and never replaced by a new one. |
+| It can't be asked now | `VerifyAsync` returns `PaymentStatus.Unknown` with `CouldNotCheck` set | Nothing is decided. A charge an earlier version forgot isn't replaced by another one. |
+| It was refused | `PaymentBeginResult.Decline(...)`, or `PaymentStatus.Failed` from `VerifyAsync`, with a `FailureKind` | The attempt is `Failed`. |
+| A payment that had cleared was taken back by the payer's bank | `IPaymentResolutionService.ReturnedAsync` | The attempt is `Returned`, and what it paid is owed again. |
+
+Return `PaymentBeginResult.Failure(...)` only when the provider is certain that nothing was taken. A time-out, a server error or a lost connection is `Unresolved`, and so is an answer the provider gives before it looks at the charge, such as a wrong or restricted API key, a conflict with another request, or a rate limit. A charge made without the payer that ends in `Failure` has its attempt closed as `Failed` in the same save, because nobody comes back to it.
+
+Return `PaymentStatus.Processing` from `VerifyAsync` only when nobody can still be paying in a browser, which `PaymentAttempt.IsOffSession` tells you. Charges made before the site recorded that don't have it set: read it from the provider's own record, as Stripe's provider does from the charge's metadata, and set it on the attempt.
+
+When an unanswered charge is repeated, only an answer about the money ends it: a decline of the payment method. A provider sets `RefusedBeforeCharging` on a decline that is about the request itself, such as a parameter it doesn't accept, because it may answer that without looking at the first request. The attempt then stays unanswered, as it does when a repeat is refused before the provider is asked: its checkout is locked, the provider is turned off, or an `ICheckoutPaymentGate` refuses it.
+
+`FailureKind` says what can be done about a refused payment. It is an open string; the built-in kinds are in `PaymentFailureKinds` (`Payments.Abstractions`):
+
+| Kind | Meaning | What a scheduled charge does |
+| --- | --- | --- |
+| none, or `Retryable` | It failed this time, such as a declined card or insufficient funds. | Retried on the debt's schedule: after 1, 3 and 5 days by default. |
+| `MethodInvalid` | The payment method can't be charged, such as a closed account. | Not retried. The payer is asked for another payment method. |
+| `AuthorizationRevoked` | The payer withdrew the permission to charge it. | Not retried. The payer is asked for another payment method. |
+| `AmountChanged` | The balance was paid in part, or whole, another way before anything was taken. | Not a decline: no retry is used up and nobody is told that it failed. What is still owed is charged on the next run. |
+| `NotRepeatable` | It can't be charged again by itself, and the payment method is fine. | Not retried. The payer is asked to pay, and may use the same payment method. |
+
+A provider module with other rules, such as a limit on how often a returned debit may be sent again, adds its own kind with `services.Configure<PaymentFailureRetryOptions>(options => options.RetryDays["MyKind"] = [2, 4])` (`Transactions.Core`).
+
+**A payment the payer left open.** An attempt the payer opened in their browser isn't money on its way. When the scheduled charge of the same debt is due, it waits while the payer is active: up to 30 minutes after they last opened the payment, and two hours in all. Then `ICheckoutEngine.CloseUnpaidAsync` asks the provider to cancel the payment with `CancelPaymentContext.VoidOnly`, and the saved payment method is charged only after the provider confirmed that nobody can finish it any more. Every provider must honor `VoidOnly`, since an abandoned checkout is also closed with it when it expires: it never gives money back, and answers `PaymentCancelResult.Pending()` when the payment was taken, is being processed or can't be checked. When the payment can't be closed for a day, a person is told once with a [payment issue](transactions.md#payments-and-refunds).
+
+**Reporting a late outcome.** A provider module calls `IPaymentResolutionService` (`Checkout.Abstractions`) from its webhook or its own sweep. It names the payment by its attempt's id, which exists before the provider is asked, so it is worth sending to the provider as metadata, or by its provider key and reference:
+
+```csharp
+var result = await _resolution.ReturnedAsync(new PaymentResolutionContext
+{
+    PaymentAttemptId = attemptId,
+    FailureKind = PaymentFailureKinds.Retryable,
+    ReasonCode = "R01",
+    Reason = "Insufficient funds",
+}, cancellationToken);
+
+// Anything not handled is answered with an error, so the provider delivers its notice again.
+return result.IsHandled ? Results.Ok() : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+```
+
+| Method | What it does |
+| --- | --- |
+| `ClearedAsync` | Asks the provider with `VerifyAsync` and completes the checkout: the payment is recorded and its receipt sent. |
+| `FailedAsync` | Asks the provider with `VerifyAsync`, fails the attempt with its kind, and lets the scheduled charge retry or hand the balance over. |
+| `ReturnedAsync` | Marks the attempt `Returned`, records a payment issue, and raises `IPaymentEvent.PaymentReturnedAsync`, which takes the payment back on the transactions it paid. |
+| `CheckAsync` | Asks the providers about the open payments of one checkout. The reconciliation sweep calls it. |
+| `PostWaitingReturnsAsync` | Posts returns that were saved while the process stopped or a handler failed. The reconciliation sweep calls it. |
+
+Every call can be repeated and can come in any order. The result's `Status` says what came of it: `Applied`; `AlreadyApplied`, for a notice delivered twice; `Ignored`, for an older notice such as *cleared* after *returned*; `NotFound`, for a payment not known yet; `TryAgain`, when the payment is being worked on or `VerifyAsync` doesn't say the same yet. Let the provider deliver `NotFound` and `TryAgain` again, and let exceptions reach the webhook's caller, a `ConcurrencyException` included. An attempt is saved with a concurrency check, so an outcome that was decided on an older copy of it never replaces a newer one; `IPaymentAttemptStore.ReloadAsync` reads the current copy.
+
+:::note
+Of the providers in this repository, [bank debits](bank-debits.md) and the [test payment provider](#magic-amounts) report returned payments today. Stripe's card payments settle at once, and disputes aren't reported as returns.
+:::
+
+**A person decides in the end.** A charge that stays unanswered for a day, or a payment still settling after ten days, is recorded once as a [payment issue](transactions.md#payments-and-refunds) (`PaymentIssueKinds.PaymentUnresolved`). The charge is still not repeated with a new key. The limits are `PaymentResolutionOptions.UnansweredAfter` and `SettlingAfter` (`Checkout.Core`). A provider whose payments take longer sets its own time in `SettlingAfterByProvider`, by its key; bank debits use 45 days.
+
 ### Refunds — the durable refund ledger
 
 Refunds move money too, so they get the same safety model as payments rather than a fire-and-forget call to a gateway.
@@ -175,7 +238,7 @@ If a completing handler throws, that transaction is discarded whole, so a half-f
 
 ## Abandoned checkouts
 
-A checkout nobody finishes still holds whatever the provider set aside for it. After **Session lifetime** (Checkout settings, default 24 hours) the sweep calls `ICheckoutEngine.ExpireAsync`, which cancels the pending attempts at the provider and marks the checkout `Expired`. A checkout that has already collected money is never expired — it is an unfulfilled purchase, which the sweep finishes instead.
+A checkout nobody finishes still holds whatever the provider set aside for it. After **Session lifetime** (Checkout settings, default 24 hours) the sweep calls `ICheckoutEngine.ExpireAsync`, which cancels the pending attempts at the provider and marks the checkout `Expired`. That includes a checkout the buyer left on the payment page, counted from when they last opened the payment. It stays open when the provider can't confirm that a payment is closed, or while a payment is being processed. A checkout that has already collected money is never expired — it is an unfulfilled purchase, which the sweep finishes instead.
 
 ## Discounts and coupons
 
@@ -536,9 +599,10 @@ A provider can report a fraud rating with the verification (`PaymentVerification
 **`ISavedPaymentMethodStore`** (in `CrestApps.OrchardCore.Checkout.Abstractions`, registered by the **Checkout** feature) holds the payment methods each party kept for charges made without them present, whatever provider holds them. A party is a [`PartyRef`](parties.md): a user (`PartyRef(PartyKinds.User, userId)`), an account, a customer record or any other party kind. A module uses the store to find a party's payment methods and charge one later, for example to renew a subscription charged to the card on file, through [`ITransactionCommandService.ChargeSavedPaymentMethodAsync`](transactions.md#charging-a-kept-card).
 
 - **How it fills.** When a checkout whose `CheckoutSession.SavePaymentMethod` is set completes, `SavedPaymentMethodCheckoutHandler` reads back the payment method each confirmed attempt kept (`ICheckoutSavedPaymentMethodProvider.GetSavedPaymentMethodAsync`) and saves it for the session's owner, the signed-in user. That covers every checkout that keeps the card, such as an [installment plan's](installment-plans.md) first payment and a booking deposit. A guest checkout keeps nothing here. A payment method that can't be read back is logged and skipped; it never fails the checkout. An account's billing admin adds payment methods for the account on its [payment methods page](#an-accounts-payment-methods).
-- **What it keeps.** One `CustomerPaymentMethod` per owner and payment method: `ItemId`, the owner (`OwnerKind` and `OwnerId`, read together as `Owner`), the provider's `SavedPaymentMethod` (provider key, customer and payment method references, brand, last four digits, expiry, and `GatewayMode`, live or testing, when the provider says which), `IsDefault`, `SourceSessionId`, `AddedById` (the user who added it), `CreatedUtc`, `UpdatedUtc` and `LastChargedUtc`. The card or bank account itself stays with the provider. The same payment method kept again (same owner, provider and `PaymentMethodReference`) updates the record instead of adding another, so a renewed expiry is picked up.
+- **What it keeps.** One `CustomerPaymentMethod` per owner and payment method: `ItemId`, the owner (`OwnerKind` and `OwnerId`, read together as `Owner`), the provider's `SavedPaymentMethod` (provider key, customer and payment method references, brand, last four digits, expiry, `GatewayMode`, live or testing, when the provider says which, and `IsSuspended`), `IsDefault`, `SourceSessionId`, `AddedById` (the user who added it), `CreatedUtc`, `UpdatedUtc`, `RenewedUtc` (when it got its current `ItemId`, if that is not its first) and `LastChargedUtc`. The card or bank account itself stays with the provider. The same payment method kept again (same owner, provider and `PaymentMethodReference`) updates the record instead of adding another, so a renewed expiry is picked up. A provider can give it a new `ItemId` with `RenewIdAsync`, so that an authorization that names the old one no longer counts, and page through its own with `ListByProviderAsync`. Code that reads something before it changes a payment method calls `LockAsync` for the owner first.
 - **The default.** The owner's first payment method becomes their default. `SetDefaultAsync` moves it, and removing the default makes the newest remaining one the default. `GetDefaultAsync` returns the default, or else the newest one that has not expired. Every change to an owner's payment methods runs under a lock on that owner, held until the request's changes are saved, so two admins choosing at once leave one default, the later choice.
 - **Test and live.** A payment method kept in a provider's test mode can't be charged in live mode, or the other way around. A provider with two modes registers an **`ICheckoutGatewayModeProvider`** (`Key` and the current `Mode`), as Stripe does. Each mode keeps a default of its own: a payment method of the other mode is never charged and can't be made the default, the first one kept in a mode becomes that mode's default, and trying test keys on a live site leaves the live default as it was. The payment method pages still list it, marked **Test mode** or **Live mode**, so it can be removed. One whose mode was not recorded, because it was kept before this version, counts as one of the current mode, but the first payment method known to be of the current mode replaces it as the default, because it may be a test card. One somebody chose with **Make default** stays the default (`IsDefaultPicked`). A default chosen before this version isn't known as chosen, so it is replaced too.
+- **Suspended.** A provider that checks a payment method again saves it with `SavedPaymentMethod.IsSuspended`, as [Pay by Bank Account](bank-debits.md#when-an-account-is-checked-again) does. It can't be charged until the provider saves it without. It keeps its ID, so what the payer allowed for it stays. `GetDefaultAsync` returns a suspended one like any other: the default, or the newest when the default can't be charged. A [scheduled charge](transactions.md) then waits instead of taking the money from another payment method. `SetDefaultAsync` refuses a suspended one. Check `IsSuspended` before you charge a saved payment method yourself.
 - **Who added it.** `AddedById` and `CreatedUtc` record which signed-in user kept it first and when. Only the id is stored; the account's page and the **Saved payment methods** report look the name up. It is a record only: the payment method belongs to its owner.
 
 | Member | What it does |
@@ -714,7 +778,13 @@ The last two digits of what an obligation charges, tax included, in the currency
 | `02` (for example `10.02`) | The payment is **declined** when it begins: the attempt is recorded as failed and the begin request returns an error, as a declined card does. Off-session charges and recurring agreements are declined too. |
 | `03` (for example `10.03`) | An **off-session charge** of a saved payment method is refused because the cardholder would have to approve it: the begin result is `PaymentBeginResult.AuthenticationRequired`, so `ChargeSavedPaymentMethodAsync` reports `RequiresAuthentication`. A payment the payer makes themselves succeeds. |
 | `05` (for example `10.05`) | The payment stays **pending** for two minutes (`TestCheckoutPaymentProvider.PendingSettlementDelay`) after the attempt was created. The status endpoint reports `Pending` and the browser stops waiting; the reconciliation sweep picks the attempt up once it is that old and completes the checkout. |
+| `06` (for example `10.06`) | An **off-session charge** is **processing** for two minutes, as a bank debit is for days, and then clears. |
+| `07` (for example `10.07`) | An **off-session charge** clears at once, and the payer's bank **returns** it two minutes later (`R01`, insufficient funds). The **Test payment returns** background task reports it. |
+| `08` (for example `10.08`) | An **off-session charge** is **never answered**. Close it with **Not taken** on its transaction. |
+| `09` (for example `10.09`) | An **off-session charge** is **processing** for two minutes and then **fails** because the account can't be charged (`MethodInvalid`), so it isn't retried. |
 | Anything else | The payment succeeds. |
+
+A payment that ends in `06` to `09` made by the payer themselves succeeds.
 
 ## The commerce API
 

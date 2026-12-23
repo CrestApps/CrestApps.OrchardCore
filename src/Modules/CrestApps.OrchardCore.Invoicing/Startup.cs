@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.BusinessDocuments;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce;
+using CrestApps.OrchardCore.Commerce.Core;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
@@ -63,6 +64,7 @@ public sealed class Startup : StartupBase
         // The Taxation module, which Invoicing depends on, sets the taxes of a document's lines from its rules.
         services.AddDocumentTaxProvider<TaxationDocumentTaxProvider>();
         services.AddScoped<DocumentLinesEditorContext>();
+        services.AddScoped<InvoicePaymentStates>();
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, InvoicingResourceManagementOptionsConfiguration>();
 
         services
@@ -87,10 +89,12 @@ public sealed class Startup : StartupBase
 
         services.AddScoped<ICheckoutReferenceDescriber, InvoiceCheckoutReferenceDescriber>();
 
-        // Each document kind has its own template, and each e-mail kind its own message a site can change.
+        // Each document kind has its own template, and each e-mail kind its own message a site can change. The sender is
+        // registered here too: the pages of invoices and estimates need it, and on a site without a store nothing else adds it.
         services
             .AddBusinessDocumentKind(InvoicingConstants.BusinessDocumentKinds.Invoice, _invoiceKindTitle)
             .AddBusinessDocumentKind(InvoicingConstants.BusinessDocumentKinds.CreditNote, _creditNoteKindTitle)
+            .AddCommerceEmailSender()
             .AddCommerceEmailKind(
                 InvoicingConstants.EmailKinds.InvoiceIssued,
                 LocalizationSource.Create<Startup>("Invoice sent to its customer"),

@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Proposals.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+@model ActivityViewModel<ProposalConvertedEvent>
+
+<header><h4><i class="fa-solid fa-file-signature" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Proposal Converted"])</h4></header>
+<p class="hint">@T["Starts when a signed proposal became its agreement and its first invoice. Input: EstimateId, Number, Client, SignerName, SignerEmail, SignedUtc, AgreementId, InvoiceId and RenewsAgreementId."]</p>

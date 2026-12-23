@@ -191,8 +191,13 @@ public sealed class DisbursementService : IDisbursementService
         {
             errors.Add(S["The amount must be more than zero."]);
         }
+        else if (AccountCheckAmounts.AreHidden(request.SourceKind) && request.Amount >= DisbursementsConstants.AccountCheckAmountLimit)
+        {
+            errors.Add(S["A deposit that checks a bank account must be less than one dollar."]);
+        }
 
         var currency = request.Currency;
+        var checksAccount = request.IsPrenote || AccountCheckAmounts.AreHidden(request.SourceKind);
         var needsSource = request.Method is DisbursementsConstants.Methods.Ach or DisbursementsConstants.Methods.Check;
         BankAccount source = null;
 
@@ -255,10 +260,10 @@ public sealed class DisbursementService : IDisbursementService
             {
                 errors.Add(S["A bank file pays only into a checking or savings account."]);
             }
-            else if (request.IsPrenote ? destination.Status == BankAccountStatus.Closed : !destination.CanReceivePayments())
+            else if (checksAccount ? destination.Status == BankAccountStatus.Closed : !destination.CanReceivePayments())
             {
-                // A test entry is what checks an account, so it goes to one that is not verified yet.
-                errors.Add(request.IsPrenote
+                // A test entry or a small deposit is what checks an account, so it goes to one that is not verified yet.
+                errors.Add(checksAccount
                     ? S["The payee's bank account is closed."]
                     : S["The payee's bank account is not verified: no money goes to it until it is."]);
             }
@@ -350,20 +355,20 @@ public sealed class DisbursementService : IDisbursementService
         {
             if (disbursement.IsHistorical || disbursement.Status != DisbursementStatus.Pending)
             {
-                problems.Add(S["{0} to {1} is {2} and can't be batched.", CurrencyScale.Format(disbursement.Amount, disbursement.Currency), disbursement.PayeeName, disbursement.Status.ToString()]);
+                problems.Add(S["{0} to {1} is {2} and can't be batched.", Money(disbursement), disbursement.PayeeName, disbursement.Status.ToString()]);
             }
             else if (disbursement.Method != provider.Method)
             {
-                problems.Add(S["{0} to {1} is not sent by {2}.", CurrencyScale.Format(disbursement.Amount, disbursement.Currency), disbursement.PayeeName, provider.DisplayName]);
+                problems.Add(S["{0} to {1} is not sent by {2}.", Money(disbursement), disbursement.PayeeName, provider.DisplayName]);
             }
             else if (chosen.Count > 0 && (!string.Equals(chosen[0].SourceBankAccountId, disbursement.SourceBankAccountId, StringComparison.Ordinal) || chosen[0].Currency != disbursement.Currency))
             {
-                problems.Add(S["{0} to {1} leaves from another bank account or in another currency: batch it separately.", CurrencyScale.Format(disbursement.Amount, disbursement.Currency), disbursement.PayeeName]);
+                problems.Add(S["{0} to {1} leaves from another bank account or in another currency: batch it separately.", Money(disbursement), disbursement.PayeeName]);
             }
             else if (chosen.Count > 0 && !string.Equals(SourceAccessFilter.KeyOf(chosen[0].SourceKind, chosen[0].AccessScope), SourceAccessFilter.KeyOf(disbursement.SourceKind, disbursement.AccessScope), StringComparison.Ordinal))
             {
                 // One source per batch, so who may see and release it is one rule the list can query.
-                problems.Add(S["{0} to {1} pays a record of another kind or scope: batch it separately.", CurrencyScale.Format(disbursement.Amount, disbursement.Currency), disbursement.PayeeName]);
+                problems.Add(S["{0} to {1} pays a record of another kind or scope: batch it separately.", Money(disbursement), disbursement.PayeeName]);
             }
             else
             {
@@ -933,6 +938,9 @@ public sealed class DisbursementService : IDisbursementService
 
     private async Task<DateOnly> TodayAsync()
         => DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+
+    private static string Money(Disbursement disbursement)
+        => AccountCheckAmounts.AreHidden(disbursement.SourceKind) ? AccountCheckAmounts.Mask : CurrencyScale.Format(disbursement.Amount, disbursement.Currency);
 
     private (string Name, string Id) Actor()
     {

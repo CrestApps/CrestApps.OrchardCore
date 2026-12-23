@@ -1,13 +1,12 @@
 using System.Net;
-using System.Security.Cryptography;
 using CrestApps.Core;
 using CrestApps.OrchardCore.AI.Core.Telemetry;
 using CrestApps.OrchardCore.AI.Telemetry;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Webhooks;
 using CrestApps.OrchardCore.Webhooks.Models;
 using Fluid;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Workflows.Abstractions.Models;
@@ -38,7 +37,7 @@ public sealed class SendSignedWebhookTask : TaskActivity<SendSignedWebhookTask>
 
     private readonly IWorkflowExpressionEvaluator _expressionEvaluator;
     private readonly IWebhookSender _webhookSender;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -48,19 +47,19 @@ public sealed class SendSignedWebhookTask : TaskActivity<SendSignedWebhookTask>
     /// </summary>
     /// <param name="expressionEvaluator">The workflow expression evaluator.</param>
     /// <param name="webhookSender">Makes each signed attempt.</param>
-    /// <param name="dataProtectionProvider">The data protection provider the secret is kept with.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public SendSignedWebhookTask(
         IWorkflowExpressionEvaluator expressionEvaluator,
         IWebhookSender webhookSender,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         ILogger<SendSignedWebhookTask> logger,
         IStringLocalizer<SendSignedWebhookTask> stringLocalizer)
     {
         _expressionEvaluator = expressionEvaluator;
         _webhookSender = webhookSender;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -108,6 +107,15 @@ public sealed class SendSignedWebhookTask : TaskActivity<SendSignedWebhookTask>
     }
 
     /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the signing secret. It wins over the protected value.
+    /// </summary>
+    public string SecretName
+    {
+        get => GetProperty<string>();
+        set => SetProperty(value);
+    }
+
+    /// <summary>
     /// Gets or sets how many times a delivery is tried, from 1 to 5.
     /// </summary>
     public int MaxAttempts
@@ -126,7 +134,7 @@ public sealed class SendSignedWebhookTask : TaskActivity<SendSignedWebhookTask>
         var url = (await RenderAsync(Url, workflowContext))?.Trim();
         var eventName = (await RenderAsync(EventName, workflowContext))?.Trim();
         var body = await RenderAsync(Body, workflowContext, NullEncoder.Default);
-        var secret = UnprotectSecret();
+        var secret = await _serviceProvider.ReadSecretAsync(ProtectorPurpose, new StoredSecret(ProtectedSecret, SecretName), _logger);
         var deliveryId = UniqueId.GenerateId();
 
         var result = new Dictionary<string, object>
@@ -269,25 +277,6 @@ public sealed class SendSignedWebhookTask : TaskActivity<SendSignedWebhookTask>
         else
         {
             telemetry.Fail(failureReason);
-        }
-    }
-
-    private string UnprotectSecret()
-    {
-        if (string.IsNullOrEmpty(ProtectedSecret))
-        {
-            return null;
-        }
-
-        try
-        {
-            return _dataProtectionProvider.CreateProtector(ProtectorPurpose).Unprotect(ProtectedSecret);
-        }
-        catch (CryptographicException ex)
-        {
-            _logger.LogWarning(ex, "The signing secret of a Send Signed Webhook task can't be read; it needs to be entered again.");
-
-            return null;
         }
     }
 

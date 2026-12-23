@@ -5,6 +5,7 @@ using CrestApps.Core.AI.A2A.Services;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Core.Handlers;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -119,6 +120,14 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
 
             foreach (var prop in properties)
             {
+                // A recipe that names one secret keeps the others, such as the one of a certificate's password.
+                if (string.Equals(prop.Key, nameof(SecretReferences), StringComparison.OrdinalIgnoreCase))
+                {
+                    connection.MergeSecretReferences(prop.Value);
+
+                    continue;
+                }
+
                 connection.Properties[prop.Key] = prop.Value?.DeepClone();
             }
         }

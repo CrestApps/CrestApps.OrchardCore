@@ -108,6 +108,11 @@ It renders `Checkbox`, `Content`, `Tags`, `Meta`, `Description`, and the actions
 `@await DisplayAsync(await Factory.CreateAdminListActionsAsync((IShape)Model))`, so the Buttons/Menu setting
 applies. Never render `Model.Actions` or `Model.ActionsMenu` yourself, and never use `float-end`/`float-start`.
 
+**A row whose actions hold a text field** (a note, a reason) leaves no room for its text on a phone, so there the
+actions go below it. Copy `PaymentIssue.SummaryAdmin.cshtml` (Transactions) instead: its columns are `col-12 col-md`
+and `col-12 col-md-auto d-grid d-md-flex justify-content-md-end ps-md-2 mt-2 mt-md-0`, and the form of the action is
+`d-flex flex-grow-1 gap-1`. `tests/js/lint/admin-list-rows-with-fields-stack.test.js` guards it.
+
 ## 3. Controller
 
 The controller passes the **items**, not shapes. Every list view model deriving from

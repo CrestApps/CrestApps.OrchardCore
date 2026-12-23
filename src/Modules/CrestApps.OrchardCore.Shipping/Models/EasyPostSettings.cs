@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Core.Security;
+
 namespace CrestApps.OrchardCore.Shipping.Models;
 
 /// <summary>
@@ -12,6 +14,14 @@ public sealed class EasyPostSettings
     public bool IsEnabled { get; set; }
 
     public string ApiKey { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the API key. It wins over the protected value.
+    /// </summary>
+    public string ApiKeySecretName { get; set; }
+
+    internal StoredSecret StoredApiKey
+        => new(ApiKey, ApiKeySecretName);
 
     /// <summary>
     /// Gets or sets the secret EasyPost signs its tracking updates with. The store never enters it: it's made when the

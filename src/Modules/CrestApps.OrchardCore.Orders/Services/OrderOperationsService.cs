@@ -337,6 +337,14 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             return result;
         }
 
+        // Money on its way can't be stopped and would arrive for an order that no longer exists, so nothing is changed.
+        if (await HasPaymentInFlightAsync(order, cancellationToken))
+        {
+            result.Errors.Add(S["A payment for this order is still being processed, so the order can't be canceled yet. Wait until the payment clears or fails."]);
+
+            return result;
+        }
+
         note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         _scope.ActorName = actorName;
 
@@ -612,6 +620,30 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         }, cancellationToken);
 
         return [.. page.Entries];
+    }
+
+    private async Task<bool> HasPaymentInFlightAsync(Order order, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrEmpty(order.CheckoutSessionId) &&
+            (await _attemptStore.GetBySessionAsync(order.CheckoutSessionId, cancellationToken) ?? []).Any(attempt => attempt.IsInFlight()))
+        {
+            return true;
+        }
+
+        if (_serviceProvider.GetService<IPaymentsInFlight>() is not { } paymentsInFlight)
+        {
+            return false;
+        }
+
+        foreach (var transaction in (await GetTransactionsAsync(order, cancellationToken)).Where(IsOutstanding))
+        {
+            if (await paymentsInFlight.FindAsync(transaction.ItemId, cancellationToken) is not null)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool IsOutstanding(Transaction transaction)

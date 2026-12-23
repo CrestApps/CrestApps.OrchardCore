@@ -14,7 +14,6 @@ using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -64,7 +63,7 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
         "assetIds": { "type": "array", "items": { "type": "string" }, "description": "The IDs of the assets the agreement covers; replaces the list." },
         "startDate": { "type": "string", "description": "The first day, as yyyy-MM-dd." },
         "endDate": { "type": "string", "description": "The last day, as yyyy-MM-dd. Empty text means no end." },
-        "timeZoneId": { "type": "string", "description": "The time zone its visit days are in, such as America/New_York. A new agreement takes the user's." },
+        "timeZoneId": { "type": "string", "description": "The time zone its visit days are in, such as America/New_York. A new agreement takes the site's." },
         "pricing": { "type": "string", "enum": ["Included", "PerVisit"], "description": "Whether the visits are included (the work orders bill nothing) or billed per visit." },
         "pricePerVisit": { "type": "number", "exclusiveMinimum": 0, "description": "The price of a visit, needed when pricing is PerVisit." },
         "currency": { "type": "string", "description": "The three-letter code of the agreement's currency, such as USD, needed when it has a price. Once it has prices, only a user who may view agreement prices can change it." },
@@ -118,9 +117,6 @@ internal sealed class SaveServiceAgreementTool : WorkOrderToolBase
             }
 
             agreement = await manager.NewAsync(cancellationToken: cancellationToken);
-
-            // As the Agreements page starts one: in the time zone the user sees times in (theirs, else the site's).
-            agreement.TimeZoneId ??= (await services.GetRequiredService<ILocalClock>().GetLocalTimeZoneAsync())?.TimeZoneId;
         }
         else
         {

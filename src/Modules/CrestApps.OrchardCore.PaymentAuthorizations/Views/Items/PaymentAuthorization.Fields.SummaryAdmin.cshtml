@@ -1,0 +1,3 @@
+@model ShapeViewModel<PaymentAuthorizationRow>
+
+<a asp-action="Details" asp-controller="PaymentAuthorizations" asp-route-area="@PaymentAuthorizationsConstants.Features.PaymentAuthorizations" asp-route-id="@Model.Value.Authorization.ItemId" class="fw-semibold text-break">@Model.Value.Authorization.PayerName</a>

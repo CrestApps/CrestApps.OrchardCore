@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.AI.A2A.Migrations;
 using CrestApps.OrchardCore.AI.A2A.Recipes;
 using CrestApps.OrchardCore.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.Core.Workflows;
+using CrestApps.OrchardCore.Core.Handlers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -45,6 +46,7 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<A2APermissionsProvider>();
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionHandler>();
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionSettingsHandler>();
+        services.AddScoped<ICatalogEntryHandler<A2AConnection>, ImportedCredentialHandler<A2AConnection>>();
         services.AddDisplayDriver<A2AConnection, A2AConnectionDisplayDriver>();
     }
 }

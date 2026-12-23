@@ -1,6 +1,7 @@
 using CrestApps.Core.Azure.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.OpenAI.Azure.ViewModels;
 
@@ -22,7 +23,7 @@ public class AzureOpenAIConnectionViewModel
     /// <summary>
     /// Gets or sets the api key.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets the identity id.

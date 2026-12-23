@@ -6,7 +6,7 @@
     var culture = CultureInfo.CurrentCulture;
     var sla = workOrder.Sla ?? new WorkOrderSla();
     var open = workOrder.Status is not (WorkOrderStatus.Completed or WorkOrderStatus.Closed or WorkOrderStatus.Canceled);
-    var currency = Model.Type?.Currency ?? "USD";
+    var currency = CrestApps.OrchardCore.WorkOrders.Core.Services.WorkOrderService.CurrencyOf(workOrder, Model.Type);
     var address = workOrder.ServiceAddress;
 
     // Photos and signatures are kept in the media library when Media is on.
@@ -121,7 +121,7 @@
                     <dt class="col-4">@T["Agreement"]</dt>
                     <dd class="col-8">
                         <a href="@Url.Action("Details", "ServiceAgreements", new { area = WorkOrdersConstants.Features.WorkOrders, id = workOrder.AgreementId })">@T["View the agreement"]</a>
-                        <span class="badge ta-badge fw-normal">@(workOrder.AgreedPrice is > 0 ? T["{0} a visit", workOrder.AgreedPrice.Value.ToString("N2", culture)] : T["Included"])</span>
+                        <span class="badge ta-badge fw-normal">@(workOrder.AgreedPrice is > 0 ? T["{0} a visit", $"{workOrder.AgreedPrice.Value.ToString("N2", culture)} {currency}"] : T["Included"])</span>
                     </dd>
                 }
                 @* Billed by Invoicing: the invoice's page, by its route name; otherwise the debt Transactions posted. *@

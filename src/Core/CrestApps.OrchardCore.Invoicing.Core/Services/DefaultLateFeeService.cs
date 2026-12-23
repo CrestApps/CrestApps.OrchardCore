@@ -134,6 +134,14 @@ public sealed class DefaultLateFeeService : ILateFeeService
             return result;
         }
 
+        // The payment that settles it may be on its way: a fee for the days a bank takes would be taken back anyway. One that
+        // doesn't clear leaves the invoice as late as it was, and its fee is charged then.
+        if (_serviceProvider.GetService<IPaymentsInFlight>() is { } paymentsInFlight &&
+            await paymentsInFlight.FindAsync(invoice.TransactionId, cancellationToken) is not null)
+        {
+            return result;
+        }
+
         var daysLate = today.DayNumber - dueDate.DayNumber;
 
         if (daysLate <= 0)
@@ -249,6 +257,7 @@ public sealed class DefaultLateFeeService : ILateFeeService
         {
             Party = invoice.BillTo?.Party ?? default,
             Contact = invoice.BillTo?.Contact,
+            ContactOnlyReceives = invoice.BillTo?.ContactOnlyReceives ?? false,
             ShippingAddress = invoice.BillTo?.ShippingAddress,
             TaxId = invoice.BillTo?.TaxId,
             TaxTreatment = invoice.BillTo?.TaxTreatment ?? default,

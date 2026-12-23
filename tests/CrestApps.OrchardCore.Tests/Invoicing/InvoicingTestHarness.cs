@@ -89,6 +89,11 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
     public List<(CommerceEmail Email, CommerceEmailContent Content)> Emails { get; } = [];
 
     /// <summary>
+    /// The payment issues recorded for staff.
+    /// </summary>
+    public List<PaymentIssue> Issues { get; } = [];
+
+    /// <summary>
     /// Gets or sets whether e-mail is set up.
     /// </summary>
     public bool CanSendEmail { get; set; } = true;
@@ -208,7 +213,10 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
 
             await new TransactionMigrations { SchemaBuilder = schema }.CreateAsync();
             await new InvoicingMigrations { SchemaBuilder = schema }.CreateAsync();
-            await new EstimatesMigrations { SchemaBuilder = schema }.CreateAsync();
+            var estimates = new EstimatesMigrations { SchemaBuilder = schema };
+            await estimates.CreateAsync();
+            await estimates.UpdateFrom1Async();
+            await estimates.UpdateFrom2Async();
             await new RecurringPlansMigrations { SchemaBuilder = schema }.CreateAsync();
             await new LateFeePolicyMigrations { SchemaBuilder = schema }.CreateAsync();
             await new BillableItemMigrations { SchemaBuilder = schema }.CreateAsync();
@@ -281,6 +289,18 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
         }
         services.AddSingleton(_ => harness.Contacts.Object);
         services.AddSingleton(_ => harness.SavedCards.Object);
+
+        var issues = new Mock<IPaymentIssueRecorder>();
+        issues
+            .Setup(recorder => recorder.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((PaymentIssue issue, CancellationToken _) =>
+            {
+                harness.Issues.Add(issue);
+
+                return true;
+            });
+        services.AddSingleton(issues.Object);
+        services.AddScoped<IUnreachablePayerReporter, DefaultUnreachablePayerReporter>();
         services.AddSingleton(_ => harness.Orders.Object);
         services.AddScoped<CrestApps.OrchardCore.Invoicing.Orders.OrderInvoiceBuilder>();
         services.AddScoped<CrestApps.OrchardCore.Invoicing.DeferredDebts.DeferredDebtInvoiceBuilder>();
@@ -334,6 +354,7 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
         services.AddSingleton<IInvoiceLedgerSyncScheduler>(_ => harness.Deferred);
         services.AddScoped<ITransactionEventHandler>(_ => new StatusHook(harness));
         services.AddScoped<IInvoiceObserver>(_ => new RecordingObserver(harness.Observed));
+        services.AddScoped<CrestApps.OrchardCore.Invoicing.Services.InvoicePaymentStates>();
         services.AddSingleton<IBusinessDocumentPdfRenderer>(_ => harness.Pdf);
         services.AddSingleton(_ => CreateTemplates(harness));
         services.AddScoped<IInvoiceDocumentContributor>(_ => new DocumentContributor(harness));

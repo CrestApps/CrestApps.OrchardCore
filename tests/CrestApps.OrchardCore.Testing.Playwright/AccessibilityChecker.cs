@@ -9,7 +9,8 @@ namespace CrestApps.OrchardCore.Testing.Playwright;
 /// minimum target size for buttons, text alternatives of images, no positive <c>tabindex</c>, a visible focus indicator on
 /// the first controls reached with the Tab key, and the contrast of text against its background (4.5:1, or 3:1 for large
 /// text). The repository has no axe engine; what the script can't decide (reading order, meaning, screen reader output)
-/// is still checked by hand.
+/// is still checked by hand. What a closed <c>details</c> element holds is not on the page yet, so it is left out: open it
+/// to check it.
 /// </summary>
 /// <remarks>
 /// Each finding is one line, <c>rule: element: detail</c>. Findings in markup this repository does not own are matched by
@@ -20,7 +21,15 @@ public static class AccessibilityChecker
     private const string CheckScript = """
         () => {
           const findings = [];
+          // What a closed details element holds isn't shown, but browsers still give it a size and no innerText.
+          const folded = el => {
+            for (let details = el.parentElement?.closest('details:not([open])'); details; details = details.parentElement?.closest('details:not([open])')) {
+              if (!details.querySelector(':scope > summary')?.contains(el)) return true;
+            }
+            return false;
+          };
           const visible = el => {
+            if (folded(el)) return false;
             const style = getComputedStyle(el);
             const rect = el.getBoundingClientRect();
             return style.visibility !== 'hidden' && style.display !== 'none' && rect.width > 0 && rect.height > 0;
@@ -82,7 +91,9 @@ public static class AccessibilityChecker
           for (const button of document.querySelectorAll('button, .btn, input[type=submit], input[type=button]')) {
             if (!visible(button) || button.matches('.visually-hidden, .visually-hidden *')) continue;
             const rect = button.getBoundingClientRect();
-            if (rect.width < 24 || rect.height < 24) findings.push('target-size: ' + describe(button) + ': ' + Math.round(rect.width) + ' x ' + Math.round(rect.height) + ' px');
+            // Orchard Core's own notifications are named, so their close button is told from one of ours.
+            const notification = button.closest('.oc-notify-toast-container') ? '.oc-notify-toast-container ' : '';
+            if (rect.width < 24 || rect.height < 24) findings.push('target-size: ' + notification + describe(button) + ': ' + Math.round(rect.width) + ' x ' + Math.round(rect.height) + ' px');
           }
 
           for (const image of document.querySelectorAll('img')) {
@@ -163,12 +174,13 @@ public static class AccessibilityChecker
 
     /// <summary>
     /// The starts of findings in Orchard Core's markup and in third-party scripts, not in this repository: the admin
-    /// theme's user menu button, the admin list's select-all box, a front theme's layout without a page language, and the
-    /// map's attribution link.
+    /// theme's user menu button, the arrows of its pager (icons whose title is on the list item, not on the link), the admin
+    /// list's select-all box, a front theme's layout without a page language, and the map's attribution link.
     /// </summary>
     public static IReadOnlyList<string> UpstreamFindings { get; } =
     [
         "button-link-name: button#navbarDropdown:",
+        "button-link-name: a.page-link:",
         "control-name: input#select-all ",
         "page-language: html:",
         "contrast: a \"Leaflet\":",
