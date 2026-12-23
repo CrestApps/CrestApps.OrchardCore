@@ -61,6 +61,7 @@ public sealed class Startup : StartupBase
             .AddCustomersCore()
             .AddDataMigration<TransactionMigrations>()
             .AddIndexProvider<TransactionIndexProvider>()
+            .AddIndexNumberReading()
             .AddIndexProvider<PartyCollectionSettingsIndexProvider>();
 
         // The ledger travels between sites in the Transactions recipe step.

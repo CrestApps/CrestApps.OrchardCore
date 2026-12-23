@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Agreements;
 
@@ -169,6 +170,11 @@ public sealed class AgreementsTests
 
         public DateTime Now { get; set; } = _noon;
 
+        /// <summary>
+        /// Gets or sets the site's time zone, which new agreements take.
+        /// </summary>
+        public string SiteZone { get; set; } = "UTC";
+
         public List<(string AgreementId, DateTime StartUtc, double Minutes)> Usage { get; } = [];
 
         public List<string> Told { get; } = [];
@@ -178,6 +184,9 @@ public sealed class AgreementsTests
             var kit = new Kit();
             var clock = new Mock<IClock>();
             clock.SetupGet(value => value.UtcNow).Returns(() => kit.Now);
+
+            var siteService = new Mock<ISiteService>();
+            siteService.Setup(value => value.GetSiteSettingsAsync()).ReturnsAsync(() => Mock.Of<ISite>(site => site.TimeZoneId == kit.SiteZone));
 
             var provider = new Mock<IAgreementUsageProvider>();
             provider.SetupGet(value => value.Name).Returns("Test");
@@ -204,6 +213,7 @@ public sealed class AgreementsTests
                     services.AddScoped<ICatalogEntryHandler<Agreement>, AgreementHandler>();
                     services.AddScoped<ICatalogEntryHandler<Agreement>, AgreementObserversHandler>();
                     services.AddSingleton(clock.Object);
+                    services.AddSingleton(siteService.Object);
                     services.AddSingleton<INumberSequence, InMemoryNumberSequence>();
                     services.AddSingleton(provider.Object);
                     services.AddSingleton(observer.Object);

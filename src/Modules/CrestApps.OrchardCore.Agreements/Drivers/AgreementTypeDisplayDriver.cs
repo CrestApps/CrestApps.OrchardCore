@@ -21,10 +21,12 @@ namespace CrestApps.OrchardCore.Agreements.Drivers;
 internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
 {
     private static readonly LocalizationSource _generalSource = LocalizationSource.Create<AgreementTypeDisplayDriver>("General");
+    private static readonly LocalizationSource _renewalSource = LocalizationSource.Create<AgreementTypeDisplayDriver>("Renewal");
     private static readonly LocalizationSource _entitlementsSource = LocalizationSource.Create<AgreementTypeDisplayDriver>("Entitlements");
 
     private readonly IEnumerable<IAgreementKind> _kinds;
     private readonly AgreementBillingOptions _billing;
+    private readonly AgreementRenewalOptions _renewals;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IStringLocalizerFactory _localizerFactory;
@@ -34,6 +36,7 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
     public AgreementTypeDisplayDriver(
         IEnumerable<IAgreementKind> kinds,
         IOptions<AgreementBillingOptions> billing,
+        IOptions<AgreementRenewalOptions> renewals,
         IStringLocalizerFactory localizerFactory,
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
@@ -41,6 +44,7 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
     {
         _kinds = kinds;
         _billing = billing.Value;
+        _renewals = renewals.Value;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
         _localizerFactory = localizerFactory;
@@ -99,7 +103,9 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
                 model.Billing = _billing;
                 model.Currency = type.Currency;
                 model.ShowMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
-            }).Location(l => l.Zone("Content", "2").Card(_entitlementsSource, "20")));
+            }).Location(l => l.Zone("Content", "2").Card(_entitlementsSource, "20")),
+            Initialize<AgreementRenewalViewModel>("AgreementTypeRenewal_Edit", model => model.Read(type.RenewalPolicy, _renewals))
+                .Location(l => l.Zone("Content", "3").Card(_renewalSource, "30")));
 
     public override async Task<IDisplayResult> UpdateAsync(AgreementType type, UpdateEditorContext context)
     {
@@ -120,6 +126,10 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
         }
 
         type.Enabled = model.Enabled;
+
+        var renewal = new AgreementRenewalViewModel();
+        await context.Updater.TryUpdateModelAsync(renewal, Prefix);
+        type.RenewalPolicy = renewal.ToPolicy();
 
         var entitlements = new AgreementEntitlementsViewModel();
         await context.Updater.TryUpdateModelAsync(entitlements, Prefix);

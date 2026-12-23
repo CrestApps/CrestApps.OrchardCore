@@ -73,6 +73,7 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
                 authorization.Text,
                 url,
                 S["See or revoke this authorization"],
+                S["You signed: {0}", authorization.TextTitle],
                 S["You signed a payment authorization for {0}.", authorization.PayerName],
                 S["You signed a payment authorization for {0}. Your copy comes by e-mail.", authorization.PayerName]), cancellationToken);
         }
@@ -92,6 +93,8 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
                 authorization.Text,
                 url,
                 S["See or revoke this authorization"],
+                // Without the signer: whoever has the link typed that name, and a subject is read before anything else.
+                S["Authorization signed for {0}", authorization.PayerName],
                 S["{0} signed a payment authorization for {1}. If nobody at {1} agreed to it, tell {2} right away.", authorization.SignerName, authorization.PayerName, await GetCompanyAsync()]), cancellationToken);
         }
     }
@@ -125,6 +128,7 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
             AuthorizationText: null,
             await GetUrlAsync(authorization, signer),
             S["See this authorization"],
+            S["No longer in force: {0}", authorization.TextTitle],
             lines[0]), cancellationToken);
     }
 

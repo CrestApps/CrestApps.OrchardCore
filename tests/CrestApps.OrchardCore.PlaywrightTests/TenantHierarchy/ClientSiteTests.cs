@@ -89,7 +89,9 @@ public sealed class ClientSiteTests : IClassFixture<ParentSiteFixture>
         await using var page = await _parent.OpenAsync(viewportName);
         var name = NewName("Fabrikam");
         var client = await _parent.AddClientAsync(name);
-        var slug = NewSlug();
+
+        // Long, as the checks below find a page that scrolls sideways on a phone.
+        var slug = $"{NewSlug()}-with-a-very-long-address";
         await _parent.AddSiteAsync($"{name} site", slug, client);
 
         // Act

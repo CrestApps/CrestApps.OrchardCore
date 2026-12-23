@@ -98,7 +98,7 @@ A debit the bank returned for missing funds is asked again before it is presente
 
 ### When a debit waits
 
-These keep a debit waiting instead of ending it: the authorization's charges for this period are used up, the authorization doesn't cover the day of the file but covers today, nobody can say what is owed, or the bank corrected the account and it has to be checked again. A debit the last file had no room for waits too. **Make a bank file** lists each with its reason. The last reason is kept in `BankDebit.WaitingReason` and shown on the debit and in the list, until the debit is in a file or ends. A debit that is presented again takes no further charge of the period. A file is made for a day within the next 30 days.
+These keep a debit waiting instead of ending it: the authorization's charges for this period are used up, the authorization doesn't cover the day of the file but covers today, nobody can say what is owed, or the account is being checked again. A debit the last file had no room for waits too. **Make a bank file** lists each with its reason. The last reason is kept in `BankDebit.WaitingReason` and shown on the debit and in the list, until the debit is in a file or ends. A debit that is presented again takes no further charge of the period. A file is made for a day within the next 30 days.
 
 ### When an account's numbers change
 
@@ -109,9 +109,26 @@ These keep a debit waiting instead of ending it: the authorization's charges for
 
 The payer's bank warrants that a corrected number is the same account, and Nacha's [account validation FAQ](https://www.nacha.org/system/files/2023-04/Account-Validation-FAQs-Oct-19-2020.pdf) says it need not be validated again. We found no rule that says whether the authorization goes on, so that setting is off. A file that was not sent yet is given up after a correction, and its debits go in a new one with the corrected numbers. When only the kind of account was corrected, the authorization stays.
 
-The site knows that a notice comes from the bank only when it fetched the file itself, with an `IAchFileTransport`. Anyone who imports a file by hand could have written it. So after a number was corrected by a hand import the payer always signs a new authorization, whatever the setting says, and nothing is taken from the new number before that. The account stays **Verified** for debits, but no refund, deposit or other credit goes to it (`BankAccount.NeedsCheckBeforePayout`) until it is checked again. Once staff set the account to **Unverified** to check it, its debits wait, also those made after the correction. A file with one of them that was not sent or downloaded yet is given up, and its other debits go in the next file. What the bank has goes on. See [Returns and notices of change](ach-origination.md#returns-and-notices-of-change).
+The site knows that a notice comes from the bank only when it fetched the file itself, with an `IAchFileTransport`. Anyone who imports a file by hand could have written it. So after a number was corrected by a hand import the payer always signs a new authorization, whatever the setting says, and nothing is taken from the new number before that. The account stays **Verified** for debits, but no refund, deposit or other credit goes to it (`BankAccount.NeedsCheckBeforePayout`) until it is checked again. Staff set it to **Unverified** to check it. See [Returns and notices of change](ach-origination.md#returns-and-notices-of-change).
 
 An account that receives direct deposit becomes **Unverified** after a correction about such a deposit. Debits of the same account wait until it is verified again, and a file that was not sent yet is given up. When the authorization has to be renewed because of the correction, they end instead, so that the payer is asked at once.
+
+### When an account is checked again
+
+Staff can set a verified account to **Unverified** only to check it again. As long as nobody enters other numbers, it stays the account the payer signed for:
+
+- Its debits wait. A file with one of them that was not sent or downloaded yet is given up, and its other debits go in the next file. What the bank has goes on.
+- Its saved payment method stays, with the same ID and still the default if it was, but it is [suspended](checkout.md#kept-payment-methods): it can't be chosen at checkout, and a scheduled charge waits for it.
+- The authorizations stay. They can't be used before the account is verified, and no new one can be asked for on the payer's page.
+
+When the account is verified, all of it goes on, and the payer signs nothing. When the check fails, or the account is closed, the payment method is removed and its debits end. Other numbers entered by a person also remove it: once the account is verified it gets a new one, which needs a new authorization. When a correction makes a new authorization necessary, the payment method gets a new ID instead, and stays the default if it was.
+
+Waiting is only right while nothing is known against the account. A module that learns that a number no longer works, such as [Plaid](plaid.md#webhooks) after the account holder took back its access, sets the account to **Failed**, never to **Unverified**.
+
+Two things are looked after every hour by the **Bank account checks** background task:
+
+- A payment method whose account changed while **Pay by Bank Account** was off is brought in line with it. When the account got other numbers, that includes a new ID, so what the payer signed for the old numbers no longer counts and a new authorization is found.
+- A debit whose account got no further in its check for a week is recorded as a payment issue, once for each debit. A scheduled charge that waits for a suspended payment method has [its own](transactions.md).
 
 ### An authorization for another account
 
@@ -146,6 +163,7 @@ The `SmallDeposits` verifier sends two deposits below one dollar by [Direct Depo
 - The amounts are stored encrypted. No screen, log, export, event or audit entry shows them. The bank file has to hold them, so whoever may download ACH files can read them there: give that permission to few people.
 - Each check has a few tries, counted before the answer is given, and a time limit. The limit counts from the day the deposits were sent, or from the start when they never are. When the bank refuses one deposit, the other is canceled if it has not gone out. After the last wrong try the account is **Failed**.
 - The number of checks of one account number in 30 days is limited too, whoever adds the account.
+- The deposits to a business account go in a CCD batch of the bank file, those to a person's account in a PPD batch. An account is mostly checked before its owner says whose it is, so then an account that belongs to an organization (a party of the kind `Account`) counts as a business account, and any other as a person's. An `Account` can also be a household, and nothing on it says so: its first deposits still go in the CCD batch. Checked again later, it goes by what the owner chose when they last signed an authorization for that bank account, also after the bank corrected its number. When someone enters another number, the choice no longer counts. An authorization knows a bank account by the last four digits, so for two accounts of one owner with the same last four digits, the last choice counts for both. Your bank must accept CCD credits: ask when you set up the originator.
 
 ## Settings, recipe and deployment
 

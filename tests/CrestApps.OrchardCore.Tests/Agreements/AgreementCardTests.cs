@@ -55,6 +55,23 @@ public sealed class AgreementCardTests
         Assert.Equal(renewal.NoLongerRenews, canceled.NoLongerRenews?.Number);
     }
 
+    [Theory]
+    [InlineData(null, new[] { "", "America/Anchorage" }, "")]
+    [InlineData("Europe/Paris", new[] { "Europe/Paris", "America/Anchorage" }, "Europe/Paris")]
+    public async Task TheTimeZone_IsShownAsNotSet_OnlyWhenItIsNot(string stored, string[] expected, string chosen)
+    {
+        // Arrange: one without a time zone, as an import leaves it.
+        await using var kit = await CreateKitAsync();
+        var agreement = await kit.CreateAsync(item => (item.Name, item.TimeZoneId) = ("Support", stored));
+
+        // Act
+        var model = await BuildAsync<AgreementDisplayDriver, AgreementViewModel>(kit, agreement.ItemId);
+
+        // Assert: a browser posts the first choice when none is selected.
+        Assert.Equal(expected, model.TimeZones.Select(option => option.Value));
+        Assert.Equal(chosen, Assert.Single(model.TimeZones, option => option.Selected).Value);
+    }
+
     [Fact]
     public async Task TheEntitlementsCard_TellsUntilWhenLateWorkIsRecorded()
     {
@@ -210,7 +227,7 @@ public sealed class AgreementCardTests
         var authorization = new Mock<IAuthorizationService>();
         authorization.Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>())).ReturnsAsync(seesMoney ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         var timeZones = new Mock<ITimeZoneSelectListProvider>();
-        timeZones.Setup(provider => provider.GetTimeZoneSelectListAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        timeZones.Setup(provider => provider.GetTimeZoneSelectListAsync(It.IsAny<CancellationToken>())).ReturnsAsync([new("America/Anchorage", "Alaska")]);
 
         return AgreementsTests.Kit.CreateAsync(services => services
             .AddSingleton(authorization.Object)

@@ -50,6 +50,13 @@ public sealed class SavedPaymentMethod
     public int? ExpirationYear { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the payment method can't be charged for now, because its provider checks it
+    /// again. It stays what the payer kept and allowed payments from: a charge of it waits, and no other one is charged
+    /// instead.
+    /// </summary>
+    public bool IsSuspended { get; set; }
+
+    /// <summary>
     /// Gets a short description for a person, for example <c>Visa •••• 4242</c>.
     /// </summary>
     public string Describe()

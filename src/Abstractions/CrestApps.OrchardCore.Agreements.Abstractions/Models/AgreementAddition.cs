@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Taxation.Models;
+
 namespace CrestApps.OrchardCore.Agreements.Models;
 
 /// <summary>
@@ -66,6 +68,21 @@ public sealed class AgreementAddition
     /// Gets or sets the line's last day; empty is the agreement's.
     /// </summary>
     public DateOnly? End { get; set; }
+
+    /// <summary>
+    /// Gets or sets the tax category it is invoiced with; empty is the product's.
+    /// </summary>
+    public string TaxCategoryCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets how it is taxed whatever its category, such as out of scope; empty is as its category says.
+    /// </summary>
+    public TaxTreatment? TaxTreatment { get; set; }
+
+    /// <summary>
+    /// Gets or sets why it is taxed so, as the invoices say.
+    /// </summary>
+    public string TaxTreatmentReason { get; set; }
 }
 
 /// <summary>

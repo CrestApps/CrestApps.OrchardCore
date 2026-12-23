@@ -81,6 +81,7 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<LearningMigrations>()
             .AddIndexProvider<EnrollmentIndexProvider>()
             .AddIndexProvider<EnrollmentProgressIndexProvider>()
+            .AddIndexNumberReading()
             .AddIndexProvider<CourseStaffIndexProvider>()
             .AddIndexProvider<LearningSecretIndexProvider>()
             .AddIndexProvider<LearningSourceIndexProvider>();

@@ -69,6 +69,39 @@ public sealed class BankDebitPaymentProviderTests
         Assert.Empty(_context.Store.Entries);
     }
 
+    // A final no would end automatic collection. The payment method doesn't know yet when the account changed while the
+    // feature was off.
+    [Theory]
+    [InlineData(BankAccountStatus.Unverified, true)]
+    [InlineData(BankAccountStatus.VerificationSent, true)]
+    [InlineData(BankAccountStatus.Unverified, false)]
+    public async Task BeginAsync_WhileTheAccountIsCheckedAgain_MakesNoDebit_AndIsNoDecline(BankAccountStatus status, bool isSuspended)
+    {
+        // Arrange
+        var provider = await ProviderAsync(isSuspended: isSuspended, status: status);
+
+        // Act
+        var result = await provider.BeginAsync(Begin(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((false, false, false), (result.Succeeded, result.Declined, result.OutcomeUnknown));
+        Assert.Empty(_context.Store.Entries);
+    }
+
+    [Fact]
+    public async Task BeginAsync_ForAnAccountThatWasVerifiedWhileTheFeatureWasOff_MakesTheDebit()
+    {
+        // Arrange
+        var provider = await ProviderAsync(isSuspended: true);
+
+        // Act
+        var result = await provider.BeginAsync(Begin(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded, result.ErrorMessage);
+        Assert.Single(_context.Store.Entries);
+    }
+
     [Fact]
     public async Task BeginAsync_ByAPersonWhoDoesNotPayForTheParty_TakesNothing()
     {
@@ -195,7 +228,7 @@ public sealed class BankDebitPaymentProviderTests
         };
 
     // Begin without data is a charge without anyone there.
-    private async Task<OffSessionProvider> ProviderAsync(bool authorize = true)
+    private async Task<OffSessionProvider> ProviderAsync(bool authorize = true, bool isSuspended = false, BankAccountStatus status = BankAccountStatus.Verified)
     {
         var account = await _context.Ach.AccountAsync("123456789");
         var transaction = new Transaction { ItemId = "1", Currency = "USD", Title = "Invoice 1" };
@@ -216,6 +249,7 @@ public sealed class BankDebitPaymentProviderTests
                     PaymentMethodReference = account.ItemId,
                     Brand = "Bank account",
                     Last4 = "6789",
+                    IsSuspended = isSuspended,
                 },
             },
         ]);
@@ -223,6 +257,12 @@ public sealed class BankDebitPaymentProviderTests
         if (authorize)
         {
             _context.Authorize("6789");
+        }
+
+        if (status != BankAccountStatus.Verified)
+        {
+            Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, BankAccountStatus.Unverified, cancellationToken: TestContext.Current.CancellationToken));
+            Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, status, cancellationToken: TestContext.Current.CancellationToken));
         }
 
         var clock = new Mock<IClock>();
@@ -233,7 +273,7 @@ public sealed class BankDebitPaymentProviderTests
         var issues = new BankAuthorizationIssues(Mock.Of<IPaymentIssueStore>(), Mock.Of<IPaymentIssueRecorder>(), RecipeRoundTrip.Localizer<BankAuthorizationIssues>());
 
         return new OffSessionProvider(
-            new BankDebitPaymentProvider(_context.Service, payments, null, issues, Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == _httpContext), null, clock.Object, RecipeRoundTrip.Localizer<BankDebitPaymentProvider>()),
+            new BankDebitPaymentProvider(_context.Service, payments, null, issues, _context.Ach.Banking.Manager, Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == _httpContext), null, clock.Object, RecipeRoundTrip.Localizer<BankDebitPaymentProvider>()),
             account);
     }
 

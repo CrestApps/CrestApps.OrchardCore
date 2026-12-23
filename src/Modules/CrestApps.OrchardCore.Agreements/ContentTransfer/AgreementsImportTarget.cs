@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
-using OrchardCore.Modules;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Agreements.ContentTransfer;
@@ -63,7 +62,6 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
     private readonly IAgreementTypeService _typeService;
     private readonly IServiceProvider _services;
     private readonly IPartyDirectory _parties;
-    private readonly ILocalClock _localClock;
     private readonly AgreementBillingOptions _billing;
 
     internal readonly IStringLocalizer S;
@@ -75,7 +73,6 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         IAgreementTypeService typeService,
         IServiceProvider services,
         IPartyDirectory parties,
-        ILocalClock localClock,
         IOptions<AgreementBillingOptions> billing,
         IStringLocalizer<AgreementsImportTarget> stringLocalizer)
     {
@@ -85,7 +82,6 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         _typeService = typeService;
         _services = services;
         _parties = parties;
-        _localClock = localClock;
         _billing = billing.Value;
         S = stringLocalizer;
     }
@@ -197,7 +193,6 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         ArgumentNullException.ThrowIfNull(batch);
 
         var types = (await _types.GetAllAsync(cancellationToken)).ToList();
-        var timeZoneId = (await _localClock.GetLocalTimeZoneAsync())?.TimeZoneId;
         var owner = await FindOwnerAsync(batch.Entry.Owner);
         var seesMoney = _services.GetService<IAuthorizationService>() is { } authorization && await authorization.AuthorizeAsync(owner, AgreementsPermissions.ViewAgreementFinancials);
 
@@ -257,7 +252,6 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
 
                 agreement.Name = group.Key.Agreement;
                 agreement.AccountId = account.Party.Id;
-                agreement.TimeZoneId ??= timeZoneId;
             }
 
             var activate = isNew;

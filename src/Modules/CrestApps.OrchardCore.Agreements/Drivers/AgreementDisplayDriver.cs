@@ -109,7 +109,7 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
             model.CurrencyIsMissing = !context.IsNew && AgreementCurrencyRules.IsMissing(_store.StoredOf(agreement.ItemId) ?? agreement, _terms);
             model.CurrencyIsKept = _currencyIsKept ?? !await CanChangeCurrencyAsync(agreement);
             model.Kinds = [.. _kinds.Where(kind => kind.Name == agreement.Kind || AgreementBillingRules.Offers(_billing, kind.Name)).Select(kind => new SelectListItem(_localizerFactory.Localize(kind.DisplayName).Value, kind.Name, string.Equals(kind.Name, agreement.Kind, StringComparison.Ordinal)))];
-            model.TimeZones = await _timeZones.GetTimeZoneOptionsAsync(agreement.TimeZoneId, _httpContextAccessor.HttpContext?.RequestAborted ?? default);
+            model.TimeZones = await GetTimeZonesAsync(agreement);
 
             if (!string.IsNullOrEmpty(agreement.AccountId) && await _contentManager.GetAsync(agreement.AccountId, VersionOptions.Latest) is { } account)
             {
@@ -157,6 +157,20 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
         }
 
         return Edit(agreement, context);
+    }
+
+    // One without a time zone, such as an imported one, is shown as it is: without a choice for it, the page would choose
+    // the first zone of the list, and saving it would count its days in that one.
+    private async Task<List<SelectListItem>> GetTimeZonesAsync(Agreement agreement)
+    {
+        var options = await _timeZones.GetTimeZoneOptionsAsync(agreement.TimeZoneId, _httpContextAccessor.HttpContext?.RequestAborted ?? default);
+
+        if (string.IsNullOrEmpty((_store.StoredOf(agreement.ItemId) ?? agreement).TimeZoneId))
+        {
+            options.Insert(0, new SelectListItem(S["Not set (its days are counted in UTC)"], string.Empty, string.IsNullOrEmpty(agreement.TimeZoneId)));
+        }
+
+        return options;
     }
 
     private async Task<bool> CanChangeCurrencyAsync(Agreement agreement)

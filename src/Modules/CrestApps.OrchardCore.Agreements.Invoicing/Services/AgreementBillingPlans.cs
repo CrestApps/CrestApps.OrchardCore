@@ -205,7 +205,7 @@ internal sealed class AgreementBillingPlans
         {
             var quantity = await AgreementAdditionCalculator.ReadQuantityAsync(agreement, addition, today, sources, cancellationToken) ?? addition.Quantity;
 
-            lines.Add(new DocumentLine
+            lines.Add(AgreementProductTax.WriteAgreed(addition, new DocumentLine
             {
                 Id = addition.Id,
                 Kind = DocumentLineKind.Service,
@@ -215,7 +215,7 @@ internal sealed class AgreementBillingPlans
                 UnitPrice = quantity > 0 ? addition.UnitPrice : 0,
                 SourceType = AgreementsConstants.RecordKind,
                 SourceId = agreement.ItemId,
-            });
+            }));
         }
 
         await services.GetRequiredService<AgreementProductTax>().ApplyAsync(lines, cancellationToken);
