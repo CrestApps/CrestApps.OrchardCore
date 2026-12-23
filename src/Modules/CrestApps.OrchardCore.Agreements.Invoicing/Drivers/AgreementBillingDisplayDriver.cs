@@ -278,9 +278,9 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
 
             foreach (var transactionId in mode == AgreementCollectionMode.AutoPay ? AgreementBillingPayments.TransactionsOf(invoice) : [])
             {
-                // Scheduled or not, it is charged once the reminders are resumed, unless someone took its charge off.
+                // Only those that are charged once the reminders are resumed.
                 if (await _services.GetRequiredService<ITransactionManager>().FindByIdAsync(transactionId) is { OutstandingAmount: > 0 } transaction
-                    && (transaction.AutoCharge is not null || entry.ChargeState != AgreementInvoiceChargeState.Left)
+                    && AgreementBillingPayments.IsToBeCharged(entry, invoice, transaction)
                     && await AgreementChargeHold.IsPausedAsync(_services, invoice, transaction))
                 {
                     paused.Add(invoice);

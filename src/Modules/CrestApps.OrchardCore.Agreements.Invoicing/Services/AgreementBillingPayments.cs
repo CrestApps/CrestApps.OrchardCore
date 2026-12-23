@@ -129,7 +129,8 @@ internal sealed class AgreementBillingPayments
 
     // Writes down the revisions people drafted, which the record doesn't know yet, while nothing of the agreement may be
     // charged, or not all of it: one drafted then has its charge taken off, and gets it back once that is over. So does one
-    // of an account the agreement had before: issuing it asks no handler, so it is seen to while it is a draft.
+    // of an account the agreement had before: issuing it asks no handler, so it is seen to while it is a draft. The charge
+    // that a draft copied from an invoice that lost its own since is taken off for good.
     private Task AdoptRevisionsAsync(string agreementId, CancellationToken cancellationToken)
         => _work.RunAsync(async services =>
         {
@@ -157,7 +158,7 @@ internal sealed class AgreementBillingPayments
                 }
             }
 
-            if (isAutomatic && !mayHold && others.Count == 0)
+            if (isAutomatic && !mayHold && others.Count == 0 && !record.Invoices.Exists(entry => entry is { IsClosed: false, ChargeState: AgreementInvoiceChargeState.Left }))
             {
                 return;
             }
@@ -166,9 +167,32 @@ internal sealed class AgreementBillingPayments
 
             foreach (var invoice in await ListUnissuedAsync(services, agreementId, [account, .. others], cancellationToken))
             {
+                var known = record.Invoices.Find(entry => entry.InvoiceId == invoice.ItemId);
+
+                if (await AgreementRevisionCharge.IsLostAsync(services, record, invoice, cancellationToken))
+                {
+                    if (invoice.AutoCharge)
+                    {
+                        invoice.AutoCharge = false;
+                        await services.GetRequiredService<IInvoiceStore>().UpdateAsync(invoice, cancellationToken);
+                        changed = true;
+                    }
+
+                    if (known is null)
+                    {
+                        known = new AgreementBillingInvoice { InvoiceId = invoice.ItemId, IsHandled = true, CreatedUtc = services.GetRequiredService<IClock>().UtcNow };
+                        record.Invoices.Add(known);
+                    }
+
+                    changed |= known.ChargeState != AgreementInvoiceChargeState.Left;
+                    known.ChargeState = AgreementInvoiceChargeState.Left;
+
+                    continue;
+                }
+
                 var isByHand = !isAutomatic || AgreementInvoiceBuilder.BillsSomeoneElse(invoice, agreement);
 
-                if (!isByHand && !mayHold || record.Invoices.Exists(entry => entry.InvoiceId == invoice.ItemId))
+                if (!isByHand && !mayHold || known is not null)
                 {
                     continue;
                 }
@@ -784,8 +808,8 @@ internal sealed class AgreementBillingPayments
 
     /// <summary>
     /// Looks again at an invoice that was paid once its payment is returned, however long after, or that is collected again
-    /// after it was written off. It isn't charged by itself again: the bank just took the money back, so a person has it
-    /// charged, or the customer pays it.
+    /// after it was written off. It isn't charged by itself again, nor is a revision of it: the bank just took the money back,
+    /// so the customer pays it.
     /// </summary>
     /// <param name="agreementId">The agreement.</param>
     /// <param name="invoiceId">The invoice.</param>
@@ -795,7 +819,6 @@ internal sealed class AgreementBillingPayments
         => _work.RunAsync(async services =>
         {
             if (await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken) is { } record
-                && record.Invoices.Exists(entry => entry.IsClosed && entry.InvoiceId == invoiceId)
                 && await services.GetRequiredService<IInvoiceManager>().FindByIdAsync(invoiceId, cancellationToken) is { } invoice)
             {
                 await ReopenAsync(services, record, [invoice], cancellationToken);
@@ -846,7 +869,17 @@ internal sealed class AgreementBillingPayments
 
         foreach (var invoice in invoices.Where(invoice => invoice is { Status: InvoiceStatus.Open, AmountDue: > 0m }))
         {
-            if (record.Invoices.Find(entry => entry.IsClosed && entry.InvoiceId == invoice.ItemId) is not { } entry)
+            var entry = record.Invoices.Find(entry => entry.InvoiceId == invoice.ItemId);
+
+            // Issued before anyone looked at the invoice it revises, whose payment was returned: that one is void by now, so
+            // this one is looked at instead.
+            if (entry is null && await AgreementRevisionCharge.IsLostAsync(services, record, invoice, cancellationToken))
+            {
+                entry = new AgreementBillingInvoice { InvoiceId = invoice.ItemId, IsHandled = true, IsClosed = true, CreatedUtc = services.GetRequiredService<IClock>().UtcNow };
+                record.Invoices.Add(entry);
+            }
+
+            if (entry is not { IsClosed: true })
             {
                 continue;
             }
@@ -865,7 +898,7 @@ internal sealed class AgreementBillingPayments
                 AskToSendOnce(entry, invoice, services);
             }
 
-            // A revision copies it, and would be charged as it is issued. People can choose it again there.
+            // A revision copies it, and would be charged as it is issued, also where nobody bills agreements any more.
             if (invoice.AutoCharge)
             {
                 invoice.AutoCharge = false;
@@ -884,6 +917,20 @@ internal sealed class AgreementBillingPayments
         record.IsSettled = false;
         await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
     }
+
+    /// <summary>
+    /// Whether what an invoice asks for, or a part of it, is charged automatically once nothing holds it: it is scheduled, or
+    /// was taken off or failed for a reason that passes.
+    /// </summary>
+    /// <param name="entry">What the agreement keeps about the invoice.</param>
+    /// <param name="invoice">The invoice.</param>
+    /// <param name="transaction">What it asks for, or a part of it.</param>
+    /// <returns>Whether it is.</returns>
+    internal static bool IsToBeCharged(AgreementBillingInvoice entry, Invoice invoice, Transaction transaction)
+        => !entry.TakesChargeOff
+            && (transaction.AutoCharge is not null
+                || entry.ChargeState is AgreementInvoiceChargeState.Awaiting or AgreementInvoiceChargeState.Stopped or AgreementInvoiceChargeState.Held
+                || entry.ChargeState == AgreementInvoiceChargeState.None && invoice.AutoCharge && invoice.Schedule is not { Count: > 0 });
 
     // Whether money ended that an invoice is overdue: nothing is due any more, and the last thing that lowered what was due
     // was a payment. What staff took off before that isn't asked of the customer; what they took off after it wasn't paid.
@@ -913,6 +960,26 @@ internal sealed class AgreementBillingPayments
         return last?.Type == TransactionEventType.PaymentRecorded;
     }
 
+    // Writes down that an issued revision has no automatic charge, when the invoice it revises lost its own. One that was
+    // scheduled as it was issued is taken off.
+    private static async Task<bool> LoseChargeAsync(IServiceProvider services, AgreementBillingRecord record, AgreementBillingInvoice entry, Invoice revision, CancellationToken cancellationToken)
+    {
+        if (entry.ChargeState == AgreementInvoiceChargeState.Left || !await AgreementRevisionCharge.IsLostAsync(services, record, revision, cancellationToken))
+        {
+            return false;
+        }
+
+        entry.ChargeState = AgreementInvoiceChargeState.Left;
+        entry.TakesChargeOff = true;
+
+        if (revision.AutoCharge && (await AgreementBillingWork.SettingsAsync(services)).SendInvoices)
+        {
+            AskToSendOnce(entry, revision, services);
+        }
+
+        return true;
+    }
+
     // Follows the invoices until nothing more happens to them, and keeps whether one is overdue.
     public Task FollowInvoicesAsync(string agreementId, CancellationToken cancellationToken)
         => _work.RunAsync(async services =>
@@ -921,6 +988,13 @@ internal sealed class AgreementBillingPayments
             var invoices = services.GetRequiredService<IInvoiceManager>();
             var today = await AgreementBillingWork.TodayAsync(services);
             var changed = false;
+
+            // A revision written down as a draft, and issued since: before the invoice it revises is written down as closed.
+            foreach (var entry in record.Invoices.Where(entry => !AgreementRevisionCharge.IsSeen(entry)))
+            {
+                changed |= await invoices.FindByIdAsync(entry.InvoiceId, cancellationToken) is { Number.Length: > 0 } issued
+                    && await LoseChargeAsync(services, record, entry, issued, cancellationToken);
+            }
 
             // Of each invoice that stopped being overdue without its money, the one that took its place, if any.
             var unpaid = new List<string>();
@@ -952,14 +1026,22 @@ internal sealed class AgreementBillingPayments
 
                 if (invoice?.ReplacedById is { Length: > 0 } replacement && !record.Invoices.Exists(other => other.InvoiceId == replacement))
                 {
-                    // The people who revised it issue it. A charge that was taken off the one before is put on this one.
-                    record.Invoices.Add(new AgreementBillingInvoice
+                    // The people who revised it issue it. A charge that was taken off the one before is put on this one, unless
+                    // it was taken off for good.
+                    var added = new AgreementBillingInvoice
                     {
                         InvoiceId = replacement,
                         IsHandled = true,
                         ChargeState = entry.ChargeState is AgreementInvoiceChargeState.Stopped or AgreementInvoiceChargeState.Held ? entry.ChargeState : AgreementInvoiceChargeState.None,
                         CreatedUtc = services.GetRequiredService<IClock>().UtcNow,
-                    });
+                    };
+                    record.Invoices.Add(added);
+
+                    if (await invoices.FindByIdAsync(replacement, cancellationToken) is { } revision)
+                    {
+                        await LoseChargeAsync(services, record, added, revision, cancellationToken);
+                    }
+
                     changed = true;
                 }
 
