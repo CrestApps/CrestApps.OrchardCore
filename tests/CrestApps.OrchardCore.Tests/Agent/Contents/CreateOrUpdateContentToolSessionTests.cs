@@ -183,7 +183,12 @@ public sealed class CreateOrUpdateContentToolSessionTests : IAsyncLifetime
             });
         _contentManager
             .Setup(manager => manager.PublishAsync(It.IsAny<ContentItem>()))
-            .Returns((ContentItem contentItem) => session.SaveAsync(contentItem));
+            .Returns(async (ContentItem contentItem) =>
+            {
+                await session.SaveAsync(contentItem);
+
+                return true;
+            });
         _contentManager
             .Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>()))
             .Returns(async (ContentItem contentItem) =>

@@ -234,7 +234,11 @@ public sealed class SaveNestedContentItemTool : AIFunction
             // a call that is refused changes nothing.
             if (updates)
             {
-                var title = ContentItemPreparationService.SettleTitle(nestedDefinition, payload, ContentItemPreparationService.GetTitle(nestedNode));
+                var title = ContentItemPreparationService.SettleTitle(
+                    nestedDefinition,
+                    payload,
+                    ContentItemPreparationService.GetTitle(nestedNode),
+                    NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.DisplayText)));
 
                 await services.GetRequiredService<ContentItemPreparationService>().PrepareNestedItemsAsync(nestedDefinition, payload, nestedNode, cancellationToken);
 
