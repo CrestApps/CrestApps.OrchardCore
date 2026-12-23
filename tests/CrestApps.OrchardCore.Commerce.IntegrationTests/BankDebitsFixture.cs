@@ -157,7 +157,7 @@ public sealed class BankDebitsFixture : IAsyncLifetime
             var invoice = await manager.NewAsync(cancellationToken: cancellationToken);
 
             invoice.Currency = "USD";
-            var today = DateOnly.FromDateTime(Clock.UtcNow);
+            var today = DateOnly.FromDateTime((await services.GetRequiredService<ILocalClock>().GetLocalNowAsync()).DateTime);
 
             invoice.IssueDate = today;
             invoice.DueDate = today.AddDays(60);

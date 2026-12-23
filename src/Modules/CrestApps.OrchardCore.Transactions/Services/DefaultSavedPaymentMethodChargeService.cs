@@ -43,6 +43,9 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
     // How long a charge waits for another payment of the same balance before a person is asked to look at it.
     private static readonly TimeSpan _longestWait = TimeSpan.FromHours(24);
 
+    // A check of a payment method takes a few banking days, such as with small deposits. Then a person is asked to look at it.
+    private static readonly TimeSpan _longestSuspension = TimeSpan.FromDays(7);
+
     private readonly ITransactionManager _transactionManager;
     private readonly ITransactionCommandService _commands;
     private readonly IDistributedLock _distributedLock;
@@ -164,6 +167,8 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 ProcessingAttemptId = transaction.AutoCharge?.ProcessingAttemptId,
                 WaitingSinceUtc = waiting?.WaitingSinceUtc,
                 WaitingReportedUtc = waiting?.WaitingReportedUtc,
+                SuspendedSinceUtc = waiting?.SuspendedSinceUtc,
+                SuspensionReportedUtc = waiting?.SuspensionReportedUtc,
                 PlannedUtc = request.PlannedUtc,
             };
             transaction.AutoCollection = new TransactionAutoCollection
@@ -379,6 +384,17 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             charge.WaitingReportedUtc = null;
         }
 
+        if (charged.IsMethodSuspended)
+        {
+            charge.SuspendedSinceUtc ??= now;
+            await ReportSuspensionAsync(transaction, charge, cancellationToken);
+        }
+        else
+        {
+            charge.SuspendedSinceUtc = null;
+            charge.SuspensionReportedUtc = null;
+        }
+
         if (charged.ChargeStatus == SavedPaymentMethodChargeStatus.Pending)
         {
             // The charge keeps its place and its retries, and nothing new is charged: it is looked at again until the
@@ -524,6 +540,33 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         }, cancellationToken))
         {
             charge.WaitingReportedUtc = now;
+        }
+    }
+
+    // The charge goes on by itself once the payment method is checked, but nothing says that anyone finishes the check.
+    private async Task ReportSuspensionAsync(Transaction transaction, TransactionAutoCharge charge, CancellationToken cancellationToken)
+    {
+        var now = _clock.UtcNow;
+
+        if (charge.SuspensionReportedUtc.HasValue ||
+            now - charge.SuspendedSinceUtc < _longestSuspension ||
+            _serviceProvider.GetService<IPaymentIssueRecorder>() is not { } recorder)
+        {
+            return;
+        }
+
+        if (await recorder.RecordAsync(new PaymentIssue
+        {
+            Kind = PaymentIssueKinds.AutoChargeFailed,
+            Message = S["The saved payment method for {0} is still being checked after a week, so it hasn't been charged. Finish the check and the charge is tried again by itself, or cancel the charge and ask the payer to pay another way.", transaction.Title].Value,
+            ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
+            ReferenceId = transaction.ItemId,
+            Amount = transaction.OutstandingAmount,
+            Currency = transaction.Currency,
+            CreatedUtc = now,
+        }, cancellationToken))
+        {
+            charge.SuspensionReportedUtc = now;
         }
     }
 

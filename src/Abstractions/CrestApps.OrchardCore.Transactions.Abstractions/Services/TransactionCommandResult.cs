@@ -81,6 +81,12 @@ public sealed class TransactionCommandResult
     public PaymentAttempt BlockingAttempt { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether nothing was charged because the payment method is being checked again
+    /// (<see cref="SavedPaymentMethod.IsSuspended"/>). The charge can be tried again.
+    /// </summary>
+    public bool IsMethodSuspended { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the charge that is reported was made before: it was finished, or is still
     /// waited for, and the payment method the command was given was not charged.
     /// </summary>
