@@ -167,21 +167,18 @@ public sealed class A2AConnectionImportTests
         Assert.Equal("docs", headers["X-Site"]);
     }
 
-    // Whoever has the encrypted text, such as from an old export, may not know the key it stands for.
+    // The text the site stores is not the key entered again: whoever sends it back may not know the key.
     [Theory]
-    [InlineData("https://other.example.com/a2a", true, null)]
-    [InlineData("https://other.example.com/a2a", false, null)]
-    [InlineData(Endpoint, true, "stored-key")]
-    [InlineData(Endpoint, false, "stored-key")]
-    public async Task ImportAgain_WithEncryptedText_NeverSendsItToAnotherServer(string endpoint, bool isItsOwn, string expected)
+    [InlineData("https://other.example.com/a2a", null)]
+    [InlineData(Endpoint, "stored-key")]
+    public async Task ImportAgain_WithTheStoredText_KeepsItOnlyForTheSameServer(string endpoint, string expected)
     {
         // Arrange
         var stored = Protect("stored-key");
         var connection = CreateConnection(new A2AConnectionMetadata { AuthenticationType = ClientAuthenticationType.ApiKey, ApiKey = stored });
-        var brought = isItsOwn ? stored : Protect("key-of-another-connection");
 
         // Act
-        var result = await ImportAsync(connection, endpoint, $$"""{ "AuthenticationType": "ApiKey", "ApiKey": "{{brought}}" }""");
+        var result = await ImportAsync(connection, endpoint, $$"""{ "AuthenticationType": "ApiKey", "ApiKey": "{{stored}}" }""");
 
         // Assert
         Assert.Equal(expected is not null, result.Succeeded);

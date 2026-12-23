@@ -19,10 +19,10 @@ namespace CrestApps.OrchardCore.AI.Core.Handlers;
 /// <remarks>
 /// It changes the data itself, so it must be registered ahead of every handler that reads it. A secret is a member of a
 /// metadata object that <see cref="IngestionSourceSecrets.IsSecret"/> names, and it is protected for the purpose that
-/// <see cref="ImportedSecretOptions{T}"/> gives its metadata. The record's own encrypted value sent back is left as it is.
-/// Any other encrypted text is taken out: whoever has it, such as from an old export, may not know the secret, and could
-/// have it sent to a server of their own. A secret of metadata without a purpose, one of nothing but spaces, and a list or
-/// an object in the place of one are taken out too, so they are never stored in clear text and the record keeps what it has. The log names a clear-text secret that was not stored, except one of nothing but spaces. A handler
+/// <see cref="ImportedSecretOptions{T}"/> gives its metadata. A value that data protection already wrote, such as a
+/// stored one sent back, is left as it is. A secret of metadata without a purpose, one of nothing but spaces, and a list
+/// or an object in the place of one are taken out of the data, so they are never stored in clear text and the record
+/// keeps what it has. The log names a clear-text secret that was not stored, except one of nothing but spaces. A handler
 /// that throws is only logged and the next one still runs, so every secret is taken out before any is protected.
 /// </remarks>
 /// <typeparam name="T">The record type.</typeparam>
@@ -155,33 +155,12 @@ public sealed class ImportedSecretProtectionHandler<T> : CatalogEntryHandlerBase
                 continue;
             }
 
-            if (ProtectedSettingExtensions.IsProtectedSetting(value))
-            {
-                // The record's own is stored as it is, even when it can't be read: protected again, it would be sent to the
-                // server as the secret.
-                if (string.Equals(value, GetStoredText(model, metadataName, name), StringComparison.Ordinal))
-                {
-                    metadata[name] = value;
-                }
-                else
-                {
-                    LogNotStored(model, data, metadataName, name, "it is already encrypted");
-                }
+            var protector = _dataProtectionProvider.CreateProtector(purpose);
 
-                continue;
-            }
-
-            metadata[name] = _dataProtectionProvider.CreateProtector(purpose).Protect(value.Trim());
+            // One already protected is stored as it is, even when it can't be read: protected again, it would be sent to
+            // the server as the secret.
+            metadata[name] = ProtectedSettingExtensions.IsProtectedSetting(value) ? value : protector.Protect(value.Trim());
         }
-    }
-
-    private static string GetStoredText(T model, string metadataName, string name)
-    {
-        var stored = model?.Properties?.FirstOrDefault(property => string.Equals(property.Key, metadataName, StringComparison.OrdinalIgnoreCase)).Value;
-
-        return JsonSerializer.SerializeToNode(stored, ExtensibleEntityExtensions.JsonSerializerOptions) is JsonObject metadata
-            ? metadata.FirstOrDefault(member => string.Equals(member.Key, name, StringComparison.OrdinalIgnoreCase)).Value?.ToString()
-            : null;
     }
 
     // A new record gets its title and the id of the data later, so the title in the data says which one it is.

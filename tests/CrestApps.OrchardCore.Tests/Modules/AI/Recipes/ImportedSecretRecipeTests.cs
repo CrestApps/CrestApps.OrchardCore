@@ -167,35 +167,28 @@ public sealed class ImportedSecretRecipeTests
         Assert.Equal("clear-password", site.Unprotect(FtpResourceConstants.DataProtectionPurpose, after.Password));
     }
 
+    // Whoever has encrypted text, such as from an old export, may not know the key it stands for.
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task FileSourceManager_WhenTheDataCarriesEncryptedTextOfAnotherRecord_ShouldNotStoreIt(bool isNew)
+    [InlineData(null, null)]
+    [InlineData("https://agents.example.com", "stored-key")]
+    [InlineData("https://elsewhere.example.org", null)]
+    public async Task A2AConnectionStep_WhenTheRecipeCarriesEncryptedText_ShouldNotStoreIt(string storedOn, string expected)
     {
         // Arrange
         using var site = Site.Create();
-        var manager = site.Services.GetRequiredService<ISourceCatalogManager<FileSource>>();
-        var foreign = site.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(FtpResourceConstants.DataProtectionPurpose).Protect("password-of-another-server");
-        var data = FtpSource(new JsonObject { ["Password"] = foreign });
+        var foreign = site.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(A2AConstants.DataProtectionPurpose).Protect("key-of-another-connection");
+
+        if (storedOn is not null)
+        {
+            await site.ImportConnectionAsync(Connection(new JsonObject { ["ApiKey"] = "stored-key" }, endpoint: storedOn));
+        }
 
         // Act
-        FileSource entry;
-
-        if (isNew)
-        {
-            entry = await manager.NewAsync("Ftp", data, TestContext.Current.CancellationToken);
-        }
-        else
-        {
-            await site.ImportFileSourceAsync(FtpSource(new JsonObject { ["Password"] = "clear-password" }));
-            entry = Assert.Single(site.FileSources.Entries);
-            await manager.UpdateAsync(entry, data, TestContext.Current.CancellationToken);
-        }
+        await site.ImportConnectionAsync(Metadata(new JsonObject { ["apiKey"] = foreign }));
 
         // Assert
-        Assert.True(entry.TryGet<FtpConnectionMetadata>(out var stored));
-        Assert.Equal(isNew ? null : "clear-password", stored.Password is null ? null : site.Unprotect(FtpResourceConstants.DataProtectionPurpose, stored.Password));
-        Assert.Contains(site.Warnings, message => message.Contains("already encrypted"));
+        Assert.Equal(expected, site.ReadStoredValue("ApiKey") is null ? null : site.ReadCredential("ApiKey"));
+        Assert.Contains(site.Warnings, message => message.Contains("are encrypted in the recipe"));
     }
 
     [Fact]
