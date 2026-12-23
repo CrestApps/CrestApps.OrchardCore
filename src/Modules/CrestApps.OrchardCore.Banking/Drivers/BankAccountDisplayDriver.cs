@@ -107,6 +107,7 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
             model.ShownStatus = account.Status;
             model.ShownNumbersVersion = NumbersVersion(account);
             model.ShownRoutingNumber = account.RoutingNumber;
+            model.ShownKind = account.Kind;
             model.StatusReason = account.StatusReason;
             model.KindOptions =
             [
@@ -142,9 +143,19 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        var kind = account.Kind;
+
         account.Name = Clean(model.Name);
         account.HolderName = Clean(model.HolderName);
-        account.Kind = model.Kind;
+
+        // The page posts the kind it showed. The bank may have corrected it since, and nobody changed it back.
+        var hasChosenKind = model.Kind != model.ShownKind;
+
+        if (hasChosenKind)
+        {
+            account.Kind = model.Kind;
+        }
+
         account.Country = Clean(model.Country)?.ToUpperInvariant();
         account.Currency = Clean(model.Currency)?.ToUpperInvariant();
         account.BankName = Clean(model.BankName);
@@ -164,9 +175,21 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
         var maskedNumber = MaskedNumber(account);
         var numbersVersion = NumbersVersion(account);
 
-        // The page posts the routing number it showed. The bank may have corrected it since, and nobody changed it back.
+        // The same goes for the routing number it showed.
         var typedRoutingNumber = string.Equals(Clean(model.RoutingNumber), Clean(model.ShownRoutingNumber), StringComparison.Ordinal) ? null : model.RoutingNumber;
-        var numberErrors = _bankAccountService.ApplyNumbers(account, typedRoutingNumber, model.AccountNumber);
+
+        // Whoever types one of the two numbers means it with the other one they saw. The account must not get a pair nobody
+        // entered.
+        var typedHalfOfOthers = string.IsNullOrWhiteSpace(typedRoutingNumber) != string.IsNullOrWhiteSpace(model.AccountNumber)
+            && (model.ShownNumbersVersion ?? 0) != numbersVersion;
+        var numberErrors = typedHalfOfOthers
+            ? [new BankAccountNumberError(nameof(model.AccountNumber), S["The account's numbers changed since you opened this page. Check the routing number, then enter the account number again."])]
+            : _bankAccountService.ApplyNumbers(account, typedRoutingNumber, model.AccountNumber);
+
+        if (typedHalfOfOthers)
+        {
+            ShowNumbers();
+        }
 
         foreach (var error in numberErrors)
         {
@@ -226,13 +249,7 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
                 // The page is shown again with what was typed, but with what the account is now. Whoever read the message may
                 // save their choice, unless the list doesn't offer it any more or it was made for other numbers.
                 Show(nameof(model.ShownStatus), status.ToString());
-                Show(nameof(model.ShownNumbersVersion), numbersVersion.ToString(CultureInfo.InvariantCulture));
-                Show(nameof(model.ShownRoutingNumber), routingNumber);
-
-                if (typedRoutingNumber is null)
-                {
-                    Show(nameof(model.RoutingNumber), routingNumber);
-                }
+                ShowNumbers();
 
                 if (sawOtherNumbers || hasNewNumbers || !BankAccountStatuses.Transitions.CanMove(status, model.Status))
                 {
@@ -254,6 +271,23 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
 
         void Show(string field, string value)
             => context.Updater.ModelState.SetModelValue(Prefix + "." + field, value, value);
+
+        void ShowNumbers()
+        {
+            Show(nameof(model.ShownNumbersVersion), numbersVersion.ToString(CultureInfo.InvariantCulture));
+            Show(nameof(model.ShownRoutingNumber), routingNumber);
+            Show(nameof(model.ShownKind), kind.ToString());
+
+            if (typedRoutingNumber is null)
+            {
+                Show(nameof(model.RoutingNumber), routingNumber);
+            }
+
+            if (!hasChosenKind)
+            {
+                Show(nameof(model.Kind), kind.ToString());
+            }
+        }
     }
 
     // The first numbers of an account don't count as changed ones, but nobody saw them before.
@@ -321,21 +355,12 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
     }
 
     private List<SelectListItem> StatusOptions(BankAccountStatus current)
-    {
-        var allowed = BankAccountStatuses.Transitions.Next(current).Append(current).ToHashSet();
+        => [.. StatusValues(current).Select(status => new SelectListItem(StatusText(status), status.ToString(), status == current))];
 
-        return new[]
-        {
-            BankAccountStatus.Unverified,
-            BankAccountStatus.VerificationSent,
-            BankAccountStatus.Verified,
-            BankAccountStatus.Failed,
-            BankAccountStatus.Closed,
-        }
-            .Where(allowed.Contains)
-            .Select(status => new SelectListItem(StatusText(status), status.ToString(), status == current))
-            .ToList();
-    }
+    // The one the account has is first: the browser shows the first one when a refused page still names a status that isn't
+    // offered any more.
+    internal static IReadOnlyList<BankAccountStatus> StatusValues(BankAccountStatus current)
+        => [current, .. BankAccountStatuses.Transitions.Next(current).Order()];
 
     private string StatusText(BankAccountStatus status)
         => status switch

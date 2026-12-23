@@ -71,7 +71,7 @@ public class BankAccountViewModel
 
     /// <summary>
     /// Gets or sets which numbers the account had when the form was shown, as the time they last changed. It only tells
-    /// whether somebody saw the numbers they verify.
+    /// whether somebody saw the numbers they verify or change.
     /// </summary>
     public long? ShownNumbersVersion { get; set; }
 
@@ -79,6 +79,11 @@ public class BankAccountViewModel
     /// Gets or sets the routing number the form showed. The same one posted back is no change, whatever the account has now.
     /// </summary>
     public string ShownRoutingNumber { get; set; }
+
+    /// <summary>
+    /// Gets or sets the kind of account the form showed. The same one posted back is no change, whatever the account has now.
+    /// </summary>
+    public BankAccountKind? ShownKind { get; set; }
 
     /// <summary>
     /// Gets or sets why the status was changed.

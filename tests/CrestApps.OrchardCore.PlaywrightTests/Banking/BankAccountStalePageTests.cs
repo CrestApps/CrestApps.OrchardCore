@@ -138,6 +138,62 @@ public sealed class BankAccountStalePageTests
         Assert.Equal((BankAccountStatus.Unverified, "4321"), (account.Status, BankAccountNumbers.LastDigits(account)));
     }
 
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task OneNumberTypedForNumbersThatChanged_IsRefused_AndACorrectedAccountTypeStays(string viewportName)
+    {
+        // Arrange
+        var id = await AddAccountAsync(BankAccountStatus.Unverified);
+
+        await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
+        var accountNumber = Field(page, "input", "AccountNumber");
+
+        // Act and assert 1: the number typed belongs to the routing number the page showed.
+        await OpenAsync(page, id);
+        await CorrectAsync(id, accountNumber: null, BankAccountKind.Savings);
+        await accountNumber.FillAsync("555666777");
+        await SaveAsync(page);
+        await CheckRefusedAsync(page, "bank-account-stale-pair", "numbers changed since you opened this page");
+        await Expect(Field(page, "input", "RoutingNumber")).ToHaveValueAsync(CorrectedRoutingNumber);
+        await Expect(Field(page, "select", "Kind")).ToHaveValueAsync(nameof(BankAccountKind.Savings));
+
+        var account = await ReadAsync(id);
+
+        Assert.Equal((CorrectedRoutingNumber, "6789"), (account.RoutingNumber, BankAccountNumbers.LastDigits(account)));
+
+        // Act and assert 2: now the page shows the other one.
+        await accountNumber.FillAsync("555666777");
+        await SaveAsync(page);
+
+        account = await ReadAsync(id);
+
+        Assert.Equal((CorrectedRoutingNumber, "6777", BankAccountKind.Savings), (account.RoutingNumber, BankAccountNumbers.LastDigits(account), account.Kind));
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task APageRefusedForSomethingElse_NeverPostsAStatusNobodyChose(string viewportName)
+    {
+        // Arrange: from Verified it can't go to Verification sent, which the page showed.
+        var id = await AddAccountAsync(BankAccountStatus.VerificationSent);
+
+        await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
+        var holderName = Field(page, "input", "HolderName");
+
+        await OpenAsync(page, id);
+        await ChangeAsync(id, BankAccountStatus.Verified);
+
+        // Act and assert
+        await holderName.FillAsync(string.Empty);
+        await SaveAsync(page);
+        Assert.Contains("/edit/", page.Page.Url, StringComparison.Ordinal);
+        await Expect(Field(page, "select", "Status")).ToHaveValueAsync(nameof(BankAccountStatus.Verified));
+        await holderName.FillAsync("Pat Doe");
+        await SaveAsync(page);
+        Assert.DoesNotContain("/edit/", page.Page.Url, StringComparison.Ordinal);
+        Assert.Equal(BankAccountStatus.Verified, (await ReadAsync(id)).Status);
+    }
+
     private static ILocatorAssertions Expect(ILocator locator)
         => Assertions.Expect(locator);
 
@@ -211,7 +267,7 @@ public sealed class BankAccountStalePageTests
             "Changed meanwhile",
             cancellationToken: TestContext.Current.CancellationToken)));
 
-    private async Task CorrectAsync(string id)
+    private async Task CorrectAsync(string id, string accountNumber = "987654321", BankAccountKind? kind = null)
     {
         // The page tells numbers apart by the second they changed in.
         await Task.Delay(TimeSpan.FromSeconds(1.1), TestContext.Current.CancellationToken);
@@ -219,7 +275,7 @@ public sealed class BankAccountStalePageTests
         {
             var account = await FindAsync(services, id);
 
-            Assert.Empty(services.GetRequiredService<IBankAccountService>().ApplyCorrection(account, CorrectedRoutingNumber, "987654321", null));
+            Assert.Empty(services.GetRequiredService<IBankAccountService>().ApplyCorrection(account, CorrectedRoutingNumber, accountNumber, kind));
             await services.GetRequiredService<IBankAccountManager>().UpdateAsync(account, cancellationToken: TestContext.Current.CancellationToken);
 
             return true;

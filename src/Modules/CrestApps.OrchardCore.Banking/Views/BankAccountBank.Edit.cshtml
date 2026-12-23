@@ -1,5 +1,6 @@
 @model BankAccountViewModel
 
+<input type="hidden" asp-for="ShownNumbersVersion" />
 <div class="ocat-wrapper" asp-validation-class-for="BankName">
     <label asp-for="BankName" class="ocat-label">@T["Bank name"]</label>
     <div class="ocat-end">

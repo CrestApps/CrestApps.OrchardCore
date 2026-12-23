@@ -69,6 +69,8 @@ If the status changed while you had the account open, for example because a paym
 
 The same happens when the numbers changed meanwhile, for example because the bank corrected them, and you chose **Verified**: check the account with the numbers it has now, then choose **Verified** again. A new account number you typed is not shown again after such a message, so type it again.
 
+When you typed only one of the two numbers and they changed meanwhile, nothing is saved either: check that the other number on the page belongs to yours, and enter the account number again.
+
 ### Check a corrected account
 
 A **Verified** account can also show **Check before paying**. Its number was corrected by a bank file that someone imported by hand. Debits go on, but no refund or deposit goes to the account.
