@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Checkout.BankDebits.Services;
 
@@ -29,6 +30,7 @@ internal sealed class BankAccountChecks
     private readonly IBankDebitStore _debits;
     private readonly IPaymentIssueStore _issues;
     private readonly IPaymentIssueRecorder _recorder;
+    private readonly ISiteService _siteService;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
@@ -42,6 +44,7 @@ internal sealed class BankAccountChecks
     /// <param name="debits">The bank debits.</param>
     /// <param name="issues">Finds the issue of a debit.</param>
     /// <param name="recorder">Keeps what a person has to look at.</param>
+    /// <param name="siteService">Gives the settings.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The localizer.</param>
     public BankAccountChecks(
@@ -51,6 +54,7 @@ internal sealed class BankAccountChecks
         IBankDebitStore debits,
         IPaymentIssueStore issues,
         IPaymentIssueRecorder recorder,
+        ISiteService siteService,
         IClock clock,
         IStringLocalizer<BankAccountChecks> stringLocalizer)
     {
@@ -60,6 +64,7 @@ internal sealed class BankAccountChecks
         _debits = debits;
         _issues = issues;
         _recorder = recorder;
+        _siteService = siteService;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -72,6 +77,7 @@ internal sealed class BankAccountChecks
     public async Task<IReadOnlyList<string>> ListOutdatedAsync(CancellationToken cancellationToken = default)
     {
         var ids = new List<string>();
+        var keepAfterCorrection = await KeepsAfterCorrectionAsync();
 
         for (var page = 1; ; page++)
         {
@@ -79,7 +85,7 @@ internal sealed class BankAccountChecks
             var accounts = await FindAccountsAsync(methods.Select(method => method.PaymentMethod.PaymentMethodReference), cancellationToken);
 
             ids.AddRange(methods
-                .Where(method => IsOutdated(method, accounts.GetValueOrDefault(method.PaymentMethod.PaymentMethodReference)))
+                .Where(method => IsOutdated(method, accounts.GetValueOrDefault(method.PaymentMethod.PaymentMethodReference), keepAfterCorrection))
                 .Select(method => method.ItemId));
 
             if (methods.Count < PageSize)
@@ -97,25 +103,38 @@ internal sealed class BankAccountChecks
     /// <returns><see langword="true"/> when it changed.</returns>
     public async Task<bool> UpdateMethodAsync(string id, CancellationToken cancellationToken = default)
     {
-        if (await _store.FindByIdAsync(id, cancellationToken) is not { } method)
+        if (await _store.FindByIdAsync(id, cancellationToken) is not { Owner: var owner })
         {
             return false;
         }
 
+        // Its owner can remove it and the account can change at the same time. Both take this lock, so both are read after it.
+        await _store.LockAsync(owner, cancellationToken);
+
+        if (await _store.FindAsync(owner, id, cancellationToken) is not { } method)
+        {
+            return false;
+        }
+
+        var keepAfterCorrection = await KeepsAfterCorrectionAsync();
         var account = await _bankAccounts.FindByIdAsync(method.PaymentMethod.PaymentMethodReference, cancellationToken);
 
-        if (!IsOutdated(method, account))
+        if (!IsOutdated(method, account, keepAfterCorrection))
         {
             return false;
         }
 
-        if (BankPaymentMethods.CanStandFor(account, method.Owner))
+        if (!BankPaymentMethods.CanStandFor(account, owner))
         {
-            await _methods.KeepAsync(account, method.Owner, method.AddedById, cancellationToken);
+            await _store.RemoveAsync(owner, method.ItemId, cancellationToken);
+        }
+        else if (BankPaymentMethods.HasOtherNumbers(account, method, keepAfterCorrection))
+        {
+            await _methods.RenewAsync(account, owner, method.AddedById, cancellationToken);
         }
         else
         {
-            await _store.RemoveAsync(method.Owner, method.ItemId, cancellationToken);
+            await _methods.KeepAsync(account, owner, method.AddedById, cancellationToken);
         }
 
         return true;
@@ -173,8 +192,13 @@ internal sealed class BankAccountChecks
                 Currency = debit.Currency,
             }, cancellationToken);
 
-    private static bool IsOutdated(CustomerPaymentMethod method, BankAccount account)
-        => !BankPaymentMethods.CanStandFor(account, method.Owner) || method.PaymentMethod.IsSuspended != BankPaymentMethods.IsBeingChecked(account);
+    private static bool IsOutdated(CustomerPaymentMethod method, BankAccount account, bool keepAfterCorrection)
+        => !BankPaymentMethods.CanStandFor(account, method.Owner)
+            || method.PaymentMethod.IsSuspended != BankPaymentMethods.IsBeingChecked(account)
+            || BankPaymentMethods.HasOtherNumbers(account, method, keepAfterCorrection);
+
+    private async Task<bool> KeepsAfterCorrectionAsync()
+        => (await _siteService.GetSettingsAsync<BankDebitSettings>()).KeepAuthorizationAfterCorrection;
 
     private async Task<Dictionary<string, BankAccount>> FindAccountsAsync(IEnumerable<string> ids, CancellationToken cancellationToken)
     {

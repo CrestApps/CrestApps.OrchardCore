@@ -55,21 +55,12 @@ internal sealed class BankPaymentMethodObserver : IBankAccountObserver
             return;
         }
 
-        // An authorization names the payment method. When the old one no longer counts for the numbers, the payment method gets a
-        // new ID, so the authorization its owner signs next is the one that is found.
+        // An authorization names the payment method, so the one its owner signs for the new numbers is the one that is found.
         if (change.Has(BankAccountChangeKind.NumberChanged)
             && !(account.Corrections.LastOrDefault() is { IsFromBank: true } && (await _siteService.GetSettingsAsync<BankDebitSettings>()).KeepAuthorizationAfterCorrection)
             && hasMethod)
         {
-            // A person entered other numbers, which clears the corrections. Nobody checked yet whether that is the same account.
-            if (isBeingChecked && account.Corrections.Count == 0)
-            {
-                await _methods.RemoveAsync(use.Owner, account.ItemId, cancellationToken);
-            }
-            else
-            {
-                await _methods.RenewAsync(account, use.Owner, use.AddedById, cancellationToken);
-            }
+            await _methods.RenewAsync(account, use.Owner, use.AddedById, cancellationToken);
 
             return;
         }

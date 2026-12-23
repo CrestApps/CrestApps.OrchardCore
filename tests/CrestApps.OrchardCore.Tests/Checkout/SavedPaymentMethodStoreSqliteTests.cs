@@ -166,6 +166,7 @@ public sealed class SavedPaymentMethodStoreSqliteTests
             // Assert
             Assert.Equal(("bank-1", true, status != BankAccountStatus.Verified), (meanwhile.PaymentMethod.PaymentMethodReference, meanwhile.IsDefault, meanwhile.PaymentMethod.IsSuspended));
             Assert.NotEqual(oldId, newId);
+            Assert.NotNull(meanwhile.RenewedUtc);
             Assert.Null(await store.FindByIdAsync(oldId, TestContext.Current.CancellationToken));
 
             account.Status = BankAccountStatus.Verified;

@@ -127,7 +127,7 @@ Waiting is only right while nothing is known against the account. A module that 
 
 Two things are looked after every hour by the **Bank account checks** background task:
 
-- A payment method whose account changed while **Pay by Bank Account** was off is brought in line with it.
+- A payment method whose account changed while **Pay by Bank Account** was off is brought in line with it. When the account got other numbers, that includes a new ID, so what the payer signed for the old numbers no longer counts and a new authorization is found.
 - A debit whose account got no further in its check for a week is recorded as a payment issue, once for each debit. A scheduled charge that waits for a suspended payment method has [its own](transactions.md).
 
 ### An authorization for another account

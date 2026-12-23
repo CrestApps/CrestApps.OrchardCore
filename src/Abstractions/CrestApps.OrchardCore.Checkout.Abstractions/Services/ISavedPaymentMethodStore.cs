@@ -88,6 +88,15 @@ public interface ISavedPaymentMethodStore
     Task<bool> SetDefaultAsync(PartyRef owner, string id, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Waits until nobody else is changing the owner's payment methods, and keeps others from changing them until the changes
+    /// of this unit of work are saved. Read what a change depends on after this. The members that change something do it by
+    /// themselves.
+    /// </summary>
+    /// <param name="owner">The party the payment methods belong to.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task LockAsync(PartyRef owner, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gives one of the owner's payment methods a new identifier. What names the old one, such as a payment authorization, no
     /// longer counts for it. Everything else stays, also whether it is the default. Returns <see langword="false"/> when the
     /// owner has none with that identifier.

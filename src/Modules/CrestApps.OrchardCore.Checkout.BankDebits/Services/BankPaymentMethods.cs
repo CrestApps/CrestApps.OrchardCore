@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Banking.Core.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
@@ -41,6 +42,21 @@ internal sealed class BankPaymentMethods
         => account?.Status is BankAccountStatus.Unverified or BankAccountStatus.VerificationSent;
 
     /// <summary>
+    /// Returns whether the account got other numbers since its payment method got its ID, so that what its owner allowed for
+    /// that ID no longer counts.
+    /// </summary>
+    /// <param name="account">The bank account.</param>
+    /// <param name="method">Its payment method.</param>
+    /// <param name="keepAfterCorrection">Whether an authorization stays valid after a correction by the bank.</param>
+    public static bool HasOtherNumbers(BankAccount account, CustomerPaymentMethod method, bool keepAfterCorrection)
+    {
+        var sinceUtc = method.RenewedUtc ?? method.CreatedUtc;
+
+        return BankAccountNumberHistory.WasReplacedSince(account, sinceUtc)
+            || account.Corrections.Any(correction => correction.NumbersChanged && correction.CorrectedUtc > sinceUtc && !(correction.IsFromBank && keepAfterCorrection));
+    }
+
+    /// <summary>
     /// Lists the bank accounts a party pays from.
     /// </summary>
     /// <param name="owner">The party.</param>
@@ -82,8 +98,9 @@ internal sealed class BankPaymentMethods
         }, addedById: addedById, cancellationToken: cancellationToken);
 
     /// <summary>
-    /// Gives the payment method of a bank account a new ID, so nothing its owner allowed for the old one counts any more. It
-    /// stays the default if it was. The caller saves the session.
+    /// Ends what the owner allowed for the numbers the bank account had before: its payment method gets a new ID, and stays the
+    /// default if it was. When a person entered other numbers that nobody checked yet, it is removed until they are, because
+    /// they can be another account. The caller saves the session.
     /// </summary>
     /// <param name="account">The bank account.</param>
     /// <param name="owner">The party that pays from it.</param>
@@ -91,6 +108,14 @@ internal sealed class BankPaymentMethods
     /// <param name="cancellationToken">The token to monitor for cancellation.</param>
     public async Task RenewAsync(BankAccount account, PartyRef owner, string addedById, CancellationToken cancellationToken = default)
     {
+        // Other numbers from a person clear the corrections.
+        if (IsBeingChecked(account) && account.Corrections.Count == 0)
+        {
+            await RemoveAsync(owner, account.ItemId, cancellationToken);
+
+            return;
+        }
+
         if (await FindAsync(owner, account.ItemId, cancellationToken) is { } method)
         {
             await _store.RenewIdAsync(owner, method.ItemId, cancellationToken);
