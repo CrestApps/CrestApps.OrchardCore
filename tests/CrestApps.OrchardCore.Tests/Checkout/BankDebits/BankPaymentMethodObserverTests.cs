@@ -37,7 +37,8 @@ public sealed class BankPaymentMethodObserverTests
         var store = await ChangeAsync(account, hasMethod: true, keeps, BankAccountChangeKind.NumberChanged);
 
         // Assert
-        store.Verify(entry => entry.RemoveAsync(_owner, "method-1", It.IsAny<CancellationToken>()), isReplaced ? Times.Once() : Times.Never());
+        store.Verify(entry => entry.RenewIdAsync(_owner, "method-1", It.IsAny<CancellationToken>()), isReplaced ? Times.Once() : Times.Never());
+        store.Verify(entry => entry.RemoveAsync(_owner, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never());
         store.Verify(entry => entry.SaveAsync(_owner, It.IsAny<SavedPaymentMethod>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), isReplaced ? Times.Once() : Times.Never());
     }
 

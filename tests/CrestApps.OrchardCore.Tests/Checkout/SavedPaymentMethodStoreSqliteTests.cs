@@ -1,3 +1,7 @@
+using CrestApps.Core;
+using CrestApps.OrchardCore.Banking.Models;
+using CrestApps.OrchardCore.Checkout.BankDebits.Models;
+using CrestApps.OrchardCore.Checkout.BankDebits.Services;
 using CrestApps.OrchardCore.Checkout.Indexes;
 using CrestApps.OrchardCore.Checkout.Migrations;
 using CrestApps.OrchardCore.Checkout.Models;
@@ -8,9 +12,11 @@ using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 using YesSql;
 using YesSql.Provider.Sqlite;
 using YesSql.Sql;
@@ -122,6 +128,54 @@ public sealed class SavedPaymentMethodStoreSqliteTests
 
             // Assert
             Assert.Equal(newest.ItemId, chosen.ItemId);
+        });
+    }
+
+    // The bank corrected the account, and what its owner signed for the old numbers doesn't count for the new ones.
+    [Theory]
+    [InlineData(BankAccountStatus.Verified)]
+    [InlineData(BankAccountStatus.Unverified)]
+    public async Task ACorrectedBankAccount_GetsANewPaymentMethod_ThatIsStillTheDefault(BankAccountStatus status)
+    {
+        await RunAsync(async (store, session) =>
+        {
+            // Arrange
+            var account = new BankAccount { ItemId = "bank-1", Owner = _account1, Status = BankAccountStatus.Verified };
+            var siteService = new Mock<ISiteService>();
+            var observer = new BankPaymentMethodObserver(new BankPaymentMethods(store), siteService.Object);
+
+            account.Put(new BankPaymentAccount { Owner = _account1 });
+            siteService.Setup(entry => entry.GetSiteSettingsAsync()).ReturnsAsync(new SiteSettings());
+
+            await observer.OnChangedAsync(new BankAccountChange { Account = account, Kinds = [BankAccountChangeKind.StatusChanged] }, TestContext.Current.CancellationToken);
+            await store.SaveAsync(_account1, CreateMethod("pm_2"), cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var before = await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken);
+            var oldId = before.ItemId;
+
+            // Act
+            account.Status = status;
+            account.Corrections.Add(new BankAccountCorrection { NumbersChanged = true, IsFromBank = true });
+            await observer.OnChangedAsync(new BankAccountChange { Account = account, Kinds = [BankAccountChangeKind.NumberChanged, BankAccountChangeKind.StatusChanged] }, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var meanwhile = await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken);
+            var newId = meanwhile.ItemId;
+
+            // Assert
+            Assert.Equal(("bank-1", true, status != BankAccountStatus.Verified), (meanwhile.PaymentMethod.PaymentMethodReference, meanwhile.IsDefault, meanwhile.PaymentMethod.IsSuspended));
+            Assert.NotEqual(oldId, newId);
+            Assert.Null(await store.FindByIdAsync(oldId, TestContext.Current.CancellationToken));
+
+            account.Status = BankAccountStatus.Verified;
+            await observer.OnChangedAsync(new BankAccountChange { Account = account, Kinds = [BankAccountChangeKind.StatusChanged] }, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var after = await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken);
+
+            Assert.Equal((newId, true, false), (after.ItemId, after.IsDefault, after.PaymentMethod.IsSuspended));
+            Assert.Single(await store.ListAsync(_account1, TestContext.Current.CancellationToken), method => method.IsDefault);
         });
     }
 

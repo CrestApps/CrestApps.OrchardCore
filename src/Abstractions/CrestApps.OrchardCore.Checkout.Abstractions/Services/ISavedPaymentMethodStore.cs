@@ -78,6 +78,16 @@ public interface ISavedPaymentMethodStore
     Task<bool> SetDefaultAsync(PartyRef owner, string id, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gives one of the owner's payment methods a new identifier. What names the old one, such as a payment authorization, no
+    /// longer counts for it. Everything else stays, also whether it is the default. Returns <see langword="false"/> when the
+    /// owner has none with that identifier.
+    /// </summary>
+    /// <param name="owner">The party the payment method belongs to.</param>
+    /// <param name="id">The identifier of the kept payment method.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<bool> RenewIdAsync(PartyRef owner, string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Records that a payment method was charged successfully without the owner present.
     /// </summary>
     /// <param name="id">The identifier of the kept payment method.</param>

@@ -215,6 +215,23 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore, IAsync
     }
 
     /// <inheritdoc/>
+    public async Task<bool> RenewIdAsync(PartyRef owner, string id, CancellationToken cancellationToken = default)
+    {
+        await HoldLockAsync(owner, cancellationToken);
+
+        if (await FindAsync(owner, id, cancellationToken) is not { } method)
+        {
+            return false;
+        }
+
+        method.ItemId = IdGenerator.GenerateId();
+
+        await SaveChangedAsync(owner, method, cancellationToken);
+
+        return true;
+    }
+
+    /// <inheritdoc/>
     public async Task MarkChargedAsync(string id, DateTime chargedUtc, CancellationToken cancellationToken = default)
     {
         var method = await FindByIdAsync(id, cancellationToken);

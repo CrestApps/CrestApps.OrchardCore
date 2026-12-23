@@ -40,15 +40,14 @@ internal sealed class BankPaymentMethodObserver : IBankAccountObserver
             return;
         }
 
-        var isBeingChecked = account.Status is BankAccountStatus.Unverified or BankAccountStatus.VerificationSent;
-
-        if (!(account.Status == BankAccountStatus.Verified || isBeingChecked) || account.Owner != use.Owner || change.Has(BankAccountChangeKind.Deleted))
+        if (!BankPaymentMethods.CanStandFor(account, use.Owner) || change.Has(BankAccountChangeKind.Deleted))
         {
             await _methods.RemoveAsync(use.Owner, account.ItemId, cancellationToken);
 
             return;
         }
 
+        var isBeingChecked = BankPaymentMethods.IsBeingChecked(account);
         var hasMethod = await _methods.FindAsync(use.Owner, account.ItemId, cancellationToken) is not null;
 
         if (isBeingChecked && !hasMethod)
@@ -56,17 +55,20 @@ internal sealed class BankPaymentMethodObserver : IBankAccountObserver
             return;
         }
 
-        // An authorization names the payment method. When the old one no longer counts for the numbers, the account gets a new
-        // payment method once it is verified, so the authorization its owner signs next is the one that is found.
+        // An authorization names the payment method. When the old one no longer counts for the numbers, the payment method gets a
+        // new ID, so the authorization its owner signs next is the one that is found.
         if (change.Has(BankAccountChangeKind.NumberChanged)
             && !(account.Corrections.LastOrDefault() is { IsFromBank: true } && (await _siteService.GetSettingsAsync<BankDebitSettings>()).KeepAuthorizationAfterCorrection)
             && hasMethod)
         {
-            await _methods.RemoveAsync(use.Owner, account.ItemId, cancellationToken);
-
-            if (!isBeingChecked)
+            // A person entered other numbers, which clears the corrections. Nobody checked yet whether that is the same account.
+            if (isBeingChecked && account.Corrections.Count == 0)
             {
-                await _methods.KeepAsync(account, use.Owner, use.AddedById, cancellationToken);
+                await _methods.RemoveAsync(use.Owner, account.ItemId, cancellationToken);
+            }
+            else
+            {
+                await _methods.RenewAsync(account, use.Owner, use.AddedById, cancellationToken);
             }
 
             return;

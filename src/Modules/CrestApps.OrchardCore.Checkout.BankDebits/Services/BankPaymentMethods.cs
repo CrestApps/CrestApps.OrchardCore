@@ -25,6 +25,22 @@ internal sealed class BankPaymentMethods
     }
 
     /// <summary>
+    /// Returns whether a bank account can have a payment method: nothing says that it is of no use any more, and it still
+    /// belongs to who pays from it.
+    /// </summary>
+    /// <param name="account">The bank account, or <see langword="null"/> when it no longer exists.</param>
+    /// <param name="owner">The party that pays from it.</param>
+    public static bool CanStandFor(BankAccount account, PartyRef owner)
+        => account is not null && account.Owner == owner && (account.Status == BankAccountStatus.Verified || IsBeingChecked(account));
+
+    /// <summary>
+    /// Returns whether a bank account can't be charged only because it still has to be checked.
+    /// </summary>
+    /// <param name="account">The bank account, or <see langword="null"/>.</param>
+    public static bool IsBeingChecked(BankAccount account)
+        => account?.Status is BankAccountStatus.Unverified or BankAccountStatus.VerificationSent;
+
+    /// <summary>
     /// Lists the bank accounts a party pays from.
     /// </summary>
     /// <param name="owner">The party.</param>
@@ -64,6 +80,24 @@ internal sealed class BankPaymentMethods
             Last4 = BankAccountNumbers.LastDigits(account),
             IsSuspended = account.Status != BankAccountStatus.Verified,
         }, addedById: addedById, cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// Gives the payment method of a bank account a new ID, so nothing its owner allowed for the old one counts any more. It
+    /// stays the default if it was. The caller saves the session.
+    /// </summary>
+    /// <param name="account">The bank account.</param>
+    /// <param name="owner">The party that pays from it.</param>
+    /// <param name="addedById">The ID of the user who chose it.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation.</param>
+    public async Task RenewAsync(BankAccount account, PartyRef owner, string addedById, CancellationToken cancellationToken = default)
+    {
+        if (await FindAsync(owner, account.ItemId, cancellationToken) is { } method)
+        {
+            await _store.RenewIdAsync(owner, method.ItemId, cancellationToken);
+        }
+
+        await KeepAsync(account, owner, addedById, cancellationToken);
+    }
 
     /// <summary>
     /// Stops offering a bank account as a payment method. The caller saves the session.
