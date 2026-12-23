@@ -39,16 +39,14 @@ public static class RemoteServerAddress
     }
 
     /// <summary>
-    /// Determines whether going from a stored address to another one leaves the server a stored credential was entered for.
+    /// Determines whether going from one address to another leaves a server that a stored credential may have been entered
+    /// for. An address that was cleared earlier leaves the names of secrets behind, so naming one again is a move too.
     /// </summary>
-    /// <param name="stored">
-    /// The stored address. When it is blank, any address is a move: a credential, or the name of its secret, can be left
-    /// behind by an address that was cleared.
-    /// </param>
-    /// <param name="next">The next address.</param>
-    /// <returns><see langword="true"/> when the credential must not be kept.</returns>
-    public static bool IsMove(string stored, string next)
-        => string.IsNullOrWhiteSpace(stored)
+    /// <param name="current">The stored address.</param>
+    /// <param name="next">The address that replaces it.</param>
+    /// <returns><see langword="true"/> when the stored credential must not be kept.</returns>
+    public static bool IsMove(string current, string next)
+        => string.IsNullOrWhiteSpace(current)
             ? !string.IsNullOrWhiteSpace(next)
-            : !IsSameServer(stored, next);
+            : !IsSameServer(current, next);
 }

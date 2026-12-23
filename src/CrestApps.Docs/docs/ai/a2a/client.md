@@ -49,6 +49,8 @@ Sensitive fields (API keys, passwords, secrets, private keys, certificates) are 
 
 A stored credential belongs to the server it was entered for. When you change the scheme, host or port of the endpoint, the page asks for it again. A change of the **Token endpoint** does the same for the OAuth 2.0 credentials. Another path on the same server keeps them. To use the same Orchard Core secret for another server, you need the **View secrets** permission.
 
+The `A2AConnection` recipe step encrypts them too: a credential in clear text is encrypted whatever the case its name is written in, and an update that leaves a credential out or empty keeps the stored one while the connection stays on the same server. The additional headers are kept the same way when an update leaves them out, and an empty object (`"AdditionalHeaders": {}`) removes them. An update that moves the endpoint, or the OAuth 2.0 token endpoint, to another scheme, host or port must bring the credential again; one that moves the endpoint must bring the additional headers again too.
+
 For the OAuth-based options, **Token endpoint**, **Client ID**, and **Scopes** are shared across the OAuth 2.0 auth types in the editor and are preserved when you save the connection.
 
 ---
@@ -61,7 +63,7 @@ Once connections are created, you can assign them to specific AI profiles, profi
 
 ## Moving Connections to Another Site
 
-With **Recipes**, the `A2AConnection` recipe step creates or updates connections, matched by `ItemId`. With **Deployment**, the **A2A connections** deployment step writes every connection as that recipe step. The credentials and the additional headers are left out; the names of the Orchard Core secrets a connection uses are kept. Enter the credentials on the other site, or create the secrets there first. A recipe that moves a stored connection to another server removes its credentials and the names of their secrets, unless it brings them or names a secret for them.
+With **Recipes**, the `A2AConnection` recipe step creates or updates connections, matched by `ItemId`. With **Deployment**, the **A2A connections** deployment step writes every connection as that recipe step. The credentials and the additional headers are left out; the names of the Orchard Core secrets a connection uses are kept. Enter the credentials on the other site, or create the secrets there first.
 
 ## How Agent Connections Work
 
