@@ -32,7 +32,7 @@
         var node = document.createElement('div');
         node.textContent = value == null ? '' : String(value);
 
-        return node.innerHTML.replace(/"/g, '&quot;');
+        return node.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function initialize(root) {

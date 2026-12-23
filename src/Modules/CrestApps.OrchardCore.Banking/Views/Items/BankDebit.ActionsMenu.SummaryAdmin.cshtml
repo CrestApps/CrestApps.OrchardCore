@@ -20,7 +20,7 @@
 }
 @if (canManage && debit.Status == BankDebitStatus.Created)
 {
-    <a asp-controller="BankDebits" asp-action="Cancel" asp-route-id="@debit.ItemId" class="dropdown-item text-danger" data-title="@T["Cancel the debit"]" data-message="@T["Take nothing from the account of {0}? What it pays is owed again.", Html.Encode(debit.PayerName)]" data-url-af="RemoveUrl UnsafeUrl">@T["Cancel"]</a>
+    <a asp-controller="BankDebits" asp-action="Cancel" asp-route-id="@debit.ItemId" class="dropdown-item text-danger" data-title="@T["Cancel the debit"]" data-message="@T["Take nothing from the account of {0}? What it pays is owed again.", debit.PayerName]" data-url-af="RemoveUrl UnsafeUrl">@T["Cancel"]</a>
 }
 @if (!hasFile && !(canManage && (debit.NeedsReview || (debit.Status == BankDebitStatus.Created))))
 {
