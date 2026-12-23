@@ -1,0 +1,28 @@
+@using CrestApps.OrchardCore.Currencies
+@using Microsoft.AspNetCore.Authorization
+
+@inject IAuthorizationService AuthorizationService
+
+@model ShapeViewModel<BankDebit>
+
+@{
+    var debit = Model.Value;
+    var canManage = await AuthorizationService.AuthorizeAsync(User, BankDebitsPermissions.ManageBankDebits);
+    var hasFile = !string.IsNullOrEmpty(debit.Current?.FileId) && await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.ViewAchFiles);
+}
+@if (hasFile)
+{
+    <a asp-controller="AchFiles" asp-action="Details" asp-route-id="@debit.Current.FileId" class="dropdown-item">@T["Show the file"]</a>
+}
+@if (canManage && debit.NeedsReview)
+{
+    <a asp-controller="BankDebits" asp-action="Review" asp-route-id="@debit.ItemId" class="dropdown-item">@T["Record as reviewed"]</a>
+}
+@if (canManage && debit.Status == BankDebitStatus.Created)
+{
+    <a asp-controller="BankDebits" asp-action="Cancel" asp-route-id="@debit.ItemId" class="dropdown-item text-danger" data-title="@T["Cancel the debit"]" data-message="@T["Take nothing from the account of {0}? What it pays is owed again.", Html.Encode(debit.PayerName)]" data-url-af="RemoveUrl UnsafeUrl">@T["Cancel"]</a>
+}
+@if (!hasFile && !(canManage && (debit.NeedsReview || (debit.Status == BankDebitStatus.Created))))
+{
+    <span class="dropdown-item-text text-secondary">@T["No action"]</span>
+}

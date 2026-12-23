@@ -4,7 +4,7 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using Microsoft.AspNetCore.Authorization;
 
-namespace CrestApps.OrchardCore.Checkout.Services;
+namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
 /// <summary>
 /// Decides whose saved payment methods a signed-in person manages from their storefront account: the parties they have

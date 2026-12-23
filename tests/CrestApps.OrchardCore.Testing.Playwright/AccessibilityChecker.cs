@@ -91,7 +91,9 @@ public static class AccessibilityChecker
           for (const button of document.querySelectorAll('button, .btn, input[type=submit], input[type=button]')) {
             if (!visible(button) || button.matches('.visually-hidden, .visually-hidden *')) continue;
             const rect = button.getBoundingClientRect();
-            if (rect.width < 24 || rect.height < 24) findings.push('target-size: ' + describe(button) + ': ' + Math.round(rect.width) + ' x ' + Math.round(rect.height) + ' px');
+            // Orchard Core's own notifications are named, so their close button is told from one of ours.
+            const notification = button.closest('.oc-notify-toast-container') ? '.oc-notify-toast-container ' : '';
+            if (rect.width < 24 || rect.height < 24) findings.push('target-size: ' + notification + describe(button) + ': ' + Math.round(rect.width) + ' x ' + Math.round(rect.height) + ' px');
           }
 
           for (const image of document.querySelectorAll('img')) {

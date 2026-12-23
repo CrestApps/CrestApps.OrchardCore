@@ -45,12 +45,23 @@ public interface ISavedPaymentMethodStore
     /// <summary>
     /// Gets the owner's default payment method: the one marked default for the provider's current mode, or else the newest
     /// one that has not expired. One whose mode was never recorded comes after one known to be of the current mode.
-    /// One kept in the provider's other mode (a test card on a live site) is never the default. Returns
+    /// One kept in the provider's other mode (a test card on a live site) is never the default. One that is suspended
+    /// (<see cref="SavedPaymentMethod.IsSuspended"/>) is returned like any other: a charge waits for it. Returns
     /// <see langword="null"/> when the owner kept none that can still be charged.
     /// </summary>
     /// <param name="owner">The party the payment methods belong to.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<CustomerPaymentMethod> GetDefaultAsync(PartyRef owner, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists a page of the payment methods kept with a provider, whoever they belong to, the oldest first. A provider uses it
+    /// to bring them in line with its own records.
+    /// </summary>
+    /// <param name="providerKey">The key of the provider.</param>
+    /// <param name="page">The page, starting with 1.</param>
+    /// <param name="pageSize">How many a page has.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<IReadOnlyList<CustomerPaymentMethod>> ListByProviderAsync(string providerKey, int page, int pageSize, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Keeps a payment method for the owner. A payment method the owner already kept with the same provider and
@@ -68,13 +79,32 @@ public interface ISavedPaymentMethodStore
 
     /// <summary>
     /// Makes one of the owner's payment methods their default in the provider's current mode; the default of its other mode
-    /// stays. Returns <see langword="false"/> when the owner has none with that identifier, or when it was kept in the
-    /// provider's other mode and can't be charged now.
+    /// stays. Returns <see langword="false"/> when the owner has none with that identifier, or when it can't be charged now:
+    /// it was kept in the provider's other mode, or is suspended.
     /// </summary>
     /// <param name="owner">The party the payment method belongs to.</param>
     /// <param name="id">The identifier of the kept payment method.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<bool> SetDefaultAsync(PartyRef owner, string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Waits until nobody else is changing the owner's payment methods, and keeps others from changing them until the changes
+    /// of this unit of work are saved. Read what a change depends on after this. The members that change something do it by
+    /// themselves.
+    /// </summary>
+    /// <param name="owner">The party the payment methods belong to.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task LockAsync(PartyRef owner, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gives one of the owner's payment methods a new identifier. What names the old one, such as a payment authorization, no
+    /// longer counts for it. Everything else stays, also whether it is the default. Returns <see langword="false"/> when the
+    /// owner has none with that identifier.
+    /// </summary>
+    /// <param name="owner">The party the payment method belongs to.</param>
+    /// <param name="id">The identifier of the kept payment method.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<bool> RenewIdAsync(PartyRef owner, string id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Records that a payment method was charged successfully without the owner present.

@@ -27,6 +27,14 @@ public sealed class RecurringPlan : InvoicingDocument
     public DateOnly? EndDate { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the <c>IRecurringPlanSource</c> that decides what each run bills, such as an agreement's
+    /// billing; <see langword="null"/> for a plan that bills its own <see cref="InvoicingDocument.Lines"/>. The lines of a
+    /// plan with a source only show what a run is expected to bill, and the plan makes no invoice while the feature with
+    /// its source is off: its runs wait, and are made once the feature is on again.
+    /// </summary>
+    public string Source { get; set; }
+
+    /// <summary>
     /// Gets or sets how many runs the plan makes in all, if it ends after a number of runs.
     /// </summary>
     public int? MaxRuns { get; set; }

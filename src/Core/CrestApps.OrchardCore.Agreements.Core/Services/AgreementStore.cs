@@ -47,6 +47,10 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
     /// </summary>
     protected override bool CheckConcurrency => true;
 
+    /// <inheritdoc/>
+    protected override IReadOnlyList<string> SearchedColumns
+        => [nameof(AgreementIndex.Name), nameof(AgreementIndex.Number)];
+
     /// <summary>
     /// Saves an agreement whose terms were only written in another shape, by a step that brings earlier records up to
     /// date: they mean what they did, so nothing is kept of the change, neither an amendment nor closed periods.
@@ -116,6 +120,17 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
 
         _stored.Remove(agreementId ?? string.Empty);
     }
+
+    /// <summary>
+    /// Gives the amendments of an agreement that are saved.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The amendments, in no order.</returns>
+    internal async Task<IReadOnlyList<AgreementAmendment>> ListAmendmentsAsync(string agreementId, CancellationToken cancellationToken = default)
+        => string.IsNullOrEmpty(agreementId)
+            ? []
+            : [.. await Session.Query<AgreementAmendment, AgreementAmendmentIndex>(index => index.AgreementId == agreementId, collection: CollectionName).ListAsync(cancellationToken)];
 
     /// <summary>
     /// Gives the other versions of an agreement: the ones it renewed, the nearest first, and the ones that renewed it. Only

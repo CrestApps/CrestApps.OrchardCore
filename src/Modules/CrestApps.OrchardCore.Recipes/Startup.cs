@@ -33,7 +33,6 @@ public sealed class Startup : StartupBase
         services.AddSingleton<IViewLocationExpanderProvider, DeploymentJsonViewLocationExpander>();
 
         services.AddScoped<IRecipeStep, SettingsRecipeStep>();
-        services.AddScoped<IRecipeStep, CustomSettingsRecipeStep>();
         services.AddScoped<IRecipeStep, CommandRecipeStep>();
         services.AddScoped<IRecipeStep, RecipesRecipeStep>();
         services.AddScoped<IRecipeStep, ReloadTenantRecipeStep>();
@@ -146,7 +145,7 @@ public sealed class UsersRecipeStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the CustomUserSettingsRecipe feature.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.UsersCustomUserSettings)]
+[RequireFeatures(OrchardCoreFeatureIds.Users)]
 public sealed class CustomUserSettingsRecipeStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -536,7 +535,6 @@ public sealed class TemplatesRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, TemplatesRecipeStep>();
-        services.AddScoped<IRecipeStep, AdminTemplatesRecipeStep>();
     }
 }
 
@@ -664,6 +662,50 @@ public sealed class DeploymentRecipeStartup : StartupBase
         services.AddDeploymentStepSchema<IndexProfileDeploymentStepSchema>();
         services.AddDeploymentStepSchema<ResetIndexDeploymentStepSchema>();
         services.AddDeploymentStepSchema<RebuildIndexDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AdminMenuDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AdminSchemesDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AllDataTranslationsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AllFeatureProfilesDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AllLayersDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AllMediaProfilesDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AllQueriesDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AllRolesDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AllShortcodeTemplatesDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AllSitemapsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AllUsersDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AllWorkflowTypeDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AzureADDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<ExportContentToDeploymentTargetDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<FacebookLoginDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<MicrosoftAccountDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<OpenIdServerDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<OpenIdValidationDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<PlacementsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<SearchSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<ThemesDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AdminSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AuditTrailSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AuditTrailTrimmingSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<AuditTrailUserEventSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<ChangeEmailSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<ContentAuditTrailSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<CorsSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<DebugSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<ExportContentToDeploymentTargetSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<ExternalLoginSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<ExternalRegistrationSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<GoogleAnalyticsSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<GoogleAuthenticationSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<GoogleTagManagerSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<HttpsSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<LocalizationSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<LoginSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<ReCaptchaSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<RegistrationSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<ResetPasswordSettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<ReverseProxySettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<SecuritySettingsDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<TaxonomyContentsAdminListSettingsDeploymentStepSchema>();
 
         services.AddScoped<IRecipeStep, DeploymentRecipeStep>();
     }
@@ -849,7 +891,7 @@ public sealed class GitHubAuthenticationSettingsRecipeStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the TwitterSettingsRecipe feature.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.TwitterSignin)]
+[RequireFeatures(OrchardCoreFeatureIds.Twitter)]
 public sealed class TwitterSettingsRecipeStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -861,7 +903,7 @@ public sealed class TwitterSettingsRecipeStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the OpenIdManagementRecipe feature.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.OpenIdManagement)]
+[RequireFeatures(OrchardCoreFeatureIds.OpenIdServer)]
 public sealed class OpenIdManagementRecipeStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -1031,7 +1073,7 @@ public sealed class MediaSchemaStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the ListSchema feature.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.List)]
+[RequireFeatures(OrchardCoreFeatureIds.Lists)]
 public sealed class ListSchemaStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -1063,7 +1105,6 @@ public sealed class WidgetsSchemaStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IContentSchemaDefinition, WidgetsListPartSchema>();
-        services.AddScoped<IContentSchemaDefinition, LayerMetadataSchema>();
     }
 }
 
@@ -1100,6 +1141,11 @@ public sealed class MenuSchemaStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IContentSchemaDefinition, HtmlMenuItemPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, ContentMenuItemPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, LinkMenuItemPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, MenuItemPermissionPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, MenuItemsListPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, MenuPartSchema>();
     }
 }
 
@@ -1130,7 +1176,7 @@ public sealed class SpatialSchemaStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the AuditTrailSchema feature.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.AuditTrail)]
+[RequireFeatures(OrchardCoreFeatureIds.AuditTrail, OrchardCoreFeatureIds.Contents)]
 public sealed class AuditTrailSchemaStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -1148,6 +1194,8 @@ public sealed class TaxonomiesSchemaStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IContentSchemaDefinition, TaxonomyFieldSchema>();
+        services.AddScoped<IContentSchemaDefinition, TaxonomyPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, TermPartSchema>();
     }
 }
 
@@ -1160,6 +1208,7 @@ public sealed class ContentLocalizationSchemaStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IContentSchemaDefinition, LocalizationSetContentPickerFieldSchema>();
+        services.AddScoped<IContentSchemaDefinition, LocalizationPartSchema>();
     }
 }
 
@@ -1462,6 +1511,7 @@ public sealed class LayersSiteSettingsSchemaStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ISiteSettingsSchemaDefinition, LayerSettingsSchema>();
+        services.AddScoped<IContentSchemaDefinition, LayerMetadataSchema>();
     }
 }
 
@@ -1540,7 +1590,7 @@ public sealed class RobotsSiteSettingsSchemaStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the sitemaps robots settings schema feature.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Sitemaps)]
+[RequireFeatures(OrchardCoreFeatureIds.Sitemaps, OrchardCoreFeatureIds.Seo)]
 public sealed class SitemapsRobotsSiteSettingsSchemaStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -1680,7 +1730,6 @@ public sealed class TwoFactorLoginSiteSettingsSchemaStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ISiteSettingsSchemaDefinition, TwoFactorLoginSettingsSchema>();
-        services.AddScoped<ISiteSettingsSchemaDefinition, RoleLoginSettingsSchema>();
     }
 }
 
@@ -1790,6 +1839,8 @@ public sealed class DataConnectorsRecipeStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, DataConnectionRecipeStep>();
         services.AddScoped<IRecipeStep, ConnectedDataSetRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("ConnectedDataSetDeploymentStep", "Connected data sets", "Exports connected data sets.", "ItemIds");
+        services.AddRecordsDeploymentStepSchema("DataConnectionDeploymentStep", "Data connections", "Exports data connections, without their credentials.", "ItemIds");
     }
 }
 
@@ -1802,6 +1853,7 @@ public sealed class ProductsRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, CurrenciesRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("CurrencyDeploymentStep", "Currencies", "Exports currencies.", "CurrencyIds");
     }
 }
 
@@ -1814,6 +1866,7 @@ public sealed class TimeZonesRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, TimeZoneMapsRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("TimeZoneMapDeploymentStep", "Time zone maps", "Exports time zone maps.", "MapIds");
     }
 }
 
@@ -1838,6 +1891,7 @@ public sealed class InventoryRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, StockRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("StockDeploymentStep", "Stock", "Exports how many units of each product and variant are on hand.");
     }
 }
 
@@ -1850,6 +1904,7 @@ public sealed class StripeRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, StripeSettingsRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("StripeSettingsDeploymentStep", "Stripe settings", "Exports the Stripe settings, without the secrets they hold.");
     }
 }
 
@@ -1862,6 +1917,247 @@ public sealed class CrestAppsUsersRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, IndexUsersRecipeStep>();
+    }
+}
+
+/// <summary>
+/// Registers the recipe schemas of The Admin Theme.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.TheAdmin)]
+public sealed class TheAdminRecipeStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IRecipeStep, AdminSchemesRecipeStep>();
+    }
+}
+
+/// <summary>
+/// Registers the recipe schemas of the Custom Settings feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.CustomSettings)]
+public sealed class CustomSettingsRecipeStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IRecipeStep, CustomSettingsRecipeStep>();
+    }
+}
+
+/// <summary>
+/// Registers the recipe schemas of the Admin Templates feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.AdminTemplates)]
+public sealed class AdminTemplatesRecipeStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IRecipeStep, AdminTemplatesRecipeStep>();
+    }
+}
+
+/// <summary>
+/// Registers the content schemas of the Archive Later feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.ArchiveLater)]
+public sealed class ArchiveLaterSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IContentSchemaDefinition, ArchiveLaterPartSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the content schemas of the Admin Dashboard feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.AdminDashboard)]
+public sealed class AdminDashboardSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IContentSchemaDefinition, DashboardPartSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the content schemas of the Meta Social Plugins Widgets feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.FacebookWidgets)]
+public sealed class FacebookWidgetsSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IContentSchemaDefinition, FacebookPluginPartSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the content schemas of the Forms feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Forms)]
+public sealed class FormsSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IContentSchemaDefinition, ButtonPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, FormElementLabelPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, FormElementPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, FormElementValidationPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, FormInputElementPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, FormInputElementVisibilityPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, FormPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, InputPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, LabelPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, SelectPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, TextAreaPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, ValidationPartSchema>();
+        services.AddScoped<IContentSchemaDefinition, ValidationSummaryPartSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the content schemas of the ReCaptcha feature for forms.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.ReCaptcha, OrchardCoreFeatureIds.Forms)]
+public sealed class ReCaptchaFormsSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IContentSchemaDefinition, ReCaptchaPartSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the content schemas of the Search feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Search, OrchardCoreFeatureIds.Contents)]
+public sealed class SearchSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IContentSchemaDefinition, SearchFormPartSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the content schemas of the Sitemaps feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Sitemaps)]
+public sealed class SitemapsSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IContentSchemaDefinition, SitemapPartSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the site settings schemas of the Content Quick Navigation feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.ContentsQuickNavigation)]
+public sealed class ContentQuickNavigationSiteSettingsSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ISiteSettingsSchemaDefinition, ContentQuickNavigationSettingsSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the site settings schemas of the Content Version Pruning feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.ContentsVersionPruning)]
+public sealed class ContentVersionPruningSiteSettingsSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ISiteSettingsSchemaDefinition, ContentVersionPruningSettingsSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the site settings schemas of the CORS feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Cors)]
+public sealed class CorsSiteSettingsSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ISiteSettingsSchemaDefinition, CorsSettingsSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the site settings schemas of the Settings feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Settings)]
+public sealed class DebugSiteSettingsSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ISiteSettingsSchemaDefinition, DebugSettingsSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the site settings schemas of the Media feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Media)]
+public sealed class MediaSiteSettingsSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ISiteSettingsSchemaDefinition, MediaApiSettingsSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, MediaTokenSettingsSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the site settings schemas of the OpenAPI feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.OpenApi)]
+public sealed class OpenApiSiteSettingsSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ISiteSettingsSchemaDefinition, OpenApiSettingsSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the site settings schemas that require two-factor authentication for chosen roles.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Users2FA, OrchardCoreFeatureIds.Roles)]
+public sealed class RoleLoginSiteSettingsSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ISiteSettingsSchemaDefinition, RoleLoginSettingsSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the site settings schemas of the Users Audit Trail feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.UsersAuditTrail)]
+public sealed class AuditTrailUserEventSiteSettingsSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ISiteSettingsSchemaDefinition, AuditTrailUserEventSettingsSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the site settings schemas of the User Security feature.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.UsersSecurity)]
+public sealed class UserSecuritySiteSettingsSchemaStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ISiteSettingsSchemaDefinition, UserSecuritySettingsSchema>();
     }
 }
 

@@ -13,12 +13,7 @@ internal sealed class ConditionalFieldSettingsSchema : IContentSchemaDefinition
     /// <summary>
     /// The field types the settings are described for: Orchard Core's and the CrestApps fields.
     /// </summary>
-    public static readonly string[] FieldTypes =
-    [
-        "TextField", "BooleanField", "NumericField", "DateField", "DateTimeField", "TimeField", "MultiTextField",
-        "ContentPickerField", "UserPickerField", "LocalizationSetContentPickerField", "LinkField", "HtmlField",
-        "MarkdownField", "TaxonomyField", "MediaField", "YoutubeField", "GeoPointField", "PhoneField", "AddressField",
-    ];
+    public static IReadOnlyList<string> FieldTypes => ContentSettingsSchemaDefinition.FieldTypes;
 
     private static readonly JsonSchemaBuilder _schema = new JsonSchemaBuilder()
         .Type(SchemaValueType.Object)

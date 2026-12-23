@@ -45,7 +45,7 @@ internal sealed class LatePaymentHarness
 
     private readonly ServiceProvider _services;
 
-    public LatePaymentHarness(decimal owed = 100m, int[] chargeRetryDays = null, string staffName = null)
+    public LatePaymentHarness(decimal owed = 100m, int[] chargeRetryDays = null, string staffName = null, ITransactionEventHandler firstEventHandler = null)
     {
         Clock = new TestClock(Start);
         Attempts = new InMemoryPaymentAttemptStore { Clock = Clock };
@@ -107,6 +107,12 @@ internal sealed class LatePaymentHarness
         services.AddSingleton(cards.Object);
         services.AddSingleton(issues.Object);
         services.AddSingleton<ITransactionStore>(Transactions);
+
+        if (firstEventHandler is not null)
+        {
+            services.AddSingleton(firstEventHandler);
+        }
+
         services.AddSingleton<ITransactionEventHandler>(Events);
         services.AddSingleton<IPaymentRefundStore>(Refunds);
         services.AddSingleton<ITransactionManager>(sp => new TransactionManager(Transactions, [], sp, NullLogger<CrestApps.Core.Services.CatalogManager<Transaction>>.Instance));
@@ -184,12 +190,14 @@ internal sealed class LatePaymentHarness
             distributedLock,
             new PassThroughStringLocalizer<PaymentInFlightGate>()));
         services.AddSingleton<ICheckoutPaymentGate>(Gate);
+        services.AddSingleton<ITransactionChargeHold>(Hold);
         services.AddSingleton<IPaymentEvent>(sp => new TransactionPaymentReturnedHandler(sp));
         services.AddSingleton<IPaymentEvent>(PaymentEvents);
         services.Configure<PaymentFailureRetryOptions>(options =>
         {
             options.RetryDays[PaymentFailureKinds.MethodInvalid] = [];
             options.RetryDays[PaymentFailureKinds.AuthorizationRevoked] = [];
+            options.RetryDays[PaymentFailureKinds.NotRepeatable] = [];
         });
         services.AddSingleton<IPaymentResolutionService>(sp => new DefaultPaymentResolutionService(
             Attempts,
@@ -200,7 +208,7 @@ internal sealed class LatePaymentHarness
             distributedLock,
             session,
             Clock,
-            Options.Create(new PaymentResolutionOptions()),
+            Options.Create(ResolutionOptions),
             sp,
             NullLogger<DefaultPaymentResolutionService>.Instance,
             new PassThroughStringLocalizer<DefaultPaymentResolutionService>()));
@@ -209,6 +217,8 @@ internal sealed class LatePaymentHarness
     }
 
     public TestClock Clock { get; }
+
+    public PaymentResolutionOptions ResolutionOptions { get; } = new();
 
     public SlowPaymentProvider Provider { get; } = new();
 
@@ -226,6 +236,11 @@ internal sealed class LatePaymentHarness
     /// Gets a check of another module that can refuse a payment before the provider is asked.
     /// </summary>
     public RefusingGate Gate { get; } = new();
+
+    /// <summary>
+    /// Gets what another module has charges wait for.
+    /// </summary>
+    public ChargeHold Hold { get; } = new();
 
     public InMemoryPaymentAttemptStore Attempts { get; }
 
@@ -370,6 +385,17 @@ internal sealed class ReturnRecorder : PaymentEventBase
 
         return Task.CompletedTask;
     }
+}
+
+/// <summary>
+/// Has charges wait while it has a reason.
+/// </summary>
+internal sealed class ChargeHold : ITransactionChargeHold
+{
+    public string Reason { get; set; }
+
+    public Task<string> GetReasonAsync(Transaction transaction, CancellationToken cancellationToken = default)
+        => Task.FromResult(Reason);
 }
 
 /// <summary>

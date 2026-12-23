@@ -80,7 +80,7 @@ internal static class AgreementEntitlementRows
                 : null;
 
             var overageRate = setsPrices ? row.OverageRate : entitlement.OverageRate;
-            entitlement.OverageRate = kind == EntitlementKind.Hours && overageRate is > 0m ? overageRate : null;
+            entitlement.OverageRate = kind == EntitlementKind.Hours && overageRate is >= 0m ? overageRate : null;
             entitlement.Purchases ??= [];
 
             if (purchasedUtc is not null && row.PurchaseAmount is { } amount && amount != 0 && row.PurchaseFrom is { } from && row.PurchaseTo is { } to)

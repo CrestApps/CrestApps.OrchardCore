@@ -48,8 +48,8 @@ internal sealed class AIProfileClaudeDisplayDriver : DisplayDriver<AIProfile>
             model.ClaudeEffortLevel = claudeSettings.EffortLevel;
 
             var siteSettings = await _siteService.GetSettingsAsync<ClaudeSettings>();
-            model.IsClaudeConfigured = siteSettings.IsConfigured();
-            model.AvailableModels = await LoadModelsAsync(siteSettings, model.ClaudeModel);
+            model.IsClaudeConfigured = siteSettings.IsConfigured(await _siteService.GetSettingsAsync<ClaudeSecretSettings>());
+            model.AvailableModels = await LoadModelsAsync(siteSettings, model.IsClaudeConfigured, model.ClaudeModel);
         }).Location(l => l.Zone("Content", "3.6").Card(CommonLocalizationSources.General, "1"));
     }
 
@@ -71,15 +71,14 @@ internal sealed class AIProfileClaudeDisplayDriver : DisplayDriver<AIProfile>
         return Edit(profile, context);
     }
 
-    private async Task<IList<SelectListItem>> LoadModelsAsync(ClaudeSettings siteSettings, string selectedModel)
+    private async Task<IList<SelectListItem>> LoadModelsAsync(ClaudeSettings siteSettings, bool isConfigured, string selectedModel)
     {
-        if (siteSettings.AuthenticationType != ClaudeAuthenticationType.ApiKey ||
-            string.IsNullOrWhiteSpace(siteSettings.ProtectedApiKey))
+        if (!isConfigured)
         {
             return ClaudeModelSelectListFactory.Build([], selectedModel, siteSettings.DefaultModel);
         }
 
-        var models = await _claudeClientService.ListModelsAsync();
+        var models = await _claudeClientService.ListModelsForEditorAsync();
         return ClaudeModelSelectListFactory.Build(models, selectedModel, siteSettings.DefaultModel);
     }
 }

@@ -267,6 +267,8 @@ On the transaction's page, the **Scheduled Reminders** card has **Pause reminder
 
 A balance charged automatically to the customer's saved card, such as an invoice marked **Charge the customer's saved payment method**, shows a **Charged to a saved payment method** card with the card and the day it is charged, and how many charges were declined so far. The customer gets no reminder that it is owed while the charge is pending. If the card is declined, it is tried again on the retry schedule above; when no try is left, or the card's bank asks the customer to approve the payment, the customer is asked to pay it themselves (an invoice is e-mailed to them) and a payment issue is recorded under **Commerce** → **Payment issues**. **Cancel the charge** stops it, and the customer pays themselves.
 
+While the customer's bank account is being checked again, the charge waits, and the card says so. It is made within an hour after the account is verified. When the check isn't finished after a week, a payment issue is recorded.
+
 ### A payment being processed
 
 Some payments take a few days, such as one from a bank account. Meanwhile the transaction shows **Payment processing**, and its page has a **Payment being processed** card with the amount and when it started. Until the payment goes through or fails:

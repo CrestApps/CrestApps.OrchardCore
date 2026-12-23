@@ -1,0 +1,154 @@
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using CrestApps.Core.AI.Models;
+using CrestApps.Core.Models;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.Core.Security;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
+
+namespace CrestApps.OrchardCore.Tests.Modules.AI.Api;
+
+/// <summary>
+/// The API takes the JSON of a recipe step, which can name a secret. Whoever may manage the records could otherwise send
+/// any secret of the site to an address of their own.
+/// </summary>
+public sealed class AISourceCatalogApiTests
+{
+    private static readonly Permission _manage = new("ManageTestRecords");
+
+    private readonly AIDataSource _stored = new() { ItemId = "ds-1", Source = "Elasticsearch", DisplayText = "Docs" };
+    private readonly List<string> _saved = [];
+
+    [Theory]
+    [InlineData("POST", "Stripe.LiveSecretKey", false, StatusCodes.Status403Forbidden)]
+    [InlineData("POST", "Stripe.LiveSecretKey", true, StatusCodes.Status201Created)]
+    [InlineData("PUT", "Stripe.LiveSecretKey", false, StatusCodes.Status403Forbidden)]
+    [InlineData("PUT", "Stripe.LiveSecretKey", true, StatusCodes.Status200OK)]
+    // Sending back the secret the record already uses takes nothing more.
+    [InlineData("PUT", "Docs.ApiKey", false, StatusCodes.Status200OK)]
+    public async Task Save_NamingAnotherSecret_TakesViewSecrets(string method, string secretName, bool canViewSecrets, int expected)
+    {
+        _stored.SetSecretName("ApiKey", "Docs.ApiKey");
+
+        var status = await SendAsync(method, canViewSecrets, new JsonObject
+        {
+            ["Source"] = "Elasticsearch",
+            ["Properties"] = new JsonObject { [nameof(SecretReferences)] = new JsonObject { ["Names"] = new JsonObject { ["ApiKey"] = secretName } } },
+        });
+
+        Assert.Equal(expected, status);
+        Assert.Equal(expected == StatusCodes.Status403Forbidden ? 0 : 1, _saved.Count);
+    }
+
+    // The body is bound without regard to letter case, and the save reads it that way. A check that read it by exact case
+    // would miss a lowercase "properties" that the save still stores.
+    [Theory]
+    [InlineData("properties", "SecretReferences", "Names")]
+    [InlineData("PROPERTIES", "secretReferences", "names")]
+    [InlineData("pRoPeRtIeS", "SECRETREFERENCES", "NAMES")]
+    public async Task Update_NamingAnotherSecretInAnyLetterCase_TakesViewSecrets(string properties, string secretReferences, string names)
+    {
+        _stored.SetSecretName("ApiKey", "Docs.ApiKey");
+
+        var status = await SendAsync("PUT", canViewSecrets: false, new JsonObject
+        {
+            [properties] = new JsonObject { [secretReferences] = new JsonObject { [names] = new JsonObject { ["ApiKey"] = "Stripe.LiveSecretKey" } } },
+        });
+
+        Assert.Equal(StatusCodes.Status403Forbidden, status);
+        Assert.Empty(_saved);
+    }
+
+    [Theory]
+    [InlineData("POST", StatusCodes.Status201Created)]
+    [InlineData("PUT", StatusCodes.Status200OK)]
+    public async Task Save_WithoutASecret_TakesOnlyTheManagePermission(string method, int expected)
+        => Assert.Equal(expected, await SendAsync(method, canViewSecrets: false, new JsonObject { ["Source"] = "Elasticsearch", ["DisplayText"] = "Docs" }));
+
+    private async Task<int> SendAsync(string method, bool canViewSecrets, JsonObject body)
+    {
+        var manager = new Mock<ISourceCatalogManager<AIDataSource>>();
+
+        manager.Setup(m => m.NewAsync(It.IsAny<string>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()))
+            .Returns((string source, JsonNode data, CancellationToken _) => ValueTask.FromResult(Read(source, data)));
+        manager.Setup(m => m.FindByIdAsync("ds-1", It.IsAny<CancellationToken>()))
+            .Returns(() => ValueTask.FromResult(_stored));
+        manager.Setup(m => m.ValidateAsync(It.IsAny<AIDataSource>(), It.IsAny<CancellationToken>()))
+            .Returns(() => ValueTask.FromResult(new ValidationResultDetails()));
+        manager.Setup(m => m.CreateAsync(It.IsAny<AIDataSource>(), It.IsAny<CancellationToken>()))
+            .Callback(() => _saved.Add("created"));
+        manager.Setup(m => m.UpdateAsync(It.IsAny<AIDataSource>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()))
+            .Callback(() => _saved.Add("updated"));
+
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddSingleton(manager.Object);
+        builder.Services.AddAuthorization();
+        builder.Services.AddSingleton<IAuthorizationService>(new PermissionAuthorizationService(canViewSecrets ? ["ManageTestRecords", "ViewSecrets"] : ["ManageTestRecords"]));
+
+        await using var app = builder.Build();
+        app.MapAISourceCatalogApi<AIDataSource>("records", "TestRecord", "test record", _manage);
+
+        var endpoint = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .Single(candidate => candidate.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods.Contains(method) == true);
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider, User = new ClaimsPrincipal(new ClaimsIdentity("Test")) };
+        context.Request.Method = method;
+        context.Request.ContentType = "application/json";
+        context.Request.RouteValues["id"] = "ds-1";
+        context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(body.ToJsonString()));
+        context.Request.ContentLength = context.Request.Body.Length;
+        context.Features.Set<Microsoft.AspNetCore.Http.Features.IHttpRequestBodyDetectionFeature>(new HasBody());
+        context.Response.Body = new MemoryStream();
+
+        await endpoint.RequestDelegate(context);
+
+        return context.Response.StatusCode;
+    }
+
+    private static AIDataSource Read(string source, JsonNode data)
+    {
+        var item = new AIDataSource { Source = source };
+
+        foreach (var (name, value) in data["Properties"] as JsonObject ?? [])
+        {
+            item.Properties[name] = JsonSerializer.SerializeToElement(value);
+        }
+
+        return item;
+    }
+
+    private sealed class HasBody : Microsoft.AspNetCore.Http.Features.IHttpRequestBodyDetectionFeature
+    {
+        public bool CanHaveBody => true;
+    }
+
+    private sealed class PermissionAuthorizationService : IAuthorizationService
+    {
+        private readonly string[] _granted;
+
+        public PermissionAuthorizationService(string[] granted)
+        {
+            _granted = granted;
+        }
+
+        public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object resource, IEnumerable<IAuthorizationRequirement> requirements)
+            => Task.FromResult(requirements.OfType<PermissionRequirement>().All(requirement => _granted.Contains(requirement.Permission.Name))
+                ? AuthorizationResult.Success()
+                : AuthorizationResult.Failed());
+
+        public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object resource, string policyName)
+            => throw new NotSupportedException();
+    }
+}

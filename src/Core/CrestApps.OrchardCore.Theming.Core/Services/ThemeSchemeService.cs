@@ -57,7 +57,9 @@ public sealed class ThemeSchemeService : IThemeSchemeService
         _documentManager = documentManager;
         _httpContextAccessor = httpContextAccessor;
         _memoryCache = memoryCache;
-        CookieName = shellSettings.Name + CookieSuffix;
+
+        // A tenant's name can have letters a cookie's name can't.
+        CookieName = Uri.EscapeDataString(shellSettings.Name) + CookieSuffix;
     }
 
     /// <inheritdoc/>

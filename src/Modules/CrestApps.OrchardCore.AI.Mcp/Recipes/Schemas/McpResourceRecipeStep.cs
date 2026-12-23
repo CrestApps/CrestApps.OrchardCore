@@ -42,7 +42,8 @@ public sealed class McpResourceRecipeStep : IRecipeStep
             .Description("Source-specific resource metadata grouped by metadata object name. Known built-in metadata objects are FtpConnectionMetadata and SftpConnectionMetadata, and extra objects are allowed for future resource sources.")
             .Properties(
                 ("FtpConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildFtpConnectionMetadataSchema()),
-                ("SftpConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildSftpConnectionMetadataSchema()))
+                ("SftpConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildSftpConnectionMetadataSchema()),
+                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema(AIConnectionMetadataSchemaBuilders.FileTransferCredentials)))
             .AdditionalProperties(true);
 
         var resourceSchema = new JsonSchemaBuilder()
@@ -62,7 +63,7 @@ public sealed class McpResourceRecipeStep : IRecipeStep
 
         return RecipeStepSchemaBuilders.BuildNamedStep(
             "McpResource",
-            [("Resources", RecipeStepSchemaBuilders.Array(resourceSchema, 1).Description("The MCP resources to create or update."))],
+            [("Resources", RecipeStepSchemaBuilders.Array(resourceSchema).Description("The MCP resources to create or update."))],
             ["Resources"]);
     }
 }

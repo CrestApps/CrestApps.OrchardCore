@@ -16,13 +16,12 @@
     };
 
     const storeScheme = (picker, scheme) => {
-        const name = encodeURIComponent(picker.dataset.cookieName);
         const secure = window.location.protocol === 'https:' ? '; secure' : '';
         const value = scheme === picker.dataset.defaultScheme
             ? '; max-age=0'
             : `${encodeURIComponent(scheme)}; max-age=${oneYearInSeconds}`;
 
-        document.cookie = `${name}=${value}; path=/; samesite=lax${secure}`;
+        document.cookie = `${picker.dataset.cookieName}=${value}; path=/; samesite=lax${secure}`;
     };
 
     document.addEventListener('click', event => {

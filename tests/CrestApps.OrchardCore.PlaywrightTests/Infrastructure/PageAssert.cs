@@ -14,6 +14,13 @@ public static class PageAssert
     public const string AdminThemePhoneTitle = "one-h1: page: 0 visible h1 headings";
 
     /// <summary>
+    /// The finding of the close button of Orchard Core's own notification, which its themes show after an action in
+    /// <c>.oc-notify-toast-container</c>. A small close button anywhere else, a toast of this repository included, still
+    /// fails the page.
+    /// </summary>
+    public const string NotificationClose = "target-size: .oc-notify-toast-container button.btn-close";
+
+    /// <summary>
     /// Fails when the page recorded a problem or the checks found something in this repository's markup.
     /// </summary>
     /// <param name="name">The page's name in the message, such as its path.</param>
@@ -25,7 +32,8 @@ public static class PageAssert
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        var upstreamStarts = moreUpstreamFindings?.ToList() ?? [];
+        // Any page can show a notification, in every theme.
+        List<string> upstreamStarts = [NotificationClose, .. moreUpstreamFindings ?? []];
 
         if (page.Viewport.IsMobile)
         {

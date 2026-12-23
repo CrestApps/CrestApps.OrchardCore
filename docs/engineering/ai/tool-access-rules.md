@@ -219,7 +219,7 @@
 | `draftEstimate` | Invoicing | Write | Permission `ManageEstimates` |
 | `draftInvoice` | Invoicing | Write | Permission `ManageInvoices` |
 | `duplicate_slide` | CrestApps.Core.AI.Documents | - | Anyone |
-| `editWorkflowDraft` | AI.Agent | Write | Permission `ManageWorkflows` |
+| `editWorkflowDraft` | AI.Agent | Write | Policy `EditWorkflowDraftPolicy` |
 | `edit_pdf_content` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `edit_pdf_form` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `edit_pdf_metadata` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |

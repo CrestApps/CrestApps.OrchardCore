@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -81,7 +82,7 @@ internal sealed class DisbursementsWorkflowObserver : IDisbursementObserver, IDi
         {
             ["DisbursementId"] = disbursement.ItemId,
             ["PayeeName"] = disbursement.PayeeName,
-            ["Amount"] = disbursement.Amount,
+            ["Amount"] = AccountCheckAmounts.Visible(disbursement.SourceKind, disbursement.Amount),
             ["Currency"] = disbursement.Currency,
             ["Method"] = disbursement.Method,
             ["Status"] = disbursement.Status.ToString(),
@@ -111,7 +112,7 @@ internal sealed class DisbursementsWorkflowObserver : IDisbursementObserver, IDi
             ["SourceBankAccountName"] = batch.SourceBankAccountName,
             ["EffectiveDate"] = batch.EffectiveDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             ["Count"] = batch.Count,
-            ["TotalAmount"] = batch.TotalAmount,
+            ["TotalAmount"] = AccountCheckAmounts.Visible(batch.SourceKind, batch.TotalAmount),
             ["Currency"] = batch.Currency,
             ["Status"] = batch.Status.ToString(),
             ["PreviousStatus"] = change.PreviousStatus?.ToString(),

@@ -22,8 +22,9 @@
                     signal: request.signal,
                 });
 
-                // There is nothing to draw while a color is still being typed (204), and the last preview stays.
-                if (response.status === 200) {
+                // There is nothing to draw while a color is still being typed (204), and the last preview stays. A session that
+                // ended is redirected to the login page, which is no stylesheet.
+                if (response.status === 200 && !response.redirected) {
                     sheet.replaceSync(await response.text());
                 }
             } catch (error) {

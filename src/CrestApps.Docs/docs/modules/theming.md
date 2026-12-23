@@ -54,6 +54,60 @@ Front-end views should use Bootstrap's classes and variables (`btn-primary`, `te
 
 The theme's `Branding` shape shows them. A template or a theme that replaces `Branding` takes over, and the settings then have no effect unless it reads `IThemeBrandingService`.
 
+## Add your own settings
+
+The page behind the **Settings** button of the theme, in **Design** → **Themes**, is an ordinary group of Orchard Core's site settings, and every setting on it is a shape. A module or a theme adds its own with a site display driver for the group `ThemingConstants.SettingsGroupId` (`site-theme`):
+
+```csharp
+public sealed class ContosoFooterSettingsDisplayDriver : SiteDisplayDriver<ContosoFooterSettings>
+{
+    private static readonly LocalizationSource _footerSource = LocalizationSource.Create<ContosoFooterSettingsDisplayDriver>("Footer");
+
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IAuthorizationService _authorizationService;
+
+    public ContosoFooterSettingsDisplayDriver(IHttpContextAccessor httpContextAccessor, IAuthorizationService authorizationService)
+    {
+        _httpContextAccessor = httpContextAccessor;
+        _authorizationService = authorizationService;
+    }
+
+    protected override string SettingsGroupId
+        => ThemingConstants.SettingsGroupId;
+
+    public override IDisplayResult Edit(ISite site, ContosoFooterSettings settings, BuildEditorContext context)
+        => Initialize<ContosoFooterSettingsViewModel>("ContosoFooterSettings_Edit", model => model.Text = settings.Text)
+            .Location(l => l.Zone("Content", "3").Card(_footerSource, "30"))
+            .RenderWhen(AuthorizeAsync)
+            .OnGroup(SettingsGroupId);
+
+    public override async Task<IDisplayResult> UpdateAsync(ISite site, ContosoFooterSettings settings, UpdateEditorContext context)
+    {
+        if (!await AuthorizeAsync())
+        {
+            return null;
+        }
+
+        var model = new ContosoFooterSettingsViewModel();
+
+        await context.Updater.TryUpdateModelAsync(model, Prefix);
+
+        settings.Text = model.Text;
+
+        return Edit(site, settings, context);
+    }
+
+    private Task<bool> AuthorizeAsync()
+        => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ThemingPermissions.ManageSiteTheme);
+}
+```
+
+Register it with `services.AddSiteDisplayDriver<ContosoFooterSettingsDisplayDriver>()` and add the view `ContosoFooterSettings.Edit.cshtml`. Keep the permission check in the driver: the page also opens for anyone with Orchard Core's `ManageSettings` permission, who may not have `ManageSiteTheme`. The settings are saved together with the others.
+
+The **Logo** card is at position `10` and the **Site name** card at `20`. Their shapes are `ThemeBrandingLogo_Edit` and `ThemeBrandingSiteName_Edit`, which a `placement.json` can move or hide.
+
+A theme's views and drivers work in the admin only when the theme is the admin theme too, so put the driver and its view in a module your theme depends on.
+
 ## Use it in your own theme
 
 Make the CrestApps Theme your base theme, and override only the shapes you want to change:
@@ -112,7 +166,7 @@ The `ThemeSchemes` step adds or updates schemes. A scheme without an `ItemId` up
 }
 ```
 
-The **Color schemes of the site theme** deployment step exports every scheme.
+Two deployment steps export them: **Color schemes of the site theme** for every scheme, and **Site theme settings** for `ThemeBrandingSettings`. The second exports the path of the logo and not the picture, so add the **Media** step with that file when the other site doesn't have it.
 
 ## Permissions
 

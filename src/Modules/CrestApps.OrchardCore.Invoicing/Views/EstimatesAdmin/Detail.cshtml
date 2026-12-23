@@ -11,6 +11,10 @@
 @{
     var estimate = Model.Estimate;
     var waiting = estimate.Status == EstimateStatus.Sent;
+
+    // Only the customer's signature accepts it, and nothing is invoiced before.
+    var needsSignature = estimate.RequiresSignature && !estimate.HasAcceptance();
+    string TargetName(string target) => target is not null && Model.TargetNames.TryGetValue(target, out var name) ? name : target;
 }
 
 <zone Name="Title">
@@ -60,6 +64,11 @@
             <div class="card-body d-grid gap-2">
                 <a class="btn btn-outline-secondary" asp-action="Pdf" asp-route-itemId="@estimate.ItemId">@T["Download PDF"]</a>
 
+                @if (!string.IsNullOrEmpty(estimate.OpportunityId))
+                {
+                    <a class="btn btn-outline-secondary" asp-area="OrchardCore.Contents" asp-controller="Admin" asp-action="Edit" asp-route-contentItemId="@estimate.OpportunityId">@T["Open the opportunity"]</a>
+                }
+
                 @if (Model.CanManage && estimate.Status == EstimateStatus.Draft)
                 {
                     <a class="btn btn-primary" asp-action="Edit" asp-route-itemId="@estimate.ItemId">@T["Edit"]</a>
@@ -79,22 +88,28 @@
                             <button type="submit" class="btn btn-outline-secondary">@T["E-mail it again"]</button>
                         </form>
                     }
-                    <form asp-action="Accept" asp-route-itemId="@estimate.ItemId" method="post">
-                        <label for="accept-name" class="form-label small">@T["Accepted outside the site? Record who accepted it:"]</label>
-                        <div class="input-group">
-                            <input id="accept-name" name="name" class="form-control" maxlength="255" required placeholder="@T["Name"]" />
-                            <button type="submit" class="btn btn-success">@T["Mark accepted"]</button>
-                        </div>
-                    </form>
-                    <form asp-action="Decline" asp-route-itemId="@estimate.ItemId" method="post">
-                        <div class="input-group">
-                            <input name="reason" class="form-control" maxlength="1000" placeholder="@T["Reason (optional)"]" aria-label="@T["Reason"]" />
-                            <button type="submit" class="btn btn-outline-danger">@T["Mark declined"]</button>
-                        </div>
-                    </form>
+                    @if (!needsSignature)
+                    {
+                        <form asp-action="Accept" asp-route-itemId="@estimate.ItemId" method="post">
+                            <label for="accept-name" class="form-label small">@T["Accepted outside the site? Record who accepted it:"]</label>
+                            <div class="input-group">
+                                <input id="accept-name" name="name" class="form-control" maxlength="255" required placeholder="@T["Name"]" />
+                                <button type="submit" class="btn btn-success">@T["Mark accepted"]</button>
+                            </div>
+                        </form>
+                    }
+                    @if (Model.CanClose)
+                    {
+                        <form asp-action="Decline" asp-route-itemId="@estimate.ItemId" method="post">
+                            <div class="input-group">
+                                <input name="reason" class="form-control" maxlength="1000" placeholder="@T["Reason (optional)"]" aria-label="@T["Reason"]" />
+                                <button type="submit" class="btn btn-outline-danger">@T["Mark declined"]</button>
+                            </div>
+                        </form>
+                    }
                 }
 
-                @if (Model.CanManage && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted)
+                @if (Model.CanManage && !needsSignature && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted)
                 {
                     <form asp-action="Convert" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
                         <input type="hidden" name="conversion" value="@EstimateConversion.Full" />
@@ -109,14 +124,14 @@
                     }
                 }
 
-                @if (Model.CanManage && estimate.Status is EstimateStatus.Sent or EstimateStatus.Declined or EstimateStatus.Expired)
+                @if (Model.CanManage && Model.CanClose && estimate.Status is EstimateStatus.Sent or EstimateStatus.Declined or EstimateStatus.Expired)
                 {
                     <form asp-action="Revise" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
                         <button type="submit" class="btn btn-outline-secondary">@T["Revise"]</button>
                     </form>
                 }
 
-                @if (Model.CanManage && estimate.Status is not (EstimateStatus.Draft or EstimateStatus.Canceled or EstimateStatus.Invoiced))
+                @if (Model.CanManage && Model.CanClose && estimate.Status is not (EstimateStatus.Draft or EstimateStatus.Canceled or EstimateStatus.Invoiced))
                 {
                     <form asp-action="Cancel" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
                         <button type="submit" class="btn btn-outline-danger">@T["Cancel the estimate"]</button>
@@ -125,13 +140,13 @@
             </div>
         </div>
 
-        @if (Model.CanManage && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted)
+        @if (Model.CanManage && !needsSignature && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted)
         {
             <div class="card mb-3">
                 <div class="card-header">@T["Invoice in part"]</div>
                 <form asp-action="Progress" asp-route-itemId="@estimate.ItemId" method="post">
                     <ul class="list-group list-group-flush">
-                        @foreach (var line in estimate.Lines.Where(line => line.Kind is not (DocumentLineKind.Text or DocumentLineKind.Section)))
+                        @foreach (var line in EstimateSections.OneTimeLines(estimate).Where(line => line.HasAmount))
                         {
                             var done = Model.InvoicedPercents.TryGetValue(line.Id, out var percent) ? percent : 0m;
                             <li class="list-group-item">
@@ -156,13 +171,64 @@
             </div>
         }
 
+        @if (Model.Extensions is not null)
+        {
+            @await DisplayAsync(Model.Extensions)
+        }
+
+        @if (Model.Sections.Count > 0)
+        {
+            <div class="card mb-3">
+                <div class="card-header">@T["Sections"]</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var item in Model.Sections)
+                    {
+                        <li class="list-group-item small">
+                            <div class="fw-semibold">@(item.Section.Title ?? T["Main section"].Value)</div>
+                            @if (item.Conversion is { Status: EstimateConversionStatus.Done } done)
+                            {
+                                @if (item.Record is { } record && !string.IsNullOrEmpty(record.AdminUrl))
+                                {
+                                    <div class="text-success">@T["Turned into {0}:", TargetName(done.Target)] <a href="@Url.Content(record.AdminUrl)">@(string.IsNullOrWhiteSpace(record.Title) ? record.Id : record.Title)</a></div>
+                                }
+                                else
+                                {
+                                    <div class="text-success">@T["Turned into {0}: {1}", TargetName(done.Target), done.TargetRef]</div>
+                                }
+                            }
+                            else
+                            {
+                                @if (item.Conversion is { Status: EstimateConversionStatus.Failed } failed)
+                                {
+                                    <div class="text-danger">@failed.Error</div>
+                                }
+                                @if (Model.CanManage && item.Targets.Count > 0)
+                                {
+                                    <form asp-action="ConvertSection" asp-route-itemId="@estimate.ItemId" method="post" class="input-group input-group-sm mt-1">
+                                        <input type="hidden" name="sectionId" value="@item.Section.Id" />
+                                        <select name="target" class="form-select" aria-label="@T["Make"]">
+                                            @foreach (var target in item.Targets)
+                                            {
+                                                <option value="@target" selected="@string.Equals(target, item.Section.ConversionTarget, StringComparison.OrdinalIgnoreCase)">@TargetName(target)</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-outline-primary">@(item.Conversion is null ? T["Convert"] : T["Try again"])</button>
+                                    </form>
+                                }
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
         @if (!string.IsNullOrEmpty(Model.ShareUrl))
         {
             <div class="card mb-3">
                 <div class="card-header">@T["Link for the customer"]</div>
                 <div class="card-body">
                     <input class="form-control form-control-sm" readonly value="@Model.ShareUrl" aria-label="@T["Link for the customer"]" onclick="this.select();" />
-                    <span class="hint">@T["The customer reads the estimate and accepts or declines it there, without signing in."]</span>
+                    <span class="hint">@T["The customer reads it and gives their answer there, without signing in."]</span>
                 </div>
             </div>
         }

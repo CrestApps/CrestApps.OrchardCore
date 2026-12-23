@@ -1,6 +1,7 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
+using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Workflows.Services;
@@ -47,8 +48,8 @@ internal sealed class AchOriginationWorkflowObserver : IAchOriginationObserver
             ["GroupId"] = file.GroupId,
             ["SourceKind"] = file.SourceKind,
             ["EntryCount"] = file.EntryCount,
-            ["TotalCredits"] = file.TotalCredits,
-            ["TotalDebits"] = file.TotalDebits,
+            ["TotalCredits"] = AccountCheckAmounts.Visible(file.SourceKind, file.TotalCredits),
+            ["TotalDebits"] = AccountCheckAmounts.Visible(file.SourceKind, file.TotalDebits),
             ["Reference"] = file.TransportReference,
             ["Actor"] = change.Actor,
         };
@@ -68,7 +69,7 @@ internal sealed class AchOriginationWorkflowObserver : IAchOriginationObserver
             ["Action"] = item.Action,
             ["TraceNumber"] = item.TraceNumber,
             ["Name"] = item.Name,
-            ["Amount"] = item.Amount,
+            ["Amount"] = AccountCheckAmounts.Visible(item.SourceKind, item.Amount),
             ["IsDebit"] = item.IsDebit,
             ["OwnerKind"] = item.OwnerKind,
             ["OwnerId"] = item.OwnerId,

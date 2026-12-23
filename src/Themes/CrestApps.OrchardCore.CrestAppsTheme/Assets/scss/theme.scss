@@ -1,6 +1,23 @@
 // Applies the values of the current color scheme (--cs-*, written by the Theming module) to Bootstrap and to TheTheme.
 // Everything is under [data-cs-scheme], the attribute the layout puts on <html>.
 
+@use "sass:map";
+
+// On a dark box in light mode, the colors of texts and outline buttons need their light tones. The box sets them as
+// --cs-box-*, which win over the scheme's own while they are set.
+$dark-box-tones: (
+    danger: (234, 134, 143),
+    success: (117, 183, 152),
+    warning: (255, 218, 106),
+    info: (110, 223, 246),
+    muted: (206, 212, 218),
+    link: (158, 197, 254),
+);
+
+@function tone($name) {
+    @return var(--cs-box-#{$name}-rgb, var(--cs-#{$name}-rgb));
+}
+
 // An area of the page with a color mode of its own (data-bs-theme) has Bootstrap's variables set again, so they are mapped
 // again there.
 [data-cs-scheme],
@@ -43,8 +60,10 @@
     --bs-border-radius-pill: calc(50rem * var(--cs-radius-scale));
 }
 
-// Bootstrap sizes text, controls and space in rem, so all of them follow the scheme's font size.
+// Bootstrap sizes text, controls and space in rem, so all of them follow the scheme's font size. What a link or the
+// keyboard scrolls to stops below the header, which stays at the top.
 html[data-cs-scheme] {
+    scroll-padding-top: 5rem;
     font-size: calc(100% * var(--cs-font-scale));
 }
 
@@ -74,11 +93,31 @@ html[data-cs-scheme] {
 
     // On a background of its own color a heading takes the color of the text around it, not the page's heading color. A
     // card or a dialog inside starts over.
-    .card,
+    // What has a background of its own, also inside a dark box. :where() keeps the weight of these selectors, so a card that
+    // is itself dark still takes the light tones below.
+    .card:where(:not(.bg-transparent)),
+    .list-group-item:where(:not(.bg-transparent)),
+    .accordion-item:where(:not(.bg-transparent)),
+    .table:where(:not(.bg-transparent, .table-dark)),
     .dropdown-menu,
     .modal-content,
-    .offcanvas {
+    .offcanvas,
+    .bg-body,
+    .bg-body-secondary,
+    .bg-body-tertiary,
+    .bg-white,
+    .bg-light,
+    .text-bg-light {
         --bs-heading-color: var(--cs-heading);
+        --bs-secondary-color: var(--cs-muted);
+        --bs-tertiary-color: var(--cs-muted);
+        --bs-link-color-rgb: var(--cs-link-rgb);
+        --bs-link-hover-color-rgb: var(--cs-link-hover-rgb);
+        --bs-code-color: var(--cs-code);
+
+        @each $name in map.keys($dark-box-tones) {
+            --cs-box-#{$name}-rgb: initial;
+        }
     }
 
     .navbar,
@@ -95,33 +134,33 @@ html[data-cs-scheme] {
     // read on its page and surfaces.
     .text-primary,
     .link-primary {
-        color: rgba(var(--cs-link-rgb), var(--bs-text-opacity, 1)) !important;
+        color: rgba(tone(link), var(--bs-text-opacity, 1)) !important;
     }
 
     .text-secondary,
     .link-secondary {
-        color: rgba(var(--cs-muted-rgb), var(--bs-text-opacity, 1)) !important;
+        color: rgba(tone(muted), var(--bs-text-opacity, 1)) !important;
     }
 
     @each $name in danger, success, warning, info {
         .text-#{$name},
         .link-#{$name} {
-            color: rgba(var(--cs-#{$name}-rgb), var(--bs-text-opacity, 1)) !important;
+            color: rgba(tone($name), var(--bs-text-opacity, 1)) !important;
         }
 
         .btn-outline-#{$name} {
-            --bs-btn-color: var(--cs-#{$name});
-            --bs-btn-border-color: var(--cs-#{$name});
-            --bs-btn-disabled-color: var(--cs-#{$name});
-            --bs-btn-disabled-border-color: var(--cs-#{$name});
+            --bs-btn-color: rgb(#{tone($name)});
+            --bs-btn-border-color: rgb(#{tone($name)});
+            --bs-btn-disabled-color: rgb(#{tone($name)});
+            --bs-btn-disabled-border-color: rgb(#{tone($name)});
         }
     }
 
     .btn-outline-secondary {
-        --bs-btn-color: var(--cs-muted);
-        --bs-btn-border-color: var(--cs-muted);
-        --bs-btn-disabled-color: var(--cs-muted);
-        --bs-btn-disabled-border-color: var(--cs-muted);
+        --bs-btn-color: rgb(#{tone(muted)});
+        --bs-btn-border-color: rgb(#{tone(muted)});
+        --bs-btn-disabled-color: rgb(#{tone(muted)});
+        --bs-btn-disabled-border-color: rgb(#{tone(muted)});
     }
 
     .btn-outline-dark {
@@ -137,16 +176,14 @@ html[data-cs-scheme] {
         --bs-btn-disabled-border-color: var(--cs-text);
     }
 
-    // On a dark box in light mode, those texts need their light tones.
+    // After the cards above, so a card that is itself dark takes the light tones.
     .bg-dark,
     .bg-black,
     .text-bg-dark {
-        --cs-danger-rgb: 234, 134, 143;
-        --cs-success-rgb: 117, 183, 152;
-        --cs-warning-rgb: 255, 218, 106;
-        --cs-info-rgb: 110, 223, 246;
-        --cs-muted-rgb: 206, 212, 218;
-        --cs-link-rgb: 158, 197, 254;
+        @each $name, $value in $dark-box-tones {
+            --cs-box-#{$name}-rgb: #{$value};
+        }
+
         --bs-secondary-color: rgb(206, 212, 218);
         --bs-tertiary-color: rgb(206, 212, 218);
         --bs-link-color-rgb: 158, 197, 254;
@@ -330,11 +367,13 @@ html[data-cs-scheme] {
         --bs-btn-padding-y: calc(0.375rem * var(--cs-density));
     }
 
-    .btn-sm {
+    .btn-sm,
+    .btn-group-sm > .btn {
         --bs-btn-padding-y: calc(0.25rem * var(--cs-density));
     }
 
-    .btn-lg {
+    .btn-lg,
+    .btn-group-lg > .btn {
         --bs-btn-padding-y: calc(0.5rem * var(--cs-density));
     }
 
@@ -355,16 +394,16 @@ html[data-cs-scheme] {
     }
 
     .btn-outline-primary {
-        --bs-btn-color: var(--cs-link);
-        --bs-btn-border-color: var(--cs-link);
+        --bs-btn-color: rgb(#{tone(link)});
+        --bs-btn-border-color: rgb(#{tone(link)});
         --bs-btn-hover-color: var(--cs-on-primary);
         --bs-btn-hover-bg: var(--cs-primary);
         --bs-btn-hover-border-color: var(--cs-primary);
         --bs-btn-active-color: var(--cs-on-primary);
         --bs-btn-active-bg: var(--cs-primary-active);
         --bs-btn-active-border-color: var(--cs-primary-active);
-        --bs-btn-disabled-color: var(--cs-link);
-        --bs-btn-disabled-border-color: var(--cs-link);
+        --bs-btn-disabled-color: rgb(#{tone(link)});
+        --bs-btn-disabled-border-color: rgb(#{tone(link)});
         --bs-btn-focus-shadow-rgb: var(--cs-primary-rgb);
     }
 
@@ -477,20 +516,32 @@ html[data-cs-scheme] {
         &.is-invalid,
         &.input-validation-error {
             border-color: var(--bs-form-invalid-border-color);
+
+            &:focus {
+                box-shadow: 0 0 0 0.25rem rgba(var(--cs-danger-rgb), 0.25);
+            }
         }
 
         &.is-valid {
             border-color: var(--bs-form-valid-border-color);
+
+            &:focus {
+                box-shadow: 0 0 0 0.25rem rgba(var(--cs-success-rgb), 0.25);
+            }
         }
     }
 
     .form-control-sm,
-    .form-select-sm {
+    .form-select-sm,
+    .input-group-sm > .form-control,
+    .input-group-sm > .form-select {
         padding-block: calc(0.25rem * var(--cs-density));
     }
 
     .form-control-lg,
-    .form-select-lg {
+    .form-select-lg,
+    .input-group-lg > .form-control,
+    .input-group-lg > .form-select {
         padding-block: calc(0.5rem * var(--cs-density));
     }
 
@@ -511,6 +562,30 @@ html[data-cs-scheme] {
         &:checked[type="checkbox"]:not([role="switch"]) {
             --bs-form-check-bg-image: var(--cs-check-icon);
         }
+
+        // After the check mark, so a box that is both checked and indeterminate shows the dash, as in Bootstrap.
+        &:indeterminate[type="checkbox"]:not([role="switch"]) {
+            --bs-form-check-bg-image: var(--cs-indeterminate-icon);
+        }
+
+        &:checked[type="radio"] {
+            --bs-form-check-bg-image: var(--cs-radio-icon);
+        }
+
+        // The mark is drawn to be read on the primary color, so a checked box keeps it and the border shows the state.
+        @each $state, $name in (invalid: danger, valid: success) {
+            &.is-#{$state} {
+                border-color: var(--bs-form-#{$state}-border-color);
+
+                &:focus {
+                    box-shadow: 0 0 0 0.25rem rgba(var(--cs-#{$name}-rgb), 0.25);
+                }
+            }
+        }
+    }
+
+    .form-switch .form-check-input:checked {
+        --bs-form-switch-bg: var(--cs-switch-icon);
     }
 
     .form-floating > .form-control,

@@ -32,7 +32,7 @@ The Knowledge Base has no audience of its own: who may read an article is [Conte
 | `Authenticated` | Anyone signed in |
 | Staff roles (for example `Editor`) | People in one of those roles |
 
-Administrators read every article. Content Access Control enforces this wherever an article is shown: every permission that reads it (view, view own, preview, preview own and list, in general or for the type, such as `ViewContent_KnowledgeArticle`) is refused to anyone outside its roles, whatever content permissions they hold. So Orchard's search results, which check **ViewContent** on each hit, leave restricted articles out for everyone else. Writing articles uses the type's content permissions.
+Administrators read every article. Content Access Control enforces this wherever an article is shown: every permission that reads it (view, view own, preview, preview own and list, in general or for the type, such as `View_KnowledgeArticle`) is refused to anyone outside its roles, whatever content permissions they hold. So Orchard's search results, which check **ViewContent** on each hit, leave restricted articles out for everyone else. Writing articles uses the type's content permissions.
 
 Published articles are indexed in `KnowledgeArticleIndex` (title, summary, category term, published date, helpful count), and Content Access Control indexes the roles allowed to read each one in `ContentAccessRoleIndex`. `KnowledgeArticleSearch` joins the two in SQL, through a subquery on the content item id matched against the reader's roles (`ContentAccessRoles.GetReaderRoles`), so the help center, a category, a search and suggestions only ever load what the reader may open.
 

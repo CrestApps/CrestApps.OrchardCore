@@ -167,7 +167,8 @@ public sealed class StoreCreditStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddDataMigration<StoreCreditMigrations>()
-            .AddIndexProvider<Indexes.StoreCreditAccountIndexProvider>();
+            .AddIndexProvider<Indexes.StoreCreditAccountIndexProvider>()
+            .AddIndexNumberReading();
         services.AddScoped<IStoreCreditStore, StoreCreditStore>();
         services.AddScoped<StoreCreditService>();
         services.AddScoped<ICustomerCreditService, StoreCreditCustomerCreditService>();

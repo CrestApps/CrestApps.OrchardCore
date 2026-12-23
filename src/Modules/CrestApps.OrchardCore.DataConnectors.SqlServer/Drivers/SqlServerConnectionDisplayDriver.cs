@@ -57,6 +57,7 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
             model.TrustServerCertificate = settings.TrustServerCertificate;
             model.ReadOnlyIntent = settings.ReadOnlyIntent;
             model.ConnectTimeoutSeconds = settings.ConnectTimeoutSeconds;
+            model.Password = _secretManager.GetStored(connection, SqlServerDataConnector.PasswordSecret).ToInput();
             model.HasPassword = _secretManager.Has(connection, SqlServerDataConnector.PasswordSecret);
     }
 
@@ -107,12 +108,15 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
             ConnectTimeoutSeconds = model.ConnectTimeoutSeconds,
         });
 
-        _secretManager.Set(connection, SqlServerDataConnector.PasswordSecret, model.Password);
-
-        if (model.Authentication is SqlServerAuthenticationType.SqlLogin or SqlServerAuthenticationType.EntraServicePrincipal &&
-            !_secretManager.Has(connection, SqlServerDataConnector.PasswordSecret))
+        // The password is only on screen for the ways to sign in that use it.
+        if (model.Authentication is SqlServerAuthenticationType.SqlLogin or SqlServerAuthenticationType.EntraServicePrincipal)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["The password or client secret is required."]);
+            await _secretManager.ApplyAsync(connection, SqlServerDataConnector.PasswordSecret, model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}", trim: false);
+
+            if (!_secretManager.Has(connection, SqlServerDataConnector.PasswordSecret))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["The password or client secret is required."]);
+            }
         }
 
         return Edit(connection, context);

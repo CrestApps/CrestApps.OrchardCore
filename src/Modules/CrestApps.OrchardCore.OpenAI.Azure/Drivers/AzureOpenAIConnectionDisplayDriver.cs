@@ -5,7 +5,6 @@ using CrestApps.Core.Azure.Models;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.OpenAI.Azure.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -19,20 +18,20 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<AzureOpenAIConnectionDisplayDriver>("Connection");
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<AzureOpenAIConnectionDisplayDriver>("Authentication");
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AzureOpenAIConnectionDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AzureOpenAIConnectionDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<AzureOpenAIConnectionDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -63,7 +62,10 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
             ];
 
         model.AuthenticationType = metadata.AuthenticationType;
-        model.HasApiKey = ProtectedSettingExtensions.HasSecret(metadata.ApiKey);
+
+        var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
+        model.ApiKey = apiKey.ToInput();
+        model.HasApiKey = apiKey.IsSet;
         model.IdentityId = metadata.IdentityId;
     }
 
@@ -94,14 +96,21 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
         var trimmedIdentityId = model.IdentityId?.Trim();
         metadata.IdentityId = string.IsNullOrEmpty(trimmedIdentityId) ? null : trimmedIdentityId;
 
-        var hasNewKey = !string.IsNullOrWhiteSpace(model.ApiKey);
+        var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
 
-        if (model.AuthenticationType == AzureAuthenticationType.ApiKey && string.IsNullOrEmpty(metadata.ApiKey) && !hasNewKey)
+        // The key is only on screen, and only checked, for the authentication type that uses it.
+        if (model.AuthenticationType == AzureAuthenticationType.ApiKey)
+        {
+            apiKey = await _serviceProvider.ApplySecretAsync(AIConstants.ConnectionProtectorName, apiKey, model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
+        }
+
+        if (model.AuthenticationType == AzureAuthenticationType.ApiKey && !apiKey.IsSet)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required field."]);
         }
 
-        metadata.ApiKey = _dataProtectionProvider.ApplySecret(AIConstants.ConnectionProtectorName, metadata.ApiKey, model.ApiKey);
+        metadata.ApiKey = apiKey.ProtectedValue;
+        connection.SetSecretName(nameof(metadata.ApiKey), apiKey.SecretName);
 
         connection.Put(metadata);
 

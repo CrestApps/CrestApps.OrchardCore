@@ -1,5 +1,7 @@
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Recipes.Core.Schemas;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.SiteSettings;
+using CrestApps.OrchardCore.Taxation.Models;
 using Json.Schema;
 
 namespace CrestApps.OrchardCore.Invoicing.Recipes;
@@ -23,7 +25,7 @@ internal sealed class InvoicingSettingsSchema : SiteSettingsSchemaBase
                 ("DefaultTerms", new JsonSchemaBuilder().Type(SchemaValueType.String, SchemaValueType.Null).Description("Terms printed on an invoice that has none.")),
                 ("DefaultFooter", new JsonSchemaBuilder().Type(SchemaValueType.String, SchemaValueType.Null).Description("The footer printed on an invoice that has none.")),
                 ("PricesIncludeTax", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(false).Description("Whether a new invoice's line prices include tax.")),
-                ("DefaultTaxTreatment", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Default(0).Description("The tax treatment of a new invoice's bill-to: 0 taxable, 1 exempt, 2 zero-rated, 3 reverse charge, 4 out of scope.")),
+                ("DefaultTaxTreatment", RecordSchemaBuilders.Choice<TaxTreatment>("The tax treatment of a new invoice's bill-to. Defaults to Taxable.")),
                 ("AllowPartialPayment", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(false).Description("Whether customers may pay part of an invoice from its pay link.")),
                 ("IssueOnSend", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true).Description("Whether sending a draft issues it first.")),
                 ("ApprovalThreshold", new JsonSchemaBuilder().Type(SchemaValueType.Number, SchemaValueType.Null).Description("The total from which an invoice needs approval before it is issued, in its own currency: 0 for every invoice, null for none.")),

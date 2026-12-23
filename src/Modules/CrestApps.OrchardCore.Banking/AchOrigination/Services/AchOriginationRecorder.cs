@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Banking.AchOrigination.AuditTrail;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
+using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.AuditTrail.Services;
@@ -48,8 +49,8 @@ internal sealed class AchOriginationRecorder : IAchOriginationObserver
             FileName = file.FileName,
             Originator = file.ProfileName,
             EntryCount = file.EntryCount,
-            Credits = file.TotalCredits,
-            Debits = file.TotalDebits,
+            Credits = AccountCheckAmounts.Visible(file.SourceKind, file.TotalCredits),
+            Debits = AccountCheckAmounts.Visible(file.SourceKind, file.TotalDebits),
             ContentHash = file.ContentHash,
             Status = file.Status.ToString(),
             Note = file.RejectionReason,
@@ -74,7 +75,7 @@ internal sealed class AchOriginationRecorder : IAchOriginationObserver
             {
                 FileId = item.FileId,
                 FileName = item.ImportFileName,
-                Credits = item.IsDebit ? null : item.Amount,
+                Credits = item.IsDebit ? null : AccountCheckAmounts.Visible(item.SourceKind, item.Amount),
                 Debits = item.IsDebit ? item.Amount : null,
                 TraceNumber = item.TraceNumber,
                 Code = item.Code,

@@ -81,7 +81,7 @@ public sealed class SiteThemeJourneyTests
         await Assertions.Expect(admin.Page.Locator(".item").Filter(new() { HasText = "Brand" })).ToContainTextAsync("Default");
 
         // Act: upload a logo; a file that is not a picture is refused first.
-        await GotoAsync(admin, "Admin/Settings/" + ThemingConstants.BrandingSettingsGroupId);
+        await GotoAsync(admin, "Admin/Settings/" + ThemingConstants.SettingsGroupId);
         await Assertions.Expect(admin.Page.Locator("input[type='checkbox'][name$='.ShowLogo']")).ToBeCheckedAsync();
         await Assertions.Expect(admin.Page.Locator("input[type='checkbox'][name$='.ShowSiteName']")).ToBeCheckedAsync();
         await UploadAsync(admin, "logo.png", "<html></html>"u8.ToArray());
@@ -131,7 +131,7 @@ public sealed class SiteThemeJourneyTests
         Assert.True(offCenter <= 2, $"The login form is {offCenter}px off the middle of the page.");
 
         // Act: the administrator adds a logo for dark mode.
-        await GotoAsync(admin, "Admin/Settings/" + ThemingConstants.BrandingSettingsGroupId);
+        await GotoAsync(admin, "Admin/Settings/" + ThemingConstants.SettingsGroupId);
         await UploadAsync(admin, "logo-dark.png", await DrawLogoAsync(admin), "DarkLogoFile");
         await Assertions.Expect(admin.Page.GetByAltText("The logo for dark mode")).ToBeVisibleAsync();
         await CheckAsync(admin, "Admin/Settings/site-theme", "site-theme-branding-dark-logo");

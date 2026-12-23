@@ -30,6 +30,7 @@ public sealed class DraftEstimateToolTests
         // Assert
         using var json = JsonDocument.Parse(answer);
         Assert.Equal(("draft", 60m), (json.RootElement.GetProperty("status").GetString(), json.RootElement.GetProperty("total").GetDecimal()));
+        Assert.StartsWith("Estimate drafted for USD 60.00.", json.RootElement.GetProperty("message").GetString(), StringComparison.Ordinal);
 
         var estimate = await harness.InScopeAsync(services => services.GetRequiredService<IEstimateStore>().FindByIdAsync(json.RootElement.GetProperty("id").GetString(), TestContext.Current.CancellationToken).AsTask());
         Assert.Equal((EstimateStatus.Draft, "USD", (decimal?)30m, EstimateConversion.Full), (estimate.Status, estimate.Currency, estimate.DepositPercent, estimate.OnAcceptance));

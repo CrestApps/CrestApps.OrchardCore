@@ -25,7 +25,7 @@ internal sealed class ThemesBreadcrumbProvider : IBreadcrumbProvider
     {
         var groupId = context.ViewContext.RouteData.Values["groupId"]?.ToString();
 
-        if (context.Name == "GeneralSettings" && string.Equals(groupId, ThemingConstants.BrandingSettingsGroupId, StringComparison.OrdinalIgnoreCase))
+        if (context.Name == "GeneralSettings" && string.Equals(groupId, ThemingConstants.SettingsGroupId, StringComparison.OrdinalIgnoreCase))
         {
             context.Items.Add(new BreadcrumbItem
             {

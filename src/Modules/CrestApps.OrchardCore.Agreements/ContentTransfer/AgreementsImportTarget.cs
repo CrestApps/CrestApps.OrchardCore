@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
-using OrchardCore.Modules;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Agreements.ContentTransfer;
@@ -63,7 +62,6 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
     private readonly IAgreementTypeService _typeService;
     private readonly IServiceProvider _services;
     private readonly IPartyDirectory _parties;
-    private readonly ILocalClock _localClock;
     private readonly AgreementBillingOptions _billing;
 
     internal readonly IStringLocalizer S;
@@ -75,7 +73,6 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         IAgreementTypeService typeService,
         IServiceProvider services,
         IPartyDirectory parties,
-        ILocalClock localClock,
         IOptions<AgreementBillingOptions> billing,
         IStringLocalizer<AgreementsImportTarget> stringLocalizer)
     {
@@ -85,7 +82,6 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         _typeService = typeService;
         _services = services;
         _parties = parties;
-        _localClock = localClock;
         _billing = billing.Value;
         S = stringLocalizer;
     }
@@ -197,8 +193,11 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         ArgumentNullException.ThrowIfNull(batch);
 
         var types = (await _types.GetAllAsync(cancellationToken)).ToList();
-        var timeZoneId = (await _localClock.GetLocalTimeZoneAsync())?.TimeZoneId;
-        var seesMoney = await CanSeeMoneyAsync(batch.Entry.Owner);
+        var owner = await FindOwnerAsync(batch.Entry.Owner);
+        var seesMoney = _services.GetService<IAuthorizationService>() is { } authorization && await authorization.AuthorizeAsync(owner, AgreementsPermissions.ViewAgreementFinancials);
+
+        // What a change of an agreement needs of a user is asked of them too.
+        _services.GetService<AgreementChanges>()?.ActFor(owner);
 
         var groups = batch.Rows
             .Where(row => !row.Failed)
@@ -253,7 +252,6 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
 
                 agreement.Name = group.Key.Agreement;
                 agreement.AccountId = account.Party.Id;
-                agreement.TimeZoneId ??= timeZoneId;
             }
 
             var activate = isNew;
@@ -352,14 +350,14 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         }
     }
 
-    // The file is imported in the background, for the person who uploaded it.
-    private async Task<bool> CanSeeMoneyAsync(string userId)
+    // The file is imported in the background, for the person who uploaded it; for someone who may nothing when they are gone.
+    private async Task<ClaimsPrincipal> FindOwnerAsync(string userId)
         => !string.IsNullOrEmpty(userId)
             && _services.GetService<UserManager<IUser>>() is { } users
             && _services.GetService<IUserClaimsPrincipalFactory<IUser>>() is { } principals
-            && _services.GetService<IAuthorizationService>() is { } authorization
             && await users.FindByIdAsync(userId) is { } user
-            && await authorization.AuthorizeAsync(await principals.CreateAsync(user), AgreementsPermissions.ViewAgreementFinancials);
+                ? await principals.CreateAsync(user)
+                : new ClaimsPrincipal(new ClaimsIdentity());
 
     // A new agreement from the type the first row names, or a blank one. Null when the type isn't found.
     private async Task<(Agreement Agreement, AgreementType Type)> NewAsync(List<ContentTransferImportRow> rows, List<AgreementType> types, CancellationToken cancellationToken)

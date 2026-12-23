@@ -1,4 +1,4 @@
-@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
 @model AchReturnPaymentViewModel
 
 @{
@@ -16,7 +16,7 @@
     <ul class="mb-1">
         @if (item.LineAmount is { } amount)
         {
-            <li>@T["Amount: {0}", CurrencyScale.FormatForDisplay(amount, "USD") + " USD"]</li>
+            <li>@T["Amount: {0}", AccountCheckAmounts.Display(item.SourceKind, amount, "USD") + " USD"]</li>
         }
         @if (!string.IsNullOrEmpty(item.LineBank))
         {

@@ -22,7 +22,7 @@ Enabling the feature enables the features it depends on:
 ## Configuration
 
 - **Design → Themes → Schemes**, on the card of the theme: add, change, order and delete the schemes, and pick the default.
-- **Design → Themes → Settings**, on the card of the theme: upload the logo, and another one for dark mode, and choose what the header shows.
+- **Design → Themes → Settings**, on the card of the theme: upload the logo, and another one for dark mode, and choose what the header shows. Other modules and themes can add their settings to this page.
 
 Both need the **Manage the site's color schemes and logo** permission.
 

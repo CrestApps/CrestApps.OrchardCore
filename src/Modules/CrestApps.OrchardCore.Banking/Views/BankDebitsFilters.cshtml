@@ -1,0 +1,15 @@
+@model BankDebitsFiltersViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="btn-group filter">
+    <select id="bank-debits-status" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Status"]" data-dropdown-align-right="auto" aria-label="@T["Status"]" asp-items="Model.StatusOptions"></select>
+</div>
+
+<script at="Foot">
+    document.getElementById('bank-debits-status').addEventListener('change', event => {
+        document.querySelector('#bank-debits-filter input[type=hidden][name="Status"]').value = event.target.value;
+        document.getElementById('submitFilter').click();
+    });
+</script>

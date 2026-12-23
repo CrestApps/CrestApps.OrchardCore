@@ -36,11 +36,27 @@ public interface ISavedPaymentMethodChargeService
     /// <summary>
     /// Charges a transaction whose charge is scheduled, now, and records what came of it: removed when it went through,
     /// moved to the next retry when it was declined, or handed to the owner when no retry is left. While an earlier charge
-    /// is in flight it stays scheduled and nothing new is charged; the earlier one is checked again.
+    /// is in flight it stays scheduled and nothing new is charged; the earlier one is checked again. While an
+    /// <see cref="ITransactionChargeHold"/> holds it, it stays scheduled too, and nothing is charged
+    /// (<see cref="SavedPaymentMethodChargeResult.HeldReason"/>). When nothing is owed any more, it charges nothing and
+    /// succeeds without a <see cref="SavedPaymentMethodChargeResult.ChargeStatus"/>, also when no charge is scheduled.
     /// </summary>
     /// <param name="transactionId">The transaction to charge.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<SavedPaymentMethodChargeResult> ChargeAsync(string transactionId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Charges a transaction as <see cref="ChargeAsync"/> does, but only when its scheduled charge is still due. A sweep
+    /// charges with it, because the charge may have been made, declined, moved or canceled since the sweep listed it. When it
+    /// isn't due any more nothing is charged or recorded, and the result has no <see cref="SavedPaymentMethodChargeResult.ChargeStatus"/>.
+    /// </summary>
+    /// <param name="transactionId">The transaction to charge.</param>
+    /// <param name="utcNow">The time to compare the scheduled charge with.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <remarks>It charges without looking at the time by default, so an implementation written before it existed keeps
+    /// compiling.</remarks>
+    Task<SavedPaymentMethodChargeResult> ChargeIfDueAsync(string transactionId, DateTime utcNow, CancellationToken cancellationToken = default)
+        => ChargeAsync(transactionId, cancellationToken);
 
     /// <summary>
     /// Charges the transactions whose scheduled charge is due. Returns how many were charged successfully.
@@ -137,6 +153,12 @@ public sealed class SavedPaymentMethodChargeResult
     /// Gets or sets when the charge is tried again, when it is.
     /// </summary>
     public DateTime? NextAttemptUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets why nothing was charged for now, when an <see cref="ITransactionChargeHold"/> holds the charge. It stays
+    /// scheduled.
+    /// </summary>
+    public string HeldReason { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the transaction was handed to its owner to pay, because no retry was left

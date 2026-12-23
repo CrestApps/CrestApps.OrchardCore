@@ -34,11 +34,14 @@ public sealed class PaymentAuthorizationUserNotifierTests
         var notified = await new PaymentAuthorizationUserNotifier(notifications.Object, users.Object).NotifyAsync(
             new PaymentAuthorizationRecipient("user-1", "payer@example.com", CanOpen: true),
             new PaymentAuthorization { ItemId = "authorization-1" },
-            new PaymentAuthorizationMessage("Your copy", ["Thank you.", "If nobody agreed to it, tell us."], "The text.", "https://contoso.example/mine", "See it", "You signed it."),
+            new PaymentAuthorizationMessage("Your copy", ["Thank you.", "If nobody agreed to it, tell us."], "The text.", "https://contoso.example/mine", "See it", "You signed", "You signed it."),
             TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(exists, notified);
         Assert.Equal(exists ? "You signed it. https://contoso.example/mine" : null, sent?.TextBody);
+
+        // The person may have chosen to get notifications by e-mail, beside the e-mail with the text.
+        Assert.Equal(exists ? "You signed" : null, sent?.Subject);
     }
 }

@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Invoicing.Recipes;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Globalization;
 using System.Text.Json.Serialization;
@@ -62,6 +63,7 @@ public sealed class RecurringStartup : StartupBase
         services
             .AddInvoicingRecurring()
             .AddIndexProvider<RecurringPlanIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<RecurringPlansMigrations>()
             .AddRecipeExecutionStep<RecurringPlansStep>()
             .AddDisplayDriver<RecurringPlan, RecurringPlanDisplayDriver>()
@@ -137,9 +139,11 @@ public sealed class RecurringPlanDisplayDriver : DisplayDriver<RecurringPlan>
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
+    private readonly IEnumerable<IRecurringPlanSource> _sources;
 
-    public RecurringPlanDisplayDriver(IHttpContextAccessor httpContextAccessor, IAuthorizationService authorizationService)
+    public RecurringPlanDisplayDriver(IHttpContextAccessor httpContextAccessor, IAuthorizationService authorizationService, IEnumerable<IRecurringPlanSource> sources)
     {
+        _sources = sources;
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
     }
@@ -161,6 +165,7 @@ public sealed class RecurringPlanDisplayDriver : DisplayDriver<RecurringPlan>
         {
             Plan = plan,
             CanEdit = plan.Status is not (RecurringPlanStatus.Completed or RecurringPlanStatus.Canceled) &&
+                !_sources.Any(source => string.Equals(source.Name, plan.Source, StringComparison.Ordinal)) &&
                 await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InvoicingPermissions.ManageRecurringInvoices),
         };
 
@@ -476,6 +481,7 @@ internal sealed class RecurringPlansRecipeStepSchema : IRecipeStep
                     .Items(new JsonSchemaBuilder()
                         .Type(SchemaValueType.Object)
                         .Properties(
+                        [
                             ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The plan's 26-character id. When it matches a stored plan, that plan is updated.")),
                             ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The plan's name.")),
                             ("Rule", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The recurrence rule (RFC 5545), such as FREQ=MONTHLY;BYMONTHDAY=1.")),
@@ -484,10 +490,13 @@ internal sealed class RecurringPlansRecipeStepSchema : IRecipeStep
                             ("MaxRuns", new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Description("How many runs the plan makes in all.")),
                             ("Mode", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Draft, Issue, IssueAndSend or IssueAndCharge.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Draft, Active, Paused, Completed or Canceled.")),
-                            ("Lines", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The lines of each invoice, as on an invoice; {{ period.start }}, {{ period.end }}, {{ period.month }} and {{ period.year }} are written in.")))
+                            ("Source", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The feature that decides what each run bills, such as Agreement; empty for a plan that bills its own lines.")),
+                            .. InvoicingDocumentSchema.GetDocumentMembers(),
+                            .. InvoicingDocumentSchema.GetRecurringPlanMembers(),
+                        ])
                         .Required("Name", "Rule")
                         .AdditionalProperties(true))
-                    .Description("The recurring plans to create or update.")))
+                    .Description("The recurring plans to create or update. {{ period.start }}, {{ period.end }}, {{ period.month }} and {{ period.year }} are written in the texts of the lines.")))
             .Required("name", RecurringPlansDeploymentStep.EntriesName)
             .AdditionalProperties(true)
             .Build();

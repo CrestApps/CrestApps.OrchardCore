@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Skills.Models;
 using System.Globalization;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Conditions;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Records;
@@ -10,6 +11,7 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.WorkOrders.Core.Indexes;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
 using YesSql;
@@ -56,6 +58,7 @@ public sealed class WorkOrderService
     private readonly IEnumerable<IWorkOrderObserver> _observers;
     private readonly IEnumerable<IWorkOrderPartsService> _parts;
     private readonly IEnumerable<IWorkOrderBilling> _billing;
+    private readonly IServiceProvider _services;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
@@ -75,6 +78,7 @@ public sealed class WorkOrderService
     /// <param name="observers">The work order observers.</param>
     /// <param name="parts">The parts service, when Inventory is on.</param>
     /// <param name="billing">The billing service, when Transactions is on.</param>
+    /// <param name="services">The services, for the agreements when they are on.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public WorkOrderService(
@@ -90,6 +94,7 @@ public sealed class WorkOrderService
         IEnumerable<IWorkOrderObserver> observers,
         IEnumerable<IWorkOrderPartsService> parts,
         IEnumerable<IWorkOrderBilling> billing,
+        IServiceProvider services,
         IClock clock,
         IStringLocalizer<WorkOrderService> stringLocalizer)
     {
@@ -105,6 +110,7 @@ public sealed class WorkOrderService
         _observers = observers;
         _parts = parts;
         _billing = billing;
+        _services = services;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -561,6 +567,11 @@ public sealed class WorkOrderService
         {
             var amount = BillableAmount(workOrder, type);
 
+            if (amount > 0)
+            {
+                await SetAgreedCurrencyAsync(workOrder, cancellationToken);
+            }
+
             // The billing with the highest priority bills it: Invoicing's when it is on, else the debt Transactions posts.
             if (amount > 0 && _billing.OrderByDescending(billing => billing.Priority).FirstOrDefault() is { } billing)
             {
@@ -677,7 +688,7 @@ public sealed class WorkOrderService
         {
             WorkOrder = workOrder,
             Amount = amount,
-            Currency = type.Currency ?? "USD",
+            Currency = CurrencyOf(workOrder, type),
             Payer = GetPayer(workOrder),
         };
 
@@ -732,6 +743,36 @@ public sealed class WorkOrderService
         return string.IsNullOrEmpty(workOrder.ContactId)
             ? default
             : new PartyRef(PartyKinds.Contact, workOrder.ContactId);
+    }
+
+    /// <summary>
+    /// Gets the currency a work order is billed in: the one its price was agreed in, else its type's. Pure.
+    /// </summary>
+    /// <param name="workOrder">The work order.</param>
+    /// <param name="type">Its type; <see langword="null"/> when it has none.</param>
+    /// <returns>The ISO code.</returns>
+    public static string CurrencyOf(WorkOrder workOrder, WorkOrderType type)
+    {
+        ArgumentNullException.ThrowIfNull(workOrder);
+
+        return workOrder.AgreedPrice is not null && !string.IsNullOrWhiteSpace(workOrder.AgreedCurrency)
+            ? workOrder.AgreedCurrency
+            : type?.Currency ?? "USD";
+    }
+
+    // A visit made before work orders kept the currency of their agreed price takes the agreement's when it is billed.
+    private async Task SetAgreedCurrencyAsync(WorkOrder workOrder, CancellationToken cancellationToken)
+    {
+        if (workOrder.AgreedPrice is null || !string.IsNullOrWhiteSpace(workOrder.AgreedCurrency) || string.IsNullOrEmpty(workOrder.AgreementId))
+        {
+            return;
+        }
+
+        // Asked for only here: the agreements are another feature's, which may be off.
+        if (_services.GetService<IAgreementManager>() is { } agreements && await agreements.FindByIdAsync(workOrder.AgreementId, cancellationToken) is { } agreement)
+        {
+            workOrder.AgreedCurrency = agreement.Currency;
+        }
     }
 
     public static decimal BillableAmount(WorkOrder workOrder, WorkOrderType type)

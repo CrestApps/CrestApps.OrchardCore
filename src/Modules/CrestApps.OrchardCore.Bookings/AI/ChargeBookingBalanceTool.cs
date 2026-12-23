@@ -101,11 +101,11 @@ internal sealed class ChargeBookingBalanceTool : BookingsAIToolBase
 
         var outcome = await RunOnceAsync(services, caller, key, fingerprint, async token =>
         {
-            string failure;
+            BookingBalanceChargeResult charge;
 
             try
             {
-                failure = await charger.ChargeNowAsync(balance, token);
+                charge = await charger.ChargeNowAsync(balance, token);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -115,24 +115,23 @@ internal sealed class ChargeBookingBalanceTool : BookingsAIToolBase
                 return $"The balance charge for booking '{booking.Title}' stopped with an error, and whether the card was charged is unknown. Do not retry with this or another key; check the booking's page and its order.";
             }
 
-            if (failure is not null)
-            {
-                await CommitAsync(services, token);
+            var saveError = await CommitAsync(services, token);
 
+            if (charge.Status is BookingBalanceChargeStatus.NotOwed or BookingBalanceChargeStatus.NotCharged)
+            {
                 return Json(new
                 {
                     bookingId = booking.ItemId,
                     charged = false,
                     amount = balance.Amount,
                     currency = balance.Currency,
-                    message = $"The balance wasn't charged: {failure}",
+                    message = charge.Status == BookingBalanceChargeStatus.NotOwed
+                        ? $"{charge.Message} Do not charge it again."
+                        : $"The balance wasn't charged: {charge.Message}",
                 });
             }
 
-            var saveError = await CommitAsync(services, token);
-            var stored = await services.GetRequiredService<IBookingBalanceStore>().FindByIdAsync(balance.ItemId, token);
-
-            if (stored?.Status == BookingBalanceStatus.Scheduled)
+            if (charge.Status == BookingBalanceChargeStatus.Processing)
             {
                 return Json(new
                 {

@@ -105,8 +105,27 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore, IAsync
         var methods = await ListAsync(owner, cancellationToken);
 
         // The list puts the default first, then the newest; an expired method, or one kept in the provider's other mode, is
-        // skipped because charging it can only fail.
+        // skipped because charging it can only fail. A suspended one is not: a charge waits for it rather than taking the
+        // money from another one.
         return methods.FirstOrDefault(method => method.PaymentMethod is not null && !method.PaymentMethod.IsExpired(now) && method.PaymentMethod.IsOfCurrentMode(_modeProviders));
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<CustomerPaymentMethod>> ListByProviderAsync(string providerKey, int page, int pageSize, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(providerKey);
+        ArgumentOutOfRangeException.ThrowIfLessThan(page, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+
+        var methods = await _session
+            .Query<CustomerPaymentMethod, CustomerPaymentMethodIndex>(index => index.ProviderKey == providerKey)
+            .OrderBy(index => index.CreatedUtc)
+            .ThenBy(index => index.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ListAsync(cancellationToken);
+
+        return [.. methods];
     }
 
     /// <inheritdoc/>
@@ -179,7 +198,7 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore, IAsync
         var methods = await ListAsync(owner, cancellationToken);
         var chosen = methods.FirstOrDefault(method => string.Equals(method.ItemId, id, StringComparison.Ordinal));
 
-        if (chosen is null || !IsCurrent(chosen))
+        if (chosen is null || !IsCurrent(chosen) || chosen.PaymentMethod?.IsSuspended == true)
         {
             return false;
         }
@@ -209,6 +228,28 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore, IAsync
 
             await SaveChangedAsync(owner, method, cancellationToken);
         }
+
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public Task LockAsync(PartyRef owner, CancellationToken cancellationToken = default)
+        => HoldLockAsync(owner, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<bool> RenewIdAsync(PartyRef owner, string id, CancellationToken cancellationToken = default)
+    {
+        await HoldLockAsync(owner, cancellationToken);
+
+        if (await FindAsync(owner, id, cancellationToken) is not { } method)
+        {
+            return false;
+        }
+
+        method.ItemId = IdGenerator.GenerateId();
+        method.RenewedUtc = _clock.UtcNow;
+
+        await SaveChangedAsync(owner, method, cancellationToken);
 
         return true;
     }
@@ -269,6 +310,7 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore, IAsync
         var left = methods.Where(method => !ReferenceEquals(method, removed) && IsCurrent(method) == isCurrent).ToArray();
         var next = left
             .OrderBy(HasUnknownMode)
+            .ThenBy(method => method.PaymentMethod?.IsSuspended)
             .ThenByDescending(method => method.CreatedUtc)
             .FirstOrDefault();
 

@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Records;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -21,7 +20,10 @@ namespace CrestApps.OrchardCore.Agreements.Drivers;
 /// </summary>
 internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
 {
-    private static readonly LocalizationSource _lifecycleSource = LocalizationSource.Create<AgreementLifecycleDisplayDriver>("Lifecycle");
+    /// <summary>
+    /// The card, which the reason of a change shares (<see cref="AgreementAmendmentDisplayDriver"/>).
+    /// </summary>
+    internal static readonly LocalizationSource LifecycleSource = LocalizationSource.Create<AgreementLifecycleDisplayDriver>("Lifecycle");
 
     private readonly IAgreementAmendmentService _amendments;
     private readonly IAuthorizationService _authorizationService;
@@ -30,8 +32,7 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
     private readonly IAgreementManager _agreements;
     private readonly IClock _clock;
     private readonly AgreementBillingOptions _billing;
-
-    internal readonly IStringLocalizer S;
+    private readonly AgreementRenewalOptions _renewals;
 
     /// <summary>
     /// The record kind of project tasks, whose milestones an agreement milestone can wait for.
@@ -46,16 +47,16 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
         IAgreementManager agreements,
         IClock clock,
         IOptions<AgreementBillingOptions> billing,
-        IStringLocalizer<AgreementLifecycleDisplayDriver> stringLocalizer)
+        IOptions<AgreementRenewalOptions> renewals)
     {
         _services = services;
         _agreements = agreements;
         _clock = clock;
         _billing = billing.Value;
+        _renewals = renewals.Value;
         _amendments = amendments;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
-        S = stringLocalizer;
     }
 
     /// <summary>
@@ -88,9 +89,7 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
             model.Currency = agreement.Currency;
             model.ParentAgreementId = agreement.ParentAgreementId;
             model.RenewedById = agreement.RenewedById;
-            model.AutoRenew = agreement.RenewalPolicy?.AutoRenew ?? false;
-            model.UpliftPercent = agreement.RenewalPolicy?.UpliftPercent ?? 0;
-            model.RenewalTermMonths = agreement.RenewalPolicy?.TermMonths;
+            model.Read(agreement.RenewalPolicy, _renewals);
             model.Actions = context.IsNew ? [] : [.. Enum.GetValues<AgreementAction>().Where(action => AgreementStates.CanApply(agreement.Status, action))];
 
             if (model.Actions.Contains(AgreementAction.Cancel) && !string.IsNullOrEmpty(agreement.RenewedById)
@@ -127,21 +126,15 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
             }
 
             model.AmendmentChanges = changes;
-
             model.CanPickProjectMilestones = _services.GetService<IRecordDirectory>()?.GetSource(ProjectTaskKind) is not null;
-        }).Location(l => l.Zone("Content", "5").Card(_lifecycleSource, "50"));
+        }).Location(l => l.Zone("Content", "5").Card(LifecycleSource, "50"));
 
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)
     {
         var model = new AgreementLifecycleViewModel();
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        agreement.RenewalPolicy = new AgreementRenewalPolicy
-        {
-            AutoRenew = model.AutoRenew,
-            UpliftPercent = model.UpliftPercent,
-            TermMonths = model.RenewalTermMonths,
-        };
+        agreement.RenewalPolicy = model.ToPolicy();
 
         var showMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
         var rows = model.Milestones ?? [];
