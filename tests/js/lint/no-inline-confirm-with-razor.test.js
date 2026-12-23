@@ -20,10 +20,10 @@ function readViews() {
 // Read once while the file is collected: reading every view takes a few seconds, more while a build runs beside it.
 const all = readViews();
 
-function offending(pattern) {
+function offending(isWrong) {
     return all.flatMap(({ path, text }) => text.split(/\r?\n/)
         .map((line, index) => ({ line, number: index + 1 }))
-        .filter(({ line }) => pattern.test(line))
+        .filter(({ line }) => isWrong(line))
         .map(({ line, number }) => `${path}:${number}: ${line.trim()}`));
 }
 
@@ -62,6 +62,9 @@ function razorEnd(text, start) {
 // A text of the site, also as one part of an expression.
 const siteText = /(?:^@|[^\w.@])(?:T|S|H|Localizer)(?:\[|\.Plural\()/;
 
+// These encode what is in them, a text of the site included.
+const encoded = /^@\(?(?:Json|Url)\.|\bJavaScript(?:Encoder|StringEncode)\b/;
+
 // The texts of the site inside a '...' or "..." string of a script. Comments, regular expressions and the text of
 // template literals are skipped, and a string ends with its line. Every step moves the index on, also when a comment has
 // no end: a check that starts over never fails, it hangs the run.
@@ -85,7 +88,7 @@ function quotedTexts(script) {
             const end = razorEnd(script, index);
             const expression = script.slice(index, end);
 
-            if ((quote === "'" || quote === '"') && siteText.test(expression) && !/^@\(?Json\./.test(expression)) {
+            if ((quote === "'" || quote === '"') && siteText.test(expression) && !encoded.test(expression)) {
                 found.push(expression);
             }
 
@@ -123,16 +126,42 @@ function quotedTexts(script) {
     return found;
 }
 
-// A confirm() whose own argument has Razor output in a string. What follows the call is not part of it.
-const confirmWithRazor = /\bconfirm\((?:[^'"`;)]|'[^'@]*'|"[^"@]*"|`[^`@]*`)*(?:'[^'@]*@|"[^"@]*@|`[^`@]*@)/;
+// Whether a confirm() of the line has Razor output in a string of its own argument. What follows the call is not part of
+// it, so its brackets are counted, outside strings only.
+function confirmsWithRazor(line) {
+    for (const { 0: call, index } of line.matchAll(/\bconfirm\(/g)) {
+        let depth = 1;
+        let quote = '';
+
+        for (let position = index + call.length; position < line.length && depth > 0; position++) {
+            const character = line[position];
+
+            if (character === '\\') {
+                position++;
+            } else if (quote) {
+                if (character === '@') {
+                    return true;
+                }
+
+                quote = character === quote ? '' : quote;
+            } else if (/['"`]/.test(character)) {
+                quote = character;
+            } else if (/[()]/.test(character)) {
+                depth += character === '(' ? 1 : -1;
+            }
+        }
+    }
+
+    return false;
+}
 
 describe('views', () => {
     it('never put Razor output inside a confirm() string', () => {
-        expect(offending(confirmWithRazor)).toEqual([]);
+        expect(offending(confirmsWithRazor)).toEqual([]);
     });
 
     it('never put Razor output inside a JavaScript string in an inline event handler', () => {
-        expect(offending(/\son[a-z]+="[^"]*['`]@/)).toEqual([]);
+        expect(offending(line => /\son[a-z]+="[^"]*['`]@/.test(line))).toEqual([]);
     });
 
     // An apostrophe in a text of the site, in English or in a translation, ends a '...' string and takes the whole script
@@ -158,7 +187,7 @@ describe('views', () => {
         expect(quotedTexts(`
             const a = value => /'/.test(value), b = '@T["after a regex"]';
             @* It's a \` comment *@
-            const c = '@(many ? T["one"] : T["other"])', d = '@Html.Raw(T["raw"])', e = '@Url.Action("Edit")';
+            const c = '@(many ? T["one"] : T["other"])', d = '@Html.Raw(T["raw"])', e = '@Url.Action("Edit", new { title = T["x"].Value })' + '@JavaScriptEncoder.Default.Encode(T["x"].Value)' + '@Html.Raw(HttpUtility.JavaScriptStringEncode(T["x"].Value))';
             const f = \`<b>\${ list.map(x => { return '@T["inside a template"]'; }) } it's @T["template"]</b>\`, g = '@H["last"]';
         `)).toEqual(['@T["after a regex"]', '@(many ? T["one"] : T["other"])', '@Html.Raw(T["raw"])', '@T["inside a template"]', '@H["last"]']);
         expect(quotedTexts("return /'/.test(name) || type === 'image/*'; const a = '@T[\"last\"]';")).toEqual(['@T["last"]']);
@@ -169,9 +198,28 @@ describe('views', () => {
     });
 
     it('have the argument of confirm() told apart from what follows it', () => {
-        expect(confirmWithRazor.test("return confirm('Delete @Model.Name?')")).toBe(true);
-        expect(confirmWithRazor.test("return confirm('Delete ' + '@Model.Name')")).toBe(true);
-        expect(confirmWithRazor.test("if (confirm(message)) location.href = '@Url.Action(\"Edit\")';")).toBe(false);
-        expect(confirmWithRazor.test('onclick="return confirm(this.dataset.confirm)" data-confirm="@T["Delete?"]"')).toBe(false);
+        const wrong = [
+            "return confirm('Delete @Model.Name?')",
+            "return confirm('Delete ' + '@Model.Name')",
+            "confirm('Don\\'t delete @Model.Name?')",
+            "confirm('Delete \\'@Model.Name\\'?')",
+            'confirm("Delete \\"@Model.Name\\"?")',
+            "confirm(name.trim() + ' @Model.Name')",
+            "confirm(format(count) + ' @Model.Name')",
+            "confirm(@Json.Serialize(x) + ' @Model.Name')",
+            'confirm(`Delete @Model.Name?`)',
+            "confirm((many ? 'a' : 'b') + ' @Model.Name')",
+            "confirm(document.getElementById('x').value + ' @Model.Name')",
+            "onclick=\"return confirm('Delete ' + name.trim() + ' from @Model.Title?')\"",
+        ];
+        const right = [
+            "if (confirm(message)) location.href = '@Url.Action(\"Edit\")';",
+            'onclick="return confirm(this.dataset.confirm)" data-confirm="@T["Delete?"]"',
+            "confirm(@Json.Serialize(T[\"Delete it?\"].Value)) && post('@Url.Action(\"Delete\")')",
+            "confirm('Delete (all) of it?') && post('@Url.Action(\"Delete\")')",
+        ];
+
+        expect(wrong.filter(line => !confirmsWithRazor(line))).toEqual([]);
+        expect(right.filter(confirmsWithRazor)).toEqual([]);
     });
 });
