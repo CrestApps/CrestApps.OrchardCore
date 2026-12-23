@@ -137,6 +137,14 @@ internal sealed class DataConnectionStep : NamedRecipeStepHandler
                 }
             }
 
+            foreach (var reference in model.SecretNames ?? [])
+            {
+                if (!string.IsNullOrWhiteSpace(reference.Key))
+                {
+                    _secretManager.SetReference(connection, reference.Key.Trim(), reference.Value);
+                }
+            }
+
             if (removed.Any(secret => !_secretManager.Has(connection, secret)))
             {
                 _logger.LogWarning("The data connection '{ConnectionName}' now sends its credentials to another server, or signs in another way, and they were not given for it. The stored ones were removed, because they are only sent where they were entered for. Enter the credentials again.", connection.Name.SanitizeLogValue());

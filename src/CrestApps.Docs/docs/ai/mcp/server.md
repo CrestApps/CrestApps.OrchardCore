@@ -135,7 +135,7 @@ For deployment scenarios, the same options can be set in `appsettings.json`, whi
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `AuthenticationType` | `string` | `OpenId` | Authentication type: `OpenId`, `ApiKey`, or `None` |
-| `ApiKey` | `string` | `null` | API key for `ApiKey` authentication. A key set here is compared as given and wins over the key set on the settings page. |
+| `ApiKey` | `string` | `null` | API key for `ApiKey` authentication. A key set here is compared as given and wins over the key of the settings page, which keeps only the hash of its key or reads it from an [Orchard Core secret](../../modules/credentials-and-secrets.md). A secret is read again every 5 seconds, so a changed key is used within 5 seconds |
 | `RequireAccessPermission` | `bool` | `true` | Whether to require the `AccessMcpServer` permission in `OpenId` mode |
 | `ExposeAllTools` | `bool` | `false` | When `true`, every non-hidden tool and tool instance is exposed except destructive and security ones, which `Tools` must still name. A tool or instance that requires approval is never exposed |
 | `Tools` | `string[]` | `[]` | The allow-list of tool and tool instance names exposed when `ExposeAllTools` is `false`. Matching is case-insensitive |

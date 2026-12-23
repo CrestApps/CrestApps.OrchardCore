@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.DataConnectors.SqlServer.ViewModels;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -60,6 +61,7 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
             model.TrustServerCertificate = settings.TrustServerCertificate;
             model.ReadOnlyIntent = settings.ReadOnlyIntent;
             model.ConnectTimeoutSeconds = settings.ConnectTimeoutSeconds;
+            model.Password = _secretManager.GetStored(connection, SqlServerDataConnector.PasswordSecret).ToInput();
             model.HasPassword = _secretManager.Has(connection, SqlServerDataConnector.PasswordSecret);
     }
 
@@ -116,14 +118,19 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
         // one, and a client secret for Microsoft Entra isn't sent to the server as a password.
         var removed = DataConnectionSecretDestinations.RemoveMoved(_secretManager, connection, before, DataConnectionSecretDestinations.Get(_connectorManager, connection));
 
-        _secretManager.Set(connection, SqlServerDataConnector.PasswordSecret, model.Password);
-
-        if (model.Authentication is SqlServerAuthenticationType.SqlLogin or SqlServerAuthenticationType.EntraServicePrincipal &&
-            !_secretManager.Has(connection, SqlServerDataConnector.PasswordSecret))
+        // The password is only on screen for the ways to sign in that use it.
+        if (model.Authentication is SqlServerAuthenticationType.SqlLogin or SqlServerAuthenticationType.EntraServicePrincipal)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), removed.Count > 0
-                ? S["The server or the way of signing in changed, so enter this credential again. The saved one is only sent where it was entered for."]
-                : S["The password or client secret is required."]);
+            var field = $"{Prefix}.{nameof(model.Password)}";
+
+            await _secretManager.ApplyAsync(connection, SqlServerDataConnector.PasswordSecret, model.Password, context.Updater.ModelState, field, trim: false);
+
+            if (!_secretManager.Has(connection, SqlServerDataConnector.PasswordSecret) && context.Updater.ModelState.GetFieldValidationState(field) != ModelValidationState.Invalid)
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), removed.Count > 0
+                    ? S["The server or the way of signing in changed, so enter this credential again. The saved one is only sent where it was entered for."]
+                    : S["The password or client secret is required."]);
+            }
         }
 
         return Edit(connection, context);

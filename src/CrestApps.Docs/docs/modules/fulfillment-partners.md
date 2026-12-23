@@ -80,6 +80,6 @@ A provider is a module that depends on the `CrestApps.OrchardCore.Fulfillment` f
    - The order's `ShippingAddress` is the Addresses `Address` the order stores, with the order's `Email` and `Phone`. `FulfillmentNames.Split` splits a full name into a first word and the rest; a single word has no last name, and the provider decides what its partner needs instead.
 2. Register it as a scoped service: `services.AddScoped<IFulfillmentProvider>(sp => sp.GetRequiredService<MyProvider>())`.
 3. Add a `SiteDisplayDriver<TSettings>` on `FulfillmentConstants.SettingsGroupId` that checks `FulfillmentPermissions.ManageFulfillmentPartners`, and call `services.AddSiteSettingsPermission(FulfillmentConstants.SettingsGroupId, FulfillmentPermissions.ManageFulfillmentPartners)` in the same startup.
-4. Keep secrets with `ProtectedSettingExtensions` (`ApplySecret`, `HasSecret`, `UnprotectSettingOrDefault`), and describe the settings to CrestApps Recipes with a `SiteSettingsSchemaBase`.
+4. Keep credentials with `StoredSecret` and `<secret-input>` (see [Credentials and secrets](./credentials-and-secrets.md)), and describe the settings to CrestApps Recipes with a `SiteSettingsSchemaBase`.
 
 Credentials are protected site settings, as the map, carrier and payment providers keep theirs, so the owner connects a partner on one page. A [data connection](data-connectors.md) is shaped for reading data sets and has no step for choosing an account, so it is not used here.

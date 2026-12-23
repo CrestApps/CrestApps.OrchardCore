@@ -63,7 +63,56 @@ public static class IngestionSourceCredentials
     /// <param name="changed">The extension data as it would be saved, with the stored secrets it keeps.</param>
     /// <returns>The path of each secret, such as <c>SftpConnectionMetadata.Password</c>.</returns>
     public static IReadOnlyList<string> GetMovedSecrets(JsonObject stored, JsonObject changed)
-        => FindMovedSecrets(stored, changed).Select(secret => secret.Path).ToList();
+        => FindMoves(stored, changed).Secrets.Select(secret => secret.Path).ToList();
+
+    /// <summary>
+    /// Determines whether a change moves the record's connection, or its proxy, to another server. The Orchard Core secrets a
+    /// record names are kept apart from its connection, so any of them may go there.
+    /// </summary>
+    /// <param name="stored">The extension data of the stored record.</param>
+    /// <param name="changed">The extension data as it would be saved.</param>
+    /// <returns><see langword="true"/> when the server or the proxy changes; otherwise <see langword="false"/>.</returns>
+    public static bool Moves(JsonObject stored, JsonObject changed)
+    {
+        var moves = FindMoves(stored, changed);
+
+        return moves.Server || moves.Proxy;
+    }
+
+    /// <summary>
+    /// Stops a record from using the secret it names for a credential when a change gives the credential itself: the secret
+    /// would win, and the new value would never be used.
+    /// </summary>
+    /// <param name="changed">The extension data as it would be saved, changed in place.</param>
+    /// <param name="given">The extension data the change gives.</param>
+    public static void ReplaceSecretNames(JsonObject changed, JsonObject given)
+    {
+        foreach (var credential in GetSecretNamesNotGiven(changed, given).Where(credential => SecretReferencesExtensions.BringsCredential(given, credential)))
+        {
+            SecretReferencesExtensions.ClearSecretName(changed, credential);
+        }
+    }
+
+    /// <summary>
+    /// Stops a record from using the Orchard Core secrets it names when a change moves it to another server without naming
+    /// them again, for a caller that saves the change anyway, such as a recipe.
+    /// </summary>
+    /// <param name="stored">The extension data of the stored record.</param>
+    /// <param name="changed">The extension data as it would be saved, changed in place.</param>
+    /// <param name="given">The extension data the change gives.</param>
+    /// <returns>The credentials that no longer have a secret.</returns>
+    public static IReadOnlyList<string> ClearMovedSecretNames(JsonObject stored, JsonObject changed, JsonObject given)
+    {
+        var moves = FindMoves(stored, changed);
+        var moved = GetSecretNamesNotGiven(changed, given).Where(credential => IsProxy(credential) ? moves.Proxy : moves.Server).ToArray();
+
+        foreach (var credential in moved)
+        {
+            SecretReferencesExtensions.ClearSecretName(changed, credential);
+        }
+
+        return moved;
+    }
 
     /// <summary>
     /// Clears the stored secrets a change keeps while it moves them to another server, for a caller that saves the change
@@ -75,7 +124,7 @@ public static class IngestionSourceCredentials
     /// <returns>The path of each secret that was cleared.</returns>
     public static IReadOnlyList<string> ClearMovedSecrets(JsonObject stored, JsonObject changed)
     {
-        var moved = FindMovedSecrets(stored, changed);
+        var moved = FindMoves(stored, changed).Secrets;
 
         foreach (var secret in moved)
         {
@@ -121,25 +170,30 @@ public static class IngestionSourceCredentials
             !string.Equals(environmentType, GetText(changed, EnvironmentType), StringComparison.OrdinalIgnoreCase);
     }
 
-    private static List<MovedSecret> FindMovedSecrets(JsonObject stored, JsonObject changed)
+    private static string[] GetSecretNamesNotGiven(JsonObject changed, JsonObject given)
+        => SecretReferencesExtensions.GetCredentialsInSecrets(changed)
+            .Where(credential => !SecretReferencesExtensions.NamesSecret(given, credential, SecretReferencesExtensions.GetSecretName(changed, credential)))
+            .ToArray();
+
+    private static MoveSummary FindMoves(JsonObject stored, JsonObject changed)
     {
-        var moved = new List<MovedSecret>();
+        var moves = new MoveSummary();
 
         if (stored is not null && changed is not null)
         {
-            Collect(stored, changed, name: null, path: string.Empty, serverMoved: false, proxyMoved: false, moved);
+            Collect(stored, changed, name: null, path: string.Empty, serverMoved: false, proxyMoved: false, moves);
         }
 
-        return moved;
+        return moves;
     }
 
-    private static void Collect(JsonNode stored, JsonNode changed, string name, string path, bool serverMoved, bool proxyMoved, List<MovedSecret> moved)
+    private static void Collect(JsonNode stored, JsonNode changed, string name, string path, bool serverMoved, bool proxyMoved, MoveSummary moves)
     {
         if (stored is JsonArray storedArray && changed is JsonArray changedArray)
         {
             for (var index = 0; index < Math.Min(storedArray.Count, changedArray.Count); index++)
             {
-                Collect(storedArray[index], changedArray[index], name, $"{path}[{index}]", serverMoved, proxyMoved, moved);
+                Collect(storedArray[index], changedArray[index], name, $"{path}[{index}]", serverMoved, proxyMoved, moves);
             }
 
             return;
@@ -160,13 +214,26 @@ public static class IngestionSourceCredentials
             proxyMoved = HasMoved(name, storedObject, changedObject, proxy: true);
         }
 
+        moves.Server |= serverMoved;
+        moves.Proxy |= proxyMoved;
+
+        // A connection the record didn't have may be the one its secrets are sent to.
+        foreach (var (member, value) in changedObject)
+        {
+            if (GetMember(storedObject, member) is null && value is JsonObject added)
+            {
+                moves.Server |= GetAddressNames(added, proxy: false).Count > 0;
+                moves.Proxy |= GetAddressNames(added, proxy: true).Count > 0;
+            }
+        }
+
         foreach (var (member, value) in storedObject)
         {
             var memberPath = path.Length == 0 ? member : $"{path}.{member}";
 
             if (!IngestionSourceSecrets.IsSecretValue(member, value))
             {
-                Collect(value, GetMember(changedObject, member), member, memberPath, serverMoved, proxyMoved, moved);
+                Collect(value, GetMember(changedObject, member), member, memberPath, serverMoved, proxyMoved, moves);
 
                 continue;
             }
@@ -176,7 +243,7 @@ public static class IngestionSourceCredentials
                 GetText(storedObject, member) is { } secret &&
                 string.Equals(secret, GetText(changedObject, member), StringComparison.Ordinal))
             {
-                moved.Add(new MovedSecret(memberPath, changedObject, FindName(changedObject, member)));
+                moves.Secrets.Add(new MovedSecret(memberPath, changedObject, FindName(changedObject, member)));
             }
         }
     }
@@ -239,4 +306,13 @@ public static class IngestionSourceCredentials
             .Key;
 
     private sealed record MovedSecret(string Path, JsonObject Connection, string Name);
+
+    private sealed class MoveSummary
+    {
+        public List<MovedSecret> Secrets { get; } = [];
+
+        public bool Server { get; set; }
+
+        public bool Proxy { get; set; }
+    }
 }

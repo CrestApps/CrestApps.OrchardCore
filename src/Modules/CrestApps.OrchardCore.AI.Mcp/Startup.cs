@@ -20,6 +20,7 @@ using CrestApps.OrchardCore.AI.Mcp.Migrations;
 using CrestApps.OrchardCore.AI.Mcp.Recipes;
 using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
@@ -61,6 +62,9 @@ public sealed class Startup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Runs before the handler AddCoreAIMcpClient adds.
+        services.AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionSignInHandler>();
+
         services
             .AddCoreAIMcpClient(includeStdIoTransport: false)
             .AddCoreAIMcpClientStoresYesSql()
@@ -76,6 +80,7 @@ public sealed class Startup : StartupBase
             .AddPermissionProvider<McpConnectionAccessPermissionsProvider>()
             .AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionHandler>()
             .AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionAccessChangeHandler>()
+            .AddScoped<ICatalogEntryHandler<McpConnection>, ImportedCredentialHandler<McpConnection>>()
             .AddDisplayDriver<McpConnection, McpConnectionDisplayDriver>()
             .AddDisplayDriver<McpConnection, SseMcpConnectionDisplayDriver>()
             .AddDisplayDriver<McpConnection, McpConnectionAccessDisplayDriver>()
@@ -196,7 +201,8 @@ public sealed class McpServerStartup : StartupBase
         services.RemoveAll<IAuthorizationMiddlewareResultHandler>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler>(serviceProvider => new McpAuthorizationResultHandler(CreatePreviousResultHandler(serviceProvider, previousResultHandler)));
 
-        // Register API key authentication scheme.
+        // Register API key authentication scheme. The key kept in a secret is read once for the tenant every few seconds.
+        services.AddSingleton<McpServerApiKeyCache>();
         services.AddAuthentication()
             .AddScheme<McpApiKeyAuthenticationOptions, McpApiKeyAuthenticationHandler>(
                 McpApiKeyAuthenticationDefaults.AuthenticationScheme, options => { });
@@ -215,6 +221,7 @@ public sealed class McpServerStartup : StartupBase
         services.AddNavigationProvider<McpResourcesAdminMenu>()
             .AddScoped<ICatalogEntryHandler<McpResource>, McpResourceHandler>()
             .AddScoped<ICatalogEntryHandler<McpResource>, McpResourceAccessChangeHandler>()
+            .AddScoped<ICatalogEntryHandler<McpResource>, ImportedCredentialHandler<McpResource>>()
             .AddDisplayDriver<McpResource, McpResourceDisplayDriver>()
             .AddDisplayDriver<McpResource, McpResourceAccessDisplayDriver>();
 

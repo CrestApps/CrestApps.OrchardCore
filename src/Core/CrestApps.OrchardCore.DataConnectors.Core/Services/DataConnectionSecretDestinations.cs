@@ -128,8 +128,10 @@ public static class DataConnectionSecretDestinations
         }
     }
 
+    // Every name as it is stored: a connection may hold a secret under two names that differ only in case.
     private static IEnumerable<string> GetStoredNames(DataConnection connection)
-        => connection.Secrets?.Keys ?? Enumerable.Empty<string>();
+        => (connection.Secrets?.Keys ?? Enumerable.Empty<string>())
+            .Union(connection.SecretNames?.Keys ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
 
     private static string GetServer(string address)
         => Uri.TryCreate(address?.Trim(), UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.IdnHost)

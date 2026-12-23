@@ -6,8 +6,10 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Recipes;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -139,6 +141,36 @@ public sealed class AIDeploymentRecipeKeyTests
         Assert.Empty(result.Warnings);
     }
 
+    /// <summary>
+    /// Verifies that a secret the deployment names stays with its server too, unless the recipe names it again.
+    /// </summary>
+    [Theory]
+    [InlineData(OtherServer, false, null, 1)]
+    [InlineData(OtherServer, true, "Speech.ApiKey", 0)]
+    [InlineData("https://eastus.example.com/v2", false, "Speech.ApiKey", 0)]
+    public async Task ANamedSecret_StaysWithItsServer(string address, bool isNamedAgain, string expected, int warnings)
+    {
+        // Arrange
+        var stored = new AIDeployment { ItemId = DeploymentId, Name = "speech", ModelName = "speech", Source = "Cartesia" };
+        stored.Properties["Endpoint"] = CurrentAddress;
+        stored.SetStoredApiKey(new StoredSecret(null, "Speech.ApiKey"));
+        var (manager, logger) = CreateManager(stored);
+        var data = InProperties(address, apiKey: null);
+
+        if (isNamedAgain)
+        {
+            data["Properties"][nameof(SecretReferences)] = JsonNode.Parse("""{ "Names": { "ApiKey": "Speech.ApiKey" } }""");
+        }
+
+        // Act
+        var deployment = await manager.FindByIdAsync(DeploymentId, TestContext.Current.CancellationToken);
+        await manager.UpdateAsync(deployment, data, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, deployment.GetStoredApiKey().SecretName);
+        Assert.Equal(warnings, logger.At(LogLevel.Warning).Count());
+    }
+
     [Fact]
     public async Task ANewDeployment_SavesTheKeyOfTheRecipeProtected()
     {
@@ -216,7 +248,7 @@ public sealed class AIDeploymentRecipeKeyTests
             .ToList();
 
         // Assert
-        Assert.Equal(typeof(AIDeploymentApiKeyHandler), handlers[^1]);
+        Assert.True(handlers.IndexOf(typeof(AIDeploymentApiKeyHandler)) > handlers.IndexOf(typeof(AIDeploymentHandler)));
         Assert.Contains(typeof(AIDeploymentHandler), handlers);
     }
 

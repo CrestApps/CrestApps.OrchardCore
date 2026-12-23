@@ -1,4 +1,6 @@
+using System.Text.Json.Nodes;
 using CrestApps.Core;
+using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Core.Security;
@@ -24,13 +26,16 @@ public sealed class StoredApiKeys<T>
     /// <param name="entry">The loaded record.</param>
     /// <param name="address">The stored address.</param>
     /// <param name="protectedApiKey">The stored, protected key.</param>
-    public void Remember(T entry, string address, string protectedApiKey)
+    /// <param name="source">
+    /// The provider the record uses, when its address depends on it; <see langword="null"/> otherwise.
+    /// </param>
+    public void Remember(T entry, string address, string protectedApiKey, string source = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
         if (!string.IsNullOrEmpty(entry.ItemId))
         {
-            _storedKeys[entry.ItemId] = new StoredKey(address, protectedApiKey);
+            _storedKeys[entry.ItemId] = new StoredKey(address, protectedApiKey, source);
         }
     }
 
@@ -43,8 +48,9 @@ public sealed class StoredApiKeys<T>
     /// <param name="address">The address after the update.</param>
     /// <param name="protectedApiKey">The key after the update.</param>
     /// <param name="logger">The logger the warning is written to.</param>
+    /// <param name="data">The data of the update; a secret it names for the key replaces the stored key.</param>
     /// <returns>The protected key to save, or <see langword="null"/> when the record has none.</returns>
-    public string GetKeyToSave(T entry, string address, string protectedApiKey, ILogger logger)
+    public string GetKeyToSave(T entry, string address, string protectedApiKey, ILogger logger, JsonNode data = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(logger);
@@ -54,6 +60,11 @@ public sealed class StoredApiKeys<T>
             !ProtectedSettingExtensions.HasSecret(stored.ApiKey))
         {
             return protectedApiKey;
+        }
+
+        if (NamesTheKey(data))
+        {
+            return null;
         }
 
         var isBlank = protectedApiKey is not null && string.IsNullOrWhiteSpace(protectedApiKey);
@@ -73,5 +84,48 @@ public sealed class StoredApiKeys<T>
         return null;
     }
 
-    private sealed record StoredKey(string Address, string ApiKey);
+    /// <summary>
+    /// Stops an entry from using the Orchard Core secret it names when the data of an update, such as a recipe, moves it to
+    /// another server without naming the secret again. An editor passes no data, because it checks the secret itself.
+    /// </summary>
+    /// <param name="entry">The entry, after the data was merged into it.</param>
+    /// <param name="address">The address the key would be sent to.</param>
+    /// <param name="data">The data of the update.</param>
+    /// <param name="logger">The logger.</param>
+    /// <param name="ownSource">
+    /// The provider whose address is given, when each provider has its own; <see langword="null"/> otherwise. The providers
+    /// share the name of the secret, so an entry that changes to another provider moves too.
+    /// </param>
+    public void KeepSecretWithItsServer(T entry, string address, JsonNode data, ILogger logger, string ownSource = null)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        if (string.IsNullOrEmpty(entry.ItemId) ||
+            !_storedKeys.TryGetValue(entry.ItemId, out var stored))
+        {
+            return;
+        }
+
+        var source = (entry as ISourceAwareModel)?.Source;
+        var changesSource = ownSource is not null && !string.Equals(stored.Source, source, StringComparison.OrdinalIgnoreCase);
+        var moves = (ownSource is null || string.Equals(ownSource, source, StringComparison.OrdinalIgnoreCase)) &&
+            CredentialDestination.IsAnotherServer(stored.Address, address);
+
+        if (!changesSource && !moves)
+        {
+            return;
+        }
+
+        if (entry.RemoveMovedSecretNames(data).Count > 0)
+        {
+            logger.LogWarning("The {RecordType} '{RecordName}' moved to another server and no API key was given for it. It no longer uses the secret it named, because a key is not sent to a new server. Enter the key of the new server, or choose its secret.", typeof(T).Name, entry.Name.SanitizeLogValue());
+        }
+    }
+
+    private static bool NamesTheKey(JsonNode data)
+        => SecretReferencesExtensions.GetCredentialsInSecrets((data as JsonObject)?[nameof(ExtensibleEntity.Properties)] as JsonObject)
+            .Contains(nameof(IConnectionAuthMetadata.ApiKey), StringComparer.OrdinalIgnoreCase);
+
+    private sealed record StoredKey(string Address, string ApiKey, string Source);
 }

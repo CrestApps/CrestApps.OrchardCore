@@ -1,5 +1,9 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
+using CrestApps.OrchardCore.Core.Recipes;
+using CrestApps.OrchardCore.Core.Security;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell.Scope;
@@ -16,8 +20,6 @@ namespace CrestApps.OrchardCore.AI.Mcp.Recipes;
 /// </summary>
 internal sealed class McpServerApiKeyRecipeEvents : IRecipeEventHandler
 {
-    private const string SettingsStepName = "Settings";
-
     private readonly ILogger _logger;
 
     /// <summary>
@@ -37,19 +39,25 @@ internal sealed class McpServerApiKeyRecipeEvents : IRecipeEventHandler
 
     public async Task RecipeStepExecutedAsync(RecipeExecutionContext context)
     {
-        if (!string.Equals(context?.Name, SettingsStepName, StringComparison.OrdinalIgnoreCase) ||
-            context.Step?[nameof(McpServerSettings)] is null ||
+        if (context.GetSettings(nameof(McpServerSettings)) is not { } settings ||
             ShellScope.Services?.GetService<ISiteService>() is not { } siteService)
         {
             return;
         }
 
-        if (McpServerApiKeys.IsTooShort(context.Step[nameof(McpServerSettings)]?[nameof(McpServerSettings.ApiKey)]?.ToString()))
+        if (McpServerApiKeys.IsTooShort((settings as JsonObject)?.FirstOrDefault(member => string.Equals(member.Key, nameof(McpServerSettings.ApiKey), StringComparison.OrdinalIgnoreCase)).Value?.ToString()))
         {
             _logger.LogWarning("The recipe '{RecipeName}' sets an MCP server API key with fewer than {MinimumLength} characters. Replace it with a longer, random key on the MCP server settings page.", context.RecipeDescriptor?.Name, McpServerApiKeys.MinimumLength);
         }
 
-        await McpServerApiKeys.ProtectStoredKeyAsync(siteService);
+        var secret = new StoredSecret(null, (await siteService.GetSettingsAsync<McpServerSettings>()).ApiKeySecretName);
+
+        if (secret.IsSet && McpServerApiKeys.IsTooShort(await ShellScope.Services.ReadSecretAsync(McpServerSettings.ProtectionPurpose, secret, _logger)))
+        {
+            _logger.LogWarning("The recipe '{RecipeName}' keeps the MCP server API key in a secret with fewer than {MinimumLength} characters. Replace the secret with a longer, random key.", context.RecipeDescriptor?.Name, McpServerApiKeys.MinimumLength);
+        }
+
+        await McpServerApiKeys.ProtectStoredKeyAsync(siteService, ShellScope.Services.GetRequiredService<IDataProtectionProvider>(), _logger);
     }
 
     public Task RecipeExecutedAsync(string executionId, RecipeDescriptor descriptor)

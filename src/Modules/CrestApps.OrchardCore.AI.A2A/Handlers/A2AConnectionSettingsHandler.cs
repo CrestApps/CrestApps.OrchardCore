@@ -6,9 +6,12 @@ using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
+using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.AI.A2A.Handlers;
 
@@ -19,6 +22,7 @@ namespace CrestApps.OrchardCore.AI.A2A.Handlers;
 internal sealed class A2AConnectionSettingsHandler : CatalogEntryHandlerBase<A2AConnection>
 {
     private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly ILogger _logger;
 
     // The connections whose stored credential was dropped because the data moved them to another server.
     private readonly HashSet<A2AConnection> _movedWithoutCredential = [];
@@ -29,12 +33,15 @@ internal sealed class A2AConnectionSettingsHandler : CatalogEntryHandlerBase<A2A
     /// Initializes a new instance of the <see cref="A2AConnectionSettingsHandler"/> class.
     /// </summary>
     /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="logger">The logger, to warn about a secret a recipe leaves behind.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public A2AConnectionSettingsHandler(
         IDataProtectionProvider dataProtectionProvider,
+        ILogger<A2AConnectionSettingsHandler> logger,
         IStringLocalizer<A2AConnectionSettingsHandler> stringLocalizer)
     {
         _dataProtectionProvider = dataProtectionProvider;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -81,25 +88,38 @@ internal sealed class A2AConnectionSettingsHandler : CatalogEntryHandlerBase<A2A
         var metadata = ReadMetadata(node, stored);
 
         // The OAuth 2.0 credentials are sent to the token endpoint, so they stay with that server too.
-        if (metadata.AuthenticationType
-            is ClientAuthenticationType.OAuth2ClientCredentials
-            or ClientAuthenticationType.OAuth2PrivateKeyJwt
-            or ClientAuthenticationType.OAuth2Mtls)
-        {
-            moved |= !CredentialDestination.IsSameServer(stored.OAuth2TokenEndpoint, metadata.OAuth2TokenEndpoint);
-        }
+        moved = ConnectionAuthServers.HasMoved(
+            stored.AuthenticationType,
+            connection.Endpoint,
+            stored.OAuth2TokenEndpoint,
+            metadata.AuthenticationType,
+            endpoint,
+            metadata.OAuth2TokenEndpoint);
 
+        // A secret the data names takes the place of the stored value, so that credential is given again.
+        var named = SecretReferencesExtensions.GetCredentialsInSecrets(data[nameof(A2AConnection.Properties)] as JsonObject).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var dropped = false;
 
-        metadata.ApiKey = ProtectOrReuse(metadata.ApiKey, stored.ApiKey, ClientAuthenticationType.ApiKey);
-        metadata.BasicPassword = ProtectOrReuse(metadata.BasicPassword, stored.BasicPassword, ClientAuthenticationType.Basic);
-        metadata.OAuth2ClientSecret = ProtectOrReuse(metadata.OAuth2ClientSecret, stored.OAuth2ClientSecret, ClientAuthenticationType.OAuth2ClientCredentials);
-        metadata.OAuth2PrivateKey = ProtectOrReuse(metadata.OAuth2PrivateKey, stored.OAuth2PrivateKey, ClientAuthenticationType.OAuth2PrivateKeyJwt);
-        metadata.OAuth2ClientCertificate = ProtectOrReuse(metadata.OAuth2ClientCertificate, stored.OAuth2ClientCertificate, ClientAuthenticationType.OAuth2Mtls);
+        metadata.ApiKey = ProtectOrReuse(nameof(metadata.ApiKey), metadata.ApiKey, stored.ApiKey, ClientAuthenticationType.ApiKey);
+        metadata.BasicPassword = ProtectOrReuse(nameof(metadata.BasicPassword), metadata.BasicPassword, stored.BasicPassword, ClientAuthenticationType.Basic);
+        metadata.OAuth2ClientSecret = ProtectOrReuse(nameof(metadata.OAuth2ClientSecret), metadata.OAuth2ClientSecret, stored.OAuth2ClientSecret, ClientAuthenticationType.OAuth2ClientCredentials);
+        metadata.OAuth2PrivateKey = ProtectOrReuse(nameof(metadata.OAuth2PrivateKey), metadata.OAuth2PrivateKey, stored.OAuth2PrivateKey, ClientAuthenticationType.OAuth2PrivateKeyJwt);
+        metadata.OAuth2ClientCertificate = ProtectOrReuse(nameof(metadata.OAuth2ClientCertificate), metadata.OAuth2ClientCertificate, stored.OAuth2ClientCertificate, ClientAuthenticationType.OAuth2Mtls);
 
         // A certificate may have no password, so its absence alone is not a credential to enter again.
-        metadata.OAuth2ClientCertificatePassword = ProtectOrReuse(metadata.OAuth2ClientCertificatePassword, stored.OAuth2ClientCertificatePassword, ClientAuthenticationType.OAuth2Mtls, isOptional: true);
+        metadata.OAuth2ClientCertificatePassword = ProtectOrReuse(nameof(metadata.OAuth2ClientCertificatePassword), metadata.OAuth2ClientCertificatePassword, stored.OAuth2ClientCertificatePassword, ClientAuthenticationType.OAuth2Mtls, isOptional: true);
         metadata.AdditionalHeaders = ReuseHeaders(metadata, stored);
+
+        // A secret the connection names is a stored credential too. One of another way to sign in isn't kept, like its value.
+        var credentials = ConnectionAuthServers.GetCredentials(metadata.AuthenticationType);
+        var removed = connection.RemoveMovedSecretNames(data, credential => moved || !credentials.Contains(credential, StringComparer.OrdinalIgnoreCase));
+
+        dropped |= credentials.Count > 0 && removed.Contains(credentials[0], StringComparer.OrdinalIgnoreCase);
+
+        if (moved && removed.Count > 0)
+        {
+            _logger.LogWarning("A recipe moved the A2A connection '{ConnectionName}' to another server without giving its credential again. It no longer uses the secret it named, because a credential is only sent where it was entered for.", connection.DisplayText.SanitizeLogValue());
+        }
 
         connection.Put(metadata);
 
@@ -113,8 +133,13 @@ internal sealed class A2AConnectionSettingsHandler : CatalogEntryHandlerBase<A2A
 
         return Task.CompletedTask;
 
-        string ProtectOrReuse(string newValue, string storedValue, ClientAuthenticationType authenticationType, bool isOptional = false)
+        string ProtectOrReuse(string credential, string newValue, string storedValue, ClientAuthenticationType authenticationType, bool isOptional = false)
         {
+            if (named.Contains(credential))
+            {
+                return null;
+            }
+
             if (!string.IsNullOrWhiteSpace(newValue))
             {
                 return _dataProtectionProvider.ProtectSetting(A2AConstants.DataProtectionPurpose, newValue);

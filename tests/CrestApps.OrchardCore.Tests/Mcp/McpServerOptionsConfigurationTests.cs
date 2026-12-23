@@ -1,7 +1,6 @@
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
-using CrestApps.OrchardCore.Tests.Banking;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -157,6 +156,16 @@ public sealed class McpServerOptionsConfigurationTests
         // Assert
         Assert.Equal("short-key", options.ApiKey);
         Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+    }
+
+    // The options are kept until the settings are saved: a key in them would outlive a change of the secret.
+    [Fact]
+    public void Configure_LeavesAKeyKeptInASecretToTheAuthenticationHandler()
+    {
+        var settings = new McpServerSettings { ApiKeySecretName = "McpServer.ApiKey" };
+
+        Assert.Null(Configure(settings, []).ApiKey);
+        Assert.Equal("configured-key", Configure(settings, new Dictionary<string, string> { ["CrestApps:AI:McpServer:ApiKey"] = "configured-key" }).ApiKey);
     }
 
     private static McpServerOptions Configure(McpServerSettings settings, Dictionary<string, string> configurationValues, ILogger<McpServerOptionsConfiguration> logger = null)

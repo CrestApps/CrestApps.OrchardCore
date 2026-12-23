@@ -2,7 +2,6 @@ using CrestApps.Core;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.A2A.ViewModels;
 using CrestApps.OrchardCore.AI.Core.Drivers;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Localization;
 using OrchardCore;
@@ -20,12 +19,12 @@ internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBa
     /// <summary>
     /// Initializes a new instance of the <see cref="A2AConnectionDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public A2AConnectionDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<A2AConnectionDisplayDriver> stringLocalizer)
-        : base(dataProtectionProvider, A2AConstants.DataProtectionPurpose, stringLocalizer)
+        : base(serviceProvider, A2AConstants.DataProtectionPurpose, stringLocalizer)
     {
     }
 
@@ -70,7 +69,7 @@ internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBa
         model.DisplayText = connection.DisplayText;
         model.Endpoint = connection.Endpoint;
 
-        PopulateAuthFields(connection.GetOrCreate<A2AConnectionMetadata>(), model, JSOptions.Indented);
+        PopulateAuthFields(connection, connection.GetOrCreate<A2AConnectionMetadata>(), model, JSOptions.Indented);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(A2AConnection connection, UpdateEditorContext context)
@@ -101,7 +100,7 @@ internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBa
 
         var metadata = connection.GetOrCreate<A2AConnectionMetadata>();
 
-        ApplyAuthFields(context, model, metadata, currentAddress, model.Endpoint);
+        await ApplyAuthFieldsAsync(context, model, connection, metadata, currentAddress, model.Endpoint);
 
         connection.Put(metadata);
 

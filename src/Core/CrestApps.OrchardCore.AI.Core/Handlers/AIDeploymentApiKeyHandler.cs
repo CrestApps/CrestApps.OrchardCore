@@ -54,9 +54,10 @@ public sealed class AIDeploymentApiKeyHandler : CatalogEntryHandlerBase<AIDeploy
     public override Task UpdatingAsync(UpdatingContext<AIDeployment> context, CancellationToken cancellationToken = default)
     {
         var deployment = context.Model;
-        var apiKey = _storedKeys.GetKeyToSave(deployment, GetAddress(deployment), GetProperty(deployment, ApiKeyProperty), _logger);
+        var apiKey = _storedKeys.GetKeyToSave(deployment, GetAddress(deployment), GetProperty(deployment, ApiKeyProperty), _logger, context.Data);
 
         SaveKey(deployment, apiKey);
+        _storedKeys.KeepSecretWithItsServer(deployment, GetAddress(deployment), context.Data, _logger);
 
         return Task.CompletedTask;
     }

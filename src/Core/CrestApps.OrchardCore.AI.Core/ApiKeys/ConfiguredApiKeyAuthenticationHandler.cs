@@ -45,6 +45,13 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
     protected abstract string ConfiguredApiKey { get; }
 
     /// <summary>
+    /// Reads the API key a request is checked against: <see cref="ConfiguredApiKey"/>, unless the host keeps the key where
+    /// it has to be read for each request.
+    /// </summary>
+    protected virtual ValueTask<string> ReadConfiguredApiKeyAsync()
+        => ValueTask.FromResult(ConfiguredApiKey);
+
+    /// <summary>
     /// Gets the identifier given to a caller signed in with the key.
     /// </summary>
     protected abstract string CallerId { get; }
@@ -135,21 +142,21 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
         => ValueTask.FromResult<string>(null);
 
     /// <summary>
-    /// Gets whether a key is configured. By default, whether <see cref="ConfiguredApiKey"/> is set; a handler that keeps
-    /// only the hash of its key overrides it.
+    /// Gets whether a key is configured. By default, whether <see cref="ReadConfiguredApiKeyAsync"/> finds one; a handler
+    /// that keeps only the hash of its key overrides it. It is asked only for a call that presents a key.
     /// </summary>
     /// <returns><see langword="true"/> when a key is configured; otherwise <see langword="false"/>.</returns>
-    protected virtual ValueTask<bool> HasConfiguredApiKeyAsync()
-        => ValueTask.FromResult(!string.IsNullOrEmpty(ConfiguredApiKey));
+    protected virtual async ValueTask<bool> HasConfiguredApiKeyAsync()
+        => !string.IsNullOrEmpty(await ReadConfiguredApiKeyAsync());
 
     /// <summary>
-    /// Compares the presented key with the configured one in constant time. By default, with <see cref="ConfiguredApiKey"/>;
-    /// a handler that keeps only the hash of its key overrides it, for example with <see cref="HashMatches"/>.
+    /// Compares the presented key with the configured one in constant time. By default, with the one
+    /// <see cref="ReadConfiguredApiKeyAsync"/> finds; a handler that keeps only the hash of its key overrides it, for example with <see cref="HashMatches"/>.
     /// </summary>
     /// <param name="presented">The key the caller sent.</param>
     /// <returns><see langword="true"/> when the key matches; otherwise <see langword="false"/>.</returns>
-    protected virtual ValueTask<bool> MatchesConfiguredApiKeyAsync(string presented)
-        => ValueTask.FromResult(KeysMatch(presented, ConfiguredApiKey));
+    protected virtual async ValueTask<bool> MatchesConfiguredApiKeyAsync(string presented)
+        => KeysMatch(presented, await ReadConfiguredApiKeyAsync());
 
     // The identities the key's client gets beside its key identity: the role the settings map the key to, or a visitor.
     private async Task<IEnumerable<ClaimsIdentity>> GetServiceIdentitiesAsync()
@@ -180,11 +187,6 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
             return AuthenticateResult.NoResult();
         }
 
-        if (!await HasConfiguredApiKeyAsync())
-        {
-            return AuthenticateResult.Fail("API key is not configured on the server.");
-        }
-
         if (!Request.Headers.TryGetValue("Authorization", out var authorizationHeader))
         {
             return AuthenticateResult.NoResult();
@@ -195,6 +197,13 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
         if (apiKey is null)
         {
             return AuthenticateResult.NoResult();
+        }
+
+        // The configured key is read only for a call that presents one: reading it can mean a call to a secret store,
+        // such as an Azure Key Vault, which anonymous calls must not set off.
+        if (!await HasConfiguredApiKeyAsync())
+        {
+            return AuthenticateResult.Fail("API key is not configured on the server.");
         }
 
         if (!await MatchesConfiguredApiKeyAsync(apiKey))

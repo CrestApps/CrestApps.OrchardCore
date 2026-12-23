@@ -2,9 +2,9 @@
 using CrestApps.Core.AI.OpenAI.Azure;
 using CrestApps.Core.Azure.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.OpenAI.Azure.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -18,20 +18,20 @@ internal sealed class AzureSpeechDeploymentDisplayDriver : DisplayDriver<AIDeplo
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<AzureSpeechDeploymentDisplayDriver>("Connection");
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<AzureSpeechDeploymentDisplayDriver>("Authentication");
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AzureSpeechDeploymentDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AzureSpeechDeploymentDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<AzureSpeechDeploymentDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -61,7 +61,8 @@ internal sealed class AzureSpeechDeploymentDisplayDriver : DisplayDriver<AIDeplo
         }
 
         model.IdentityId = GetPropertyString(deployment, "IdentityId");
-        model.HasApiKey = !string.IsNullOrEmpty(GetPropertyString(deployment, "ApiKey"));
+        model.ApiKey = deployment.GetStoredApiKey().ToInput();
+        model.HasApiKey = deployment.GetStoredApiKey().IsSet;
 
         model.AuthenticationTypes =
         [
@@ -101,30 +102,28 @@ internal sealed class AzureSpeechDeploymentDisplayDriver : DisplayDriver<AIDeplo
         deployment.Properties["IdentityId"] = string.IsNullOrEmpty(trimmedIdentityId) ? null : trimmedIdentityId;
 
         // The editor never shows the stored key, so whoever changes the address may not know it. Moving the deployment to
-        // another server must not hand the key to that server. A deployment that signs in another way sends no key, so the
-        // key of the previous server is dropped without asking for it.
+        // another server must not hand the key to that server.
         var moved = !CredentialDestination.IsSameServer(currentAddress, GetPropertyString(deployment, "Endpoint"));
-        var usesApiKey = model.AuthenticationType == AzureAuthenticationType.ApiKey;
 
-        var apiKey = CredentialEditor.ApplySecret(
-            context,
-            _dataProtectionProvider,
-            AIConstants.ConnectionProtectorName,
-            moved && !usesApiKey ? null : GetPropertyString(deployment, "ApiKey"),
-            model.ApiKey,
-            moved,
-            Prefix,
-            nameof(model.ApiKey),
-            S,
-            usesApiKey ? S["API key is required."] : null);
-
-        if (ProtectedSettingExtensions.HasSecret(apiKey))
+        // The key is on screen only for this type. Its secret may be gone, which must not stop another type from saving.
+        if (model.AuthenticationType == AzureAuthenticationType.ApiKey)
         {
-            deployment.Properties["ApiKey"] = apiKey;
+            deployment.SetStoredApiKey(await CredentialEditor.ApplySecretAsync(
+                context,
+                _serviceProvider,
+                AIConstants.ConnectionProtectorName,
+                deployment.GetStoredApiKey(),
+                model.ApiKey,
+                moved,
+                Prefix,
+                nameof(model.ApiKey),
+                S,
+                S["API key is required."]));
         }
-        else
+        else if (moved)
         {
-            deployment.Properties.Remove("ApiKey");
+            // No key is used now, so the one of the previous server is dropped without asking for it.
+            deployment.SetStoredApiKey(default);
         }
 
         return Edit(deployment, context);

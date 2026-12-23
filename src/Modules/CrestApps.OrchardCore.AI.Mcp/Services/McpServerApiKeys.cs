@@ -1,5 +1,8 @@
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Mcp.Models;
+using CrestApps.OrchardCore.Core.Security;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Entities;
 using OrchardCore.Settings;
 
@@ -33,15 +36,30 @@ internal static class McpServerApiKeys
     /// <returns>The hash, or <see langword="null"/> when no key is set.</returns>
     public static string GetHash(McpServerSettings settings)
     {
-        if (!string.IsNullOrWhiteSpace(settings?.ApiKey))
+        // A key kept in a secret has no hash here, and the key the secret replaced must not work again.
+        if (settings is null || !string.IsNullOrWhiteSpace(settings.ApiKeySecretName))
+        {
+            return null;
+        }
+
+        // The encrypted key an earlier version stored is never the key: others may read it. Protect turns it into its hash.
+        if (!string.IsNullOrWhiteSpace(settings.ApiKey) && !ProtectedSettingExtensions.IsProtectedSetting(settings.ApiKey.Trim()))
         {
             return AIApiKeys.Hash(settings.ApiKey.Trim());
         }
 
-        return string.IsNullOrEmpty(settings?.ApiKeyHash)
+        return string.IsNullOrEmpty(settings.ApiKeyHash)
             ? null
             : settings.ApiKeyHash;
     }
+
+    /// <summary>
+    /// Gets whether the settings hold a key: its hash, or the name of the secret it is kept in.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    /// <returns><see langword="true"/> when they do; otherwise <see langword="false"/>.</returns>
+    public static bool HasKey(McpServerSettings settings)
+        => !string.IsNullOrWhiteSpace(settings?.ApiKeySecretName) || GetHash(settings) is not null;
 
     /// <summary>
     /// Sets the key: keeps its hash and drops the key itself.
@@ -55,38 +73,78 @@ internal static class McpServerApiKeys
 
         settings.ApiKeyHash = AIApiKeys.Hash(apiKey.Trim());
         settings.ApiKey = null;
+        settings.ApiKeySecretName = null;
     }
 
     /// <summary>
-    /// Replaces a key stored in plain text with its hash.
+    /// Keeps the key in an Orchard Core secret, in place of the key the settings held.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    /// <param name="secretName">The name of the secret.</param>
+    public static void SetSecretName(McpServerSettings settings, string secretName)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentException.ThrowIfNullOrWhiteSpace(secretName);
+
+        settings.ApiKeySecretName = secretName.Trim();
+        settings.ApiKeyHash = null;
+        settings.ApiKey = null;
+    }
+
+    /// <summary>
+    /// Replaces a key stored in the settings with its hash: one in plain text, or one an earlier version stored encrypted. An
+    /// encrypted key this tenant can't read is removed, and so is one the settings no longer use because they name a secret.
     /// </summary>
     /// <param name="settings">The MCP server settings.</param>
-    /// <returns><see langword="true"/> when a plain key was replaced; otherwise <see langword="false"/>.</returns>
-    public static bool Protect(McpServerSettings settings)
+    /// <param name="dataProtectionProvider">The provider an earlier version encrypted the key with.</param>
+    /// <param name="logger">The logger.</param>
+    /// <returns><see langword="true"/> when the settings changed; otherwise <see langword="false"/>.</returns>
+    public static bool Protect(McpServerSettings settings, IDataProtectionProvider dataProtectionProvider, ILogger logger)
     {
+        ArgumentNullException.ThrowIfNull(dataProtectionProvider);
+
         if (string.IsNullOrWhiteSpace(settings?.ApiKey))
         {
             return false;
         }
 
-        SetKey(settings, settings.ApiKey);
+        var apiKey = settings.ApiKey.Trim();
+
+        settings.ApiKey = null;
+
+        if (!string.IsNullOrWhiteSpace(settings.ApiKeySecretName))
+        {
+            return true;
+        }
+
+        if (ProtectedSettingExtensions.IsProtectedSetting(apiKey))
+        {
+            apiKey = dataProtectionProvider.UnprotectSettingOrDefault(McpServerSettings.ProtectionPurpose, apiKey, logger, "MCP server API key");
+        }
+
+        if (!string.IsNullOrWhiteSpace(apiKey))
+        {
+            SetKey(settings, apiKey);
+        }
 
         return true;
     }
 
     /// <summary>
-    /// Replaces a key stored in plain text in the site settings with its hash.
+    /// Replaces a key stored in the site settings with its hash.
     /// </summary>
     /// <param name="siteService">The site service.</param>
+    /// <param name="dataProtectionProvider">The provider an earlier version encrypted the key with.</param>
+    /// <param name="logger">The logger.</param>
     /// <returns>A task that completes when the settings are saved.</returns>
-    public static async Task ProtectStoredKeyAsync(ISiteService siteService)
+    public static async Task ProtectStoredKeyAsync(ISiteService siteService, IDataProtectionProvider dataProtectionProvider, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(siteService);
 
         var site = await siteService.LoadSiteSettingsAsync();
         var changed = false;
 
-        site.Alter<McpServerSettings>(settings => changed = Protect(settings));
+        site.Alter<McpServerSettings>(settings => changed = Protect(settings, dataProtectionProvider, logger));
 
         if (changed)
         {

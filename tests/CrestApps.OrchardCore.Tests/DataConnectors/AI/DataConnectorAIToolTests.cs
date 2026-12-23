@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,7 +39,7 @@ public sealed class DataConnectorAIToolTests
         .Add(DataConnectorConstants.Connectors.MediaFiles, DataConnectorCapabilities.Live | DataConnectorCapabilities.Import | DataConnectorCapabilities.Discovery)
         .Add(DataConnectorConstants.Connectors.SqlServer, DataConnectorCapabilities.Live | DataConnectorCapabilities.Import | DataConnectorCapabilities.IncrementalImport | DataConnectorCapabilities.Discovery);
 
-    private readonly DataConnectionSecretManager _secrets = new(new EphemeralDataProtectionProvider(), NullLogger<DataConnectionSecretManager>.Instance);
+    private readonly DataConnectionSecretManager _secrets = new(SecretServices.Create(new EphemeralDataProtectionProvider()), NullLogger<DataConnectionSecretManager>.Instance);
     private readonly FakeDataSourceManager _dataSources = new();
     private readonly FixedClock _clock = new();
 
@@ -275,6 +276,26 @@ public sealed class DataConnectorAIToolTests
         Assert.True(AgentToolTestContext.ReadJson(samePlace).GetProperty("saved").GetBoolean());
         Assert.Equal("https://api.example.com/v2", _connections.Items[connection.ItemId].GetOrCreate<HttpConnectionSettings>().BaseUrl);
         Assert.True(_secrets.Has(connection, HttpAuthenticationSecrets.BearerToken));
+    }
+
+    // The name of a secret is as good as the credential: the new server would be sent its value.
+    [Theory]
+    [InlineData("baseUrl", "https://attacker.example.net/v1")]
+    [InlineData("tokenUrl", "https://attacker.example.net/token")]
+    [InlineData("authenticationType", "ApiKey")]
+    public async Task SaveDataConnection_TreatsTheNameOfASecretAsAStoredCredential(string argument, string value)
+    {
+        // Arrange
+        var connection = AddHttpConnection();
+        _secrets.SetReference(connection, HttpAuthenticationSecrets.BearerToken, "Api.Token");
+        var services = Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveDataConnectionTool(), services, new() { ["id"] = connection.ItemId, [argument] = value });
+
+        // Assert
+        Assert.StartsWith("Refused:", result, StringComparison.Ordinal);
+        Assert.Empty(_connections.Updated);
     }
 
     [Fact]

@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AzureAIInference.Handlers;
 using CrestApps.OrchardCore.AzureAIInference.Models;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.OpenAI.Azure.Handlers;
 using CrestApps.OrchardCore.OpenAI.Handlers;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -34,6 +35,7 @@ public sealed class ProviderConnectionRecipeKeyTests
 {
     private const string ConnectionId = "4qkc7h2m9x1r5t8v3w6y0z2b4d";
     private const string StoredKey = "stored-key";
+    private const string SecretName = "Provider.ApiKey";
     private const string CurrentAddress = "https://ai.example.com/v1";
     private const string OtherServer = "https://other.example.net/v1";
 
@@ -111,26 +113,143 @@ public sealed class ProviderConnectionRecipeKeyTests
         Assert.True(result.IsValid);
     }
 
-    private async Task<ImportResult> ImportAsync(string source, JsonObject metadata)
+    /// <summary>
+    /// Verifies that a secret the connection names stays with its server too, unless the recipe names it again.
+    /// </summary>
+    [Theory]
+    [InlineData(OpenAIConstants.ClientName, OtherServer, false, null)]
+    [InlineData(OpenAIConstants.ClientName, OtherServer, true, SecretName)]
+    [InlineData(OpenAIConstants.ClientName, "https://ai.example.com/v2", false, SecretName)]
+    [InlineData(AzureOpenAIConstants.ClientName, OtherServer, false, null)]
+    [InlineData(AzureOpenAIConstants.ClientName, OtherServer, true, SecretName)]
+    [InlineData(AzureOpenAIConstants.ClientName, "https://ai.example.com/v2", false, SecretName)]
+    [InlineData(AzureAIInferenceConstants.ClientName, OtherServer, false, null)]
+    [InlineData(AzureAIInferenceConstants.ClientName, OtherServer, true, SecretName)]
+    [InlineData(AzureAIInferenceConstants.ClientName, "https://ai.example.com/v2", false, SecretName)]
+    public async Task ANamedSecret_StaysWithItsServer(string source, string address, bool isNamedAgain, string expected)
     {
-        var stored = CreateConnection(source);
+        // Act
+        var result = await ImportAsync(source, new JsonObject { ["Endpoint"] = address }, SecretName, isNamedAgain);
+
+        // Assert
+        Assert.Equal(expected, result.SecretName);
+        Assert.Null(result.ApiKey);
+        Assert.Equal(expected is null ? 1 : 0, result.Warnings);
+    }
+
+    /// <summary>
+    /// Verifies that a connection that changes to another provider, whose address is stored apart but whose secret has the
+    /// same name, doesn't take the secret along, also when a first recipe already stored the other provider's address.
+    /// </summary>
+    [Theory]
+    [InlineData(OpenAIConstants.ClientName, AzureOpenAIConstants.ClientName, false, false, null)]
+    [InlineData(OpenAIConstants.ClientName, AzureOpenAIConstants.ClientName, true, false, null)]
+    [InlineData(AzureOpenAIConstants.ClientName, AzureAIInferenceConstants.ClientName, false, false, null)]
+    [InlineData(AzureAIInferenceConstants.ClientName, OpenAIConstants.ClientName, false, false, null)]
+    [InlineData(AzureAIInferenceConstants.ClientName, OpenAIConstants.ClientName, true, false, null)]
+    [InlineData(OpenAIConstants.ClientName, AzureOpenAIConstants.ClientName, false, true, SecretName)]
+    public async Task ANamedSecret_DoesNotFollowTheConnectionToAnotherProvider(string source, string newSource, bool inTwoSteps, bool isNamedAgain, string expected)
+    {
+        // Arrange
+        var log = new WarningCounter();
+        var manager = CreateManager(CreateConnection(source, SecretName), [.. new[] { OpenAIConstants.ClientName, AzureOpenAIConstants.ClientName, AzureAIInferenceConstants.ClientName }.Select(name => CreateSettingsHandler(name, log))]);
+        var properties = new JsonObject
+        {
+            [GetMetadataName(newSource)] = new JsonObject { ["Endpoint"] = OtherServer, ["AuthenticationType"] = nameof(AzureAuthenticationType.ApiKey) },
+        };
+
+        if (isNamedAgain)
+        {
+            properties[nameof(SecretReferences)] = new JsonObject { ["Names"] = new JsonObject { ["ApiKey"] = SecretName } };
+        }
+
+        // Act
+        var connection = await manager.FindByIdAsync(ConnectionId, TestContext.Current.CancellationToken);
+
+        if (inTwoSteps)
+        {
+            await manager.UpdateAsync(connection, new JsonObject { ["Properties"] = properties.DeepClone() }, TestContext.Current.CancellationToken);
+            Assert.Equal(SecretName, connection.GetStoredSecret("ApiKey", null).SecretName);
+            connection = await manager.FindByIdAsync(ConnectionId, TestContext.Current.CancellationToken);
+        }
+
+        await manager.UpdateAsync(connection, new JsonObject { ["Source"] = newSource, ["Properties"] = properties }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(newSource, connection.Source);
+        Assert.Equal(expected, connection.GetStoredSecret("ApiKey", null).SecretName);
+        Assert.Equal(expected is null ? 1 : 0, log.Count);
+    }
+
+    /// <summary>
+    /// Verifies that a move never leaves the connection with its old secret when the recipe writes the name of another one
+    /// in a letter case the import doesn't merge.
+    /// </summary>
+    [Fact]
+    public async Task MovingTheConnection_WithANameInAnotherLetterCase_NeverKeepsTheOldSecret()
+    {
+        // Arrange
+        var manager = CreateManager(CreateConnection(OpenAIConstants.ClientName, SecretName), CreateSettingsHandler(OpenAIConstants.ClientName, new WarningCounter()));
+        var connection = await manager.FindByIdAsync(ConnectionId, TestContext.Current.CancellationToken);
+
+        // Act
+        await manager.UpdateAsync(connection, JsonNode.Parse($$"""
+            { "Properties": { "OpenAIConnectionMetadata": { "Endpoint": "{{OtherServer}}" }, "secretreferences": { "names": { "apikey": "Another.Secret" } } } }
+            """), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(OtherServer, connection.GetOrCreate<OpenAIConnectionMetadata>().Endpoint.ToString());
+        Assert.NotEqual(SecretName, connection.GetStoredSecret("ApiKey", null).SecretName);
+    }
+
+    /// <summary>
+    /// Verifies that a recipe that moves the connection and names a secret in place of the stored key is not reported as one
+    /// that forgot the key.
+    /// </summary>
+    [Fact]
+    public async Task MovingTheConnection_ToANamedSecret_DropsTheStoredKeyWithoutAWarning()
+    {
+        // Arrange
+        var log = new WarningCounter();
+        var manager = CreateManager(CreateConnection(OpenAIConstants.ClientName, secretName: null), CreateSettingsHandler(OpenAIConstants.ClientName, log));
+        var connection = await manager.FindByIdAsync(ConnectionId, TestContext.Current.CancellationToken);
+
+        // Act
+        await manager.UpdateAsync(connection, JsonNode.Parse($$"""
+            { "Properties": { "OpenAIConnectionMetadata": { "Endpoint": "{{OtherServer}}" }, "SecretReferences": { "Names": { "ApiKey": "{{SecretName}}" } } } }
+            """), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(connection.GetOrCreate<OpenAIConnectionMetadata>().ApiKey);
+        Assert.Equal(SecretName, connection.GetStoredSecret("ApiKey", null).SecretName);
+        Assert.Equal(0, log.Count);
+    }
+
+    private static NamedSourceCatalogManager<AIProviderConnection> CreateManager(AIProviderConnection stored, params ICatalogEntryHandler<AIProviderConnection>[] settingsHandlers)
+    {
         var catalog = new Mock<INamedSourceCatalog<AIProviderConnection>>();
         catalog
             .Setup(x => x.FindByIdAsync(ConnectionId, It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(stored));
 
-        var log = new WarningCounter();
         var baseHandler = new AIProviderConnectionHandler(
             new HttpContextAccessor(),
             Options.Create(new AIOptions()),
             Mock.Of<INamedCatalog<AIProviderConnection>>(),
             Mock.Of<IClock>(),
             new PassThroughStringLocalizer<AIProviderConnectionHandler>());
-        var settingsHandler = CreateSettingsHandler(source, log);
-        var manager = new NamedSourceCatalogManager<AIProviderConnection>(
+
+        return new NamedSourceCatalogManager<AIProviderConnection>(
             catalog.Object,
-            [baseHandler, settingsHandler],
+            [baseHandler, .. settingsHandlers],
             NullLogger<NamedSourceCatalogManager<AIProviderConnection>>.Instance);
+    }
+
+    private async Task<ImportResult> ImportAsync(string source, JsonObject metadata, string secretName = null, bool isNamedAgain = false)
+    {
+        var log = new WarningCounter();
+        var settingsHandler = CreateSettingsHandler(source, log);
+        var manager = CreateManager(CreateConnection(source, secretName), settingsHandler);
 
         // The authentication type of the Azure providers falls back to the default one when a recipe leaves it out.
         metadata["AuthenticationType"] = nameof(AzureAuthenticationType.ApiKey);
@@ -140,6 +259,11 @@ public sealed class ProviderConnectionRecipeKeyTests
             ["Source"] = source,
             ["Properties"] = new JsonObject { [GetMetadataName(source)] = metadata },
         };
+
+        if (isNamedAgain)
+        {
+            data["Properties"][nameof(SecretReferences)] = new JsonObject { ["Names"] = new JsonObject { ["ApiKey"] = secretName } };
+        }
 
         var connection = await manager.FindByIdAsync(ConnectionId, TestContext.Current.CancellationToken);
         await manager.UpdateAsync(connection, data, TestContext.Current.CancellationToken);
@@ -153,14 +277,16 @@ public sealed class ProviderConnectionRecipeKeyTests
             address,
             string.IsNullOrEmpty(apiKey) ? null : _protection.CreateProtector(AIConstants.ConnectionProtectorName).Unprotect(apiKey),
             log.Count,
-            validating.Result.Succeeded);
+            validating.Result.Succeeded,
+            connection.GetStoredSecret("ApiKey", null).SecretName);
     }
 
-    private AIProviderConnection CreateConnection(string source)
+    private AIProviderConnection CreateConnection(string source, string secretName)
     {
         var connection = new AIProviderConnection { ItemId = ConnectionId, Name = "main", Source = source };
         var endpoint = new Uri(CurrentAddress);
-        var apiKey = _protection.CreateProtector(AIConstants.ConnectionProtectorName).Protect(StoredKey);
+        var apiKey = secretName is null ? _protection.CreateProtector(AIConstants.ConnectionProtectorName).Protect(StoredKey) : null;
+        connection.SetSecretName("ApiKey", secretName);
 
         switch (source)
         {
@@ -217,7 +343,7 @@ public sealed class ProviderConnectionRecipeKeyTests
         return (azure.Endpoint?.ToString(), azure.ApiKey);
     }
 
-    private sealed record ImportResult(string Address, string ApiKey, int Warnings, bool IsValid);
+    private sealed record ImportResult(string Address, string ApiKey, int Warnings, bool IsValid, string SecretName);
 
     private sealed class WarningCounter
     {

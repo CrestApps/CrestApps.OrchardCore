@@ -9,6 +9,7 @@ using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AzureAIInference.Models;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
@@ -42,10 +43,9 @@ internal sealed class AzureAIInferenceConnectionSettingsHandler : CatalogEntryHa
     public override Task LoadedAsync(LoadedContext<AIProviderConnection> context, CancellationToken cancellationToken = default)
     {
         // Whatever the connection's source is now, so switching the source away and back does not lose track of the key.
-        if (context.Model.TryGet<AzureAIInferenceConnectionMetadata>(out var metadata))
-        {
-            _storedKeys.Remember(context.Model, metadata.Endpoint?.ToString(), metadata.ApiKey);
-        }
+        var metadata = context.Model.TryGet<AzureAIInferenceConnectionMetadata>(out var stored) ? stored : null;
+
+        _storedKeys.Remember(context.Model, metadata?.Endpoint?.ToString(), metadata?.ApiKey, context.Model.Source);
 
         return Task.CompletedTask;
     }
@@ -57,7 +57,7 @@ internal sealed class AzureAIInferenceConnectionSettingsHandler : CatalogEntryHa
     {
         await PopulateAsync(context.Model, context.Data);
 
-        KeepKeyWithItsServer(context.Model);
+        KeepKeyWithItsServer(context.Model, context.Data);
     }
 
     public override Task ValidatingAsync(ValidatingContext<AIProviderConnection> context, CancellationToken cancellationToken = default)
@@ -74,7 +74,7 @@ internal sealed class AzureAIInferenceConnectionSettingsHandler : CatalogEntryHa
             context.Result.Fail(new ValidationResult(S["Endpoint is required for Azure AI Inference connections."], [nameof(AzureAIInferenceConnectionMetadata.Endpoint)]));
         }
 
-        if (metadata.AuthenticationType == AzureAuthenticationType.ApiKey && string.IsNullOrEmpty(metadata.ApiKey))
+        if (metadata.AuthenticationType == AzureAuthenticationType.ApiKey && !context.Model.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey).IsSet)
         {
             context.Result.Fail(new ValidationResult(S["ApiKey is required when using ApiKey authentication."], [nameof(AzureAIInferenceConnectionMetadata.ApiKey)]));
         }
@@ -82,14 +82,18 @@ internal sealed class AzureAIInferenceConnectionSettingsHandler : CatalogEntryHa
         return Task.CompletedTask;
     }
 
-    private void KeepKeyWithItsServer(AIProviderConnection connection)
+    private void KeepKeyWithItsServer(AIProviderConnection connection, JsonNode data)
     {
-        if (!connection.TryGet<AzureAIInferenceConnectionMetadata>(out var metadata))
+        var metadata = connection.TryGet<AzureAIInferenceConnectionMetadata>(out var current) ? current : null;
+
+        _storedKeys.KeepSecretWithItsServer(connection, metadata?.Endpoint?.ToString(), data, _logger, AzureAIInferenceConstants.ClientName);
+
+        if (metadata is null)
         {
             return;
         }
 
-        var apiKey = _storedKeys.GetKeyToSave(connection, metadata.Endpoint?.ToString(), metadata.ApiKey, _logger);
+        var apiKey = _storedKeys.GetKeyToSave(connection, metadata.Endpoint?.ToString(), metadata.ApiKey, _logger, data);
 
         if (string.Equals(apiKey, metadata.ApiKey, StringComparison.Ordinal))
         {
@@ -136,6 +140,9 @@ internal sealed class AzureAIInferenceConnectionSettingsHandler : CatalogEntryHa
             var protector = _dataProtectionProvider.CreateProtector(AIConstants.ConnectionProtectorName);
 
             metadata.ApiKey = protector.Protect(apiKey);
+
+            // A key the recipe brings is the one to use, not the secret the connection referenced before.
+            connection.SetSecretName(nameof(metadata.ApiKey), null);
         }
 
         connection.Put(metadata);

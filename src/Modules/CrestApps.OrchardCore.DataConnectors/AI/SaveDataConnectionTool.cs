@@ -308,7 +308,7 @@ public sealed class SaveDataConnectionTool : DataConnectorAIToolBase
         });
     }
 
-    // The secrets are never changed here, so the copy shares them. The settings are replaced, never changed in place.
+    // The secrets and the names of those kept in Orchard Core are never changed here, so the copy shares them. The settings are replaced, never changed in place.
     private static DataConnection Copy(DataConnection connection)
         => new()
         {
@@ -319,6 +319,7 @@ public sealed class SaveDataConnectionTool : DataConnectorAIToolBase
             Description = connection.Description,
             Connector = connection.Connector,
             Secrets = connection.Secrets,
+            SecretNames = connection.SecretNames,
             CreatedUtc = connection.CreatedUtc,
             ModifiedUtc = connection.ModifiedUtc,
             Author = connection.Author,

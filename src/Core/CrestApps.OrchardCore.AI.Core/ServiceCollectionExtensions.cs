@@ -7,12 +7,15 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Infrastructure.Indexing;
+using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.Core.AI.Realtime;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.Core.Handlers;
+using CrestApps.OrchardCore.Core.Security;
 using Fluid;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -93,6 +96,9 @@ public static class ServiceCollectionExtensions
         // Core permissions. CrestApps.Core's resolver reads them as policy names, which Orchard Core does not have.
         services.Replace(ServiceDescriptor.Scoped<IAIToolPermissionResolver, OrchardCoreAIToolPermissionResolver>());
 
+        // The credentials CrestApps.Core reads itself can be kept in the Orchard Core Secrets module.
+        services.Replace(ServiceDescriptor.Scoped<ICredentialReader, SecretCredentialReader>());
+
         services
             .AddCatalogManagers()
             .AddScoped<ISearchIndexProfileStore, OrchardCoreSearchIndexProfileStore>()
@@ -121,7 +127,8 @@ public static class ServiceCollectionExtensions
             .AddScoped<IAIDeploymentManager, SiteSettingsAIDeploymentManager>()
             .AddScoped<ICatalogEntryHandler<AIDeployment>, AIDeploymentHandler>()
             .AddScoped<ICatalogEntryHandler<AIDeployment>, CascadedRealtimeDeploymentHandler>()
-            .AddScoped<ICatalogEntryHandler<AIDeployment>, AIDeploymentApiKeyHandler>();
+            .AddScoped<ICatalogEntryHandler<AIDeployment>, AIDeploymentApiKeyHandler>()
+            .AddScoped<ICatalogEntryHandler<AIDeployment>, ImportedCredentialHandler<AIDeployment>>();
 
         return services;
     }

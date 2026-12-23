@@ -10,10 +10,14 @@ using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
@@ -31,6 +35,8 @@ namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
 /// </summary>
 public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServerSettings>
 {
+    private const string StoredKeyMarker = "stored";
+
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<McpServerSettingsDisplayDriver>("Authentication");
     private static readonly LocalizationSource _exposedToolsSource = LocalizationSource.Create<McpServerSettingsDisplayDriver>("Exposed tools");
 
@@ -42,6 +48,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
     private readonly AIServiceIdentityWorkSnapshots _snapshots;
     private readonly AIOptions _aiOptions;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
@@ -56,6 +63,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
     /// <param name="toolAccessEvaluator">The evaluator used to check tool access permissions.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="optionsUpdateNotifier">The options update notifier.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="snapshots">The snapshots of the work a service identity runs.</param>
     /// <param name="aiOptions">The AI options, which hold what each tool instance source requires.</param>
@@ -66,6 +74,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         IAIToolAccessEvaluator toolAccessEvaluator,
         IHttpContextAccessor httpContextAccessor,
         IOptionsUpdateNotifier optionsUpdateNotifier,
+        IServiceProvider serviceProvider,
         IStringLocalizer<McpServerSettingsDisplayDriver> stringLocalizer,
         AIServiceIdentityWorkSnapshots snapshots = null,
         IOptions<AIOptions> aiOptions = null)
@@ -78,6 +87,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         _toolAccessEvaluator = toolAccessEvaluator;
         _httpContextAccessor = httpContextAccessor;
         _optionsUpdateNotifier = optionsUpdateNotifier;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -106,7 +116,8 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
                 model.AuthenticationType = settings.AuthenticationType;
                 model.RequireAccessPermission = settings.RequireAccessPermission;
                 model.ExposeAllTools = settings.ExposeAllTools;
-                model.HasApiKey = McpServerApiKeys.GetHash(settings) is not null;
+                model.ApiKey = GetStoredApiKey(settings).ToInput();
+                model.HasApiKey = McpServerApiKeys.HasKey(settings);
                 model.AuthenticationTypes =
                 [
                     new SelectListItem(S["OpenID Connect"], nameof(McpServerAuthenticationType.OpenId)),
@@ -192,14 +203,32 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         await context.Updater.TryUpdateModelAsync(toolsModel, Prefix);
         await context.Updater.TryUpdateModelAsync(instancesModel, Prefix);
 
-        if (model.AuthenticationType == McpServerAuthenticationType.ApiKey && string.IsNullOrWhiteSpace(model.ApiKey) && McpServerApiKeys.GetHash(settings) is null)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key is required when the API key authentication type is selected."]);
-        }
+        var storedApiKey = GetStoredApiKey(settings);
+        var apiKey = storedApiKey;
+        string newApiKey = null;
 
-        if (!string.IsNullOrWhiteSpace(model.ApiKey) && model.ApiKey.Trim().Length < McpServerApiKeys.MinimumLength)
+        // The key is only on screen, and only checked, for the authentication type that uses it.
+        if (model.AuthenticationType == McpServerAuthenticationType.ApiKey)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key must have at least {0} characters. Use Generate to create a strong one.", McpServerApiKeys.MinimumLength]);
+            newApiKey = model.ApiKey?.Value?.Trim();
+            apiKey = await _serviceProvider.ApplySecretAsync(McpServerSettings.ProtectionPurpose, storedApiKey, model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
+
+            if (!apiKey.IsSet)
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key is required when the API key authentication type is selected."]);
+            }
+            else if (apiKey != storedApiKey)
+            {
+                // A key kept in a secret has to be as strong as one entered here.
+                var enteredKey = string.IsNullOrWhiteSpace(apiKey.SecretName)
+                    ? newApiKey
+                    : await _serviceProvider.ReadSecretAsync(McpServerSettings.ProtectionPurpose, apiKey, _serviceProvider.GetService<ILogger<McpServerSettingsDisplayDriver>>());
+
+                if (string.IsNullOrWhiteSpace(enteredKey) || McpServerApiKeys.IsTooShort(enteredKey))
+                {
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key must have at least {0} characters. Use Generate to create a strong one.", McpServerApiKeys.MinimumLength]);
+                }
+            }
         }
 
         if (!context.Updater.ModelState.IsValid)
@@ -225,15 +254,19 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
             _toolDefinitions.GetSelectableToolNames().Concat(await _instanceAccessor.GetInstanceNamesAsync()),
             _toolDefinitions);
 
-        // The site keeps only the hash of the key: a new key replaces it, and a key an older version kept in plain text
-        // is replaced with its hash.
-        if (string.IsNullOrWhiteSpace(model.ApiKey))
+        if (apiKey == storedApiKey)
         {
-            McpServerApiKeys.Protect(settings);
+            // A key an older version kept in plain text, or encrypted, is replaced with its hash.
+            McpServerApiKeys.Protect(settings, _serviceProvider.GetRequiredService<IDataProtectionProvider>(), _serviceProvider.GetService<ILogger<McpServerSettingsDisplayDriver>>());
+        }
+        else if (!string.IsNullOrWhiteSpace(apiKey.SecretName))
+        {
+            McpServerApiKeys.SetSecretName(settings, apiKey.SecretName);
         }
         else
         {
-            McpServerApiKeys.SetKey(settings, model.ApiKey);
+            // The site keeps only the hash of the key.
+            McpServerApiKeys.SetKey(settings, newApiKey);
         }
 
         settings.AuthenticationType = model.AuthenticationType;
@@ -253,6 +286,10 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
 
         return await EditAsync(site, settings, context);
     }
+
+    // The box for the key only has to know that a key is stored: its hash is not the key, so it doesn't leave the settings.
+    private static StoredSecret GetStoredApiKey(McpServerSettings settings)
+        => new(McpServerApiKeys.GetHash(settings) is null ? null : StoredKeyMarker, settings.ApiKeySecretName);
 
     // What decides who may use the server's tools, for the record of access changes.
     internal static IReadOnlyDictionary<string, AIToolAccessSnapshot> GetAccessSettings(McpServerSettings settings)

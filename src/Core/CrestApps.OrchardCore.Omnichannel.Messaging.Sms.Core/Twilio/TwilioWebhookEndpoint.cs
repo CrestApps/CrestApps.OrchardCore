@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 using OrchardCore.Sms.Models;
 using OrchardCore.Sms.Services;
@@ -51,6 +52,7 @@ internal static class TwilioWebhookEndpoint
         IClock clock,
         ISiteService siteService,
         IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IShellHost shellHost,
         ShellSettings shellSettings,
         ILogger<TwilioSmsWebhook> logger)
@@ -66,11 +68,12 @@ internal static class TwilioWebhookEndpoint
             return TypedResults.NotFound();
         }
 
-        var protector = dataProtectionProvider.CreateProtector(TwilioSmsProvider.ProtectorName);
-
-        var authToken = string.IsNullOrEmpty(settings.AuthToken)
-        ? null
-        : protector.Unprotect(settings.AuthToken);
+        // The Twilio settings hold the token themselves or name the Orchard Core secret that does.
+        var authToken = await serviceProvider.GetSecretValueAsync(
+            settings.AuthTokenSecretName,
+            settings.AuthToken,
+            dataProtectionProvider.CreateProtector(TwilioSmsProvider.ProtectorName),
+            logger);
 
         if (string.IsNullOrEmpty(authToken))
         {

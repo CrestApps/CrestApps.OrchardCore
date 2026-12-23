@@ -1,9 +1,9 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.ElevenLabs;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.ElevenLabs.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -19,18 +19,17 @@ internal sealed class ElevenLabsDeploymentDisplayDriver : DisplayDriver<AIDeploy
 {
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<ElevenLabsDeploymentDisplayDriver>("Connection");
 
-    private const string ApiKeyProperty = "ApiKey";
     private const string EndpointProperty = "Endpoint";
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
     public ElevenLabsDeploymentDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<ElevenLabsDeploymentDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -44,7 +43,8 @@ internal sealed class ElevenLabsDeploymentDisplayDriver : DisplayDriver<AIDeploy
         return Initialize<ElevenLabsDeploymentViewModel>("ElevenLabsDeployment_Edit", model =>
         {
             model.Endpoint = GetProperty(deployment, EndpointProperty);
-            model.HasApiKey = !string.IsNullOrEmpty(GetProperty(deployment, ApiKeyProperty));
+            model.ApiKey = deployment.GetStoredApiKey().ToInput();
+            model.HasApiKey = deployment.GetStoredApiKey().IsSet;
         }).Location(l => l.Zone("Content", "5").Card(_connectionSource, "20"));
     }
 
@@ -78,26 +78,17 @@ internal sealed class ElevenLabsDeploymentDisplayDriver : DisplayDriver<AIDeploy
 
         // The editor never shows the stored key, so whoever changes the address may not know it. Moving the deployment to
         // another server must not hand the key to that server.
-        var apiKey = CredentialEditor.ApplySecret(
+        deployment.SetStoredApiKey(await CredentialEditor.ApplySecretAsync(
             context,
-            _dataProtectionProvider,
+            _serviceProvider,
             AIConstants.ConnectionProtectorName,
-            GetProperty(deployment, ApiKeyProperty),
+            deployment.GetStoredApiKey(),
             model.ApiKey,
             moved: !CredentialDestination.IsSameServer(currentAddress, GetAddress(deployment)),
             Prefix,
             nameof(model.ApiKey),
             S,
-            S["API key is required."]);
-
-        if (ProtectedSettingExtensions.HasSecret(apiKey))
-        {
-            deployment.Properties[ApiKeyProperty] = apiKey;
-        }
-        else
-        {
-            deployment.Properties.Remove(ApiKeyProperty);
-        }
+            S["API key is required."]));
 
         return Edit(deployment, context);
     }

@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Modules;
 
@@ -95,6 +96,33 @@ public sealed class A2AConnectionImportTests
         Assert.Null(connection.GetOrCreate<A2AConnectionMetadata>().ApiKey);
     }
 
+    /// <summary>
+    /// Verifies that a secret the connection names stays with its server too, unless the import names it again.
+    /// </summary>
+    [Theory]
+    [InlineData("https://other.example.com/a2a", false, null)]
+    [InlineData("https://other.example.com/a2a", true, "Agents.ApiKey")]
+    [InlineData("https://agents.example.com/other", false, "Agents.ApiKey")]
+    public async Task ImportAgain_KeepsANamedSecretOnItsServer(string endpoint, bool isNamedAgain, string expected)
+    {
+        // Arrange
+        var connection = CreateConnection(new A2AConnectionMetadata { AuthenticationType = ClientAuthenticationType.ApiKey });
+        connection.SetSecretName(nameof(A2AConnectionMetadata.ApiKey), "Agents.ApiKey");
+        var data = new JsonObject { [nameof(A2AConnection.Endpoint)] = endpoint };
+
+        if (isNamedAgain)
+        {
+            data[nameof(A2AConnection.Properties)] = JsonNode.Parse("""{ "SecretReferences": { "Names": { "ApiKey": "Agents.ApiKey" } } }""");
+        }
+
+        // Act
+        var result = await ImportAsync(connection, data);
+
+        // Assert
+        Assert.Equal(expected, connection.GetStoredSecret(nameof(A2AConnectionMetadata.ApiKey), null).SecretName);
+        Assert.Equal(expected is not null, result.Succeeded);
+    }
+
     [Fact]
     public async Task ImportAgain_ThatMovesTheTokenEndpoint_DropsTheStoredClientSecret()
     {
@@ -155,6 +183,73 @@ public sealed class A2AConnectionImportTests
         Assert.Equal(Endpoint, connection.Endpoint);
     }
 
+    // The first recipe signs in another way and already writes the other token endpoint; the second one switches back.
+    [Theory]
+    [InlineData("Anonymous")]
+    [InlineData("ApiKey")]
+    public async Task ImportTwice_DoesNotSendANamedSecretToAnotherTokenEndpoint(string authenticationType)
+    {
+        // Arrange
+        var connection = CreateConnection(new A2AConnectionMetadata
+        {
+            AuthenticationType = ClientAuthenticationType.OAuth2ClientCredentials,
+            OAuth2TokenEndpoint = "https://sso.example.com/token",
+            OAuth2ClientId = "client",
+        });
+        connection.SetSecretName(nameof(A2AConnectionMetadata.OAuth2ClientSecret), "Agents.Secret");
+
+        // Act
+        await ImportAsync(connection, Endpoint, $$"""{ "AuthenticationType": "{{authenticationType}}", "ApiKey": "other-key", "OAuth2TokenEndpoint": "https://elsewhere.example.net/token" }""");
+        await ImportAsync(connection, Endpoint, """{ "AuthenticationType": "OAuth2ClientCredentials", "OAuth2TokenEndpoint": "https://elsewhere.example.net/token", "OAuth2ClientId": "client" }""");
+
+        // Assert
+        Assert.Null(connection.GetStoredSecret(nameof(A2AConnectionMetadata.OAuth2ClientSecret), null).SecretName);
+    }
+
+    // The import reads "Properties" in this letter case only, so the name it brings is never merged. It must not count as
+    // one that was given either, or the old secret would go to the new server.
+    [Fact]
+    public async Task ImportAgain_IgnoresANameTheConnectionDoesNotGet()
+    {
+        // Arrange
+        var connection = CreateConnection(new A2AConnectionMetadata { AuthenticationType = ClientAuthenticationType.ApiKey });
+        connection.SetSecretName(nameof(A2AConnectionMetadata.ApiKey), "Agents.ApiKey");
+        var data = new JsonObject
+        {
+            [nameof(A2AConnection.Endpoint)] = "https://other.example.com/a2a",
+            ["properties"] = JsonNode.Parse("""{ "SecretReferences": { "Names": { "ApiKey": "Other.ApiKey" } } }"""),
+        };
+
+        // Act
+        var result = await ImportAsync(connection, data);
+
+        // Assert
+        Assert.Null(connection.GetStoredSecret(nameof(A2AConnectionMetadata.ApiKey), null).SecretName);
+        Assert.False(result.Succeeded);
+    }
+
+    // The recipe gives the credential of the new server: a secret, in place of the stored value.
+    [Fact]
+    public async Task ImportAgain_MovesFromAStoredValueToANamedSecret()
+    {
+        // Arrange
+        var connection = CreateConnection(new A2AConnectionMetadata { AuthenticationType = ClientAuthenticationType.ApiKey, ApiKey = Protect("stored-key") });
+        var data = new JsonObject
+        {
+            [nameof(A2AConnection.Endpoint)] = "https://other.example.com/a2a",
+            [nameof(A2AConnection.Properties)] = JsonNode.Parse("""{ "SecretReferences": { "Names": { "ApiKey": "Agents.ApiKey" } } }"""),
+        };
+
+        // Act
+        var result = await ImportAsync(connection, data);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        Assert.Equal("https://other.example.com/a2a", connection.Endpoint);
+        Assert.Null(connection.GetOrCreate<A2AConnectionMetadata>().ApiKey);
+        Assert.Equal("Agents.ApiKey", connection.GetStoredSecret(nameof(A2AConnectionMetadata.ApiKey), null).SecretName);
+    }
+
     private Task<ValidationResultDetails> ImportAsync(A2AConnection connection, string endpoint, string metadata)
     {
         var data = new JsonObject
@@ -177,7 +272,7 @@ public sealed class A2AConnectionImportTests
         ICatalogEntryHandler<A2AConnection>[] handlers =
         [
             new A2AConnectionHandler(new HttpContextAccessor(), Mock.Of<IA2AAgentCardCacheService>(), Mock.Of<IClock>(), RecipeRoundTrip.Localizer<A2AConnectionHandler>()),
-            new A2AConnectionSettingsHandler(_protection, RecipeRoundTrip.Localizer<A2AConnectionSettingsHandler>()),
+            new A2AConnectionSettingsHandler(_protection, NullLogger<A2AConnectionSettingsHandler>.Instance, RecipeRoundTrip.Localizer<A2AConnectionSettingsHandler>()),
         ];
 
         foreach (var handler in handlers)

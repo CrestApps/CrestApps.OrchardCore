@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Recipes;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Entities;
 using OrchardCore.Environment.Shell.Scope;
@@ -15,8 +16,6 @@ namespace CrestApps.OrchardCore.AI.Core.AccessChanges;
 public sealed class AIToolAccessSettingsRecipeEvents<TSettings> : IRecipeEventHandler
     where TSettings : new()
 {
-    private const string SettingsStepName = "Settings";
-
     private readonly string _id;
     private readonly string _name;
     private readonly Func<TSettings, IReadOnlyDictionary<string, AIToolAccessSnapshot>> _getAccessSettings;
@@ -85,6 +84,5 @@ public sealed class AIToolAccessSettingsRecipeEvents<TSettings> : IRecipeEventHa
         => site.TryGet<TSettings>(out var settings) ? settings : new TSettings();
 
     private static bool SetsTheSettings(RecipeExecutionContext context)
-        => string.Equals(context?.Name, SettingsStepName, StringComparison.OrdinalIgnoreCase) &&
-            context.Step?[typeof(TSettings).Name] is not null;
+        => context.GetSettings(typeof(TSettings).Name) is not null;
 }

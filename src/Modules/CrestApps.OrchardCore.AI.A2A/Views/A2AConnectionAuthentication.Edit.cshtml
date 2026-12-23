@@ -45,7 +45,7 @@
     <div class="ocat-wrapper">
         <label asp-for="ApiKey" class="ocat-label @(!Model.HasApiKey ? "ocat-label-required" : "")">@T["API key"]</label>
         <div class="ocat-end">
-            <input type="password" asp-for="ApiKey" class="form-control" autocomplete="new-password" placeholder="@(Model.HasApiKey? securedPlaceholder : string.Empty)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <secret-input asp-for="ApiKey" secret-name="A2AConnection.ApiKey" />
             <span asp-validation-for="ApiKey" class="text-danger"></span>
         </div>
     </div>
@@ -64,7 +64,7 @@
     <div class="ocat-wrapper">
         <label asp-for="BasicPassword" class="ocat-label @(!Model.HasBasicPassword ? "ocat-label-required" : "")">@T["Password"]</label>
         <div class="ocat-end">
-            <input type="password" asp-for="BasicPassword" class="form-control" autocomplete="new-password" placeholder="@(Model.HasBasicPassword? securedPlaceholder : string.Empty)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <secret-input asp-for="BasicPassword" secret-name="A2AConnection.Password" />
             <span asp-validation-for="BasicPassword" class="text-danger"></span>
         </div>
     </div>
@@ -103,7 +103,7 @@
     <div class="ocat-wrapper">
         <label asp-for="OAuth2ClientSecret" class="ocat-label @(!Model.HasOAuth2ClientSecret ? "ocat-label-required" : "")">@T["Client secret"]</label>
         <div class="ocat-end">
-            <input type="password" asp-for="OAuth2ClientSecret" class="form-control" autocomplete="new-password" placeholder="@(Model.HasOAuth2ClientSecret? securedPlaceholder : string.Empty)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <secret-input asp-for="OAuth2ClientSecret" secret-name="A2AConnection.ClientSecret" />
             <span asp-validation-for="OAuth2ClientSecret" class="text-danger"></span>
         </div>
     </div>
@@ -134,7 +134,7 @@
     <div class="ocat-wrapper">
         <label asp-for="OAuth2ClientCertificate" class="ocat-label @(!Model.HasOAuth2ClientCertificate ? "ocat-label-required" : "")">@T["Client certificate (Base64 PFX)"]</label>
         <div class="ocat-end">
-            <textarea asp-for="OAuth2ClientCertificate" class="form-control" rows="4" autocomplete="off" placeholder="@(Model.HasOAuth2ClientCertificate? securedPlaceholder : string.Empty)"></textarea>
+            <secret-input asp-for="OAuth2ClientCertificate" secret-name="A2AConnection.Certificate" />
             <span asp-validation-for="OAuth2ClientCertificate" class="text-danger"></span>
             <span class="hint">@T["The Base64-encoded PFX/PKCS#12 client certificate."]</span>
         </div>
@@ -143,8 +143,15 @@
     <div class="ocat-wrapper">
         <label asp-for="OAuth2ClientCertificatePassword" class="ocat-label">@T["Certificate password"]</label>
         <div class="ocat-end">
-            <input type="password" asp-for="OAuth2ClientCertificatePassword" class="form-control" autocomplete="new-password" placeholder="@(Model.HasOAuth2ClientCertificatePassword? securedPlaceholder : string.Empty)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <secret-input asp-for="OAuth2ClientCertificatePassword" secret-name="A2AConnection.CertificatePassword" />
             <span asp-validation-for="OAuth2ClientCertificatePassword" class="text-danger"></span>
+            @if (Model.HasOAuth2ClientCertificatePassword)
+            {
+                <div class="form-check mt-1">
+                    <input asp-for="RemoveOAuth2ClientCertificatePassword" type="checkbox" class="form-check-input" />
+                    <label asp-for="RemoveOAuth2ClientCertificatePassword" class="form-check-label">@T["Remove the saved password"]</label>
+                </div>
+            }
             <span class="hint">@T["Optional password for the PFX certificate file."]</span>
         </div>
     </div>

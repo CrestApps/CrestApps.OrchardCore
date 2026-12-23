@@ -5,7 +5,6 @@ using CrestApps.Core.Azure.Models;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.OpenAI.Azure.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -19,20 +18,20 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<AzureOpenAIConnectionDisplayDriver>("Connection");
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<AzureOpenAIConnectionDisplayDriver>("Authentication");
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AzureOpenAIConnectionDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AzureOpenAIConnectionDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<AzureOpenAIConnectionDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -63,7 +62,10 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
             ];
 
         model.AuthenticationType = metadata.AuthenticationType;
-        model.HasApiKey = ProtectedSettingExtensions.HasSecret(metadata.ApiKey);
+
+        var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
+        model.ApiKey = apiKey.ToInput();
+        model.HasApiKey = apiKey.IsSet;
         model.IdentityId = metadata.IdentityId;
     }
 
@@ -96,22 +98,33 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
         metadata.IdentityId = string.IsNullOrEmpty(trimmedIdentityId) ? null : trimmedIdentityId;
 
         // The editor never shows the stored key, so whoever changes the address may not know it. Moving the connection to
-        // another server must not hand the key to that server. A connection that signs in another way sends no key, so the
-        // key of the previous server is dropped without asking for it.
+        // another server must not hand the key to that server.
         var moved = !CredentialDestination.IsSameServer(currentAddress, metadata.Endpoint?.ToString());
-        var usesApiKey = model.AuthenticationType == AzureAuthenticationType.ApiKey;
+        var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
 
-        metadata.ApiKey = CredentialEditor.ApplySecret(
-            context,
-            _dataProtectionProvider,
-            AIConstants.ConnectionProtectorName,
-            moved && !usesApiKey ? null : metadata.ApiKey,
-            model.ApiKey,
-            moved,
-            Prefix,
-            nameof(model.ApiKey),
-            S,
-            usesApiKey ? S["API key is required field."] : null);
+        // The key is only on screen, and only checked, for the authentication type that uses it.
+        if (model.AuthenticationType == AzureAuthenticationType.ApiKey)
+        {
+            apiKey = await CredentialEditor.ApplySecretAsync(
+                context,
+                _serviceProvider,
+                AIConstants.ConnectionProtectorName,
+                apiKey,
+                model.ApiKey,
+                moved,
+                Prefix,
+                nameof(model.ApiKey),
+                S,
+                S["API key is required field."]);
+        }
+        else if (moved)
+        {
+            // No key is used now, so the one of the previous server is dropped without asking for it.
+            apiKey = default;
+        }
+
+        metadata.ApiKey = apiKey.ProtectedValue;
+        connection.SetSecretName(nameof(metadata.ApiKey), apiKey.SecretName);
 
         connection.Put(metadata);
 

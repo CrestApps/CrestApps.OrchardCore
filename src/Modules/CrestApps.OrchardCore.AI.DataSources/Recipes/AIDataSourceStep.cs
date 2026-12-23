@@ -7,6 +7,7 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -73,11 +74,17 @@ internal sealed class AIDataSourceStep : CatalogRecipeStepBase<AIDataSource>
         {
             var stored = JsonSerializer.SerializeToNode(entry.Properties, CatalogDeploymentSerializer.Options) as JsonObject;
 
+            var given = properties.DeepClone().AsObject();
+
             IngestionSourceSecrets.KeepStored(properties, stored);
+            SecretReferencesExtensions.KeepSecretNames(properties, stored);
+            IngestionSourceCredentials.ReplaceSecretNames(properties, given);
 
-            var removedSecrets = IngestionSourceCredentials.ClearMovedSecrets(stored, properties);
+            var removedSecrets = IngestionSourceCredentials.ClearMovedSecretNames(stored, properties, given)
+                .Concat(IngestionSourceCredentials.ClearMovedSecrets(stored, properties))
+                .ToArray();
 
-            if (removedSecrets.Count > 0)
+            if (removedSecrets.Length > 0)
             {
                 _logger.LogWarning("The AI data source '{DataSourceName}' moved to another server and these credentials were not given for it: {Credentials}. The stored ones were removed, because they are not sent to a new server. Enter the credentials of the new server.", entry.DisplayText.SanitizeLogValue(), string.Join(", ", removedSecrets).SanitizeLogValue());
             }

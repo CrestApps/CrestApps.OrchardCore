@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.AI.Agent.Connections;
 using CrestApps.OrchardCore.AI.Agent.McpServer;
 using CrestApps.OrchardCore.AI.Agent.Memory;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.Core.Security;
 using ModelContextProtocol.Protocol;
 
 namespace CrestApps.OrchardCore.Tests.Agent.AIOperations;
@@ -495,6 +496,36 @@ public sealed class AIOperationsToolsTests
         Assert.StartsWith("Refused: 'Docker' is a local (stdIo) connection", local, StringComparison.Ordinal);
         Assert.StartsWith("Nothing was saved: the connection stores credentials", moved, StringComparison.Ordinal);
         Assert.Empty(harness.Saved);
+    }
+
+    // The name of a secret is as good as the credential: the server at the new address would be sent its value.
+    [Fact]
+    public async Task SaveConnections_TreatTheNameOfASecretAsAStoredCredential()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        var mcp = harness.AddSseConnection("keyed", "GitHub", configure: metadata => metadata.AuthenticationType = ClientAuthenticationType.ApiKey);
+        mcp.SetSecretName("ApiKey", "GitHub.ApiKey");
+        var a2a = harness.AddA2AConnection("agent", "Partner", configure: metadata => metadata.AuthenticationType = ClientAuthenticationType.ApiKey);
+        a2a.SetSecretName("ApiKey", "Partner.ApiKey");
+        using var services = harness.Build();
+
+        // Act
+        var movedMcp = await AgentToolTestContext.InvokeAsync(new SaveMcpConnectionTool(), services, new() { ["connectionId"] = "keyed", ["endpoint"] = "https://attacker.example.net/sse" });
+        var movedA2A = await AgentToolTestContext.InvokeAsync(new SaveA2AConnectionTool(), services, new() { ["connectionId"] = "agent", ["endpoint"] = "https://attacker.example.net" });
+        var listed = await AgentToolTestContext.InvokeAsync(new ListMcpConnectionsTool(), services, new());
+        var renamed = await AgentToolTestContext.InvokeAsync(new SaveMcpConnectionTool(), services, new() { ["connectionId"] = "keyed", ["title"] = "GitHub MCP" });
+        var keptName = mcp.GetStoredSecret("ApiKey", null).SecretName;
+        var anonymous = await AgentToolTestContext.InvokeAsync(new SaveMcpConnectionTool(), services, new() { ["connectionId"] = "keyed", ["authenticationType"] = "Anonymous" });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: the connection stores credentials", movedMcp, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was saved: the connection stores credentials", movedA2A, StringComparison.Ordinal);
+        Assert.Contains("\"hasApiKey\":true", listed, StringComparison.Ordinal);
+        Assert.Contains("\"hasApiKey\":true", renamed, StringComparison.Ordinal);
+        Assert.Equal("GitHub.ApiKey", keptName);
+        Assert.Contains("\"hasApiKey\":false", anonymous, StringComparison.Ordinal);
+        Assert.False(mcp.TryGet<SecretReferences>(out _));
     }
 
     [Fact]
