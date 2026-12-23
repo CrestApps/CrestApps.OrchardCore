@@ -31,9 +31,6 @@ public sealed class AchOriginationJourneyTests
 {
     private const string RoutingNumber = "021000021";
 
-    // The close button of Orchard Core's message, shown after an action.
-    private static readonly string[] _message = ["target-size: button.btn-close.btn-close-white:"];
-
     private readonly SiteFixture _site;
 
     public AchOriginationJourneyTests(SiteFixture site)
@@ -73,7 +70,7 @@ public sealed class AchOriginationJourneyTests
         await FillAsync(page, "MaxDayCredits", "50000.00");
         await SubmitAsync(page);
         await Assertions.Expect(page.Page.GetByText("Contoso payroll " + viewportName).First).ToBeVisibleAsync();
-        await CheckAsync(page, "ach-originators", _message);
+        await CheckAsync(page, "ach-originators");
         await OpenAsync(page, "Admin/banking/ach-originators");
         await page.Page.GetByRole(AriaRole.Link, new() { Name = "Contoso payroll " + viewportName }).First.ClickAsync();
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
@@ -127,7 +124,7 @@ public sealed class AchOriginationJourneyTests
         await ActAsync(page, $"a[href*='ach-files/mark-sent/{file.File.ItemId}']", confirm: true);
         await Assertions.Expect(page.Page.Locator(".badge", new() { HasText = "Sent" }).First).ToBeVisibleAsync();
         await Assertions.Expect(page.Page.Locator($"a[href*='ach-files/mark-sent/{file.File.ItemId}']")).ToHaveCountAsync(0);
-        await CheckAsync(page, "ach-file-sent", _message);
+        await CheckAsync(page, "ach-file-sent");
         await OpenAsync(page, $"Admin/banking/ach-files/reject/{file.File.ItemId}");
         await CheckAsync(page, "ach-file-reject");
 

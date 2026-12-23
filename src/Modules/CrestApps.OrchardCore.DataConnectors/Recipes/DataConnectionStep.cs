@@ -126,6 +126,14 @@ internal sealed class DataConnectionStep : NamedRecipeStepHandler
                 }
             }
 
+            foreach (var reference in model.SecretNames ?? [])
+            {
+                if (!string.IsNullOrWhiteSpace(reference.Key))
+                {
+                    _secretManager.SetReference(connection, reference.Key.Trim(), reference.Value);
+                }
+            }
+
             if (isNew)
             {
                 await _connectionStore.CreateAsync(connection);

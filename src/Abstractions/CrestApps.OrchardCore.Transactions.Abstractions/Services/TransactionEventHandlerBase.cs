@@ -43,4 +43,8 @@ public abstract class TransactionEventHandlerBase : ITransactionEventHandler
     /// <inheritdoc/>
     public virtual Task AutoChargeDeclinedAsync(Transaction transaction, string reason, DateTime nextAttemptUtc, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
+
+    /// <inheritdoc/>
+    public virtual Task AutoChargeHeldAsync(Transaction transaction, string reason, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
 }

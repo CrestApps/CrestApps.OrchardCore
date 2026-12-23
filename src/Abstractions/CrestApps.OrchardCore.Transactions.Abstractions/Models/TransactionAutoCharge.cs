@@ -97,6 +97,12 @@ public sealed class TransactionAutoCharge
     public DateTime? SuspensionReportedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets since when another module has had the charge wait (<see cref="Services.ITransactionChargeHold"/>), in UTC.
+    /// <see langword="null"/> when none does.
+    /// </summary>
+    public DateTime? HeldSinceUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets the day the charge was planned for, in UTC, when it is made earlier than that because the payer asked. A
     /// charge that isn't taken then goes back to that day, without using up one of its retries.
     /// </summary>

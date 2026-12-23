@@ -67,6 +67,7 @@ public static class AgreementsServiceCollectionExtensions
         services.TryAddScoped<IAgreementRenewalService>(provider => provider.GetRequiredService<AgreementCommandService>());
         services.TryAddScoped<IAgreementAmendmentService>(provider => provider.GetRequiredService<AgreementCommandService>());
         services.TryAddScoped<IAgreementTopUpService>(provider => provider.GetRequiredService<AgreementCommandService>());
+        services.TryAddScoped<IAgreementMilestoneService>(provider => provider.GetRequiredService<AgreementCommandService>());
         services.AddHttpContextAccessor();
 
         // The accounts a person belongs to, for the agreements they see on the storefront.

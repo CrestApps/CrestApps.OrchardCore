@@ -179,7 +179,32 @@ internal sealed class AgreementPeriodCloser
             return [];
         }
 
-        return await CloseAsync(agreement, terms, entitlements, through, _ => true, cancellationToken);
+        return await CloseAsync(agreement, terms, entitlements, through, _ => true, null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Closes every period up to a day, the running one too, with what was used of it so far. For a copy that shows what an
+    /// agreement comes to until then.
+    /// </summary>
+    /// <param name="agreement">The copy.</param>
+    /// <param name="day">The day.</param>
+    /// <param name="amendment">An amendment that isn't saved yet, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    internal async Task CloseUntilAsync(Agreement agreement, DateOnly day, AgreementAmendment amendment, CancellationToken cancellationToken = default)
+    {
+        agreement.ClosedPeriods ??= [];
+
+        var until = JsonSerializer.Deserialize<Agreement>(JsonSerializer.Serialize(agreement));
+        until.ClosedPeriods = agreement.ClosedPeriods;
+        until.EndDate = agreement.EndDate < day ? agreement.EndDate : day;
+
+        var entitlements = AgreementBalanceService.EntitlementsOf(until);
+
+        if (until.EndDate >= until.StartDate && entitlements.Any(entitlement => HasDue(until, entitlement, day)) && await IsVerifiedAsync())
+        {
+            await CloseAsync(agreement, until, entitlements, day, _ => true, amendment, cancellationToken);
+        }
     }
 
     /// <summary>
@@ -222,7 +247,7 @@ internal sealed class AgreementPeriodCloser
 
             if (indexes.Any(index => HasDue(until, entitlements[index], group.Key)))
             {
-                closed.AddRange(await CloseAsync(agreement, until, entitlements, group.Key, indexes.Contains, cancellationToken));
+                closed.AddRange(await CloseAsync(agreement, until, entitlements, group.Key, indexes.Contains, null, cancellationToken));
             }
         }
 
@@ -256,7 +281,7 @@ internal sealed class AgreementPeriodCloser
         return others.Count > 0 ? today.AddDays(-1) : today;
     }
 
-    private async Task<IReadOnlyList<AgreementClosedPeriod>> CloseAsync(Agreement agreement, Agreement terms, IReadOnlyList<AgreementEntitlement> entitlements, DateOnly through, Func<int, bool> closes, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<AgreementClosedPeriod>> CloseAsync(Agreement agreement, Agreement terms, IReadOnlyList<AgreementEntitlement> entitlements, DateOnly through, Func<int, bool> closes, AgreementAmendment unsaved, CancellationToken cancellationToken)
     {
         var closed = new List<AgreementClosedPeriod>();
         var history = await HistoryEndsAsync(agreement);
@@ -281,6 +306,22 @@ internal sealed class AgreementPeriodCloser
                 }
 
                 closed.Add(period);
+            }
+        }
+
+        // A change of the rate during a period goes for the ones after it.
+        if (closed.Exists(period => period.Kind == EntitlementKind.Hours))
+        {
+            List<AgreementAmendment> amendments = [.. await _store.ListAmendmentsAsync(agreement.ItemId, cancellationToken)];
+
+            if (unsaved is not null)
+            {
+                amendments.Add(unsaved);
+            }
+
+            foreach (var period in closed.Where(period => period.Kind == EntitlementKind.Hours))
+            {
+                period.OverageRate = AgreementOverageRates.RateOn(amendments, period.EntitlementId, period.Start, period.OverageRate);
             }
         }
 

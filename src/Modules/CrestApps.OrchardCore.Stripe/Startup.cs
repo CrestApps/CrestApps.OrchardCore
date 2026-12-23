@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Customers.PersonalData;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Stripe.Api;
@@ -72,6 +73,7 @@ public sealed class Startup : StartupBase
 
         // The options are rebuilt when the Stripe settings change, so a new key is used without a tenant restart.
         services.AddSignalOptionsChangeTokenSource<StripeOptions>();
+        services.AddSecretOptionsCache<StripeOptions>();
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, ResourceManagementOptionsConfiguration>();
         services.AddNavigationProvider<AdminMenu>();
         services.AddPermissionProvider<StripePermissionsProvider>();

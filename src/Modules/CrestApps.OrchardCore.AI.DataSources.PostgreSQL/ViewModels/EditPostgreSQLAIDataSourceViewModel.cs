@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.DataSources.PostgreSQL.ViewModels;
 
@@ -10,7 +11,7 @@ public class EditPostgreSQLAIDataSourceViewModel
     /// <summary>
     /// Gets or sets the PostgreSQL connection string.
     /// </summary>
-    public string ConnectionString { get; set; }
+    public SecretInputViewModel ConnectionString { get; set; }
 
     /// <summary>
     /// Gets or sets the PostgreSQL table name.

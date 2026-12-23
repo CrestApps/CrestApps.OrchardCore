@@ -219,6 +219,31 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 }
             }
 
+            if (await FindHoldAsync(transaction, cancellationToken) is { } reason)
+            {
+                // What was sent to the provider before may have taken the money: it is followed to its end, and nothing else is
+                // charged.
+                if (!string.IsNullOrEmpty(scheduled.ProcessingAttemptId))
+                {
+                    var finished = await _commands.FinishChargeAsync(transaction.ItemId, scheduled.ProcessingAttemptId, cancellationToken);
+
+                    transaction = await _transactionManager.FindByIdAsync(transaction.ItemId, cancellationToken) ?? transaction;
+                    result.Transaction = transaction;
+                    scheduled = transaction.AutoCharge ?? scheduled;
+
+                    if (finished.ChargeStatus is SavedPaymentMethodChargeStatus.Succeeded or SavedPaymentMethodChargeStatus.Declined or SavedPaymentMethodChargeStatus.RequiresAuthentication)
+                    {
+                        return await ApplyOutcomeAsync(transaction, scheduled, finished, result, reactions, cancellationToken);
+                    }
+
+                    transaction.AutoCharge = scheduled;
+                }
+
+                Hold(scheduled, result, reactions, reason);
+
+                return true;
+            }
+
             // Nobody named a payment method: the payer's default of today. With none left the command is still called, because
             // it first applies money an earlier charge took, and then refuses, which hands the balance to the payer.
             var current = scheduled.ChargesDefaultPaymentMethod
@@ -255,6 +280,8 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             }
 
             var charge = transaction.AutoCharge ?? scheduled;
+
+            charge.HeldSinceUtc = null;
 
             if (!charged.IsEarlierPayment && current?.PaymentMethod is { } currentMethod)
             {
@@ -553,6 +580,21 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             }
         }
 
+        if (reactions.HeldReason is not null && result.Succeeded && result.Transaction is { } held)
+        {
+            foreach (var handler in _serviceProvider.GetServices<ITransactionEventHandler>())
+            {
+                try
+                {
+                    await handler.AutoChargeHeldAsync(held, reactions.HeldReason, cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogError(ex, "The transaction event handler '{Handler}' failed when the charge of transaction '{TransactionId}' was made to wait.", handler.GetType().FullName, held.ItemId);
+                }
+            }
+        }
+
         if (result.HandedOver && result.Transaction is { } handedOver)
         {
             foreach (var handler in _serviceProvider.GetServices<ITransactionEventHandler>())
@@ -631,6 +673,41 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             return Task.FromResult(true);
         }, cancellationToken);
 
+    // Why another module has the charge wait, or null.
+    private async Task<string> FindHoldAsync(Transaction transaction, CancellationToken cancellationToken)
+    {
+        foreach (var hold in _serviceProvider.GetServices<ITransactionChargeHold>())
+        {
+            if (await hold.GetReasonAsync(transaction, cancellationToken) is { Length: > 0 } reason)
+            {
+                return reason;
+            }
+        }
+
+        return null;
+    }
+
+    // The charge waits as it is. It is looked at again later, so those that wait don't keep the sweep from the others.
+    private void Hold(TransactionAutoCharge scheduled, SavedPaymentMethodChargeResult result, ChargeReactions reactions, string reason)
+    {
+        var next = _clock.UtcNow.Add(_transientRetryDelay);
+
+        // While an earlier charge may have taken the money, nobody is asked to pay another way.
+        if (scheduled.HeldSinceUtc is null && string.IsNullOrEmpty(scheduled.ProcessingAttemptId))
+        {
+            scheduled.HeldSinceUtc = _clock.UtcNow;
+            reactions.HeldReason = reason;
+        }
+
+        if (scheduled.NextAttemptUtc < next)
+        {
+            scheduled.NextAttemptUtc = next;
+        }
+
+        result.NextAttemptUtc = scheduled.NextAttemptUtc;
+        result.HeldReason = reason;
+    }
+
     private Task<IReadOnlyList<PartyRef>> GetOwnersAsync(Transaction transaction, CancellationToken cancellationToken)
         => TransactionPaymentMethodOwners.GetAsync(transaction, _serviceProvider.GetService<IPaymentMethodOwnerResolver>(), cancellationToken);
 
@@ -696,6 +773,9 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         public string AbandonedReason { get; set; }
 
         public string DeclinedReason { get; set; }
+
+        // Only when it starts to wait.
+        public string HeldReason { get; set; }
     }
 
     private void AddNote(Transaction transaction, string message)

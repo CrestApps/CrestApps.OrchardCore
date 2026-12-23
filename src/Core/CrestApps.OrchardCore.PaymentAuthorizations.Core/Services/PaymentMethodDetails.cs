@@ -13,7 +13,7 @@ internal static class PaymentMethodDetails
 
     /// <summary>
     /// Gets whether a text can be the reference of a saved payment method: one word with at least one letter that doesn't
-    /// hold an account or card number, such as one with a prefix. The ids sites and providers make mix letters and digits,
+    /// hold an account or card number or an IBAN, such as one with a prefix. The ids sites and providers make mix letters and digits,
     /// so a few digits in a row are fine in them.
     /// </summary>
     /// <param name="value">The text.</param>
@@ -23,6 +23,7 @@ internal static class PaymentMethodDetails
             && value.Length <= PaymentAuthorizationsConstants.MaxMethodReferenceLength
             && !value.Any(character => char.IsWhiteSpace(character) || char.IsControl(character))
             && value.Any(char.IsLetter)
+            && !AccountNumberMask.HasIban(value)
             && !HasNumberOfItsOwn(WithoutGuid(value));
 
     /// <summary>

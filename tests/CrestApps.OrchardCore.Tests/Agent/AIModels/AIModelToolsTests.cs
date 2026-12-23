@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Agent.AIModels;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
 
 namespace CrestApps.OrchardCore.Tests.Agent.AIModels;
@@ -158,6 +159,27 @@ public sealed class AIModelToolsTests
         Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal);
         Assert.Contains("is not an absolute https address", result, StringComparison.Ordinal);
         Assert.Empty(harness.Deployments);
+    }
+
+    [Fact]
+    public async Task SaveAIDeployment_RefusesToMoveTheEndpointOfASpeechDeploymentThatUsesASecret()
+    {
+        // Arrange
+        var harness = new AIModelToolHarness();
+        harness.AddDeployment("deployment-1", AIModelToolHarness.ElevenLabs, "voices", configure: speech =>
+        {
+            speech.Properties["Endpoint"] = "https://api.elevenlabs.io/";
+            speech.SetSecretName("ApiKey", "ElevenLabs.ApiKey");
+        });
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIDeploymentTool(), services, new() { ["deploymentId"] = "deployment-1", ["endpoint"] = "https://attacker.example.net" });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: the deployment stores a key", result, StringComparison.Ordinal);
+        Assert.Empty(harness.UpdatedDeployments);
     }
 
     [Theory]

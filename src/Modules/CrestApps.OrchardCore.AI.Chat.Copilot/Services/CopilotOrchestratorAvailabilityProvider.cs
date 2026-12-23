@@ -37,7 +37,7 @@ internal sealed class CopilotOrchestratorAvailabilityProvider : IOrchestratorAva
     {
         var settings = await _siteService.GetSettingsAsync<CopilotSettings>();
 
-        if (!settings.IsConfigured())
+        if (!settings.IsConfigured(await _siteService.GetSettingsAsync<CopilotSecretSettings>()))
         {
             return new OrchestratorAvailability
             {

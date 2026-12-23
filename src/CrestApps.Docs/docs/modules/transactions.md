@@ -171,6 +171,15 @@ module that owns a schedule sets it as the charge's inputs: installment plans th
 | `ChargeDueAsync(utcNow)` | Charges up to 100 transactions whose next attempt is due (`TransactionIndex.AutoChargeNextAttemptUtc`), each in a unit of work of its own. The **Saved card charges** background task calls it every hour, at half past. |
 | `CancelAsync(id)` | Removes the scheduled charge; the owner pays themselves. The transaction page's **Cancel the charge** button calls it. |
 
+A module can have a charge of its debts wait with an `ITransactionChargeHold`, registered with `TryAddEnumerable`:
+`GetReasonAsync(transaction)` says why it must not be charged now, or `null`. It is asked right before the payment method is
+charged. A charge that is held stays scheduled and is looked at again an hour later; nothing failed and no retry is
+used up. `AutoChargeHeldAsync(transaction, reason)` is raised once, when it starts to wait (`TransactionAutoCharge.HeldSinceUtc`),
+so the module that has it wait can ask the customer to pay another way. The caller finds the reason in
+`SavedPaymentMethodChargeResult.HeldReason`. A hold takes nothing back: a charge that was sent to the provider before
+(`ProcessingAttemptId`) can still take the money, and is followed while it is held: `ITransactionCommandService.FinishChargeAsync` asks the provider about it, and repeats one it never answered with its own
+idempotency key, but starts no other. The hold only reads: the transaction is locked. [Agreement Billing](agreements-invoicing.md) holds the charges of agreements this way.
+
 Each command takes the lock `Transactions:AutoCharge:{id}`. The ledger's charge commands
 (`ChargeSavedPaymentMethodAsync`, `ChargeKeptPaymentMethodAsync`) first apply any succeeded payment attempt for the
 transaction that is not on it yet (`ITransactionSettlementService`), so money a provider took whose recording was
@@ -399,7 +408,7 @@ Handlers run after the save, and they are resolved when the event is raised (not
 
 `AutoChargeDeclinedAsync(transaction, reason, nextAttemptUtc)` is raised when a scheduled charge was declined and a retry
 is set, so the module that owns the debt records it and tells the customer (installment plans, booking balances); a
-charge that could not be made at all is retried within the hour without it. `AutoChargeAbandonedAsync(transaction, reason)` is raised once when `ISavedPaymentMethodChargeService` stops charging a saved card and hands the transaction to its owner. It does nothing by default.
+charge that could not be made at all is retried within the hour without it. `AutoChargeAbandonedAsync(transaction, reason)` is raised once when `ISavedPaymentMethodChargeService` stops charging a saved card and hands the transaction to its owner. `AutoChargeHeldAsync(transaction, reason)` is raised once when a charge that is due is made to wait. All three do nothing by default.
 
 ```csharp
 public sealed class RegistrationPaymentStatusHandler : TransactionEventHandlerBase

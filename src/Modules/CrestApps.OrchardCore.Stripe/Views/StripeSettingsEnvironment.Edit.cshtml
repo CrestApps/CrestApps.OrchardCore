@@ -37,6 +37,7 @@
             }
             <label class="form-check-label" asp-for="IsLive">@T["Enable production"]</label>
         </div>
+        <span asp-validation-for="IsLive"></span>
         <span class="hint">@T["When enabled, the production (live) environment is used. Otherwise the test environment is used."]</span>
         @if (Model.IsLiveFromConfiguration)
         {
@@ -132,7 +133,7 @@
                 continue;
             }
 
-            const keyInputs = environment.querySelectorAll('[data-stripe-secret], [data-stripe-publishable]');
+            const keyInputs = environment.querySelectorAll('[data-stripe-secret] input, [data-stripe-secret] select, [data-stripe-publishable]');
             const initialValues = Array.prototype.map.call(keyInputs, (input) => input.value);
 
             const syncConnect = () => {

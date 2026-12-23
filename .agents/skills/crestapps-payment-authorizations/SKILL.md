@@ -26,7 +26,7 @@ Payment Authorizations owns a payer's signed permission to charge a saved method
 3. Use a `chargeKey` that is the same for every retry of one charge and different for every new one.
 4. Call `ReleaseAsync` only when the charge was certainly never sent. One that was refused, returned or refunded, or whose result is unknown, stays counted.
 5. `GetActiveForAsync` is for showing a state. Nothing holds the last charge of a period between it and your charge.
-6. With a payment method Checkout keeps, `Payer` is the party billed and `MethodReference` is the method's `ItemId`. The reference is opaque here, so check yourself that one of `IPaymentMethodOwnerResolver.GetOwnersAsync(payer)` keeps that method, when you ask and before each charge.
+6. With a payment method Checkout keeps, `Payer` is the party billed and `MethodReference` is the method's `ItemId`. The reference is opaque here, so check yourself that one of `IPaymentMethodOwnerResolver.GetOwnersAsync(payer)` keeps that method, when you ask and before each charge, and that its last four digits are the `Last4` of the authorization.
 
 ## React
 

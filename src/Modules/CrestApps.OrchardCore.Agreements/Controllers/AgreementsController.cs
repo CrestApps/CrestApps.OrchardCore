@@ -37,6 +37,7 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     private readonly ILocalClock _localClock;
     private readonly IAgreementTypeManager _types;
     private readonly IAgreementAccessService _access;
+    private readonly IEnumerable<IAgreementPartDescriber> _parts;
     private readonly ISession _session;
 
     /// <summary>
@@ -51,6 +52,7 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         ILocalClock localClock,
         IAgreementTypeManager types,
         IAgreementAccessService access,
+        IEnumerable<IAgreementPartDescriber> parts,
         ISession session,
         IHtmlLocalizer<AgreementsController> htmlLocalizer,
         IStringLocalizer<AgreementsController> stringLocalizer)
@@ -59,6 +61,7 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         _localClock = localClock;
         _types = types;
         _access = access;
+        _parts = parts;
         _session = session;
     }
 
@@ -139,7 +142,8 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     /// <inheritdoc/>
     /// <remarks>
     /// A copy is a new draft agreement with its source's terms and none of its history: no number, no signature, no
-    /// notices, no closed periods, no purchases, no billed milestones and no place in a chain of renewals.
+    /// notices, no closed periods, no purchases, no billed milestones, no place in a chain of renewals and no part whose
+    /// module says that copies don't keep it.
     /// </remarks>
     protected override void InitializeClone(Agreement clone, Agreement source)
     {
@@ -166,6 +170,11 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         }
 
         clone.Properties?.Remove(nameof(AgreementTopUpState));
+
+        foreach (var part in _parts.Where(part => !part.IsCopied))
+        {
+            clone.Properties?.Remove(part.PartName);
+        }
 
         foreach (var milestone in clone.Milestones ?? [])
         {

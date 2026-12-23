@@ -105,7 +105,7 @@ public sealed class ListMcpConnectionsTool : AIFunction
                 title = connection.DisplayText,
                 transport = connection.Source,
                 endpoint = sse?.Endpoint?.ToString(),
-                authentication = isSse ? RemoteConnectionAuth.Describe(sse) : null,
+                authentication = isSse ? RemoteConnectionAuth.Describe(connection, sse) : null,
                 command = stdio?.Command,
                 argumentCount = stdio?.Arguments?.Length,
                 workingDirectory = stdio?.WorkingDirectory,

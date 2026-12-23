@@ -10,15 +10,15 @@ using OrchardCore.Users.Services;
 namespace CrestApps.OrchardCore.Tests.PaymentAuthorizations;
 
 /// <summary>
-/// Someone who has an account is notified with the whole message. That the e-mail goes out as well is a test of the
-/// integration suite, whose site has Notifications on.
+/// Someone who has an account is notified with a short text, since it can go out as a text message. That the e-mail with the
+/// whole text goes out as well is a test of the integration suite, whose site has Notifications on.
 /// </summary>
 public sealed class PaymentAuthorizationUserNotifierTests
 {
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task AUserWhoExists_IsNotifiedWithTheWholeMessage(bool exists)
+    public async Task AUserWhoExists_IsNotifiedWithAShortTextAndTheLink(bool exists)
     {
         // Arrange
         var users = new Mock<IUserService>();
@@ -34,11 +34,11 @@ public sealed class PaymentAuthorizationUserNotifierTests
         var notified = await new PaymentAuthorizationUserNotifier(notifications.Object, users.Object).NotifyAsync(
             new PaymentAuthorizationRecipient("user-1", "payer@example.com", CanOpen: true),
             new PaymentAuthorization { ItemId = "authorization-1" },
-            new PaymentAuthorizationMessage("Your copy", ["Thank you.", "If nobody agreed to it, tell us."], "The text.", Url: null, "See it"),
+            new PaymentAuthorizationMessage("Your copy", ["Thank you.", "If nobody agreed to it, tell us."], "The text.", "https://contoso.example/mine", "See it", "You signed it."),
             TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(exists, notified);
-        Assert.Equal(exists ? "Thank you.\n\nIf nobody agreed to it, tell us.\n\nThe text." : null, sent?.TextBody);
+        Assert.Equal(exists ? "You signed it. https://contoso.example/mine" : null, sent?.TextBody);
     }
 }

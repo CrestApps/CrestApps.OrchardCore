@@ -130,7 +130,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
 
         // Part of the text that is signed. It comes from the payer's record, which staff can't always change, so a number in
         // it is masked instead of refused.
-        authorization.PayerName = Fit(AccountNumberMask.Apply(authorization.PayerName), MaxNameLength);
+        authorization.PayerName = AccountNumberMask.Apply(authorization.PayerName, MaxNameLength);
         request.Initialize?.Invoke(authorization);
         authorization.Scope.SourceName = Fit(PlainText.OneLine(await GetSourceNameAsync(authorization.Scope, cancellationToken)), MaxNameLength);
 
@@ -301,7 +301,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
             return result.Fail(S["The payment authorization was not found."]);
         }
 
-        var reason = Fit(AccountNumberMask.Apply(Clean(revoke.Reason)), MaxReasonLength);
+        var reason = AccountNumberMask.Apply(Clean(revoke.Reason), MaxReasonLength);
         var requestClosed = false;
 
         if (found.Status == PaymentAuthorizationStatus.Pending)
@@ -890,7 +890,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
 
         authorization.Status = status;
         authorization.EndedUtc = now;
-        authorization.EndReason = Fit(AccountNumberMask.Apply(Clean(reason)), MaxReasonLength);
+        authorization.EndReason = AccountNumberMask.Apply(Clean(reason), MaxReasonLength);
         authorization.RetainUntilUtc = await _retention.GetRetainUntilUtcAsync(now);
     }
 

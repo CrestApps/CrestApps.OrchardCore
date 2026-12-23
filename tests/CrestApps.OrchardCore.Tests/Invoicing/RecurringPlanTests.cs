@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
@@ -118,6 +119,31 @@ public sealed class RecurringPlanTests
         Assert.True(paused.Succeeded && resumed.Succeeded);
         Assert.Equal((RecurringPlanStatus.Active, new DateOnly(2026, 12, 1)), (resumed.Plan.Status, resumed.Plan.NextRunDate));
         Assert.Equal(0, made);
+    }
+
+    // Such as one whose document can't be made. The invoice is issued, so the run counts and says that it wasn't sent.
+    [Fact]
+    public async Task ARunWhoseSendingCrashes_KeepsItsInvoice_SaysSo_AndMovesOn()
+    {
+        // Arrange
+        var sender = new Mock<IInvoiceSender>();
+        sender
+            .Setup(service => service.SendAsync(It.IsAny<InvoiceSendRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The document can't be made."));
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddSingleton(sender.Object));
+        var plan = await CreateActiveAsync(harness, new DateOnly(2026, 11, 1), item => item.Mode = RecurringPlanMode.IssueAndSend);
+
+        // Act
+        var made = await RunDueAsync(harness);
+
+        // Assert
+        Assert.Equal(1, made);
+        var stored = await FindAsync(harness, plan.ItemId);
+        Assert.Equal((new DateOnly(2026, 12, 1), 1), (stored.NextRunDate, stored.RunCount));
+        var run = Assert.Single(stored.Runs);
+        Assert.Equal(RecurringRunOutcome.Issued, run.Outcome);
+        Assert.Contains("not sent", run.Message, StringComparison.Ordinal);
+        Assert.Equal(InvoiceStatus.Open, (await harness.FindInvoiceAsync(run.InvoiceId)).Status);
     }
 
     [Fact]

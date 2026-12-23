@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.Tests.DataConnectors;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Elastic.Clients.Elasticsearch;
 using Elastic.Transport;
 using Microsoft.AspNetCore.DataProtection;
@@ -244,13 +245,13 @@ public sealed class AIDataSourceDataConnectionTests
 
     private static ElasticsearchAIDataSourceSourceHandler CreateElasticsearchHandler(IDataConnectionResolver resolver)
         => new(
-            Mock.Of<IDataProtectionProvider>(),
+            SecretServices.Create(Mock.Of<IDataProtectionProvider>()),
             Options.Create(new ElasticsearchDataSourceOptions()),
             NullLogger<ElasticsearchAIDataSourceSourceHandler>.Instance,
             resolver);
 
     private AzureAISearchAIDataSourceSourceHandler CreateAzureHandler(IDataConnectionResolver resolver)
-        => new(_protection, NullLogger<AzureAISearchAIDataSourceSourceHandler>.Instance, resolver);
+        => new(SecretServices.Create(_protection), NullLogger<AzureAISearchAIDataSourceSourceHandler>.Instance, resolver);
 
     private sealed class FakeResolver : IDataConnectionResolver
     {
