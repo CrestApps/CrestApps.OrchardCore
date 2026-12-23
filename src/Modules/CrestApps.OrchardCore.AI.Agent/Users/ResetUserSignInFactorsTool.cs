@@ -45,6 +45,10 @@ public sealed class ResetUserSignInFactorsTool : AIFunction
           "type": "string",
           "description": "The ID of the user who lost their second factor, from listUsers or getUser."
         },
+        "userName": {
+          "type": "string",
+          "description": "The user name of that user, exactly as getUser returns it. It is checked against the ID so the wrong user is not changed, and it shows the person who approves whose sign-in factors are reset."
+        },
         "factors": {
           "type": "array",
           "minItems": 1,
@@ -57,6 +61,7 @@ public sealed class ResetUserSignInFactorsTool : AIFunction
       },
       "required": [
         "userId",
+        "userName",
         "factors"
       ],
       "additionalProperties": false
@@ -123,6 +128,13 @@ public sealed class ResetUserSignInFactorsTool : AIFunction
         if (await userManager.FindByIdAsync(userId.Trim()) is not User user)
         {
             return $"Nothing was changed: there is no user with the ID '{userId.Trim()}'. Use listUsers to find the ID.";
+        }
+
+        arguments.TryGetFirstString("userName", out var userName);
+
+        if (!UserToolAccess.HasUserName(user, userName))
+        {
+            return "Nothing was changed: userName does not match the user with this ID. Read the user with getUser and give its user name.";
         }
 
         // Resetting the second factor of the account that asks would let one sentence weaken the caller's own sign-in.
