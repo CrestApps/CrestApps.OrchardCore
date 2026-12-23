@@ -66,7 +66,7 @@ Both show where each agreement stands on the last day you choose (today at the l
 
 <YouTube video="agreements" title="Video of the warnings, permissions and deployment step of agreements" start={289} end={334} />
 
-The account's manager (the owner on its account team) gets a notification when an agreement has used 80% and then all of its hours, once each month for an allowance, and when it is about to end. Agreements past their end date become expired.
+The account's manager (the owner on its account team) gets a notification when an agreement has used 80% and then all of its hours, once each month for an allowance, when it is about to end, and when its renewal fails. Agreements past their end date become expired.
 
 ## Agreement types
 

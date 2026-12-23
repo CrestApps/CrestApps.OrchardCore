@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements.Core.Services;
@@ -330,7 +331,7 @@ public sealed class ProposalBillingTests
     [Theory]
     [InlineData(-14, false)]
     [InlineData(5, true)]
-    public async Task ARenewalTheSiteMakesTooLate_IsNotSentByItself_AndTheAccountManagerIsTold(int daysPastTheEnd, bool isTold)
+    public async Task ARenewalTheSiteMakesTooLate_IsNotSentByItself_AndTheAccountManagerIsTold(int daysPastTheEnd, bool isTooLate)
     {
         // Arrange: charged automatically, and the notice that it ends is told days after its end, as when the site was down.
         var reasons = new List<string>();
@@ -345,9 +346,8 @@ public sealed class ProposalBillingTests
         // Assert
         Assert.True(drafted.Succeeded, string.Join(" ", drafted.Errors));
         Assert.Equal(EstimateStatus.Draft, drafted.Estimate.Status);
-        Assert.Equal(isTold ? ["The renewal starts before today and is charged automatically, so the days before today are charged as soon as the client signs. Only someone who may issue invoices can send it."] : [], refusals);
-        Assert.Equal(isTold ? 1 : 0, reasons.Count);
-        Assert.All(reasons, reason => Assert.Contains("Only someone who may issue invoices can send it.", reason, StringComparison.Ordinal));
+        Assert.Equal(isTooLate ? ["The renewal starts before today and is charged automatically, so the days before today are charged as soon as the client signs. Only someone who may issue invoices can send it."] : [], refusals);
+        Assert.Contains(isTooLate ? "Only someone who may issue invoices can send it." : "No e-mail is sent here.", Assert.Single(reasons), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -370,32 +370,99 @@ public sealed class ProposalBillingTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ALateRenewalTheSiteCanNotSend_IsToldToTheAccountManager(bool hasAddress)
+    [InlineData("address", "2028-01-05")]
+    [InlineData("address", "2027-12-15")]
+    [InlineData("error", "2028-01-05")]
+    [InlineData("error", "2027-12-15")]
+    [InlineData("timeout", "2027-12-15")]
+    public async Task ARenewalTheSiteCanNotSend_IsToldToTheAccountManagerOnce(string problem, string today)
     {
-        // Arrange: whoever signed before has no address, or something fails while it is sent.
+        // Arrange: whoever signed before has no address, or something fails while it is sent, before the end or after it.
         var reasons = new List<string>();
         await using var kit = await CreateAsync(configure: services => SendRenewals(services, reasons, provider =>
         {
             var commands = new Mock<IEstimateCommandService>();
-            commands.Setup(value => value.SendAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("Broken."));
+            commands.Setup(value => value.SendAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(problem == "timeout" ? new TaskCanceledException("Broken.") : new InvalidOperationException("Broken."));
 
-            return hasAddress ? commands.Object : Commands(provider, []);
+            return problem == "address" ? Commands(provider, []) : commands.Object;
         }));
-        var agreementId = await SignUntilTheEndOf2027Async(kit, AgreementCollectionMode.Manual, signer => hasAddress ? signer.Email : null);
-        kit.GoTo(new DateOnly(2028, 1, 5));
+        var agreementId = await SignUntilTheEndOf2027Async(kit, AgreementCollectionMode.Manual, signer => problem == "address" ? null : signer.Email);
+        kit.GoTo(DateOnly.Parse(today, CultureInfo.InvariantCulture));
 
         // Act
-        var drafted = await kit.Billing.RunAsync(services => services.GetRequiredService<ProposalRenewalService>().CreateAsync(agreementId, isMadeByPolicy: true));
+        var drafted = await RenewAsync(kit, agreementId);
+        var again = await RenewAsync(kit, agreementId);
 
         // Assert
         Assert.True(drafted.Succeeded, string.Join(" ", drafted.Errors));
+        Assert.True(again.AlreadyDone);
         var reason = Assert.Single(reasons);
         Assert.DoesNotContain("Broken", reason, StringComparison.Ordinal);
-        Assert.Contains(hasAddress ? "something went wrong" : "no e-mail address", reason, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(problem == "address" ? "no e-mail address" : "something went wrong", reason, StringComparison.OrdinalIgnoreCase);
         var stored = await kit.Billing.RunAsync(services => services.GetRequiredService<IEstimateManager>().FindByIdAsync(drafted.Estimate.ItemId).AsTask());
         Assert.Equal((EstimateStatus.Draft, "Pat Doe"), (stored.Status, stored.GetProposalTerms().SignerName));
+    }
+
+    [Theory]
+    [InlineData(1, "No e-mail is sent here.")]
+    [InlineData(9, "Busy.")]
+    public async Task ARenewalThatIsBusy_IsTriedAgain_BeforeAnyoneIsTold(int busyTimes, string expected)
+    {
+        // Arrange
+        var reasons = new List<string>();
+        var calls = 0;
+        await using var kit = await CreateAsync(configure: services => SendRenewals(services, reasons, provider =>
+        {
+            var commands = new Mock<IEstimateCommandService>();
+            commands.Setup(value => value.SendAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Returns((string id, CancellationToken cancellationToken) => ++calls <= busyTimes
+                    ? Task.FromResult(new EstimateCommandResult { IsBusy = true }.Fail("Busy."))
+                    : Commands(provider, []).SendAsync(id, cancellationToken));
+
+            return commands.Object;
+        }));
+        var agreementId = await SignUntilTheEndOf2027Async(kit, AgreementCollectionMode.Manual, signer => signer.Email);
+        kit.GoTo(new DateOnly(2027, 12, 15));
+
+        // Act
+        await RenewAsync(kit, agreementId);
+
+        // Assert
+        Assert.Contains(expected, Assert.Single(reasons), StringComparison.Ordinal);
+        Assert.Equal(Math.Min(busyTimes + 1, 3), calls);
+    }
+
+    [Fact]
+    public async Task ARenewalThatFailsBecauseTheAgreementWasCanceledMeanwhile_IsToldToNobody()
+    {
+        // Arrange
+        var reasons = new List<string>();
+        ProposalBillingKit running = null;
+        string agreementId = null;
+        await using var kit = await CreateAsync(configure: services => SendRenewals(services, reasons, _ =>
+        {
+            var commands = new Mock<IEstimateCommandService>();
+            commands.Setup(value => value.SendAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Returns(async () =>
+                {
+                    await running.Billing.RunAsync(services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreementId, AgreementAction.Cancel));
+
+                    return new EstimateCommandResult().Fail("Only a draft estimate can be sent.");
+                });
+
+            return commands.Object;
+        }));
+        running = kit;
+        agreementId = await SignUntilTheEndOf2027Async(kit, AgreementCollectionMode.Manual, signer => signer.Email);
+        kit.GoTo(new DateOnly(2027, 12, 15));
+
+        // Act
+        await RenewAsync(kit, agreementId);
+
+        // Assert
+        Assert.Equal(AgreementStatus.Canceled, (await kit.Billing.FindAgreementAsync(agreementId)).Status);
+        Assert.Empty(reasons);
     }
 
     [Fact]
@@ -475,6 +542,10 @@ public sealed class ProposalBillingTests
         Assert.DoesNotContain("pat.home", kept, StringComparison.Ordinal);
         Assert.Contains("FREQ=MONTHLY", kept, StringComparison.Ordinal);
     }
+
+    // As the notice that an agreement ends soon does.
+    private static Task<EstimateCommandResult> RenewAsync(ProposalBillingKit kit, string agreementId)
+        => kit.Billing.RunAsync(services => services.GetRequiredService<ProposalRenewalService>().CreateAsync(agreementId, isMadeByPolicy: true));
 
     private static void SetSigner(Estimate estimate, string name, string email, PartyRef party = default)
     {

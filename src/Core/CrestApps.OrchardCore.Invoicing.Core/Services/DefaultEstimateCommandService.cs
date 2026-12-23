@@ -974,7 +974,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
         if (!locked)
         {
-            return new EstimateCommandResult().Fail(S["Another estimate or invoice is being saved right now. Try again in a moment."]);
+            return new EstimateCommandResult { IsBusy = true }.Fail(S["Another estimate or invoice is being saved right now. Try again in a moment."]);
         }
 
         await using (locker)
@@ -1001,6 +1001,8 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
         if (!locked)
         {
+            result.IsBusy = true;
+
             return result.Fail(S["This estimate is being changed by someone else. Try again in a moment."]);
         }
 

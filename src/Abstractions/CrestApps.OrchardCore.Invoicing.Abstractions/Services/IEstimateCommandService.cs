@@ -210,6 +210,12 @@ public sealed class EstimateCommandResult
     public bool AlreadyDone { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the command was refused only because somebody else holds a lock it needs. Nothing was done, and
+    /// the same command can be given again.
+    /// </summary>
+    public bool IsBusy { get; set; }
+
+    /// <summary>
     /// Gets or sets the conversion of a section the command made, or found made.
     /// </summary>
     public EstimateConversionRecord Conversion { get; set; }

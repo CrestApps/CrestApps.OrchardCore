@@ -90,6 +90,8 @@ public sealed class EstimateSender
 
             if (!sent.Succeeded)
             {
+                result.IsBusy = sent.IsBusy;
+
                 foreach (var error in sent.Errors)
                 {
                     result.Errors.Add(error);
