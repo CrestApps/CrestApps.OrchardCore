@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
@@ -8,6 +9,7 @@ using CrestApps.OrchardCore.Transactions.Core.Indexes;
 using CrestApps.OrchardCore.Transactions.Core.Models;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
+using Dapper;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
@@ -17,6 +19,7 @@ using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 using YesSql;
+using YesSql.Sql;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Transactions.Services;
@@ -571,16 +574,10 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
     /// <inheritdoc/>
     public async Task<int> ChargeDueAsync(DateTime utcNow, CancellationToken cancellationToken = default)
     {
-        var due = await _session.QueryIndex<TransactionIndex>(
-                index => index.AutoChargeNextAttemptUtc != null && index.AutoChargeNextAttemptUtc <= utcNow,
-                collection: TransactionsConstants.CollectionName)
-            .OrderBy(index => index.AutoChargeNextAttemptUtc)
-            .Take(ChargesPerSweep)
-            .ListAsync(cancellationToken);
-
+        var due = await GetDueIdsAsync(utcNow, cancellationToken);
         var charged = 0;
 
-        foreach (var transactionId in due.Select(index => index.ItemId).Distinct(StringComparer.Ordinal))
+        foreach (var transactionId in due.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
         {
             if (cancellationToken.IsCancellationRequested)
             {
@@ -629,6 +626,40 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
 
             return Task.FromResult(true);
         }, cancellationToken);
+
+    // The transactions to charge, the longest due first. Only their ids are read: each charge reads the transaction itself, in
+    // a unit of work of its own.
+    private async Task<IEnumerable<string>> GetDueIdsAsync(DateTime utcNow, CancellationToken cancellationToken)
+    {
+        var configuration = _session.Store.Configuration;
+        var dialect = configuration.SqlDialect;
+        var nextAttempt = dialect.QuoteForColumnName(nameof(TransactionIndex.AutoChargeNextAttemptUtc));
+
+        var builder = new SqlBuilder(configuration.TablePrefix, dialect);
+        builder.Select();
+        builder.Selector(dialect.QuoteForColumnName(nameof(TransactionIndex.ItemId)));
+        builder.Table(
+            configuration.TableNameConvention.GetIndexTable(typeof(TransactionIndex), TransactionsConstants.CollectionName),
+            alias: null,
+            configuration.Schema);
+        builder.WhereAnd($"{nextAttempt} <= @UtcNow");
+        builder.OrderBy(nextAttempt);
+        builder.Take(ChargesPerSweep.ToString(CultureInfo.InvariantCulture));
+
+        var parameters = new DynamicParameters();
+        parameters.Add("UtcNow", dialect.TryConvert(utcNow));
+
+        // On the session's connection, without beginning a transaction: on SQLite that would lock the database against the
+        // sessions that make the charges.
+        await _session.FlushAsync(cancellationToken);
+        var connection = await _session.CreateConnectionAsync(cancellationToken);
+
+        return await connection.QueryAsync<string>(new CommandDefinition(
+            builder.ToSqlString(),
+            parameters,
+            _session.CurrentTransaction,
+            cancellationToken: cancellationToken));
+    }
 
     // Why another module has the charge wait, or null.
     private async Task<string> FindHoldAsync(Transaction transaction, CancellationToken cancellationToken)

@@ -73,6 +73,7 @@ public sealed class Startup : StartupBase
             .AddScoped<CrestApps.OrchardCore.Customers.PersonalData.ICommercePersonalDataContributor, InvoicingPersonalDataContributor>()
             .AddIndexProvider<InvoiceIndexProvider>()
             .AddIndexProvider<CreditNoteIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<InvoicingMigrations>()
             .AddPermissionProvider<InvoicingPermissionProvider>()
             .AddSiteDisplayDriver<InvoicingSettingsDisplayDriver>()

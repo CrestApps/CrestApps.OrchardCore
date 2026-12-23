@@ -46,6 +46,7 @@ public sealed class EstimatesStartup : StartupBase
         services
             .AddInvoicingEstimates()
             .AddIndexProvider<EstimateIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<EstimatesMigrations>()
             .AddRecipeExecutionStep<EstimatesStep>()
             .AddDisplayDriver<Estimate, EstimateDisplayDriver>()
