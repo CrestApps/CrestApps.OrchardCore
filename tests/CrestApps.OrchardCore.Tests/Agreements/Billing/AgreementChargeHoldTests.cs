@@ -353,6 +353,30 @@ public sealed class AgreementChargeHoldTests
         Assert.Equal(["Overdue"], kit.Told.Where(told => told is "Overdue" or "Current"));
     }
 
+    // The page of the agreement asks for itself, so it is right before the next run too.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task ThePage_ShowsAnInvoiceAsOverdueOnlyWithoutAPaymentInFlight(bool isInFlight, bool isOverdue)
+    {
+        // Arrange (due on issue)
+        string inFlight = null;
+        await using var kit = await CreateAsync(configure: services =>
+        {
+            PayInFlight(services, () => inFlight);
+            AddPage(services);
+        });
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        inFlight = isInFlight ? Assert.Single(await kit.InvoicesAsync()).TransactionId : null;
+        kit.Now = kit.Now.AddDays(3);
+
+        // Act
+        var card = await CardAsync(kit, agreement.ItemId);
+
+        // Assert
+        Assert.Equal(isOverdue, card.IsOverdue);
+    }
+
     // The payment can still be returned, so a suspended customer isn't let back in for having sent one.
     [Fact]
     public async Task AnOverdueInvoice_StaysOverdueWhileItsPaymentIsInFlight()
@@ -606,7 +630,10 @@ public sealed class AgreementChargeHoldTests
             }),
         };
 
-    private static Task<List<string>> PausedOnTheCardAsync(AgreementBillingKit kit, string agreementId)
+    private static async Task<List<string>> PausedOnTheCardAsync(AgreementBillingKit kit, string agreementId)
+        => [.. (await CardAsync(kit, agreementId)).PausedInvoices.Select(invoice => invoice.ItemId)];
+
+    private static Task<AgreementBillingStatusViewModel> CardAsync(AgreementBillingKit kit, string agreementId)
         => kit.RunAsync(async services =>
         {
             var model = new AgreementBillingStatusViewModel();
@@ -615,7 +642,7 @@ public sealed class AgreementChargeHoldTests
                 await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, TestContext.Current.CancellationToken),
                 await services.GetRequiredService<IAgreementBillingService>().FindAsync(agreementId, TestContext.Current.CancellationToken));
 
-            return model.PausedInvoices.Select(invoice => invoice.ItemId).ToList();
+            return model;
         });
 
     private static void AddPage(IServiceCollection services)

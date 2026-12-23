@@ -543,6 +543,22 @@ internal sealed class AgreementBillingPayments
         return false;
     }
 
+    /// <summary>
+    /// Whether an invoice of an agreement is overdue: what the agreement's page, its record and its workflows go by. A payment
+    /// on its way keeps an invoice from falling overdue, as the ledger has it, but doesn't settle one that already is: only
+    /// the money does, and the payment can still be returned.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="entry">What the agreement keeps about the invoice.</param>
+    /// <param name="invoice">The invoice, or <see langword="null"/> when it was deleted.</param>
+    /// <param name="today">The day it is where the site is.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Whether it is overdue.</returns>
+    internal static async Task<bool> IsOverdueAsync(IServiceProvider services, AgreementBillingInvoice entry, Invoice invoice, DateOnly today, CancellationToken cancellationToken)
+        => invoice is { Status: InvoiceStatus.Open, AmountDue: > 0m }
+            && invoice.DueDate < today
+            && (entry.IsOverdue || !await IsRestInFlightAsync(services, invoice, cancellationToken));
+
     // Whether everything still owed on an invoice has a payment on its way. As on the ledger, a transaction with a payment
     // in flight isn't late, whatever the amount: no other payment is taken meanwhile, and what is left is late once it
     // clears. Each part of a payment schedule is a transaction of its own.
@@ -765,10 +781,7 @@ internal sealed class AgreementBillingPayments
                     || invoice.Status is InvoiceStatus.Void or InvoiceStatus.Uncollectible
                     || invoice.Status == InvoiceStatus.Open && invoice.AmountDue <= 0;
 
-                // A payment on its way keeps an invoice from falling overdue, as the ledger has it, but doesn't settle one
-                // that already is: only the money does, and the payment can still be returned.
-                var isOverdue = !isClosed && invoice.Status == InvoiceStatus.Open && invoice.DueDate < today
-                    && (entry.IsOverdue || !await IsRestInFlightAsync(services, invoice, cancellationToken));
+                var isOverdue = await IsOverdueAsync(services, entry, invoice, today, cancellationToken);
 
                 if (invoice?.ReplacedById is { Length: > 0 } replacement && !record.Invoices.Exists(other => other.InvoiceId == replacement))
                 {
