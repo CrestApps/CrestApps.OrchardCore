@@ -3,6 +3,7 @@ using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.AI;
 
@@ -192,19 +193,7 @@ internal static class RemoteConnectionAuth
     /// <returns><see langword="true"/> when a credential is stored and the host, scheme or port changes.</returns>
     public static bool MovesCredentials(IConnectionAuthMetadata metadata, SecretReferences secrets, string currentAddress, string newAddress)
     {
-        if (!HasCredential(metadata, secrets) || string.IsNullOrWhiteSpace(currentAddress))
-        {
-            return false;
-        }
-
-        if (!Uri.TryCreate(currentAddress, UriKind.Absolute, out var current) || !Uri.TryCreate(newAddress, UriKind.Absolute, out var next))
-        {
-            return true;
-        }
-
-        return !string.Equals(current.Scheme, next.Scheme, StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(current.IdnHost, next.IdnHost, StringComparison.OrdinalIgnoreCase) ||
-            current.Port != next.Port;
+        return HasCredential(metadata, secrets) && !RemoteServerAddress.IsSameServer(currentAddress, newAddress);
     }
 
     /// <summary>
