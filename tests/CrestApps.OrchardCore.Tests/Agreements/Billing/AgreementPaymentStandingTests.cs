@@ -322,6 +322,56 @@ public sealed class AgreementPaymentStandingTests
     }
 
     [Fact]
+    public async Task TheRevisionOfAnInvoiceWhosePaymentWasReturned_IsNotCharged()
+    {
+        // Arrange (due on issue, and paid with the card)
+        await using var kit = await CreateAsync(new AgreementBillingSettings { DefaultCollectionMode = AgreementCollectionMode.AutoPay });
+        kit.SetCard(true);
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        await kit.SyncAsync(agreement.ItemId);
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        await ReturnAsync(kit, invoice.TransactionId);
+        await kit.SyncAsync(agreement.ItemId);
+        kit.Now = kit.Now.AddDays(3);
+        await kit.SyncDueAsync();
+
+        // Act
+        await RunAsync(kit, commands => commands.ReviseAsync(invoice.ItemId, TestContext.Current.CancellationToken));
+        await kit.SyncDueAsync();
+        var revision = (await kit.InvoicesAsync()).Single(item => item.RevisionOfId == invoice.ItemId);
+        await RunAsync(kit, commands => commands.IssueAsync(revision.ItemId, TestContext.Current.CancellationToken));
+        await kit.SyncDueAsync();
+        await kit.ChargeDueAsync();
+
+        // Assert
+        Assert.Single(kit.Harness.ChargedCards);
+        Assert.Equal((InvoiceStatus.Open, false), ((await kit.Harness.FindInvoiceAsync(revision.ItemId)).Status, revision.AutoCharge));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnInvoiceWhosePaymentWasReturned_IsSentOnlyWhereInvoicesAre(bool sends)
+    {
+        // Arrange (due on issue, and paid with the card, so it was never sent)
+        await using var kit = await CreateAsync(new AgreementBillingSettings { DefaultCollectionMode = AgreementCollectionMode.AutoPay, SendInvoices = sends });
+        kit.SetCard(true);
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        await kit.SyncAsync(agreement.ItemId);
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        await ReturnAsync(kit, invoice.TransactionId);
+        kit.Now = kit.Now.AddDays(3);
+
+        // Act
+        await kit.SyncDueAsync();
+
+        // Assert
+        var entry = Assert.Single((await kit.FindAsync(agreement.ItemId)).Invoices);
+        Assert.Null(invoice.SentUtc);
+        Assert.Equal((AgreementInvoiceChargeState.Left, sends ? 1 : 0), (entry.ChargeState, entry.SendTries));
+    }
+
+    [Fact]
     public async Task AFinishedAgreement_IsLookedAtUntilWhatWasReturnedIsPaid()
     {
         // Arrange (over, paid and settled)

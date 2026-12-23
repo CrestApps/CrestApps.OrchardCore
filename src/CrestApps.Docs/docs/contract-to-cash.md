@@ -129,7 +129,7 @@ Before a workflow acts on something it was told days ago, it should ask how thin
 
 | Look at | Outcomes |
 | --- | --- |
-| Overdue invoices (`Overdue`) | **Overdue**, **On its way** (everything overdue has a payment that hasn't cleared), **Suspended** (nothing is overdue, but an agreement is suspended), **Clear**, **Failed** |
+| Overdue invoices (`Overdue`) | **Overdue**, **Payment on its way** (everything overdue has a payment that hasn't cleared), **Suspended** (nothing is overdue, but an agreement is suspended), **Clear**, **Failed** |
 | The payment method (`PaymentMethod`) | **Missing**, **Clear** (there is one, or none is needed: collected by hand, ended or canceled), **Failed** |
 
 With **All agreements of the account** ticked, the most pressing answer of all of them counts. **Failed** means that the agreement wasn't found.

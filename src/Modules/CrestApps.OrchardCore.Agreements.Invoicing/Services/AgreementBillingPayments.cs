@@ -842,6 +842,7 @@ internal sealed class AgreementBillingPayments
     private static async Task ReopenAsync(IServiceProvider services, AgreementBillingRecord record, List<Invoice> invoices, CancellationToken cancellationToken)
     {
         var isChanged = false;
+        var isSent = (await AgreementBillingWork.SettingsAsync(services)).SendInvoices;
 
         foreach (var invoice in invoices.Where(invoice => invoice is { Status: InvoiceStatus.Open, AmountDue: > 0m }))
         {
@@ -859,7 +860,18 @@ internal sealed class AgreementBillingPayments
             entry.TakesChargeOff = true;
 
             // It was to be charged, so the customer may never have got it.
-            AskToSendOnce(entry, invoice, services);
+            if (isSent)
+            {
+                AskToSendOnce(entry, invoice, services);
+            }
+
+            // A revision copies it, and would be charged as it is issued. People can choose it again there.
+            if (invoice.AutoCharge)
+            {
+                invoice.AutoCharge = false;
+                await services.GetRequiredService<IInvoiceStore>().UpdateAsync(invoice, cancellationToken);
+            }
+
             isChanged = true;
         }
 

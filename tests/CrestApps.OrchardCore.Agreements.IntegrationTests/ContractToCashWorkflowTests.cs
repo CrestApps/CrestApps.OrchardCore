@@ -21,6 +21,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Notifications;
+using OrchardCore.Workflows.Models;
 using OrchardCore.Workflows.Services;
 using YesSql;
 using ISession = YesSql.ISession;
@@ -183,6 +184,59 @@ public sealed class ContractToCashWorkflowTests
         Assert.Contains("Renew agreement SA-1", ticket.DisplayText, StringComparison.Ordinal);
         var message = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ISession>().Query<TimelineEntry>(collection: TimelineConstants.CollectionName).ListAsync(TestContext.Current.CancellationToken)).Single(entry => entry.Subject.Id == ticket.ContentItemId && !string.IsNullOrEmpty(entry.Body)).Body);
         Assert.Contains("They weren't told that the term ends: the account has no e-mail address", message, StringComparison.Ordinal);
+    }
+
+    // What Resume Child Tenant puts out: which sites it opened, those that couldn't change, or only an error when it failed
+    // before it looked for a site.
+    [Fact]
+    public async Task WhatResumingASiteCameTo_DecidesWhetherTheTeamIsTold()
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync();
+        await _host.Host.RunRecipeAsync(tenant.Name, ReadRecipe());
+        List<object> none = [];
+        List<object> site = [new Dictionary<string, object> { ["Name"] = "Fabrikam" }];
+        var outputs = new Dictionary<string, Dictionary<string, object>>
+        {
+            ["opened"] = new() { ["Changed"] = true, ["ChildTenants"] = site, ["Skipped"] = none },
+            ["running already"] = new() { ["Changed"] = false, ["ChildTenants"] = site, ["Skipped"] = none },
+            ["busy"] = new() { ["Error"] = "Busy", ["IsBusy"] = true, ["Changed"] = false, ["ChildTenants"] = site, ["Skipped"] = none },
+            ["suspended by a person"] = new() { ["Error"] = "Suspended", ["Changed"] = false, ["ChildTenants"] = none, ["Skipped"] = site },
+            ["no site"] = new() { ["Error"] = "None", ["Changed"] = false, ["ChildTenants"] = none, ["Skipped"] = none },
+            ["failed early"] = new() { ["Error"] = "No owner", ["IsBusy"] = false },
+        };
+
+        // Act
+        var opened = await WhereTrueAsync("Was a site opened?");
+        var told = await WhereTrueAsync("Is it about a site of the client?");
+
+        // Assert
+        Assert.Equal(["opened"], opened);
+        Assert.Equal(["opened", "running already", "busy", "suspended by a person", "failed early"], told);
+
+        Task<List<string>> WhereTrueAsync(string step)
+            => _host.InTenantAsync(tenant, async services =>
+            {
+                var activity = ReadRecipe()["steps"].AsArray().Single(item => item["name"].GetValue<string>() == "WorkflowType")["data"].AsArray()
+                    .SelectMany(workflow => workflow["Activities"].AsArray())
+                    .Single(item => item["Properties"]["ActivityMetadata"]?["Title"]?.GetValue<string>() == step);
+                var condition = new WorkflowExpression<bool>(activity["Properties"]["Condition"]["Expression"].GetValue<string>());
+                List<string> found = [];
+
+                foreach (var (how, output) in outputs)
+                {
+                    var workflow = new WorkflowExecutionContext(new WorkflowType(), new Workflow { WorkflowId = "w" }, null, new Dictionary<string, object> { ["ChildTenant"] = output }, null, [], null, []);
+
+                    if (await services.GetRequiredService<IWorkflowScriptEvaluator>().EvaluateAsync(condition, workflow))
+                    {
+                        found.Add(how);
+                    }
+
+                    Assert.Empty(workflow.ScriptErrors);
+                }
+
+                return found;
+            });
     }
 
     // A site that makes no client sites still opens the onboarding task and tells the team.

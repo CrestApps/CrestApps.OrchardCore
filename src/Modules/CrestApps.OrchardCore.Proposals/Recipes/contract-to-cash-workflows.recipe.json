@@ -1321,10 +1321,10 @@
                   "Expression": "The client's site is open again"
                 },
                 "Summary": {
-                  "Expression": "Agreement {{ Workflow.Input.Number }} is paid up, and nothing else of the client's is overdue or suspended, so their site was opened. It had been suspended by a workflow: {% for site in Workflow.Output.ChildTenant.ChildTenants %}{% if site.Changed %}{{ site.Name }} ({{ site.SuspensionReason }}) {% endif %}{% endfor %}. If that was for something else than the payment, suspend it again."
+                  "Expression": "Agreement {{ Workflow.Input.Number }} is paid up, and nothing else of the client's is overdue or suspended, so their site was opened. It had been suspended by a workflow:{% for site in Workflow.Output.ChildTenant.ChildTenants %}{% if site.Changed %} {{ site.Name }} ({{ site.SuspensionReason }}).{% endif %}{% endfor %} If that was for something else than the payment, suspend it again."
                 },
                 "TextBody": {
-                  "Expression": "Agreement {{ Workflow.Input.Number }} is paid up, and nothing else of the client's is overdue or suspended, so their site was opened. It had been suspended by a workflow: {% for site in Workflow.Output.ChildTenant.ChildTenants %}{% if site.Changed %}{{ site.Name }} ({{ site.SuspensionReason }}) {% endif %}{% endfor %}. If that was for something else than the payment, suspend it again."
+                  "Expression": "Agreement {{ Workflow.Input.Number }} is paid up, and nothing else of the client's is overdue or suspended, so their site was opened. It had been suspended by a workflow:{% for site in Workflow.Output.ChildTenant.ChildTenants %}{% if site.Changed %} {{ site.Name }} ({{ site.SuspensionReason }}).{% endif %}{% endfor %} If that was for something else than the payment, suspend it again."
                 },
                 "Url": {
                   "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
@@ -1339,10 +1339,10 @@
               "IsStart": false,
               "Properties": {
                 "ActivityMetadata": {
-                  "Title": "Does the client have a site?"
+                  "Title": "Is it about a site of the client?"
                 },
                 "Condition": {
-                  "Expression": "workflow().Output.ChildTenant.ChildTenants.Count + workflow().Output.ChildTenant.Skipped.Count > 0"
+                  "Expression": "!workflow().Output.ChildTenant.ChildTenants || workflow().Output.ChildTenant.ChildTenants.Count + workflow().Output.ChildTenant.Skipped.Count > 0"
                 }
               }
             },
