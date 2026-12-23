@@ -86,6 +86,17 @@ public sealed class TransactionAutoCharge
     public DateTime? WaitingReportedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets since when the charge has been waiting because its payment method is being checked again, in UTC, or
+    /// <see langword="null"/> when it can be charged.
+    /// </summary>
+    public DateTime? SuspendedSinceUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets when a payment issue was recorded because the payment method had been checked for too long, in UTC.
+    /// </summary>
+    public DateTime? SuspensionReportedUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets since when another module has had the charge wait (<see cref="Services.ITransactionChargeHold"/>), in UTC.
     /// <see langword="null"/> when none does.
     /// </summary>

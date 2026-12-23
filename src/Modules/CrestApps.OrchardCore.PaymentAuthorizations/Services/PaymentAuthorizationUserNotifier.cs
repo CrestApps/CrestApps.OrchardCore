@@ -40,7 +40,7 @@ internal sealed class PaymentAuthorizationUserNotifier : IPaymentAuthorizationUs
             TextBody = message.ToNotice(),
 
             // On the site itself, so it works without the site's address.
-            Url = !recipient.CanOpen ? null : $"{PaymentAuthorizationsConstants.MyAuthorizationsPath}/{authorization.ItemId}",
+            Url = !recipient.CanOpen ? null : PaymentAuthorizationsConstants.GetMyAuthorizationPath(authorization.ItemId),
         }, cancellationToken);
 
         return true;

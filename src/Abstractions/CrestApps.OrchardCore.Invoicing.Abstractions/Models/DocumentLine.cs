@@ -115,6 +115,13 @@ public sealed class DocumentLine
     public string CreditedLineId { get; set; }
 
     /// <summary>
+    /// Gets or sets, on an estimate, how a recurring line recurs and what a
+    /// section converts into. <see langword="null"/> on other documents and on
+    /// estimate lines that need none of it.
+    /// </summary>
+    public EstimateLineOptions EstimateOptions { get; set; }
+
+    /// <summary>
     /// Gets or sets the line's net amount: the quantity times the unit price less the line discount, rounded to the
     /// currency, without tax. Computed.
     /// </summary>

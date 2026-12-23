@@ -52,4 +52,34 @@ public sealed class EstimatesMigrations : DataMigration
 
         return 1;
     }
+
+    /// <summary>
+    /// Adds what the recurring lines of an estimate come to each month.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom1Async()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<EstimateIndex>(table => table
+            .AddColumn<decimal>("MonthlyRecurringTotal", column => column.Nullable()),
+            collection: InvoicingConstants.CollectionName);
+
+        return 2;
+    }
+
+    /// <summary>
+    /// Adds the opportunity an estimate quotes, so an opportunity lists its quotes.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom2Async()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<EstimateIndex>(table => table
+            .AddColumn<string>("OpportunityId", column => column.Nullable().WithLength(InvoiceIndexProvider.IdLength)),
+            collection: InvoicingConstants.CollectionName);
+
+        await SchemaBuilder.AlterIndexTableAsync<EstimateIndex>(table => table
+            .CreateIndex("IDX_EstimateIndex_Opportunity", "OpportunityId", "DocumentId"),
+            collection: InvoicingConstants.CollectionName);
+
+        return 3;
+    }
 }

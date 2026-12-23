@@ -94,6 +94,28 @@ public sealed class PartyBankAccountsAuthorizeTests
         }
     }
 
+    // The payment method is kept while the account is checked again, so having one no longer says that it is verified.
+    [Theory]
+    [InlineData(BankAccountStatus.Unverified)]
+    [InlineData(BankAccountStatus.VerificationSent)]
+    public async Task Authorize_WhileTheAccountIsCheckedAgain_GoesBackToTheList(BankAccountStatus status)
+    {
+        // Arrange
+        var account = await _banking.CreateAsync("123456789", _party);
+
+        Keep(account, last4: "6789");
+        account.Status = status;
+
+        // Act
+        var form = await Controller().Authorize(PartyKinds.User, UserId, account.ItemId);
+        var answer = await Controller().AuthorizePost(PartyKinds.User, UserId, account.ItemId, Form());
+
+        // Assert
+        Assert.IsType<RedirectToRouteResult>(form);
+        Assert.IsType<RedirectToRouteResult>(answer);
+        Assert.Empty(_authorizations.Requests);
+    }
+
     [Fact]
     public async Task AuthorizePost_ForAnotherPartysAccount_FindsNothing()
     {
@@ -114,7 +136,9 @@ public sealed class PartyBankAccountsAuthorizeTests
         => new() { HolderType = BankAccountHolderType.Consumer, AllowsAll = true, MaxAmount = "500.00", SignerName = "Pat Doe" };
 
     private void Keep(BankAccount account, string last4)
-        => _methods
+    {
+        account.Status = BankAccountStatus.Verified;
+        _methods
             .Setup(store => store.ListAsync(_party, It.IsAny<CancellationToken>()))
             .ReturnsAsync(
             [
@@ -132,6 +156,7 @@ public sealed class PartyBankAccountsAuthorizeTests
                     },
                 },
             ]);
+    }
 
     private PartyBankAccountsController Controller()
     {

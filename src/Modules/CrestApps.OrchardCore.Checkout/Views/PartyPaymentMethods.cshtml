@@ -75,6 +75,10 @@ else
                             {
                                 <span class="badge text-bg-primary ms-1">@T["Default"]</span>
                             }
+                            @if (method?.IsSuspended == true)
+                            {
+                                <span class="badge text-bg-info ms-1">@T["Being checked"]</span>
+                            }
                         </div>
                         <div class="small text-body-secondary">
                             @if (method?.ExpirationMonth is int month && method.ExpirationYear is int year)
@@ -96,10 +100,14 @@ else
                         {
                             <div class="small text-body-secondary">@(method.GatewayMode == GatewayMode.Testing ? T["It was added while payments were in test mode, so it is not charged."] : T["It was added while payments were live, so it is not charged in test mode."])</div>
                         }
+                        @if (method?.IsSuspended == true)
+                        {
+                            <div class="small text-body-secondary">@T["It is checked again and can't be charged until then. Payments that are due wait for it."]</div>
+                        }
                     </div>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    @if (kept.ItemId != Model.DefaultId && !isOtherMode)
+                    @if (kept.ItemId != Model.DefaultId && !isOtherMode && method?.IsSuspended != true)
                     {
                         <form method="post" action="@Url.Action("MakeDefault", "PartyPaymentMethods", new { area = "CrestApps.OrchardCore.Checkout", kind = Model.Party.Kind, id = Model.Party.Id, methodId = kept.ItemId })">
                             @Html.AntiForgeryToken()
