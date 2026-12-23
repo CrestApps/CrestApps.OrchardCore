@@ -23,7 +23,7 @@ An agreement is what you agreed with an account: a support contract with ten hou
 <YouTube video="agreements" title="Video of adding an agreement and its covered hours" start={96} end={180} />
 
 1. Go to **Content** → **Agreements** and select **Add agreement**, or select **New agreement** on the account's page.
-2. Enter a name, choose the account, the days it starts and ends (leave the end empty when it runs until canceled), the notice you want before the end and the time zone its days and months are counted in. Choose its kind, and enter its **Currency** (such as USD) when it has recurring lines, prices or another amount of money: it is required then.
+2. Enter a name, choose the account, the days it starts and ends (leave the end empty when it runs until canceled), the notice you want before the end and the time zone its days and months are counted in, which starts as the site's. Choose its kind, and enter its **Currency** (such as USD) when it has recurring lines, prices or another amount of money: it is required then.
 3. Under **Entitlements**, add what the agreement gives (see [What an agreement gives](#what-an-agreement-gives)) and what each entry of time is rounded up to (none, 6, 15 or 30 minutes). An agreement made before entitlements shows **Covered hours** instead: a block of hours or an allowance each month.
 4. Under **Coverage**, add a rule for the work it covers: choose the desks and ticket types, or tick **Add this rule even with nothing filled in** to cover all work (see [What an agreement covers](#what-an-agreement-covers)). An agreement without rules covers no tickets. Under **Tickets**, choose the service level of its tickets. On a site updated from an earlier version, **Tickets** shows **Covers the account's tickets** with the desks and ticket types instead, until its agreements have been given rules.
 5. Under **Visits**, add the recurring visits it covers, if any (see [Work Orders](../field-service/work-orders.md#recurring-visits-with-a-service-agreement)).
@@ -31,6 +31,8 @@ An agreement is what you agreed with an account: a support contract with ten hou
 7. On the **Lifecycle** card of the saved agreement, select **Activate** (or **Send for signature**, then **Mark as signed**). Only an **Active** agreement is used for new work.
 
 The **General** card shows the status but doesn't change it: the buttons of the **Lifecycle** card do, and offer only the moves the agreement's status allows (**Suspend** and **Resume**, **Cancel agreement**). An agreement expires on its own after its end, or is renewed.
+
+An agreement can have no time zone, for example when it was imported without one. Its **Time zone** then says **Not set (its days are counted in UTC)**, and stays that way until you choose one. A copy of it gets the site's.
 
 Only a draft agreement can be deleted; cancel one that was in force instead. **Copy as a draft** starts a new draft agreement with the terms of an existing one: what it gives, covers and bills, and its milestones, all still to be billed. The copy keeps none of the original's history: no purchases or top-ups, no signature and no place among the original's renewals.
 
@@ -66,7 +68,7 @@ Both show where each agreement stands on the last day you choose (today at the l
 
 <YouTube video="agreements" title="Video of the warnings, permissions and deployment step of agreements" start={289} end={334} />
 
-The account's manager (the owner on its account team) gets a notification when an agreement has used 80% and then all of its hours, once each month for an allowance, and when it is about to end. Agreements past their end date become expired.
+The account's manager (the owner on its account team) gets a notification when an agreement has used 80% and then all of its hours, once each month for an allowance, when it is about to end, and when its renewal fails. Agreements past their end date become expired.
 
 ## Agreement types
 

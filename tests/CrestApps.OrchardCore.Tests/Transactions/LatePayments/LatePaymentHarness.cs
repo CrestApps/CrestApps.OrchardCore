@@ -45,7 +45,7 @@ internal sealed class LatePaymentHarness
 
     private readonly ServiceProvider _services;
 
-    public LatePaymentHarness(decimal owed = 100m, int[] chargeRetryDays = null, string staffName = null)
+    public LatePaymentHarness(decimal owed = 100m, int[] chargeRetryDays = null, string staffName = null, ITransactionEventHandler firstEventHandler = null)
     {
         Clock = new TestClock(Start);
         Attempts = new InMemoryPaymentAttemptStore { Clock = Clock };
@@ -107,6 +107,12 @@ internal sealed class LatePaymentHarness
         services.AddSingleton(cards.Object);
         services.AddSingleton(issues.Object);
         services.AddSingleton<ITransactionStore>(Transactions);
+
+        if (firstEventHandler is not null)
+        {
+            services.AddSingleton(firstEventHandler);
+        }
+
         services.AddSingleton<ITransactionEventHandler>(Events);
         services.AddSingleton<IPaymentRefundStore>(Refunds);
         services.AddSingleton<ITransactionManager>(sp => new TransactionManager(Transactions, [], sp, NullLogger<CrestApps.Core.Services.CatalogManager<Transaction>>.Instance));

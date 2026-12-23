@@ -29,6 +29,9 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
 
+    // Each try waits for the lock itself.
+    private const int MaxTries = 3;
+
     private readonly ProposalScopes _scopes;
     private readonly IDistributedLock _distributedLock;
     private readonly ISiteService _siteService;
@@ -71,12 +74,11 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
 
         if (isMadeByPolicy && result.Succeeded && !result.AlreadyDone && (await _siteService.GetSettingsAsync<ProposalSettings>()).SendRenewalProposals)
         {
-            // A draft it stays when it can't be sent, for someone to look at. The agreement may have ended by then: the notice
-            // that starts this is told late when the site was down.
+            // It isn't tried again later, so whoever looks after the agreement is told, once, while there is time to send it.
             if (await SendAsync(result.Estimate, cancellationToken) is { } problem)
             {
-                _logger.LogWarning("The renewal proposal '{EstimateId}' could not be sent by the site: {Problem}", result.Estimate.ItemId, problem.SanitizeLogValue());
-                await TellIfEndedAsync(agreementId, S["the proposal that renews it wasn't sent to the client. {0}", problem], cancellationToken);
+                _logger.LogWarning("The renewal proposal '{EstimateId}' could not be sent by the site: {Problem}", result.Estimate.ItemId.SanitizeLogValue(), problem.SanitizeLogValue());
+                await TellAsync(agreementId, S["the proposal that renews it wasn't sent to the client. {0}", problem], cancellationToken);
             }
         }
 
@@ -96,25 +98,32 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
                 return S["The signer has no e-mail address."];
             }
 
-            var sent = await _scopes.RunAsync(services => ProposalScopes.Get<EstimateSender>(services).SendAsync(estimate.ItemId, to: null, cancellationToken));
+            EstimateCommandResult sent;
+            var tries = 0;
+
+            do
+            {
+                sent = await _scopes.RunAsync(services => ProposalScopes.Get<EstimateSender>(services).SendAsync(estimate.ItemId, to: null, cancellationToken));
+            }
+            while (sent.IsBusy && ++tries < MaxTries);
 
             return sent.Succeeded ? null : string.Join(" ", sent.Errors);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            _logger.LogError(exception, "The renewal proposal '{EstimateId}' could not be sent.", estimate.ItemId);
+            // Also a time-out of the e-mail, which is a canceled operation.
+            _logger.LogError(exception, "The renewal proposal '{EstimateId}' could not be sent.", estimate.ItemId.SanitizeLogValue());
 
             return S["Something went wrong while it was sent."];
         }
     }
 
-    // Nobody goes on with an agreement that ended without a proposal its client can sign, so whoever looks after it is told, as
-    // they are of a renewal that is refused.
-    private Task TellIfEndedAsync(string agreementId, string reason, CancellationToken cancellationToken)
+    // Whoever looks after the agreement is told as they are of a renewal that is refused. An agreement that was renewed or
+    // canceled meanwhile needs no proposal.
+    private Task TellAsync(string agreementId, string reason, CancellationToken cancellationToken)
         => _scopes.RunAsync(async services =>
         {
-            if (await ProposalScopes.Get<IAgreementManager>(services).FindByIdAsync(agreementId, cancellationToken) is not { EndDate: { } end } agreement
-                || end >= AgreementPeriods.DayOf(agreement, _clock.UtcNow))
+            if (await ProposalScopes.Get<IAgreementManager>(services).FindByIdAsync(agreementId, cancellationToken) is not { Status: not AgreementStatus.Canceled, RenewedById: null or "" } agreement)
             {
                 return;
             }
@@ -125,9 +134,10 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
                 {
                     await observer.OnRenewalFailedAsync(agreement, reason, cancellationToken);
                 }
-                catch (Exception exception) when (exception is not OperationCanceledException)
+                catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
                 {
-                    _logger.LogError(exception, "The observer {Observer} couldn't be told that the agreement '{AgreementId}' wasn't renewed.", observer.GetType().Name, agreementId);
+                    // A time-out doesn't keep it from the others: nobody is told a second time.
+                    _logger.LogError(exception, "The observer {Observer} couldn't be told that the agreement '{AgreementId}' wasn't renewed.", observer.GetType().Name, agreement.ItemId.SanitizeLogValue());
                 }
             }
         });
@@ -161,7 +171,7 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
 
             if (!closed.Succeeded)
             {
-                _logger.LogWarning("The renewal proposal '{EstimateId}' could not be withdrawn: {Errors}", estimateId, string.Join(" ", closed.Errors).SanitizeLogValue());
+                _logger.LogWarning("The renewal proposal '{EstimateId}' could not be withdrawn: {Errors}", estimateId.SanitizeLogValue(), string.Join(" ", closed.Errors).SanitizeLogValue());
             }
         }
     }

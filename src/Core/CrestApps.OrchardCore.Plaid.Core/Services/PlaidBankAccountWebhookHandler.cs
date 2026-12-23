@@ -8,7 +8,7 @@ namespace CrestApps.OrchardCore.Plaid.Services;
 /// <summary>
 /// Acts on the Plaid webhooks that matter to linked bank accounts. A bank account whose number the bank made for Plaid
 /// stops working when the person takes back Plaid's access, so <c>ITEM: USER_PERMISSION_REVOKED</c> and
-/// <c>ITEM: USER_ACCOUNT_REVOKED</c> take it back to unverified and drop the kept item. An item can be kept for several
+/// <c>ITEM: USER_ACCOUNT_REVOKED</c> set it to failed and drop the kept item. An item can be kept for several
 /// bank accounts (one per account of the item); each is handled. Every other webhook is ignored here. Replaying a
 /// webhook does nothing more: the kept items are gone after the first.
 /// </summary>
@@ -67,13 +67,16 @@ public sealed class PlaidBankAccountWebhookHandler : IPlaidWebhookHandler
 
             var account = await _manager.FindByIdAsync(item.BankAccountId, cancellationToken);
 
-            if (account is not null
-                && account.Status is BankAccountStatus.Verified or BankAccountStatus.VerificationSent
-                && string.Equals(account.VerificationMethod, PlaidConstants.ProviderName, StringComparison.Ordinal))
+            // The bank made the number for Plaid, so it ends with the access, whoever checked the account last. Failed, not
+            // unverified: another check can't bring it back, so nothing may wait for one. Numbers newer than the item are not
+            // Plaid's, and neither are those Plaid Transfer made an item from.
+            if (account?.Status is BankAccountStatus.Unverified or BankAccountStatus.VerificationSent or BankAccountStatus.Verified
+                && !item.ForTransfer
+                && !(account.NumberChangedUtc > item.CreatedUtc))
             {
                 await _bankAccountService.ChangeStatusAsync(
                     account,
-                    BankAccountStatus.Unverified,
+                    BankAccountStatus.Failed,
                     S["The account holder took back Plaid's access at the bank, so this account number no longer works. Link the bank again or enter the numbers."],
                     cancellationToken: cancellationToken);
             }

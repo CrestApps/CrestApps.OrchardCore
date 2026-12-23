@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.PaymentAuthorizations;
@@ -235,6 +236,38 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
     }
 
     [Fact]
+    public async Task AnAccountThatIsCheckedAgain_KeepsWhatThePayerAllowed_AndItsChargeWaits()
+    {
+        // Arrange
+        var invoice = await _site.IssueInvoiceAsync();
+        var before = await MethodAsync(invoice);
+
+        await SetStatusAsync(invoice, BankAccountStatus.Unverified);
+
+        // Act 1
+        var charged = await ChargeAsync(invoice);
+
+        // Assert 1: nothing is taken, and the charge stays scheduled.
+        var meanwhile = await MethodAsync(invoice);
+
+        Assert.Equal(SavedPaymentMethodChargeStatus.Failed, charged.ChargeStatus);
+        Assert.False(charged.HandedOver);
+        Assert.NotNull(charged.NextAttemptUtc);
+        Assert.Empty(await DebitsAsync(invoice));
+        Assert.Equal((before.ItemId, true, true), (meanwhile.ItemId, meanwhile.IsDefault, meanwhile.PaymentMethod.IsSuspended));
+
+        // Act 2: nobody signs again.
+        await SetStatusAsync(invoice, BankAccountStatus.Verified);
+        await ChargeAsync(invoice);
+
+        // Assert 2
+        var after = await MethodAsync(invoice);
+
+        Assert.Equal((before.ItemId, true, false), (after.ItemId, after.IsDefault, after.PaymentMethod.IsSuspended));
+        Assert.Equal(invoice.AuthorizationId, Assert.Single(await DebitsAsync(invoice)).AuthorizationId);
+    }
+
+    [Fact]
     public async Task ADebitTheAccountHolderDidNotAllow_EndsTheAuthorization_AndTheInvoiceStaysOwed()
     {
         // Arrange
@@ -364,6 +397,23 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
             Amount = amount,
             Currency = "USD",
         }, key, TestContext.Current.CancellationToken));
+
+    // In a request of its own, as staff do it.
+    private Task SetStatusAsync(BankInvoice invoice, BankAccountStatus status)
+        => _site.InTenantAsync(async services =>
+        {
+            var account = await services.GetRequiredService<IBankAccountManager>().FindByIdAsync(invoice.BankAccountId, TestContext.Current.CancellationToken);
+
+            Assert.True(await services.GetRequiredService<IBankAccountService>().ChangeStatusAsync(account, status, "Checked again", cancellationToken: TestContext.Current.CancellationToken));
+        });
+
+    private Task<CustomerPaymentMethod> MethodAsync(BankInvoice invoice)
+        => _site.InTenantAsync(async services =>
+        {
+            var account = await services.GetRequiredService<IBankAccountManager>().FindByIdAsync(invoice.BankAccountId, TestContext.Current.CancellationToken);
+
+            return Assert.Single(await services.GetRequiredService<ISavedPaymentMethodStore>().ListAsync(account.Owner, TestContext.Current.CancellationToken));
+        });
 
     private Task<SavedPaymentMethodChargeResult> ChargeAsync(BankInvoice invoice)
         => _site.InTenantAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().ChargeAsync(invoice.TransactionId, TestContext.Current.CancellationToken));

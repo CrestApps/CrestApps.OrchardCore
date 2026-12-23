@@ -52,6 +52,8 @@ Select **Needs a person** in the filter to see debits someone must look at. Open
 - **The bank may have the debit already.** Ask your bank to stop it, or give the money back once it arrived.
 - **The authorization names another bank account.** The last digits the customer signed for are not those of the account it is linked to. Revoke the authorization and request a new one for the right account.
 
+When a debit waits a week because its bank account is still being checked, it is listed under **Commerce** → **Payment issues**, once. Finish the check, or cancel the debit.
+
 A debit that waits, also one that waits to be presented again, can be canceled: open it and choose **Cancel the debit**. To cancel one in a file the bank doesn't have, mark the file not sent first.
 
 When it is dealt with, choose **Record as reviewed**. This changes no payment.
@@ -71,4 +73,4 @@ A person's bank can take back an unauthorized debit about 60 days later. A refun
 3. Choose **Allow payments**. Say which payments you allow and who owns the account, and enter your full name if the page asks for it. Then read the authorization and sign it.
 4. Open the invoice, choose **Bank account** and pay.
 
-The payment shows as processing for about a week or longer, while your bank can still return it. If it is returned, the amount is owed again. To stop payments, revoke the authorization or choose **Remove** beside the account. A payment that was already sent may still complete.
+The payment shows as processing for about a week or longer, while your bank can still return it. If it is returned, the amount is owed again. If your account is checked again later, the payments you allowed wait and go on once it is verified. To stop payments, revoke the authorization or choose **Remove** beside the account. A payment that was already sent may still complete.

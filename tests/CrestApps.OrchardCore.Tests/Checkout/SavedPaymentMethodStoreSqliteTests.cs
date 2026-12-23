@@ -1,3 +1,7 @@
+using CrestApps.Core;
+using CrestApps.OrchardCore.Banking.Models;
+using CrestApps.OrchardCore.Checkout.BankDebits.Models;
+using CrestApps.OrchardCore.Checkout.BankDebits.Services;
 using CrestApps.OrchardCore.Checkout.Indexes;
 using CrestApps.OrchardCore.Checkout.Migrations;
 using CrestApps.OrchardCore.Checkout.Models;
@@ -8,9 +12,11 @@ using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 using YesSql;
 using YesSql.Provider.Sqlite;
 using YesSql.Sql;
@@ -68,6 +74,163 @@ public sealed class SavedPaymentMethodStoreSqliteTests
             var only = Assert.Single(await store.ListAsync(_user1, TestContext.Current.CancellationToken));
 
             Assert.Equal(2031, only.PaymentMethod.ExpirationYear);
+        });
+    }
+
+    [Fact]
+    public async Task ASuspendedDefault_StaysTheDefault_AndNoOtherIsChargedInstead()
+    {
+        await RunAsync(async (store, session) =>
+        {
+            // Arrange
+            var suspended = CreateMethod("bank-1");
+            var first = await store.SaveAsync(_user1, CreateMethod("bank-1"), cancellationToken: TestContext.Current.CancellationToken);
+            var second = await store.SaveAsync(_user1, CreateMethod("pm_2"), cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            suspended.IsSuspended = true;
+
+            // Act
+            await store.SaveAsync(_user1, suspended, cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var kept = await store.GetDefaultAsync(_user1, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal((first.ItemId, true, true), (kept.ItemId, kept.IsDefault, kept.PaymentMethod.IsSuspended));
+
+            // The owner picks another, and the suspended one can't be picked.
+            Assert.True(await store.SetDefaultAsync(_user1, second.ItemId, TestContext.Current.CancellationToken));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            Assert.False(await store.SetDefaultAsync(_user1, first.ItemId, TestContext.Current.CancellationToken));
+            Assert.Equal(second.ItemId, (await store.GetDefaultAsync(_user1, TestContext.Current.CancellationToken)).ItemId);
+        });
+    }
+
+    // The marked default expired, so the newest one is charged. When that one is suspended, its charge waits.
+    [Fact]
+    public async Task ASuspendedMethodThatWouldBeChargedInsteadOfAnExpiredDefault_IsNotPassedOver()
+    {
+        await RunAsync(async (store, session) =>
+        {
+            // Arrange
+            var suspended = CreateMethod("bank-1");
+
+            suspended.IsSuspended = true;
+
+            await store.SaveAsync(_user1, CreateMethod("pm_expired", expirationYear: 2025), cancellationToken: TestContext.Current.CancellationToken);
+            await store.SaveAsync(_user1, CreateMethod("pm_older"), cancellationToken: TestContext.Current.CancellationToken);
+            var newest = await store.SaveAsync(_user1, suspended, cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Act
+            var chosen = await store.GetDefaultAsync(_user1, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(newest.ItemId, chosen.ItemId);
+        });
+    }
+
+    // The bank corrected the account, and what its owner signed for the old numbers doesn't count for the new ones.
+    [Theory]
+    [InlineData(BankAccountStatus.Verified)]
+    [InlineData(BankAccountStatus.Unverified)]
+    public async Task ACorrectedBankAccount_GetsANewPaymentMethod_ThatIsStillTheDefault(BankAccountStatus status)
+    {
+        await RunAsync(async (store, session) =>
+        {
+            // Arrange
+            var account = new BankAccount { ItemId = "bank-1", Owner = _account1, Status = BankAccountStatus.Verified };
+            var siteService = new Mock<ISiteService>();
+            var observer = new BankPaymentMethodObserver(new BankPaymentMethods(store), siteService.Object);
+
+            account.Put(new BankPaymentAccount { Owner = _account1 });
+            siteService.Setup(entry => entry.GetSiteSettingsAsync()).ReturnsAsync(new SiteSettings());
+
+            await observer.OnChangedAsync(new BankAccountChange { Account = account, Kinds = [BankAccountChangeKind.StatusChanged] }, TestContext.Current.CancellationToken);
+            await store.SaveAsync(_account1, CreateMethod("pm_2"), cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var before = await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken);
+            var oldId = before.ItemId;
+
+            // Act
+            account.Status = status;
+            account.Corrections.Add(new BankAccountCorrection { NumbersChanged = true, IsFromBank = true });
+            await observer.OnChangedAsync(new BankAccountChange { Account = account, Kinds = [BankAccountChangeKind.NumberChanged, BankAccountChangeKind.StatusChanged] }, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var meanwhile = await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken);
+            var newId = meanwhile.ItemId;
+
+            // Assert
+            Assert.Equal(("bank-1", true, status != BankAccountStatus.Verified), (meanwhile.PaymentMethod.PaymentMethodReference, meanwhile.IsDefault, meanwhile.PaymentMethod.IsSuspended));
+            Assert.NotEqual(oldId, newId);
+            Assert.NotNull(meanwhile.RenewedUtc);
+            Assert.Null(await store.FindByIdAsync(oldId, TestContext.Current.CancellationToken));
+
+            account.Status = BankAccountStatus.Verified;
+            await observer.OnChangedAsync(new BankAccountChange { Account = account, Kinds = [BankAccountChangeKind.StatusChanged] }, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var after = await store.GetDefaultAsync(_account1, TestContext.Current.CancellationToken);
+
+            Assert.Equal((newId, true, false), (after.ItemId, after.IsDefault, after.PaymentMethod.IsSuspended));
+            Assert.Single(await store.ListAsync(_account1, TestContext.Current.CancellationToken), method => method.IsDefault);
+        });
+    }
+
+    [Fact]
+    public async Task ListByProviderAsync_PagesThroughTheMethodsOfOneProvider_WhoeverTheyBelongTo()
+    {
+        await RunAsync(async (store, session) =>
+        {
+            // Arrange
+            var other = CreateMethod("pm_other");
+
+            other.ProviderKey = "other";
+
+            await store.SaveAsync(_user1, CreateMethod("pm_1"), cancellationToken: TestContext.Current.CancellationToken);
+            await store.SaveAsync(_user1, other, cancellationToken: TestContext.Current.CancellationToken);
+            await store.SaveAsync(_user2, CreateMethod("pm_2"), cancellationToken: TestContext.Current.CancellationToken);
+            await store.SaveAsync(_account1, CreateMethod("pm_3"), cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var providerKey = CreateMethod("pm_1").ProviderKey;
+
+            // Act
+            var first = await store.ListByProviderAsync(providerKey, 1, 2, TestContext.Current.CancellationToken);
+            var second = await store.ListByProviderAsync(providerKey, 2, 2, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(["pm_1", "pm_2"], first.Select(method => method.PaymentMethod.PaymentMethodReference));
+            Assert.Equal(["pm_3"], second.Select(method => method.PaymentMethod.PaymentMethodReference));
+        });
+    }
+
+    [Fact]
+    public async Task RemovingTheDefault_PicksOneThatCanBeChargedNow()
+    {
+        await RunAsync(async (store, session) =>
+        {
+            // Arrange: the suspended one is the newest.
+            var suspended = CreateMethod("bank-3");
+
+            suspended.IsSuspended = true;
+
+            var first = await store.SaveAsync(_user1, CreateMethod("pm_1"), cancellationToken: TestContext.Current.CancellationToken);
+            var second = await store.SaveAsync(_user1, CreateMethod("pm_2"), cancellationToken: TestContext.Current.CancellationToken);
+            await store.SaveAsync(_user1, suspended, cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Act
+            Assert.True(await store.RemoveAsync(_user1, first.ItemId, TestContext.Current.CancellationToken));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Assert
+            var kept = await store.GetDefaultAsync(_user1, TestContext.Current.CancellationToken);
+
+            Assert.Equal((second.ItemId, true), (kept.ItemId, kept.IsDefault));
         });
     }
 

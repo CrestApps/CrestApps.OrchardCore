@@ -94,6 +94,12 @@ public sealed class CustomerPaymentMethod
     public DateTime UpdatedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets when the payment method got its current <see cref="ItemId"/>, or <see langword="null"/> when it still has
+    /// its first one.
+    /// </summary>
+    public DateTime? RenewedUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets when the payment method was last charged successfully without the owner present.
     /// </summary>
     public DateTime? LastChargedUtc { get; set; }

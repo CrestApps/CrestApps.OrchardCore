@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Agreements.IntegrationTests;
 
@@ -68,6 +69,28 @@ public sealed class AgreementEditorTests
         Assert.Equal(Json(before.Entitlements), Json((await ReadAsync(tenant, id)).Entitlements));
 
         // Neither save left an amendment.
+        Assert.Empty(await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementAmendmentService>().ListAsync(id, TestContext.Current.CancellationToken)));
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("Europe/Paris", false)]
+    public async Task AnAgreementWithoutATimeZone_IsShownAndSavedWithoutOne(string timeZoneId, bool offersNone)
+    {
+        // Arrange: without one, as an import leaves it.
+        var tenant = await CreateTenantAsync();
+        var id = await StoreAsync(tenant, agreement => (agreement.Status, agreement.TimeZoneId) = (AgreementStatus.Active, timeZoneId));
+        using var client = await _host.CreateAdminClientAsync(tenant);
+
+        // Act: the page posted back as a browser does, which posts the first choice of a list that has none selected.
+        var (_, html) = await GetAsync(client, $"Admin/agreements/edit/{id}");
+        var (action, fields) = TestForm.Read(html, "/agreements/edit/");
+        var saved = await PostAsync(client, action, fields);
+
+        // Assert
+        Assert.True(saved.Status == HttpStatusCode.Redirect, $"The save was refused ({saved.Status}): {Errors(saved.Html)}");
+        Assert.Equal(offersNone, html.Contains("Not set (its days are counted in UTC)", StringComparison.Ordinal));
+        Assert.Equal(timeZoneId, (await ReadAsync(tenant, id)).TimeZoneId);
         Assert.Empty(await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementAmendmentService>().ListAsync(id, TestContext.Current.CancellationToken)));
     }
 
@@ -213,6 +236,37 @@ public sealed class AgreementEditorTests
         // The source keeps all of it.
         var source = await ReadAsync(tenant, id);
         Assert.Equal("later", source.RenewedById);
+    }
+
+    [Theory]
+    [InlineData(null, false, "America/New_York")]
+    [InlineData(null, true, "America/New_York")]
+    [InlineData("Europe/Paris", false, "Europe/Paris")]
+    public async Task ACopy_GetsTheSitesTimeZone_WhenItsSourceHasNone(string stored, bool inTheEditor, string expected)
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync();
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var siteService = services.GetRequiredService<ISiteService>();
+            var site = await siteService.LoadSiteSettingsAsync();
+            site.TimeZoneId = "America/New_York";
+            await siteService.UpdateSiteSettingsAsync(site);
+        });
+        var id = await StoreAsync(tenant, agreement => agreement.TimeZoneId = stored);
+        using var client = await _host.CreateAdminClientAsync(tenant);
+
+        // Act: by Copy as a draft, and from the form of a new agreement that starts as a copy.
+        var (_, html) = await GetAsync(client, inTheEditor ? $"Admin/agreements/create?cloneId={id}" : $"Admin/agreements/edit/{id}");
+        var copied = inTheEditor && TestForm.Read(html, "/agreements/create") is var (action, fields)
+            ? await PostAsync(client, action, fields)
+            : await PostAsync(client, $"Admin/agreements/clone/{id}", [new("__RequestVerificationToken", OrchardTestHost.AntiforgeryToken(html))]);
+
+        // Assert
+        Assert.True(copied.Status == HttpStatusCode.Redirect, $"The copy was refused ({copied.Status}): {Errors(copied.Html)}");
+        var agreements = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IAgreementManager>().GetAllAsync(TestContext.Current.CancellationToken)).ToList());
+        Assert.Equal(expected, Assert.Single(agreements, agreement => agreement.ItemId != id).TimeZoneId);
+        Assert.Equal(stored, Assert.Single(agreements, agreement => agreement.ItemId == id).TimeZoneId);
     }
 
     [Fact]

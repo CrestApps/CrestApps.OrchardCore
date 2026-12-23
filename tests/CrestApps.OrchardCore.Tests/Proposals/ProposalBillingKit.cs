@@ -28,6 +28,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.Entities;
+using OrchardCore.Modules;
 using OrchardCore.Settings;
 using YesSql;
 using YesSql.Sql;
@@ -232,7 +233,7 @@ internal sealed class ProposalBillingKit : IAsyncDisposable
 
         await Billing.RunAsync(async services =>
         {
-            var agreement = ProposalAgreements.Read(offer, Billing.Today, Billing.Now);
+            var agreement = ProposalAgreements.Read(offer, await ProposalDays.OfAsync(services.GetRequiredService<ISiteService>(), services.GetRequiredService<IClock>(), Billing.Now), Billing.Now);
 
             if (offer.RenewsAgreementId is null)
             {

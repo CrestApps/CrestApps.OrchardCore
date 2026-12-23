@@ -10,6 +10,9 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Signatures.Core.Services;
 using CrestApps.OrchardCore.Signatures.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
@@ -47,6 +50,30 @@ public sealed class EstimateTests
         Assert.True(again.AlreadyDone);
         Assert.False(change.Succeeded);
         Assert.Contains("EstimateSent:EST-1001", harness.Observed);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACommandThatFindsALockTaken_SaysThatItIsBusy_AndDoesNothing(bool isEstimateLocked)
+    {
+        // Arrange: another invoice is being made, or somebody changes the estimate.
+        var isTaken = false;
+        var locks = new Mock<IDistributedLock>();
+        locks.Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
+            .ReturnsAsync((string key, TimeSpan _, TimeSpan? _) => (Mock.Of<ILocker>(), !isTaken || isEstimateLocked != key.StartsWith("Invoicing:Estimate:", StringComparison.Ordinal)));
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddSingleton(locks.Object));
+        var draft = await CreateAsync(harness);
+
+        // Act
+        isTaken = true;
+        var refused = await RunAsync(harness, commands => commands.SendAsync(draft.ItemId, TestContext.Current.CancellationToken));
+        isTaken = false;
+        var sent = await RunAsync(harness, commands => commands.SendAsync(draft.ItemId, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal((false, true), (refused.Succeeded, refused.IsBusy));
+        Assert.Equal((true, false, false), (sent.Succeeded, sent.AlreadyDone, sent.IsBusy));
     }
 
     [Fact]

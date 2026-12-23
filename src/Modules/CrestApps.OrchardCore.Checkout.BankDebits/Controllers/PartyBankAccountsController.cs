@@ -160,7 +160,9 @@ public sealed class PartyBankAccountsController : Controller
                 BankName = account.BankName,
                 Status = account.Status,
                 Check = account.Status == BankAccountStatus.VerificationSent ? await _checks.GetStateAsync(account, HttpContext.RequestAborted) : null,
-                PaysFrom = method is not null,
+                // Verified while this feature was off, the account's payment method is still suspended: the page offers to pay
+                // from it, which frees it.
+                PaysFrom = method is not null && !(method.PaymentMethod.IsSuspended && account.Status == BankAccountStatus.Verified),
                 CanPay = CanPay(account),
                 Authorizations = method is null
                     ? []
@@ -364,11 +366,15 @@ public sealed class PartyBankAccountsController : Controller
             return RedirectToList(party);
         }
 
+        // An account that was only checked again still has the payment method its owner allowed payments from.
+        var wasCheckedAgain = await _methods.FindAsync(party, account.ItemId, HttpContext.RequestAborted) is not null;
         var result = await _checks.ConfirmAsync(account.ItemId, first.Value / 100m, second.Value / 100m, HttpContext.RequestAborted);
 
         if (result.Succeeded)
         {
-            await _notifier.SuccessAsync(H["The bank account is verified. Allow payments from it to pay with it."]);
+            await _notifier.SuccessAsync(wasCheckedAgain
+                ? H["The bank account is verified again."]
+                : H["The bank account is verified. Allow payments from it to pay with it."]);
         }
         else
         {
@@ -407,7 +413,7 @@ public sealed class PartyBankAccountsController : Controller
             });
             await _manager.UpdateAsync(account, cancellationToken: HttpContext.RequestAborted);
             await _methods.KeepAsync(account, party, UserId, HttpContext.RequestAborted);
-            await _notifier.SuccessAsync(H["You can pay from this bank account once you allow payments from it."]);
+            await _notifier.SuccessAsync(H["You can pay from this bank account. Allow payments from it if you didn't yet."]);
         }
 
         return RedirectToList(party);
@@ -430,7 +436,7 @@ public sealed class PartyBankAccountsController : Controller
             return NotFound();
         }
 
-        if (await _methods.FindAsync(party, account.ItemId, HttpContext.RequestAborted) is null)
+        if (account.Status != BankAccountStatus.Verified || await _methods.FindAsync(party, account.ItemId, HttpContext.RequestAborted) is null)
         {
             await _notifier.WarningAsync(H["Verify the bank account first."]);
 
@@ -471,7 +477,7 @@ public sealed class PartyBankAccountsController : Controller
             return NotFound();
         }
 
-        if (await _methods.FindAsync(party, account.ItemId, HttpContext.RequestAborted) is not { } method)
+        if (account.Status != BankAccountStatus.Verified || await _methods.FindAsync(party, account.ItemId, HttpContext.RequestAborted) is not { } method)
         {
             return RedirectToList(party);
         }
@@ -543,7 +549,7 @@ public sealed class PartyBankAccountsController : Controller
 
         if (waiting is not null)
         {
-            return RedirectToRoute(PaymentAuthorizationsConstants.RouteNames.MyAuthorization, new { id = waiting.ItemId });
+            return LocalRedirect(PaymentAuthorizationsConstants.GetMyAuthorizationPath(waiting.ItemId));
         }
 
         var result = await _authorizations.RequestAsync(new PaymentAuthorizationCreate

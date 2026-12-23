@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Accounts.Models;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Staff.Services;
@@ -7,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.ContentManagement;
+using OrchardCore.Modules;
 using OrchardCore.Notifications;
 using OrchardCore.Notifications.Models;
 using OrchardCore.Users.Services;
@@ -15,7 +17,7 @@ namespace CrestApps.OrchardCore.Agreements.Services;
 
 /// <summary>
 /// Tells the account's manager (the owner on its account team) when an agreement passes 80% and 100% of its hours, and
-/// when it is about to end or couldn't be renewed on its own, through Orchard Core notifications.
+/// when it is about to end or its renewal failed, through Orchard Core notifications.
 /// </summary>
 internal sealed class AgreementAccountManagerNotifier : IAgreementObserver
 {
@@ -23,6 +25,7 @@ internal sealed class AgreementAccountManagerNotifier : IAgreementObserver
     private readonly INotificationService _notifications;
     private readonly IUserService _users;
     private readonly IServiceProvider _services;
+    private readonly IClock _clock;
     private readonly AdminOptions _adminOptions;
 
     internal readonly IStringLocalizer S;
@@ -32,6 +35,7 @@ internal sealed class AgreementAccountManagerNotifier : IAgreementObserver
         INotificationService notifications,
         IUserService users,
         IServiceProvider services,
+        IClock clock,
         IOptions<AdminOptions> adminOptions,
         IStringLocalizer<AgreementAccountManagerNotifier> stringLocalizer)
     {
@@ -40,6 +44,7 @@ internal sealed class AgreementAccountManagerNotifier : IAgreementObserver
         _notifications = notifications;
         _users = users;
         _services = services;
+        _clock = clock;
         S = stringLocalizer;
     }
 
@@ -61,11 +66,18 @@ internal sealed class AgreementAccountManagerNotifier : IAgreementObserver
     {
         ArgumentNullException.ThrowIfNull(agreement);
 
+        // A renewal by a proposal can fail before the end, while there is still time.
+        var isOver = agreement.Status == AgreementStatus.Expired || agreement.EndDate < AgreementPeriods.DayOf(agreement, _clock.UtcNow);
+
         await NotifyAsync(agreement, AgreementsConstants.NotificationTypes.Ending, account => new NotificationMessage
         {
-            Subject = S["Agreement {0} with {1} ended and wasn't renewed", agreement.Number, account],
+            Subject = isOver
+                ? S["Agreement {0} with {1} ended and wasn't renewed", agreement.Number, account]
+                : S["Agreement {0} with {1} isn't renewed yet", agreement.Number, account],
             Summary = S["Renew it by hand: {0}", reason],
-            TextBody = S["The agreement {0} {1} with {2} ended and wasn't renewed: {3}", agreement.Number, agreement.Name, account, reason],
+            TextBody = isOver
+                ? S["The agreement {0} {1} with {2} ended and wasn't renewed: {3}", agreement.Number, agreement.Name, account, reason]
+                : S["The agreement {0} {1} with {2} ends on {3} and isn't renewed yet: {4}", agreement.Number, agreement.Name, account, agreement.EndDate?.ToString("d", System.Globalization.CultureInfo.CurrentCulture), reason],
         }, cancellationToken);
     }
 

@@ -257,6 +257,7 @@ public sealed class ListingStartup : StartupBase
         services.AddScoped<IProductSearchDocumentContributor, ProductVariantsSearchDocumentContributor>();
 
         services.AddIndexProvider<ProductSearchIndexProvider>();
+        services.AddIndexNumberReading();
         services.AddScoped<IContentHandler, ProductSearchContentHandler>();
         services.AddSingleton<IBackgroundTask, ProductSearchIndexBackgroundTask>();
         services.AddSingleton<IBackgroundTask, ProductSaleScheduleBackgroundTask>();

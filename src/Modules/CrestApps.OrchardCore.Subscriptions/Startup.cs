@@ -104,7 +104,8 @@ public sealed class Startup : StartupBase
         // The durable subscription agreement. It is what survives the checkout that created it, so every
         // later question about who is subscribed is answered from here rather than from a session.
         services.AddDataMigration<SubscriptionRecordMigrations>()
-            .AddIndexProvider<SubscriptionRecordIndexProvider>();
+            .AddIndexProvider<SubscriptionRecordIndexProvider>()
+            .AddIndexNumberReading();
 
         services.AddScoped<ISubscriptionStore, SubscriptionStore>();
         services.AddScoped<ISubscriptionManager, SubscriptionManager>();
@@ -302,7 +303,8 @@ public sealed class InstallmentPlansStartup : StartupBase
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(SubscriptionConstants.InstallmentPlanCollectionName));
 
         services.AddDataMigration<InstallmentPlanMigrations>()
-            .AddIndexProvider<InstallmentPlanIndexProvider>();
+            .AddIndexProvider<InstallmentPlanIndexProvider>()
+            .AddIndexNumberReading();
 
         services.AddScoped<IInstallmentPlanStore, InstallmentPlanStore>();
         services.AddScoped<IInstallmentPlanService, DefaultInstallmentPlanService>();

@@ -138,6 +138,23 @@ public sealed class BankDebitsJourneyTests
         await CheckAsync(customer, "bank-debits-authorize");
         await SubmitAsync(customer, "[data-bank-account-authorize]");
         await customer.Page.Locator("[data-signature-form]").WaitForAsync();
+
+        // Who leaves the signing page gets back to it from the account, by its link and by allowing the same payments again.
+        await OpenAsync(customer, accounts);
+        await Expect(customer.Page.Locator("[data-bank-account-authorization='Pending']")).ToHaveCountAsync(1);
+        await CheckAsync(customer, "bank-debits-account-waits-for-signature");
+        await LeaveAsync(customer, () => customer.Page.GetByRole(AriaRole.Link, new() { Name = "Read and sign" }).ClickAsync());
+        await CheckAsync(customer, "bank-debits-authorization-waits");
+        await LeaveAsync(customer, () => customer.Page.GetByRole(AriaRole.Button, new() { Name = "Review and sign" }).ClickAsync());
+        await customer.Page.Locator("[data-signature-form]").WaitForAsync();
+        await OpenAsync(customer, accounts);
+        await LeaveAsync(customer, () => customer.Page.GetByRole(AriaRole.Link, new() { Name = "Allow payments" }).ClickAsync());
+        await customer.Page.Locator("#MaxAmount").FillAsync("500");
+        await customer.Page.Locator("#holder-business").CheckAsync();
+        await customer.Page.Locator("#SignerName").FillAsync(SignerName);
+        await LeaveAsync(customer, () => SubmitAsync(customer, "[data-bank-account-authorize]"));
+        await LeaveAsync(customer, () => customer.Page.GetByRole(AriaRole.Button, new() { Name = "Review and sign" }).ClickAsync());
+        await customer.Page.Locator("[data-signature-form]").WaitForAsync();
         await Expect(customer.Page.Locator("#SignerName")).ToHaveValueAsync(SignerName);
         await customer.Page.Locator("#method-typed").CheckAsync();
         await customer.Page.Locator("#TypedName").FillAsync(SignerName);
@@ -148,6 +165,20 @@ public sealed class BankDebitsJourneyTests
         await OpenAsync(customer, accounts);
         await Expect(customer.Page.Locator("[data-bank-account-authorization='Active']")).ToHaveCountAsync(1);
         await CheckAsync(customer, "bank-debits-account-allowed");
+
+        // Staff check the same account again: what the customer allowed waits, and goes on without another signature.
+        await SetStatusAsync(bankAccountId, BankAccountStatus.Unverified);
+        await OpenAsync(customer, accounts);
+        await Expect(item).ToContainTextAsync("The payments you allowed wait until it is verified.");
+        await Expect(customer.Page.Locator("[data-bank-account-authorization='Active']")).ToHaveCountAsync(1);
+        await CheckAsync(customer, "bank-debits-account-checked-again");
+        await OpenAsync(customer, $"account/billing/{account.Kind}/{account.Id}/payment-methods");
+        await Expect(customer.Page.Locator("[data-payment-method]")).ToContainTextAsync("Being checked");
+        await CheckAsync(customer, "bank-debits-payment-method-suspended");
+        await SetStatusAsync(bankAccountId, BankAccountStatus.Verified);
+        await OpenAsync(customer, accounts);
+        await Expect(customer.Page.Locator("[data-bank-account-authorization='Active']")).ToHaveCountAsync(1);
+        await Expect(item).Not.ToContainTextAsync("wait until it is verified");
 
         // Act and assert 4: the invoice is paid from it, once, and shows as processing.
         await OpenAsync(customer, $"my-invoices/{invoice.ItemId}");
@@ -381,6 +412,13 @@ public sealed class BankDebitsJourneyTests
 
     private Task<T> InSiteAsync<T>(Func<IServiceProvider, Task<T>> operation)
         => _site.Host.InTenantAsync(ShellSettings.DefaultShellName, operation);
+
+    private Task<bool> SetStatusAsync(string bankAccountId, BankAccountStatus status)
+        => InSiteAsync(async services => await services.GetRequiredService<IBankAccountService>().ChangeStatusAsync(
+            await services.GetRequiredService<IBankAccountManager>().FindByIdAsync(bankAccountId, TestContext.Current.CancellationToken),
+            status,
+            "Checked again",
+            cancellationToken: TestContext.Current.CancellationToken));
 
     // The features the journey needs, and the business's originator, once for the run.
     private async Task SetUpAsync()

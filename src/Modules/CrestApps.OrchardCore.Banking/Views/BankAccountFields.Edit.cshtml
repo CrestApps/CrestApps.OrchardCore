@@ -61,6 +61,7 @@ else
 <div class="ocat-wrapper" asp-validation-class-for="Kind">
     <label asp-for="Kind" class="ocat-label">@T["Account type"]</label>
     <div class="ocat-end">
+        <input type="hidden" asp-for="ShownKind" />
         <select asp-for="Kind" asp-items="Model.KindOptions" class="form-select"></select>
     </div>
 </div>

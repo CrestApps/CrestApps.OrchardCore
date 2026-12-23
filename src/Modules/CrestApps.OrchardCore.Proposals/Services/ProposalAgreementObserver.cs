@@ -1,3 +1,4 @@
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Proposals.Models;
@@ -37,7 +38,7 @@ internal sealed class ProposalAgreementObserver : IAgreementObserver
 
         if (!result.Succeeded)
         {
-            _logger.LogWarning("The renewal proposal of the agreement '{AgreementId}' could not be made: {Errors}", agreement.ItemId, string.Join(" ", result.Errors));
+            _logger.LogWarning("The renewal proposal of the agreement '{AgreementId}' could not be made: {Errors}", agreement.ItemId.SanitizeLogValue(), string.Join(" ", result.Errors).SanitizeLogValue());
         }
     }
 

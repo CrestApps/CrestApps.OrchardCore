@@ -62,6 +62,7 @@ public sealed class RecurringStartup : StartupBase
         services
             .AddInvoicingRecurring()
             .AddIndexProvider<RecurringPlanIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<RecurringPlansMigrations>()
             .AddRecipeExecutionStep<RecurringPlansStep>()
             .AddDisplayDriver<RecurringPlan, RecurringPlanDisplayDriver>()

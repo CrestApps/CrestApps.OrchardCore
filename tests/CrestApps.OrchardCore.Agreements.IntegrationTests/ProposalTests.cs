@@ -37,6 +37,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Entities;
 using OrchardCore.Locking.Distributed;
+using OrchardCore.Modules;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
@@ -147,6 +148,34 @@ public sealed class ProposalTests
         var stored = (await FindAsync(tenant, estimateId)).GetProposalConversion();
         Assert.True(stored.IsDone());
         Assert.NotNull(stored.InvoiceId);
+    }
+
+    [Fact]
+    public async Task WhereItIsAnotherDayThanInUtc_TheAgreementRunsInTheSitesTimeZone_FromTheDayItWasSigned()
+    {
+        // Arrange: a site where the day is never that of UTC now, as in New York every evening.
+        var zone = DateTime.UtcNow.Hour < 12 ? "Etc/GMT+12" : "Etc/GMT-14";
+        var tenant = await CreateTenantAsync();
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var siteService = services.GetRequiredService<ISiteService>();
+            var site = await siteService.LoadSiteSettingsAsync();
+            site.TimeZoneId = zone;
+            await siteService.UpdateSiteSettingsAsync(site);
+        });
+        var today = await TodayAsync(tenant);
+        var estimateId = await CreateProposalAsync(tenant, await CreateAccountAsync(tenant));
+        await SendAsync(tenant, estimateId);
+
+        // Act: nobody is signed in when the client signs.
+        await SignAsync(tenant, estimateId);
+        var result = await ConvertAsync(tenant, estimateId);
+
+        // Assert
+        Assert.True(result.IsConverted, result.Error);
+        Assert.NotEqual(DateOnly.FromDateTime(DateTime.UtcNow), today);
+        var agreement = Assert.Single(await ListAgreementsAsync(tenant));
+        Assert.Equal((zone, today, today.AddMonths(12).AddDays(-1)), (agreement.TimeZoneId, agreement.StartDate, agreement.EndDate.Value));
     }
 
     [Fact]
@@ -468,7 +497,7 @@ public sealed class ProposalTests
         });
         await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "seller", "Seller"));
         using var seller = await _host.Host.CreateClientAsync(tenant.BaseAddress, "seller", cancellationToken: TestContext.Current.CancellationToken);
-        var start = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(days);
+        var start = (await TodayAsync(tenant)).AddDays(days);
         var accountId = await CreateAccountAsync(tenant);
         var typedId = await CreateProposalAsync(tenant, accountId);
         var writtenId = await CreateProposalAsync(tenant, accountId, (_, terms) => terms.StartDate = start);
@@ -497,7 +526,7 @@ public sealed class ProposalTests
     {
         // Arrange: it is charged automatically from a day that is over by the time the client signs.
         var tenant = await CreateTenantAsync();
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = await TodayAsync(tenant);
         var estimateId = await CreateProposalAsync(tenant, await CreateAccountAsync(tenant), (_, terms) => (terms.StartDate, terms.CollectionMode) = (today.AddDays(-3), AgreementCollectionMode.AutoPay));
         await SendAsync(tenant, estimateId);
 
@@ -1013,7 +1042,7 @@ public sealed class ProposalTests
         // Arrange: an agreement that ends in ten days and renews by a proposal.
         var tenant = await CreateTenantAsync();
         var accountId = await CreateAccountAsync(tenant);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = await TodayAsync(tenant);
         var agreementId = await _host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IAgreementManager>();
@@ -1072,7 +1101,7 @@ public sealed class ProposalTests
     {
         // Arrange: collected automatically, and ended three days ago; its renewal was signed, and nobody converted it.
         var tenant = await CreateTenantAsync();
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = await TodayAsync(tenant);
         var agreementId = await CreateEndingAgreementAsync(tenant, await CreateAccountAsync(tenant), today.AddDays(-3), AgreementCollectionMode.AutoPay);
         var created = await RenewAsync(tenant, agreementId);
         Assert.True(created.Succeeded, string.Join(" ", created.Errors));
@@ -1163,7 +1192,7 @@ public sealed class ProposalTests
     {
         // Arrange: signed, the renewal saved, and the conversion stopped before the proposal was accepted.
         var tenant = await CreateTenantAsync();
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = await TodayAsync(tenant);
         var agreementId = await CreateEndingAgreementAsync(tenant, await CreateAccountAsync(tenant), today.AddDays(10), AgreementCollectionMode.Manual);
         var estimateId = (await RenewAsync(tenant, agreementId)).Estimate.ItemId;
         await SetSignerAsync(tenant, estimateId);
@@ -1426,6 +1455,10 @@ public sealed class ProposalTests
 
         return tenant;
     }
+
+    // The site's day: on a machine in another time zone, or late in the day, it isn't that of UTC.
+    private Task<DateOnly> TodayAsync(TestTenant tenant)
+        => _host.InTenantAsync(tenant, services => SiteDates.GetTodayAsync(services.GetRequiredService<ISiteService>(), services.GetRequiredService<IClock>()));
 
     private Task<string> CreateAccountAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>

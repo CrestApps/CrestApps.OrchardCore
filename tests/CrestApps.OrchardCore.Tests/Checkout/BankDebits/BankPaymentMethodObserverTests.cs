@@ -29,14 +29,77 @@ public sealed class BankPaymentMethodObserverTests
     public async Task ACorrectedNumber_KeepsThePaymentMethod_OnlyWhenTheBankSentItAndTheSiteKeepsAuthorizations(bool isFromBank, bool keeps, bool isReplaced)
     {
         // Arrange
-        var account = new BankAccount { ItemId = "bank-1", Owner = _owner, Status = BankAccountStatus.Verified };
+        var account = Account(BankAccountStatus.Verified);
 
-        account.Put(new BankPaymentAccount { Owner = _owner, WasAddedToPay = true });
         account.Corrections.Add(new BankAccountCorrection { NumbersChanged = true, IsFromBank = isFromBank });
 
+        // Act
+        var store = await ChangeAsync(account, hasMethod: true, keeps, BankAccountChangeKind.NumberChanged);
+
+        // Assert
+        store.Verify(entry => entry.RenewIdAsync(_owner, "method-1", It.IsAny<CancellationToken>()), isReplaced ? Times.Once() : Times.Never());
+        store.Verify(entry => entry.RemoveAsync(_owner, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never());
+        store.Verify(entry => entry.SaveAsync(_owner, It.IsAny<SavedPaymentMethod>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), isReplaced ? Times.Once() : Times.Never());
+    }
+
+    // The authorization the payer signed names the payment method, so it has to be the same one after the check.
+    [Theory]
+    [InlineData(BankAccountStatus.Unverified, true)]
+    [InlineData(BankAccountStatus.VerificationSent, true)]
+    [InlineData(BankAccountStatus.Verified, false)]
+    public async Task AnAccountThatIsOnlyCheckedAgain_KeepsItsPaymentMethod_ThatCantBeChargedMeanwhile(BankAccountStatus status, bool isSuspended)
+    {
+        // Act
+        var store = await ChangeAsync(Account(status), hasMethod: true, keeps: false, BankAccountChangeKind.StatusChanged);
+
+        // Assert
+        store.Verify(entry => entry.RemoveAsync(_owner, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never());
+        store.Verify(entry => entry.SaveAsync(_owner, It.Is<SavedPaymentMethod>(method => method.PaymentMethodReference == "bank-1" && method.IsSuspended == isSuspended), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once());
+    }
+
+    [Theory]
+    [InlineData(BankAccountStatus.Unverified)]
+    [InlineData(BankAccountStatus.VerificationSent)]
+    public async Task AnAccountThatWasNeverVerified_GetsNoPaymentMethod(BankAccountStatus status)
+    {
+        // Act
+        var store = await ChangeAsync(Account(status), hasMethod: false, keeps: false, BankAccountChangeKind.StatusChanged);
+
+        // Assert
+        store.Verify(entry => entry.SaveAsync(_owner, It.IsAny<SavedPaymentMethod>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never());
+    }
+
+    // The payer signed for the numbers they saw, or the account is of no use any more.
+    [Theory]
+    [InlineData(BankAccountStatus.Unverified, BankAccountChangeKind.NumberChanged)]
+    [InlineData(BankAccountStatus.VerificationSent, BankAccountChangeKind.NumberChanged)]
+    [InlineData(BankAccountStatus.Failed, BankAccountChangeKind.StatusChanged)]
+    [InlineData(BankAccountStatus.Closed, BankAccountChangeKind.StatusChanged)]
+    [InlineData(BankAccountStatus.Verified, BankAccountChangeKind.Deleted)]
+    public async Task OtherNumbersOrAnAccountOutOfUse_TakeThePaymentMethodAway(BankAccountStatus status, BankAccountChangeKind kind)
+    {
+        // Act
+        var store = await ChangeAsync(Account(status), hasMethod: true, keeps: true, kind, BankAccountChangeKind.StatusChanged);
+
+        // Assert
+        store.Verify(entry => entry.RemoveAsync(_owner, "method-1", It.IsAny<CancellationToken>()), Times.Once());
+        store.Verify(entry => entry.SaveAsync(_owner, It.IsAny<SavedPaymentMethod>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never());
+    }
+
+    private static BankAccount Account(BankAccountStatus status)
+    {
+        var account = new BankAccount { ItemId = "bank-1", Owner = _owner, Status = status };
+
+        account.Put(new BankPaymentAccount { Owner = _owner, WasAddedToPay = true });
+
+        return account;
+    }
+
+    private static async Task<Mock<ISavedPaymentMethodStore>> ChangeAsync(BankAccount account, bool hasMethod, bool keeps, params BankAccountChangeKind[] kinds)
+    {
         var store = new Mock<ISavedPaymentMethodStore>();
 
-        store.Setup(entry => entry.ListAsync(_owner, It.IsAny<CancellationToken>())).ReturnsAsync(
+        store.Setup(entry => entry.ListAsync(_owner, It.IsAny<CancellationToken>())).ReturnsAsync(!hasMethod ? [] :
         [
             new CustomerPaymentMethod
             {
@@ -52,13 +115,10 @@ public sealed class BankPaymentMethodObserverTests
         site.Put(new BankDebitSettings { KeepAuthorizationAfterCorrection = keeps });
         siteService.Setup(entry => entry.GetSiteSettingsAsync()).ReturnsAsync(site);
 
-        // Act
         await new BankPaymentMethodObserver(new BankPaymentMethods(store.Object), siteService.Object).OnChangedAsync(
-            new BankAccountChange { Account = account, Kinds = [BankAccountChangeKind.NumberChanged] },
+            new BankAccountChange { Account = account, Kinds = [.. kinds] },
             TestContext.Current.CancellationToken);
 
-        // Assert
-        store.Verify(entry => entry.RemoveAsync(_owner, "method-1", It.IsAny<CancellationToken>()), isReplaced ? Times.Once() : Times.Never());
-        store.Verify(entry => entry.SaveAsync(_owner, It.IsAny<SavedPaymentMethod>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), isReplaced ? Times.Once() : Times.Never());
+        return store;
     }
 }

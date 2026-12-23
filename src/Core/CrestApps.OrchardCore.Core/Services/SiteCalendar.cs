@@ -4,7 +4,7 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Core.Services;
 
 /// <summary>
-/// Tells the day in the site's time zone, whoever asks. Use it for rules that must give the same answer to every user and
+/// Tells the site's time zone and the day in it, whoever asks. Use it for rules that must give the same answer to every user and
 /// in the background, such as the day a charge counts on; <see cref="ILocalClock"/> answers in the time zone of the user
 /// signed in.
 /// </summary>
@@ -24,6 +24,19 @@ public sealed class SiteCalendar
     {
         _siteService = siteService;
         _clock = clock;
+    }
+
+    /// <summary>
+    /// Gets the site's time zone, as Orchard Core reads it: the one in the settings, else the server's.
+    /// </summary>
+    /// <returns>The id of the time zone; UTC when there is none.</returns>
+    public async Task<string> GetTimeZoneIdAsync()
+    {
+        var timeZoneId = (await _siteService.GetSiteSettingsAsync())?.TimeZoneId;
+
+        return string.IsNullOrEmpty(timeZoneId)
+            ? _clock.GetSystemTimeZone()?.TimeZoneId ?? "UTC"
+            : _clock.GetTimeZone(timeZoneId)?.TimeZoneId ?? timeZoneId;
     }
 
     /// <summary>
