@@ -141,6 +141,7 @@ public sealed class SmsOmnichannelEventHandlerTests
         {
             Assert.True(harness.Completions == 2, $"The model was asked {harness.Completions} times when {name}.");
             Assert.True(harness.Lookup.Runs == 1, $"The tool ran {harness.Lookup.Runs} times when {name}.");
+            Assert.False(harness.SentBeforeCommit, $"A restart before the text was sent would have lost what the tool did when {name}.");
             Assert.True(harness.Sent is ["It is $42."], $"The customer was sent [{string.Join(" | ", harness.Sent)}] when {name}.");
 
             // The model still learns what the tool returned, so it can answer from it.
@@ -260,6 +261,11 @@ public sealed class SmsOmnichannelEventHandlerTests
         public int Completions { get; private set; }
 
         /// <summary>
+        /// Gets a value indicating whether a text was given to the provider before what the tools did was committed.
+        /// </summary>
+        public bool SentBeforeCommit { get; private set; }
+
+        /// <summary>
         /// Gives the handler the customer's text, as the request or the background task that received it does. The same
         /// text again, while it is unanswered, is the recovery task asking for the owed reply.
         /// </summary>
@@ -319,10 +325,21 @@ public sealed class SmsOmnichannelEventHandlerTests
             promptStore
                 .Setup(store => store.CreateAsync(It.IsAny<AIChatSessionPrompt>(), It.IsAny<CancellationToken>()))
                 .Callback<AIChatSessionPrompt, CancellationToken>((prompt, _) => prompts.Add((prompt.ItemId, JsonSerializer.Serialize(prompt))));
+
+            var uncommitted = false;
             promptStore
                 .Setup(store => store.UpdateAsync(It.IsAny<AIChatSessionPrompt>(), It.IsAny<CancellationToken>()))
                 .Callback<AIChatSessionPrompt, CancellationToken>((prompt, _) =>
-                    prompts[prompts.FindIndex(stored => stored.ItemId == prompt.ItemId)] = (prompt.ItemId, JsonSerializer.Serialize(prompt)));
+                {
+                    prompts[prompts.FindIndex(stored => stored.ItemId == prompt.ItemId)] = (prompt.ItemId, JsonSerializer.Serialize(prompt));
+                    uncommitted = true;
+                });
+
+            var session = new Mock<ISession>();
+            session
+                .Setup(store => store.SaveChangesAsync(It.IsAny<CancellationToken>()))
+                .Callback(() => uncommitted = false)
+                .Returns(Task.CompletedTask);
 
             var profileManager = new Mock<IAIProfileManager>();
             profileManager
@@ -402,6 +419,8 @@ public sealed class SmsOmnichannelEventHandlerTests
                 .Setup(router => router.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((SmsMessage message, CancellationToken _) =>
                 {
+                    SentBeforeCommit |= uncommitted;
+
                     if (SendFails)
                     {
                         return Result.Failed(new ResultError { Message = new LocalizedString("Unreachable", "The number is unreachable.") });
@@ -433,7 +452,7 @@ public sealed class SmsOmnichannelEventHandlerTests
                 flowSettings.Object,
                 Mock.Of<IContentManager>(),
                 new StubClock(),
-                Mock.Of<ISession>(),
+                session.Object,
                 smsProviderRouter.Object,
                 activityStore.Object,
                 [handoffService.Object],

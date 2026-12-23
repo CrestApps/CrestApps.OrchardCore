@@ -16,7 +16,7 @@ public sealed class RecordedAIFunction : DelegatingAIFunction
     /// Initializes a new instance of the <see cref="RecordedAIFunction"/> class.
     /// </summary>
     /// <param name="innerFunction">The tool to run.</param>
-    /// <param name="ran">Called when the tool has run. It is not called when the tool fails.</param>
+    /// <param name="ran">Called when the tool has run. It is not called when the tool throws.</param>
     public RecordedAIFunction(AIFunction innerFunction, Action<AIToolRun> ran)
         : base(innerFunction)
     {

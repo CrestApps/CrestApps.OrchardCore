@@ -591,7 +591,9 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                             }
                             finally
                             {
-                                // Also when the provider failed after a tool ran: that reply is asked for again too.
+                                // Also when the provider failed after a tool ran: that reply is asked for again too. When this
+                                // cannot be written the turn ends as a failed completion, because the reply could not be
+                                // recorded either and would be sent twice.
                                 await RecordToolRunsAsync(answeredPrompt, toolRuns, cancellationToken);
                             }
 
@@ -865,11 +867,14 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                         var localClock = scope.ServiceProvider.GetService<ILocalClock>();
                         var localNow = localClock is null ? new DateTimeOffset(_clock.UtcNow) : await localClock.GetLocalNowAsync();
 
+                        // Only what was said: a prompt also keeps what the tools returned, which is not for the notes.
+                        var conversation = sessionPrompts.Select(prompt => new { prompt.Role, prompt.Content, prompt.IsGeneratedPrompt, prompt.CreatedUtc });
+
                         var userPrompt = $"""
 
                         Current UTC time: {_clock.UtcNow:O}
                         Current local date and time: {localNow.ToString("dddd yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture)}
-                        Chat Summary: {JsonSerializer.Serialize(sessionPrompts)}
+                        Chat Summary: {JsonSerializer.Serialize(conversation)}
                         Subject Goal: {flowSettings.SubjectGoal}
                         List of Dispositions: {JsonSerializer.Serialize(SubjectDispositionGuidance.Describe(dispositions, allActions, activity.SubjectContentType))}
 
@@ -1092,7 +1097,8 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
         }
     }
 
-    // Keeps what the tools did with the customer's message the reply is for, in the same unit of work as the message itself.
+    // Keeps what the tools did with the customer's message the reply is for. Committed at once, while the conversation lock is
+    // held: the reply still has to be "typed" and sent, and a restart in between must not lose what already happened.
     private async Task RecordToolRunsAsync(AIChatSessionPrompt answeredPrompt, IReadOnlyCollection<AIToolRun> toolRuns, CancellationToken cancellationToken)
     {
         if (answeredPrompt is null || toolRuns.Count == 0)
@@ -1112,6 +1118,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
 
         SmsToolRuns.Add(prompt, toolRuns);
         await _promptStore.UpdateAsync(prompt, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
     }
 
     // Hands the automated SMS conversation off to a live agent: it hydrates the human thread with the transcript

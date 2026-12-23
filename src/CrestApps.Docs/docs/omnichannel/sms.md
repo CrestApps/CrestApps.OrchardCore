@@ -34,7 +34,7 @@ You describe what you want the AI to do (tone, rules, goals), and the AI carries
 - The Twilio inbound SMS webhook, `POST ~/api/twilio/webhook/sms`, when Orchard Core's Twilio SMS feature is on. The [SMS Messaging Channel](messaging-workspace.md#setting-up-sms) maps the same webhook, so it works with either one on, and is mapped once with both. Telnyx SMS maps its own webhook (`api/telnyx/webhook/sms`).
 - AI chat session orchestration for "automated activities".
 - Re-engagement follow-ups through [Cadences](cadences.md), gated by business-hours calendars.
-- A background task that recovers owed replies: when a contact's latest message (from the last 30 minutes) never got an answer, for example because the site restarted mid-reply, the reply is generated and sent. A tool that already ran for that message, such as one that books a callback, is not run again: the AI answers from what it returned the first time.
+- A background task that recovers owed replies: when a contact's latest message (from the last 30 minutes) never got an answer, for example because the site restarted mid-reply, the reply is generated and sent. A tool that finished for that message, such as one that books a callback, is not run again: the AI answers from what it returned the first time. The exception is a restart while the AI is still composing the reply, because what its tools returned is stored once the reply is composed.
 - With the [SMS Messaging Channel](messaging-workspace.md#setting-up-sms) also on, an **AI agent** routing choice on text entry points, so an AI profile answers the texts customers send to a number (`EntryPointAIAgentStartup`). See [Let the AI answer incoming texts](../user-manual/automated-ai.md#let-the-ai-answer-incoming-texts).
 
 ## Enable the feature

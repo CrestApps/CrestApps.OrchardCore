@@ -101,7 +101,7 @@ public static class AIConversationTools
 
     /// <summary>
     /// Reports what every tool the completion offers was asked and returned, whatever the provider's response shows of it.
-    /// A tool that fails, or that the caller may not run, is not reported.
+    /// A tool that throws is not reported. One that returns its error as a result is: it may have done part of its work.
     /// </summary>
     /// <param name="context">The completion context whose tools <see cref="AttachAsync"/> set.</param>
     /// <param name="ran">Called when a tool has run. Tools may run side by side.</param>
