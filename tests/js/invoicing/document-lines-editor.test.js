@@ -104,3 +104,10 @@ describe('hasAmount', () => {
         expect(lines.hasAmount('Section')).toBe(false);
     });
 });
+
+// An estimate's one-time total leaves out recurring lines, which have a total of their own.
+describe('isOneTime', () => {
+    it('counts lines with an amount and leaves out recurring lines, headings and text', () => {
+        expect(['Item', 'Time', 'Fee', 'Recurring', 'Section', 'Text'].map(kind => lines.isOneTime(kind))).toEqual([true, true, true, false, false, false]);
+    });
+});

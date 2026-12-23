@@ -22,6 +22,12 @@ public sealed class PaymentAuthorizationReservation
     public bool IsBusy { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the authorization still allows the charge, but this period's charges are used up. Try
+    /// it again in the next period.
+    /// </summary>
+    public bool IsLimitReached { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether the charge may be sent.
     /// </summary>
     public bool Succeeded => Authorization is not null && Use is not null;

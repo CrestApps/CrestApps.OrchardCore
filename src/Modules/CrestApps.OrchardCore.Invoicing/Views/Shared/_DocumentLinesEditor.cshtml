@@ -103,6 +103,29 @@
                     <th data-lines-total>@Money(totals.Total)</th>
                     <td></td>
                 </tr>
+                @if (Model.Quote is not null)
+                {
+                    @foreach (var recurring in Model.RecurringTotals)
+                    {
+                        <tr data-lines-saved>
+                            <th scope="row" colspan="8">
+                                @(recurring.Frequency switch
+                                {
+                                    EstimateRecurringFrequency.Quarter => T["Recurring each quarter"],
+                                    EstimateRecurringFrequency.Year => T["Recurring each year"],
+                                    _ => T["Recurring each month"],
+                                })
+                            </th>
+                            <td>@Money(recurring.Total)</td>
+                            <td></td>
+                        </tr>
+                    }
+                    <tr data-lines-estimate hidden>
+                        <th scope="row" colspan="8" class="fw-normal small text-muted">@T["Recurring lines are not in the total. Recurring totals are worked out when you save."]</th>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                }
             </tfoot>
         </table>
     </div>

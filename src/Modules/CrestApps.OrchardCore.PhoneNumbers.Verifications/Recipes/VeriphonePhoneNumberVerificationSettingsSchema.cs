@@ -19,6 +19,7 @@ public sealed class VeriphonePhoneNumberVerificationSettingsSchema : SiteSetting
             .Description("The Veriphone phone number verification provider.")
             .Properties(
                 (nameof(VeriphonePhoneNumberVerificationSettings.IsEnabled), PhoneNumberVerificationSchemaBuilders.IsEnabled()),
+                (nameof(VeriphonePhoneNumberVerificationSettings.ApiKeySecretName), SecretName("Veriphone API key")),
                 (nameof(VeriphonePhoneNumberVerificationSettings.ProtectedApiKey), PhoneNumberVerificationSchemaBuilders.ProtectedSecret("The API key.", ProtectorPurpose)))
             .AdditionalProperties(true);
 }

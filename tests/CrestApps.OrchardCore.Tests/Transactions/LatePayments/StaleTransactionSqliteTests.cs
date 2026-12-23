@@ -174,6 +174,50 @@ public sealed class StaleTransactionSqliteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ASweepThatFellBehind_DoesNotChargeTheCardAgain_ThatAnotherSweepWasJustRefused()
+    {
+        // Arrange: both sweeps have listed the transaction when the other one's turn comes first, and the card is declined.
+        _engine
+            .Setup(engine => engine.BeginPaymentAsync(It.IsAny<string>(), It.IsAny<BeginPaymentOptions>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PaymentBeginOutcome { Declined = true, ErrorMessage = "Your card was declined." });
+        var done = false;
+        _lock.Acquiring = async key =>
+        {
+            if (!done && key == DefaultSavedPaymentMethodChargeService.LockPrefix + TransactionId)
+            {
+                done = true;
+                await SweepAsync();
+            }
+
+            return true;
+        };
+
+        // Act
+        var charged = await SweepAsync();
+
+        // Assert: one try, and the next one is on its day.
+        Assert.Equal(0, charged);
+        Assert.True(done);
+        _engine.Verify(engine => engine.BeginPaymentAsync(It.IsAny<string>(), It.IsAny<BeginPaymentOptions>(), It.IsAny<CancellationToken>()), Times.Once);
+
+        var stored = await ReadAsync();
+        Assert.Equal((1, _now.AddDays(1)), (stored.AutoCharge.Attempts, stored.AutoCharge.NextAttemptUtc));
+    }
+
+    [Fact]
+    public async Task AChargeMadeByHand_DoesNotWaitForItsDay()
+    {
+        // Arrange
+        await RequestAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().ScheduleAsync(TransactionId, "card-1", _now.AddDays(3), TestContext.Current.CancellationToken));
+
+        // Act
+        await RequestAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().ChargeAsync(TransactionId, TestContext.Current.CancellationToken));
+
+        // Assert
+        _engine.Verify(engine => engine.BeginPaymentAsync(It.IsAny<string>(), It.IsAny<BeginPaymentOptions>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task ACancellation_DecidesOnWhatIsStored_AfterItWaitedForAnotherCommand()
     {
         // Arrange: another command holds the transaction for longer than the first try, and records its payment.
@@ -216,6 +260,9 @@ public sealed class StaleTransactionSqliteTests : IAsyncLifetime
             return taken;
         };
     }
+
+    private Task<int> SweepAsync()
+        => RequestAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().ChargeDueAsync(_now, TestContext.Current.CancellationToken));
 
     private async Task<T> RequestAsync<T>(Func<IServiceProvider, Task<T>> request)
     {

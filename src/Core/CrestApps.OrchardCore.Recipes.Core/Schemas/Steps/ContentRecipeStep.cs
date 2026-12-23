@@ -11,7 +11,7 @@ public sealed class ContentRecipeStep : IRecipeStep
 
     private JsonSchema _cached;
 
-    public string Name => "content";
+    public string Name => "Content";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentRecipeStep"/> class.
@@ -37,13 +37,17 @@ public sealed class ContentRecipeStep : IRecipeStep
         _cached = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
-                ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const("content").Description("Recipe step discriminator. Must be 'content'.")),
+                ("name", RecipeStepSchemaBuilders.StepName("Content", "content")),
                 ("data", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(contentItemSchema)
                     .MinItems(1)
                     .Description("Content items to import or update. Each item must match the schema for its content type.")))
-            .Required("name", "data")
+            .Required("name")
+            // The step reads the array whatever the case of its name, and the recipes of Orchard Core also write 'Data'.
+            .AnyOf(
+                new JsonSchemaBuilder().Required("data"),
+                new JsonSchemaBuilder().Required("Data"))
             .AdditionalProperties(true)
             .Build();
 

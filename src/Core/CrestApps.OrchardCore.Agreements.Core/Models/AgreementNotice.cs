@@ -68,6 +68,16 @@ public enum AgreementNoticeKind
     /// Usage was logged for a closed period of an agreement that ended.
     /// </summary>
     LateUsage,
+
+    /// <summary>
+    /// A milestone became billable.
+    /// </summary>
+    MilestoneBillable,
+
+    /// <summary>
+    /// It was to renew on its own and couldn't, so it expired.
+    /// </summary>
+    RenewalFailed,
 }
 
 /// <summary>
@@ -132,7 +142,7 @@ public sealed class AgreementNotice : CatalogItem, ILeasedWorkItem
     public AgreementLateAdjustment LateAdjustment { get; set; }
 
     /// <summary>
-    /// Gets or sets why a top-up failed.
+    /// Gets or sets why a top-up or a renewal failed.
     /// </summary>
     public string Reason { get; set; }
 

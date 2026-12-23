@@ -828,7 +828,16 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
         var failure = charged.ChargeStatus is SavedPaymentMethodChargeStatus.Succeeded or SavedPaymentMethodChargeStatus.Pending
             ? null
-            : _manualChargeFailure ?? charged.Transaction?.AutoCharge?.LastFailure ?? string.Join(" ", charged.Errors);
+            : _manualChargeFailure ?? charged.HeldReason ?? charged.Transaction?.AutoCharge?.LastFailure ?? string.Join(" ", charged.Errors);
+
+        if (failure is { Length: 0 } && charged.Transaction is { OutstandingAmount: <= 0m } or { Status: TransactionStatus.Canceled or TransactionStatus.Abandoned })
+        {
+            // Paid, waived or canceled while the charge waited for its turn: nothing was left to charge, and nothing is left
+            // to put back. The plan is brought up to date, and staff read what they would have read a moment later.
+            var processed = await ProcessAsync(planId, cancellationToken: cancellationToken);
+
+            return InstallmentPlanResult.Success(processed.Plan ?? prepared.Plan).Fail(string.Empty, S["This payment does not need collecting."]);
+        }
 
         if (failure is not null && early && charged.Transaction?.AutoCharge is not null)
         {

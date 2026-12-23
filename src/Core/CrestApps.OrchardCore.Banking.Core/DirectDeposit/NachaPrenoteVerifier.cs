@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
+using CrestApps.OrchardCore.Banking.Core.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
@@ -9,6 +10,7 @@ using Microsoft.Extensions.Localization;
 
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Core;
+using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 
 namespace CrestApps.OrchardCore.Banking.DirectDeposit;
 
@@ -58,19 +60,7 @@ public sealed class NachaPrenoteVerifier : IBankAccountVerifier
 
         var bankAccounts = _serviceProvider.GetRequiredService<IBankAccountManager>();
         var profiles = _serviceProvider.GetRequiredService<IAchOriginatorProfileService>();
-        BankAccount origin = null;
-
-        foreach (var candidate in (await bankAccounts.ListByOwnersAsync([default], cancellationToken))
-            .Where(entry => entry.Status != BankAccountStatus.Closed)
-            .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase))
-        {
-            if (await profiles.FindForAccountAsync(candidate, cancellationToken) is not null)
-            {
-                origin = candidate;
-
-                break;
-            }
-        }
+        var origin = await AccountCheckOrigins.FindAsync(bankAccounts, profiles, cancellationToken);
 
         if (origin is null)
         {
@@ -78,12 +68,13 @@ public sealed class NachaPrenoteVerifier : IBankAccountVerifier
         }
 
         // A new number gets a new test entry; asking again for the same number gives the same one.
-        var version = (account.NumberChangedUtc ?? account.CreatedUtc).Ticks.ToString(CultureInfo.InvariantCulture);
+        var version = BankAccountNumberHistory.VersionOf(account).ToString(CultureInfo.InvariantCulture);
         var disbursements = _serviceProvider.GetRequiredService<IDisbursementService>();
         var request = new DisbursementRequest
         {
             Payee = account.Owner,
             PayeeName = account.HolderName,
+            IsBusinessPayee = await BankAccountHolders.IsBusinessAsync(_serviceProvider, account, cancellationToken),
             Amount = 0,
             Currency = account.Currency,
             Method = DisbursementsConstants.Methods.Ach,

@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Core.Controllers;
 using CrestApps.OrchardCore.Core.Models;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.Core.Services;
 using QueryContext = CrestApps.Core.Models.QueryContext;
 using Microsoft.AspNetCore.Authorization;
@@ -19,7 +20,6 @@ using OrchardCore.Locking.Distributed;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
 using OrchardCore.Security.Permissions;
-using OrchardCore.Modules;
 using YesSql;
 using ISession = YesSql.ISession;
 
@@ -34,10 +34,13 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     private const string IndexRoute = "agreements";
     private const string IndexRouteName = "AgreementsIndex";
 
-    private readonly ILocalClock _localClock;
     private readonly IAgreementTypeManager _types;
     private readonly IAgreementAccessService _access;
+    private readonly IEnumerable<IAgreementPartDescriber> _parts;
     private readonly ISession _session;
+    private readonly SiteCalendar _siteCalendar;
+
+    private string _siteTimeZoneId;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementsController"/> class.
@@ -48,18 +51,20 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         IUpdateModelAccessor updateModelAccessor,
         IDisplayManager<Agreement> displayManager,
         INotifier notifier,
-        ILocalClock localClock,
         IAgreementTypeManager types,
         IAgreementAccessService access,
+        IEnumerable<IAgreementPartDescriber> parts,
         ISession session,
+        SiteCalendar siteCalendar,
         IHtmlLocalizer<AgreementsController> htmlLocalizer,
         IStringLocalizer<AgreementsController> stringLocalizer)
         : base(manager, authorizationService, updateModelAccessor, displayManager, notifier, htmlLocalizer, stringLocalizer)
     {
-        _localClock = localClock;
         _types = types;
         _access = access;
+        _parts = parts;
         _session = session;
+        _siteCalendar = siteCalendar;
     }
 
     /// <inheritdoc/>
@@ -119,9 +124,6 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     /// <inheritdoc/>
     protected override async Task<bool> InitializeNewAsync(Agreement model)
     {
-        // The time zone the user sees times in: theirs, the site's, or the server's when neither is set.
-        model.TimeZoneId ??= (await _localClock.GetLocalTimeZoneAsync())?.TimeZoneId;
-
         // "New Agreement" from a type starts from its template.
         if (Request.Query.TryGetValue("typeId", out var typeId) && !string.IsNullOrWhiteSpace(typeId) && await _types.FindByIdAsync(typeId.ToString().Trim()) is { } type)
         {
@@ -139,11 +141,15 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     /// <inheritdoc/>
     /// <remarks>
     /// A copy is a new draft agreement with its source's terms and none of its history: no number, no signature, no
-    /// notices, no closed periods, no purchases, no billed milestones and no place in a chain of renewals.
+    /// notices, no closed periods, no purchases, no billed milestones, no place in a chain of renewals and no part whose
+    /// module says that copies don't keep it.
     /// </remarks>
     protected override void InitializeClone(Agreement clone, Agreement source)
     {
         clone.Number = null;
+
+        // It has no closed periods that were counted without one.
+        clone.TimeZoneId = string.IsNullOrEmpty(clone.TimeZoneId) ? _siteTimeZoneId : clone.TimeZoneId;
         clone.Status = AgreementStatus.Draft;
         clone.SignedUtc = null;
         clone.CanceledUtc = null;
@@ -166,6 +172,11 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         }
 
         clone.Properties?.Remove(nameof(AgreementTopUpState));
+
+        foreach (var part in _parts.Where(part => !part.IsCopied))
+        {
+            clone.Properties?.Remove(part.PartName);
+        }
 
         foreach (var milestone in clone.Milestones ?? [])
         {
@@ -219,8 +230,12 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     /// Shows the editor of a new agreement.
     /// </summary>
     [Admin("agreements/create", "AgreementsCreate")]
-    public Task<IActionResult> Create(string cloneId = null)
-        => CreateAsync(cloneId);
+    public async Task<IActionResult> Create(string cloneId = null)
+    {
+        _siteTimeZoneId = await _siteCalendar.GetTimeZoneIdAsync();
+
+        return await CreateAsync(cloneId);
+    }
 
     /// <summary>
     /// Saves a new agreement.
@@ -228,8 +243,12 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     [HttpPost]
     [ActionName(nameof(Create))]
     [Admin("agreements/create", "AgreementsCreate")]
-    public Task<IActionResult> CreatePost(string cloneId = null)
-        => CreatePostAsync(cloneId);
+    public async Task<IActionResult> CreatePost(string cloneId = null)
+    {
+        _siteTimeZoneId = await _siteCalendar.GetTimeZoneIdAsync();
+
+        return await CreatePostAsync(cloneId);
+    }
 
     /// <summary>
     /// Shows the editor of an agreement.
@@ -267,8 +286,12 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     /// </summary>
     [HttpPost]
     [Admin("agreements/clone/{id}", "AgreementsClone")]
-    public Task<IActionResult> Clone(string id)
-        => ClonePostAsync(id);
+    public async Task<IActionResult> Clone(string id)
+    {
+        _siteTimeZoneId = await _siteCalendar.GetTimeZoneIdAsync();
+
+        return await ClonePostAsync(id);
+    }
 
     /// <summary>
     /// Deletes a draft agreement.

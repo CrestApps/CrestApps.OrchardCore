@@ -69,6 +69,18 @@ public interface IAgreementObserver
         => Task.CompletedTask;
 
     /// <summary>
+    /// Called once when an agreement that renews on its own couldn't be renewed at its end, so it expired, or when the
+    /// proposal that renews it couldn't be sent by the site, before its end or after it. Whoever looks after it renews it by
+    /// hand, or lets it end.
+    /// </summary>
+    /// <param name="agreement">The agreement. It may not have ended yet.</param>
+    /// <param name="reason">Why it couldn't.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    Task OnRenewalFailedAsync(Agreement agreement, string reason, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
     /// Called after an agreement is amended.
     /// </summary>
     /// <param name="agreement">The agreement.</param>

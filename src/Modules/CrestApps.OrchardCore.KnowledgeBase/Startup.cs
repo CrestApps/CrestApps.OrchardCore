@@ -95,7 +95,11 @@ public sealed class RecipesStartup : StartupBase
 public sealed class RecipesSchemaStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddScoped<IRecipeStep, KnowledgeBaseZonesRecipeStepSchema>();
+    {
+        services.AddScoped<IRecipeStep, KnowledgeBaseZonesRecipeStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, KnowledgeArticlePartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, RelatedArticlesPartSchemaDefinition>();
+    }
 }
 
 /// <summary>

@@ -98,18 +98,11 @@ internal abstract class InvoicingDocumentRecipeStepSchemaBase : IRecipeStep
     {
         yield return ("ItemId", Text("The document's 26-character id. A draft with this id is replaced; an issued document with this id is kept as it is."));
         yield return ("Number", Text("The document's number, kept as it is. Required on an issued document; refused when another document of the site holds it."));
-        yield return ("BillTo", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("Who is billed: Party (Kind and Id), Contact (Name, Email, Phone, Address), TaxId, TaxTreatment, ExemptionReason and CopyTo."));
-        yield return ("Issuer", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Description("The business that issued it, as copied at issue."));
-        yield return ("Currency", Text("The three-letter currency code."));
-        yield return ("PricesIncludeTax", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether line prices include tax."));
-        yield return ("Lines", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object)).Description("The lines: Id, Kind (Item, Service, Discount, Text), Name, Description, Quantity, Unit, UnitPrice, DiscountPercent, DiscountAmount, TaxCategoryCode, Taxes, and the computed Net, TaxAmount and Total."));
-        yield return ("Charges", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object)).Description("Document-level discounts and charges."));
-        yield return ("Taxes", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object)).Description("The tax lines, one per rate."));
-        yield return ("Totals", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("Subtotal, DiscountTotal, ChargeTotal, TaxTotal, RoundingAmount and Total."));
-        yield return ("IssueDate", Text("The issue date, yyyy-MM-dd."));
-        yield return ("IssuedUtc", Text("When it was issued, in UTC (ISO 8601)."));
-        yield return ("History", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object)).Description("The document's append-only history."));
-        yield return ("CreatedUtc", Text("When it was created, in UTC (ISO 8601); kept."));
+
+        foreach (var member in InvoicingDocumentSchema.GetDocumentMembers())
+        {
+            yield return member;
+        }
     }
 
     protected static JsonSchemaBuilder Text(string description)
@@ -134,6 +127,11 @@ internal sealed class InvoicesRecipeStepSchema : InvoicingDocumentRecipeStepSche
         yield return ("AmountPaid", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("What was paid, mirrored from the transaction."));
         yield return ("AmountCredited", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("What credit notes took off."));
         yield return ("AmountDue", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("What is still owed."));
+
+        foreach (var member in InvoicingDocumentSchema.GetInvoiceMembers())
+        {
+            yield return member;
+        }
     }
 }
 
@@ -152,5 +150,10 @@ internal sealed class CreditNotesRecipeStepSchema : InvoicingDocumentRecipeStepS
         yield return ("Reason", Text("Why the invoice was credited."));
         yield return ("Disposition", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("ReduceBalance, Refund or CustomerCredit (or its number)."));
         yield return ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Draft, Issued or Voided (or its number)."));
+
+        foreach (var member in InvoicingDocumentSchema.GetCreditNoteMembers())
+        {
+            yield return member;
+        }
     }
 }

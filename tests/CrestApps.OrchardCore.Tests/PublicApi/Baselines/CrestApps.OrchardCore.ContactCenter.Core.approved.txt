@@ -138,13 +138,13 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.HealthChecks
 }
 namespace CrestApps.OrchardCore.ContactCenter.Core.Indexes
 {
-    public sealed class ActivityQueueGroupIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
+    public sealed class ActivityQueueGroupIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex, CrestApps.Core.Data.YesSql.INameAwareIndex, YesSql.Indexes.IIndex
     {
         public ActivityQueueGroupIndex() { }
         public long DocumentId { get; set; }
         public string Name { get; set; }
     }
-    public sealed class ActivityQueueIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
+    public sealed class ActivityQueueIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex, CrestApps.Core.Data.YesSql.INameAwareIndex, YesSql.Indexes.IIndex
     {
         public ActivityQueueIndex() { }
         public long DocumentId { get; set; }
@@ -194,7 +194,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Indexes
         public System.DateTime? LastHeartbeatUtc { get; set; }
         public string UserId { get; set; }
     }
-    public sealed class AgentStateReasonCodeIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
+    public sealed class AgentStateReasonCodeIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex, CrestApps.Core.Data.YesSql.INameAwareIndex, YesSql.Indexes.IIndex
     {
         public AgentStateReasonCodeIndex() { }
         public long DocumentId { get; set; }
@@ -266,7 +266,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Indexes
         public System.DateTime ScheduledUtc { get; set; }
         public CrestApps.OrchardCore.ContactCenter.Models.CallbackRequestStatus Status { get; set; }
     }
-    public sealed class ContactCenterEntryPointIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
+    public sealed class ContactCenterEntryPointIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex, CrestApps.Core.Data.YesSql.INameAwareIndex, YesSql.Indexes.IIndex
     {
         public ContactCenterEntryPointIndex() { }
         public long DocumentId { get; set; }
@@ -375,7 +375,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Indexes
         public CrestApps.OrchardCore.ContactCenter.Core.Models.DialerPacingCycleOutcome Outcome { get; set; }
         public string QueueId { get; set; }
     }
-    public sealed class DialerProfileIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
+    public sealed class DialerProfileIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex, CrestApps.Core.Data.YesSql.INameAwareIndex, YesSql.Indexes.IIndex
     {
         public DialerProfileIndex() { }
         public long DocumentId { get; set; }
@@ -474,7 +474,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Indexes
         public System.DateTime? ResolvedUtc { get; set; }
         public CrestApps.OrchardCore.ContactCenter.Models.SharedVoicemailStatus Status { get; set; }
     }
-    public sealed class VoiceMediaItemIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
+    public sealed class VoiceMediaItemIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex, CrestApps.Core.Data.YesSql.INameAwareIndex, YesSql.Indexes.IIndex
     {
         public VoiceMediaItemIndex() { }
         public long DocumentId { get; set; }

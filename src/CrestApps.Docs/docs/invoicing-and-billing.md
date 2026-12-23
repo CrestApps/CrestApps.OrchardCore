@@ -17,12 +17,17 @@ For the admin screens, see the User Manual's [Invoicing & Billing](user-manual/i
 | Module | What it owns | Page |
 | --- | --- | --- |
 | **Invoicing** (`CrestApps.OrchardCore.Invoicing`, with Estimates, Billing, Collections, Recurring and API features) | Invoices, credit and debit notes, estimates, deposits and payment schedules, approvals and revisions, billing charges, time and usage, late fees, statements, recurring plans, the invoices of orders and of deferred debts, the API, AI tools, workflows, webhooks and reports | [Invoicing](modules/invoicing.md) |
+| **Proposals** (`CrestApps.OrchardCore.Proposals`) | Estimates a client signs online, which become an agreement and its first invoice, and renewals by a proposal | [Proposals](modules/proposals.md) |
+| **Agreement Billing** (`CrestApps.OrchardCore.Agreements.Invoicing`) | The invoices of agreements: recurring lines, hours past the plan, milestones and top-ups, collected by hand or charged automatically | [Agreement Billing](modules/agreements-invoicing.md) |
 | **Transactions** (with Payment Terms, Transaction Reminders and Send Payment Receipts) | The ledger of every amount owed and paid, payment terms, staged reminders, saved-card charging with retries, customer credit and the customer's statement | [Transactions](modules/transactions.md) |
 | **Receipts** | Receipt documents and their templates | [Receipts](modules/receipts.md) |
 | **Business Documents** (with PDF) | Document templates, number series and the PDF renderer every financial document uses | [Business Documents](modules/business-documents.md) |
+| **Bank Debits** (Banking, with Pay by Bank Account for Checkout) | Paying an invoice from a bank account through your own bank's ACH files, with returns | [Bank Debits](modules/bank-debits.md) |
 | **Exchange Rates** | Daily rates and the reporting currency invoices record their issue day's rate in | [Exchange Rates](modules/exchange-rates.md) |
 | **Subscriptions** | Recurring plans, the subscription checkout and subscribers | [Subscriptions](modules/subscriptions.md) |
 | **Installment plans** | Payment plans charged to a saved card or invoiced on each due date | [Installment plans](modules/installment-plans.md) |
+
+[From a proposal to the payment](contract-to-cash.md) shows how these modules work together for a services business, with example workflows.
 
 Taxes come from [Taxation](modules/taxation.md) (one rounding setting for checkout and invoices), and [Pay Later](modules/pay-later.md) lets a checkout leave a debt that Invoicing invoices, due under the payer's payment term.
 

@@ -329,7 +329,7 @@ public sealed class DisbursementBatchesController : Controller
             ApplyNotices = await _authorizationService.AuthorizeAsync(User, Banking.BankingPermissions.ManageBankAccounts),
             Access = await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted),
         }, HttpContext.RequestAborted);
-        var result = new DisbursementImportResult { Returned = imported.Returned, Corrected = imported.Corrected };
+        var result = new DisbursementImportResult { Returned = imported.Returned, Corrected = imported.Corrected, AccountsToCheck = imported.AccountsToCheck };
 
         if (imported.Pending > 0)
         {

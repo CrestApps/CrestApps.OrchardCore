@@ -89,6 +89,10 @@ namespace CrestApps.OrchardCore.ExchangeRates.Core.Services
         }
 
         /// <inheritdoc/>
+        protected override IReadOnlyList<string> SearchedColumns
+            => [nameof(ExchangeRateIndex.Currency), nameof(ExchangeRateIndex.BaseCurrency)];
+
+        /// <inheritdoc/>
         public async Task<ExchangeRate> FindLatestAsync(string currency, string baseCurrency, DateOnly onOrBefore, CancellationToken cancellationToken = default)
         {
             var day = onOrBefore.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);

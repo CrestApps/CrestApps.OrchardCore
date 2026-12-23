@@ -128,7 +128,7 @@ public sealed class AgreementLifecycleCommandsTests
         var context = new WorkflowExecutionContext(new WorkflowType { WorkflowTypeId = "t1" }, new Workflow { WorkflowId = "w1" }, new Dictionary<string, object>(), new Dictionary<string, object>(), new Dictionary<string, object>(), [], null, []);
 
         // Act
-        var result = await kit.Harness.RunAsync(services => new ChangeAgreementStatusTask(services.GetRequiredService<IAgreementLifecycleService>(), expressions.Object, new PassThroughStringLocalizer<ChangeAgreementStatusTask>())
+        var result = await kit.Harness.RunAsync(services => new ChangeAgreementStatusTask(services.GetRequiredService<IAgreementLifecycleService>(), services, expressions.Object, new PassThroughStringLocalizer<ChangeAgreementStatusTask>())
         {
             AgreementId = renewal.ItemId,
             Action = nameof(AgreementAction.Cancel),

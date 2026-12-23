@@ -133,7 +133,7 @@ public sealed class AIKnowledgeToolRegistrationTests
             Assert.NotNull(typeof(SftpMetadata).GetProperty(member));
         }
 
-        foreach (var member in FileSourceToolSupport.SftpSecretMembers.Append(FileSourceToolSupport.SftpProxySecretMember))
+        foreach (var member in FileSourceToolSupport.SftpSecretMembers.Append(FileSourceToolSupport.SftpProxySecretMember).Append(FileSourceToolSupport.SftpHostKeyMember))
         {
             Assert.NotNull(typeof(SftpMetadata).GetProperty(member));
         }

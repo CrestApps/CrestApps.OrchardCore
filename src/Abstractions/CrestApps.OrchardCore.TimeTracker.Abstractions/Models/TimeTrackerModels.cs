@@ -220,6 +220,12 @@ public sealed class TimeEntry : CatalogItem
     public string BilledLineId { get; set; }
 
     /// <summary>
+    /// Gets or sets when an invoice that billed this time last let it go, in UTC: until then nothing else could bill or count
+    /// it, however long ago it was recorded. Pieces of an entry that is cut around other time keep it.
+    /// </summary>
+    public DateTime? ReleasedUtc { get; set; }
+
+    /// <summary>
     /// Gets whether the person is still in it.
     /// </summary>
     public bool IsOpen => EndUtc is null;

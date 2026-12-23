@@ -50,6 +50,7 @@ using OrchardCore.Recipes;
 using OrchardCore.ResourceManagement;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using OrchardCore.Settings.Deployment;
 
 namespace CrestApps.OrchardCore.Tickets;
 
@@ -278,6 +279,9 @@ public sealed class DeploymentStartup : StartupBase
         services.AddDeployment<TicketDesksDeploymentSource, TicketDesksDeploymentStep, TicketDesksDeploymentStepDisplayDriver>();
         services.AddDeployment<TicketViewsDeploymentSource, TicketViewsDeploymentStep, TicketViewsDeploymentStepDisplayDriver>();
         services.AddDeployment<TicketBoardsDeploymentSource, TicketBoardsDeploymentStep, TicketBoardsDeploymentStepDisplayDriver>();
+        services.AddSiteSettingsPropertyDeploymentStep<TicketEmailSettings, DeploymentStartup>(
+            S => S["Ticket e-mail templates"],
+            S => S["The site's own templates of the e-mails sent to ticket requesters and the layout around them."]);
     }
 }
 
@@ -300,5 +304,8 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddDeploymentStepSchema<TicketDesksDeploymentStepSchema>();
         services.AddDeploymentStepSchema<TicketViewsDeploymentStepSchema>();
         services.AddDeploymentStepSchema<TicketBoardsDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, TicketPartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, TicketCategoryPartSchemaDefinition>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, TicketEmailSettingsSchema>();
     }
 }

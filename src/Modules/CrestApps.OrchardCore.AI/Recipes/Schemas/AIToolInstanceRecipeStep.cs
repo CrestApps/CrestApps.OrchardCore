@@ -1,4 +1,5 @@
 ﻿using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 using Json.Schema;
@@ -61,7 +62,8 @@ public sealed class AIToolInstanceRecipeStep : IRecipeStep
                 ("AlgoliaDocumentationToolSettings", BuildAlgoliaSettingsSchema().Description("Settings for the built-in Algolia DocSearch documentation source.")),
                 ("WebsiteSearchToolSettings", BuildWebsiteSearchSettingsSchema().Description("Settings for the built-in live website search source.")),
                 ("DataSourceSearchToolSettings", BuildDataSourceSearchSettingsSchema().Description("Settings for the built-in AI data source vector search source.")),
-                ("AIToolInstanceParametersMetadata", BuildParametersMetadataSchema().Description("User-declared parameters for sources that opt into parameter support.")))
+                ("AIToolInstanceParametersMetadata", BuildParametersMetadataSchema().Description("User-declared parameters for sources that opt into parameter support.")),
+                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema("ApiKey", "BearerToken", "Password", "ClientSecret")))
             .AdditionalProperties(true)
             .Description("Source-specific tool instance settings, grouped by settings object name. Secrets entered in the admin are stored encrypted; exported plans leave them blank.");
 
@@ -81,7 +83,7 @@ public sealed class AIToolInstanceRecipeStep : IRecipeStep
 
         return RecipeStepSchemaBuilders.BuildNamedStep(
             "AIToolInstances",
-            [("instances", RecipeStepSchemaBuilders.Array(instanceSchema, 1).Description("The AI tool instances to create or update."))],
+            [("instances", RecipeStepSchemaBuilders.Array(instanceSchema).Description("The AI tool instances to create or update."))],
             ["instances"]);
     }
 

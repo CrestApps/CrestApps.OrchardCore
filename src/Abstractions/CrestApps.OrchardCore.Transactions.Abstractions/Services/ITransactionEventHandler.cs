@@ -111,4 +111,15 @@ public interface ITransactionEventHandler
     /// <remarks>It does nothing by default, so a handler written before this event existed keeps compiling.</remarks>
     Task AutoChargeDeclinedAsync(Transaction transaction, string reason, DateTime nextAttemptUtc, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
+
+    /// <summary>
+    /// Called once when a charge fell due and another module has it wait (<see cref="ITransactionChargeHold"/>). It stays
+    /// scheduled and is made once nothing holds it. The module that has it wait may ask the customer to pay meanwhile.
+    /// </summary>
+    /// <param name="transaction">The transaction, as saved with its charge.</param>
+    /// <param name="reason">Why the charge waits.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <remarks>It does nothing by default, so a handler written before this event existed keeps compiling.</remarks>
+    Task AutoChargeHeldAsync(Transaction transaction, string reason, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
 }

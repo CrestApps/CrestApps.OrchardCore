@@ -20,3 +20,11 @@
     </div>
 </div>
 
+<div class="ocat-wrapper">
+    <label asp-for="HostKeyFingerprint" class="ocat-label ocat-label-required">@T["Host key fingerprint"]</label>
+    <div class="ocat-end">
+        <input asp-for="HostKeyFingerprint" class="form-control font-monospace" autocomplete="off" spellcheck="false" placeholder="SHA256:..." />
+        <span asp-validation-for="HostKeyFingerprint" class="text-danger"></span>
+        <span class="hint">@T["The fingerprint of the server's host key, as 'ssh-keygen -lf' prints it. Separate several with commas. The connection is refused when the server shows another key."]</span>
+    </div>
+</div>

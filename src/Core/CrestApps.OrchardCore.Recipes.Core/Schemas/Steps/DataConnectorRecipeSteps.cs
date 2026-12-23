@@ -36,6 +36,10 @@ public sealed class DataConnectionRecipeStep : IRecipeStep
                     .Type(SchemaValueType.Object)
                     .AdditionalProperties(RecipeStepSchemaBuilders.String())
                     .Description("The connection's secrets in clear text, keyed by name (for example Password, ApiKey, BearerToken or ClientSecret). They are encrypted when stored. A deployment plan never exports them; an empty or missing secret keeps the one already stored.")),
+                ("SecretNames", new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Object)
+                    .AdditionalProperties(RecipeStepSchemaBuilders.String())
+                    .Description("The names of the secrets (OrchardCore.Secrets feature) that hold the connection's secrets, keyed like Secrets. They win over the stored values. Create them with the 'Secrets' recipe step.")),
                 ("CreatedUtc", RecipeStepSchemaBuilders.String().Description("Optional creation timestamp to preserve when importing exported records.")),
                 ("ModifiedUtc", RecipeStepSchemaBuilders.String().Description("Optional last-modified timestamp to preserve when importing exported records.")),
                 ("Author", RecipeStepSchemaBuilders.String().Description("Optional author name recorded with the connection.")))
@@ -46,7 +50,7 @@ public sealed class DataConnectionRecipeStep : IRecipeStep
 
         return RecipeStepSchemaBuilders.BuildNamedStep(
             "DataConnection",
-            [("Connections", RecipeStepSchemaBuilders.Array(connectionSchema, 1).Description("The data connections to create or update."))],
+            [("Connections", RecipeStepSchemaBuilders.Array(connectionSchema).Description("The data connections to create or update."))],
             ["Connections"]);
     }
 }
@@ -123,7 +127,7 @@ public sealed class ConnectedDataSetRecipeStep : IRecipeStep
 
         return RecipeStepSchemaBuilders.BuildNamedStep(
             "ConnectedDataSet",
-            [("DataSets", RecipeStepSchemaBuilders.Array(dataSetSchema, 1).Description("The connected data sets to create or update. Imported data sets that hold no rows yet are queued for their first import."))],
+            [("DataSets", RecipeStepSchemaBuilders.Array(dataSetSchema).Description("The connected data sets to create or update. Imported data sets that hold no rows yet are queued for their first import."))],
             ["DataSets"]);
     }
 }

@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Chat.Copilot.Endpoints;
 using CrestApps.OrchardCore.AI.Chat.Copilot.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +47,7 @@ public sealed class Startup : StartupBase
         // CrestApps.Core reads CopilotOptions through IOptionsMonitor, which only recomputes them when signalled.
         // Without the signal, saved Copilot settings stayed unused until the app restarted.
         services.AddSignalOptionsChangeTokenSource<CopilotOptions>();
+        services.AddSecretOptionsCache<CopilotOptions>();
 
         // Bridge OrchardCore User model → ICopilotCredentialStore.
         services.AddScoped<ICopilotCredentialStore, OrchardCoreCopilotCredentialStore>();

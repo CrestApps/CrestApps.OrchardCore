@@ -141,7 +141,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, string>> DeliveryEventUrls { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public bool HasMailgunSigningKey { get; set; }
-        public string MailgunSigningKey { get; set; }
+        public OrchardCore.Secrets.SecretInputViewModel MailgunSigningKey { get; set; }
         public bool RegenerateWebhookKey { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, string>> WebhookUrls { get; set; }

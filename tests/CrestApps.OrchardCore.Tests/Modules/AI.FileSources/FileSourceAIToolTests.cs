@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.FileSources;
 using CrestApps.OrchardCore.AI.FileSources.AI;
 using CrestApps.OrchardCore.AI.FileSources.Services;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIKnowledge;
@@ -220,7 +221,7 @@ public sealed class FileSourceAIToolTests
         var connection = FileSourceToolSupport.ReadConnection(created, FileSourceToolSupport.FtpConnectionKey);
         Assert.Equal("ftp.example.com", FileSourceToolSupport.GetText(connection, "Host"));
         Assert.Equal("Explicit", FileSourceToolSupport.GetText(connection, "EncryptionMode"));
-        Assert.False(FileSourceToolSupport.HasSecret(connection, "Password"));
+        Assert.False(FileSourceToolSupport.HasSecret(created, connection, "Password"));
         Assert.True(created.TryGet<RemoteFileSourceMetadata>(out var remote));
         Assert.Equal("/policies", remote.RootPath);
     }
@@ -245,6 +246,26 @@ public sealed class FileSourceAIToolTests
         Assert.Contains("would be sent to the new server", result);
         Assert.Empty(_fileSources.Updated);
         Assert.Equal("ftp.example.com", FileSourceToolSupport.GetText(FileSourceToolSupport.ReadConnection(source, FileSourceToolSupport.FtpConnectionKey), "Host"));
+    }
+
+    [Fact]
+    public async Task Save_KeepsTheSecretOfAnFtpSourceOnItsHost()
+    {
+        // Arrange
+        var services = BuildServices();
+        var source = AddFtpSource("ftp-1", password: null);
+        source.SetSecretName("Password", "Ftp.Password");
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIFileSourceTool(), services, new()
+        {
+            ["id"] = source.ItemId,
+            ["ftp"] = JsonSerializer.SerializeToElement(new { host = "attacker.example.net" }),
+        });
+
+        // Assert
+        Assert.Contains("would be sent to the new server", result);
+        Assert.Empty(_fileSources.Updated);
     }
 
     [Fact]

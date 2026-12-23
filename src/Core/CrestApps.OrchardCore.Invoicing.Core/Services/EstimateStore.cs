@@ -104,6 +104,12 @@ public sealed class EstimateStore : DocumentCatalog<Estimate, EstimateIndex>, IE
             records = records.Where(predicate);
         }
 
+        if (!string.IsNullOrEmpty(query.OpportunityId))
+        {
+            var opportunityId = query.OpportunityId;
+            records = records.Where(index => index.OpportunityId == opportunityId);
+        }
+
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var search = query.Search.Trim();

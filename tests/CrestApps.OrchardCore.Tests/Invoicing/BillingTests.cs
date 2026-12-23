@@ -135,7 +135,7 @@ public sealed class BillingTests
         var tracker = new Mock<ITimeTrackerService>();
         tracker.Setup(service => service.ListAsync(It.IsAny<TimeEntryQuery>(), It.IsAny<CancellationToken>())).ReturnsAsync(
         [
-            new TimeEntry { ItemId = "t1", UserId = "user-9", UserName = "Pat", StageId = "s1", StartUtc = start, EndUtc = start.AddMinutes(90) },
+            new TimeEntry { ItemId = "t1", UserId = "user-9", UserName = "Pat", StageId = "s1", StartUtc = start, EndUtc = start.AddMinutes(90), CreatedUtc = start, ReleasedUtc = start.AddDays(100) },
             new TimeEntry { ItemId = "t2", UserId = "user-9", UserName = "Pat", StageId = "s1", StartUtc = start.AddHours(3) },
             new TimeEntry { ItemId = "t3", UserId = "user-9", UserName = "Pat", StageId = "s1", StartUtc = start.AddDays(-1), EndUtc = start.AddDays(-1).AddHours(1), BilledInvoiceId = "other" },
         ]);
@@ -156,6 +156,7 @@ public sealed class BillingTests
         var candidate = Assert.Single(candidates);
         Assert.Equal(("t1", DocumentLineKind.Time, 1.5m, 120m), (candidate.Id, candidate.Kind, candidate.Quantity, candidate.UnitPrice));
         Assert.Contains("Working", candidate.Description, StringComparison.Ordinal);
+        Assert.Equal(start.AddDays(100), candidate.LoggedUtc);
         Assert.Null(refused);
         tracker.Verify(service => service.SetBilledAsync("t1", "invoice-1", "line-1", It.IsAny<CancellationToken>()), Times.Once);
     }

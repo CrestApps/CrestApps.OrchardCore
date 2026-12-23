@@ -80,6 +80,7 @@ public sealed class CrmStartup : StartupBase
             .AddIndexProvider<LeadIndexProvider>()
             .AddIndexProvider<LeadImportIndexProvider>()
             .AddIndexProvider<OpportunityIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<CrmMigrations>()
             .AddDataMigration<LeadImportLookupIndexMigrations>()
             .AddDataMigration<CrmAccountsFeatureMigrations>();

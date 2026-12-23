@@ -1,3 +1,4 @@
+using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.ContactCenter.Core.Indexes;
@@ -5,7 +6,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Indexes;
 /// <summary>
 /// Represents the YesSql index used to query agent state reason codes.
 /// </summary>
-public sealed class AgentStateReasonCodeIndex : CatalogItemIndex
+public sealed class AgentStateReasonCodeIndex : CatalogItemIndex, INameAwareIndex
 {
     /// <summary>
     /// Gets or sets the document identifier.

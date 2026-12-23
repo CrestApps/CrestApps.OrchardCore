@@ -114,6 +114,27 @@ public interface IAgreementRenewalService
     Task<AgreementCommandResult> RenewAsync(string agreementId, decimal? upliftPercent = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Works out the renewal of an agreement as <see cref="RenewAsync"/> would make it, without saving anything: the terms
+    /// a renewal proposal starts from.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="upliftPercent">The uplift, in percent; <see langword="null"/> uses the agreement's renewal policy.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The result, with the renewal, which isn't saved, in <see cref="AgreementCommandResult.Created"/>.</returns>
+    Task<AgreementCommandResult> PrepareRenewalAsync(string agreementId, decimal? upliftPercent = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Renews an agreement with terms that were agreed already, such as those of a signed proposal: the renewal is saved as
+    /// it is given, as the agreement's next version and in force from its own first day. Asking again with the same renewal
+    /// changes nothing, also when it was canceled or suspended meanwhile: it is returned as it is.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="renewal">The renewal, with its id, starting after the agreement ends.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The result, with the new version in <see cref="AgreementCommandResult.Created"/>.</returns>
+    Task<AgreementCommandResult> RenewWithAsync(string agreementId, Agreement renewal, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Renews every agreement that renews on its own and has ended.
     /// </summary>
     /// <param name="cancellationToken">A token to cancel the work.</param>
@@ -133,7 +154,7 @@ public interface IAgreementAmendmentService
     /// <param name="agreementId">The agreement.</param>
     /// <param name="change">The change.</param>
     /// <param name="reason">Why.</param>
-    /// <param name="effectiveDate">The day it takes effect; <see langword="null"/> for today.</param>
+    /// <param name="effectiveDate">The day it takes effect, today or earlier; <see langword="null"/> for today.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The result.</returns>
     Task<AgreementCommandResult> AmendAsync(string agreementId, Action<Agreement> change, string reason, DateOnly? effectiveDate = null, CancellationToken cancellationToken = default);

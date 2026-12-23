@@ -439,7 +439,7 @@ public sealed class DefaultPaymentAuthorizationService : IPaymentAuthorizationSe
                     // It is sent in this period, so it takes one of this period's charges and gives the old one back.
                     if (await _uses.CountAsync(counted.ItemId, current.From, current.To, cancellationToken) >= PaymentAuthorizationMatcher.GetMaxCharges(counted.Scope))
                     {
-                        return new PaymentAuthorizationReservation();
+                        return new PaymentAuthorizationReservation { IsLimitReached = true };
                     }
 
                     earlier.Day = today;

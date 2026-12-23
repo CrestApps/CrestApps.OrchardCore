@@ -22,6 +22,10 @@
 }
 
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="@icon me-1" aria-hidden="true"></i>@status</span>
+@if (account.Status == BankAccountStatus.Verified && account.NeedsCheckBeforePayout)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Its numbers come from a correction that was imported by hand. No money goes to it until it is unverified and checked again."]"><i class="fa-solid fa-triangle-exclamation text-warning me-1" aria-hidden="true"></i>@T["Check before paying"]</span>
+}
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Account type"]"><i class="fa-solid fa-building-columns text-secondary me-1" aria-hidden="true"></i>@kind</span>
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Currency"]"><i class="fa-solid fa-coins text-secondary me-1" aria-hidden="true"></i>@account.Currency</span>
 @if (account.Owner.IsEmpty)

@@ -1,4 +1,4 @@
-@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
 @model ShapeViewModel<AchOriginatedFile>
 
 <div class="card mb-3">
@@ -26,8 +26,8 @@
                             <td>@batch.EntryDescription</td>
                             <td class="text-nowrap">@batch.EffectiveDate.ToString("d")</td>
                             <td class="text-end">@batch.EntryCount</td>
-                            <td class="text-end text-nowrap">@CurrencyScale.FormatForDisplay(batch.TotalCredits, "USD")</td>
-                            <td class="text-end text-nowrap">@CurrencyScale.FormatForDisplay(batch.TotalDebits, "USD")</td>
+                            <td class="text-end text-nowrap">@AccountCheckAmounts.Display(Model.Value.SourceKind, batch.TotalCredits, "USD")</td>
+                            <td class="text-end text-nowrap">@AccountCheckAmounts.Display(Model.Value.SourceKind, batch.TotalDebits, "USD")</td>
                         </tr>
                     }
                 </tbody>

@@ -333,17 +333,22 @@ public sealed class BookingsAdminController : Controller
             return RedirectToAction(nameof(Detail), new { itemId });
         }
 
-        if (await _charger.ChargeNowAsync(balance, HttpContext.RequestAborted) is { } failure)
+        var charge = await _charger.ChargeNowAsync(balance, HttpContext.RequestAborted);
+
+        switch (charge.Status)
         {
-            await _notifier.ErrorAsync(H["The balance wasn't charged: {0}", failure]);
-        }
-        else if ((await _balances.FindByIdAsync(balance.ItemId, HttpContext.RequestAborted))?.Status == BookingBalanceStatus.Scheduled)
-        {
-            await _notifier.InformationAsync(H["The payment is being processed. The balance is marked as paid when it clears."]);
-        }
-        else
-        {
-            await _notifier.SuccessAsync(H["The balance was charged to the card."]);
+            case BookingBalanceChargeStatus.Charged:
+                await _notifier.SuccessAsync(H["The balance was charged to the card."]);
+                break;
+            case BookingBalanceChargeStatus.Processing:
+                await _notifier.InformationAsync(H["The payment is being processed. The balance is marked as paid when it clears."]);
+                break;
+            case BookingBalanceChargeStatus.NotOwed:
+                await _notifier.InformationAsync(H["{0}", charge.Message]);
+                break;
+            default:
+                await _notifier.ErrorAsync(H["The balance wasn't charged: {0}", charge.Message]);
+                break;
         }
 
         return RedirectToAction(nameof(Detail), new { itemId });
