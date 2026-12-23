@@ -101,6 +101,30 @@ public sealed class SavedPaymentMethodStoreSqliteTests
         });
     }
 
+    // The marked default expired, so the newest one is charged. When that one is suspended, its charge waits.
+    [Fact]
+    public async Task ASuspendedMethodThatWouldBeChargedInsteadOfAnExpiredDefault_IsNotPassedOver()
+    {
+        await RunAsync(async (store, session) =>
+        {
+            // Arrange
+            var suspended = CreateMethod("bank-1");
+
+            suspended.IsSuspended = true;
+
+            await store.SaveAsync(_user1, CreateMethod("pm_expired", expirationYear: 2025), cancellationToken: TestContext.Current.CancellationToken);
+            await store.SaveAsync(_user1, CreateMethod("pm_older"), cancellationToken: TestContext.Current.CancellationToken);
+            var newest = await store.SaveAsync(_user1, suspended, cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            // Act
+            var chosen = await store.GetDefaultAsync(_user1, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(newest.ItemId, chosen.ItemId);
+        });
+    }
+
     [Fact]
     public async Task RemovingTheDefault_PicksOneThatCanBeChargedNow()
     {

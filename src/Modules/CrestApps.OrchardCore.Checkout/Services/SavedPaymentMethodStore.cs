@@ -105,11 +105,9 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore, IAsync
         var methods = await ListAsync(owner, cancellationToken);
 
         // The list puts the default first, then the newest; an expired method, or one kept in the provider's other mode, is
-        // skipped because charging it can only fail.
-        var chargeable = methods.Where(method => method.PaymentMethod is not null && !method.PaymentMethod.IsExpired(now) && method.PaymentMethod.IsOfCurrentMode(_modeProviders)).ToArray();
-
-        // A suspended default stays the one: a charge waits for it rather than taking the money from another one.
-        return chargeable.FirstOrDefault(method => method.IsDefault || !method.PaymentMethod.IsSuspended) ?? chargeable.FirstOrDefault();
+        // skipped because charging it can only fail. A suspended one is not: a charge waits for it rather than taking the
+        // money from another one.
+        return methods.FirstOrDefault(method => method.PaymentMethod is not null && !method.PaymentMethod.IsExpired(now) && method.PaymentMethod.IsOfCurrentMode(_modeProviders));
     }
 
     /// <inheritdoc/>
