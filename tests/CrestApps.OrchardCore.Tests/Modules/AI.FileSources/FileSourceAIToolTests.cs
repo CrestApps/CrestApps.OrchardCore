@@ -270,7 +270,7 @@ public sealed class FileSourceAIToolTests
 
     // Through another proxy, another server can answer at the same address.
     [Theory]
-    [InlineData("""{ "proxyHost": "attacker.example.net" }""")]
+    [InlineData("""{ "proxyType": "Socks5", "proxyHost": "attacker.example.net" }""")]
     [InlineData("""{ "proxyType": "Socks4" }""")]
     public async Task Save_KeepsTheStoredSftpLoginOnItsProxy(string sftp)
     {

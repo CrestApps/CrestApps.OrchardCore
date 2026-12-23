@@ -206,8 +206,8 @@ public sealed class FileTransferConnectionEditorTests
         resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Password = stored });
         fileSource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Password = stored });
 
-        var resourceContext = CreateContext(new FtpConnectionFieldsViewModel { Host = host, Port = port, Password = new SecretInputViewModel() });
-        var fileSourceContext = CreateContext(new FtpFileSourceViewModel { Host = host, Port = port, Password = new SecretInputViewModel() });
+        var resourceContext = CreateContext(new FtpConnectionFieldsViewModel { Host = host, Port = port, Username = "deploy", Password = new SecretInputViewModel() });
+        var fileSourceContext = CreateContext(new FtpFileSourceViewModel { Host = host, Port = port, Username = "deploy", Password = new SecretInputViewModel() });
 
         // Act
         await CreateFtpDriver().UpdateAsync(resource, resourceContext);
@@ -246,15 +246,15 @@ public sealed class FileTransferConnectionEditorTests
     {
         // Arrange
         var resource = new McpResource { Source = SftpResourceConstants.Type };
-        resource.Put(new SftpConnectionMetadata { Host = "sftp.example.com", HostKeyFingerprint = "SHA256:abc", Username = "deploy", Password = Protect(SftpResourceConstants.DataProtectionPurpose, "secret") });
-        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", HostKeyFingerprint = "SHA256:other", Username = "deploy", Password = new SecretInputViewModel() });
+        resource.Put(new SftpConnectionMetadata { Host = "sftp.example.com", HostKeyFingerprint = Fingerprint, Username = "deploy", Password = Protect(SftpResourceConstants.DataProtectionPurpose, "secret") });
+        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", HostKeyFingerprint = "SHA256:n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg", Username = "deploy", Password = new SecretInputViewModel() });
 
         // Act
         await new SftpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<SftpResourceDisplayDriver>()).UpdateAsync(resource, context);
 
         // Assert
         Assert.Equal([nameof(SftpConnectionFieldsViewModel.Password)], ErrorKeys(context));
-        Assert.Equal("SHA256:abc", resource.GetOrCreate<SftpConnectionMetadata>().HostKeyFingerprint);
+        Assert.Equal(Fingerprint, resource.GetOrCreate<SftpConnectionMetadata>().HostKeyFingerprint);
     }
 
     [Fact]
@@ -340,7 +340,7 @@ public sealed class FileTransferConnectionEditorTests
         var connection = new SftpConnectionMetadata
         {
             Host = "sftp.example.com",
-            HostKeyFingerprint = "SHA256:abc",
+            HostKeyFingerprint = Fingerprint,
             Username = "deploy",
             Password = Protect(SftpResourceConstants.DataProtectionPurpose, "stored-password"),
             PrivateKey = Protect(SftpResourceConstants.DataProtectionPurpose, "stored-key"),
@@ -381,7 +381,7 @@ public sealed class FileTransferConnectionEditorTests
         {
             model.Host = host;
             model.Port = port;
-            model.HostKeyFingerprint = "SHA256:abc";
+            model.HostKeyFingerprint = Fingerprint;
             model.Username = "deploy";
             model.Password = new SecretInputViewModel { Value = password };
             model.PrivateKey = privateKey;

@@ -451,7 +451,7 @@ public sealed class McpRecipeCredentialTests
 
     [Theory]
     [InlineData("Host", "other.example.com", false, true)]
-    [InlineData("HostKeyFingerprint", "SHA256:other", true, true)]
+    [InlineData("HostKeyFingerprint", "SHA256:other", false, true)]
     [InlineData("ProxyHost", "other.example.com", false, false)]
     [InlineData("Port", 22, true, true)]
     public async Task McpResourceStep_WhenTheSftpServerOrProxyChanges_ShouldNotKeepItsSecrets(string member, object value, bool keepsPassword, bool keepsProxyPassword)
