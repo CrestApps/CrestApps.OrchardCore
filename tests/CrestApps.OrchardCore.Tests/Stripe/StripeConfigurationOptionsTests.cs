@@ -2,10 +2,12 @@ using CrestApps.OrchardCore.Stripe.Core;
 using CrestApps.OrchardCore.Stripe.Drivers;
 using CrestApps.OrchardCore.Stripe.Models;
 using CrestApps.OrchardCore.Stripe.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 using OrchardCore.Environment.Shell.Configuration;
@@ -231,8 +233,9 @@ public sealed class StripeConfigurationOptionsTests
 
         new StripeOptionsConfiguration(
             SiteServiceFactory.Create(settings),
-            dataProtectionProvider,
-            Options.Create(configuration))
+            SecretServices.Create(dataProtectionProvider),
+            Options.Create(configuration),
+            NullLogger<StripeOptionsConfiguration>.Instance)
             .Configure(options);
 
         return options;

@@ -87,7 +87,7 @@ public sealed class SaveAIFileSourceTool : AIFunction
         },
         "sftp": {
           "type": "object",
-          "description": "The connection of an existing SFTP file source, without its password, private key or passphrase. Only the given members change.",
+          "description": "The connection of an existing SFTP file source, without its password, private key, passphrase or host key fingerprint, which a person sets on its page. Only the given members change.",
           "properties": {
             "host": { "type": "string", "description": "The SFTP server's host name." },
             "port": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "The port." },
@@ -233,7 +233,7 @@ public sealed class SaveAIFileSourceTool : AIFunction
     private static string DescribeCredentials(IServiceProvider services, FileSource fileSource)
     {
         if (string.Equals(fileSource.Source, FileSourceToolSupport.FtpConnectorName, StringComparison.OrdinalIgnoreCase) &&
-            !FileSourceToolSupport.HasSecret(FileSourceToolSupport.ReadConnection(fileSource, FileSourceToolSupport.FtpConnectionKey), "Password"))
+            !FileSourceToolSupport.HasSecret(fileSource, FileSourceToolSupport.ReadConnection(fileSource, FileSourceToolSupport.FtpConnectionKey), "Password"))
         {
             return $"No FTP password is stored. If the server needs one, a person enters it on the file source's page: {FileSourceToolSupport.GetEditPath(services, fileSource.ItemId)}";
         }
@@ -514,7 +514,7 @@ public sealed class SaveAIFileSourceTool : AIFunction
         // A stored password goes wherever the host points, so the host cannot move while one is stored. It is also
         // only as safe as the connection it travels on, so the encryption and the certificate check cannot be turned
         // off while one is stored.
-        if (FileSourceToolSupport.FtpSecretMembers.Any(member => FileSourceToolSupport.HasSecret(stored, member)))
+        if (FileSourceToolSupport.FtpSecretMembers.Any(member => FileSourceToolSupport.HasSecret(current, stored, member)))
         {
             if (Moved(stored, connection, "Host", "Port"))
             {
@@ -561,18 +561,18 @@ public sealed class SaveAIFileSourceTool : AIFunction
             errors.Add("A username is required: give it in sftp.username.");
         }
 
-        if (!FileSourceToolSupport.HasSecret(connection, "Password") && !FileSourceToolSupport.HasSecret(connection, "PrivateKey"))
+        if (!FileSourceToolSupport.HasSecret(current, connection, "Password") && !FileSourceToolSupport.HasSecret(current, connection, "PrivateKey"))
         {
             errors.Add("The file source has no password or private key. A person provides one on the file source's page.");
         }
 
-        if (FileSourceToolSupport.SftpSecretMembers.Any(member => FileSourceToolSupport.HasSecret(stored, member)) &&
+        if (FileSourceToolSupport.SftpSecretMembers.Any(member => FileSourceToolSupport.HasSecret(current, stored, member)) &&
             Moved(stored, connection, "Host", "Port"))
         {
             errors.Add("The file source stores an SFTP password or key, which would be sent to the new server. Change the host or the port on the file source's page, where the credential is entered again.");
         }
 
-        if (FileSourceToolSupport.HasSecret(stored, FileSourceToolSupport.SftpProxySecretMember) &&
+        if (FileSourceToolSupport.HasSecret(current, stored, FileSourceToolSupport.SftpProxySecretMember) &&
             Moved(stored, connection, "ProxyHost", "ProxyPort"))
         {
             errors.Add("The file source stores a proxy password, which would be sent to the new proxy. Change the proxy on the file source's page.");

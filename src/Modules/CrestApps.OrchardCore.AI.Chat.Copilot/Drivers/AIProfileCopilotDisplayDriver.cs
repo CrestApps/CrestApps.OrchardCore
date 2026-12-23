@@ -61,7 +61,7 @@ internal sealed class AIProfileCopilotDisplayDriver : DisplayDriver<AIProfile>
             // Load site-level settings to determine auth mode.
             var siteSettings = await _siteService.GetSettingsAsync<CopilotSettings>();
             model.AuthenticationType = siteSettings.AuthenticationType;
-            model.IsCopilotConfigured = siteSettings.IsConfigured();
+            model.IsCopilotConfigured = siteSettings.IsConfigured(await _siteService.GetSettingsAsync<CopilotSecretSettings>());
 
             if (!model.IsCopilotConfigured)
             {

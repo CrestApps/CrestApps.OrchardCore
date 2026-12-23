@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.DataConnectors.SqlServer.ViewModels;
 
@@ -30,7 +31,7 @@ public class SqlServerConnectionViewModel
     /// <summary>
     /// Gets or sets a new password or client secret; empty keeps the stored one.
     /// </summary>
-    public string Password { get; set; }
+    public SecretInputViewModel Password { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the traffic is encrypted.

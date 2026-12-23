@@ -4,6 +4,7 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Asterisk;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.Asterisk.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.WebUtilities;
@@ -105,7 +106,7 @@ internal sealed class AriRestContractHarness
 
         return new AsteriskAriClient(
             SiteServiceFactory.Create(settings),
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider),
             new StubHttpClientFactory(new StubHttpMessageHandler(Respond)),
             options,
             shellSettings,

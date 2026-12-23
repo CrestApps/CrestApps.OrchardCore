@@ -260,7 +260,7 @@ public sealed class BankDebitsJourneyTests
         await Expect(store.Page.Locator("body")).ToContainTextAsync("It is still verified for debits");
         Assert.DoesNotContain(corrected, await store.Page.ContentAsync(), StringComparison.Ordinal);
         await CheckAsync(store, "bank-debits-admin-account-corrected");
-        await OpenAsync(store, $"Admin/banking/accounts?Search={corrected[^4..]}");
+        await OpenAccountListAsync(store, $"Bank account ending in {corrected[^4..]}");
         await Expect(store.Page.Locator("body")).ToContainTextAsync("Check before paying");
         await Expect(store.Page.Locator("body")).ToContainTextAsync($"Bank account ending in {corrected[^4..]}");
         await CheckAsync(store, "bank-debits-admin-account-to-check");
@@ -343,6 +343,22 @@ public sealed class BankDebitsJourneyTests
         var response = await page.GotoAsync(path);
 
         Assert.True(response?.Ok, $"{path} answered {response?.Status}.");
+    }
+
+    // Other tests leave bank accounts on the site too, so the account may be on a later page of the list.
+    private static async Task OpenAccountListAsync(SitePage page, string name)
+    {
+        for (var number = 1; number <= 20; number++)
+        {
+            await OpenAsync(page, $"Admin/banking/accounts?pagenum={number}");
+
+            if (await page.Page.GetByText(name).CountAsync() > 0)
+            {
+                return;
+            }
+        }
+
+        Assert.Fail($"The list doesn't show {name}.");
     }
 
     // Does what opens another page, and waits until that page is there: the one before may be idle already.

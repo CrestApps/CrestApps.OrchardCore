@@ -975,6 +975,7 @@ const sidebars = {
                 'modules/pdf',
                 'modules/personal-data',
                 'modules/signing-keys',
+                'modules/credentials-and-secrets',
                 'modules/tenant-hierarchy',
                 'modules/webhooks',
                 'modules/outreach',

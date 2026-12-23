@@ -16,7 +16,8 @@ internal sealed class TaxJarSettingsSchema : SiteSettingsSchemaBase
             .Type(SchemaValueType.Object)
             .Description("The TaxJar account sales tax is worked out with, under Commerce › Taxation › TaxJar.")
             .Properties(
-                ("ApiKey", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The TaxJar API token. It is stored encrypted with this tenant's data protection keys, so a plain value set by the Settings step can't be read: set it in the admin.")),
+                ("ApiKey", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The TaxJar API token. It is stored encrypted with this tenant's data protection keys, so a plain value set by the Settings step can't be read: name a secret in 'ApiKeySecretName' or set it in the admin.")),
+                ("ApiKeySecretName", SecretName("TaxJar API token")),
                 ("UseSandbox", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether TaxJar's sandbox answers, for a sandbox token.")),
                 ("Countries", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The two-letter codes of the countries TaxJar works tax out for; orders to the others are taxed by the store's own rules.")))
             .AdditionalProperties(true);

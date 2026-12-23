@@ -16,6 +16,7 @@ using CrestApps.OrchardCore.AI.Mcp.Migrations;
 using CrestApps.OrchardCore.AI.Mcp.Recipes;
 using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -53,6 +54,9 @@ public sealed class Startup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Runs before the handler AddCoreAIMcpClient adds.
+        services.AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionSignInHandler>();
+
         services
             .AddCoreAIMcpClient(includeStdIoTransport: false)
             .AddCoreAIMcpClientStoresYesSql()
@@ -64,6 +68,7 @@ public sealed class Startup : StartupBase
             .AddNavigationProvider<McpAdminMenu>()
             .AddPermissionProvider<McpPermissionsProvider>()
             .AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionHandler>()
+            .AddScoped<ICatalogEntryHandler<McpConnection>, ImportedCredentialHandler<McpConnection>>()
             .AddDisplayDriver<McpConnection, McpConnectionDisplayDriver>()
             .AddDisplayDriver<McpConnection, SseMcpConnectionDisplayDriver>();
     }
@@ -162,7 +167,8 @@ public sealed class McpServerStartup : StartupBase
         // Register the authorization handler for MCP server.
         services.AddScoped<IAuthorizationHandler, McpServerAuthorizationHandler>();
 
-        // Register API key authentication scheme.
+        // Register API key authentication scheme. The key kept in a secret is read once for the tenant every few seconds.
+        services.AddSingleton<McpServerApiKeyCache>();
         services.AddAuthentication()
             .AddScheme<McpApiKeyAuthenticationOptions, McpApiKeyAuthenticationHandler>(
                 McpApiKeyAuthenticationDefaults.AuthenticationScheme, options => { });
@@ -175,6 +181,7 @@ public sealed class McpServerStartup : StartupBase
         // Register MCP Resource services.
         services.AddNavigationProvider<McpResourcesAdminMenu>()
             .AddScoped<ICatalogEntryHandler<McpResource>, McpResourceHandler>()
+            .AddScoped<ICatalogEntryHandler<McpResource>, ImportedCredentialHandler<McpResource>>()
             .AddDisplayDriver<McpResource, McpResourceDisplayDriver>();
 
         // Register the file provider resolver.

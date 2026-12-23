@@ -55,7 +55,7 @@ internal static class CopilotAuthEndpoints
         {
             isAuthenticated,
             gitHubUsername,
-            isConfigured = settings.IsConfigured(),
+            isConfigured = settings.IsConfigured(await siteService.GetSettingsAsync<CopilotSecretSettings>()),
         });
     }
 
