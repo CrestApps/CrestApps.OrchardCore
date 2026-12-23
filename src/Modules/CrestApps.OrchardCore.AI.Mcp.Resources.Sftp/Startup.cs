@@ -42,27 +42,43 @@ public sealed class Startup : StartupBase
         });
 
         services.Configure<McpResourceSecretOptions>(options
-            => options.Metadata[nameof(SftpConnectionMetadata)] = new McpResourceCredentials(SftpResourceConstants.DataProtectionPurpose, IsSameServer));
+            => options.Add(new McpResourceCredentials(
+                SftpResourceConstants.Type,
+                typeof(SftpConnectionMetadata),
+                nameof(SftpConnectionMetadata.Host),
+                SftpResourceConstants.DataProtectionPurpose,
+                IsSameServer)));
         services.AddDisplayDriver<McpResource, SftpResourceDisplayDriver>();
         services.AddScoped<IMcpResourceHandler, SftpMcpResourceHandler>();
     }
 
     private static bool IsSameServer(JsonObject stored, JsonObject incoming, string credential)
     {
-        var sameProxy = McpResourceCredentials.IsSameAddress(stored, incoming, nameof(SftpConnectionMetadata.ProxyHost), nameof(SftpConnectionMetadata.ProxyPort), defaultPort: null) &&
-            string.Equals(GetText(stored, nameof(SftpConnectionMetadata.ProxyType)), GetText(incoming, nameof(SftpConnectionMetadata.ProxyType)), StringComparison.OrdinalIgnoreCase);
+        var sameProxy = IsSameProxy(stored, incoming);
 
         if (string.Equals(credential, nameof(SftpConnectionMetadata.ProxyPassword), StringComparison.OrdinalIgnoreCase))
         {
             return sameProxy;
         }
 
-        // Through another proxy, another server can answer at the same address. Only the host key tells them apart, so the
-        // two can't change together.
-        return McpResourceCredentials.IsSameAddress(stored, incoming, nameof(SftpConnectionMetadata.Host), nameof(SftpConnectionMetadata.Port), defaultPort: 22) &&
-            (sameProxy || string.Equals(GetText(stored, nameof(SftpConnectionMetadata.HostKeyFingerprint)), GetText(incoming, nameof(SftpConnectionMetadata.HostKeyFingerprint)), StringComparison.Ordinal));
+        // Through another proxy, another server can answer at the same address. The host key would tell them apart, but an
+        // earlier import may have changed it.
+        return sameProxy &&
+            McpResourceCredentials.IsSameAddress(stored, incoming, nameof(SftpConnectionMetadata.Host), nameof(SftpConnectionMetadata.Port), defaultPort: 22);
     }
 
-    private static string GetText(JsonObject metadata, string name)
-        => McpResourceCredentials.GetText(metadata, name);
+    private static bool IsSameProxy(JsonObject stored, JsonObject incoming)
+    {
+        var storedType = GetProxyType(stored);
+        var incomingType = GetProxyType(incoming);
+
+        return string.Equals(storedType, incomingType, StringComparison.OrdinalIgnoreCase) &&
+            (storedType is null || McpResourceCredentials.IsSameAddress(stored, incoming, nameof(SftpConnectionMetadata.ProxyHost), nameof(SftpConnectionMetadata.ProxyPort), defaultPort: null));
+    }
+
+    // No proxy is written as "None" or left out.
+    private static string GetProxyType(JsonObject metadata)
+        => McpResourceCredentials.GetText(metadata, nameof(SftpConnectionMetadata.ProxyType)) is { } type && !string.Equals(type, "None", StringComparison.OrdinalIgnoreCase)
+            ? type
+            : null;
 }

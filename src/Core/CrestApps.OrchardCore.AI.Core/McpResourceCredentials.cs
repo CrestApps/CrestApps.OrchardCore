@@ -13,19 +13,51 @@ public sealed class McpResourceCredentials
     /// <summary>
     /// Initializes a new instance of the <see cref="McpResourceCredentials"/> class.
     /// </summary>
+    /// <param name="resourceType">The type of the resources that use the metadata object, which is their source, such as <c>ftp</c>.</param>
+    /// <param name="metadataType">The type of the metadata object, such as <c>FtpConnectionMetadata</c>.</param>
+    /// <param name="hostName">
+    /// The name of the member that holds the host. An import without it changes only the settings it brings.
+    /// </param>
     /// <param name="dataProtectionPurpose">The purpose the feature reads the credentials back with.</param>
     /// <param name="isSameServer">
     /// Returns whether the credential with the given name is sent to the same server by the stored metadata object and by the
     /// one an import brings. When it is not, the stored credential is not kept.
     /// </param>
-    public McpResourceCredentials(string dataProtectionPurpose, Func<JsonObject, JsonObject, string, bool> isSameServer)
+    public McpResourceCredentials(string resourceType, Type metadataType, string hostName, string dataProtectionPurpose, Func<JsonObject, JsonObject, string, bool> isSameServer)
     {
+        ArgumentException.ThrowIfNullOrEmpty(resourceType);
+        ArgumentNullException.ThrowIfNull(metadataType);
+        ArgumentException.ThrowIfNullOrEmpty(hostName);
         ArgumentException.ThrowIfNullOrEmpty(dataProtectionPurpose);
         ArgumentNullException.ThrowIfNull(isSameServer);
 
+        ResourceType = resourceType;
+        MetadataName = metadataType.Name;
+        MemberNames = metadataType.GetProperties().Select(property => property.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HostName = hostName;
         DataProtectionPurpose = dataProtectionPurpose;
         _isSameServer = isSameServer;
     }
+
+    /// <summary>
+    /// Gets the type of the resources that use the metadata object.
+    /// </summary>
+    public string ResourceType { get; }
+
+    /// <summary>
+    /// Gets the name of the metadata object in the properties of a resource.
+    /// </summary>
+    public string MetadataName { get; }
+
+    /// <summary>
+    /// Gets the names of the members of the metadata object, found ignoring case.
+    /// </summary>
+    public IReadOnlySet<string> MemberNames { get; }
+
+    /// <summary>
+    /// Gets the name of the member that holds the host.
+    /// </summary>
+    public string HostName { get; }
 
     /// <summary>
     /// Gets the purpose the feature reads the credentials back with.

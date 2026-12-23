@@ -19,10 +19,22 @@ public static class RemoteServerAddress
             return true;
         }
 
-        return Uri.TryCreate(current.Trim(), UriKind.Absolute, out var currentAddress) &&
-            Uri.TryCreate(next?.Trim(), UriKind.Absolute, out var nextAddress) &&
-            string.Equals(currentAddress.Scheme, nextAddress.Scheme, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(currentAddress.IdnHost, nextAddress.IdnHost, StringComparison.OrdinalIgnoreCase) &&
-            currentAddress.Port == nextAddress.Port;
+        if (!Uri.TryCreate(current.Trim(), UriKind.Absolute, out var currentAddress) ||
+            !Uri.TryCreate(next?.Trim(), UriKind.Absolute, out var nextAddress))
+        {
+            return false;
+        }
+
+        try
+        {
+            return string.Equals(currentAddress.Scheme, nextAddress.Scheme, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(currentAddress.IdnHost, nextAddress.IdnHost, StringComparison.OrdinalIgnoreCase) &&
+                currentAddress.Port == nextAddress.Port;
+        }
+        catch (UriFormatException)
+        {
+            // An address can be created with a host that has no international form, and only says so when that is read.
+            return false;
+        }
     }
 }

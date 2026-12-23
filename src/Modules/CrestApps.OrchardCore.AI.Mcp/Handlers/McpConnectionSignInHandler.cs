@@ -9,10 +9,10 @@ using CrestApps.Core.Models;
 namespace CrestApps.OrchardCore.AI.Mcp.Handlers;
 
 /// <summary>
-/// Keeps the sign-in of a remote connection when an update says nothing about it. CrestApps.Core rebuilds the sign-in from
+/// Keeps the sign-in settings of a remote connection that an update leaves out. CrestApps.Core rebuilds the sign-in from
 /// the data of every update. The editor and the AI tools pass none, because they have changed the connection itself, and a
-/// recipe may only set the title. Everything but the credentials, such as the user name and the key's header, would be
-/// lost. This handler runs before the one of CrestApps.Core and hands it the values the connection has.
+/// recipe may only set the title or rotate the key. Everything but the credentials, such as the user name and the key's
+/// header, would be lost. This handler runs before the one of CrestApps.Core and hands it the values the connection has.
 /// </summary>
 internal sealed class McpConnectionSignInHandler : CatalogEntryHandlerBase<McpConnection>
 {
@@ -30,16 +30,16 @@ internal sealed class McpConnectionSignInHandler : CatalogEntryHandlerBase<McpCo
 
     public override Task UpdatingAsync(UpdatingContext<McpConnection> context, CancellationToken cancellationToken = default)
     {
-        // A recipe that sends settings says there what the sign-in is.
+        // A recipe that sends the endpoint describes the whole connection, and says there what the sign-in is.
         if (context.Data is JsonObject data &&
-            !McpConnectionImportHandler.HasSseSettings(data) &&
+            !McpConnectionImportHandler.BringsSetting(data, nameof(SseMcpConnectionMetadata.Endpoint)) &&
             context.Model.Source == McpConstants.TransportTypes.Sse &&
             context.Model.TryGet<SseMcpConnectionMetadata>(out var metadata) &&
             JsonSerializer.SerializeToNode(metadata) is JsonObject stored)
         {
             foreach (var field in _fields)
             {
-                if (stored[field] is { } value)
+                if (stored[field] is { } value && !McpConnectionImportHandler.BringsSetting(data, field))
                 {
                     data[field] = value.DeepClone();
                 }

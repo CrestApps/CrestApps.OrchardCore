@@ -12,4 +12,15 @@ public sealed class McpResourceSecretOptions
     /// <c>FtpConnectionMetadata</c>.
     /// </summary>
     public IDictionary<string, McpResourceCredentials> Metadata { get; } = new Dictionary<string, McpResourceCredentials>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Adds the description of a metadata object, or replaces the one it has.
+    /// </summary>
+    /// <param name="credentials">The description.</param>
+    public void Add(McpResourceCredentials credentials)
+    {
+        ArgumentNullException.ThrowIfNull(credentials);
+
+        Metadata[credentials.MetadataName] = credentials;
+    }
 }

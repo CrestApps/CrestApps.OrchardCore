@@ -7,13 +7,15 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Core.Security;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Handlers;
 
 /// <summary>
 /// Prepares the data of a recipe for the settings handler of CrestApps.Core, which it runs before. That handler finds the
 /// settings by their exact names, so names written in another case are corrected. It also keeps a stored credential the
-/// data leaves out, so one that was entered for another server is removed first.
+/// data leaves out, so one that was entered for another server is removed first. A handler that throws is only logged and
+/// the next one still runs, so when the servers can't be compared nothing that is stored is kept.
 /// </summary>
 internal sealed class McpConnectionImportHandler : CatalogEntryHandlerBase<McpConnection>
 {
@@ -35,6 +37,17 @@ internal sealed class McpConnectionImportHandler : CatalogEntryHandlerBase<McpCo
         .. _tokenEndpointCredentials,
     ];
 
+    private readonly ILogger _logger;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="McpConnectionImportHandler"/> class.
+    /// </summary>
+    /// <param name="logger">The logger.</param>
+    public McpConnectionImportHandler(ILogger<McpConnectionImportHandler> logger)
+    {
+        _logger = logger;
+    }
+
     public override Task InitializingAsync(InitializingContext<McpConnection> context, CancellationToken cancellationToken = default)
     {
         CorrectNames(context.Data);
@@ -55,55 +68,102 @@ internal sealed class McpConnectionImportHandler : CatalogEntryHandlerBase<McpCo
     }
 
     /// <summary>
-    /// Returns whether the data of an update has a setting of a remote connection. Data without any, such as a recipe that
-    /// only sets the title, says nothing about the sign-in.
+    /// Returns whether the data of an update has a setting of a remote connection, at the top or in its settings object.
     /// </summary>
     /// <param name="data">The data of the update.</param>
-    internal static bool HasSseSettings(JsonObject data)
-    {
-        var settings = GetSettings<SseMcpConnectionMetadata>(data);
+    /// <param name="name">The name of the setting.</param>
+    internal static bool BringsSetting(JsonObject data, string name)
+        => data.ContainsKey(name) || GetSettings<SseMcpConnectionMetadata>(data)?.ContainsKey(name) == true;
 
-        return _sseNames.Any(name => data.ContainsKey(name) || settings?.ContainsKey(name) == true);
+    private void RemoveCredentialsOfAnotherServer(McpConnection connection, JsonObject data)
+    {
+        // Data without any setting, such as a recipe that only sets the title, says nothing about the server.
+        if (!_sseNames.Any(name => BringsSetting(data, name)))
+        {
+            return;
+        }
+
+        try
+        {
+            var stored = connection.GetOrCreate<SseMcpConnectionMetadata>();
+
+            RemoveCredentials(connection, stored, data, GetMovedCredentials(stored, data));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "The stored settings of the MCP connection '{ConnectionId}' can't be compared with the imported ones, so none of them are kept.", connection.ItemId.SanitizeLogValue());
+
+            connection.Remove<SseMcpConnectionMetadata>();
+            RemoveCredentials(connection, stored: null, data, _credentials);
+        }
     }
 
-    private static void RemoveCredentialsOfAnotherServer(McpConnection connection, JsonObject data)
+    private static string[] GetMovedCredentials(SseMcpConnectionMetadata stored, JsonObject data)
     {
-        if (!HasSseSettings(data) || !connection.TryGet<SseMcpConnectionMetadata>(out var stored))
-        {
-            return;
-        }
-
         var settings = GetSettings<SseMcpConnectionMetadata>(data);
-
-        // Without an endpoint in the data the connection keeps its own, but it loses its token endpoint.
         var endpoint = data.TryGetUriValue(settings, nameof(SseMcpConnectionMetadata.Endpoint), out var newEndpoint) ? newEndpoint : stored.Endpoint;
-        _ = data.TryGetTrimmedStringValue(settings, nameof(SseMcpConnectionMetadata.OAuth2TokenEndpoint), out var tokenEndpoint);
 
-        string[] moved = !RemoteServerAddress.IsSameServer(stored.Endpoint?.ToString(), endpoint?.ToString())
-            ? _credentials
-            : !RemoteServerAddress.IsSameServer(stored.OAuth2TokenEndpoint, tokenEndpoint)
-                ? _tokenEndpointCredentials
-                : [];
+        if (Moves(stored.Endpoint?.ToString(), endpoint?.ToString()))
+        {
+            return _credentials;
+        }
 
-        if (moved.Length == 0 || JsonSerializer.SerializeToNode(stored) is not JsonObject metadata)
+        // Data that has the endpoint describes the whole connection, so without a token endpoint it removes the stored one.
+        if (!data.TryGetTrimmedStringValue(settings, nameof(SseMcpConnectionMetadata.OAuth2TokenEndpoint), out var tokenEndpoint) &&
+            !BringsSetting(data, nameof(SseMcpConnectionMetadata.Endpoint)))
+        {
+            tokenEndpoint = stored.OAuth2TokenEndpoint;
+        }
+
+        return Moves(stored.OAuth2TokenEndpoint, tokenEndpoint) ? _tokenEndpointCredentials : [];
+    }
+
+    // An address that was cleared by an earlier import leaves the names of the secrets behind, so a new one is a move too.
+    private static bool Moves(string stored, string next)
+        => string.IsNullOrWhiteSpace(stored)
+            ? !string.IsNullOrWhiteSpace(next)
+            : !RemoteServerAddress.IsSameServer(stored, next);
+
+    private void RemoveCredentials(McpConnection connection, SseMcpConnectionMetadata stored, JsonObject data, string[] credentials)
+    {
+        if (credentials.Length == 0)
         {
             return;
         }
+
+        var metadata = stored is null ? null : JsonSerializer.SerializeToNode(stored) as JsonObject;
 
         // A secret the data names itself is for the new server.
         var named = SecretReferencesExtensions.GetCredentialsInSecrets(data[nameof(McpConnection.Properties)] as JsonObject).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var settings = GetSettings<SseMcpConnectionMetadata>(data);
 
-        foreach (var credential in moved)
+        foreach (var credential in credentials)
         {
-            metadata.Remove(credential);
+            var removed = metadata?[credential] is not null;
 
-            if (!named.Contains(credential))
+            metadata?.Remove(credential);
+
+            if (named.Contains(credential))
             {
-                connection.SetSecretName(credential, null);
+                continue;
+            }
+
+            removed |= connection.GetStoredSecret(credential, protectedValue: null).SecretName is not null;
+            connection.SetSecretName(credential, null);
+
+            if (removed && !(data.TryGetTrimmedStringValue(settings, credential, out var brought) && brought is not null))
+            {
+                _logger.LogWarning(
+                    "The stored credential '{Credential}' of the MCP connection '{ConnectionId}' was removed, because an import changed the server it was entered for. Enter it again.",
+                    credential,
+                    connection.ItemId.SanitizeLogValue());
             }
         }
 
-        connection.Put(metadata.Deserialize<SseMcpConnectionMetadata>());
+        if (metadata is not null && connection.Has<SseMcpConnectionMetadata>())
+        {
+            connection.Put(metadata.Deserialize<SseMcpConnectionMetadata>());
+        }
     }
 
     private static void CorrectNames(JsonNode data)
@@ -116,6 +176,15 @@ internal sealed class McpConnectionImportHandler : CatalogEntryHandlerBase<McpCo
         CorrectNames(properties, [nameof(SseMcpConnectionMetadata), nameof(StdioMcpConnectionMetadata)]);
         CorrectNames(properties[nameof(SseMcpConnectionMetadata)] as JsonObject, _sseNames);
         CorrectNames(properties[nameof(StdioMcpConnectionMetadata)] as JsonObject, _stdioNames);
+
+        // A key of digits may be written as a number. As text, every handler sees that the data brings a credential.
+        if (properties[nameof(SseMcpConnectionMetadata)] is JsonObject settings)
+        {
+            foreach (var credential in _credentials.Where(name => settings[name]?.GetValueKind() == JsonValueKind.Number))
+            {
+                settings[credential] = settings[credential].ToString();
+            }
+        }
     }
 
     private static void CorrectNames(JsonObject json, string[] names)

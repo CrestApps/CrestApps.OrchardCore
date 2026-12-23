@@ -258,12 +258,7 @@ public sealed class McpRecipeCredentialTests
         // Arrange
         using var site = Site.Create();
         await site.ImportResourceAsync(FtpResource("clear-password"));
-        var export = await RecipeRoundTrip.ExportAsync(
-            new McpResourceDeploymentSource(
-                site.Services.GetRequiredService<ICatalog<McpResource>>(),
-                site.Services.GetServices<IMcpResourceHandler>(),
-                NullLogger<McpResourceDeploymentSource>.Instance),
-            new McpResourceDeploymentStep { IncludeAll = true });
+        var export = await site.ExportResourcesAsync();
         export["Resources"][0]["Properties"][nameof(FtpConnectionMetadata)]["Username"] = "writer";
 
         // Act
@@ -361,10 +356,7 @@ public sealed class McpRecipeCredentialTests
     {
         // Arrange
         using var site = Site.Create();
-        var connection = new McpConnection { ItemId = ConnectionId, Source = McpConstants.TransportTypes.Sse, DisplayText = "Documentation" };
-        connection.Put(SseMetadata("ApiKey").Deserialize<SseMcpConnectionMetadata>(ExtensibleEntityExtensions.JsonSerializerOptions));
-        connection.SetSecretName("ApiKey", "Mcp.ApiKey");
-        site.ConnectionStore.Entries.Add(connection);
+        site.StoreConnection("ApiKey", "ApiKey", "Mcp.ApiKey");
         var moved = SseMetadata("ApiKey");
         moved["Endpoint"] = "https://other.example.com/sse";
         var update = SseConnection(moved);
@@ -457,7 +449,7 @@ public sealed class McpRecipeCredentialTests
     [Theory]
     [InlineData("Host", "other.example.com", false, true)]
     [InlineData("HostKeyFingerprint", "SHA256:other", true, true)]
-    [InlineData("ProxyHost", "other.example.com", true, false)]
+    [InlineData("ProxyHost", "other.example.com", false, false)]
     [InlineData("Port", 22, true, true)]
     public async Task McpResourceStep_WhenTheSftpServerOrProxyChanges_ShouldNotKeepItsSecrets(string member, object value, bool keepsPassword, bool keepsProxyPassword)
     {
@@ -593,6 +585,451 @@ public sealed class McpRecipeCredentialTests
         Assert.Equal("Sftp.Proxy", stored.GetStoredSecret("ProxyPassword", null).SecretName);
     }
 
+    [Theory]
+    [InlineData("https://a\u0378.example/sse")]
+    [InlineData("")]
+    [InlineData("not an address")]
+    public async Task McpConnectionStep_WhenTheEndpointMovesInTwoImports_ShouldNotKeepTheCredential(string between)
+    {
+        // Arrange
+        using var site = Site.Create();
+        var metadata = SseMetadata("Basic");
+        metadata["BasicPassword"] = "clear-password";
+        await site.ImportConnectionAsync(SseConnection(metadata));
+        Assert.Single(site.ConnectionStore.Entries).SetSecretName("ApiKey", "Mcp.ApiKey");
+
+        // Act
+        foreach (var endpoint in new[] { between, "https://other.example.com/sse" })
+        {
+            await site.ImportConnectionAsync(SseUpdate(new JsonObject { ["Endpoint"] = endpoint, ["AuthenticationType"] = "Basic", ["BasicUsername"] = "reader" }));
+        }
+
+        // Assert
+        var connection = Assert.Single(site.ConnectionStore.Entries);
+        Assert.True(connection.TryGet<SseMcpConnectionMetadata>(out var stored));
+        Assert.Equal(new Uri("https://other.example.com/sse"), stored.Endpoint);
+        Assert.Null(stored.BasicPassword);
+        Assert.Null(connection.GetStoredSecret("ApiKey", null).SecretName);
+    }
+
+    [Fact]
+    public async Task McpConnectionStep_WhenTheSignInIsClearedFirst_ShouldNotKeepTheNameOfTheClientSecret()
+    {
+        // Arrange
+        using var site = Site.Create();
+        site.StoreConnection("OAuth2ClientCredentials", "OAuth2ClientSecret", "Mcp.ClientSecret");
+        var moved = SseMetadata("OAuth2ClientCredentials");
+        moved["OAuth2TokenEndpoint"] = "https://other.example.com/token";
+
+        // Act
+        await site.ImportConnectionAsync(SseConnection(SseMetadata("Anonymous")));
+        await site.ImportConnectionAsync(SseConnection(moved));
+
+        // Assert
+        Assert.Null(Assert.Single(site.ConnectionStore.Entries).GetStoredSecret("OAuth2ClientSecret", null).SecretName);
+    }
+
+    [Fact]
+    public async Task McpConnectionStep_WhenOnlyTheNameOfASecretIsStored_ShouldNotUseItForAnImportedServer()
+    {
+        // Arrange
+        using var site = Site.Create();
+        site.StoreConnection("ApiKey", "ApiKey", "Mcp.ApiKey").Remove<SseMcpConnectionMetadata>();
+
+        // Act
+        await site.ImportConnectionAsync(SseConnection(SseMetadata("ApiKey")));
+
+        // Assert
+        Assert.Null(Assert.Single(site.ConnectionStore.Entries).GetStoredSecret("ApiKey", null).SecretName);
+    }
+
+    [Fact]
+    public async Task McpConnectionStep_WhenOnlyTheKeyIsSent_ShouldKeepTheOtherSettings()
+    {
+        // Arrange
+        using var site = Site.Create();
+        var metadata = SseMetadata("ApiKey");
+        metadata["ApiKey"] = "first-key";
+        metadata["ApiKeyHeaderName"] = "X-Api-Key";
+        await site.ImportConnectionAsync(SseConnection(metadata));
+
+        // Act
+        var errors = await site.ImportConnectionAsync(SseUpdate(new JsonObject { ["ApiKey"] = "second-key" }));
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.True(Assert.Single(site.ConnectionStore.Entries).TryGet<SseMcpConnectionMetadata>(out var stored));
+        Assert.Equal("X-Api-Key", stored.ApiKeyHeaderName);
+        Assert.Equal(new Uri("https://mcp.example.com/sse"), stored.Endpoint);
+        Assert.Equal("second-key", site.Unprotect(McpConstants.DataProtectionPurpose, stored.ApiKey));
+    }
+
+    [Fact]
+    public async Task McpConnectionStep_WhenOnlyTheScopesAreSent_ShouldKeepTheClientSecret()
+    {
+        // Arrange
+        using var site = Site.Create();
+        var metadata = SseMetadata("OAuth2ClientCredentials");
+        metadata["OAuth2ClientSecret"] = "clear-client-secret";
+        await site.ImportConnectionAsync(SseConnection(metadata));
+
+        // Act
+        var errors = await site.ImportConnectionAsync(SseUpdate(new JsonObject { ["OAuth2Scopes"] = "read" }));
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.True(Assert.Single(site.ConnectionStore.Entries).TryGet<SseMcpConnectionMetadata>(out var stored));
+        Assert.Equal("read", stored.OAuth2Scopes);
+        Assert.Equal("https://mcp.example.com/token", stored.OAuth2TokenEndpoint);
+        Assert.Equal("clear-client-secret", site.Unprotect(McpConstants.DataProtectionPurpose, stored.OAuth2ClientSecret));
+    }
+
+    [Fact]
+    public async Task McpConnectionStep_WhenOnlyTheTokenEndpointIsSent_ShouldNotKeepTheClientSecret()
+    {
+        // Arrange
+        using var site = Site.Create();
+        var metadata = SseMetadata("OAuth2ClientCredentials");
+        metadata["OAuth2ClientSecret"] = "clear-client-secret";
+        await site.ImportConnectionAsync(SseConnection(metadata));
+
+        // Act
+        await site.ImportConnectionAsync(SseUpdate(new JsonObject { ["OAuth2TokenEndpoint"] = "https://other.example.com/token" }));
+
+        // Assert
+        Assert.True(Assert.Single(site.ConnectionStore.Entries).TryGet<SseMcpConnectionMetadata>(out var stored));
+        Assert.Equal("https://other.example.com/token", stored.OAuth2TokenEndpoint);
+        Assert.Null(stored.OAuth2ClientSecret);
+    }
+
+    [Fact]
+    public async Task McpConnectionStep_WhenTheEndpointIsAtTheTopOfTheData_ShouldNotKeepTheCredential()
+    {
+        // Arrange
+        using var site = Site.Create();
+        var metadata = SseMetadata("ApiKey");
+        metadata["ApiKey"] = "clear-api-key";
+        await site.ImportConnectionAsync(SseConnection(metadata));
+
+        // Act
+        await site.ImportConnectionAsync(new JsonObject { ["ItemId"] = ConnectionId, ["Endpoint"] = "https://other.example.com/sse" });
+
+        // Assert
+        Assert.True(Assert.Single(site.ConnectionStore.Entries).TryGet<SseMcpConnectionMetadata>(out var stored));
+        Assert.Equal(new Uri("https://other.example.com/sse"), stored.Endpoint);
+        Assert.Null(stored.ApiKey);
+    }
+
+    [Fact]
+    public async Task McpConnectionStep_WhenAKeyIsANumber_ShouldReplaceTheSecretWithIt()
+    {
+        // Arrange
+        using var site = Site.Create();
+        site.StoreConnection("ApiKey", "ApiKey", "Mcp.ApiKey");
+        var update = SseMetadata("ApiKey");
+        update["ApiKey"] = 12345678;
+
+        // Act
+        await site.ImportConnectionAsync(SseConnection(update));
+
+        // Assert
+        var entry = Assert.Single(site.ConnectionStore.Entries);
+        Assert.True(entry.TryGet<SseMcpConnectionMetadata>(out var stored));
+        Assert.Equal("12345678", site.Unprotect(McpConstants.DataProtectionPurpose, stored.ApiKey));
+        Assert.Null(entry.GetStoredSecret("ApiKey", null).SecretName);
+    }
+
+    // Before credentials were converted to text, a recipe could store a number that nothing can read back.
+    [Fact]
+    public async Task McpConnectionStep_WhenTheStoredSettingsAreUnreadable_ShouldRepairThem()
+    {
+        // Arrange
+        using var site = Site.Create();
+        var connection = new McpConnection { ItemId = ConnectionId, Source = McpConstants.TransportTypes.Sse, DisplayText = "Documentation" };
+        connection.Properties[nameof(SseMcpConnectionMetadata)] = new JsonObject { ["Endpoint"] = "https://old.example.com/sse", ["ApiKey"] = 12345678 };
+        connection.SetSecretName("BasicPassword", "Mcp.Password");
+        site.ConnectionStore.Entries.Add(connection);
+        var metadata = SseMetadata("ApiKey");
+        metadata["ApiKey"] = "clear-api-key";
+
+        // Act
+        var errors = await site.ImportConnectionAsync(SseConnection(metadata));
+
+        // Assert
+        Assert.Empty(errors);
+        var entry = Assert.Single(site.ConnectionStore.Entries);
+        Assert.True(entry.TryGet<SseMcpConnectionMetadata>(out var stored));
+        Assert.Equal("clear-api-key", site.Unprotect(McpConstants.DataProtectionPurpose, stored.ApiKey));
+        Assert.Null(entry.GetStoredSecret("BasicPassword", null).SecretName);
+    }
+
+    [Fact]
+    public async Task McpResourceStep_WhenTheHostKeyAndThenTheProxyChange_ShouldNotKeepThePassword()
+    {
+        // Arrange
+        using var site = Site.Create();
+        await site.ImportResourceAsync(SftpResource("clear-password", null));
+        var first = SftpResource(null, null);
+        first["Properties"][nameof(SftpConnectionMetadata)]["HostKeyFingerprint"] = "SHA256:other";
+        var second = first.DeepClone().AsObject();
+        second["Properties"][nameof(SftpConnectionMetadata)]["ProxyHost"] = "other.example.com";
+
+        // Act
+        await site.ImportResourceAsync(first);
+        await site.ImportResourceAsync(second);
+
+        // Assert
+        Assert.True(Assert.Single(site.ResourceStore.Entries).TryGet<SftpConnectionMetadata>(out var stored));
+        Assert.Equal("other.example.com", stored.ProxyHost);
+        Assert.True(string.IsNullOrEmpty(stored.Password));
+    }
+
+    [Theory]
+    [InlineData(null, "None")]
+    [InlineData("None", null)]
+    public async Task McpResourceStep_WhenNoProxyIsWrittenInAnotherWay_ShouldKeepThePassword(string before, string after)
+    {
+        // Arrange
+        using var site = Site.Create();
+        await site.ImportResourceAsync(WithoutProxy(SftpResource("clear-password", null), before));
+
+        // Act
+        await site.ImportResourceAsync(WithoutProxy(SftpResource(null, null), after));
+
+        // Assert
+        Assert.True(Assert.Single(site.ResourceStore.Entries).TryGet<SftpConnectionMetadata>(out var stored));
+        Assert.Equal("clear-password", site.Unprotect(SftpResourceConstants.DataProtectionPurpose, stored.Password));
+
+        static JsonObject WithoutProxy(JsonObject resource, string proxyType)
+        {
+            var metadata = resource["Properties"][nameof(SftpConnectionMetadata)].AsObject();
+            metadata["ProxyType"] = proxyType;
+            metadata.Remove("ProxyHost");
+            metadata.Remove("ProxyPort");
+
+            return resource;
+        }
+    }
+
+    [Theory]
+    [InlineData("ftpConnectionMetadata", "Host", "Password")]
+    [InlineData("FtpConnectionMetadata", "host", "password")]
+    public async Task McpResourceStep_WhenNamesAreInAnotherCase_ShouldExportNoPasswordAndKeepItOnReimport(string metadataName, string host, string password)
+    {
+        // Arrange
+        using var site = Site.Create();
+        await site.ImportResourceAsync(Resource(FtpResourceConstants.Type, metadataName, new JsonObject
+        {
+            [host] = "ftp.example.com",
+            ["Username"] = "reader",
+            [password] = "clear-password",
+        }));
+        Assert.True(Assert.Single(site.ResourceStore.Entries).TryGet<FtpConnectionMetadata>(out var imported));
+
+        // Act
+        var export = await site.ExportResourcesAsync();
+        await site.RunAsync<McpResourceStep>(export);
+
+        // Assert
+        Assert.DoesNotContain(imported.Password, export.ToJsonString());
+        Assert.True(Assert.Single(site.ResourceStore.Entries).TryGet<FtpConnectionMetadata>(out var stored));
+        Assert.Equal("ftp.example.com", stored.Host);
+        Assert.Equal("clear-password", site.Unprotect(FtpResourceConstants.DataProtectionPurpose, stored.Password));
+    }
+
+    [Fact]
+    public async Task McpResourceStep_WhenANameIsThereInTwoCases_ShouldStillImportTheConnection()
+    {
+        // Arrange
+        using var site = Site.Create();
+        var resource = FtpResource("clear-password");
+        resource["Properties"][nameof(FtpConnectionMetadata)]["host"] = "other.example.com";
+
+        // Act
+        await site.ImportResourceAsync(resource);
+
+        // Assert
+        Assert.True(Assert.Single(site.ResourceStore.Entries).TryGet<FtpConnectionMetadata>(out var stored));
+        Assert.Equal("other.example.com", stored.Host);
+        Assert.Equal("clear-password", site.Unprotect(FtpResourceConstants.DataProtectionPurpose, stored.Password));
+    }
+
+    [Fact]
+    public async Task McpResourceStep_WhenNoHostIsSent_ShouldOnlyChangeTheSettingsItBrings()
+    {
+        // Arrange
+        using var site = Site.Create();
+        var resource = FtpResource("clear-password");
+        resource["Properties"][nameof(FtpConnectionMetadata)]["ValidateAnyCertificate"] = true;
+        await site.ImportResourceAsync(resource);
+
+        // Act
+        await site.ImportResourceAsync(Resource(FtpResourceConstants.Type, nameof(FtpConnectionMetadata), new JsonObject { ["Username"] = "writer" }));
+
+        // Assert
+        Assert.True(Assert.Single(site.ResourceStore.Entries).TryGet<FtpConnectionMetadata>(out var stored));
+        Assert.Equal("writer", stored.Username);
+        Assert.Equal("ftp.example.com", stored.Host);
+        Assert.Equal(2121, stored.Port);
+        Assert.True(stored.ValidateAnyCertificate);
+        Assert.Equal("clear-password", site.Unprotect(FtpResourceConstants.DataProtectionPurpose, stored.Password));
+    }
+
+    // The settings of the other feature have a password too, so they could be taken for the ones the secret belongs to.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task McpResourceStep_WhenItsFeatureIsOffAndTheServerChanges_ShouldNotKeepTheNameOfTheSecret(bool hasSettings)
+    {
+        // Arrange
+        using var site = Site.Create(withFtp: false);
+        var resource = new McpResource { ItemId = ResourceId, Source = FtpResourceConstants.Type, DisplayText = "Remote files" };
+
+        if (hasSettings)
+        {
+            resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Username = "reader" });
+        }
+
+        resource.Put(new SftpConnectionMetadata { Username = "reader" });
+        resource.SetSecretName("Password", "Ftp.Password");
+        site.ResourceStore.Entries.Add(resource);
+        var update = FtpResource(null);
+        update["Properties"][nameof(FtpConnectionMetadata)]["Host"] = "other.example.com";
+
+        // Act
+        await site.ImportResourceAsync(update);
+
+        // Assert
+        var stored = Assert.Single(site.ResourceStore.Entries);
+        Assert.Contains("other.example.com", JsonSerializer.Serialize(stored.Properties));
+        Assert.Null(stored.GetStoredSecret("Password", null).SecretName);
+    }
+
+    [Fact]
+    public async Task McpResourceStep_WhenOnlyThePortIsSent_ShouldNotKeepThePassword()
+    {
+        // Arrange
+        using var site = Site.Create();
+        await site.ImportResourceAsync(FtpResource("clear-password"));
+
+        // Act
+        await site.ImportResourceAsync(Resource(FtpResourceConstants.Type, nameof(FtpConnectionMetadata), new JsonObject { ["Port"] = 2122 }));
+
+        // Assert
+        Assert.True(Assert.Single(site.ResourceStore.Entries).TryGet<FtpConnectionMetadata>(out var stored));
+        Assert.Equal("ftp.example.com", stored.Host);
+        Assert.Equal(2122, stored.Port);
+        Assert.True(string.IsNullOrEmpty(stored.Password));
+    }
+
+    [Fact]
+    public async Task McpResourceStep_WhenTheHostIsSent_ShouldReplaceTheSettings()
+    {
+        // Arrange
+        using var site = Site.Create();
+        var resource = FtpResource("clear-password");
+        resource["Properties"][nameof(FtpConnectionMetadata)]["RetryAttempts"] = 5;
+        await site.ImportResourceAsync(resource);
+
+        // Act
+        await site.ImportResourceAsync(FtpResource(null));
+
+        // Assert
+        Assert.True(Assert.Single(site.ResourceStore.Entries).TryGet<FtpConnectionMetadata>(out var stored));
+        Assert.Null(stored.RetryAttempts);
+        Assert.Equal("clear-password", site.Unprotect(FtpResourceConstants.DataProtectionPurpose, stored.Password));
+    }
+
+    [Fact]
+    public async Task McpResourceStep_WhenOtherSettingsChange_ShouldKeepTheNameOfTheSecret()
+    {
+        // Arrange
+        using var site = Site.Create();
+        var resource = FtpResource(null);
+        resource["Properties"]["SecretReferences"] = SecretNames("Password", "Ftp.Password");
+        resource["Properties"]["CustomMetadata"] = new JsonObject { ["Note"] = "first" };
+        await site.ImportResourceAsync(resource);
+
+        // Act
+        await site.ImportResourceAsync(Resource(FtpResourceConstants.Type, "CustomMetadata", new JsonObject { ["Note"] = "second" }));
+
+        // Assert
+        var stored = Assert.Single(site.ResourceStore.Entries);
+        Assert.Contains("second", JsonSerializer.Serialize(stored.Properties));
+        Assert.Equal("Ftp.Password", stored.GetStoredSecret("Password", null).SecretName);
+    }
+
+    [Fact]
+    public async Task McpResourceStep_WhenAPasswordIsANumber_ShouldReplaceTheSecretWithIt()
+    {
+        // Arrange
+        using var site = Site.Create();
+        var resource = FtpResource(null);
+        resource["Properties"]["SecretReferences"] = SecretNames("Password", "Ftp.Password");
+        await site.ImportResourceAsync(resource);
+        var update = FtpResource(null);
+        update["Properties"][nameof(FtpConnectionMetadata)]["Password"] = 12345678;
+
+        // Act
+        await site.ImportResourceAsync(update);
+
+        // Assert
+        var entry = Assert.Single(site.ResourceStore.Entries);
+        Assert.True(entry.TryGet<FtpConnectionMetadata>(out var stored));
+        Assert.Equal("12345678", site.Unprotect(FtpResourceConstants.DataProtectionPurpose, stored.Password));
+        Assert.Null(entry.GetStoredSecret("Password", null).SecretName);
+    }
+
+    [Theory]
+    [InlineData("""["clear-password"]""")]
+    [InlineData("""{"Value":"clear-password"}""")]
+    public async Task McpResourceStep_WhenAPasswordIsNotText_ShouldNotStoreIt(string password)
+    {
+        // Arrange
+        using var site = Site.Create();
+        var resource = FtpResource(null);
+        resource["Properties"][nameof(FtpConnectionMetadata)]["Password"] = JsonNode.Parse(password);
+
+        // Act
+        await site.ImportResourceAsync(resource);
+
+        // Assert
+        var entry = Assert.Single(site.ResourceStore.Entries);
+        Assert.DoesNotContain("clear-password", JsonSerializer.Serialize(entry.Properties));
+        Assert.True(entry.TryGet<FtpConnectionMetadata>(out var stored));
+        Assert.Equal("ftp.example.com", stored.Host);
+    }
+
+    [Theory]
+    [InlineData("Host", "other.example.com", false)]
+    [InlineData("Username", "reader", true)]
+    public async Task McpResourceStep_WhenTheFeatureIsOff_ShouldKeepThePasswordOfUnchangedSettingsOnly(string member, string value, bool kept)
+    {
+        // Arrange
+        using var site = Site.Create(withFileTransfer: false);
+        var resource = new McpResource { ItemId = ResourceId, Source = FtpResourceConstants.Type, DisplayText = "Remote files" };
+        resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Port = 2121, Username = "reader", Password = "protected" });
+        site.ResourceStore.Entries.Add(resource);
+        var update = FtpResource(null);
+        update["Properties"][nameof(FtpConnectionMetadata)].AsObject().Remove("Password");
+        update["Properties"][nameof(FtpConnectionMetadata)]["ValidateAnyCertificate"] = false;
+        update["Properties"][nameof(FtpConnectionMetadata)][member] = value;
+
+        // Act
+        await site.ImportResourceAsync(update);
+
+        // Assert
+        Assert.True(Assert.Single(site.ResourceStore.Entries).TryGet<FtpConnectionMetadata>(out var stored));
+        Assert.Equal(kept ? "protected" : null, stored.Password);
+    }
+
+    private static JsonObject SseUpdate(JsonObject metadata)
+        => new()
+        {
+            ["ItemId"] = ConnectionId,
+            ["Properties"] = new JsonObject { [nameof(SseMcpConnectionMetadata)] = metadata },
+        };
+
     private static JsonObject SecretNames(string credential, string secretName)
         => new() { ["Names"] = new JsonObject { [credential] = secretName } };
 
@@ -670,7 +1107,7 @@ public sealed class McpRecipeCredentialTests
 
         public InMemoryCatalog<A2AConnection> A2AConnections { get; } = new();
 
-        public static Site Create(bool withFileTransfer = true)
+        public static Site Create(bool withFileTransfer = true, bool withFtp = true)
         {
             var services = new ServiceCollection();
             services.AddLogging();
@@ -684,9 +1121,13 @@ public sealed class McpRecipeCredentialTests
             new McpServerStartup(RecipeRoundTrip.Localizer<McpServerStartup>()).ConfigureServices(services);
             new A2AStartup().ConfigureServices(services);
 
-            if (withFileTransfer)
+            if (withFileTransfer && withFtp)
             {
                 new FtpResourceStartup(RecipeRoundTrip.Localizer<FtpResourceStartup>()).ConfigureServices(services);
+            }
+
+            if (withFileTransfer)
+            {
                 new SftpResourceStartup(RecipeRoundTrip.Localizer<SftpResourceStartup>()).ConfigureServices(services);
             }
 
@@ -726,11 +1167,42 @@ public sealed class McpRecipeCredentialTests
             // Each import runs in a scope of its own, as a recipe step does.
             using var scope = _provider.CreateScope();
 
-            return await RecipeRoundTrip.RunAsync(ActivatorUtilities.CreateInstance<TStep>(scope.ServiceProvider), step);
+            var errors = await RecipeRoundTrip.RunAsync(ActivatorUtilities.CreateInstance<TStep>(scope.ServiceProvider), step);
+
+            // A database keeps the records as JSON, so the next import reads what was written and not the same objects.
+            Reload(ConnectionStore.Entries);
+            Reload(ResourceStore.Entries);
+            Reload(A2AConnections.Entries);
+
+            return errors;
+        }
+
+        public Task<JsonObject> ExportResourcesAsync()
+            => RecipeRoundTrip.ExportAsync(
+                new McpResourceDeploymentSource(ResourceStore, Services.GetServices<IMcpResourceHandler>(), NullLogger<McpResourceDeploymentSource>.Instance),
+                new McpResourceDeploymentStep { IncludeAll = true });
+
+        // A connection whose credential is in a secret. The secrets feature, without which it can't be imported, isn't here.
+        public McpConnection StoreConnection(string authenticationType, string credential, string secretName)
+        {
+            var connection = new McpConnection { ItemId = ConnectionId, Source = McpConstants.TransportTypes.Sse, DisplayText = "Documentation" };
+            connection.Put(SseMetadata(authenticationType).Deserialize<SseMcpConnectionMetadata>(ExtensibleEntityExtensions.JsonSerializerOptions));
+            connection.SetSecretName(credential, secretName);
+            ConnectionStore.Entries.Add(connection);
+
+            return connection;
         }
 
         public string Unprotect(string purpose, string value)
             => _provider.GetRequiredService<IDataProtectionProvider>().CreateProtector(purpose).Unprotect(value);
+
+        private static void Reload<T>(List<T> entries)
+        {
+            for (var i = 0; i < entries.Count; i++)
+            {
+                entries[i] = JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(entries[i]));
+            }
+        }
 
         public void Dispose()
         {
