@@ -57,6 +57,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<AgreementBillingCredits>();
         services.AddScoped<AgreementBillingPayments>();
         services.AddScoped<IAgreementBillingService, AgreementBillingService>();
+        services.AddScoped<IAgreementBillingForecaster, AgreementBillingForecaster>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IRecurringPlanSource, AgreementRecurringPlanSource>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementObserver, AgreementChangesObserver>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementTopUpCharger, AgreementTopUpCharger>());

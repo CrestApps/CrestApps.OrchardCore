@@ -431,6 +431,7 @@ const sidebars = {
             link: { type: 'doc', id: 'user-manual/invoicing-and-billing' },
             items: [
                 'user-manual/commerce/invoicing',
+                'user-manual/commerce/proposals',
                 'user-manual/administration/agreement-billing',
                 'user-manual/commerce/transactions',
                 'user-manual/commerce/invoices-and-receipts',
@@ -894,6 +895,7 @@ const sidebars = {
             link: { type: 'doc', id: 'invoicing-and-billing' },
             items: [
                 'modules/invoicing',
+                'modules/proposals',
                 'modules/agreements-invoicing',
                 'modules/transactions',
                 'modules/receipts',

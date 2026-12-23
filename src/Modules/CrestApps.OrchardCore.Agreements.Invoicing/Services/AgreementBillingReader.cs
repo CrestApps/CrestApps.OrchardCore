@@ -432,7 +432,7 @@ internal sealed class AgreementBillingReader
                 ? S["Change during the period"].Value
                 : period.IsWhole && !period.IsCut || period.DayCount == period.Length ? null : S["{0} of {1} days", period.DayCount, period.Length].Value;
 
-            due.Items.Add(new AgreementBillingItem(charge, period.PlanKey, period.Terms.ProductId, isWhole ? unitPrice : amount, null, note));
+            due.Items.Add(new AgreementBillingItem(charge, period.PlanKey, period.Terms.ProductId, isWhole ? unitPrice : amount, null, note) { Terms = period.Terms });
         }
 
         // A period that no longer runs at all, such as after the agreement's start was moved, was billed for nothing. One

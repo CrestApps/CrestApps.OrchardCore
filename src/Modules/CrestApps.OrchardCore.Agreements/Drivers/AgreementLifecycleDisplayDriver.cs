@@ -32,6 +32,7 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
     private readonly IAgreementManager _agreements;
     private readonly IClock _clock;
     private readonly AgreementBillingOptions _billing;
+    private readonly AgreementRenewalOptions _renewals;
 
     /// <summary>
     /// The record kind of project tasks, whose milestones an agreement milestone can wait for.
@@ -45,12 +46,14 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
         IServiceProvider services,
         IAgreementManager agreements,
         IClock clock,
-        IOptions<AgreementBillingOptions> billing)
+        IOptions<AgreementBillingOptions> billing,
+        IOptions<AgreementRenewalOptions> renewals)
     {
         _services = services;
         _agreements = agreements;
         _clock = clock;
         _billing = billing.Value;
+        _renewals = renewals.Value;
         _amendments = amendments;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
@@ -86,9 +89,7 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
             model.Currency = agreement.Currency;
             model.ParentAgreementId = agreement.ParentAgreementId;
             model.RenewedById = agreement.RenewedById;
-            model.AutoRenew = agreement.RenewalPolicy?.AutoRenew ?? false;
-            model.UpliftPercent = agreement.RenewalPolicy?.UpliftPercent ?? 0;
-            model.RenewalTermMonths = agreement.RenewalPolicy?.TermMonths;
+            model.Read(agreement.RenewalPolicy, _renewals);
             model.Actions = context.IsNew ? [] : [.. Enum.GetValues<AgreementAction>().Where(action => AgreementStates.CanApply(agreement.Status, action))];
 
             if (model.Actions.Contains(AgreementAction.Cancel) && !string.IsNullOrEmpty(agreement.RenewedById)
@@ -133,12 +134,7 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
         var model = new AgreementLifecycleViewModel();
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        agreement.RenewalPolicy = new AgreementRenewalPolicy
-        {
-            AutoRenew = model.AutoRenew,
-            UpliftPercent = model.UpliftPercent,
-            TermMonths = model.RenewalTermMonths,
-        };
+        agreement.RenewalPolicy = model.ToPolicy();
 
         var showMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
         var rows = model.Milestones ?? [];

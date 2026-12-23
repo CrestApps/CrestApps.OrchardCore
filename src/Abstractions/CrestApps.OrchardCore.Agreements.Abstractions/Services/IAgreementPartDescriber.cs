@@ -45,6 +45,17 @@ public interface IAgreementPartDescriber
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The changes, each a text to show to the staff; none to say only that other terms changed.</returns>
     Task<IReadOnlyList<AgreementPartChange>> DescribeAsync(Agreement before, Agreement after, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Says what the part agrees to, for a document the customer signs, such as a proposal: "Maintenance: a visit every 6
+    /// months". It is called only when the agreement has the part. Say every price and promise in it, and nothing that is
+    /// meant for the staff. By default it says nothing.
+    /// </summary>
+    /// <param name="agreement">The agreement as it would be made.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The terms, a line each.</returns>
+    Task<IReadOnlyList<string>> DescribeTermsAsync(Agreement agreement, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<string>>([]);
 }
 
 /// <summary>

@@ -1,6 +1,7 @@
 @model AdditionRowViewModel
 @using System.Globalization
 @using System.Text.Json
+@using CrestApps.OrchardCore.Taxation.Models
 @* One recurring line of the agreement editor, saved or added from the repeater's template (its fields named
    Rows[key].Field through the view data's prefix). A saved line shows a summary and opens to edit. *@
 @{
@@ -140,5 +141,33 @@
                 <input asp-for="End" type="date" class="form-control" />
             </div>
         </div>
+        @if (editor.TaxCategories.Count > 0)
+        {
+            <div class="ocat-limited-wrapper">
+                <label asp-for="TaxCategoryCode" class="ocat-label">@T["Tax category"]</label>
+                <div class="ocat-limited">
+                    <select asp-for="TaxCategoryCode" asp-items="editor.TaxCategories" class="form-select">
+                        <option value="">@T["The product's"]</option>
+                    </select>
+                </div>
+            </div>
+            <div class="ocat-limited-wrapper">
+                <label asp-for="TaxTreatment" class="ocat-label">@T["Taxed"]</label>
+                <div class="ocat-limited">
+                    <select asp-for="TaxTreatment" class="form-select">
+                        <option value="">@T["As its category says"]</option>
+                        <option value="@TaxTreatment.ZeroRated">@T["Zero-rated"]</option>
+                        <option value="@TaxTreatment.Exempt">@T["Exempt"]</option>
+                        <option value="@TaxTreatment.ReverseCharge">@T["Reverse charge"]</option>
+                        <option value="@TaxTreatment.OutOfScope">@T["Not taxable"]</option>
+                    </select>
+                </div>
+            </div>
+        }
+        else
+        {
+            <input type="hidden" asp-for="TaxCategoryCode" />
+            <input type="hidden" asp-for="TaxTreatment" />
+        }
     </div>
 </fieldset>

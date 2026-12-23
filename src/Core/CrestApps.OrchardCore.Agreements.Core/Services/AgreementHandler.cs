@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Numbering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -28,6 +29,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     private readonly ISession _session;
     private readonly INumberSequence _numberSequence;
     private readonly IClock _clock;
+    private readonly SiteCalendar _siteCalendar;
     private readonly IEnumerable<IAgreementTermsValidator> _termsValidators;
     private readonly IEnumerable<IAgreementKind> _kinds;
     private readonly AgreementStore _store;
@@ -40,6 +42,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         ISession session,
         INumberSequence numberSequence,
         IClock clock,
+        SiteCalendar siteCalendar,
         IEnumerable<IAgreementTermsValidator> termsValidators,
         IEnumerable<IAgreementKind> kinds,
         AgreementStore store,
@@ -50,6 +53,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         _session = session;
         _numberSequence = numberSequence;
         _clock = clock;
+        _siteCalendar = siteCalendar;
         _termsValidators = termsValidators;
         _kinds = kinds;
         _store = store;
@@ -62,6 +66,14 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     public override async Task InitializingAsync(InitializingContext<Agreement> context, CancellationToken cancellationToken = default)
     {
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
+
+        // The site's, whoever makes it and however: an agreement is with the company, and is billed by the site's days. One
+        // imported without a time zone keeps none, because its closed periods were counted that way.
+        if (string.IsNullOrEmpty(context.Model.TimeZoneId)
+            && (context.Data as JsonObject)?.Any(pair => string.Equals(pair.Key, nameof(Agreement.TimeZoneId), StringComparison.OrdinalIgnoreCase)) != true)
+        {
+            context.Model.TimeZoneId = await _siteCalendar.GetTimeZoneIdAsync();
+        }
 
         // An export made before coverage rules names what the agreement covers in the terms of other modules only.
         if (context.Data is JsonObject { Count: > 0 } data
@@ -83,7 +95,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
 
         if (context.Model.StartDate == default)
         {
-            context.Model.StartDate = DateOnly.FromDateTime(_clock.UtcNow);
+            context.Model.StartDate = AgreementPeriods.DayOf(context.Model, _clock.UtcNow);
         }
 
         context.Model.Hours ??= new AgreementHours();
@@ -132,6 +144,11 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     /// <inheritdoc/>
     public override async Task CreatingAsync(CreatingContext<Agreement> context, CancellationToken cancellationToken = default)
     {
+        if (context.Model.CreatedUtc == default)
+        {
+            context.Model.CreatedUtc = _clock.UtcNow;
+        }
+
         context.Model.Name = context.Model.Name?.Trim();
         context.Model.Currency = CurrencyOf(context.Model);
         AgreementLineIds.Assign(context.Model, null, isImport: true);
@@ -203,6 +220,11 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         if (agreement.RenewalPolicy is { } policy && Math.Abs(policy.UpliftPercent) > AgreementsConstants.MaxUpliftPercent)
         {
             context.Result.Fail(new ValidationResult(S["The renewal uplift is between -{0}% and {0}%.", AgreementsConstants.MaxUpliftPercent], [nameof(Agreement.RenewalPolicy)]));
+        }
+
+        if (agreement.RenewalPolicy is { AutoRenew: true, ByProposal: true })
+        {
+            context.Result.Fail(new ValidationResult(S["The agreement renews on its own or by a proposal, not both."], [nameof(Agreement.RenewalPolicy)]));
         }
 
         if (agreement.ExpiringNoticeDays is < 0 or > 365)
