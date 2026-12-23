@@ -17,8 +17,10 @@ using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
+using CrestApps.OrchardCore.Omnichannel.Managements.Tools;
 using CrestApps.OrchardCore.Omnichannel.Sms.Handlers;
 using CrestApps.OrchardCore.Omnichannel.Sms.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
@@ -27,8 +29,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.Infrastructure;
 using OrchardCore.Json;
 using OrchardCore.Locking;
+using OrchardCore.Sms;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Omnichannel.Sms;
@@ -60,6 +64,51 @@ public sealed class SmsOmnichannelEventHandlerTests
         AssertTheToolRanForAVisitor(startedByABackgroundTask, "a background task");
     }
 
+    /// <summary>
+    /// With most providers a response whose model called a tool holds every round: the call, often with no text or with a
+    /// remark such as "Let me check that", the tool's result, and the answer last. The customer is texted the answer.
+    /// </summary>
+    [Fact]
+    public async Task TheReplyToAModelThatCallsATool_IsTheAnswerThatFollowsIt()
+    {
+        // Arrange
+        const string bridgeLine = "Thanks! I'm connecting you with a specialist who will continue from here.";
+        var transfer = OmnichannelHandoffHelper.TransferToAgentToolName;
+
+        (string Case, ReplyHarness Harness, string[] Sent, int Handoffs)[] replies =
+        [
+            ("a lookup with no remark", Reply(LookupTool.ToolName, null, "It is $42."), ["It is $42."], 0),
+            ("a lookup with a remark", Reply(LookupTool.ToolName, "Let me check that.", "It is $42."), ["It is $42."], 0),
+
+            // The remark before the call is not an answer, so the turn ends as any empty reply does: nothing is sent.
+            ("a lookup and no answer", Reply(LookupTool.ToolName, "Let me check that.", string.Empty), [], 0),
+
+            ("a transfer", Reply(transfer, "One second.", "I'm connecting you with Ann's team."), ["I'm connecting you with Ann's team."], 1),
+
+            // The customer asked for a person and the tool queued one, so a model with nothing to add does not cost them
+            // the transfer.
+            ("a transfer and no answer", Reply(transfer, "One second.", string.Empty), [bridgeLine], 1),
+        ];
+
+        // Act
+        // The handler waits ten seconds before it answers, as a person would, so the replies are made side by side.
+        await Task.WhenAll(replies.Select(reply => reply.Harness.AnswerTextAsync(TestContext.Current.CancellationToken)));
+
+        // Assert
+        foreach (var (name, harness, sent, handoffs) in replies)
+        {
+            Assert.True(harness.Completions == 1, $"The model was asked {harness.Completions} times for {name}.");
+            Assert.True(sent.SequenceEqual(harness.Sent), $"The customer was sent [{string.Join(" | ", harness.Sent)}] for {name}.");
+            Assert.True(handoffs == harness.Handoffs, $"The conversation was handed over {harness.Handoffs} times for {name}.");
+        }
+    }
+
+    private static ReplyHarness Reply(string toolName, string remark, string answer)
+        => new(requestUser: null)
+        {
+            ToolCall = new ToolCallingCompletion { ToolName = toolName, Remark = remark, Answer = answer },
+        };
+
     private static void AssertTheToolRanForAVisitor(ReplyHarness harness, string startedBy)
     {
         Assert.True(harness.Callers.Count == 1, $"The tool of the reply started by {startedBy} ran {harness.Callers.Count} times.");
@@ -74,15 +123,19 @@ public sealed class SmsOmnichannelEventHandlerTests
     }
 
     /// <summary>
-    /// One text from a customer, in a conversation whose AI profile has one tool. The model calls the tool and then says
-    /// nothing, so the turn ends there: no text is sent and no work is left for later.
+    /// One text from a customer, in a conversation whose AI profile has tools and may be handed to a person. Unless
+    /// <see cref="ToolCall"/> says otherwise, the model calls the profile's tools and then says nothing, so the turn ends
+    /// there: no text is sent and no work is left for later.
     /// </summary>
     private sealed class ReplyHarness
     {
         private const string Customer = "+17025550142";
         private const string Number = "+17025550100";
 
+        private const string SubjectType = "Opportunity";
+
         private readonly HttpContextAccessor _httpContextAccessor = new();
+        private readonly OmnichannelHandoffTurn _handoffTurn = new();
         private readonly ClaimsPrincipal _requestUser;
         private readonly SmsOmnichannelEventHandler _handler;
 
@@ -100,6 +153,27 @@ public sealed class SmsOmnichannelEventHandlerTests
         /// Gets who the caller was, each time the tool ran.
         /// </summary>
         public List<ClaimsPrincipal> Callers { get; } = [];
+
+        /// <summary>
+        /// Gets how the model answers when it calls one tool first, or <see langword="null"/> to call the profile's tools
+        /// and say nothing.
+        /// </summary>
+        public ToolCallingCompletion ToolCall { get; init; }
+
+        /// <summary>
+        /// Gets the texts the customer was sent.
+        /// </summary>
+        public List<string> Sent { get; } = [];
+
+        /// <summary>
+        /// Gets how often the conversation was handed to a person.
+        /// </summary>
+        public int Handoffs { get; private set; }
+
+        /// <summary>
+        /// Gets how often the model was asked for a reply.
+        /// </summary>
+        public int Completions { get; private set; }
 
         /// <summary>
         /// Gives the handler the customer's text, as the request or the background task that received it does.
@@ -139,6 +213,7 @@ public sealed class SmsOmnichannelEventHandlerTests
                 ItemId = "activity-1",
                 Channel = OmnichannelConstants.Channels.Sms,
                 PreferredDestination = Customer,
+                SubjectContentType = SubjectType,
                 AIProfileId = profile.ItemId,
                 AISessionId = chatSession.SessionId,
                 Status = ActivityStatus.AwaitingCustomerAnswer,
@@ -200,6 +275,7 @@ public sealed class SmsOmnichannelEventHandlerTests
                         Source = ToolRegistryEntrySource.Local,
                         CreateAsync = _ => ValueTask.FromResult<AITool>(new CallerRecordingTool(Callers)),
                     },
+                    new LookupTool().ToEntry(),
                 ]);
 
             var completionService = new Mock<IAICompletionService>();
@@ -209,7 +285,32 @@ public sealed class SmsOmnichannelEventHandlerTests
                     It.IsAny<IEnumerable<ChatMessage>>(),
                     It.IsAny<AICompletionContext>(),
                     It.IsAny<CancellationToken>()))
-                .Returns((AIDeployment _, IEnumerable<ChatMessage> _, AICompletionContext context, CancellationToken token) => CallToolsAsync(context, userAccessor, token));
+                .Returns((AIDeployment _, IEnumerable<ChatMessage> messages, AICompletionContext context, CancellationToken token) =>
+                {
+                    Completions++;
+
+                    return ToolCall is null
+                        ? CallToolsAsync(context, userAccessor, token)
+                        : ToolCall.CompleteAsync(context, messages, CreateToolServices(userAccessor), token);
+                });
+
+            var flowSettings = new Mock<ISubjectFlowSettingsService>();
+            flowSettings
+                .Setup(service => service.FindConfiguredFlowSettingsAsync(SubjectType, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new SubjectFlowSettings { EnableAgentHandoff = true, HandoffQueueId = "queue-1", HandoffOnUserRequest = true });
+
+            var handoffService = new Mock<IOmnichannelHandoffService>();
+            handoffService.Setup(service => service.CanHandle(OmnichannelConstants.Channels.Sms)).Returns(true);
+            handoffService
+                .Setup(service => service.RequestHandoffAsync(It.IsAny<OmnichannelHandoffRequest>(), It.IsAny<CancellationToken>()))
+                .Callback(() => Handoffs++)
+                .ReturnsAsync(OmnichannelHandoffResult.Success());
+
+            var smsProviderRouter = new Mock<ISmsProviderRouter>();
+            smsProviderRouter
+                .Setup(router => router.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
+                .Callback<SmsMessage, CancellationToken>((message, _) => Sent.Add(message.Body))
+                .ReturnsAsync(Result.Success());
 
             var localLock = new Mock<ILocalLock>();
             localLock
@@ -220,7 +321,7 @@ public sealed class SmsOmnichannelEventHandlerTests
                 sessionManager.Object,
                 promptStore.Object,
                 completionService.Object,
-                new OmnichannelHandoffTurn(),
+                _handoffTurn,
                 new InMemoryAutomatedConversationGate(),
                 // With no model to ask whether a reply is due, the handler answers.
                 Mock.Of<IAIClientFactory>(),
@@ -229,13 +330,13 @@ public sealed class SmsOmnichannelEventHandlerTests
                 profileManager.Object,
                 Mock.Of<ITemplateService>(),
                 endpointManager.Object,
-                Mock.Of<ISubjectFlowSettingsService>(),
+                flowSettings.Object,
                 Mock.Of<IContentManager>(),
                 new StubClock(),
                 Mock.Of<ISession>(),
-                Mock.Of<ISmsProviderRouter>(),
+                smsProviderRouter.Object,
                 activityStore.Object,
-                [],
+                [handoffService.Object],
                 localLock.Object,
                 [],
                 Options.Create(new DocumentJsonSerializerOptions()),
@@ -250,7 +351,7 @@ public sealed class SmsOmnichannelEventHandlerTests
         }
 
         /// <summary>
-        /// Stands in for the model: calls every tool the reply offers, then says nothing.
+        /// Stands in for the model: calls every tool of the profile, then says nothing.
         /// </summary>
         private static async Task<ChatResponse> CallToolsAsync(AICompletionContext context, IUserAccessor userAccessor, CancellationToken cancellationToken)
         {
@@ -258,7 +359,9 @@ public sealed class SmsOmnichannelEventHandlerTests
                 .AddSingleton(userAccessor)
                 .BuildServiceProvider();
 
-            foreach (var entry in (IEnumerable<ToolRegistryEntry>)context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey])
+            var entries = (IEnumerable<ToolRegistryEntry>)context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey];
+
+            foreach (var entry in entries.Where(entry => entry.Source != ToolRegistryEntrySource.System))
             {
                 var tool = (AIFunction)await entry.CreateAsync(services);
 
@@ -267,6 +370,13 @@ public sealed class SmsOmnichannelEventHandlerTests
 
             return new ChatResponse(new ChatMessage(ChatRole.Assistant, string.Empty));
         }
+
+        private ServiceProvider CreateToolServices(IUserAccessor userAccessor)
+            => new ServiceCollection()
+                .AddSingleton(userAccessor)
+                .AddSingleton<IOmnichannelHandoffTurn>(_handoffTurn)
+                .AddKeyedSingleton<AITool>(OmnichannelHandoffHelper.TransferToAgentToolName, new TransferToAgentTool())
+                .BuildServiceProvider();
     }
 
     /// <summary>
