@@ -161,7 +161,7 @@ internal sealed class PreviewRefundTool : OrderRefundAIToolBase
         {
             if (plan.Skipped.Count > 0)
             {
-                notes.Add("An earlier refund of the skipped payment is waiting to be settled by hand on the Refunds page. The refund stops there until it is settled: nothing goes to another payment, a gift card or store credit instead.");
+                notes.Add($"The refund stops at the skipped payment: {plan.StopReason} Nothing goes to another payment, a gift card or store credit instead.");
             }
 
             if (plan.NotCovered > 0m)
@@ -177,7 +177,9 @@ internal sealed class PreviewRefundTool : OrderRefundAIToolBase
 
         if (request.Return is not null)
         {
-            notes.Add("The refund closes the return and emails the buyer.");
+            notes.Add(plan is { NotCovered: > 0m }
+                ? "The return stays open for the part that would not be refunded, and the buyer isn't emailed."
+                : "The refund closes the return and emails the buyer.");
         }
 
         return notes.Count > 0 ? notes : null;

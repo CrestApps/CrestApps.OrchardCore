@@ -32,10 +32,15 @@ internal sealed class OrderRefundPlan
     public List<OrderRefundPortion> Portions { get; } = [];
 
     /// <summary>
-    /// Gets the online payment the refund would stop at, because an earlier refund of it waits to be settled by hand, with
-    /// what it could still give back. Nothing goes to the payments and balances after it.
+    /// Gets the payment or transaction the refund would stop at, with what is still refundable of it:
+    /// <see cref="StopReason"/> says why. Nothing goes to the payments and balances after it.
     /// </summary>
     public List<OrderRefundPortion> Skipped { get; } = [];
+
+    /// <summary>
+    /// Gets or sets why the refund would stop at <see cref="Skipped"/>, in the words the refund itself would use.
+    /// </summary>
+    public string StopReason { get; set; }
 
     /// <summary>
     /// Gets or sets the part of the amount that would not be refunded, such as when the refund stops at a payment.

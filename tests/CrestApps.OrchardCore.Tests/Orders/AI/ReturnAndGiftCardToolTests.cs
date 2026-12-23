@@ -92,6 +92,70 @@ public sealed class ReturnAndGiftCardToolTests
         Assert.Equal("Nothing was done: no return has the id 'missing'. Use listOrderReturns to find it.", result);
     }
 
+    [Theory]
+    [InlineData(0, 50, true)]
+    [InlineData(30, 20, false)]
+    public async Task GetOrderReturn_SuggestsWhatIsLeftToRefund_AndSaysWhetherItCanStillBeDecided(int refunded, int suggested, bool canDecide)
+    {
+        // Arrange: a $50 return, with $55 still refundable on the order.
+        UseReturn(refunded);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(GetOrderReturnTool.TheName, Build(), new() { ["returnId"] = "return-1" }));
+
+        // Assert
+        Assert.Equal(suggested, json.GetProperty("suggestedRefund").GetDecimal());
+        Assert.Equal(refunded, json.GetProperty("refundedAmount").GetDecimal());
+        Assert.Equal(canDecide, json.GetProperty("canDecide").GetBoolean());
+    }
+
+    [Fact]
+    public async Task UpdateOrderReturnStatus_RefusesToDeclineAPartlyRefundedReturn()
+    {
+        // Arrange
+        var orderReturn = UseReturn(refunded: 30);
+
+        // Act
+        var result = await InvokeAsync(UpdateOrderReturnStatusTool.TheName, Build(returnsOn: true), new() { ["returnId"] = "return-1", ["action"] = "decline", ["message"] = "Worn." });
+
+        // Assert
+        Assert.Equal("Nothing was done: 30.00 USD was already refunded for return RMA-1, so it can't be declined.", result);
+        Assert.Equal(OrderReturnStatus.Approved, orderReturn.Status);
+    }
+
+    [Theory]
+    [InlineData(0, "The refund closes the return and emails the buyer.")]
+    [InlineData(15, "The return stays open for the part that would not be refunded, and the buyer isn't emailed.")]
+    public async Task PreviewRefund_OfAReturn_SaysItClosesOnlyWhenEverythingWouldGoBack(int notCovered, string expected)
+    {
+        // Arrange
+        UseReturn(refunded: 0);
+        var plan = new OrderRefundPlan { NotCovered = notCovered };
+
+        if (notCovered > 0)
+        {
+            plan.Skipped.Add(new OrderRefundPortion(OrderRefundPortionKind.Transaction, "Order 1042", 40m, null, null));
+            plan.StopReason = "Nothing paid online for this transaction can be refunded.";
+        }
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(PreviewRefundTool.TheName, Build(returnsOn: true, planner: new FixedRefundPlanner(plan)), new()
+        {
+            ["orderId"] = "order-1",
+            ["amount"] = 50m,
+            ["currency"] = "USD",
+            ["returnId"] = "return-1",
+        }));
+
+        // Assert
+        var notes = json.GetProperty("notes").EnumerateArray().Select(note => note.GetString()).ToList();
+
+        Assert.Equal(expected, notes[^1]);
+        Assert.Equal(
+            notCovered > 0,
+            notes.Contains("The refund stops at the skipped payment: Nothing paid online for this transaction can be refunded. Nothing goes to another payment, a gift card or store credit instead."));
+    }
+
     [Fact]
     public async Task GetGiftCard_NeverReturnsTheCode()
     {
@@ -179,9 +243,39 @@ public sealed class ReturnAndGiftCardToolTests
         Assert.Contains(json.GetProperty("findings").EnumerateArray(), finding => finding.GetString().Contains("nothing has shipped", StringComparison.Ordinal));
     }
 
-    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private OrderReturn UseReturn(int refunded)
+    {
+        var orderReturn = new OrderReturn
+        {
+            ItemId = "return-1",
+            Number = "RMA-1",
+            OrderId = "order-1",
+            OrderNumber = "1042",
+            Status = OrderReturnStatus.Approved,
+            Currency = "USD",
+            RefundedAmount = refunded,
+            Lines = [new OrderReturnLine { LineId = "mug", Title = "Mug", Quantity = 2, UnitPrice = 25m }],
+        };
+
+        _returns.Setup(store => store.FindByIdAsync("return-1", It.IsAny<CancellationToken>())).ReturnsAsync(orderReturn);
+
+        return orderReturn;
+    }
+
+    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, bool returnsOn = false, IOrderRefundPlanner planner = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
+
+        if (returnsOn)
+        {
+            // The tools these tests run stop before the service needs anything else.
+            services.AddSingleton(new OrderReturnService(_returns.Object, _orders.Object, null, [], null, null, null, null, null, null, null));
+        }
+
+        if (planner is not null)
+        {
+            services.AddSingleton(planner);
+        }
 
         services.AddSingleton(_returns.Object);
         services.AddSingleton(_cards.Object);
@@ -206,6 +300,7 @@ public sealed class ReturnAndGiftCardToolTests
             UpdateOrderReturnStatusTool.TheName => new UpdateOrderReturnStatusTool(),
             ReceiveOrderReturnTool.TheName => new ReceiveOrderReturnTool(),
             DiagnoseOrderTool.TheName => new DiagnoseOrderTool(),
+            PreviewRefundTool.TheName => new PreviewRefundTool(),
             ListGiftCardsTool.TheName => new ListGiftCardsTool(),
             GetGiftCardTool.TheName => new GetGiftCardTool(),
             IssueGiftCardTool.TheName => new IssueGiftCardTool(),
@@ -216,5 +311,12 @@ public sealed class ReturnAndGiftCardToolTests
         };
 
         return AgentToolTestContext.InvokeAsync(tool, services, arguments);
+    }
+
+    // Moq can't implement the internal interface.
+    private sealed class FixedRefundPlanner(OrderRefundPlan plan) : IOrderRefundPlanner
+    {
+        public Task<OrderRefundPlan> PlanRefundAsync(Order order, decimal amount, bool asStoreCredit, CancellationToken cancellationToken = default)
+            => Task.FromResult(plan);
     }
 }

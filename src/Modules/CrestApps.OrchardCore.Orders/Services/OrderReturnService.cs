@@ -218,7 +218,7 @@ public sealed class OrderReturnService
 
     public async Task<bool> RejectAsync(OrderReturn orderReturn, string message, string actorName, CancellationToken cancellationToken = default)
     {
-        if (orderReturn.Status is not (OrderReturnStatus.Requested or OrderReturnStatus.Approved) || string.IsNullOrWhiteSpace(message))
+        if (!OrderReturnPolicy.CanDecline(orderReturn) || string.IsNullOrWhiteSpace(message))
         {
             return false;
         }

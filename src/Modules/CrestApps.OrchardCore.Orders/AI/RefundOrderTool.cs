@@ -214,6 +214,8 @@ internal sealed class RefundOrderTool : OrderRefundAIToolBase
                 recordSaved = movedMoney ? saved : (bool?)null,
                 message = !saved
                     ? $"The payment provider may already have given back {Format(result.Refunded, order.Currency)}, but the order's record of the refund was not saved because the order changed at the same moment. Do not retry; check the order's page and the Refunds page."
+                    : result.Refunded > 0m && result.Errors.Count > 0
+                        ? $"Only {Format(result.Refunded, order.Currency)} of {Format(amount, order.Currency)} was refunded on order {order.OrderNumber}; errors says why the refund stopped. This previewToken and idempotency key are used up: to refund the rest, call previewRefund for a new token and use a new key."
                     : result.Refunded > 0m
                         ? $"Refunded {Format(result.Refunded, order.Currency)} on order {order.OrderNumber}."
                         : result.Messages.Count > 0
