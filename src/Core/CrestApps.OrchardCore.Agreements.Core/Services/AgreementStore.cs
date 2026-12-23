@@ -47,6 +47,10 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
     /// </summary>
     protected override bool CheckConcurrency => true;
 
+    /// <inheritdoc/>
+    protected override IReadOnlyList<string> SearchedColumns
+        => [nameof(AgreementIndex.Name), nameof(AgreementIndex.Number)];
+
     /// <summary>
     /// Saves an agreement whose terms were only written in another shape, by a step that brings earlier records up to
     /// date: they mean what they did, so nothing is kept of the change, neither an amendment nor closed periods.

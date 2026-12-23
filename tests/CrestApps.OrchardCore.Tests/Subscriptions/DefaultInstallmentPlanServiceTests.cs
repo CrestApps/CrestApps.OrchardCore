@@ -661,6 +661,48 @@ public sealed class DefaultInstallmentPlanServiceTests
         Assert.Null(transaction.AutoCollection);
     }
 
+    // Paid from the pay link, or canceled, while the charge waited for its turn: the charge service charges nothing and gives
+    // no reason. Staff don't read that the card was charged.
+    [Theory]
+    [InlineData(TransactionStatus.Paid, true, InstallmentPaymentStatus.Paid)]
+    [InlineData(TransactionStatus.Paid, false, InstallmentPaymentStatus.Paid)]
+    [InlineData(TransactionStatus.Canceled, true, InstallmentPaymentStatus.Canceled)]
+    public async Task ChargeAsync_WhenNothingIsOwedAnyMoreOnceItIsItsTurn_SaysSo(TransactionStatus status, bool isWithTheCustomer, InstallmentPaymentStatus expected)
+    {
+        // Arrange
+        var context = new TestContextBuilder();
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service);
+        var payment = plan.Payments[1];
+        var transaction = await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken);
+
+        if (isWithTheCustomer)
+        {
+            transaction.AutoCharge = null;
+            transaction.AutoCollection = null;
+        }
+
+        transaction.Status = TransactionStatus.Outstanding;
+        context.Clock.UtcNow = payment.DueUtc.AddHours(1);
+        context.Charges.OnCharge = charged =>
+        {
+            charged.AutoCharge = null;
+            charged.AmountPaid = status == TransactionStatus.Paid ? charged.TotalAmount : 0m;
+            charged.Status = status;
+
+            return Task.FromResult(new SavedPaymentMethodChargeResult { Transaction = charged });
+        };
+
+        // Act
+        var result = await service.ChargeAsync(plan.ItemId, payment.Number, TestContext.Current.CancellationToken);
+
+        // Assert: said as it is when it was paid before staff asked, and the plan knows at once.
+        Assert.Equal("This payment does not need collecting.", Assert.Single(result.Errors).Value);
+        Assert.Equal(expected, result.Plan.Payments[1].Status);
+        Assert.Empty(context.Charges.Scheduled);
+        Assert.Empty(context.Charges.Canceled);
+    }
+
     [Fact]
     public async Task AnEarlyChargeThatFailsDaysLater_IsToldToTheCustomer()
     {
@@ -1958,6 +2000,8 @@ public sealed class DefaultInstallmentPlanServiceTests
 
         public List<string> Charged { get; } = [];
 
+        public List<string> Canceled { get; } = [];
+
         public Func<Transaction, Task<SavedPaymentMethodChargeResult>> OnCharge { get; set; }
 
         public Task<SavedPaymentMethodChargeResult> ScheduleAsync(string transactionId, string savedPaymentMethodId, DateTime chargeOnUtc, CancellationToken cancellationToken = default)
@@ -1994,6 +2038,8 @@ public sealed class DefaultInstallmentPlanServiceTests
 
         public async Task<SavedPaymentMethodChargeResult> CancelAsync(string transactionId, CancellationToken cancellationToken = default)
         {
+            Canceled.Add(transactionId);
+
             var transaction = await _context.Transactions.FindByIdAsync(transactionId, cancellationToken);
 
             transaction.AutoCharge = null;

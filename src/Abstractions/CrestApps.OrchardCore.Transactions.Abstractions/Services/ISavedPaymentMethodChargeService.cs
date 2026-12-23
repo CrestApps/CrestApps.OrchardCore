@@ -38,7 +38,8 @@ public interface ISavedPaymentMethodChargeService
     /// moved to the next retry when it was declined, or handed to the owner when no retry is left. While an earlier charge
     /// is in flight it stays scheduled and nothing new is charged; the earlier one is checked again. While an
     /// <see cref="ITransactionChargeHold"/> holds it, it stays scheduled too, and nothing is charged
-    /// (<see cref="SavedPaymentMethodChargeResult.HeldReason"/>).
+    /// (<see cref="SavedPaymentMethodChargeResult.HeldReason"/>). When nothing is owed any more, it charges nothing and
+    /// succeeds without a <see cref="SavedPaymentMethodChargeResult.ChargeStatus"/>, also when no charge is scheduled.
     /// </summary>
     /// <param name="transactionId">The transaction to charge.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>

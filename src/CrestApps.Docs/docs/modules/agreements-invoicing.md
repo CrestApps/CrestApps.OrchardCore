@@ -112,7 +112,7 @@ A charge that waited for a payment method, or was given up for want of one, is m
 
 ### Sending
 
-An invoice of an agreement collected by hand is sent when it is issued, when the settings say so, and one whose automatic charge is taken off or waits for paused reminders is sent then. `AgreementBillingInvoice.SendOnUtc` says when it is sent next, and each billing run sends what is due:
+An invoice of an agreement collected by hand is sent when it is issued, when the settings say so, and one whose automatic charge is taken off or waits for paused reminders is sent then. So is a draft left for the account an agreement had before, when billing issues it: that account pays it by hand, however the agreement is collected now. One that somebody issued already is theirs to send. `AgreementBillingInvoice.SendOnUtc` says when it is sent next, and each billing run sends what is due:
 
 - One with a payment in flight ([`IPaymentsInFlight`](transactions.md)), for the whole or for a part of its payment schedule, waits: the payment clears, or the invoice is sent on the next run after it fell through.
 - One that couldn't be sent, such as while the mail server is down, is tried again after 1, 4, 12, 24 and 48 hours, and then left to people. Each failed try is in the log. One without an e-mail address is tried once, which tells staff of it.

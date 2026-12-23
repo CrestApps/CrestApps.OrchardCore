@@ -194,6 +194,17 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
 
         var result = await WithTransactionAsync(transactionId, async (transaction, result) =>
         {
+            if (!TransactionStateMachine.CanRecordPayment(transaction) || transaction.OutstandingAmount <= 0m)
+            {
+                // Paid or closed meanwhile: there is nothing left to charge. The charge that paid it, such as the scheduled
+                // one this waited for, took itself off the transaction.
+                var isScheduled = transaction.AutoCharge is not null;
+
+                transaction.AutoCharge = null;
+
+                return isScheduled;
+            }
+
             if (transaction.AutoCharge is not { } scheduled)
             {
                 result.Fail(S["No charge of a saved payment method is scheduled on this transaction."]);
@@ -207,14 +218,6 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 result.NextAttemptUtc = scheduled.NextAttemptUtc;
 
                 return false;
-            }
-
-            if (!TransactionStateMachine.CanRecordPayment(transaction) || transaction.OutstandingAmount <= 0m)
-            {
-                // Paid or closed meanwhile: there is nothing left to charge.
-                transaction.AutoCharge = null;
-
-                return true;
             }
 
             // A charge that was in flight and has ended by now is this charge's outcome: it is recorded, and the schedule
