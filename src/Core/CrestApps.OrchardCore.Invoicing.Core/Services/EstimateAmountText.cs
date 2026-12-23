@@ -46,7 +46,7 @@ public sealed class EstimateAmountText
     }
 
     /// <summary>
-    /// Says what the recurring lines of an estimate come to, for example <c>USD 995.45 each month, USD 1,200.00 each year</c>.
+    /// Says what the recurring lines of an estimate come to, for example <c>USD 995.45 each month, USD 1200.00 each year</c>.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
     /// <returns>The amounts, or an empty text without recurring lines.</returns>

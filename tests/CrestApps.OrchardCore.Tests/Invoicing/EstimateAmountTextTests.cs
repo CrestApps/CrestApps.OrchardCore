@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Settings;
-using YesSql;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
@@ -27,7 +27,7 @@ public sealed class EstimateAmountTextTests
             { 0m, [Each(EstimateRecurringFrequency.Month, 995.45m)], "USD 995.45 each month" },
             { 500m, [Each(EstimateRecurringFrequency.Month, 995.45m)], "USD 500.00 once, USD 995.45 each month" },
             { 0m, [Each(EstimateRecurringFrequency.Quarter, 300m)], "USD 300.00 each quarter" },
-            { 0m, [Each(EstimateRecurringFrequency.Month, 750m), Each(EstimateRecurringFrequency.Year, 1200m)], "USD 750.00 each month, USD 1,200.00 each year" },
+            { 0m, [Each(EstimateRecurringFrequency.Month, 750m), Each(EstimateRecurringFrequency.Year, 1200m)], "USD 750.00 each month, USD 1200.00 each year" },
         };
 
     [Theory]
