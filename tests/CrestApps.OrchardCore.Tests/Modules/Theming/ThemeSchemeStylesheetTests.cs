@@ -138,6 +138,8 @@ public sealed class ThemeSchemeStylesheetTests
             }
 
             Assert.True(colors.PrimaryEmphasis.ContrastWith(colors.PrimarySubtle) >= 4.5, $"Highlighted text {colors.PrimaryEmphasis} on {colors.PrimarySubtle}.");
+            Assert.True(colors.Text.ContrastWith(colors.PrimarySubtle) >= 4.5, $"Text {colors.Text} on what is selected, {colors.PrimarySubtle}.");
+            Assert.True(colors.Muted.ContrastWith(colors.PrimarySubtle) >= 4.5, $"Muted text {colors.Muted} on what is selected, {colors.PrimarySubtle}.");
 
             foreach (var surface in new[] { colors.Page, colors.Surface, colors.Card })
             {

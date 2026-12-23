@@ -166,6 +166,9 @@ public sealed class ThemeSchemePalette
         var navbarStrong = _hasLightNavbar ? _text : GetTextOn(navbar);
         var primarySubtle = primary.Mix(ThemeColor.White, 0.2);
 
+        // What is selected has the subtle primary color behind its text and its description.
+        ThemeColor[] quietTextSurfaces = [.. textSurfaces, primarySubtle];
+
         if (navbarStrong.IsLight)
         {
             navbar = navbar.EnsureContrast([navbarStrong], TextContrast, ThemeColor.Black);
@@ -178,7 +181,7 @@ public sealed class ThemeSchemePalette
             PrimaryActive = Press(primary, _deep, 0.34),
             PrimarySubtle = primarySubtle,
             PrimaryBorderSubtle = primary.Mix(ThemeColor.White, 0.4),
-            PrimaryEmphasis = primary.Mix(ThemeColor.Black, 0.4).EnsureContrast([.. textSurfaces, primarySubtle], TextContrast, ThemeColor.Black),
+            PrimaryEmphasis = primary.Mix(ThemeColor.Black, 0.4).EnsureContrast(quietTextSurfaces, TextContrast, ThemeColor.Black),
             Link = primary.EnsureContrast(textSurfaces, TextContrast, _ink).EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
             LinkHover = _deep.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
             Page = page,
@@ -187,9 +190,9 @@ public sealed class ThemeSchemePalette
             Card = card,
             SurfaceMuted = surfaceMuted,
             SecondaryBackground = secondary,
-            Text = _text.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
+            Text = _text.EnsureContrast(quietTextSurfaces, TextContrast, ThemeColor.Black),
             Heading = _deep.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
-            Muted = _muted.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
+            Muted = _muted.EnsureContrast(quietTextSurfaces, TextContrast, ThemeColor.Black),
             Danger = _danger.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
             Success = _success.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
             Warning = _warning.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
@@ -220,6 +223,7 @@ public sealed class ThemeSchemePalette
         var link = _accent.EnsureContrast(textSurfaces, TextContrast, ThemeColor.White);
         var subtleBase = ThemeColor.FromHsl(_hue, 0.57 * k, 0.12);
         var primarySubtle = primary.Mix(subtleBase, 0.22);
+        ThemeColor[] quietTextSurfaces = [.. textSurfaces, primarySubtle];
 
         return new ThemeSchemeColors
         {
@@ -228,7 +232,7 @@ public sealed class ThemeSchemePalette
             PrimaryActive = Press(primary, _ink, 0.24),
             PrimarySubtle = primarySubtle,
             PrimaryBorderSubtle = primary.Mix(subtleBase, 0.5),
-            PrimaryEmphasis = _accent.Mix(ThemeColor.White, 0.6).EnsureContrast([.. textSurfaces, primarySubtle], TextContrast, ThemeColor.White),
+            PrimaryEmphasis = _accent.Mix(ThemeColor.White, 0.6).EnsureContrast(quietTextSurfaces, TextContrast, ThemeColor.White),
             Link = link,
             LinkHover = link.Mix(ThemeColor.White, 0.7),
             Page = page,
@@ -239,7 +243,7 @@ public sealed class ThemeSchemePalette
             SecondaryBackground = secondary,
             Text = ThemeColor.FromHsl(_hue, 0.2 * k, 0.88),
             Heading = ThemeColor.FromHsl(_hue, 0.3 * k, 0.94),
-            Muted = ThemeColor.FromHsl(_hue, 0.2 * k, 0.70).EnsureContrast(textSurfaces, TextContrast, ThemeColor.White),
+            Muted = ThemeColor.FromHsl(_hue, 0.2 * k, 0.70).EnsureContrast(quietTextSurfaces, TextContrast, ThemeColor.White),
             Danger = _danger.EnsureContrast(textSurfaces, TextContrast, ThemeColor.White),
             Success = _success.EnsureContrast(textSurfaces, TextContrast, ThemeColor.White),
             Warning = _warning.EnsureContrast(textSurfaces, TextContrast, ThemeColor.White),
