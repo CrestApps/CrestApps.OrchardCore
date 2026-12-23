@@ -118,18 +118,64 @@ public sealed class PlaidWebhookInboxHandlerTests
         Assert.Empty(plaid.Handler.Calls);
     }
 
-    [Fact]
-    public async Task AnAccountVerifiedSomeOtherWay_KeepsItsStatus_ButTheItemIsDropped()
+    // The number is still the one the bank made for Plaid, whoever checked the account last.
+    [Theory]
+    [InlineData("Prenote")]
+    [InlineData(null)]
+    public async Task PermissionRevoked_ForPlaidsNumberThatWasCheckedAnotherWaySince_FailsTheAccount(string verificationMethod)
     {
         // Arrange
-        var (banking, plaid, handler, account) = await CreateAsync();
-        account.VerificationMethod = "Prenote";
+        var (_, plaid, handler, account) = await CreateAsync();
+        account.VerificationMethod = verificationMethod;
 
         // Act
         await handler.HandleAsync(Webhook("ITEM", "USER_PERMISSION_REVOKED", "item-1"), TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(BankAccountStatus.Verified, account.Status);
+        Assert.Equal(BankAccountStatus.Failed, account.Status);
+        Assert.Empty(plaid.Store.Items);
+    }
+
+    // Typed over while Plaid was off, which leaves the item, or corrected by the bank. Neither is Plaid's number.
+    [Theory]
+    [InlineData(false, BankAccountStatus.Unverified)]
+    [InlineData(true, BankAccountStatus.Verified)]
+    public async Task PermissionRevoked_ForAnAccountWithNewerNumbers_KeepsItsStatus_AndDropsTheItem(bool isCorrection, BankAccountStatus status)
+    {
+        // Arrange
+        var (banking, plaid, handler, account) = await CreateAsync();
+
+        banking.Now = banking.Now.AddMinutes(1);
+        Assert.Empty(isCorrection
+            ? banking.Service.ApplyCorrection(account, null, "9900009699", null)
+            : banking.Service.ApplyNumbers(account, null, "9900009699"));
+
+        // Act
+        await handler.HandleAsync(Webhook("ITEM", "USER_PERMISSION_REVOKED", "item-1"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(status, account.Status);
+        Assert.Empty(plaid.Store.Items);
+    }
+
+    // Plaid Transfer makes its item from numbers somebody entered. They work without Plaid.
+    [Theory]
+    [InlineData(BankAccountStatus.Verified)]
+    [InlineData(BankAccountStatus.Unverified)]
+    public async Task PermissionRevoked_ForAnItemPlaidTransferMade_KeepsTheStatus_AndDropsTheItem(BankAccountStatus status)
+    {
+        // Arrange
+        var (banking, plaid, handler, account) = await CreateAsync();
+
+        plaid.Store.Items[0].ForTransfer = true;
+        account.VerificationMethod = null;
+        await banking.Service.ChangeStatusAsync(account, status, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
+        await handler.HandleAsync(Webhook("ITEM", "USER_PERMISSION_REVOKED", "item-1"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(status, account.Status);
         Assert.Empty(plaid.Store.Items);
     }
 
@@ -251,6 +297,7 @@ public sealed class PlaidWebhookInboxHandlerTests
             BankAccountId = account.ItemId,
             AccessToken = plaid.Protector.Protect(PlaidConstants.AccessTokenPurpose, "access-1", 0),
             Environment = PlaidEnvironment.Sandbox,
+            CreatedUtc = banking.Now,
         });
         plaid.Handler.Answer("item/remove", "{}");
 
@@ -275,6 +322,7 @@ public sealed class PlaidWebhookInboxHandlerTests
             BankAccountId = savings.ItemId,
             AccessToken = plaid.Protector.Protect(PlaidConstants.AccessTokenPurpose, "access-1", 0),
             Environment = PlaidEnvironment.Sandbox,
+            CreatedUtc = banking.Now,
         });
 
         return savings;
