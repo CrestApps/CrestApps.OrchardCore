@@ -59,49 +59,76 @@ function razorEnd(text, start) {
     return index;
 }
 
-// The texts of the site inside a '...' or "..." string of a script. Comments, regular expressions and template literals
-// are skipped; a string ends with its line.
+// A text of the site, also as one part of an expression.
+const siteText = /(?:^@|[^\w.@])(?:T|S|H|Localizer)(?:\[|\.Plural\()/;
+
+// The texts of the site inside a '...' or "..." string of a script. Comments, regular expressions and the text of
+// template literals are skipped, and a string ends with its line. Every step moves the index on, also when a comment has
+// no end: a check that starts over never fails, it hangs the run.
 function quotedTexts(script) {
     const found = [];
+    const templates = [];
     let quote = '';
 
-    for (let index = 0; index < script.length; index++) {
+    const after = (end, start) => {
+        const index = script.indexOf(end, start + 2);
+
+        return index < 0 ? script.length : index + end.length;
+    };
+
+    for (let index = 0; index < script.length;) {
         const character = script[index];
 
-        if (character === '@' && /[\w(]/.test(script[index + 1] ?? '')) {
+        if (script.startsWith('@*', index)) {
+            index = after('*@', index);
+        } else if (character === '@' && /[\w(]/.test(script[index + 1] ?? '')) {
             const end = razorEnd(script, index);
             const expression = script.slice(index, end);
 
-            if ((quote === "'" || quote === '"') && /^@\(?(?:T|S|Localizer)(?:\[|\.Plural\()/.test(expression)) {
+            if ((quote === "'" || quote === '"') && siteText.test(expression) && !/^@\(?Json\./.test(expression)) {
                 found.push(expression);
             }
 
-            index = Math.max(index, end - 1);
+            index = end;
         } else if (character === '\\') {
-            index++;
+            index += 2;
+        } else if (quote === '`' && script.startsWith('${', index)) {
+            templates.push(0);
+            quote = '';
+            index += 2;
         } else if (quote) {
             quote = character === quote || (character === '\n' && quote !== '`') ? '' : quote;
+            index++;
         } else if (/['"`]/.test(character)) {
             quote = character;
+            index++;
         } else if (script.startsWith('//', index)) {
-            index = script.indexOf('\n', index);
+            index = after('\n', index);
         } else if (script.startsWith('/*', index)) {
-            index = script.indexOf('*/', index) + 1;
-        } else if (character === '/' && /[(,=:[!&|?{};]\s*$/.test(script.slice(Math.max(0, index - 20), index))) {
-            index += /^\/(?:[^\\/[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\//.exec(script.slice(index))?.[0].length - 1 || 0;
-        }
+            index = after('*/', index);
+        } else if (character === '/' && /(?:[(,=:[!&|?{};>]|\breturn)\s*$/.test(script.slice(Math.max(0, index - 20), index))) {
+            index += /^\/(?:[^\\/[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\//.exec(script.slice(index))?.[0].length ?? 1;
+        } else {
+            if (templates.length > 0 && character === '}' && templates.at(-1) === 0) {
+                templates.pop();
+                quote = '`';
+            } else if (templates.length > 0 && /[{}]/.test(character)) {
+                templates[templates.length - 1] += character === '{' ? 1 : -1;
+            }
 
-        if (index < 0) {
-            break;
+            index++;
         }
     }
 
     return found;
 }
 
+// A confirm() whose own argument has Razor output in a string. What follows the call is not part of it.
+const confirmWithRazor = /\bconfirm\((?:[^'"`;)]|'[^'@]*'|"[^"@]*"|`[^`@]*`)*(?:'[^'@]*@|"[^"@]*@|`[^`@]*@)/;
+
 describe('views', () => {
     it('never put Razor output inside a confirm() string', () => {
-        expect(offending(/\bconfirm\((?!this\.)[^;]*?(['\"`])[^'\"`]*@/)).toEqual([]);
+        expect(offending(confirmWithRazor)).toEqual([]);
     });
 
     it('never put Razor output inside a JavaScript string in an inline event handler', () => {
@@ -125,5 +152,26 @@ describe('views', () => {
             const d = '@T["single"]', e="@T["double"]", f = 'x' + '@(T["bracket"])', g = "Delete @T["middle"]", h = '@T.Plural(1, "one", "more")';
             const i = \`<b title="@T["template"]">\`;
         `)).toEqual(['@T["single"]', '@T["double"]', '@(T["bracket"])', '@T["middle"]', '@T.Plural(1, "one", "more")']);
+    });
+
+    it('are read to the end, whatever a script has in it', () => {
+        expect(quotedTexts(`
+            const a = value => /'/.test(value), b = '@T["after a regex"]';
+            @* It's a \` comment *@
+            const c = '@(many ? T["one"] : T["other"])', d = '@Html.Raw(T["raw"])', e = '@Url.Action("Edit")';
+            const f = \`<b>\${ list.map(x => { return '@T["inside a template"]'; }) } it's @T["template"]</b>\`, g = '@H["last"]';
+        `)).toEqual(['@T["after a regex"]', '@(many ? T["one"] : T["other"])', '@Html.Raw(T["raw"])', '@T["inside a template"]', '@H["last"]']);
+        expect(quotedTexts("return /'/.test(name) || type === 'image/*'; const a = '@T[\"last\"]';")).toEqual(['@T["last"]']);
+        expect(quotedTexts('/* no end')).toEqual([]);
+        expect(quotedTexts('// no end')).toEqual([]);
+        expect(quotedTexts('@* no end')).toEqual([]);
+        expect(quotedTexts("'@T[\"no end")).toEqual(['@T["no end']);
+    });
+
+    it('have the argument of confirm() told apart from what follows it', () => {
+        expect(confirmWithRazor.test("return confirm('Delete @Model.Name?')")).toBe(true);
+        expect(confirmWithRazor.test("return confirm('Delete ' + '@Model.Name')")).toBe(true);
+        expect(confirmWithRazor.test("if (confirm(message)) location.href = '@Url.Action(\"Edit\")';")).toBe(false);
+        expect(confirmWithRazor.test('onclick="return confirm(this.dataset.confirm)" data-confirm="@T["Delete?"]"')).toBe(false);
     });
 });
