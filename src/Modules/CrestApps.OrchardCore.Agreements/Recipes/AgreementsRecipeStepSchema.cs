@@ -28,7 +28,7 @@ internal sealed class AgreementsRecipeStepSchema : RecipeStepSchemaBase
                             ("AccountId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The account it is with.")),
                             ("StartDate", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.Date).Description("Its first day.")),
                             ("EndDate", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("Its last day; empty when it runs until canceled.")),
-                            ("TimeZoneId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The time zone its days and months are counted in.")),
+                            ("TimeZoneId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The IANA time zone its days and months are counted in. Left out of a new agreement, it is the site's; null is none, and its days are counted in UTC.")),
                             ("Hours", new JsonSchemaBuilder()
                                 .Type(SchemaValueType.Object | SchemaValueType.Null)
                                 .Properties(

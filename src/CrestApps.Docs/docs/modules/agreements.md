@@ -25,7 +25,7 @@ It is three projects:
 | `Name`, `Notes` | What people call it, and notes for the people who work under it |
 | `Status` | `Draft`, `PendingSignature`, `Active`, `Paused`, `Expired`, `Canceled`, `Renewed`. Only an active agreement in its period is in force (`IsInForceOn`); `SignedUtc` records when it was signed |
 | `AccountId` | The account it is with |
-| `StartDate`, `EndDate`, `TimeZoneId` | Its period, counted in its time zone; no end runs until it is canceled |
+| `StartDate`, `EndDate`, `TimeZoneId` | Its period, counted in its time zone; no end runs until it is canceled. A new agreement gets the site's time zone, however it is made (`IAgreementManager.NewAsync`), unless it is given one; a renewal keeps the time zone of the agreement it renews. The days of an agreement without one, such as one a recipe gives `null`, are counted in UTC |
 | `Hours` | `Kind` (`None`, `Block` used until it runs out, `MonthlyAllowance` each calendar month), `Hours`, and `RoundingMinutes` (0, 6, 15 or 30) each entry of time is rounded up to |
 | `ExpiringNoticeDays` | How long before its end it is told to be about to end |
 | `Properties` | The terms other modules keep on it |

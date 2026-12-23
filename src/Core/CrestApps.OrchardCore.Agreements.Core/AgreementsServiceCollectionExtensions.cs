@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Agreements.Core.Models;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.PersonalData.Core;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -29,6 +30,7 @@ public static class AgreementsServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.TryAddScoped<SiteCalendar>();
         services.TryAddScoped<AgreementStore>();
         services.TryAddScoped<ICatalog<Agreement>>(provider => provider.GetRequiredService<AgreementStore>());
         services.TryAddScoped<AgreementManager>();

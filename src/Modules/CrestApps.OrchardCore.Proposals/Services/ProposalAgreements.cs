@@ -45,6 +45,9 @@ internal static class ProposalAgreements
         agreement.EndDate = offer.EndDate ?? LastDay(start, offer.TermMonths);
         agreement.SignedUtc = signedUtc;
 
+        // Stamped when it is made: frozen is when the proposal was sent.
+        agreement.CreatedUtc = default;
+
         foreach (var addition in agreement.Additions ?? [])
         {
             if ((offer.LineMonths ?? []).TryGetValue(addition.Id, out var months))

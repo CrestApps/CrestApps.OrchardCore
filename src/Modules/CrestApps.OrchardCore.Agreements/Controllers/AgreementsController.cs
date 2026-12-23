@@ -19,7 +19,6 @@ using OrchardCore.Locking.Distributed;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
 using OrchardCore.Security.Permissions;
-using OrchardCore.Modules;
 using YesSql;
 using ISession = YesSql.ISession;
 
@@ -34,7 +33,6 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     private const string IndexRoute = "agreements";
     private const string IndexRouteName = "AgreementsIndex";
 
-    private readonly ILocalClock _localClock;
     private readonly IAgreementTypeManager _types;
     private readonly IAgreementAccessService _access;
     private readonly IEnumerable<IAgreementPartDescriber> _parts;
@@ -49,7 +47,6 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         IUpdateModelAccessor updateModelAccessor,
         IDisplayManager<Agreement> displayManager,
         INotifier notifier,
-        ILocalClock localClock,
         IAgreementTypeManager types,
         IAgreementAccessService access,
         IEnumerable<IAgreementPartDescriber> parts,
@@ -58,7 +55,6 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         IStringLocalizer<AgreementsController> stringLocalizer)
         : base(manager, authorizationService, updateModelAccessor, displayManager, notifier, htmlLocalizer, stringLocalizer)
     {
-        _localClock = localClock;
         _types = types;
         _access = access;
         _parts = parts;
@@ -122,9 +118,6 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     /// <inheritdoc/>
     protected override async Task<bool> InitializeNewAsync(Agreement model)
     {
-        // The time zone the user sees times in: theirs, the site's, or the server's when neither is set.
-        model.TimeZoneId ??= (await _localClock.GetLocalTimeZoneAsync())?.TimeZoneId;
-
         // "New Agreement" from a type starts from its template.
         if (Request.Query.TryGetValue("typeId", out var typeId) && !string.IsNullOrWhiteSpace(typeId) && await _types.FindByIdAsync(typeId.ToString().Trim()) is { } type)
         {
