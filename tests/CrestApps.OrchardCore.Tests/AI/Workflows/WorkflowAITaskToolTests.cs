@@ -5,6 +5,7 @@ using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
@@ -149,6 +150,76 @@ public sealed class WorkflowAITaskToolTests
     }
 
     /// <summary>
+    /// A model that calls a tool answers in more than one message: the call comes first, often with no text or with a
+    /// remark such as "Let me check", then the tool's result, then the answer. The task keeps the answer.
+    /// </summary>
+    [Theory]
+    [InlineData(true, null)]
+    [InlineData(true, "Let me check that.")]
+    [InlineData(false, null)]
+    [InlineData(false, "Let me check that.")]
+    public async Task ATaskWhoseModelCallsATool_StoresTheAnswerThatFollowsTheCall(bool isConfigTask, string remark)
+    {
+        // Arrange
+        var harness = new Harness();
+        harness.Completion.Remark = remark;
+        IActivity task = isConfigTask
+            ? harness.CreateConfigTask([LookupStatusTool], roleName: null)
+            : harness.CreateProfileTask([LookupStatusTool], roleName: null);
+
+        // Act
+        var outcome = await harness.ExecuteAsync(task);
+
+        // Assert
+        Assert.NotNull(harness.CallerOf(LookupStatusTool));
+        Assert.Equal(["Done"], outcome);
+        Assert.Equal("Sent.", Assert.IsType<AIResponseMessage>(harness.Output["ChatResponse"]).Content);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ATaskWhoseModelCallsAToolAndThenAnswersNothing_DrawsBlank(bool isConfigTask)
+    {
+        // Arrange: the remark before the call is not an answer.
+        var harness = new Harness();
+        harness.Completion.Remark = "Let me check that.";
+        harness.Completion.Answer = string.Empty;
+        IActivity task = isConfigTask
+            ? harness.CreateConfigTask([LookupStatusTool], roleName: null)
+            : harness.CreateProfileTask([LookupStatusTool], roleName: null);
+
+        // Act
+        var outcome = await harness.ExecuteAsync(task);
+
+        // Assert
+        AssertDeclaredDrewBlank(task, outcome);
+        Assert.Empty(harness.Output);
+    }
+
+    /// <summary>
+    /// The data source search tool reads the data source from the invocation, not from the completion context.
+    /// CrestApps.Core puts it there for a profile, but not for the interaction of a direct config task.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ATaskWithADataSource_GivesItToTheToolsThatSearchIt(bool isConfigTask)
+    {
+        // Arrange
+        var harness = new Harness { DataSourceId = "handbook" };
+        IActivity task = isConfigTask
+            ? harness.CreateConfigTask([LookupStatusTool], roleName: null)
+            : harness.CreateProfileTask([LookupStatusTool], roleName: null);
+
+        // Act
+        await harness.ExecuteAsync(task);
+
+        // Assert
+        Assert.Equal("handbook", harness.DataSourceOf(LookupStatusTool));
+    }
+
+    /// <summary>
     /// Orchard Core follows a branch only when the returned outcome equals the saved transition's name, casing included.
     /// Saved workflows hold "Drew Blank", so neither the declared nor the returned name may change.
     /// </summary>
@@ -208,6 +279,19 @@ public sealed class WorkflowAITaskToolTests
 
         public RecordingCompletionService Completion { get; }
 
+        /// <summary>
+        /// Gets or sets the data source of the task's completion context.
+        /// </summary>
+        public string DataSourceId { get; set; }
+
+        /// <summary>
+        /// Gets what the last task stored in the workflow's output.
+        /// </summary>
+        public IDictionary<string, object> Output { get; private set; }
+
+        public string DataSourceOf(string toolName)
+            => Assert.Single(_calls.Calls, call => call.ToolName == toolName).DataSourceId;
+
         public ClaimsPrincipal CallerOf(string toolName)
         {
             Assert.True(
@@ -219,7 +303,7 @@ public sealed class WorkflowAITaskToolTests
 
         public AICompletionWithConfigTask CreateConfigTask(string[] toolNames, string roleName)
             => new(
-                new ContextBuilder(),
+                new ContextBuilder(DataSourceId),
                 Completion,
                 CreateDeploymentManager(),
                 LiquidDoubles.Manager(),
@@ -248,7 +332,7 @@ public sealed class WorkflowAITaskToolTests
                 Completion,
                 CreateDeploymentManager(),
                 LiquidDoubles.Manager(),
-                new ContextBuilder(),
+                new ContextBuilder(DataSourceId),
                 _services.GetRequiredService<IToolRegistry>(),
                 _services,
                 NullLogger<AICompletionFromProfileTask>.Instance,
@@ -279,6 +363,7 @@ public sealed class WorkflowAITaskToolTests
             try
             {
                 var result = await task.ExecuteAsync(workflowContext, null);
+                Output = workflowContext.Output;
 
                 return result.Outcomes;
             }
@@ -303,13 +388,14 @@ public sealed class WorkflowAITaskToolTests
     /// Builds the context the way CrestApps.Core's builders do for the tools: the interaction's ticked tools, or the
     /// profile's selected ones.
     /// </summary>
-    private sealed class ContextBuilder : IAICompletionContextBuilder
+    private sealed class ContextBuilder(string dataSourceId) : IAICompletionContextBuilder
     {
         public ValueTask<AICompletionContext> BuildAsync(object resource, Action<AICompletionContext> configure = null, CancellationToken cancellationToken = default)
         {
             var context = new AICompletionContext
             {
                 ChatDeploymentName = "chat",
+                DataSourceId = dataSourceId,
                 ToolNames = resource switch
                 {
                     ChatInteraction interaction => interaction.ToolNames?.ToArray(),
@@ -325,9 +411,10 @@ public sealed class WorkflowAITaskToolTests
     }
 
     /// <summary>
-    /// Stands in for the model: offers the completion's tools as CrestApps.Core's function invocation handler does, through
-    /// the materializer, which checks each call with the access gate, and calls every tool it is offered with the request's
-    /// services, as the function-invoking chat client does.
+    /// Offers the completion's tools as CrestApps.Core's function invocation handler does, through the materializer, which
+    /// checks each call with the access gate, and runs them with the function-invoking chat client that CrestApps.Core's
+    /// completion clients use, so the response has the messages of every round. Behind it, a model that calls every tool it
+    /// is offered and then answers.
     /// </summary>
     private sealed class RecordingCompletionService : IAICompletionService
     {
@@ -343,12 +430,19 @@ public sealed class WorkflowAITaskToolTests
         /// </summary>
         public string Answer { get; set; } = "Sent.";
 
+        /// <summary>
+        /// Gets or sets the text the model writes beside its tool calls, before it answers.
+        /// </summary>
+        public string Remark { get; set; }
+
         public List<string> OfferedToolNames { get; } = [];
 
         public Dictionary<string, object> Results { get; } = [];
 
         public async Task<ChatResponse> CompleteAsync(AIDeployment deployment, IEnumerable<ChatMessage> messages, AICompletionContext context, CancellationToken cancellationToken = default)
         {
+            var options = new ChatOptions { Tools = [] };
+
             if (context.AdditionalProperties.TryGetValue(FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey, out var value) &&
                 value is IReadOnlyList<ToolRegistryEntry> entries)
             {
@@ -357,11 +451,20 @@ public sealed class WorkflowAITaskToolTests
                 foreach (var function in materialized.Tools.OfType<AIFunction>().Where(function => IsTestTool(function.Name)))
                 {
                     OfferedToolNames.Add(function.Name);
-                    Results[function.Name] = await function.InvokeAsync(new AIFunctionArguments { Services = _services }, cancellationToken);
+                    options.Tools.Add(function);
                 }
             }
 
-            return new ChatResponse(new ChatMessage(ChatRole.Assistant, Answer));
+            using var client = new FunctionInvokingChatClient(new Model(Remark, Answer), functionInvocationServices: _services);
+            var response = await client.GetResponseAsync(messages, options, cancellationToken);
+
+            // The model uses a tool's name as the id of its call.
+            foreach (var result in response.Messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>())
+            {
+                Results[result.CallId] = result.Result;
+            }
+
+            return response;
         }
 
         public IAsyncEnumerable<ChatResponseUpdate> CompleteStreamingAsync(AIDeployment deployment, IEnumerable<ChatMessage> messages, AICompletionContext context, CancellationToken cancellationToken = default)
@@ -372,9 +475,40 @@ public sealed class WorkflowAITaskToolTests
             => name is SendNoticeTool or ManageOrderTool or LookupStatusTool or NotTickedTool;
     }
 
+    private sealed class Model(string remark, string answer) : IChatClient
+    {
+        public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions options = null, CancellationToken cancellationToken = default)
+        {
+            var tools = options?.Tools ?? [];
+
+            if (tools.Count == 0 || messages.Any(message => message.Role == ChatRole.Tool))
+            {
+                return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, answer)));
+            }
+
+            List<AIContent> contents = [.. tools.Select(tool => new FunctionCallContent(tool.Name, tool.Name, new Dictionary<string, object>()))];
+
+            if (remark is not null)
+            {
+                contents.Insert(0, new TextContent(remark));
+            }
+
+            return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, contents)));
+        }
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions options = null, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException("The workflow AI tasks do not stream.");
+
+        public object GetService(Type serviceType, object serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
+    }
+
     private sealed class CallLog
     {
-        public List<(string ToolName, ClaimsPrincipal Caller)> Calls { get; } = [];
+        public List<(string ToolName, ClaimsPrincipal Caller, string DataSourceId)> Calls { get; } = [];
     }
 
     /// <summary>
@@ -425,7 +559,7 @@ public sealed class WorkflowAITaskToolTests
 
         protected override ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
         {
-            _calls.Calls.Add((_name, _userAccessor.User));
+            _calls.Calls.Add((_name, _userAccessor.User, AIInvocationScope.Current?.DataSourceId));
 
             return ValueTask.FromResult<object>("done");
         }

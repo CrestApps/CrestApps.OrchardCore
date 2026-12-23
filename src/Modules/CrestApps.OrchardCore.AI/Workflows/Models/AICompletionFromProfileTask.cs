@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Fluid;
 using Fluid.Values;
@@ -150,6 +151,9 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
             var context = await _completionContextBuilder.BuildAsync(profile);
             invocationScope.Context.CompletionContext = context;
 
+            // The data source search tool reads the data source from the invocation, not from the completion context.
+            invocationScope.Context.DataSourceId = context.DataSourceId;
+
             // The completion service is called directly, not through the orchestrator, so the profile's tools are
             // attached here or the model sees none. The registry offers only those the identity above may use, and each
             // call is checked again for it. Every scope is opened in this method: one opened in an async helper would end
@@ -162,16 +166,16 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
             using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Workflow);
             var completion = await _completionService.CompleteAsync(deployment, [new ChatMessage(ChatRole.User, userPrompt.Trim())], context);
 
-            var bestChoice = completion.Messages.FirstOrDefault();
+            var answer = completion.GetAnswerText();
 
-            if (string.IsNullOrEmpty(bestChoice?.Text))
+            if (string.IsNullOrEmpty(answer))
             {
                 return Outcome("Drew Blank");
             }
 
             var value = new AIResponseMessage
             {
-                Content = bestChoice.Text,
+                Content = answer,
             };
 
             workflowContext.Output[ResultPropertyName ?? "ChatResponse"] = value;
