@@ -19,6 +19,7 @@ public sealed class SaveContentItemPolicyTests
     private const string QuoteOther = """{ "ContentItemId": "quote-other", "ContentType": "Quote" }""";
     private const string SectionMine = """{ "ContentItemId": "section-mine", "ContentType": "Section", "Columns": { "ContentItems": [{ "ContentItemId": "quote-deep", "ContentType": "Quote" }] } }""";
     private const string SectionOther = """{ "ContentItemId": "section-other", "ContentType": "Section", "Columns": { "ContentItems": [{ "ContentItemId": "quote-held", "ContentType": "Quote" }] } }""";
+    private const string SectionStandalone = """{ "ContentItemId": "section-standalone", "ContentType": "Section", "Columns": { "ContentItems": [{ "ContentItemId": "quote-inside", "ContentType": "Quote" }] } }""";
 
     private readonly Mock<IContentManager> _contentManager = new();
 
@@ -77,6 +78,13 @@ public sealed class SaveContentItemPolicyTests
         { "an item of the caller that holds it", Widgets(ParagraphOther, QuoteMine, QuoteOther, SectionOther) },
         { "an item of the caller sent without its list", Widgets(ParagraphOther, QuoteMine, QuoteOther, """{ "ContentItemId": "section-mine", "ContentType": "Section" }""", SectionOther) },
         { "an item of the caller sent with an empty list", Widgets(ParagraphOther, QuoteMine, QuoteOther, """{ "ContentItemId": "section-mine", "ContentType": "Section", "Columns": { "ContentItems": [] } }""", SectionOther) },
+        { "an item put in a part that its holder does not have", Widgets($$"""{ "ContentItemId": "paragraph-other", "ContentType": "Paragraph", "Columns": { "ContentItems": [{{QuoteOther}}] } }""", QuoteMine, SectionMine, SectionOther) },
+        { "an item put in a part named in another case and then in the list again", Widgets(ParagraphOther, QuoteMine, $$"""{ "ContentType": "Section", "columns": { "ContentItems": [{{QuoteOther}}] } }""", QuoteOther, SectionMine, SectionOther) },
+        { "an item put in a part named in another case", Widgets(ParagraphOther, QuoteMine, SectionMine, SectionOther, $$"""{ "ContentType": "Section", "columns": { "ContentItems": [{{QuoteOther}}] } }""") },
+        { "an item put in a list that the part does not have", Widgets(ParagraphOther, QuoteMine, SectionMine, SectionOther, $$"""{ "ContentType": "Section", "Columns": { "Widgets": [{{QuoteOther}}] } }""") },
+        { "an item put in a zone that the page does not have", $$"""{{Widgets(ParagraphOther, QuoteMine, SectionMine, SectionOther)}}, "WidgetsListPart": { "Widgets": { "Sidebar": [{{QuoteOther}}] } } """ },
+        { "an item that gets another content type", Widgets(ParagraphOther, QuoteMine, """{ "ContentItemId": "quote-other", "ContentType": "Paragraph" }""", SectionMine, SectionOther) },
+        { "an item of its own sent twice, the second time with an empty list", Widgets(ParagraphOther, QuoteMine, QuoteOther, SectionMine, SectionOther, SectionStandalone, """{ "ContentItemId": "section-standalone", "ContentType": "Section", "Columns": { "ContentItems": [] } }""") },
         { "an empty list of an item of its own", Widgets(ParagraphOther, QuoteMine, QuoteOther, SectionMine, SectionOther, """{ "ContentItemId": "section-standalone", "ContentType": "Section", "Columns": { "ContentItems": [] } }""") },
     };
 
@@ -91,6 +99,10 @@ public sealed class SaveContentItemPolicyTests
         { "nothing, in another order", Widgets(SectionOther, SectionMine, QuoteOther, QuoteMine, ParagraphOther) },
         { "nothing, with an item moved into another", Widgets(ParagraphOther, QuoteMine, """{ "ContentItemId": "section-mine", "ContentType": "Section", "Columns": { "ContentItems": [{ "ContentItemId": "quote-deep" }, { "ContentItemId": "quote-other" }] } }""", SectionOther) },
         { "the item of the caller that held a moved item", Widgets(ParagraphOther, QuoteMine, QuoteOther, """{ "ContentItemId": "quote-deep", "ContentType": "Quote" }""", SectionOther) },
+        { "nothing, with an item also put in a part that its holder does not have", Widgets($$"""{ "ContentItemId": "paragraph-other", "ContentType": "Paragraph", "Columns": { "ContentItems": [{{QuoteOther}}] } }""", QuoteMine, QuoteOther, SectionMine, SectionOther) },
+        { "nothing, with an item moved into a zone", $$"""{{Widgets(ParagraphOther, QuoteMine, SectionMine, SectionOther)}}, "WidgetsListPart": { "Widgets": { "Header": [{{QuoteOther}}] } } """ },
+        { "nothing, with an item of its own", Widgets(ParagraphOther, QuoteMine, QuoteOther, SectionMine, SectionOther, SectionStandalone) },
+        { "nothing, with an item of its own that claims another type", Widgets(ParagraphOther, QuoteMine, QuoteOther, SectionMine, SectionOther, SectionStandalone.Replace("Section", "Paragraph", StringComparison.Ordinal)) },
         { "nothing, with another zone", """ "WidgetsListPart": { "Widgets": { "Header": [] } } """ },
         { "nothing, without the list", """ "FlowPart": { } """ },
         { "nothing, with null for the part", """ "FlowPart": null """ },
@@ -252,6 +264,26 @@ public sealed class SaveContentItemPolicyTests
 
         // Assert
         Assert.True(decision.IsAllowed, $"The call was refused when it removes {scenario}.");
+        VerifyNoDraftIsMade();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnItemOfItsOwn_ThatTheDatabaseFindsByAnotherText_IsRefused(bool isSentTwice)
+    {
+        // Arrange
+        using var services = CreateServices(MayRemoveOnlyTheirOwn);
+        var section = """{ "ContentItemId": "section-standalone ", "ContentType": "Section", "Columns": { "ContentItems": [] } }""";
+        var parts = isSentTwice
+            ? Widgets(ParagraphOther, QuoteMine, QuoteOther, SectionMine, SectionOther, SectionStandalone, section)
+            : Widgets(ParagraphOther, QuoteMine, QuoteOther, SectionMine, SectionOther, section);
+
+        // Act
+        var decision = await DecideAsync(services, "\"ContentItemId\": \"page-1\"", parts);
+
+        // Assert
+        Assert.False(decision.IsAllowed);
         VerifyNoDraftIsMade();
     }
 

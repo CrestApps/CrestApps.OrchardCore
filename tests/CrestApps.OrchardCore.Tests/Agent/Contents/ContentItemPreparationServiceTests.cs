@@ -548,6 +548,112 @@ public sealed class ContentItemPreparationServiceTests
     }
 
     [Fact]
+    public async Task PrepareAsync_WhenAnItemOfItsOwnClaimsAnotherType_ShouldKeepTheOwnersOfItsNestedItems()
+    {
+        // Arrange
+        var page = CreateContentTypeDefinition("Page", ("FlowPart", "FlowPart"));
+        var section = CreateContentTypeDefinition("Section", ("Columns", "BagPart"));
+        var contentManager = CreateContentManager(new Dictionary<string, ContentItem>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Page"] = new() { ContentItemId = "new-page", ContentType = "Page" },
+            ["Quote"] = new() { ContentItemId = "new-quote", ContentType = "Quote", Owner = "caller" },
+        });
+        var stored = Deserialize("""{ "ContentItemId": "section-1", "ContentType": "Section", "Columns": { "ContentItems": [{ "ContentItemId": "quote-1", "ContentType": "Quote", "Owner": "quote-owner" }] } }""");
+        contentManager
+            .Setup(x => x.GetAsync("section-1", VersionOptions.DraftRequired))
+            .ReturnsAsync(stored);
+
+        // Act
+        await CreateService(contentManager, page, section, CreateContentTypeDefinition("Quote"), CreateContentTypeDefinition("Paragraph")).PrepareAsync(
+            page,
+            JsonNode.Parse("""{ "ContentType": "Page", "FlowPart": { "Widgets": [{ "ContentItemId": "section-1", "ContentType": "Paragraph", "Columns": { "ContentItems": [{ "ContentItemId": "quote-1", "ContentType": "Quote", "Owner": "caller" }] } }] } }""").AsObject(),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        var quote = Assert.Single(((JsonObject)stored.Content)["Columns"]["ContentItems"].Deserialize<ContentItem[]>(new DocumentJsonSerializerOptions().SerializerOptions));
+
+        Assert.Equal("Section", stored.ContentType);
+        Assert.Equal("quote-1", quote.ContentItemId);
+        Assert.Equal("quote-owner", quote.Owner);
+    }
+
+    [Theory]
+    [InlineData("""{ }""", "Old")]
+    [InlineData("""{ "DisplayText": "New" }""", "New")]
+    [InlineData("""{ "TitlePart": { "Title": "New" } }""", "New")]
+    [InlineData("""{ "DisplayText": "New", "TitlePart": { "Title": "Old" } }""", "New")]
+    [InlineData("""{ "DisplayText": "Old", "TitlePart": { "Title": "New" } }""", "New")]
+    [InlineData("""{ "DisplayText": "Other", "TitlePart": { "Title": "New" } }""", "New")]
+    [InlineData("""{ "DisplayText": "" }""", "Old")]
+    public async Task PrepareAsync_ShouldKeepTheTitleAndTheDisplayTextTheSame(string payload, string expected)
+    {
+        // Arrange
+        var page = CreateContentTypeDefinition("Page", ("TitlePart", "TitlePart"));
+        var stored = Deserialize("""{ "ContentItemId": "page-1", "ContentType": "Page", "DisplayText": "Old", "TitlePart": { "Title": "Old" } }""");
+
+        // Act
+        var prepared = await CreateService(CreateContentManager([]), page).PrepareAsync(page, JsonNode.Parse(payload).AsObject(), stored, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, prepared.DisplayText);
+        Assert.Equal(expected, ((JsonObject)prepared.Content)["TitlePart"]["Title"].GetValue<string>());
+    }
+
+    [Fact]
+    public async Task PrepareAsync_WhenTheTypeHasNoTitlePart_ShouldSaveTheDisplayTextOnly()
+    {
+        // Arrange
+        var quote = CreateContentTypeDefinition("Quote");
+        var stored = new ContentItem { ContentItemId = "quote-1", ContentType = "Quote", DisplayText = "Old" };
+
+        // Act
+        var prepared = await CreateService(CreateContentManager([]), quote).PrepareAsync(quote, JsonNode.Parse("""{ "DisplayText": "New" }""").AsObject(), stored, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("New", prepared.DisplayText);
+        Assert.Null(((JsonObject)prepared.Content)["TitlePart"]);
+    }
+
+    [Theory]
+    [InlineData("""{ "ContentType": "Quote" }""", null)]
+    [InlineData("""{ "ContentItemId": "quote-own" }""", null)]
+    [InlineData("""{ "TitlePart": { "Title": "No type" } }""", "must include its ContentType")]
+    [InlineData("""{ "ContentItemId": "made-up" }""", "must include its ContentType")]
+    [InlineData("""{ "ContentType": "Missing" }""", "no content type named 'Missing'")]
+    [InlineData("""{ "ContentType": 5 }""", "wrong type")]
+    [InlineData("""{ "ContentItemId": 5, "ContentType": "Quote" }""", "wrong type")]
+    [InlineData("""{ "ContentType": "Quote", "CreatedUtc": 5 }""", "wrong type")]
+    [InlineData("""{ "ContentType": "Section", "Columns": { "ContentItems": [{ "ContentType": "Missing" }] } }""", "no content type named 'Missing'")]
+    public async Task GetErrorAsync_ShouldSayWhatIsWrongWithANestedItem_AndAskForNoDraft(string nestedItem, string expected)
+    {
+        // Arrange
+        var page = CreateContentTypeDefinition("Page", ("FlowPart", "FlowPart"));
+        var section = CreateContentTypeDefinition("Section", ("Columns", "BagPart"));
+        var contentManager = CreateContentManager([]);
+        contentManager
+            .Setup(x => x.GetAsync(It.IsAny<IEnumerable<string>>(), VersionOptions.Latest))
+            .ReturnsAsync((IEnumerable<string> contentItemIds, VersionOptions _) => contentItemIds.Contains("quote-own") ? [new ContentItem { ContentItemId = "quote-own", ContentType = "Quote" }] : []);
+
+        // Act
+        var error = await CreateService(contentManager, page, section, CreateContentTypeDefinition("Quote")).GetErrorAsync(
+            page,
+            JsonNode.Parse($$"""{ "ContentType": "Page", "FlowPart": { "Widgets": [{{nestedItem}}] } }""").AsObject(),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        if (expected is null)
+        {
+            Assert.Null(error);
+        }
+        else
+        {
+            Assert.Contains(expected, error, StringComparison.Ordinal);
+        }
+
+        contentManager.Verify(x => x.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()), Times.Never);
+    }
+
+    [Fact]
     public async Task PrepareAsync_WhenANewItemNamesItsOwner_ShouldKeepThatOwner()
     {
         // Arrange

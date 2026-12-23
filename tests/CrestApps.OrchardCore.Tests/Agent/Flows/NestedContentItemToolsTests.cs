@@ -503,6 +503,60 @@ public sealed class NestedContentItemToolsTests
         Assert.Equal("Changed", ((JsonObject)article.Content)["TitlePart"]["Title"].GetValue<string>());
     }
 
+    [Theory]
+    [InlineData("section-1", """{ "TitlePart": { "Title": "No type" } }""", "must include its ContentType")]
+    [InlineData("section-1", """{ "ContentType": "Missing" }""", "no content type named 'Missing'")]
+    [InlineData(null, """{ "TitlePart": { "Title": "No type" } }""", "must include its ContentType")]
+    [InlineData(null, """{ "ContentType": "Missing" }""", "no content type named 'Missing'")]
+    public async Task SaveNestedContentItem_WhenANestedItemHasNoValidType_ChangesNoContentItemOfItsOwn(string nestedContentItemId, string nestedItem, string expected)
+    {
+        // Arrange
+        var harness = new Harness();
+        var article = harness.AddArticle();
+        var section = CreateSectionWithTheArticle();
+        section["Columns"]["ContentItems"].AsArray().Add(JsonNode.Parse(nestedItem));
+
+        var arguments = new Dictionary<string, object>
+        {
+            ["contentItemId"] = "page-1",
+            ["contentItem"] = section,
+        };
+
+        if (nestedContentItemId is not null)
+        {
+            arguments["nestedContentItemId"] = nestedContentItemId;
+        }
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, arguments);
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal);
+        Assert.Contains(expected, result, StringComparison.Ordinal);
+        Assert.Null(((JsonObject)article.Content)["TitlePart"]);
+        harness.VerifyNothingSaved();
+    }
+
+    [Fact]
+    public async Task SaveNestedContentItem_WithADisplayTextOnly_RenamesTheItemAndItsTitle()
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["nestedContentItemId"] = "section-1",
+            ["contentItem"] = JsonNode.Parse("""{ "DisplayText": "Three columns" }"""),
+        });
+
+        // Assert
+        Assert.Equal("Three columns", harness.Widgets[1]["DisplayText"].GetValue<string>());
+        Assert.Equal("Three columns", harness.Widgets[1]["TitlePart"]["Title"].GetValue<string>());
+        Assert.Single(harness.Widgets[1]["Columns"]["ContentItems"].AsArray());
+    }
+
     private static JsonNode CreateSectionWithTheArticle()
         => JsonNode.Parse("""{ "ContentType": "Section", "Columns": { "ContentItems": [{ "ContentItemId": "article-1", "ContentType": "Article", "TitlePart": { "Title": "Changed" } }] } }""");
 
@@ -522,7 +576,7 @@ public sealed class NestedContentItemToolsTests
                 new ContentTypeDefinitionBuilder().WithName("Paragraph").Stereotype("Widget").WithPart("ParagraphPart").Build(),
                 new ContentTypeDefinitionBuilder().WithName("Quote").Stereotype("Widget").Securable().WithPart("QuotePart").Build(),
                 new ContentTypeDefinitionBuilder().WithName("Article").WithPart("TitlePart").Build(),
-                new ContentTypeDefinitionBuilder().WithName("Section").Stereotype("Widget").Securable()
+                new ContentTypeDefinitionBuilder().WithName("Section").Stereotype("Widget").Securable().WithPart("TitlePart")
                     .WithPart("Columns", "BagPart", part => part.WithSettings(new BagPartSettings
                     {
                         ContainedContentTypes = ["Paragraph"],

@@ -34,7 +34,9 @@ internal static class NestedContentItemTestPage
     {
         var definitions = new[]
         {
-            new ContentTypeDefinitionBuilder().WithName("Page").WithPart("TitlePart").WithPart("FlowPart").WithPart("WidgetsListPart").Build(),
+            new ContentTypeDefinitionBuilder().WithName("Page").WithPart("TitlePart").WithPart("FlowPart")
+                .WithPart("WidgetsListPart", part => part.WithSettings(new WidgetsListPartSettings { Zones = ["Header", "Footer"] }))
+                .Build(),
             new ContentTypeDefinitionBuilder().WithName("Article").WithPart("TitlePart").Build(),
             new ContentTypeDefinitionBuilder().WithName("Paragraph").Stereotype("Widget").Build(),
             new ContentTypeDefinitionBuilder().WithName("Quote").Stereotype("Widget").Securable().Build(),
@@ -96,16 +98,14 @@ internal static class NestedContentItemTestPage
             ]
             """).Deserialize<ContentItem[]>(_serializerOptions);
 
-        foreach (var contentItem in contentItems)
-        {
-            contentManager
-                .Setup(manager => manager.GetAsync(contentItem.ContentItemId, VersionOptions.Latest))
-                .ReturnsAsync(contentItem);
-        }
+        // SQL Server ignores the spaces at the end of a text it compares, so an ID with a space there finds the item too.
+        contentManager
+            .Setup(manager => manager.GetAsync(It.IsAny<string>(), VersionOptions.Latest))
+            .ReturnsAsync((string contentItemId, VersionOptions _) => contentItems.FirstOrDefault(contentItem => contentItem.ContentItemId == contentItemId?.TrimEnd(' ')));
 
         contentManager
             .Setup(manager => manager.GetAsync(It.IsAny<IEnumerable<string>>(), VersionOptions.Latest))
-            .ReturnsAsync((IEnumerable<string> contentItemIds, VersionOptions _) => contentItems.Where(contentItem => contentItemIds.Contains(contentItem.ContentItemId)).ToList());
+            .ReturnsAsync((IEnumerable<string> contentItemIds, VersionOptions _) => contentItems.Where(contentItem => contentItemIds.Any(contentItemId => contentItem.ContentItemId == contentItemId?.TrimEnd(' '))).ToList());
 
         var services = AgentToolTestContext.CreateServices(authorize: (permission, resource) => authorize(permission, Assert.IsType<ContentItem>(resource)));
 
@@ -123,4 +123,10 @@ internal static class NestedContentItemTestPage
     /// <returns>Whether the permission is granted.</returns>
     public static bool MayChangePagesAndTheirOwn(Permission permission, ContentItem item)
         => item.ContentType == "Page" || item.Owner == AgentToolTestContext.UserId;
+
+    // The settings of the Widgets module, which are stored under the name of the class.
+    private sealed class WidgetsListPartSettings
+    {
+        public string[] Zones { get; set; }
+    }
 }
