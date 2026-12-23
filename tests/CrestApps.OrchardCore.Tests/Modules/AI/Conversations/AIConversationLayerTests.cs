@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using Fluid;
 using Fluid.Values;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -63,6 +64,92 @@ public sealed class AIConversationLayerTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal("endCall", Assert.Single(entries).Name);
+    }
+
+    [Fact]
+    public async Task RecordRuns_ReportsWhatAToolWasAskedAndReturned_ButNotAFailedRun()
+    {
+        // Arrange
+        var runs = new List<AIToolRun>();
+        var booking = AIFunctionFactory.Create((string time) => new { booked = time }, "book");
+        var failing = AIFunctionFactory.Create(string () => throw new InvalidOperationException("Offline."), "failing");
+        var context = new AICompletionContext();
+        context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = new List<ToolRegistryEntry>
+        {
+            new() { Id = "book", Name = "book", CreateAsync = _ => ValueTask.FromResult<AITool>(booking) },
+            new() { Id = "failing", Name = "failing", CreateAsync = _ => ValueTask.FromResult<AITool>(failing) },
+        };
+
+        // Act
+        AIConversationTools.RecordRuns(context, runs.Add);
+        var entries = (IReadOnlyList<ToolRegistryEntry>)context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey];
+        var tools = new List<AIFunction>();
+
+        foreach (var entry in entries)
+        {
+            tools.Add((AIFunction)await entry.CreateAsync(null));
+        }
+
+        var result = await tools[0].InvokeAsync(new AIFunctionArguments { ["time"] = "3pm" }, TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await tools[1].InvokeAsync(new AIFunctionArguments(), TestContext.Current.CancellationToken));
+
+        // Assert
+        var run = Assert.Single(runs);
+        Assert.Equal("book", run.Name);
+        Assert.Equal("""{"time":"3pm"}""", run.Arguments);
+        Assert.Equal("""{"booked":"3pm"}""", run.Result);
+        Assert.NotNull(result);
+    }
+
+    /// <summary>
+    /// CrestApps.Core reads the entry to decide whether a tool may run, for example whether a person must approve it, so a
+    /// wrapped tool's entry that loses a property lets the tool run where it must not.
+    /// </summary>
+    [Fact]
+    public void AWrappedTool_KeepsEveryPropertyOfItsEntry()
+    {
+        // Arrange
+        var original = new ToolRegistryEntry
+        {
+            Id = "mcp:crm:book",
+            Name = "book",
+            Description = "Books a callback.",
+            Source = ToolRegistryEntrySource.McpServer,
+            SourceId = "crm",
+            CreateAsync = _ => ValueTask.FromResult<AITool>(null),
+            RequiresApproval = true,
+            ApprovalFloor = ToolApprovalMode.EveryCall,
+            Kind = Enum.GetValues<AIToolKind>().Last(),
+        };
+
+        (string Case, Action<AICompletionContext> Wrap)[] wraps =
+        [
+            ("recorded", context => AIConversationTools.RecordRuns(context, _ => { })),
+            ("mocked", context => AIConversationTools.Mock(context, new Dictionary<string, string> { ["book"] = "Booked." })),
+            ("limited", context => AIConversationTools.LimitRunTime(context, TimeSpan.FromSeconds(1))),
+        ];
+
+        foreach (var (name, wrap) in wraps)
+        {
+            var context = new AICompletionContext();
+            context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = new List<ToolRegistryEntry> { original };
+
+            // Act
+            wrap(context);
+
+            // Assert
+            var wrapped = Assert.Single((IReadOnlyList<ToolRegistryEntry>)context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey]);
+            Assert.NotSame(original, wrapped);
+
+            foreach (var property in typeof(ToolRegistryEntry).GetProperties().Where(property => property.Name != nameof(ToolRegistryEntry.CreateAsync)))
+            {
+                var expected = property.GetValue(original);
+
+                // A property CrestApps.Core adds later must be given a value above, or this test would not see it lost.
+                Assert.False(expected is null || expected.Equals(property.PropertyType.IsValueType ? Activator.CreateInstance(property.PropertyType) : null), $"Give {property.Name} a value in this test.");
+                Assert.True(expected.Equals(property.GetValue(wrapped)), $"The {name} tool lost {property.Name}.");
+            }
+        }
     }
 
     [Fact]

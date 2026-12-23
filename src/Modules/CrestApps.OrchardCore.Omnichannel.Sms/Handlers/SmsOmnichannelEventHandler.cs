@@ -476,6 +476,9 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                         .Where(x => !x.IsGeneratedPrompt)
                         .ToList();
 
+                    // The message this reply answers. An earlier attempt at the same reply may have left the tools it ran on it.
+                    var answeredPrompt = GetTrailingUserMessages(promptsForReply).LastOrDefault();
+
                     var transcript = promptsForReply
                         .Select(prompt => new ChatMessage(prompt.Role, prompt.Content))
                         .ToList();
@@ -541,6 +544,21 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                                     : [],
                                 generationToken);
 
+                            // What the tools did is kept with the customer's message, because a reply that is never sent is
+                            // asked for again from a transcript that does not show it. The tools that already ran for this
+                            // message return what they returned then, so asking again never books a callback twice. The
+                            // transfer tool only records a decision for this turn, so it always runs.
+                            var toolRuns = new ConcurrentQueue<AIToolRun>();
+
+                            AIConversationTools.RecordRuns(context, run =>
+                            {
+                                if (run.Name != OmnichannelHandoffHelper.TransferToAgentToolName)
+                                {
+                                    toolRuns.Enqueue(run);
+                                }
+                            });
+                            AIConversationTools.Mock(context, SmsToolRuns.GetResults(answeredPrompt));
+
                             // When a live agent is available, guide the model on when to escalate. Guidance is injected
                             // as a leading system message so it never leaks into the separate should-respond evaluation
                             // above, which runs on the un-augmented transcript.
@@ -565,7 +583,17 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                             _handoffTurn.Reset();
 
                             using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Sms);
-                            var completion = await _aICompletionService.CompleteAsync(deployment, transcript, context, generationToken);
+                            ChatResponse completion;
+
+                            try
+                            {
+                                completion = await _aICompletionService.CompleteAsync(deployment, transcript, context, generationToken);
+                            }
+                            finally
+                            {
+                                // Also when the provider failed after a tool ran: that reply is asked for again too.
+                                await RecordToolRunsAsync(answeredPrompt, toolRuns, cancellationToken);
+                            }
 
                             bestChoice = completion.GetAnswerText();
                             handoffRequested = handoffAvailable && _handoffTurn.HandoffRequested;
@@ -1062,6 +1090,28 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
         {
             _logger.AITurnEnded(activity.ItemId.SanitizeLogValue(), turn.Result, (long)turn.Elapsed.TotalMilliseconds);
         }
+    }
+
+    // Keeps what the tools did with the customer's message the reply is for, in the same unit of work as the message itself.
+    private async Task RecordToolRunsAsync(AIChatSessionPrompt answeredPrompt, IReadOnlyCollection<AIToolRun> toolRuns, CancellationToken cancellationToken)
+    {
+        if (answeredPrompt is null || toolRuns.Count == 0)
+        {
+            return;
+        }
+
+        // Read again: a tool that saved the session made it forget the message, and saving the copy read before the tool ran
+        // would then store the customer's message a second time.
+        var prompt = (await _promptStore.GetPromptsAsync(answeredPrompt.SessionId))
+            .FirstOrDefault(stored => stored.ItemId == answeredPrompt.ItemId);
+
+        if (prompt is null)
+        {
+            return;
+        }
+
+        SmsToolRuns.Add(prompt, toolRuns);
+        await _promptStore.UpdateAsync(prompt, cancellationToken);
     }
 
     // Hands the automated SMS conversation off to a live agent: it hydrates the human thread with the transcript

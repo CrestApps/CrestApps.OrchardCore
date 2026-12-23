@@ -100,7 +100,33 @@ public static class AIConversationTools
     }
 
     /// <summary>
-    /// Replaces the named tools the completion offers with ones that return a fixed result, for simulation tests.
+    /// Reports what every tool the completion offers was asked and returned, whatever the provider's response shows of it.
+    /// A tool that fails, or that the caller may not run, is not reported.
+    /// </summary>
+    /// <param name="context">The completion context whose tools <see cref="AttachAsync"/> set.</param>
+    /// <param name="ran">Called when a tool has run. Tools may run side by side.</param>
+    public static void RecordRuns(AICompletionContext context, Action<AIToolRun> ran)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(ran);
+
+        if (!context.AdditionalProperties.TryGetValue(FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey, out var value) ||
+            value is not IEnumerable<ToolRegistryEntry> current)
+        {
+            return;
+        }
+
+        context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = current
+            .Where(entry => entry is not null)
+            .Select(entry => entry.CreateAsync is null
+                ? entry
+                : Wrap(entry, function => new RecordedAIFunction(function, ran)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Replaces the named tools the completion offers with ones that return a fixed result instead of running: for
+    /// simulation tests, and for a reply that is asked for again after its tools ran.
     /// </summary>
     /// <param name="context">The completion context whose tools <see cref="AttachAsync"/> set.</param>
     /// <param name="mockedTools">The result each tool returns, by tool name.</param>
@@ -121,20 +147,7 @@ public static class AIConversationTools
             .Where(entry => entry is not null)
             .Select(entry => entry.CreateAsync is null || !mocks.TryGetValue(entry.Name ?? string.Empty, out var result)
                 ? entry
-                : new ToolRegistryEntry
-                {
-                    Id = entry.Id,
-                    Name = entry.Name,
-                    Description = entry.Description,
-                    Source = entry.Source,
-                    SourceId = entry.SourceId,
-                    CreateAsync = async serviceProvider =>
-                    {
-                        var tool = await entry.CreateAsync(serviceProvider);
-
-                        return tool is AIFunction function ? new MockedAIFunction(function, result) : tool;
-                    },
-                })
+                : Wrap(entry, function => new MockedAIFunction(function, result)))
             .ToList();
     }
 
@@ -159,6 +172,16 @@ public static class AIConversationTools
     }
 
     private static ToolRegistryEntry Limit(ToolRegistryEntry entry, TimeSpan timeout, Action<string> started, Action<string> finished)
+        => Wrap(entry, function => function is TimeLimitedAIFunction
+            ? function
+            : new TimeLimitedAIFunction(function, timeout, started, finished)
+            {
+                ToolSource = AIModuleTelemetry.GetToolSource(entry.Source),
+            });
+
+    // A copy, never the registry's own entry: a registry may hand the same instance to every request. It keeps every
+    // property, because CrestApps.Core reads the approval ones to decide whether the tool may run at all.
+    private static ToolRegistryEntry Wrap(ToolRegistryEntry entry, Func<AIFunction, AIFunction> wrap)
     {
         var create = entry.CreateAsync;
 
@@ -169,16 +192,14 @@ public static class AIConversationTools
             Description = entry.Description,
             Source = entry.Source,
             SourceId = entry.SourceId,
+            RequiresApproval = entry.RequiresApproval,
+            ApprovalFloor = entry.ApprovalFloor,
+            Kind = entry.Kind,
             CreateAsync = async serviceProvider =>
             {
                 var tool = await create(serviceProvider);
 
-                return tool is AIFunction function and not TimeLimitedAIFunction
-                    ? new TimeLimitedAIFunction(function, timeout, started, finished)
-                    {
-                        ToolSource = AIModuleTelemetry.GetToolSource(entry.Source),
-                    }
-                    : tool;
+                return tool is AIFunction function ? wrap(function) : tool;
             },
         };
     }

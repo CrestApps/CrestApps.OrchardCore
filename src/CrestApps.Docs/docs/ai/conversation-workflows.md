@@ -61,6 +61,8 @@ Automated text threads and turn-based calls call the completion service directly
 
 On turn-based calls, `AIConversationTools.LimitRunTime` wraps every tool but the system tools in a `TimeLimitedAIFunction`. A tool gets 8 seconds (`AIConversationTools.DefaultCallToolTimeout`) unless its function sets the `CrestApps.TimeoutSeconds` additional property (`TimeLimitedAIFunction.TimeoutSecondsProperty`; zero means no limit). When the limit passes, the tool's token is cancelled and the model receives a result telling it the tool did not answer, so it can tell the caller. When a tool runs longer than 1.5 seconds, the caller hears one short filler line per turn ("One moment, please.", in the call's language), and the end of that line does not restart listening.
 
+`AIConversationTools.RecordRuns` reports each tool that has run as an `AIToolRun` (name, arguments and result), whatever the provider's response shows of it. Automated SMS keeps these with the customer's message and, when a reply that was never sent is asked for again, passes them to `AIConversationTools.Mock`, so a tool that already ran returns its first result instead of running a second time.
+
 ## Before the conversation starts
 
 `IAIConversationStartingService` runs every `IAIConversationStartingHandler` before a conversation's first message, within a budget of 3 seconds for inbound conversations and 30 seconds for outbound ones. Each handler adds to an `AIConversationStartingResult`: `Variables`, a `ProfileId`, or `Declined` with a `DeclineReason`. Failures and timeouts are logged and the conversation starts anyway.
