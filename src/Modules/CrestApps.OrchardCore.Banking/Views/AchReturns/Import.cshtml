@@ -9,12 +9,29 @@
 
 @if (Model.Result is { } result)
 {
+    var corrected = result.Items.Where(item => item.Status == AchReturnItemStatus.Applied && item.AccountStatus is not null).ToList();
+    var stillVerified = corrected.Count(item => !item.NeedsAccountCheck);
+    var verifiedForDebits = corrected.Count(item => item.NeedsAccountCheck && item.AccountStatus == BankAccountStatus.Verified);
+    var unverified = corrected.Count - stillVerified - verifiedForDebits;
+
     <div class="alert @(result.Problems.Count > 0 ? "alert-warning" : "alert-success")" role="status">
         <ul class="list-unstyled mb-0">
             <li>@T.Plural(result.Returned, "1 payment marked returned.", "{0} payments marked returned.")</li>
             @if (result.Corrected > 0)
             {
-                <li>@T.Plural(result.Corrected, "1 bank account corrected. It is unverified again: check it before money goes to it.", "{0} bank accounts corrected. They are unverified again: check them before money goes to them.")</li>
+                <li>@T.Plural(result.Corrected, "1 bank account corrected.", "{0} bank accounts corrected.")</li>
+            }
+            @if (stillVerified > 0)
+            {
+                <li>@T.Plural(stillVerified, "1 corrected account is still verified.", "{0} corrected accounts are still verified.")</li>
+            }
+            @if (verifiedForDebits > 0)
+            {
+                <li>@T.Plural(verifiedForDebits, "1 corrected account is still verified for debits. Set it to unverified and check it again before money goes to it.", "{0} corrected accounts are still verified for debits. Set them to unverified and check them again before money goes to them.")</li>
+            }
+            @if (unverified > 0)
+            {
+                <li>@T.Plural(unverified, "1 corrected account is not verified. Check it before money goes to it.", "{0} corrected accounts are not verified. Check them before money goes to them.")</li>
             }
             @if (result.Pending > 0)
             {

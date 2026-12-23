@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.Tests.Disbursements;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Http;
 using Moq;
+using OrchardCore.DisplayManagement.Handlers;
 
 namespace CrestApps.OrchardCore.Tests.Banking;
 
@@ -247,6 +248,217 @@ public sealed class BankAccountKindsAndNumbersTests
         Assert.NotEmpty(errors);
         Assert.False(batch.HasFile);
     }
+
+    // The form posts the status it showed, whether or not somebody touched it.
+    [Theory]
+    [InlineData(BankAccountStatus.Verified, true, false)]
+    [InlineData(BankAccountStatus.Verified, false, true)]
+    [InlineData(BankAccountStatus.VerificationSent, true, true)]
+    [InlineData(BankAccountStatus.Failed, true, true)]
+    public async Task AdminEditor_OtherNumbers_LeaveTheAccountUnverified_WithTheStatusTheFormShowed(BankAccountStatus status, bool isRouting, bool needsCheck)
+    {
+        // Arrange
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, status);
+
+        account.NeedsCheckBeforePayout = needsCheck;
+
+        var posted = Post(account, status, routingNumber: isRouting ? BankingTestContext.OtherValidRoutingNumber : null, accountNumber: isRouting ? null : "987654321");
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        Assert.True(posted.Updater.ModelState.IsValid);
+        Assert.Equal((BankAccountStatus.Unverified, needsCheck, (DateTime?)null), (account.Status, account.NeedsCheckBeforePayout, account.VerifiedUtc));
+        Assert.False(account.CanReceivePayments());
+    }
+
+    [Theory]
+    [InlineData(BankAccountStatus.Unverified)]
+    [InlineData(BankAccountStatus.Failed)]
+    public async Task AdminEditor_OtherNumbers_AreNotVerifiedInTheSameSave(BankAccountStatus status)
+    {
+        // Arrange
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, status);
+        var posted = Post(account, BankAccountStatus.Verified, accountNumber: "987654321");
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        Assert.False(posted.Updater.ModelState.IsValid);
+        Assert.Equal(BankAccountStatus.Unverified, account.Status);
+    }
+
+    [Theory]
+    [InlineData("987654321", BankAccountStatus.Closed)]
+    [InlineData("123456789", BankAccountStatus.Verified)]
+    [InlineData(null, BankAccountStatus.Verified)]
+    public async Task AdminEditor_AStatusSomebodyChose_IsKept(string number, BankAccountStatus chosen)
+    {
+        // Arrange: the second number is the one the account has.
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, BankAccountStatus.Unverified);
+        var posted = Post(account, chosen, accountNumber: number);
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        Assert.True(posted.Updater.ModelState.IsValid);
+        Assert.Equal(chosen, account.Status);
+    }
+
+    [Fact]
+    public async Task ApplyNumbers_OnAVerifiedAccountThatHadNone_LeavesItUnverified()
+    {
+        // Arrange: staff verified an account that was known by its last digits only.
+        var context = new BankingTestContext();
+        var account = await context.Manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        account.AccountNumberLastFour = "4321";
+        Assert.True(context.Service.TrySetStatus(account, BankAccountStatus.Verified));
+
+        // Act
+        var errors = context.Service.ApplyNumbers(account, BankingTestContext.ValidRoutingNumber, "987654321");
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.Equal(BankAccountStatus.Unverified, account.Status);
+    }
+
+    [Theory]
+    [InlineData(false, BankAccountStatus.Unverified)]
+    [InlineData(true, BankAccountStatus.Verified)]
+    public async Task Recipe_AVerifiedStatus_CountsOnlyWithTheNumbersItWasGivenFor(bool givesTheNumbers, BankAccountStatus expected)
+    {
+        // Arrange
+        var target = new BankingTestContext();
+        var account = await AccountAsync(target, BankAccountStatus.Unverified);
+        var node = new JsonObject { ["ItemId"] = account.ItemId, ["Status"] = "Verified" };
+
+        if (givesTheNumbers)
+        {
+            node["RoutingNumber"] = BankingTestContext.ValidRoutingNumber;
+            node["AccountNumber"] = "987654321";
+        }
+
+        // Act
+        var errors = await RecipeRoundTrip.RunAsync(
+            new BankAccountsRecipeStep(target.Manager, target.Service),
+            new JsonObject { ["name"] = BankingConstants.RecipeStepName, [BankAccountsRecipeStep.AccountsProperty] = new JsonArray(node) });
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.Equal(expected, Assert.Single(target.Store.Entries).Status);
+    }
+
+    private static async Task<BankAccount> AccountAsync(BankingTestContext context, BankAccountStatus status)
+    {
+        var account = await context.CreateAsync("123456789");
+
+        Assert.True(context.Service.TrySetStatus(account, status, "Called the bank"));
+
+        return account;
+    }
+
+    // The page was opened while the account was verified. It failed or was corrected since, and is being checked again.
+    [Theory]
+    [InlineData(BankAccountStatus.Failed, null)]
+    [InlineData(BankAccountStatus.Unverified, null)]
+    [InlineData(BankAccountStatus.VerificationSent, null)]
+    [InlineData(BankAccountStatus.Closed, null)]
+    [InlineData(BankAccountStatus.Failed, "123456789")]
+    public async Task AdminEditor_APageOpenedBeforeTheStatusChanged_LeavesTheStatus(BankAccountStatus status, string number)
+    {
+        // Arrange
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, status);
+
+        account.NeedsCheckBeforePayout = true;
+        account.StatusReason = "The bank sent a payment back.";
+
+        var posted = Post(account, BankAccountStatus.Verified, accountNumber: number, shown: BankAccountStatus.Verified);
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        Assert.True(posted.Updater.ModelState.IsValid);
+        Assert.Equal((status, true, "The bank sent a payment back."), (account.Status, account.NeedsCheckBeforePayout, account.StatusReason));
+    }
+
+    // The last two pages don't say what they showed, or say it wrong.
+    [Theory]
+    [InlineData(BankAccountStatus.Unverified, BankAccountStatus.Failed, BankAccountStatus.Verified, null)]
+    [InlineData(BankAccountStatus.Verified, BankAccountStatus.Failed, BankAccountStatus.Unverified, null)]
+    [InlineData(BankAccountStatus.Unverified, BankAccountStatus.Failed, BankAccountStatus.Verified, "987654321")]
+    [InlineData(null, BankAccountStatus.Failed, BankAccountStatus.Verified, null)]
+    [InlineData((BankAccountStatus)99, BankAccountStatus.Failed, BankAccountStatus.Verified, null)]
+    public async Task AdminEditor_AStatusChosenOnAPageOpenedBeforeItChanged_IsRefused_AndTheNextSaveWorks(BankAccountStatus? shown, BankAccountStatus status, BankAccountStatus chosen, string number)
+    {
+        // Arrange
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, status);
+
+        account.NeedsCheckBeforePayout = true;
+
+        var posted = Post(account, chosen, accountNumber: number, shown: shown);
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        var state = posted.Updater.ModelState;
+        var error = Assert.Single(state.Values.SelectMany(entry => entry.Errors)).ErrorMessage;
+
+        Assert.Contains("since you opened this page", error, StringComparison.Ordinal);
+        Assert.NotEqual(BankAccountStatus.Verified, account.Status);
+        Assert.True(account.NeedsCheckBeforePayout);
+
+        // The page is shown again with the status the account has, so what was chosen can be saved.
+        var field = state.Single(entry => entry.Key.EndsWith("." + nameof(BankAccountViewModel.ShownStatus), StringComparison.Ordinal)).Value;
+
+        Assert.Equal(status.ToString(), field.AttemptedValue);
+        Assert.Equal(status.ToString(), field.RawValue);
+    }
+
+    [Fact]
+    public async Task AdminEditor_TheStatusTheAccountGotMeanwhile_IsNotRefused()
+    {
+        // Arrange
+        var context = new BankingTestContext();
+        var account = await AccountAsync(context, BankAccountStatus.Failed);
+        var posted = Post(account, BankAccountStatus.Failed, shown: BankAccountStatus.Verified);
+
+        // Act
+        await Driver(context).UpdateAsync(account, posted);
+
+        // Assert
+        Assert.True(posted.Updater.ModelState.IsValid);
+        Assert.Equal(BankAccountStatus.Failed, account.Status);
+    }
+
+    private static UpdateEditorContext Post(BankAccount account, BankAccountStatus status, string routingNumber = null, string accountNumber = null)
+        => Post(account, status, account.Status, routingNumber, accountNumber);
+
+    private static UpdateEditorContext Post(BankAccount account, BankAccountStatus status, BankAccountStatus? shown, string routingNumber = null, string accountNumber = null)
+        => PostedFormUpdateModel.CreateContext(
+            new BankAccountViewModel
+            {
+                Name = account.Name,
+                HolderName = account.HolderName,
+                Kind = account.Kind,
+                Country = account.Country,
+                Currency = account.Currency,
+                RoutingNumber = routingNumber,
+                AccountNumber = accountNumber,
+                Status = status,
+                ShownStatus = shown,
+            },
+            isNew: false);
 
     private static BankAccountDisplayDriver Driver(BankingTestContext context)
     {

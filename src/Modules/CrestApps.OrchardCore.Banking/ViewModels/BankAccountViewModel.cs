@@ -65,6 +65,11 @@ public class BankAccountViewModel
     public BankAccountStatus Status { get; set; }
 
     /// <summary>
+    /// Gets or sets the status the account had when the form was shown. It only tells whether somebody chose another one.
+    /// </summary>
+    public BankAccountStatus? ShownStatus { get; set; }
+
+    /// <summary>
     /// Gets or sets why the status was changed.
     /// </summary>
     public string StatusReason { get; set; }

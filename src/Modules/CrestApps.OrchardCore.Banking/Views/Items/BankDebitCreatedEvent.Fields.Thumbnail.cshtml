@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Banking.BankDebits.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<BankDebitCreatedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-building-columns" aria-hidden="true"></i> @T["Bank Debit Created"]</h4>
+<p>@T["Starts when a debit of a bank account is asked for, before it goes to the bank."]</p>

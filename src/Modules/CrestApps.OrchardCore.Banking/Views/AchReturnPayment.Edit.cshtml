@@ -1,4 +1,4 @@
-@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
 @model AchReturnPaymentViewModel
 
 <div class="ocat-wrapper" role="radiogroup" aria-labelledby="payment-label" asp-validation-class-for="OwnerId">
@@ -12,7 +12,7 @@
             <div class="form-check">
                 <input class="form-check-input" type="radio" asp-for="OwnerId" id="@id" value="@payment.OwnerId" />
                 <label class="form-check-label" for="@id">
-                    @T["{0} to {1}", CurrencyScale.FormatForDisplay(payment.Amount, "USD") + " USD", payment.Name]
+                    @T["{0} to {1}", AccountCheckAmounts.Display(payment.SourceKind, payment.Amount, "USD") + " USD", payment.Name]
                     <partial name="_AchPaymentHint" model="payment" />
                 </label>
             </div>

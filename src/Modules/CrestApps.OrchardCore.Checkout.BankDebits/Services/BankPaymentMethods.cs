@@ -1,0 +1,82 @@
+using CrestApps.OrchardCore.Banking.Models;
+using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Parties.Models;
+
+namespace CrestApps.OrchardCore.Checkout.BankDebits.Services;
+
+/// <summary>
+/// The saved payment methods that stand for bank accounts. One exists only while its bank account is verified and its owner
+/// wants to pay from it.
+/// </summary>
+internal sealed class BankPaymentMethods
+{
+    private const string Brand = "Bank account";
+
+    private readonly ISavedPaymentMethodStore _store;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="BankPaymentMethods"/> class.
+    /// </summary>
+    /// <param name="store">Keeps the payment methods of parties.</param>
+    public BankPaymentMethods(ISavedPaymentMethodStore store)
+    {
+        _store = store;
+    }
+
+    /// <summary>
+    /// Lists the bank accounts a party pays from.
+    /// </summary>
+    /// <param name="owner">The party.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation.</param>
+    /// <returns>The payment methods, never <see langword="null"/>.</returns>
+    public async Task<IReadOnlyList<CustomerPaymentMethod>> ListAsync(PartyRef owner, CancellationToken cancellationToken = default)
+        => [.. (await _store.ListAsync(owner, cancellationToken)).Where(IsBankAccount)];
+
+    /// <summary>
+    /// Finds the payment method of a bank account.
+    /// </summary>
+    /// <param name="owner">The party that pays from it.</param>
+    /// <param name="bankAccountId">The ID of the bank account.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation.</param>
+    /// <returns>The payment method, or <see langword="null"/>.</returns>
+    public async Task<CustomerPaymentMethod> FindAsync(PartyRef owner, string bankAccountId, CancellationToken cancellationToken = default)
+        => string.IsNullOrEmpty(bankAccountId)
+            ? null
+            : (await ListAsync(owner, cancellationToken)).FirstOrDefault(method => string.Equals(method.PaymentMethod.PaymentMethodReference, bankAccountId, StringComparison.Ordinal));
+
+    /// <summary>
+    /// Offers a verified bank account as a payment method. The caller saves the session.
+    /// </summary>
+    /// <param name="account">The bank account.</param>
+    /// <param name="owner">The party that pays from it.</param>
+    /// <param name="addedById">The ID of the user who chose it.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation.</param>
+    /// <returns>The payment method.</returns>
+    public Task<CustomerPaymentMethod> KeepAsync(BankAccount account, PartyRef owner, string addedById, CancellationToken cancellationToken = default)
+        => _store.SaveAsync(owner, new SavedPaymentMethod
+        {
+            ProviderKey = CheckoutBankDebitsConstants.ProviderKey,
+            CustomerReference = owner.ToString(),
+            PaymentMethodReference = account.ItemId,
+            Brand = Brand,
+            Last4 = BankAccountNumbers.LastDigits(account),
+        }, addedById: addedById, cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// Stops offering a bank account as a payment method. The caller saves the session.
+    /// </summary>
+    /// <param name="owner">The party that paid from it.</param>
+    /// <param name="bankAccountId">The ID of the bank account.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation.</param>
+    public async Task RemoveAsync(PartyRef owner, string bankAccountId, CancellationToken cancellationToken = default)
+    {
+        if (await FindAsync(owner, bankAccountId, cancellationToken) is { } method)
+        {
+            await _store.RemoveAsync(owner, method.ItemId, cancellationToken);
+        }
+    }
+
+    private static bool IsBankAccount(CustomerPaymentMethod method)
+        => string.Equals(method.PaymentMethod?.ProviderKey, CheckoutBankDebitsConstants.ProviderKey, StringComparison.OrdinalIgnoreCase);
+}

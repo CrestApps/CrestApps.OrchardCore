@@ -1,4 +1,4 @@
-@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
 @using Microsoft.AspNetCore.Mvc.Localization
 @using OrchardCore.Modules
 @inject ILocalClock LocalClock
@@ -13,11 +13,11 @@
     @file.ProfileName · @T.Plural(file.EntryCount, "1 entry", "{0} entries")
     @if (file.TotalCredits > 0)
     {
-        <span> · @T["pays {0} USD", CurrencyScale.FormatForDisplay(file.TotalCredits, "USD")]</span>
+        <span> · @T["pays {0} USD", AccountCheckAmounts.Display(file.SourceKind, file.TotalCredits, "USD")]</span>
     }
     @if (file.TotalDebits > 0)
     {
-        <span> · @T["collects {0} USD", CurrencyScale.FormatForDisplay(file.TotalDebits, "USD")]</span>
+        <span> · @T["collects {0} USD", AccountCheckAmounts.Display(file.SourceKind, file.TotalDebits, "USD")]</span>
     }
     <span> · @T["made {0}", created]</span>
 </div>
