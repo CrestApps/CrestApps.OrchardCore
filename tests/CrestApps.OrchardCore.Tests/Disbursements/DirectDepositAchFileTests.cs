@@ -34,6 +34,35 @@ public sealed class DirectDepositAchFileTests
         Assert.Equal((file.TransmittedUtc, "pat"), (batch.DeliveredUtc, batch.DeliveredBy));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFile_LeavesTheSite_OnlyWhileDirectDepositIsOn(bool isOn)
+    {
+        // Arrange
+        var context = new DisbursementsTestContext();
+
+        await ReleaseAsync(context);
+
+        var file = Assert.Single(context.Ach.Files.Entries);
+
+        if (!isOn)
+        {
+            context.Ach.Handlers.Clear();
+        }
+
+        // Act
+        var claimed = await context.Ach.FileService.ClaimAsync(file.ItemId, "pat", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(isOn, claimed.Succeeded);
+
+        if (!isOn)
+        {
+            Assert.Contains("Direct Deposit", claimed.Message, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public async Task AFileTheBankRefused_FailsItsDisbursements_AndCancelsTheBatch()
     {

@@ -2,8 +2,10 @@ using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Addresses;
 using CrestApps.OrchardCore.Banking;
 using CrestApps.OrchardCore.Banking.AchOrigination;
+using CrestApps.OrchardCore.Banking.BankDebits;
 using CrestApps.OrchardCore.Banking.Checks;
 using CrestApps.OrchardCore.Banking.Disbursements;
+using CrestApps.OrchardCore.PaymentAuthorizations;
 using CrestApps.OrchardCore.Resources;
 using OrchardCore.Modules.Manifest;
 
@@ -68,5 +70,17 @@ using OrchardCore.Modules.Manifest;
     [
         AchOriginationConstants.Features.AchOrigination,
         DisbursementsConstants.Features.Disbursements,
+    ]
+)]
+
+[assembly: Feature(
+    Id = BankDebitsConstants.Features.BankDebits,
+    Name = "Bank Debits",
+    Description = "Collects money from customers' US bank accounts by ACH debit: only from a verified account and within an active payment authorization, once per payment, in bank files with limits, cleared after a hold, with returns presented again, sent for review or ending the authorization by return code, and accounts checked by two small deposits.",
+    Category = "Finance",
+    Dependencies =
+    [
+        DisbursementsConstants.Features.DirectDeposit,
+        PaymentAuthorizationsConstants.Features.PaymentAuthorizations,
     ]
 )]

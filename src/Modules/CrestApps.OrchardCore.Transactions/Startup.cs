@@ -85,6 +85,9 @@ public sealed class Startup : StartupBase
             // Charging these again can't work, so the payer is asked for another payment method at once.
             options.RetryDays[PaymentFailureKinds.MethodInvalid] = [];
             options.RetryDays[PaymentFailureKinds.AuthorizationRevoked] = [];
+
+            // The payer is asked to pay, with whatever they like.
+            options.RetryDays[PaymentFailureKinds.NotRepeatable] = [];
         });
 
         // The rows of the transactions report and of the customer's own statement.

@@ -1,4 +1,4 @@
-@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
 @using OrchardCore.Modules
 @inject ILocalClock LocalClock
 @inject IClock Clock
@@ -27,8 +27,8 @@
     </div>
     <div class="card-body">
         <div class="row row-cols-2 row-cols-md-4 g-3">
-            <div><div class="text-secondary small">@T["Pays"]</div><div class="fw-semibold">@CurrencyScale.FormatForDisplay(file.TotalCredits, "USD") USD</div></div>
-            <div><div class="text-secondary small">@T["Collects"]</div><div class="fw-semibold">@CurrencyScale.FormatForDisplay(file.TotalDebits, "USD") USD</div></div>
+            <div><div class="text-secondary small">@T["Pays"]</div><div class="fw-semibold">@AccountCheckAmounts.Display(file.SourceKind, file.TotalCredits, "USD") USD</div></div>
+            <div><div class="text-secondary small">@T["Collects"]</div><div class="fw-semibold">@AccountCheckAmounts.Display(file.SourceKind, file.TotalDebits, "USD") USD</div></div>
             <div><div class="text-secondary small">@T["Entries"]</div><div class="fw-semibold">@file.EntryCount</div></div>
             <div><div class="text-secondary small">@T["ACH originator"]</div><div class="fw-semibold text-break">@file.ProfileName</div></div>
             <div><div class="text-secondary small">@T["File id modifier"]</div><div>@file.FileIdModifier</div></div>

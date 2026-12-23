@@ -315,6 +315,75 @@ public sealed class AchReturnServiceTests
         Assert.Equal(BankAccountStatus.Verified, test.SecondAccount.Status);
     }
 
+    [Theory]
+    [InlineData("C01", "987654321", false)]
+    [InlineData("C02", "011000015", false)]
+    [InlineData("C05", "37", true)]
+    public async Task Notice_AboutADebit_ImportedByHand_LetsNoMoneyGoToANewNumber_UntilTheAccountIsCheckedAgain(string code, string correctedData, bool canReceive)
+    {
+        // Arrange
+        var test = await AchReturnTest.CreateAsync(debit: true);
+
+        // Act
+        var result = await test.ImportAsync(AchReturnFiles.Build(AchReturnFiles.Notice(test.First, code, correctedData)), applyNotices: true);
+
+        // Assert: debits go on.
+        var item = Assert.Single(result.Items);
+
+        Assert.Equal((1, canReceive ? 0 : 1), (result.Corrected, result.AccountsToCheck));
+        Assert.Equal((BankAccountStatus.Verified, canReceive), (test.FirstAccount.Status, test.FirstAccount.CanReceivePayments()));
+        Assert.Equal((BankAccountStatus.Verified, !canReceive), (item.AccountStatus, item.NeedsAccountCheck));
+
+        // Act and assert: somebody checks it.
+        Assert.True(await test.Context.Banking.Service.ChangeStatusAsync(test.FirstAccount, BankAccountStatus.Unverified, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.True(await test.Context.Banking.Service.ChangeStatusAsync(test.FirstAccount, BankAccountStatus.Verified, "Called the bank", cancellationToken: TestContext.Current.CancellationToken));
+        Assert.True(test.FirstAccount.CanReceivePayments());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Notice_AboutADebit_TheSiteFetchedFromTheBank_LeavesTheAccountAsItWas(bool applyAtOnce)
+    {
+        // Arrange
+        var transport = new StubAchFileTransport();
+        var test = await AchReturnTest.CreateAsync(debit: true, transport: transport);
+
+        transport.Waiting.Add(new AchIncomingFile
+        {
+            Key = "1",
+            FileName = "corrections.txt",
+            Content = System.Text.Encoding.ASCII.GetBytes(AchReturnFiles.Build(AchReturnFiles.Notice(test.First, "C01", "987654321"))),
+        });
+
+        // Act
+        await test.Context.ReturnService.ReceiveAsync(applyAtOnce, TestContext.Current.CancellationToken);
+        await test.Context.ReturnService.ApplyPendingNoticesAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("987654321", await test.NumberOfAsync(test.FirstAccount));
+        Assert.True(test.FirstAccount.CanReceivePayments());
+        Assert.False(Assert.Single(test.Context.Items.Entries).NeedsAccountCheck);
+    }
+
+    [Fact]
+    public async Task Notice_ForAnAccountThatHasTheCorrectedNumbersAlready_SaysWhichStatusItHas()
+    {
+        // Arrange: somebody entered the number the bank asks for, and nobody checked it.
+        var test = await AchReturnTest.CreateAsync(debit: true);
+        test.Context.Banking.Now = test.Context.Banking.Now.AddDays(1);
+        Assert.Empty(test.Context.Banking.Service.ApplyNumbers(test.FirstAccount, test.FirstAccount.RoutingNumber, "987654321"));
+        await test.Context.Banking.Manager.UpdateAsync(test.FirstAccount, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await test.ImportAsync(AchReturnFiles.Build(AchReturnFiles.Notice(test.First, "C01", "987654321")), applyNotices: true);
+
+        // Assert
+        var item = Assert.Single(result.Items);
+
+        Assert.Equal((AchReturnItemStatus.Applied, BankAccountStatus.Unverified, true, 1), (item.Status, item.AccountStatus, item.NeedsAccountCheck, result.AccountsToCheck));
+    }
+
     [Fact]
     public async Task Notice_ForAnAccountWhoseNumbersChangedSince_ChangesNothing()
     {

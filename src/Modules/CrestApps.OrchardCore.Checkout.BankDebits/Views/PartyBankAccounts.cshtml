@@ -1,0 +1,149 @@
+@using Microsoft.AspNetCore.Html
+
+@model PartyBankAccountsViewModel
+
+@*
+    Each bank account of a party with its state and the one next step: send the small deposits, enter their amounts, allow
+    payments, or remove it. Only the last digits of a number are ever here.
+*@
+
+@{
+    var area = CheckoutBankDebitsConstants.Features.Area;
+
+    string Link(string action, string accountId = null)
+        => Url.Action(action, "PartyBankAccounts", new { area, kind = Model.Party.Kind, id = Model.Party.Id, accountId });
+
+    Func<object, IHtmlContent> add = @<a class="btn btn-primary" href="@Link("Add")"><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add a bank account"]</a>;
+}
+
+<p class="text-body-secondary">@T["Pay what {0} owes from a bank account. An account is verified with two small deposits first, and nothing is taken from it before you sign an authorization.", Model.PartyName]</p>
+
+@if (Model.Accounts.Count == 0)
+{
+    @await DisplayAsync(await New.CommerceAccountEmptyState(
+        Title: T["{0} has no bank accounts here.", Model.PartyName],
+        Hint: T["Have the routing and account number ready. They are on a check or in your bank's app."],
+        Icon: "fa-solid fa-building-columns",
+        Actions: add(null)))
+
+    return;
+}
+
+<ul class="list-group mb-4" aria-label="@T["Bank accounts"]">
+    @foreach (var account in Model.Accounts)
+    {
+        var isReady = account.Authorizations.Any(authorization => authorization.Status == PaymentAuthorizationStatus.Active);
+
+        <li class="list-group-item py-3" data-bank-account="@account.Id" data-bank-account-status="@account.Status">
+            <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+                <div class="d-flex align-items-start gap-3">
+                    <span class="fa-solid fa-building-columns fa-lg text-body-secondary mt-2" aria-hidden="true"></span>
+                    <div>
+                        <div class="fw-semibold text-break">
+                            @account.Name
+                            @switch (account.Status)
+                            {
+                                case BankAccountStatus.Verified:
+                                    <span class="badge text-bg-success ms-1">@T["Verified"]</span>
+                                    break;
+                                case BankAccountStatus.VerificationSent:
+                                    <span class="badge text-bg-info ms-1">@T["Being verified"]</span>
+                                    break;
+                                case BankAccountStatus.Failed:
+                                    <span class="badge text-bg-danger ms-1">@T["Can't be used"]</span>
+                                    break;
+                                default:
+                                    <span class="badge text-bg-secondary ms-1">@T["Not verified"]</span>
+                                    break;
+                            }
+                        </div>
+                        <div class="small text-body-secondary">@account.MaskedNumber@(string.IsNullOrEmpty(account.BankName) ? null : " · " + account.BankName)</div>
+                    </div>
+                </div>
+                <a class="btn btn-outline-danger btn-sm" href="@Link("Remove", account.Id)">@T["Remove"]<span class="visually-hidden"> @account.Name @account.MaskedNumber</span></a>
+            </div>
+            <div class="mt-3">
+                @if (!account.CanPay)
+                {
+                    <p class="small text-body-secondary mb-0">@T["Only a checking or savings account in US dollars can be paid from."]</p>
+                }
+                else if (account.Status == BankAccountStatus.Unverified)
+                {
+                    <p class="mb-2">@T["Two small deposits show that the account is yours. You enter their amounts here once you see them on your statement."]</p>
+                    <form method="post" action="@Link("Check", account.Id)" class="no-multisubmit">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-primary btn-sm">@T["Send two small deposits"]</button>
+                    </form>
+                }
+                else if (account.Status == BankAccountStatus.VerificationSent && account.Check is { CanConfirm: true } check)
+                {
+                    <form method="post" action="@Link("Confirm", account.Id)" class="no-multisubmit" autocomplete="off" data-bank-account-confirm>
+                        @Html.AntiForgeryToken()
+                        <p class="mb-2">@T["Two deposits of less than one dollar were sent. Enter their amounts from your statement, in any order."]</p>
+                        <div class="d-flex flex-wrap align-items-end gap-2">
+                            <div>
+                                <label class="form-label" for="first-@account.Id">@T["First amount in cents"]</label>
+                                <input class="form-control" id="first-@account.Id" name="first" type="number" inputmode="numeric" min="1" max="99" step="1" required />
+                            </div>
+                            <div>
+                                <label class="form-label" for="second-@account.Id">@T["Second amount in cents"]</label>
+                                <input class="form-control" id="second-@account.Id" name="second" type="number" inputmode="numeric" min="1" max="99" step="1" required />
+                            </div>
+                            <button type="submit" class="btn btn-primary">@T["Verify"]</button>
+                        </div>
+                        <p class="small text-body-secondary mt-2 mb-0">
+                            @T.Plural(check.TriesLeft, "You have 1 try left.", "You have {0} tries left.")
+                            @if (check.ExpiresUtc is { } expires)
+                            {
+                                <text>@T["Enter them by"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(expires, DateTimeKind.Utc), Format: "D"))</text>
+                            }
+                        </p>
+                    </form>
+                }
+                else if (account.Status == BankAccountStatus.VerificationSent && account.Check is { Status: BankAccountCheckStatus.Expired or BankAccountCheckStatus.Returned })
+                {
+                    <p class="mb-2">@(account.Check.Status == BankAccountCheckStatus.Expired ? T["This check is over. Ask for new deposits and enter their amounts."] : T["The bank returned the deposits. Check the numbers of the account."])</p>
+                    @if (account.Check.Status == BankAccountCheckStatus.Expired)
+                    {
+                        <form method="post" action="@Link("Check", account.Id)" class="no-multisubmit">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-primary btn-sm">@T["Send new deposits"]</button>
+                        </form>
+                    }
+                }
+                else if (account.Status == BankAccountStatus.VerificationSent)
+                {
+                    <p class="mb-0">@T["The deposits are being sent. They usually arrive within one to three banking days, and you enter their amounts here then."]</p>
+                }
+                else if (account.Status == BankAccountStatus.Failed)
+                {
+                    <p class="mb-0">@T["The account couldn't be verified, or its bank refused a payment. Remove it and add another account, or contact us."]</p>
+                }
+                else if (!account.PaysFrom)
+                {
+                    <form method="post" action="@Link("Use", account.Id)" class="no-multisubmit">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-primary btn-sm">@T["Pay from this account"]</button>
+                    </form>
+                }
+                else
+                {
+                    @foreach (var authorization in account.Authorizations)
+                    {
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2" data-bank-account-authorization="@authorization.Status">
+                            <span class="badge @(authorization.Status == PaymentAuthorizationStatus.Active ? "text-bg-success" : "text-bg-warning")">@(authorization.Status == PaymentAuthorizationStatus.Active ? T["Allowed"] : T["Waiting for a signature"])</span>
+                            <span>@authorization.Summary</span>
+                            <a class="link-primary" href="@Url.RouteUrl(PaymentAuthorizationsConstants.RouteNames.MyAuthorization, new { id = authorization.Id })">@(authorization.Status == PaymentAuthorizationStatus.Active ? T["View or revoke"] : T["Read and sign"])</a>
+                        </div>
+                    }
+                    @if (!isReady)
+                    {
+                        <p class="mb-2">@T["No payment is allowed from this account yet."]</p>
+                    }
+                    <a class="btn btn-sm @(isReady ? "btn-outline-secondary" : "btn-primary")" href="@Link("Authorize", account.Id)">@(isReady ? T["Allow other payments"] : T["Allow payments"])</a>
+                }
+            </div>
+        </li>
+    }
+</ul>
+@add(null)

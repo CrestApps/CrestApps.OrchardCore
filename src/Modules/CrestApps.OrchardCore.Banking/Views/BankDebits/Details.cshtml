@@ -1,0 +1,49 @@
+@model BankDebitDetailsViewModel
+
+@{
+    var debit = Model.Debit;
+}
+<zone Name="Title">
+    <breadcrumb name="BankDebitsDetails" title="@T["{0}", debit.PayerName]">
+        <breadcrumb-item id="BankDebits" action="Index" controller="BankDebits" area="CrestApps.OrchardCore.Banking" permission="@BankDebitsPermissions.ViewBankDebits.Name">@T["Bank debits"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (debit.NeedsReview)
+{
+    <div class="alert alert-warning">
+        @if (!string.IsNullOrEmpty(debit.ReviewNote))
+        {
+            @debit.ReviewNote
+        }
+        else if (debit.Failure == BankDebitFailure.AuthorizationRevoked)
+        {
+            @T["The bank says the customer did not allow this debit. Its authorization is revoked and nothing more is collected under it. Talk to the customer, and keep the authorization: the bank may ask for it."]
+        }
+        else if (debit.ClearedUtc is not null)
+        {
+            @T["The money went back after the debit was counted as paid. What it paid is owed again."]
+        }
+        else
+        {
+            @T["The bank returned the debit for a reason a person must look at. It is not presented again."]
+        }
+    </div>
+}
+
+@await DisplayAsync(Model.Shape)
+
+@* The buttons post with this form's antiforgery token. *@
+<form method="post" class="no-multisubmit">
+    <div class="action-bar-bottom">
+        @if (Model.CanManage && debit.NeedsReview)
+        {
+            <a class="btn btn-primary" role="button" asp-action="Review" asp-route-id="@debit.ItemId">@T["Record as reviewed"]</a>
+        }
+        @if (Model.CanManage && debit.Status == BankDebitStatus.Created)
+        {
+            <a class="btn btn-outline-danger action-bar-secondary" role="button" asp-action="Cancel" asp-route-id="@debit.ItemId" data-title="@T["Cancel the debit"]" data-message="@T["Take nothing from the account of {0}? What it pays is owed again.", Html.Encode(debit.PayerName)]" data-url-af="RemoveUrl UnsafeUrl">@T["Cancel the debit"]</a>
+        }
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back"]</a>
+    </div>
+</form>
