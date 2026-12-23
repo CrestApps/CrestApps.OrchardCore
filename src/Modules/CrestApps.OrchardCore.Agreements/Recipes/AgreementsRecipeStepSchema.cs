@@ -28,7 +28,7 @@ internal sealed class AgreementsRecipeStepSchema : RecipeStepSchemaBase
                             ("AccountId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The account it is with.")),
                             ("StartDate", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.Date).Description("Its first day.")),
                             ("EndDate", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("Its last day; empty when it runs until canceled.")),
-                            ("TimeZoneId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The time zone its days and months are counted in.")),
+                            ("TimeZoneId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The IANA time zone its days and months are counted in. Left out of a new agreement, it is the site's; null is none, and its days are counted in UTC.")),
                             ("Hours", new JsonSchemaBuilder()
                                 .Type(SchemaValueType.Object | SchemaValueType.Null)
                                 .Properties(
@@ -41,10 +41,7 @@ internal sealed class AgreementsRecipeStepSchema : RecipeStepSchemaBase
                             ("Additions", AgreementsRecipeSchemas.Additions()),
                             ("VersionNumber", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Description("The version: 1, then one more for each renewal.")),
                             ("ParentAgreementId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The earlier version it renewed.")),
-                            ("RenewalPolicy", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Properties(
-                                ("AutoRenew", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
-                                ("UpliftPercent", new JsonSchemaBuilder().Type(SchemaValueType.Number)),
-                                ("TermMonths", new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Minimum(1))).Description("How it renews.")),
+                            ("RenewalPolicy", AgreementsRecipeSchemas.RenewalPolicy()),
                             ("Milestones", new JsonSchemaBuilder().Type(SchemaValueType.Array | SchemaValueType.Null).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
                                 ("Id", new JsonSchemaBuilder().Type(SchemaValueType.String)),
                                 ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String)),

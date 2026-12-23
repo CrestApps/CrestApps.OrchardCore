@@ -1,0 +1,36 @@
+@model AgreementRenewalViewModel
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="AutoRenew" type="checkbox" class="form-check-input" />
+            <label asp-for="AutoRenew" class="form-check-label">@T["Renew on its own at its end"]</label>
+            <span class="hint dashed">@T["The renewal is a new version starting the day after the end, linked to this one."]</span>
+        </div>
+    </div>
+</div>
+@if (Model.OffersRenewalByProposal)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="RenewByProposal" type="checkbox" class="form-check-input" />
+                <label asp-for="RenewByProposal" class="form-check-label">@T["Renew by a proposal the client signs"]</label>
+                <span class="hint dashed">@T["A renewal proposal is made ahead of the end. Once the client signs it, the agreement renews with its terms. Not together with renewing on its own."]</span>
+            </div>
+        </div>
+    </div>
+}
+<div class="ocat-limited-wrapper">
+    <label asp-for="UpliftPercent" class="ocat-label">@T["Uplift on renewal, in percent"]</label>
+    <div class="ocat-limited">
+        <input asp-for="UpliftPercent" type="number" step="0.01" min="-@AgreementsConstants.MaxUpliftPercent" max="@AgreementsConstants.MaxUpliftPercent" class="form-control" />
+        <span class="hint">@T["Raises the recurring lines' prices, at most {0}%. A negative number lowers them.", AgreementsConstants.MaxUpliftPercent]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="RenewalTermMonths" class="ocat-label">@T["Renewal term in months"]</label>
+    <div class="ocat-limited">
+        <input asp-for="RenewalTermMonths" type="number" min="1" max="@AgreementsConstants.MaxRenewalMonths" class="form-control" />
+        <span class="hint">@T["Empty repeats the agreement's own length."]</span>
+    </div>
+</div>
