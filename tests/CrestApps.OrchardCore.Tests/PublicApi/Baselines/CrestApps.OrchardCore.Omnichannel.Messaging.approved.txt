@@ -292,32 +292,26 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Deployments
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Deployments.Steps
 {
-    public sealed class MessagingBroadcastsDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class MessagingBroadcastsDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public MessagingBroadcastsDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class MessagingRoutingRulesDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class MessagingRoutingRulesDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public MessagingRoutingRulesDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OmnichannelMessageTemplateDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OmnichannelMessageTemplateDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OmnichannelMessageTemplateDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Drivers

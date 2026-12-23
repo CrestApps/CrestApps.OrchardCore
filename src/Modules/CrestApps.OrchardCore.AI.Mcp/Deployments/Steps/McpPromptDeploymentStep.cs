@@ -7,21 +7,19 @@ namespace CrestApps.OrchardCore.AI.Mcp.Deployments.Steps;
 /// <summary>
 /// Represents a deployment step that exports MCP prompts.
 /// </summary>
-public sealed class McpPromptDeploymentStep : DeploymentStep
+public sealed class McpPromptDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<McpPromptDeploymentStep>("Artificial intelligence");
     private static readonly LocalizationSource _title = LocalizationSource.Create<McpPromptDeploymentStep>("MCP prompts");
 
     /// <inheritdoc />
-    public override string Name => McpPromptStep.StepKey;
+    public static string Name => McpPromptStep.StepKey;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets the include all.

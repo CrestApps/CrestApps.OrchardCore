@@ -291,7 +291,7 @@ public sealed class DataConnectorRecipeTests
         var json = steps.Select(step => JsonSerializer.SerializeToNode(step, step.GetType())!.AsObject()).ToArray();
 
         // Assert
-        Assert.All(json, step => Assert.False(step.ContainsKey(nameof(DeploymentStep.Category)) || step.ContainsKey(nameof(DeploymentStep.Title))));
+        Assert.All(json, step => Assert.False(step.ContainsKey(nameof(IDeploymentStepDescriptor.Category)) || step.ContainsKey(nameof(IDeploymentStepDescriptor.Title))));
         Assert.Equal("a", json[0][nameof(DataConnectionDeploymentStep.ItemIds)]![0]!.GetValue<string>());
     }
 

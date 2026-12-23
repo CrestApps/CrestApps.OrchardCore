@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Taxation.Models;
@@ -13,21 +12,19 @@ namespace CrestApps.OrchardCore.Taxation.Deployments;
 /// <summary>
 /// Exports every income tax rule.
 /// </summary>
-public sealed class IncomeTaxRulesDeploymentStep : DeploymentStep
+public sealed class IncomeTaxRulesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<IncomeTaxRulesDeploymentStep>("Taxation");
     private static readonly LocalizationSource _title = LocalizationSource.Create<IncomeTaxRulesDeploymentStep>("Income tax rules");
 
     /// <inheritdoc />
-    public override string Name => TaxationConstants.IncomeTaxRulesRecipeStepName;
+    public static string Name => TaxationConstants.IncomeTaxRulesRecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class IncomeTaxRulesDeploymentSource : CatalogDeploymentSource<IncomeTaxRulesDeploymentStep, IncomeTaxRule>
