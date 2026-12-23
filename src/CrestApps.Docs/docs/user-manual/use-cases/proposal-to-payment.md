@@ -81,5 +81,5 @@ Nothing here is legal advice. Have an attorney review what your clients sign and
 - An invoice paid from a bank account shows as processing for about a week. No reminder or late fee goes out while it does.
 - When a bank returns a debit because the customer didn't allow it, don't try again. Talk to the customer first.
 - Give the people who send bank files and the people who import returns their own permissions. For two pairs of eyes, let one person make the file and another one send it.
-- When the bank corrects a client's account number, the client signs the authorization again. Ask them to look at their payment methods as well, and to choose the account to charge as the default.
+- When the bank corrects a client's account number, the client signs the authorization again.
 - A signed proposal can't be changed or withdrawn. To change the plan later, change the agreement, and its next invoice bills the difference by the day.
