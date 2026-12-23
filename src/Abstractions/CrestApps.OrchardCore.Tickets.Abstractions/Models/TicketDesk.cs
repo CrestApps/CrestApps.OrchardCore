@@ -66,9 +66,14 @@ public sealed class TicketDesk : CatalogItem, ITicketSettingsRecord
 
     /// <summary>
     /// Gets or sets how a new ticket with a team and no assignee is given to a team member: a strategy of
-    /// <c>TeamAssignmentStrategies</c> (least loaded, round robin), or empty to leave it for an agent to take.
+    /// <c>TeamAssignmentStrategies</c> (least loaded, round robin), or empty to leave it for an agent to take. A desk its
+    /// manager creates starts with least loaded.
     /// </summary>
-    public string AssignmentStrategy { get; set; } = "LeastLoaded";
+    /// <remarks>
+    /// It has no initializer: the store leaves out a <see langword="null"/>, so reading the desk back would turn empty into
+    /// the initializer's strategy.
+    /// </remarks>
+    public string AssignmentStrategy { get; set; }
 
     /// <summary>
     /// Gets or sets whether the requester is told by e-mail that their ticket was received, answered and solved.
