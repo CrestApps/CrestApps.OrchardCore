@@ -730,6 +730,27 @@ public sealed partial class PaymentAuthorizationTests
         Assert.Empty(await ListNotificationsAsync(payer));
     }
 
+    [Fact]
+    public async Task ANotification_HasAnotherSubjectThanTheEMail()
+    {
+        // Arrange: whoever gets notifications by e-mail gets both.
+        var payer = await CreatePayerAsync();
+        var requested = await RequestAsync(payer);
+
+        // Act
+        await SignAsync(requested);
+        await RevokeAsync(requested.Authorization.ItemId, payer.Id);
+
+        // Assert
+        var title = (await FindAsync(requested)).TextTitle;
+        Assert.Equal(
+            [$"No longer in force: {title}", $"You signed: {title}"],
+            (await ListNotificationsAsync(payer)).Select(notification => notification.Subject).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            [$"Revoked: {title}", $"Your copy: {title}"],
+            (await ListEmailsAsync(requested.Authorization.ItemId)).Select(email => email.Subject).Order(StringComparer.Ordinal));
+    }
+
     [Theory]
     [InlineData(TemplatedEmailOutboxStatus.Sent, true)]
     [InlineData(TemplatedEmailOutboxStatus.Queued, false)]

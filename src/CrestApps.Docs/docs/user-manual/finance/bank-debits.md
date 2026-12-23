@@ -40,7 +40,13 @@ A bank debit takes what a customer owes from their bank account, after they sign
 3. [Send the file](ach-files.md#send-a-file-to-the-bank) like any other ACH file, and choose **Mark sent** once the bank has it.
 4. Import the bank's returns under **Banking** → **ACH returns** every banking day.
 
-The small deposits that verify customers' accounts are disbursements: release them under **Banking** → **Disbursements** and send their file too.
+The small deposits that verify customers' accounts leave in a file of their own:
+
+1. Open **Banking** → **Disbursements**, tick the pending deposits and choose **Batch to send by Bank file (ACH)**.
+2. Open **Banking** → **Disbursement batches**, and in the batch's menu choose **Release**.
+3. Choose **Show its ACH file** in the same menu, download it, send it to your bank and choose **Mark sent**.
+
+Until all three are done, no customer gets the deposits. Your bank must accept both kinds of deposit: **PPD** for people's accounts and **CCD** for business accounts.
 
 ## When a person is needed
 
