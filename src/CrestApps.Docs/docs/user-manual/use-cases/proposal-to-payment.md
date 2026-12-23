@@ -52,7 +52,9 @@ Nothing here is legal advice. Have an attorney review what your clients sign and
 2. **Bill work you sell first**, such as an audit. Issue an invoice for it and let the client pay. The proposal can take it off the first invoice. See [Invoicing](../commerce/invoicing.md).
 3. **Send the proposal.** Put the monthly plan in one section and one-time work, such as the launch, in another. Tick **Send as a proposal to sign online** and **Deduct what the client prepaid**. See [Write a proposal](../commerce/proposals.md#write-a-proposal).
 4. **Wait for the signature.** Clients who haven't signed are reminded. When the client signs, the **Proposal** card of the estimate links to the agreement and the first invoice. Check that invoice and issue it.
-5. **Let the client choose how to pay.** Someone who manages the account's billing signs in and adds a card, or adds a bank account, verifies it with two small deposits and signs the authorization. See [Pay from a bank account](../finance/bank-debits.md#for-payers-pay-from-a-bank-account).
+5. **Check what the agreement covers.** Open the agreement and look at its **Coverage** card. It needs a rule for the work that uses the hours, or tickets don't count. See [What an agreement covers](../administration/agreements.md#what-an-agreement-covers).
+6. **Say who looks after the client.** Edit the account and choose the **Owner** under **Account team**. That person is told when the hours run low and when the agreement is about to end.
+7. **Let the client choose how to pay.** Someone who manages the account's billing signs in and adds a card, or adds a bank account, verifies it with two small deposits and signs the authorization. See [Pay from a bank account](../finance/bank-debits.md#for-payers-pay-from-a-bank-account).
 
 ### Every month
 
@@ -60,7 +62,7 @@ Nothing here is legal advice. Have an attorney review what your clients sign and
 2. **Send the bank file** when clients pay from a bank account: make it under **Banking** → **Bank debits**, send it to your bank and mark it as sent. See [Send debits to your bank](../finance/bank-debits.md#send-debits-to-your-bank).
 3. **Import the bank's returns every banking day**, under **Banking** → **ACH returns**. A returned payment opens the invoice again. See [Import what the bank sends back](../finance/ach-files.md#import-what-the-bank-sends-back).
 4. **Look at what needs a person**: **Needs a person** under **Banking** → **Bank debits**, and the open tickets of your team.
-5. **Watch the hours.** The agreement shows what is used and left. The account's manager is told at 80 and at 100 percent.
+5. **Watch the hours.** The agreement shows what is used and left. The owner on the account's team is told at 80 and at 100 percent.
 
 ### When the term ends
 
@@ -79,4 +81,5 @@ Nothing here is legal advice. Have an attorney review what your clients sign and
 - An invoice paid from a bank account shows as processing for about a week. No reminder or late fee goes out while it does.
 - When a bank returns a debit because the customer didn't allow it, don't try again. Talk to the customer first.
 - Give the people who send bank files and the people who import returns their own permissions. For two pairs of eyes, let one person make the file and another one send it.
+- When the bank corrects a client's account number, the client signs the authorization again. Ask them to look at their payment methods as well, and to choose the account to charge as the default.
 - A signed proposal can't be changed or withdrawn. To change the plan later, change the agreement, and its next invoice bills the difference by the day.

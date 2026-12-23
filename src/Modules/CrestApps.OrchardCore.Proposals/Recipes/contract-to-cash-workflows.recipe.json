@@ -941,11 +941,11 @@
                   "Expression": "{% assign account = Content.ContentItemId[Workflow.Input.AccountId] %}{% if account.Content.B2BAccountPart.BillingEmail %}{{ account.Content.B2BAccountPart.BillingEmail }}{% else %}{% for member in account.Content.AccountMembersPart.Members %}{{ member.Email }}{% unless forloop.last %},{% endunless %}{% endfor %}{% endif %}"
                 },
                 "Subject": {
-                  "Expression": "Your agreement {{ Workflow.Input.Number }} ends on {{ Workflow.Input.EndDate | date: \"%B %e, %Y\" }}"
+                  "Expression": "Your agreement {{ Workflow.Input.Number }} ends on {{ Workflow.Input.EndDate | date: \"%B %-d, %Y\" }}"
                 },
                 "BodyFormat": "Html",
                 "HtmlBody": {
-                  "Expression": "<p>Hello,</p><p>The current term of your agreement {{ Workflow.Input.Name }} ends on {{ Workflow.Input.EndDate | date: \"%B %e, %Y\" }}. Your agreement says whether it renews by itself.</p><p>We will be in touch about the next term. To change something or to end it, answer this e-mail before that day.</p>"
+                  "Expression": "<p>Hello,</p><p>The current term of your agreement {{ Workflow.Input.Name }} ends on {{ Workflow.Input.EndDate | date: \"%B %-d, %Y\" }}. Your agreement says whether it renews by itself.</p><p>We will be in touch about the next term. To change something or to end it, answer this e-mail before that day.</p>"
                 }
               }
             },
@@ -959,7 +959,7 @@
                 "ActivityMetadata": {
                   "Title": "Open the renewal task"
                 },
-                "Subject": "Renew agreement {{ Workflow.Input.Number }}, which ends on {{ Workflow.Input.EndDate }}",
+                "Subject": "Renew agreement {{ Workflow.Input.Number }}, which ends on {{ Workflow.Input.EndDate | date: \"%B %-d, %Y\" }}",
                 "Body": "Check the price and the hours of the next term, and talk to the client."
               }
             }

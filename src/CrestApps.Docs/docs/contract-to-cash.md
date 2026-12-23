@@ -58,8 +58,13 @@ Later steps refer to earlier ones, so a recipe should have them in this order as
 3. **An agreement type for each plan** (step `AgreementTypes`): the monthly line, the included hours, the price of an hour past them, the term and what happens at its end.
 4. **How agreements are collected**: `AgreementBillingSettings`.
 5. **Bank debits**, when you use them: the business's bank account and its ACH originator, then the `BankDebitSettings` step. Never put account numbers in a recipe you keep.
-6. **A desk for the team's own tasks** (step `TicketDesks`, audience `Internal`), so onboarding and renewal tasks don't mix with client requests, and no client is e-mailed about them.
+6. **Desks and their time** (steps `TimeTracker`, then `TicketDesks`): an `Internal` desk for the team's own tasks, so onboarding and renewal tasks don't mix with client requests, and no client is e-mailed about them; and a desk for clients. Give each desk a Time Tracker stage in the property `TicketDeskTimeSettings`, or no time can be logged on its tickets ([more](modules/tickets/integrations.md)).
 7. **The workflows.**
+
+Two things a blank site lacks:
+
+- **A site theme.** Clients see proposals, invoices and their account in it. Choose one under **Design** → **Themes**.
+- **A request type for clients.** Clients open requests in **My account** only for ticket types that they may submit: set `CustomerSubmittable` in the settings of the type's `TicketPart`.
 
 An agreement type for a plan with five hours a month, renewed for a year at 3 percent more:
 
@@ -79,6 +84,7 @@ An agreement type for a plan with five hours a month, renewed for a year at 3 pe
       "Additions": [
         { "Description": "Standard plan", "Quantity": 1, "UnitPrice": 800, "Frequency": "Month", "Timing": "Advance", "ProRata": "Daily" }
       ],
+      "CoverageRules": [ { "Include": true } ],
       "RenewalPolicy": { "AutoRenew": true, "UpliftPercent": 3, "TermMonths": 12 }
     }
   ]
@@ -86,6 +92,10 @@ An agreement type for a plan with five hours a month, renewed for a year at 3 pe
 ```
 
 `Amount` of an `Hours` entitlement is in minutes. For a plan whose clients sign each new term, use `"ByProposal": true` instead of `"AutoRenew": true`.
+
+:::warning[Without a coverage rule, the hours are never used]
+An agreement counts only the work its rules cover. The rule above covers all work of the account, and each new agreement of the type starts with it. The page of an agreement type doesn't show these rules. For a type made there, add the rule on each agreement, on its **Coverage** card.
+:::
 
 ## Example workflows
 
@@ -133,8 +143,25 @@ To change the grace period, change the **To** value of the loop. Keep **Wait unt
 - **Suspend Child Tenant** is set to every site of the account. An account with two agreements loses its sites when either one stays unpaid. Name the site in `TenantName` if that isn't what you want.
 - **Resume Child Tenant** leaves a site that a person suspended as it is.
 - With the Tenant Hierarchy off, the workflow editor shows its tasks as missing, and a workflow stops there. Remove these steps if you don't run client sites.
-- Agreements also notifies the account's manager at 80 and 100 percent of the hours and before the end, without a workflow (see [Agreements](modules/agreements.md)).
+- Agreements also notifies the account's manager at 80 and 100 percent of the hours and before the end, without a workflow (see [Agreements](modules/agreements.md)). That is the **Owner** on the account's team. An account without one has nobody to tell.
 - An agreement task in a workflow that nobody started by hand acts for the site. Read [Workflow tasks](modules/agreements.md#workflow-tasks) before you give anyone else the right to edit workflows.
+
+## See how it goes
+
+| Question | Where |
+| --- | --- |
+| Who owes money, and for how long? | The **Receivables aging** report of [Invoicing](modules/invoicing.md) |
+| Which clients are using up their hours? | **Agreement usage** and **Agreement burn-down**, under **Reports** → **Billing and usage** ([Agreements](modules/agreements.md)) |
+| How many debits does the bank return? | **ACH return rates** ([ACH Origination](modules/ach-origination.md)) |
+| What do the agreements bring in each month? | A design of your own in the Report Builder, on the data set **Agreement recurring lines** |
+
+For the last one, keep the rows whose status is `Active` and add this formula, where `l` is the alias of the data set. A quarterly price counts for a third of it, a yearly price for a twelfth:
+
+```text
+SUM([l.CurrentQuantity] * [l.UnitPrice] / IF([l.Frequency] = 'Month', 1, IF([l.Frequency] = 'Quarter', 3, 12)))
+```
+
+A next term that is signed already is active before its first day, and so counts beside the term it follows. To leave it out, join **Agreement register** on the agreement and filter on its first day.
 
 ## What your attorney and your bank must check
 
