@@ -1099,9 +1099,9 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
 
     // Keeps what the tools did with the customer's message the reply is for. Committed at once, while the conversation lock is
     // held: the reply still has to be "typed" and sent, and a restart in between must not lose what already happened.
-    private async Task RecordToolRunsAsync(AIChatSessionPrompt answeredPrompt, IReadOnlyCollection<AIToolRun> toolRuns, CancellationToken cancellationToken)
+    private async Task RecordToolRunsAsync(AIChatSessionPrompt answeredPrompt, ConcurrentQueue<AIToolRun> toolRuns, CancellationToken cancellationToken)
     {
-        if (answeredPrompt is null || toolRuns.Count == 0)
+        if (answeredPrompt is null || toolRuns.IsEmpty)
         {
             return;
         }
