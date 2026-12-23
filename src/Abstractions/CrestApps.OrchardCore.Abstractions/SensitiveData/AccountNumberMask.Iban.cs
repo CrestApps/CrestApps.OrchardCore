@@ -38,7 +38,8 @@ public static partial class AccountNumberMask
 
     // Finds the IBANs to hide. In a row the shape is enough. In groups it can be ordinary text, such as "FY26 2027 2028
     // plan", so it needs the length its country uses, or a word that says it is one. The check digits don't matter here, or
-    // one that is mistyped would stay. One with the right ones is hidden also when it starts inside another.
+    // one that is mistyped would stay. One can start inside another: it is hidden too when it has its country's length or goes
+    // on after the other's end.
     private static List<DigitRun> FindIbans(string text, bool[] leftOut)
     {
         var ibans = new List<DigitRun>();
@@ -58,7 +59,7 @@ public static partial class AccountNumberMask
 
             if (length is >= MinIbanLength and <= MaxIbanLength
                 && digits >= InGroupsNearAccountWord
-                && (shape.IsValid || ibans.Count == 0 || ibans[^1].End <= iban.Start)
+                && (shape.HasLength || ibans.Count == 0 || ibans[^1].End < iban.End)
                 && (shape.HasLength || !shape.IsInGroups || FindNearbyWord(text, iban) is NearbyWord.Account or NearbyWord.RightAfterAccount))
             {
                 ibans.Add(iban);
