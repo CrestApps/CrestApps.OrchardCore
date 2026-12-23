@@ -35,6 +35,7 @@ public sealed class MobileStartup : StartupBase
             .AddIndexProvider<FieldCommandReceiptIndexProvider>()
             .AddIndexProvider<WorkerLocationConsentIndexProvider>()
             .AddIndexProvider<WorkerLocationPingIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<FieldMigrations>();
 
         services.AddScoped<IFieldFileStore, MediaFieldFileStore>();

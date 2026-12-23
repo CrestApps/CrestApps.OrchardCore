@@ -1392,7 +1392,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
             return answer is { Status: PaymentStatus.Unknown, CouldNotCheck: true } ? null : answer;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             _logger.LogError(ex, "Payment attempt '{AttemptId}' of transaction '{TransactionId}' couldn't be looked up at the payment provider.", attempt.ItemId, attempt.ReferenceId);
 

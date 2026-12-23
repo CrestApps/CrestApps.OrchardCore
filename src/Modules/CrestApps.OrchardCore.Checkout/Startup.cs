@@ -134,6 +134,7 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<CheckoutMigrations>()
             .AddIndexProvider<CheckoutSessionIndexProvider>()
             .AddIndexProvider<PaymentAttemptIndexProvider>()
+            .AddIndexNumberReading()
             .AddIndexProvider<PaymentRefundIndexProvider>()
             .AddIndexProvider<CheckoutSessionCustomerIndexProvider>()
             .AddIndexProvider<CustomerPaymentMethodIndexProvider>();

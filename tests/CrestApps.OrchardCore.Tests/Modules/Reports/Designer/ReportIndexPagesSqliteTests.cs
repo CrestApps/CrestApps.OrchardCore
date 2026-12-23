@@ -76,7 +76,8 @@ public sealed class ReportIndexPagesSqliteTests : IAsyncLifetime
     public async Task ReadsDecimalColumnsThatHoldBothWholeAndFractionalValues()
     {
         // SQLite keeps 6200 as an integer and 1234.56 as a real number in the same decimal column, and reports each
-        // row's own kind of value, so reading whole index rows failed on the first row of the other kind.
+        // row's own kind of value, so reading whole index rows failed on the first row of the other kind. Only the identifier
+        // and the date of the rows are read.
         await AddAsync(Enumerable.Range(0, ReportIndexPages.PageSize + 10)
             .Select(number => new PageRecord
             {
@@ -84,6 +85,16 @@ public sealed class ReportIndexPagesSqliteTests : IAsyncLifetime
                 Amount = number % 2 == 0 ? 6200m : 1234.56m,
                 CreatedUtc = _start.AddMinutes(number),
             }));
+
+        // An amount nothing can read as a number, so this fails when the amounts of the rows are read at all: with
+        // AddIndexNumberReading, which any test of the process may have called, reading whole rows works too.
+        await using (var connection = _store.Configuration.ConnectionFactory.CreateConnection())
+        {
+            await connection.OpenAsync(TestContext.Current.CancellationToken);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE PageRecordIndex SET Amount = 'unreadable' WHERE Name = 'r3'";
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken));
+        }
 
         var records = new List<PageRecord>();
 
