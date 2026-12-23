@@ -3,9 +3,11 @@ using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.AI.Core.Handlers;
@@ -20,8 +22,8 @@ namespace CrestApps.OrchardCore.AI.Core.Handlers;
 /// <see cref="ImportedSecretOptions{T}"/> gives its metadata. A value that data protection already wrote, such as a
 /// stored one sent back, is left as it is. A secret of metadata without a purpose, one of nothing but spaces, and a list
 /// or an object in the place of one are taken out of the data, so they are never stored in clear text and the record
-/// keeps what it has. A handler that throws is only logged and the next one still runs, so every secret is taken out
-/// before any is protected.
+/// keeps what it has. The log names a secret that was not stored, except one of nothing but spaces. A handler that throws
+/// is only logged and the next one still runs, so every secret is taken out before any is protected.
 /// </remarks>
 /// <typeparam name="T">The record type.</typeparam>
 public sealed class ImportedSecretProtectionHandler<T> : CatalogEntryHandlerBase<T>
@@ -29,18 +31,22 @@ public sealed class ImportedSecretProtectionHandler<T> : CatalogEntryHandlerBase
 {
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly ImportedSecretOptions<T> _options;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ImportedSecretProtectionHandler{T}"/> class.
     /// </summary>
     /// <param name="dataProtectionProvider">The data protection provider.</param>
     /// <param name="options">The purposes the secrets of each metadata object are protected for.</param>
+    /// <param name="logger">The logger.</param>
     public ImportedSecretProtectionHandler(
         IDataProtectionProvider dataProtectionProvider,
-        IOptions<ImportedSecretOptions<T>> options)
+        IOptions<ImportedSecretOptions<T>> options,
+        ILogger<ImportedSecretProtectionHandler<T>> logger)
     {
         _dataProtectionProvider = dataProtectionProvider;
         _options = options.Value;
+        _logger = logger;
     }
 
     /// <inheritdoc/>
@@ -48,7 +54,7 @@ public sealed class ImportedSecretProtectionHandler<T> : CatalogEntryHandlerBase
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        Protect(context.Data);
+        Protect(context.Model, context.Data);
 
         return Task.CompletedTask;
     }
@@ -58,12 +64,12 @@ public sealed class ImportedSecretProtectionHandler<T> : CatalogEntryHandlerBase
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        Protect(context.Data);
+        Protect(context.Model, context.Data);
 
         return Task.CompletedTask;
     }
 
-    private void Protect(JsonNode node)
+    private void Protect(T model, JsonNode node)
     {
         // An editor passes no data: it has protected the secrets itself.
         if (node is not JsonObject data)
@@ -124,10 +130,24 @@ public sealed class ImportedSecretProtectionHandler<T> : CatalogEntryHandlerBase
 
         foreach (var (metadataName, metadata, name, value) in secrets)
         {
-            // Without a purpose the feature that reads the secret is off. Spaces are no secret, and stored they would
-            // overwrite the one the record has.
-            if (string.IsNullOrWhiteSpace(value) || !_options.DataProtectionPurposes.TryGetValue(metadataName, out var purpose))
+            if (value is null)
             {
+                LogNotStored(model, data, metadataName, name, "it is not text");
+
+                continue;
+            }
+
+            // Spaces are no secret, and stored they would overwrite the one the record has.
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                continue;
+            }
+
+            // Without a purpose the feature that reads the secret is off.
+            if (!_options.DataProtectionPurposes.TryGetValue(metadataName, out var purpose))
+            {
+                LogNotStored(model, data, metadataName, name, "no enabled feature protects it");
+
                 continue;
             }
 
@@ -138,4 +158,14 @@ public sealed class ImportedSecretProtectionHandler<T> : CatalogEntryHandlerBase
             metadata[name] = ProtectedSettingExtensions.IsProtectedValue(value) ? value : protector.Protect(value.Trim());
         }
     }
+
+    // A new record gets its title and the id of the data later, so the title in the data says which one it is.
+    private void LogNotStored(T model, JsonObject data, string metadataName, string credential, string reason)
+        => _logger.LogWarning(
+            "The credential '{Credential}' in '{Metadata}' of the {RecordType} '{Record}' was not stored, because {Reason}.",
+            credential.SanitizeLogValue(),
+            metadataName.SanitizeLogValue(),
+            typeof(T).Name,
+            (data[nameof(IDisplayTextAwareModel.DisplayText)]?.ToString() ?? (model as CatalogItem)?.ItemId).SanitizeLogValue(),
+            reason);
 }

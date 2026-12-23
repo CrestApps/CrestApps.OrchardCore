@@ -16,6 +16,7 @@ using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.AI.Sftp.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.A2A.Deployments;
 using CrestApps.OrchardCore.AI.A2A.Recipes;
 using CrestApps.OrchardCore.AI.FileSources.Deployments;
 using CrestApps.OrchardCore.AI.FileSources.Recipes;
@@ -24,6 +25,7 @@ using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Moq;
 using OrchardCore.Modules;
 using A2AStartup = CrestApps.OrchardCore.AI.A2A.Startup;
@@ -204,6 +206,11 @@ public sealed class ImportedSecretRecipeTests
         var json = JsonSerializer.Serialize(entry.Properties);
         Assert.DoesNotContain("clear-token", json);
         Assert.Contains("/docs", json);
+        var warning = Assert.Single(site.Warnings, message => message.Contains("was not stored"));
+        Assert.Contains("AccessToken", warning);
+        Assert.Contains("DropboxConnectionMetadata", warning);
+        Assert.Contains("Remote files", warning);
+        Assert.DoesNotContain("clear-token", warning);
     }
 
     [Theory]
@@ -348,6 +355,58 @@ public sealed class ImportedSecretRecipeTests
         Assert.Empty(errors);
         Assert.True(Assert.Single(site.A2AConnections.Entries).TryGet<A2AConnectionMetadata>(out var stored));
         Assert.Equal(["X-Api-Key"], stored.AdditionalHeaders.Keys);
+    }
+
+    [Fact]
+    public async Task A2AConnectionStep_WhenAnExportIsImportedAgain_ShouldKeepTheCustomHeaders()
+    {
+        // Arrange
+        using var site = Site.Create();
+        await site.ImportConnectionAsync(Metadata(CustomHeaders()));
+        var export = await RecipeRoundTrip.ExportAsync(
+            new A2AConnectionDeploymentSource(site.Services.GetRequiredService<ICatalogManager<A2AConnection>>()),
+            new A2AConnectionDeploymentStep());
+        Assert.DoesNotContain("clear-token", export.ToJsonString());
+
+        // Act
+        var errors = await site.RunAsync<A2AConnectionStep>(export);
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.True(Assert.Single(site.A2AConnections.Entries).TryGet<A2AConnectionMetadata>(out var stored));
+        Assert.Equal(ClientAuthenticationType.CustomHeaders, stored.AuthenticationType);
+        Assert.Equal("clear-token", stored.AdditionalHeaders["X-Api-Token"]);
+    }
+
+    [Fact]
+    public async Task A2AConnectionStep_WhenAnUpdateBringsNoHeadersInTheirObject_ShouldRemoveTheStoredOnes()
+    {
+        // Arrange
+        using var site = Site.Create();
+        await site.ImportConnectionAsync(Metadata(CustomHeaders()));
+
+        // Act
+        var errors = await site.ImportConnectionAsync(Metadata(new JsonObject { ["AdditionalHeaders"] = new JsonObject() }));
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.True(Assert.Single(site.A2AConnections.Entries).TryGet<A2AConnectionMetadata>(out var stored));
+        Assert.Empty(stored.AdditionalHeaders);
+    }
+
+    [Fact]
+    public async Task A2AConnectionStep_WhenAnUpdateMovesTheEndpointAndLeavesTheHeadersOut_ShouldNotKeepThem()
+    {
+        // Arrange
+        using var site = Site.Create();
+        await site.ImportConnectionAsync(Metadata(CustomHeaders()));
+
+        // Act
+        var errors = await site.ImportConnectionAsync(Connection([], endpoint: "https://elsewhere.example.org"));
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.DoesNotContain("clear-token", JsonSerializer.Serialize(Assert.Single(site.A2AConnections.Entries).Properties));
     }
 
     [Theory]
@@ -556,6 +615,7 @@ public sealed class ImportedSecretRecipeTests
 
         // Assert
         Assert.DoesNotContain("clear-password", JsonSerializer.Serialize(site.FileSources.Entries));
+        Assert.DoesNotContain("clear-password", Assert.Single(site.Warnings, message => message.Contains("was not stored")));
     }
 
     [Fact]
@@ -683,6 +743,13 @@ public sealed class ImportedSecretRecipeTests
             ["Properties"] = new JsonObject { [metadataName] = metadata },
         };
 
+    private static JsonObject CustomHeaders()
+        => new()
+        {
+            ["AuthenticationType"] = "CustomHeaders",
+            ["AdditionalHeaders"] = new JsonObject { ["X-Api-Token"] = "clear-token" },
+        };
+
     private static JsonObject OAuth2(string tokenEndpoint, string clientSecret)
         => new()
         {
@@ -708,10 +775,13 @@ public sealed class ImportedSecretRecipeTests
 
         public InMemoryCatalog<A2AConnection> A2AConnections { get; } = new();
 
+        public List<string> Warnings { get; } = [];
+
         public static Site Create(IDataProtectionProvider dataProtectionProvider = null)
         {
+            Site site = null;
             var services = new ServiceCollection();
-            services.AddLogging();
+            services.AddLogging(logging => logging.AddProvider(new WarningProvider(() => site)));
             services.AddLocalization();
             services.AddSingleton(dataProtectionProvider ?? new EphemeralDataProtectionProvider());
             services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor());
@@ -732,8 +802,6 @@ public sealed class ImportedSecretRecipeTests
             new FtpFileSourceStartup().ConfigureServices(services);
             new SftpFileSourceStartup().ConfigureServices(services);
             new A2AStartup().ConfigureServices(services);
-
-            Site site = null;
 
             // The stores keep their records in memory instead of YesSql; the managers and handlers are the real ones.
             services.AddSingleton<ISourceCatalog<FileSource>>(_ => site.FileSources);
@@ -786,6 +854,30 @@ public sealed class ImportedSecretRecipeTests
         {
             _scope.Dispose();
             _provider.Dispose();
+        }
+
+        private sealed class WarningProvider(Func<Site> site) : ILoggerProvider, ILogger
+        {
+            public ILogger CreateLogger(string categoryName)
+                => this;
+
+            public IDisposable BeginScope<TState>(TState state)
+                => null;
+
+            public bool IsEnabled(LogLevel logLevel)
+                => logLevel == LogLevel.Warning;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+            {
+                if (IsEnabled(logLevel))
+                {
+                    site().Warnings.Add(formatter(state, exception));
+                }
+            }
+
+            public void Dispose()
+            {
+            }
         }
     }
 }

@@ -47,7 +47,7 @@ The A2A client supports the same authentication types available for MCP SSE conn
 
 Sensitive fields (API keys, passwords, secrets, private keys, certificates) are encrypted at rest using ASP.NET Core Data Protection.
 
-This also applies to the `A2AConnection` recipe step: a credential in clear text is encrypted whatever the case its name is written in, and an update that leaves a credential out or empty keeps the stored one while the connection stays on the same server. An update that moves the endpoint, or the OAuth 2.0 token endpoint, to another scheme, host or port must bring the credential again.
+This also applies to the `A2AConnection` recipe step: a credential in clear text is encrypted whatever the case its name is written in, and an update that leaves a credential out or empty keeps the stored one while the connection stays on the same server. The additional headers are kept the same way when an update leaves them out, and an empty object (`"AdditionalHeaders": {}`) removes them. An update that moves the endpoint, or the OAuth 2.0 token endpoint, to another scheme, host or port must bring the credential again; one that moves the endpoint must bring the additional headers again too.
 
 For the OAuth-based options, **Token endpoint**, **Client ID**, and **Scopes** are shared across the OAuth 2.0 auth types in the editor and are preserved when you save the connection.
 

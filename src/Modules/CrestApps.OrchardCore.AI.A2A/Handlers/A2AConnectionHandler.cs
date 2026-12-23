@@ -276,13 +276,16 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
         }
     }
 
-    // A recipe carries no stored credential, so one it leaves out or empty stays. Data without the endpoint is not a whole
-    // connection, so the other settings it leaves out stay too.
+    // A recipe carries no stored credential, so one it leaves out or empty stays. A deployment plan leaves the custom headers
+    // out too, because they can hold one, so they also stay; an empty object removes them. Data without the endpoint is not a
+    // whole connection, so the other settings it leaves out stay too.
     private static void KeepStoredSettings(JsonObject settings, JsonObject stored, bool bringsEndpoint)
     {
         foreach (var (name, value) in stored)
         {
-            var isCredential = IngestionSourceSecrets.IsSecret(name) && value?.GetValueKind() == JsonValueKind.String;
+            var isCredential = string.Equals(name, nameof(A2AConnectionMetadata.AdditionalHeaders), StringComparison.OrdinalIgnoreCase)
+                ? value is JsonObject
+                : IngestionSourceSecrets.IsSecret(name) && value?.GetValueKind() == JsonValueKind.String;
             var leftOut = !settings.TryGetPropertyValue(name, out var brought) ||
                 (isCredential && string.IsNullOrEmpty(brought?.ToString()));
 
