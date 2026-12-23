@@ -111,6 +111,24 @@ internal sealed class SavedPaymentMethodStore : ISavedPaymentMethodStore, IAsync
     }
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<CustomerPaymentMethod>> ListByProviderAsync(string providerKey, int page, int pageSize, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(providerKey);
+        ArgumentOutOfRangeException.ThrowIfLessThan(page, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+
+        var methods = await _session
+            .Query<CustomerPaymentMethod, CustomerPaymentMethodIndex>(index => index.ProviderKey == providerKey)
+            .OrderBy(index => index.CreatedUtc)
+            .ThenBy(index => index.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ListAsync(cancellationToken);
+
+        return [.. methods];
+    }
+
+    /// <inheritdoc/>
     public async Task<CustomerPaymentMethod> SaveAsync(PartyRef owner, SavedPaymentMethod paymentMethod, string sourceSessionId = null, string addedById = null, CancellationToken cancellationToken = default)
     {
         if (owner.IsEmpty)

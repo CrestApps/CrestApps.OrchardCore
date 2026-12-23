@@ -31,6 +31,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<BankDebitPayments>();
         services.AddScoped<BankDebitRefunds>();
         services.AddScoped<BankAuthorizationIssues>();
+        services.AddScoped<BankAccountChecks>();
 
         services.AddScoped<BankDebitPaymentProvider>();
         services.AddScoped<ICheckoutPaymentProvider>(provider => provider.GetRequiredService<BankDebitPaymentProvider>());
@@ -43,6 +44,7 @@ public sealed class Startup : StartupBase
         services.AddBankDebitSource<TransactionBankDebitSource>();
         services.AddDisbursementObserver<BankDebitRefundObserver>();
         services.AddSingleton<IBackgroundTask, BankDebitRefundsBackgroundTask>();
+        services.AddSingleton<IBackgroundTask, BankAccountChecksBackgroundTask>();
 
         services.AddDisplayDriver<CheckoutFlowPaymentMethod, BankDebitPaymentMethodDisplayDriver>();
         services.AddNavigationProvider<PartyBankAccountsAccountMenu>();

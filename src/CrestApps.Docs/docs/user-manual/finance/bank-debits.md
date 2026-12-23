@@ -52,6 +52,8 @@ Select **Needs a person** in the filter to see debits someone must look at. Open
 - **The bank may have the debit already.** Ask your bank to stop it, or give the money back once it arrived.
 - **The authorization names another bank account.** The last digits the customer signed for are not those of the account it is linked to. Revoke the authorization and request a new one for the right account.
 
+When a debit waits a week because its bank account is still being checked, it is listed under **Commerce** → **Payment issues**, once. Finish the check, or cancel the debit.
+
 A debit that waits, also one that waits to be presented again, can be canceled: open it and choose **Cancel the debit**. To cancel one in a file the bank doesn't have, mark the file not sent first.
 
 When it is dealt with, choose **Record as reviewed**. This changes no payment.

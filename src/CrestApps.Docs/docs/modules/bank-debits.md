@@ -121,7 +121,14 @@ Staff can set a verified account to **Unverified** only to check it again. As lo
 - Its saved payment method stays, with the same ID and still the default if it was, but it is [suspended](checkout.md#kept-payment-methods): it can't be chosen at checkout, and a scheduled charge waits for it.
 - The authorizations stay. They can't be used before the account is verified, and no new one can be asked for on the payer's page.
 
-When the account is verified, all of it goes on, and the payer signs nothing. When the check fails, or the account is closed, the payment method is removed and its debits end. Other numbers entered by a person also remove it: once the account is verified it gets a new one, which needs a new authorization.
+When the account is verified, all of it goes on, and the payer signs nothing. When the check fails, or the account is closed, the payment method is removed and its debits end. Other numbers entered by a person also remove it: once the account is verified it gets a new one, which needs a new authorization. When a correction makes a new authorization necessary, the payment method gets a new ID instead, and stays the default if it was.
+
+Waiting is only right while nothing is known against the account. A module that learns that a number no longer works, such as [Plaid](plaid.md#webhooks) after the account holder took back its access, sets the account to **Failed**, never to **Unverified**.
+
+Two things are looked after every hour by the **Bank account checks** background task:
+
+- A payment method whose account changed while **Pay by Bank Account** was off is brought in line with it.
+- A debit whose account got no further in its check for a week is recorded as a payment issue, once for each debit. A scheduled charge that waits for a suspended payment method has [its own](transactions.md).
 
 ### An authorization for another account
 

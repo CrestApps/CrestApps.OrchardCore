@@ -510,7 +510,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         if (await recorder.RecordAsync(new PaymentIssue
         {
             Kind = PaymentIssueKinds.AutoChargeFailed,
-            Message = S["The saved payment method for {0} is still being checked after a week, so it hasn't been charged. Finish the check and the charge goes on by itself, or cancel the charge and ask the payer to pay another way.", transaction.Title].Value,
+            Message = S["The saved payment method for {0} is still being checked after a week, so it hasn't been charged. Finish the check and the charge is tried again by itself, or cancel the charge and ask the payer to pay another way.", transaction.Title].Value,
             ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
             ReferenceId = transaction.ItemId,
             Amount = transaction.OutstandingAmount,

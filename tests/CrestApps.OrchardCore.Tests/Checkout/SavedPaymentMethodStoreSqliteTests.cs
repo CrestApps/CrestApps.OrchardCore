@@ -180,6 +180,34 @@ public sealed class SavedPaymentMethodStoreSqliteTests
     }
 
     [Fact]
+    public async Task ListByProviderAsync_PagesThroughTheMethodsOfOneProvider_WhoeverTheyBelongTo()
+    {
+        await RunAsync(async (store, session) =>
+        {
+            // Arrange
+            var other = CreateMethod("pm_other");
+
+            other.ProviderKey = "other";
+
+            await store.SaveAsync(_user1, CreateMethod("pm_1"), cancellationToken: TestContext.Current.CancellationToken);
+            await store.SaveAsync(_user1, other, cancellationToken: TestContext.Current.CancellationToken);
+            await store.SaveAsync(_user2, CreateMethod("pm_2"), cancellationToken: TestContext.Current.CancellationToken);
+            await store.SaveAsync(_account1, CreateMethod("pm_3"), cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var providerKey = CreateMethod("pm_1").ProviderKey;
+
+            // Act
+            var first = await store.ListByProviderAsync(providerKey, 1, 2, TestContext.Current.CancellationToken);
+            var second = await store.ListByProviderAsync(providerKey, 2, 2, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(["pm_1", "pm_2"], first.Select(method => method.PaymentMethod.PaymentMethodReference));
+            Assert.Equal(["pm_3"], second.Select(method => method.PaymentMethod.PaymentMethodReference));
+        });
+    }
+
+    [Fact]
     public async Task RemovingTheDefault_PicksOneThatCanBeChargedNow()
     {
         await RunAsync(async (store, session) =>

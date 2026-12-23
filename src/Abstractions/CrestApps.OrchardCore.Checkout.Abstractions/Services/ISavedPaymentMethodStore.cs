@@ -54,6 +54,16 @@ public interface ISavedPaymentMethodStore
     Task<CustomerPaymentMethod> GetDefaultAsync(PartyRef owner, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lists a page of the payment methods kept with a provider, whoever they belong to, the oldest first. A provider uses it
+    /// to bring them in line with its own records.
+    /// </summary>
+    /// <param name="providerKey">The key of the provider.</param>
+    /// <param name="page">The page, starting with 1.</param>
+    /// <param name="pageSize">How many a page has.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<IReadOnlyList<CustomerPaymentMethod>> ListByProviderAsync(string providerKey, int page, int pageSize, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Keeps a payment method for the owner. A payment method the owner already kept with the same provider and
     /// reference is updated rather than added twice. The owner's first payment method becomes their default, and so does
     /// the first one of each of the provider's modes; the default of the other mode stays the default there. A default kept
