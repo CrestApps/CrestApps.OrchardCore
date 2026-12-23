@@ -480,7 +480,96 @@ public sealed class AgreementChargeHoldTests
         }
     }
 
+    // Drafted for the account before, and left behind when the site stopped. Issued once the agreement is charged automatically
+    // again, it is that account's to pay by hand, so it gets it. One that staff issued meanwhile is theirs to send.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADraftLeftForTheAccountBefore_IsSentWhenBillingIssuesIt(bool isIssuedByStaff)
+    {
+        // Arrange
+        await using var kit = await CreateAsync(new AgreementBillingSettings { DefaultCollectionMode = AgreementCollectionMode.Manual, SendInvoices = true }, HaveAnAddress);
+        kit.SetCard(true);
+        kit.SetCard(true, account: "account-2");
+        kit.Harness.FailNextTransaction = true;
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()], tell: false);
+        await Assert.ThrowsAnyAsync<InvalidOperationException>(() => kit.RunAsync(services => services.GetRequiredService<IAgreementBillingService>().StartAsync(agreement.ItemId)));
+        var left = Assert.Single(await kit.InvoicesAsync());
+
+        if (isIssuedByStaff)
+        {
+            var result = await kit.RunAsync(services => services.GetRequiredService<IInvoiceCommandService>().IssueAsync(left.ItemId, TestContext.Current.CancellationToken));
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+        }
+
+        // Act
+        await kit.ChangeAsync(agreement.ItemId, item =>
+        {
+            item.AccountId = "account-2";
+            item.Put(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.AutoPay });
+        });
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        Assert.Equal((InvoiceStatus.Draft, InvoiceStatus.Open, AccountId), (left.Status, invoice.Status, invoice.BillTo.Party.Id));
+        Assert.Equal(AgreementCollectionMode.AutoPay, (await kit.FindAsync(agreement.ItemId)).CollectionMode);
+        Assert.Equal(isIssuedByStaff ? null : kit.Now, invoice.SentUtc);
+        Assert.Equal(isIssuedByStaff ? 0 : 1, kit.Harness.Observed.Count(told => told.StartsWith("Sent", StringComparison.Ordinal)));
+        Assert.Empty(kit.Harness.ChargedCards);
+    }
+
     // Where an account's invoices are sent; without it none is.
+    // The site stops between issuing it and writing down that it was issued: the next run finds an open invoice.
+    [Fact]
+    public async Task ADraftLeftForTheAccountBefore_IsStillSent_WhenTheSiteStopsRightAfterItIsIssued()
+    {
+        // Arrange
+        using var stop = new CancellationTokenSource();
+        await using var kit = await CreateAsync(new AgreementBillingSettings { DefaultCollectionMode = AgreementCollectionMode.Manual, SendInvoices = true }, services =>
+        {
+            HaveAnAddress(services);
+            services.AddSingleton<IInvoiceObserver>(new StopOnceIssued(stop));
+        });
+        kit.SetCard(true, account: "account-2");
+        kit.Harness.FailNextTransaction = true;
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()], tell: false);
+        await Assert.ThrowsAnyAsync<InvalidOperationException>(() => kit.RunAsync(services => services.GetRequiredService<IAgreementBillingService>().StartAsync(agreement.ItemId)));
+        await kit.ChangeAsync(agreement.ItemId, item =>
+        {
+            item.AccountId = "account-2";
+            item.Put(new AgreementBillingTerms { CollectionMode = AgreementCollectionMode.AutoPay });
+        });
+
+        // Act
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => kit.RunAsync(services => services.GetRequiredService<IAgreementBillingService>().SyncAsync(agreement.ItemId, stop.Token)));
+        var left = Assert.Single(await kit.InvoicesAsync());
+        var isHandled = (await kit.FindAsync(agreement.ItemId)).Invoices[0].IsHandled;
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        Assert.Equal((InvoiceStatus.Open, null, false), (left.Status, left.SentUtc, isHandled));
+        Assert.Equal((AccountId, kit.Now), (invoice.BillTo.Party.Id, invoice.SentUtc));
+        Assert.Single(kit.Harness.Observed, told => told.StartsWith("Sent", StringComparison.Ordinal));
+        Assert.Empty(kit.Harness.ChargedCards);
+    }
+
+    private sealed class StopOnceIssued : IInvoiceObserver
+    {
+        private readonly CancellationTokenSource _stop;
+
+        public StopOnceIssued(CancellationTokenSource stop)
+        {
+            _stop = stop;
+        }
+
+        public Task IssuedAsync(Invoice invoice, CancellationToken cancellationToken = default)
+            => _stop.CancelAsync();
+    }
+
     private static void HaveAnAddress(IServiceCollection services)
     {
         var profiles = new Mock<IPartyBillingProfileService>();

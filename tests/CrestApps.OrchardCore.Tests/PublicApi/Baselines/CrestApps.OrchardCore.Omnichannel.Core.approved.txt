@@ -164,7 +164,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Core
 }
 namespace CrestApps.OrchardCore.Omnichannel.Core.Indexes
 {
-    public sealed class CadenceIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
+    public sealed class CadenceIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex, CrestApps.Core.Data.YesSql.IDisplayTextAwareIndex, YesSql.Indexes.IIndex
     {
         public CadenceIndex() { }
         public System.DateTime CreatedUtc { get; set; }

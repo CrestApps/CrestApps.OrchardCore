@@ -227,8 +227,7 @@ public sealed class BookingPaymentEventsTests
         var second = await charger.ChargeAsync(_balance, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.NotNull(first);
-        Assert.NotNull(second);
+        Assert.Equal((BookingBalanceChargeStatus.NotCharged, BookingBalanceChargeStatus.NotCharged), (first.Status, second.Status));
         Assert.Equal(BookingBalanceStatus.Failed, _balance.Status);
 
         var failed = Assert.Single(_recorder.Failed);
@@ -237,7 +236,7 @@ public sealed class BookingPaymentEventsTests
         Assert.True(failed.IsFinal);
         Assert.Equal(400m, failed.Amount);
         Assert.Equal("tx1", failed.Reference);
-        Assert.Equal(first, failed.Reason);
+        Assert.Equal(first.Message, failed.Reason);
         Assert.Equal("b1", Assert.Single(failed.Bookings).ItemId);
     }
 
@@ -280,13 +279,135 @@ public sealed class BookingPaymentEventsTests
             .ReturnsAsync(new SavedPaymentMethodChargeResult { Transaction = transaction, ChargeStatus = SavedPaymentMethodChargeStatus.Pending });
 
         // Act
-        var failure = await CreateCharger(transaction, charges.Object).ChargeAsync(_balance, TestContext.Current.CancellationToken);
+        var result = await CreateCharger(transaction, charges.Object).ChargeAsync(_balance, TestContext.Current.CancellationToken);
 
         // Assert: nothing is paid until it clears.
-        Assert.Null(failure);
+        Assert.Equal(new BookingBalanceChargeResult(BookingBalanceChargeStatus.Processing), result);
         Assert.Equal(BookingBalanceStatus.Scheduled, _balance.Status);
         Assert.Empty(_recorder.Failed);
         Assert.Empty(_recorder.Received);
+    }
+
+    // Paid from the pay link, waived or canceled, before staff asked or while the charge waited for its turn: the balance is
+    // settled, and staff read neither that it was charged nor that it failed.
+    [Theory]
+    [InlineData("paid", false, BookingBalanceStatus.Paid)]
+    [InlineData("paid", true, BookingBalanceStatus.Paid)]
+    [InlineData("waived", false, BookingBalanceStatus.Paid)]
+    [InlineData("waived", true, BookingBalanceStatus.Paid)]
+    [InlineData("canceled", false, BookingBalanceStatus.Canceled)]
+    [InlineData("canceled", true, BookingBalanceStatus.Canceled)]
+    public async Task ChargeAsync_WhenNothingIsOwedAnyMore_SettlesTheBalance_AndSaysSo(string change, bool isBefore, BookingBalanceStatus expected)
+    {
+        // Arrange
+        _bookings.Add(NewBooking("b1", BookingStatus.Confirmed, total: 500m, confirmed: true));
+        _balance = NewBalance();
+        _balance.NextAttemptUtc = _now;
+
+        var transaction = NewBalanceTransaction();
+        transaction.TotalAmount = 400m;
+        transaction.Status = TransactionStatus.Outstanding;
+        transaction.AutoCharge = new TransactionAutoCharge { SourceSessionId = "deposit-session", NextAttemptUtc = _now };
+
+        var charges = new Mock<ISavedPaymentMethodChargeService>();
+        charges
+            .Setup(service => service.ChargeAsync("tx1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                LetGo();
+
+                return new SavedPaymentMethodChargeResult { Transaction = transaction };
+            });
+
+        if (isBefore)
+        {
+            LetGo();
+        }
+
+        // Act
+        var result = await CreateCharger(transaction, charges.Object).ChargeAsync(_balance, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(new BookingBalanceChargeResult(BookingBalanceChargeStatus.NotOwed, expected == BookingBalanceStatus.Canceled
+            ? "The balance was canceled and is no longer owed. Nothing was charged."
+            : "The balance is already settled. Nothing more was charged."), result);
+        Assert.Equal((expected, (DateTime?)null), (_balance.Status, _balance.NextAttemptUtc));
+        Assert.Empty(_recorder.Failed);
+
+        void LetGo()
+        {
+            transaction.AutoCharge = null;
+            transaction.AmountPaid = change == "paid" ? 400m : 0m;
+            transaction.AmountAdjusted = change == "waived" ? 400m : 0m;
+            transaction.Status = change == "canceled" ? TransactionStatus.Canceled : TransactionStatus.Paid;
+        }
+    }
+
+    // Canceling a booking cancels its balance and waives what the invoice asks for, which looks paid.
+    [Fact]
+    public async Task ChargeAsync_WhenTheBookingIsCanceledMeanwhile_LeavesItsBalanceCanceled()
+    {
+        // Arrange
+        _balance = NewBalance();
+
+        var asked = _balance;
+        var transaction = NewBalanceTransaction();
+        transaction.TotalAmount = 400m;
+        transaction.Status = TransactionStatus.Outstanding;
+        transaction.AutoCharge = new TransactionAutoCharge { SourceSessionId = "deposit-session", NextAttemptUtc = _now };
+
+        var charges = new Mock<ISavedPaymentMethodChargeService>();
+        charges
+            .Setup(service => service.ChargeAsync("tx1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                _balance = NewBalance();
+                _balance.Status = BookingBalanceStatus.Canceled;
+                transaction.AutoCharge = null;
+                transaction.AmountAdjusted = 400m;
+                transaction.Status = TransactionStatus.Paid;
+
+                return new SavedPaymentMethodChargeResult { Transaction = transaction };
+            });
+
+        // Act
+        var result = await CreateCharger(transaction, charges.Object).ChargeNowAsync(asked, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((BookingBalanceChargeStatus.NotOwed, "The balance was canceled and is no longer owed. Nothing was charged."), (result.Status, result.Message));
+        Assert.Equal(BookingBalanceStatus.Canceled, _balance.Status);
+    }
+
+    // The five-minute sweep hands a due balance to the charge service, which refuses one that is paid by then.
+    [Fact]
+    public async Task AdoptAsync_WhenTheBalanceIsPaidBeforeItsChargeIsScheduled_SettlesIt_AndReportsNoFailure()
+    {
+        // Arrange
+        _bookings.Add(NewBooking("b1", BookingStatus.Confirmed, total: 500m, confirmed: true));
+        _balance = NewBalance();
+
+        var transaction = NewBalanceTransaction();
+        transaction.TotalAmount = 400m;
+        transaction.Status = TransactionStatus.Outstanding;
+
+        var charges = new Mock<ISavedPaymentMethodChargeService>();
+        charges
+            .Setup(service => service.ScheduleAsync(It.IsAny<SavedPaymentMethodChargeRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                transaction.AmountPaid = 400m;
+                transaction.Status = TransactionStatus.Paid;
+
+                return new SavedPaymentMethodChargeResult { Transaction = transaction }.Fail("This transaction has no outstanding balance to charge.");
+            });
+
+        // Act
+        var changed = await CreateCharger(transaction, charges.Object).AdoptAsync(_balance, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(changed);
+        Assert.Equal((BookingBalanceStatus.Paid, (string)null), (_balance.Status, _balance.LastFailure));
+        Assert.Empty(_recorder.Failed);
     }
 
     [Fact]

@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.OrTools.Services;
 /// Schedules shifts with a CP-SAT model: a yes-or-no choice per worker, day and template, the same hard limits as the
 /// built-in solver (one shift a day, skills, availability, rest, weekly hours, days in a row), and an objective that
 /// covers the minimum first, then the target, without going over the maximum or adding hours nobody needs. It starts
-/// from the built-in solver's schedule, so it never does worse, and returns that schedule if it finds nothing.
+/// from the built-in solver's schedule, and returns that schedule if it finds nothing or covers less.
 /// </summary>
 public sealed class OrToolsShiftScheduleSolver : IShiftScheduleSolver
 {
@@ -23,6 +23,9 @@ public sealed class OrToolsShiftScheduleSolver : IShiftScheduleSolver
     private const int OverMaximum = 40;
     private const int UnderWeeklyMinimumPerHour = 15;
     private const int PreferredBonus = 5;
+
+    // Shares closer than this are the same.
+    private const double Precision = 1e-9;
 
     private readonly DefaultShiftScheduleSolver _builtIn = new();
 
@@ -73,9 +76,14 @@ public sealed class OrToolsShiftScheduleSolver : IShiftScheduleSolver
                 return Finish(problem, start.Shifts, stopwatch, timedOut: true);
             }
 
-            telemetry.Complete(GetStatus(status, cancellationToken), usedSolverAnswer: true);
+            // The objective also weighs hours nobody needs and weekly minimums, so its best answer can cover less than the
+            // built-in schedule, and so can one the time limit cut short.
+            var answer = model.Read(solver);
+            var isUsed = !CoversLess(Score(problem, answer), Score(problem, start.Shifts));
 
-            return Finish(problem, model.Read(solver), stopwatch, timedOut: status != CpSolverStatus.Optimal);
+            telemetry.Complete(GetStatus(status, cancellationToken), usedSolverAnswer: isUsed);
+
+            return Finish(problem, isUsed ? answer : start.Shifts, stopwatch, timedOut: status != CpSolverStatus.Optimal);
         }
         catch (Exception ex)
         {
@@ -83,6 +91,14 @@ public sealed class OrToolsShiftScheduleSolver : IShiftScheduleSolver
 
             throw;
         }
+    }
+
+    // The minimum counts first, then the target.
+    private static bool CoversLess((double Coverage, double Minimum) answer, (double Coverage, double Minimum) builtIn)
+    {
+        return Math.Abs(answer.Minimum - builtIn.Minimum) > Precision
+            ? answer.Minimum < builtIn.Minimum
+            : answer.Coverage < builtIn.Coverage - Precision;
     }
 
     private static string GetStatus(CpSolverStatus status, CancellationToken cancellationToken)
