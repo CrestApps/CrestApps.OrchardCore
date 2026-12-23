@@ -16,9 +16,20 @@ using CrestApps.OrchardCore.ContactCenter.Core.Indexes;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Indexes;
+using CrestApps.OrchardCore.ExchangeRates.Core.Indexes;
+using CrestApps.OrchardCore.ExchangeRates.Core.Services;
+using CrestApps.OrchardCore.ExchangeRates.Models;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
+using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Managements.Indexes;
+using CrestApps.OrchardCore.Telephony.Core.Indexes;
+using CrestApps.OrchardCore.Telephony.Core.Models;
+using CrestApps.OrchardCore.Telephony.Core.Services;
+using CrestApps.OrchardCore.Telephony.Indexes;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.Transactions.Core.Indexes;
 using CrestApps.OrchardCore.Transactions.Core.Services;
@@ -108,6 +119,63 @@ public sealed class CatalogListSearchTests
             session => new PaymentTermStore(session),
             name => new PaymentTerm { Name = name },
             term => term.Name),
+        ["Cadences"] = () => SearchAsync<Cadence, CadenceIndex>(
+            new CadenceIndexProvider(),
+            session => new DocumentCatalog<Cadence, CadenceIndex>(session, OmnichannelConstants.CollectionName),
+            name => new Cadence { DisplayText = name },
+            cadence => cadence.DisplayText),
+        ["Phone extensions"] = () => SearchAsync<TelephonyExtension, TelephonyExtensionIndex>(
+            new TelephonyExtensionIndexProvider(),
+            session => new TelephonyExtensionStore(session),
+            name => new TelephonyExtension { Name = name },
+            extension => extension.Name),
+        ["Billable items"] = () => SearchAsync<BillableItem, BillableItemIndex>(
+            new BillableItemIndexProvider(),
+            session => new BillableItemStore(session),
+            name => new BillableItem { Description = name },
+            item => item.Description),
+    };
+
+    // What the lists show besides the name, which people search for too. Each record has another name and another number, and
+    // only the first has the text searched for.
+    private static readonly Dictionary<string, Func<Task<IReadOnlyList<string>>>> _otherColumns = new(StringComparer.Ordinal)
+    {
+        ["Agreements by number"] = () => SearchAsync<Agreement, AgreementIndex>(
+            new AgreementIndexProvider(),
+            session => new AgreementStore(session),
+            [new Agreement { Name = "Contoso", Number = "SA-00042" }, new Agreement { Name = "Fabrikam", Number = "SA-00043" }],
+            "00042",
+            agreement => agreement.Name),
+        ["Usage meters by code"] = () => SearchAsync<UsageMeter, UsageMeterIndex>(
+            new UsageMeterIndexProvider(),
+            session => new UsageMeterStore(session),
+            [new UsageMeter { Name = "Contoso", Code = "api-calls" }, new UsageMeter { Name = "Fabrikam", Code = "storage" }],
+            "api-c",
+            meter => meter.Name),
+        ["Phone extensions by number"] = () => SearchAsync<TelephonyExtension, TelephonyExtensionIndex>(
+            new TelephonyExtensionIndexProvider(),
+            session => new TelephonyExtensionStore(session),
+            [new TelephonyExtension { Name = "Contoso", Number = "1042" }, new TelephonyExtension { Name = "Fabrikam", Number = "1043" }],
+            "1042",
+            extension => extension.Name),
+        ["Billable items by customer"] = () => SearchAsync<BillableItem, BillableItemIndex>(
+            new BillableItemIndexProvider(),
+            session => new BillableItemStore(session),
+            [new BillableItem { Description = "Contoso", PartyName = "Nora Reed" }, new BillableItem { Description = "Fabrikam", PartyName = "Omar Diaz" }],
+            "reed",
+            item => item.Description),
+        ["Exchange rates by currency"] = () => SearchAsync<ExchangeRate, ExchangeRateIndex>(
+            new ExchangeRateIndexProvider(),
+            session => new ExchangeRateStore(session),
+            [new ExchangeRate { Currency = "EUR", BaseCurrency = "USD", Source = "Contoso" }, new ExchangeRate { Currency = "GBP", BaseCurrency = "USD", Source = "Fabrikam" }],
+            "EUR",
+            rate => rate.Source),
+        ["Exchange rates by base currency"] = () => SearchAsync<ExchangeRate, ExchangeRateIndex>(
+            new ExchangeRateIndexProvider(),
+            session => new ExchangeRateStore(session),
+            [new ExchangeRate { Currency = "EUR", BaseCurrency = "CAD", Source = "Contoso" }, new ExchangeRate { Currency = "EUR", BaseCurrency = "USD", Source = "Fabrikam" }],
+            "CAD",
+            rate => rate.Source),
     };
 
     /// <summary>
@@ -115,6 +183,12 @@ public sealed class CatalogListSearchTests
     /// </summary>
     public static TheoryData<string> Lists
         => [.. _lists.Keys];
+
+    /// <summary>
+    /// Gets the lists that are searched by something besides the name.
+    /// </summary>
+    public static TheoryData<string> OtherColumns
+        => [.. _otherColumns.Keys];
 
     [Theory]
     [MemberData(nameof(Lists))]
@@ -127,11 +201,55 @@ public sealed class CatalogListSearchTests
         Assert.Equal(["Contoso east", "Contoso west"], found);
     }
 
-    private static async Task<IReadOnlyList<string>> SearchAsync<T, TIndex>(
+    [Theory]
+    [MemberData(nameof(OtherColumns))]
+    public async Task TheSearchBox_AlsoFindsWhatElseARowShows(string list)
+    {
+        // Act
+        var found = await _otherColumns[list]();
+
+        // Assert
+        Assert.Equal(["Contoso"], found);
+    }
+
+    // Someone who sees the agreements of some accounts only finds no others by their number or name.
+    [Theory]
+    [InlineData("00042")]
+    [InlineData("contoso")]
+    public async Task AnAgreementsSearch_StaysWithinTheAccountsOfTheUser(string text)
+    {
+        // Act
+        var found = await SearchAsync<Agreement, AgreementIndex>(
+            new AgreementIndexProvider(),
+            session => new AgreementStore(session),
+            [
+                new Agreement { Name = "Contoso support", Number = "SA-00042", AccountId = "account-1" },
+                new Agreement { Name = "Contoso hosting", Number = "SA-100042", AccountId = "account-2" },
+            ],
+            text,
+            agreement => agreement.Name,
+            new AgreementListQueryContext { AccountIds = ["account-1"] });
+
+        // Assert
+        Assert.Equal(["Contoso support"], found);
+    }
+
+    private static Task<IReadOnlyList<string>> SearchAsync<T, TIndex>(
         IndexProvider<T> provider,
         Func<ISession, DocumentCatalog<T, TIndex>> createStore,
         Func<string, T> create,
         Func<T, string> nameOf)
+        where T : CatalogItem
+        where TIndex : CatalogItemIndex
+        => SearchAsync(provider, createStore, [create("Contoso west"), create("Fabrikam"), create("Contoso east")], "contoso", nameOf);
+
+    private static async Task<IReadOnlyList<string>> SearchAsync<T, TIndex>(
+        IndexProvider<T> provider,
+        Func<ISession, DocumentCatalog<T, TIndex>> createStore,
+        IReadOnlyList<T> records,
+        string text,
+        Func<T, string> nameOf,
+        QueryContext query = null)
         where T : CatalogItem
         where TIndex : CatalogItemIndex
     {
@@ -161,9 +279,9 @@ public sealed class CatalogListSearchTests
             {
                 var catalog = createStore(session);
 
-                foreach (var name in new[] { "Contoso west", "Fabrikam", "Contoso east" })
+                foreach (var record in records)
                 {
-                    await catalog.CreateAsync(create(name), token);
+                    await catalog.CreateAsync(record, token);
                 }
 
                 await session.SaveChangesAsync(token);
@@ -171,7 +289,11 @@ public sealed class CatalogListSearchTests
 
             await using (var session = store.CreateSession())
             {
-                var page = await createStore(session).PageAsync(1, 10, new QueryContext { Name = "contoso", Sorted = true }, token);
+                query ??= new QueryContext();
+                query.Name = text;
+                query.Sorted = true;
+
+                var page = await createStore(session).PageAsync(1, 10, query, token);
 
                 Assert.Equal(page.Entries.Count, page.Count);
 

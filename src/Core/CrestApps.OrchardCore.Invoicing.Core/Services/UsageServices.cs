@@ -134,6 +134,10 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
         }
 
         /// <inheritdoc/>
+        protected override IReadOnlyList<string> SearchedColumns
+            => [nameof(UsageMeterIndex.Name), nameof(UsageMeterIndex.Code)];
+
+        /// <inheritdoc/>
         public async Task<UsageMeter> FindByCodeAsync(string code, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(code))
