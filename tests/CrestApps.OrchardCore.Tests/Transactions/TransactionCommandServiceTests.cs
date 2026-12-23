@@ -322,6 +322,34 @@ public sealed class TransactionCommandServiceTests
         Assert.Equal(2, result.Refunds.Count);
     }
 
+    [Theory]
+    [InlineData("pi_attempt-new", 1)]
+    [InlineData("pi_attempt-old", 2)]
+    public async Task RefundAsync_WhenAPaymentsRefundFails_StopsThere(string failing, int requests)
+    {
+        // Arrange: 40 paid last, 60 before it.
+        var paid = CreateOutstanding();
+        paid.AmountPaid = 100m;
+        paid.Status = TransactionStatus.Paid;
+
+        var context = new TestContextBuilder(paid);
+        var refunds = context.UseRefunds(
+            transactionId => transactionId == failing ? RefundStatus.Failed : RefundStatus.Succeeded,
+            CreateAttempt("attempt-older", 60m, _now.AddDays(-9)),
+            CreateAttempt("attempt-old", 60m, _now.AddDays(-5)),
+            CreateAttempt("attempt-new", 40m, _now.AddDays(-1)));
+
+        // Act
+        var result = await context.Service.RefundAsync("transaction-1", 50m, null, TestContext.Current.CancellationToken);
+
+        // Assert: what the failed payment was meant to give back isn't asked of an older one instead.
+        Assert.False(result.Succeeded);
+        Assert.Single(result.Errors);
+        Assert.Equal(requests, refunds.Count);
+        Assert.Equal(failing, refunds[^1].OriginalTransactionId);
+        Assert.Equal(requests, result.Refunds.Count);
+    }
+
     [Fact]
     public async Task RefundAsync_ForAPaymentThatSettledSeveralTransactions_GivesBackOnlyThisOnesShare()
     {
@@ -523,6 +551,10 @@ public sealed class TransactionCommandServiceTests
         // The confirmed attempts paid for the transaction, and a refund service that records each refund it is asked for
         // and reports it succeeded.
         public List<RequestPaymentRefundContext> UseRefunds(params PaymentAttempt[] attempts)
+            => UseRefunds(_ => RefundStatus.Succeeded, attempts);
+
+        // The same, with the status each payment's refund reaches.
+        public List<RequestPaymentRefundContext> UseRefunds(Func<string, RefundStatus> answer, params PaymentAttempt[] attempts)
         {
             var requested = new List<RequestPaymentRefundContext>();
             var refundService = new Mock<ICheckoutRefundService>();
@@ -538,7 +570,7 @@ public sealed class TransactionCommandServiceTests
                         OriginalTransactionId = request.OriginalTransactionId,
                         RefundGrossAmount = request.Amount ?? 0m,
                         Currency = "USD",
-                        Status = RefundStatus.Succeeded,
+                        Status = answer(request.OriginalTransactionId),
                     };
                 });
 

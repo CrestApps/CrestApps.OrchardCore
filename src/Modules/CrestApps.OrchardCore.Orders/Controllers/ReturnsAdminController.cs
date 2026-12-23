@@ -273,22 +273,25 @@ public sealed class ReturnsAdminController : Controller
             return NotFound();
         }
 
-        var done = await step(orderReturn);
-
-        if (done is null)
-        {
-            await _session.CancelAsync();
-
-            if (_notifier.List().Count == 0)
-            {
-                await _notifier.WarningAsync(H["That can't be done to this return now."]);
-            }
-
-            return RedirectToAction(nameof(Detail), new { returnId });
-        }
+        LocalizedHtmlString done;
 
         try
         {
+            // A refund that stops part way commits what went back inside its step.
+            done = await step(orderReturn);
+
+            if (done is null)
+            {
+                await _session.CancelAsync();
+
+                if (_notifier.List().Count == 0)
+                {
+                    await _notifier.WarningAsync(H["That can't be done to this return now."]);
+                }
+
+                return RedirectToAction(nameof(Detail), new { returnId });
+            }
+
             await _session.SaveChangesAsync(HttpContext.RequestAborted);
         }
         catch (ConcurrencyException)

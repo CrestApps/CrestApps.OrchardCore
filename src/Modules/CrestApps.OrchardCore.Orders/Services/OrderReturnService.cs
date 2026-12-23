@@ -299,21 +299,21 @@ public sealed class OrderReturnService
 
         if (result.Errors.Count > 0)
         {
-            if (result.Refunded <= 0m)
+            // Part of the money may have gone back before the refund stopped: the return then stays open for the rest.
+            if (result.Refunded > 0m)
             {
-                return [.. result.Errors];
+                orderReturn.RefundedAmount += result.Refunded;
+                orderReturn.ModifiedUtc = _clock.UtcNow;
+
+                await _returns.UpdateAsync(orderReturn, CancellationToken.None);
             }
 
-            // Part of the money went back before the refund stopped, so the return stays open for the rest. The callers let
-            // go of the session when there are problems, so the record of that part is committed here, or a retry would give
-            // the same money back again.
-            orderReturn.RefundedAmount += result.Refunded;
-            orderReturn.ModifiedUtc = _clock.UtcNow;
-
-            await _returns.UpdateAsync(orderReturn, CancellationToken.None);
+            // The callers let go of the session when there are problems, so the refunds are committed here: without the
+            // record of what went back a retry would give the same money back again, and a declined one would leave no
+            // trace on the 'Refunds' page.
             await _session.SaveChangesAsync(CancellationToken.None);
 
-            return [.. result.Errors, S["{0} was refunded before the refund stopped. The return stays open for the rest.", ProductPriceFormatter.Format(result.Refunded, order.Currency)]];
+            return [.. result.Errors];
         }
 
         orderReturn.RefundedAmount += result.Refunded;

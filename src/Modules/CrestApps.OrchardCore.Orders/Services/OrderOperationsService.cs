@@ -223,6 +223,12 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
 
         result.Refunded = Money.Round((amount ?? money.Refundable) - left, order.Currency);
 
+        // Whoever asked for the refund is shown its errors, so they also say what went back before it stopped.
+        if (!result.Succeeded && result.Refunded > 0m)
+        {
+            result.Errors.Add(S["{0} was refunded before the refund stopped.", ProductPriceFormatter.Format(result.Refunded, order.Currency)]);
+        }
+
         return result;
     }
 

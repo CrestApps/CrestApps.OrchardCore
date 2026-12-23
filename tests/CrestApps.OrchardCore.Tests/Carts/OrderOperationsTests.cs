@@ -207,7 +207,10 @@ public sealed class OrderOperationsTests
 
         // Assert
         Assert.Equal(30m, result.Refunded);
-        Assert.Single(result.Errors);
+        Assert.Collection(
+            result.Errors,
+            error => Assert.Contains("settled by hand", error, StringComparison.Ordinal),
+            error => Assert.Equal("$30 was refunded before the refund stopped.", error));
         Assert.Empty(payments.PutOnGiftCard);
 
         Assert.Equal(30m, Assert.Single(plan.Portions).Amount);
@@ -231,8 +234,11 @@ public sealed class OrderOperationsTests
         // Act
         var result = await Operations(payments.Build()).RefundAsync(order, amount: null, "Damaged", restock: false, "admin", TestContext.Current.CancellationToken);
 
-        // Assert
-        Assert.Single(result.Errors);
+        // Assert: the errors also say what went back before the refund stopped, if anything did.
+        string[] wentBack = refunded > 0 ? ["$30 was refunded before the refund stopped."] : [];
+
+        Assert.Contains("Card declined.", result.Errors[0], StringComparison.Ordinal);
+        Assert.Equal(wentBack, result.Errors.Skip(1));
         Assert.Equal(refunded, result.Refunded);
         Assert.Equal(requests, payments.Requested.Count);
         Assert.Empty(payments.PutOnGiftCard);
@@ -253,7 +259,7 @@ public sealed class OrderOperationsTests
         var result = await Operations(payments.Build()).RefundAsync(order, amount: null, "Damaged", restock: false, "admin", TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal("Card declined.", Assert.Single(result.Errors));
+        Assert.Equal(["Card declined.", "$42 was refunded before the refund stopped."], result.Errors);
         Assert.Equal(40m, Assert.Single(payments.RefundedOnTransaction));
         Assert.Equal(42m, result.Refunded);
         Assert.Empty(payments.PutOnGiftCard);
@@ -311,15 +317,13 @@ public sealed class OrderOperationsTests
         // Act
         var problems = await returns.RefundAsync(orderReturn, 50m, "admin", TestContext.Current.CancellationToken);
 
-        // Assert
-        var saved = refunded > 0 ? Times.Once() : Times.Never();
-
+        // Assert: a declined refund is kept too, or it would leave no trace on the 'Refunds' page.
         Assert.Contains("Card declined.", problems[0], StringComparison.Ordinal);
         Assert.Equal(refunded > 0 ? 2 : 1, problems.Count);
         Assert.Equal(OrderReturnStatus.Approved, orderReturn.Status);
         Assert.Equal(refunded, orderReturn.RefundedAmount);
-        store.Verify(value => value.UpdateAsync(orderReturn, It.IsAny<CancellationToken>()), saved);
-        session.Verify(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()), saved);
+        store.Verify(value => value.UpdateAsync(orderReturn, It.IsAny<CancellationToken>()), refunded > 0 ? Times.Once() : Times.Never());
+        session.Verify(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once());
     }
 
     [Fact]

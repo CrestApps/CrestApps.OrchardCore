@@ -781,7 +781,8 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 return null;
             }
 
-            // Newest payment first, each up to what it still has to give back, until the amount is refunded.
+            // Newest payment first, each up to what it still has to give back, until the amount is refunded. A refund that
+            // fails stops there: what it was meant to give back never goes to an older payment instead.
             foreach (var (attempt, remaining, shared) in refundable)
             {
                 if (left <= 0m)
@@ -815,7 +816,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
                     result.Fail(S["The refund of a payment couldn't be started. Another refund for it may still be in progress. Try again in a moment."]);
 
-                    continue;
+                    break;
                 }
 
                 result.Refunds.Add(refund);
@@ -824,7 +825,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 {
                     result.Fail(S["A refund of {0} {1} failed: {2}", CurrencyScale.Format(portion, transaction.Currency), transaction.Currency, refund.FailureReason ?? S["The provider did not say why."].Value]);
 
-                    continue;
+                    break;
                 }
 
                 left = CurrencyScale.Round(left - portion, transaction.Currency);
