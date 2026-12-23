@@ -3,17 +3,18 @@ using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 
 /// <summary>
 /// The base of a driver that edits an FTP or FTPS connection stored as <see cref="FtpConnectionMetadata"/>, such as an
 /// FTP file source or an FTP MCP resource. Both editors validate the connection the same way: a host is required and
-/// a port, when given, is a valid port. The password is protected, never shown, and kept when left blank.
+/// a port, when given, is a valid port. The password is protected, never shown, and kept when left blank as long as
+/// the server stays the same and the connection is not less protected.
 /// </summary>
 /// <typeparam name="TModel">The record type the driver edits.</typeparam>
 public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TModel>
@@ -92,39 +93,43 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Port), S["The port must be between 1 and 65535."]);
         }
 
-        var connection = existing ?? new FtpConnectionMetadata();
-        var moved = !CredentialDestination.IsSameServer(connection.Host, connection.Port, model.Host, model.Port, DefaultPort);
-        var lessProtected = !moved && FileTransferDestination.IsLessProtected(connection.EncryptionMode, connection.ValidateAnyCertificate, model.EncryptionMode, model.ValidateAnyCertificate);
-
-        // An anonymous connection sends no password, so the one of the previous server is dropped without asking for it.
-        var isAnonymous = string.IsNullOrWhiteSpace(model.Username);
-        var savedPassword = record.GetStoredSecret(nameof(connection.Password), connection.Password);
-        var storedPassword = lessProtected || (moved && isAnonymous) ? default : savedPassword;
-        var password = await CredentialEditor.ApplySecretAsync(context, _serviceProvider, FtpResourceConstants.DataProtectionPurpose, storedPassword, model.Password, moved, Prefix, nameof(model.Password), S, requiredMessage: null, model.RemovePassword);
-
-        // Whoever weakens the connection could read the saved password on its way to the server.
-        if (lessProtected &&
-            !isAnonymous &&
-            !model.RemovePassword &&
-            savedPassword.IsSet &&
-            !password.IsSet &&
-            context.Updater.ModelState.GetFieldValidationState($"{Prefix}.{nameof(model.Password)}") != ModelValidationState.Invalid)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["The connection is less protected than before, so enter the password again. The saved one is only sent over a connection as protected as the one it was entered for."]);
-        }
-
-        record.SetSecretName(nameof(connection.Password), password.SecretName);
+        // A copy, so a refused change leaves the stored connection as it is.
+        var connection = FileTransferFields.Copy(existing);
 
         connection.Host = model.Host?.Trim();
         connection.Port = model.Port;
         connection.Username = FileTransferFields.Trimmed(model.Username);
-        connection.Password = password.ProtectedValue;
         connection.EncryptionMode = FileTransferFields.Trimmed(model.EncryptionMode);
         connection.DataConnectionType = FileTransferFields.Trimmed(model.DataConnectionType);
         connection.ValidateAnyCertificate = model.ValidateAnyCertificate;
         connection.ConnectTimeout = model.ConnectTimeout;
         connection.ReadTimeout = model.ReadTimeout;
         connection.RetryAttempts = model.RetryAttempts;
+
+        // The stored password was entered for the stored server, and whoever weakens the connection could read it on its way.
+        var stored = record.GetStoredSecret(nameof(connection.Password), existing?.Password);
+        var sameServer = FileTransferCredentials.IsSameServer(existing, connection);
+        var password = await _serviceProvider.ApplySecretAsync(FtpResourceConstants.DataProtectionPurpose, sameServer ? stored : default, model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}", model.RemovePassword);
+
+        // An anonymous connection sends no password, so the one of the previous server is dropped without asking for it.
+        var isAnonymous = connection.Username is null && model.Password?.Source is not SecretInputSource.Secret;
+
+        if (!sameServer && stored.IsSet && !password.IsSet && !model.RemovePassword && !isAnonymous)
+        {
+            // A missing host has its own error, and a secret the person may not choose too.
+            if (connection.Host is { Length: > 0 } && !FileTransferFields.HasErrors(context, $"{Prefix}.{nameof(model.Password)}"))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), CredentialDestination.IsSameServer(existing?.Host, existing?.Port, connection.Host, connection.Port, DefaultPort)
+                    ? S["The connection is less protected than before, so enter the password again. The saved one is only sent over a connection as protected as the one it was entered for."]
+                    : S["The host or the port changed. Enter the password for this server, or remove the saved one."]);
+            }
+
+            // Nothing is saved, and the record still says that a password is stored, so the editor offers to remove it.
+            return existing;
+        }
+
+        record.SetSecretName(nameof(connection.Password), password.SecretName);
+        connection.Password = password.ProtectedValue;
 
         return connection;
     }

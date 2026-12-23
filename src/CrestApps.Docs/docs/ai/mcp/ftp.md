@@ -47,6 +47,8 @@ When creating an FTP resource in the admin UI, you can configure:
 | **Password** | FTP authentication password (encrypted in storage) |
 | **Use SSL** | Enable FTPS (FTP over SSL/TLS) |
 
+The stored password is only sent to the server it was entered for. When you change the host or the port on the resource's page, weaken the encryption or accept any certificate, enter the password again, or remove the saved one.
+
 ## Usage
 
 ### Creating an FTP Resource via Admin UI

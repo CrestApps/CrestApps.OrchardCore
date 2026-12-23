@@ -373,7 +373,8 @@ public static class AISourceCatalogApi
                 continue;
             }
 
-            target[targetKey] = value?.DeepClone();
+            // An object can give a name twice too, in different casing, so it is merged into an empty one.
+            target[targetKey] = value is JsonObject added ? Merge([], added) : value?.DeepClone();
         }
 
         return target;

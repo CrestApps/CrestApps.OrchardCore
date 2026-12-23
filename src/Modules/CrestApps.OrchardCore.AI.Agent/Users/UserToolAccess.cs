@@ -55,6 +55,16 @@ internal static class UserToolAccess
     }
 
     /// <summary>
+    /// Whether the name a call gives with the ID is the user name of the user. The approval shows the arguments of the
+    /// call, so a checked name tells the person who approves whose account the call changes.
+    /// </summary>
+    /// <param name="user">The user a tool acts on.</param>
+    /// <param name="userName">The user name as given.</param>
+    /// <returns><see langword="true"/> when the name is given and is the user name of the user.</returns>
+    public static bool HasUserName(User user, string userName)
+        => !string.IsNullOrWhiteSpace(userName) && string.Equals(userName.Trim(), user.UserName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Whether the user is the site owner (the super user of the site settings), who holds every permission.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>

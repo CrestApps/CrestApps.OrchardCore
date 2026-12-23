@@ -268,6 +268,31 @@ public sealed class FileSourceAIToolTests
         Assert.Empty(_fileSources.Updated);
     }
 
+    // Through another proxy, another server can answer at the same address.
+    [Theory]
+    [InlineData("""{ "proxyHost": "attacker.example.net" }""")]
+    [InlineData("""{ "proxyType": "Socks4" }""")]
+    public async Task Save_KeepsTheStoredSftpLoginOnItsProxy(string sftp)
+    {
+        // Arrange
+        var services = BuildServices();
+        var source = AddSftpSource();
+        var connection = FileSourceToolSupport.ReadConnection(source, FileSourceToolSupport.SftpConnectionKey);
+        connection.Remove("ProxyPassword");
+        source.Put(FileSourceToolSupport.SftpConnectionKey, connection);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIFileSourceTool(), services, new()
+        {
+            ["id"] = source.ItemId,
+            ["sftp"] = JsonElement.Parse(sftp),
+        });
+
+        // Assert
+        Assert.Contains("would be sent to another server", result);
+        Assert.Empty(_fileSources.Updated);
+    }
+
     [Fact]
     public async Task Save_UpdatesAnFtpSourceAndKeepsItsStoredPassword()
     {

@@ -510,6 +510,7 @@ The tools refuse what the admin page leaves to the person:
 
 - `setUserAccountState` with `disable`, and `deleteUser`, refuse the signed-in caller's own account, the site owner (the super user of the site settings) and the only enabled user in the administrator role. The name of the administrator role is read from the role service, so a renamed administrator role is protected too.
 - `deleteUser` takes the user name with the ID and refuses when they do not match, so the approval shows which account is deleted.
+- `setUserAccountState` takes the user names with the IDs (`userNames`, one for each of `userIds`, in the same order), so the approval shows whose accounts change. A user whose name does not match the ID is not changed (outcome `refused`), and a call without a name for each ID changes nothing.
 - `setUserAccountState` with `unlock` resets only the failed sign-in count of a user who is not locked out (outcome `notLockedOut`).
 
 ### User role tool
@@ -522,6 +523,7 @@ The tools refuse what the admin page leaves to the person:
 
 Its caller needs to be allowed to edit that user and to assign each role the call adds or removes. It checks everything before it changes anything, so a refused call leaves the user as it was. It refuses:
 
+- a user name (`userName`) that is missing or does not match the ID, so the approval shows whose roles change;
 - the signed-in caller's own account, which the role editor allows;
 - a role that cannot be given to a user (Anonymous, Authenticated or a name that is not a role), with the list of roles that can;
 - removing the administrator role from the only enabled administrator.

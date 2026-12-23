@@ -1,7 +1,7 @@
 ﻿using CrestApps.Core.AI.Ftp;
-using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.AI.Mcp.Core;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Handlers;
@@ -41,12 +41,7 @@ public sealed class Startup : StartupBase
         });
 
         services.Configure<McpResourceSecretOptions>(options
-            => options.Add(new McpResourceCredentials(
-                FtpResourceConstants.Type,
-                typeof(FtpConnectionMetadata),
-                nameof(FtpConnectionMetadata.Host),
-                FtpResourceConstants.DataProtectionPurpose,
-                (stored, incoming, _) => McpResourceCredentials.IsSameAddress(stored, incoming, nameof(FtpConnectionMetadata.Host), nameof(FtpConnectionMetadata.Port), defaultPort: 21))));
+            => options.Add(FileTransferCredentials.ForFtp(FtpResourceConstants.Type)));
         services.AddDisplayDriver<McpResource, FtpResourceDisplayDriver>();
         services.AddScoped<IMcpResourceHandler, FtpMcpResourceHandler>();
     }

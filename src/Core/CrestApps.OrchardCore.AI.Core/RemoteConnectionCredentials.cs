@@ -1,19 +1,20 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 
-namespace CrestApps.OrchardCore.AI.Mcp.Core;
+namespace CrestApps.OrchardCore.AI.Core;
 
 /// <summary>
-/// Describes the credentials in one metadata object of an MCP resource.
+/// Describes the credentials in one metadata object of a record that connects to a remote server, such as an MCP resource
+/// or a file source: which server each credential is for, and how the feature reads it back.
 /// </summary>
-public sealed class McpResourceCredentials
+public sealed class RemoteConnectionCredentials
 {
     private readonly Func<JsonObject, JsonObject, string, bool> _isSameServer;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="McpResourceCredentials"/> class.
+    /// Initializes a new instance of the <see cref="RemoteConnectionCredentials"/> class.
     /// </summary>
-    /// <param name="resourceType">The type of the resources that use the metadata object, which is their source, such as <c>ftp</c>.</param>
+    /// <param name="source">The source of the records that use the metadata object, such as the resource type <c>ftp</c> or the connector <c>Ftp</c>.</param>
     /// <param name="metadataType">The type of the metadata object, such as <c>FtpConnectionMetadata</c>.</param>
     /// <param name="hostName">
     /// The name of the member that holds the host. An import without it changes only the settings it brings.
@@ -21,17 +22,17 @@ public sealed class McpResourceCredentials
     /// <param name="dataProtectionPurpose">The purpose the feature reads the credentials back with.</param>
     /// <param name="isSameServer">
     /// Returns whether the credential with the given name is sent to the same server by the stored metadata object and by the
-    /// one an import brings. When it is not, the stored credential is not kept.
+    /// one that replaces it. When it is not, the stored credential is not kept.
     /// </param>
-    public McpResourceCredentials(string resourceType, Type metadataType, string hostName, string dataProtectionPurpose, Func<JsonObject, JsonObject, string, bool> isSameServer)
+    public RemoteConnectionCredentials(string source, Type metadataType, string hostName, string dataProtectionPurpose, Func<JsonObject, JsonObject, string, bool> isSameServer)
     {
-        ArgumentException.ThrowIfNullOrEmpty(resourceType);
+        ArgumentException.ThrowIfNullOrEmpty(source);
         ArgumentNullException.ThrowIfNull(metadataType);
         ArgumentException.ThrowIfNullOrEmpty(hostName);
         ArgumentException.ThrowIfNullOrEmpty(dataProtectionPurpose);
         ArgumentNullException.ThrowIfNull(isSameServer);
 
-        ResourceType = resourceType;
+        Source = source;
         MetadataName = metadataType.Name;
         MemberNames = metadataType.GetProperties().Select(property => property.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         HostName = hostName;
@@ -40,12 +41,12 @@ public sealed class McpResourceCredentials
     }
 
     /// <summary>
-    /// Gets the type of the resources that use the metadata object.
+    /// Gets the source of the records that use the metadata object.
     /// </summary>
-    public string ResourceType { get; }
+    public string Source { get; }
 
     /// <summary>
-    /// Gets the name of the metadata object in the properties of a resource.
+    /// Gets the name of the metadata object in the properties of a record.
     /// </summary>
     public string MetadataName { get; }
 
@@ -68,7 +69,7 @@ public sealed class McpResourceCredentials
     /// Determines whether a credential is sent to the same server by both metadata objects.
     /// </summary>
     /// <param name="stored">The stored metadata object.</param>
-    /// <param name="incoming">The metadata object an import brings.</param>
+    /// <param name="incoming">The metadata object that replaces it.</param>
     /// <param name="credential">The name of the credential, such as <c>Password</c>.</param>
     /// <returns><see langword="true"/> when the server is the same.</returns>
     public bool IsSameServer(JsonObject stored, JsonObject incoming, string credential)
@@ -78,7 +79,7 @@ public sealed class McpResourceCredentials
     /// Determines whether two metadata objects hold the same host and port.
     /// </summary>
     /// <param name="stored">The stored metadata object.</param>
-    /// <param name="incoming">The metadata object an import brings.</param>
+    /// <param name="incoming">The metadata object that replaces it.</param>
     /// <param name="hostName">The name of the member that holds the host.</param>
     /// <param name="portName">The name of the member that holds the port.</param>
     /// <param name="defaultPort">The port used when none is set.</param>
