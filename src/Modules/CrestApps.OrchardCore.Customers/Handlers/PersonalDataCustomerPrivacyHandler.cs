@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.PersonalData;
 
 namespace CrestApps.OrchardCore.Customers.Handlers;
@@ -14,7 +15,8 @@ namespace CrestApps.OrchardCore.Customers.Handlers;
 /// </summary>
 /// <remarks>
 /// The customer is identified by their account, when they have one, by their email, which is what ties their guest
-/// checkouts to them, and by their phone number. Names are cleared rather than replaced, the same way the customer
+/// checkouts to them, by their phone number, and by the customer record itself, which finds what is kept for it when they
+/// have no account and no email. Names are cleared rather than replaced, the same way the customer
 /// record itself is. It runs before the other handlers, because those erase the very checkout emails and owners it
 /// follows to the person's guest transactions, subscriptions and installment plans.
 /// </remarks>
@@ -95,6 +97,7 @@ public sealed class PersonalDataCustomerPrivacyHandler : ICustomerPrivacyHandler
 
         var subject = new PersonalDataSubject(context.UserId, customer.Email, customer.Phone);
 
+        subject.AddParty(new PartyRef(PartyKinds.Customer, customer.ItemId));
         subject.AddName(customer.DisplayName);
 
         if (!string.IsNullOrWhiteSpace(customer.FirstName) && !string.IsNullOrWhiteSpace(customer.LastName))

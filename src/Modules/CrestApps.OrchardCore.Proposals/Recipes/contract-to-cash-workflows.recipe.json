@@ -1,0 +1,1892 @@
+{
+  "name": "ContractToCashWorkflows",
+  "displayName": "Contract to cash workflows",
+  "description": "Adds five example workflows for a services business: set up a client whose proposal was signed (an onboarding task and a client site), chase a missing payment method, suspend an agreement and its client site when an invoice stays overdue and resume them when it's paid, tell the client before an agreement ends, and offer more when 80 percent of what is included is used. They're added turned off: open Workflows, set the user names on the notices, check the e-mail texts, and turn on the ones you want. The client site steps work in a parent tenant only.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "commerce"
+  ],
+  "tags": [
+    "agreements",
+    "proposals",
+    "billing",
+    "workflow",
+    "sample"
+  ],
+  "steps": [
+    {
+      "name": "feature",
+      "enable": [
+        "CrestApps.OrchardCore.Proposals",
+        "CrestApps.OrchardCore.Tickets",
+        "OrchardCore.Email",
+        "OrchardCore.Notifications",
+        "OrchardCore.Workflows",
+        "OrchardCore.Workflows.Timers"
+      ]
+    },
+    {
+      "name": "WorkflowType",
+      "data": [
+        {
+          "WorkflowTypeId": "4429y8vsm3az43nm85svjx9gyd",
+          "Name": "Wait until the next morning",
+          "IsEnabled": true,
+          "IsSingleton": false,
+          "LockTimeout": 0,
+          "LockExpiration": 0,
+          "DeleteFinishedWorkflows": true,
+          "Activities": [
+            {
+              "ActivityId": "4da6s0cz5jtyrckh35xnmzyq87",
+              "Name": "StartedByWorkflowEvent",
+              "X": 20,
+              "Y": 40,
+              "IsStart": true,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Another workflow asks"
+                }
+              }
+            },
+            {
+              "ActivityId": "4cdxgn8x3xq873kyz3njtjpnap",
+              "Name": "TimerEvent",
+              "X": 320,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "At 8 in the morning"
+                },
+                "CronExpression": "0 8 * * *",
+                "UseLocalTime": true
+              }
+            }
+          ],
+          "Transitions": [
+            {
+              "Id": 0,
+              "SourceActivityId": "4da6s0cz5jtyrckh35xnmzyq87",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4cdxgn8x3xq873kyz3njtjpnap"
+            }
+          ],
+          "Properties": {},
+          "IsActivity": true
+        },
+        {
+          "WorkflowTypeId": "46yzsnaxz7kx3w2gqtyjrs8xya",
+          "Name": "Set up a client whose proposal was signed",
+          "IsEnabled": false,
+          "IsSingleton": false,
+          "LockTimeout": 0,
+          "LockExpiration": 0,
+          "DeleteFinishedWorkflows": true,
+          "Activities": [
+            {
+              "ActivityId": "499cjdk0qzddm6adc2p87c0dgy",
+              "Name": "ProposalConvertedEvent",
+              "X": 20,
+              "Y": 40,
+              "IsStart": true,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "A signed proposal was converted"
+                }
+              }
+            },
+            {
+              "ActivityId": "4q6f7c1fdjfr29msnsszjbt8z3",
+              "Name": "IfElseTask",
+              "X": 320,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Is it new work, not a renewal?"
+                },
+                "Condition": {
+                  "Expression": "!input('RenewsAgreementId')"
+                }
+              }
+            },
+            {
+              "ActivityId": "44mt57ddg6p0r3bbnzy8b92avf",
+              "Name": "CreateTicketTask",
+              "X": 620,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Open the onboarding task"
+                },
+                "Subject": "{% assign id = Workflow.Input.Client | split: ':' | last %}{% assign account = Content.ContentItemId[id] %}Onboard {{ account.DisplayText }}",
+                "Body": "Proposal {{ Workflow.Input.Number }} was signed by {{ Workflow.Input.SignerName }}.\n\n1. Check the first invoice, and issue it if it is still a draft.\n{% if Workflow.Input.AgreementId != blank %}2. Make sure the client has set up how they pay.\n3. The client's site is made next, if this site makes client sites. A notice says whether it worked. It isn't made when its address is taken, as when the client has a site already. Give the client access to it.{% else %}2. It is one-time work, so there is no agreement and no client site. Plan the work with the client.{% endif %}"
+              }
+            },
+            {
+              "ActivityId": "4qzgxbhvbxrcecd1jcwkt38575",
+              "Name": "NotifyUserTask",
+              "X": 920,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Proposal {{ Workflow.Input.Number }} was signed"
+                },
+                "Summary": {
+                  "Expression": "{{ Workflow.Input.SignerName }} signed. The onboarding task is in Tickets."
+                },
+                "TextBody": {
+                  "Expression": "{{ Workflow.Input.SignerName }} signed. The onboarding task is in Tickets."
+                },
+                "Url": {
+                  "Expression": "{% if Workflow.Input.AgreementId != blank %}~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}{% else %}~/Admin/estimates/Detail/{{ Workflow.Input.EstimateId }}{% endif %}"
+                }
+              }
+            },
+            {
+              "ActivityId": "4vj4ffrhhhgm210az7rpt7yfyz",
+              "Name": "NotifyUserTask",
+              "X": 920,
+              "Y": 200,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team there is no task"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Proposal {{ Workflow.Input.Number }} was signed"
+                },
+                "Summary": {
+                  "Expression": "{{ Workflow.Input.SignerName }} signed, but the onboarding task couldn't be opened. Start the client by hand."
+                },
+                "TextBody": {
+                  "Expression": "{{ Workflow.Input.SignerName }} signed, but the onboarding task couldn't be opened. Start the client by hand."
+                },
+                "Url": {
+                  "Expression": "{% if Workflow.Input.AgreementId != blank %}~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}{% else %}~/Admin/estimates/Detail/{{ Workflow.Input.EstimateId }}{% endif %}"
+                }
+              }
+            },
+            {
+              "ActivityId": "4jcdsxfefgrj9xkmtvq7x276ds",
+              "Name": "NotifyUserTask",
+              "X": 620,
+              "Y": 200,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team of the renewal"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Proposal {{ Workflow.Input.Number }} was signed"
+                },
+                "Summary": {
+                  "Expression": "{{ Workflow.Input.SignerName }} signed. It renews an agreement, so no onboarding task and no client site were made."
+                },
+                "TextBody": {
+                  "Expression": "{{ Workflow.Input.SignerName }} signed. It renews an agreement, so no onboarding task and no client site were made."
+                },
+                "Url": {
+                  "Expression": "{% if Workflow.Input.AgreementId != blank %}~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}{% else %}~/Admin/estimates/Detail/{{ Workflow.Input.EstimateId }}{% endif %}"
+                }
+              }
+            },
+            {
+              "ActivityId": "480gqwh248660p1pg5g76vavks",
+              "Name": "IfElseTask",
+              "X": 1220,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Is there an agreement?"
+                },
+                "Condition": {
+                  "Expression": "!!input('AgreementId')"
+                }
+              }
+            },
+            {
+              "ActivityId": "4k2ymm9b5ye7qdjd7yjzg7hgt4",
+              "Name": "CreateChildTenantTask",
+              "X": 1520,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Create the client's site"
+                },
+                "DisplayName": "{% assign id = Workflow.Input.Client | split: ':' | last %}{% assign account = Content.ContentItemId[id] %}{{ account.DisplayText }}",
+                "Slug": "{% assign id = Workflow.Input.Client | split: ':' | last %}{% assign account = Content.ContentItemId[id] %}{% assign slug = account.DisplayText | slugify | slice: 0, 30 %}{% assign last = slug | slice: -1 %}{% if last == '-' %}{{ slug | slice: 0, 29 }}{% else %}{{ slug }}{% endif %}",
+                "Description": "Made when proposal {{ Workflow.Input.Number }} was signed.",
+                "RecipeName": "",
+                "Owner": "{{ Workflow.Input.Client | replace: 'Account:', 'Content:' }}"
+              }
+            },
+            {
+              "ActivityId": "4nrg9adx442amc5mtqpfnwcxwq",
+              "Name": "NotifyUserTask",
+              "X": 1820,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team where the site is"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "The client's site is ready"
+                },
+                "Summary": {
+                  "Expression": "{% assign id = Workflow.Input.Client | split: ':' | last %}{% assign account = Content.ContentItemId[id] %}{{ account.DisplayText }}: {{ Workflow.Output.ChildTenant.Address }}. Give the client access to it."
+                },
+                "TextBody": {
+                  "Expression": "{% assign id = Workflow.Input.Client | split: ':' | last %}{% assign account = Content.ContentItemId[id] %}{{ account.DisplayText }}: {{ Workflow.Output.ChildTenant.Address }}. Give the client access to it."
+                },
+                "Url": {
+                  "Expression": "{% if Workflow.Input.AgreementId != blank %}~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}{% else %}~/Admin/estimates/Detail/{{ Workflow.Input.EstimateId }}{% endif %}"
+                }
+              }
+            },
+            {
+              "ActivityId": "4b5extyxt89r33964skrs753vp",
+              "Name": "NotifyUserTask",
+              "X": 1820,
+              "Y": 200,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team the site wasn't made"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "The client's site wasn't made"
+                },
+                "Summary": {
+                  "Expression": "{% assign id = Workflow.Input.Client | split: ':' | last %}{% assign account = Content.ContentItemId[id] %}{{ account.DisplayText }}: {{ Workflow.Output.ChildTenant.Error }} If the client already has a site, there is nothing to do."
+                },
+                "TextBody": {
+                  "Expression": "{% assign id = Workflow.Input.Client | split: ':' | last %}{% assign account = Content.ContentItemId[id] %}{{ account.DisplayText }}: {{ Workflow.Output.ChildTenant.Error }} If the client already has a site, there is nothing to do."
+                },
+                "Url": {
+                  "Expression": "{% if Workflow.Input.AgreementId != blank %}~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}{% else %}~/Admin/estimates/Detail/{{ Workflow.Input.EstimateId }}{% endif %}"
+                }
+              }
+            }
+          ],
+          "Transitions": [
+            {
+              "Id": 0,
+              "SourceActivityId": "499cjdk0qzddm6adc2p87c0dgy",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4q6f7c1fdjfr29msnsszjbt8z3"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4q6f7c1fdjfr29msnsszjbt8z3",
+              "SourceOutcomeName": "True",
+              "DestinationActivityId": "44mt57ddg6p0r3bbnzy8b92avf"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4q6f7c1fdjfr29msnsszjbt8z3",
+              "SourceOutcomeName": "False",
+              "DestinationActivityId": "4jcdsxfefgrj9xkmtvq7x276ds"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "44mt57ddg6p0r3bbnzy8b92avf",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4qzgxbhvbxrcecd1jcwkt38575"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "44mt57ddg6p0r3bbnzy8b92avf",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "4vj4ffrhhhgm210az7rpt7yfyz"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4qzgxbhvbxrcecd1jcwkt38575",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "480gqwh248660p1pg5g76vavks"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4qzgxbhvbxrcecd1jcwkt38575",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "480gqwh248660p1pg5g76vavks"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4qzgxbhvbxrcecd1jcwkt38575",
+              "SourceOutcomeName": "Failed: no user found",
+              "DestinationActivityId": "480gqwh248660p1pg5g76vavks"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4vj4ffrhhhgm210az7rpt7yfyz",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "480gqwh248660p1pg5g76vavks"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4vj4ffrhhhgm210az7rpt7yfyz",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "480gqwh248660p1pg5g76vavks"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4vj4ffrhhhgm210az7rpt7yfyz",
+              "SourceOutcomeName": "Failed: no user found",
+              "DestinationActivityId": "480gqwh248660p1pg5g76vavks"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "480gqwh248660p1pg5g76vavks",
+              "SourceOutcomeName": "True",
+              "DestinationActivityId": "4k2ymm9b5ye7qdjd7yjzg7hgt4"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4k2ymm9b5ye7qdjd7yjzg7hgt4",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4nrg9adx442amc5mtqpfnwcxwq"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4k2ymm9b5ye7qdjd7yjzg7hgt4",
+              "SourceOutcomeName": "Busy",
+              "DestinationActivityId": "4b5extyxt89r33964skrs753vp"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4k2ymm9b5ye7qdjd7yjzg7hgt4",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "4b5extyxt89r33964skrs753vp"
+            }
+          ],
+          "Properties": {}
+        },
+        {
+          "WorkflowTypeId": "42jmqgt8j8b3n2993dtewqhsrs",
+          "Name": "Chase a missing payment method",
+          "IsEnabled": false,
+          "IsSingleton": false,
+          "LockTimeout": 60000,
+          "LockExpiration": 300000,
+          "DeleteFinishedWorkflows": true,
+          "Activities": [
+            {
+              "ActivityId": "4f698adas1n0sa5ja13m9vpnq7",
+              "Name": "AgreementPaymentSetupMissingEvent",
+              "X": 20,
+              "Y": 40,
+              "IsStart": true,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "No payment method to charge"
+                }
+              }
+            },
+            {
+              "ActivityId": "4jpatwt88w65g04wyakyynrkeq",
+              "Name": "NotifyUserTask",
+              "X": 320,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "No payment method for agreement {{ Workflow.Input.Number }}"
+                },
+                "Summary": {
+                  "Expression": "The agreement is collected automatically, but its account has no payment method to charge."
+                },
+                "TextBody": {
+                  "Expression": "The agreement is collected automatically, but its account has no payment method to charge."
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            },
+            {
+              "ActivityId": "4vfc19j0qf1b5h262r5hfsewh9",
+              "Name": "ForLoopTask",
+              "X": 620,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "3 mornings"
+                },
+                "From": {
+                  "Expression": "0"
+                },
+                "To": {
+                  "Expression": "3"
+                },
+                "Step": {
+                  "Expression": "1"
+                },
+                "LoopVariableName": "Day"
+              }
+            },
+            {
+              "ActivityId": "4q8jyptecqzrxvvm454r54smwx",
+              "Name": "ExecuteWorkflowTask",
+              "X": 920,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Wait until the next morning"
+                },
+                "WorkflowTypeId": "4429y8vsm3az43nm85svjx9gyd",
+                "WaitForCompletion": true
+              }
+            },
+            {
+              "ActivityId": "4je5990pa9std6224wececfmge",
+              "Name": "CheckAgreementPaymentsTask",
+              "X": 1220,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Is it still missing?"
+                },
+                "AgreementId": "{{ Workflow.Input.AgreementId }}",
+                "Check": "PaymentMethod"
+              }
+            },
+            {
+              "ActivityId": "4y3wvmvmb7gytc5tkss8zxn6aw",
+              "Name": "EmailTask",
+              "X": 620,
+              "Y": 200,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Ask the client"
+                },
+                "Recipients": {
+                  "Expression": "{% assign account = Content.ContentItemId[Workflow.Input.AccountId] %}{% if account.Content.B2BAccountPart.BillingEmail %}{{ account.Content.B2BAccountPart.BillingEmail }}{% else %}{% for member in account.Content.AccountMembersPart.Members %}{{ member.Email }}{% unless forloop.last %},{% endunless %}{% endfor %}{% endif %}"
+                },
+                "Subject": {
+                  "Expression": "Please set up how you pay {{ Site.SiteName }}"
+                },
+                "BodyFormat": "Html",
+                "HtmlBody": {
+                  "Expression": "<p>Hello,</p><p>Your agreement {{ Workflow.Input.Name }} ({{ Workflow.Input.Number }}) is paid automatically, but we have no payment method for you yet.</p><p>Sign in to your account, open your billing page and add one. If you need help, answer this e-mail.</p>"
+                }
+              }
+            },
+            {
+              "ActivityId": "444skdf0fjeb72zsvqq0kzx5qt",
+              "Name": "CreateTicketTask",
+              "X": 920,
+              "Y": 200,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Open a task to call the client"
+                },
+                "Subject": "Agreement {{ Workflow.Input.Number }} still has no payment method",
+                "Body": "Call the client and help them add a payment method. They were asked by e-mail as well."
+              }
+            },
+            {
+              "ActivityId": "4vs8fcr00t34vp34g1z1r5mjt3",
+              "Name": "CreateTicketTask",
+              "X": 920,
+              "Y": 360,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Open a task to call the client, who got no e-mail"
+                },
+                "Subject": "Agreement {{ Workflow.Input.Number }} still has no payment method",
+                "Body": "Call the client and help them add a payment method. They weren't asked by e-mail: the account has no e-mail address, or the e-mail couldn't be sent."
+              }
+            },
+            {
+              "ActivityId": "4wbn514vkn38yp76rcdx5ywh10",
+              "Name": "NotifyUserTask",
+              "X": 1220,
+              "Y": 280,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team the task couldn't be opened"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} still has no payment method"
+                },
+                "Summary": {
+                  "Expression": "Call the client and help them add a payment method. No task could be opened for it in Tickets."
+                },
+                "TextBody": {
+                  "Expression": "Call the client and help them add a payment method. No task could be opened for it in Tickets."
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            }
+          ],
+          "Transitions": [
+            {
+              "Id": 0,
+              "SourceActivityId": "4f698adas1n0sa5ja13m9vpnq7",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4jpatwt88w65g04wyakyynrkeq"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4jpatwt88w65g04wyakyynrkeq",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4vfc19j0qf1b5h262r5hfsewh9"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4jpatwt88w65g04wyakyynrkeq",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "4vfc19j0qf1b5h262r5hfsewh9"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4jpatwt88w65g04wyakyynrkeq",
+              "SourceOutcomeName": "Failed: no user found",
+              "DestinationActivityId": "4vfc19j0qf1b5h262r5hfsewh9"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4vfc19j0qf1b5h262r5hfsewh9",
+              "SourceOutcomeName": "Iterate",
+              "DestinationActivityId": "4q8jyptecqzrxvvm454r54smwx"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4vfc19j0qf1b5h262r5hfsewh9",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4y3wvmvmb7gytc5tkss8zxn6aw"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4q8jyptecqzrxvvm454r54smwx",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4je5990pa9std6224wececfmge"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4je5990pa9std6224wececfmge",
+              "SourceOutcomeName": "Missing",
+              "DestinationActivityId": "4vfc19j0qf1b5h262r5hfsewh9"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4y3wvmvmb7gytc5tkss8zxn6aw",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "444skdf0fjeb72zsvqq0kzx5qt"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4y3wvmvmb7gytc5tkss8zxn6aw",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "4vs8fcr00t34vp34g1z1r5mjt3"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "444skdf0fjeb72zsvqq0kzx5qt",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "4wbn514vkn38yp76rcdx5ywh10"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4vs8fcr00t34vp34g1z1r5mjt3",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "4wbn514vkn38yp76rcdx5ywh10"
+            }
+          ],
+          "Properties": {},
+          "IsSingletonPerCorrelation": true
+        },
+        {
+          "WorkflowTypeId": "491h7a2k1885qjc05w8p6wk0hy",
+          "Name": "Suspend an agreement that stays overdue",
+          "IsEnabled": false,
+          "IsSingleton": false,
+          "LockTimeout": 60000,
+          "LockExpiration": 300000,
+          "DeleteFinishedWorkflows": true,
+          "Activities": [
+            {
+              "ActivityId": "4yj6850q3xms3dc4a81yp0nr5g",
+              "Name": "AgreementOverdueEvent",
+              "X": 20,
+              "Y": 160,
+              "IsStart": true,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "An invoice of the agreement is overdue"
+                }
+              }
+            },
+            {
+              "ActivityId": "40t1f4rmdrva97d0taec690kj0",
+              "Name": "ForkTask",
+              "X": 320,
+              "Y": 160,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Wait, and watch for the payment"
+                },
+                "Forks": [
+                  "Wait",
+                  "Watch"
+                ]
+              }
+            },
+            {
+              "ActivityId": "4ns65yqzwbm3twynxf3bke9kwb",
+              "Name": "ForLoopTask",
+              "X": 620,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "7 mornings of grace"
+                },
+                "From": {
+                  "Expression": "0"
+                },
+                "To": {
+                  "Expression": "7"
+                },
+                "Step": {
+                  "Expression": "1"
+                },
+                "LoopVariableName": "Day"
+              }
+            },
+            {
+              "ActivityId": "4crhs8qhve0eaqcrxddaqsvk53",
+              "Name": "ExecuteWorkflowTask",
+              "X": 920,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Wait until the next morning"
+                },
+                "WorkflowTypeId": "4429y8vsm3az43nm85svjx9gyd",
+                "WaitForCompletion": true
+              }
+            },
+            {
+              "ActivityId": "4rckjvpjwva8z1shxrbs4qxavs",
+              "Name": "IfElseTask",
+              "X": 1220,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Is it over by now?"
+                },
+                "Condition": {
+                  "Expression": "property('IsCurrent') === true"
+                }
+              }
+            },
+            {
+              "ActivityId": "4btf6trkg0dxw67mn8jyvh7gek",
+              "Name": "CheckAgreementPaymentsTask",
+              "X": 620,
+              "Y": 200,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Is it still overdue?"
+                },
+                "AgreementId": "{{ Workflow.Input.AgreementId }}",
+                "Check": "Overdue"
+              }
+            },
+            {
+              "ActivityId": "4mz4fned0as5mgt0171pf6phss",
+              "Name": "ForLoopTask",
+              "X": 920,
+              "Y": 200,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Up to 7 mornings for a payment on its way"
+                },
+                "From": {
+                  "Expression": "0"
+                },
+                "To": {
+                  "Expression": "7"
+                },
+                "Step": {
+                  "Expression": "1"
+                },
+                "LoopVariableName": "ExtraDay"
+              }
+            },
+            {
+              "ActivityId": "4ymqvymfspqd26rkbvbzmv849y",
+              "Name": "ExecuteWorkflowTask",
+              "X": 1220,
+              "Y": 200,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Wait until the next morning"
+                },
+                "WorkflowTypeId": "4429y8vsm3az43nm85svjx9gyd",
+                "WaitForCompletion": true
+              }
+            },
+            {
+              "ActivityId": "48fq092ya9zsejnbsh90yzkbx6",
+              "Name": "IfElseTask",
+              "X": 1520,
+              "Y": 200,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Is it over by now?"
+                },
+                "Condition": {
+                  "Expression": "property('IsCurrent') === true"
+                }
+              }
+            },
+            {
+              "ActivityId": "4t1rfprpp9xfvsdv5fp5ab7xc5",
+              "Name": "CheckAgreementPaymentsTask",
+              "X": 1820,
+              "Y": 200,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Is the payment still on its way?"
+                },
+                "AgreementId": "{{ Workflow.Input.AgreementId }}",
+                "Check": "Overdue"
+              }
+            },
+            {
+              "ActivityId": "41x9m6aqr5pvq3s0ydc4eeeh33",
+              "Name": "NotifyUserTask",
+              "X": 920,
+              "Y": 340,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team the payment doesn't arrive"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} waits for a payment"
+                },
+                "Summary": {
+                  "Expression": "An invoice is overdue, and its payment has been on its way for 7 mornings more than the 7 days of grace. Nothing was suspended. Check that the bank file with it was made and sent, then decide what to do: this workflow waits only for the payment now."
+                },
+                "TextBody": {
+                  "Expression": "An invoice is overdue, and its payment has been on its way for 7 mornings more than the 7 days of grace. Nothing was suspended. Check that the bank file with it was made and sent, then decide what to do: this workflow waits only for the payment now."
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            },
+            {
+              "ActivityId": "4s8vjapvghsc2c67dsvdd1dejp",
+              "Name": "ChangeAgreementStatusTask",
+              "X": 620,
+              "Y": 500,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Suspend the agreement"
+                },
+                "AgreementId": "{{ Workflow.Input.AgreementId }}",
+                "Action": "Suspend"
+              }
+            },
+            {
+              "ActivityId": "4kreb6jf08qygqwsmkp889mdzm",
+              "Name": "SetPropertyTask",
+              "X": 920,
+              "Y": 500,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Remember that we suspended it"
+                },
+                "PropertyName": "IsSuspended",
+                "Value": {
+                  "Expression": "true"
+                }
+              }
+            },
+            {
+              "ActivityId": "429xxhwzjx4wzejpbkwnbx8dcb",
+              "Name": "NotifyUserTask",
+              "X": 1220,
+              "Y": 500,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} was suspended"
+                },
+                "Summary": {
+                  "Expression": "An invoice stayed unpaid for 7 days after it was found overdue. While the agreement is suspended, that invoice may not be charged automatically, even when the client adds another payment method: the client pays it with its link or in My account, or you take the payment. The client's site is suspended next; you are told if that fails."
+                },
+                "TextBody": {
+                  "Expression": "An invoice stayed unpaid for 7 days after it was found overdue. While the agreement is suspended, that invoice may not be charged automatically, even when the client adds another payment method: the client pays it with its link or in My account, or you take the payment. The client's site is suspended next; you are told if that fails."
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            },
+            {
+              "ActivityId": "43hk9gabpy3m2m4hcbdqbrmxpn",
+              "Name": "SuspendChildTenantTask",
+              "X": 1520,
+              "Y": 500,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Suspend the client's site"
+                },
+                "TenantName": "",
+                "Owner": "Content:{{ Workflow.Input.AccountId }}",
+                "AllOfOwner": true,
+                "Reason": "An invoice is overdue"
+              }
+            },
+            {
+              "ActivityId": "48qyhfgd4syde0xj1hnycz29p2",
+              "Name": "NotifyUserTask",
+              "X": 1820,
+              "Y": 500,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team the site wasn't suspended"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "The client's site wasn't suspended"
+                },
+                "Summary": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} is suspended, but no site of the client was: {{ Workflow.Output.ChildTenant.Error }}"
+                },
+                "TextBody": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} is suspended, but no site of the client was: {{ Workflow.Output.ChildTenant.Error }}"
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            },
+            {
+              "ActivityId": "4fyjk80sj3xx4vmysfcxd8w1wb",
+              "Name": "NotifyUserTask",
+              "X": 920,
+              "Y": 640,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team it couldn't be suspended"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} couldn't be suspended"
+                },
+                "Summary": {
+                  "Expression": "An invoice is overdue and the grace period is over. Open the agreement and look."
+                },
+                "TextBody": {
+                  "Expression": "An invoice is overdue and the grace period is over. Open the agreement and look."
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            },
+            {
+              "ActivityId": "4zmm0gvtcfn3ax0wfd26s822ra",
+              "Name": "AgreementPaymentsCurrentEvent",
+              "X": 620,
+              "Y": 800,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Nothing is overdue any more"
+                }
+              }
+            },
+            {
+              "ActivityId": "4t0tjmxtg7fhtsftm3185asrsn",
+              "Name": "SetPropertyTask",
+              "X": 920,
+              "Y": 800,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Remember it"
+                },
+                "PropertyName": "IsCurrent",
+                "Value": {
+                  "Expression": "true"
+                }
+              }
+            },
+            {
+              "ActivityId": "48zfbcfp2a90ad4mzqcbcv0cze",
+              "Name": "IfElseTask",
+              "X": 1220,
+              "Y": 800,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Was it paid?"
+                },
+                "Condition": {
+                  "Expression": "input('IsPaid') === true"
+                }
+              }
+            },
+            {
+              "ActivityId": "4x2f4f6dhtcmyes9xb2mp66z6m",
+              "Name": "IfElseTask",
+              "X": 1520,
+              "Y": 940,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Did we suspend it?"
+                },
+                "Condition": {
+                  "Expression": "property('IsSuspended') === true"
+                }
+              }
+            },
+            {
+              "ActivityId": "4mws7m6yf54z8tbc1dpv8zkxpt",
+              "Name": "NotifyUserTask",
+              "X": 1820,
+              "Y": 940,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Leave it to the team"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} is no longer overdue, but wasn't paid"
+                },
+                "Summary": {
+                  "Expression": "What was overdue was voided, revised, credited or written off, or got a later due date. The agreement and the client's site stay suspended. If the client may go on, resume both by hand."
+                },
+                "TextBody": {
+                  "Expression": "What was overdue was voided, revised, credited or written off, or got a later due date. The agreement and the client's site stay suspended. If the client may go on, resume both by hand."
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            },
+            {
+              "ActivityId": "4b1jwey7056t2wrp1x3rxc2mv0",
+              "Name": "IfElseTask",
+              "X": 1520,
+              "Y": 800,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Did we suspend it?"
+                },
+                "Condition": {
+                  "Expression": "property('IsSuspended') === true"
+                }
+              }
+            },
+            {
+              "ActivityId": "40359atnpen3s6ervye0az1zg7",
+              "Name": "ChangeAgreementStatusTask",
+              "X": 1820,
+              "Y": 800,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Resume the agreement"
+                },
+                "AgreementId": "{{ Workflow.Input.AgreementId }}",
+                "Action": "Resume"
+              }
+            },
+            {
+              "ActivityId": "49kk947zz30wdjye0qwpktxc5q",
+              "Name": "NotifyUserTask",
+              "X": 2120,
+              "Y": 940,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team it couldn't be resumed"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} is paid, but couldn't be resumed"
+                },
+                "Summary": {
+                  "Expression": "Everything overdue is paid, but the agreement isn't suspended any more, has ended, or couldn't be changed. The client's site was left as it is. Open the agreement and look at both."
+                },
+                "TextBody": {
+                  "Expression": "Everything overdue is paid, but the agreement isn't suspended any more, has ended, or couldn't be changed. The client's site was left as it is. Open the agreement and look at both."
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            },
+            {
+              "ActivityId": "42v0jxwv096e95e2cascx635qq",
+              "Name": "CheckAgreementPaymentsTask",
+              "X": 2120,
+              "Y": 800,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Is anything else of the client's overdue or suspended?"
+                },
+                "AgreementId": "{{ Workflow.Input.AgreementId }}",
+                "Check": "Overdue",
+                "AllOfAccount": true
+              }
+            },
+            {
+              "ActivityId": "4n2mgexqeek4ebdw3xnem4wecj",
+              "Name": "ResumeChildTenantTask",
+              "X": 2420,
+              "Y": 800,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Resume the client's site"
+                },
+                "TenantName": "",
+                "Owner": "Content:{{ Workflow.Input.AccountId }}",
+                "AllOfOwner": true,
+                "IncludeSuspendedByPerson": false
+              }
+            },
+            {
+              "ActivityId": "43dneya89hqye3ay1gyeypmmp8",
+              "Name": "NotifyUserTask",
+              "X": 2720,
+              "Y": 800,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} is paid up"
+                },
+                "Summary": {
+                  "Expression": "Everything overdue is paid. The agreement was resumed and the client's site is open again."
+                },
+                "TextBody": {
+                  "Expression": "Everything overdue is paid. The agreement was resumed and the client's site is open again."
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            },
+            {
+              "ActivityId": "4xy2j62t2bh4kp1y3ejrjr2212",
+              "Name": "NotifyUserTask",
+              "X": 2720,
+              "Y": 940,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team the site wasn't resumed"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} is paid up, but the client's site wasn't opened"
+                },
+                "Summary": {
+                  "Expression": "Everything overdue is paid and the agreement was resumed, but no site of the client was opened: {{ Workflow.Output.ChildTenant.Error }}"
+                },
+                "TextBody": {
+                  "Expression": "Everything overdue is paid and the agreement was resumed, but no site of the client was opened: {{ Workflow.Output.ChildTenant.Error }}"
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            },
+            {
+              "ActivityId": "41mfvmzsa1bzy1jkawsjmvbe15",
+              "Name": "NotifyUserTask",
+              "X": 2420,
+              "Y": 940,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team the site stays closed"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} is paid up"
+                },
+                "Summary": {
+                  "Expression": "Everything overdue on it is paid and it was resumed. The client's site stays closed, because another agreement of the client is overdue or suspended, or that couldn't be checked. It opens again by itself once that one is paid; otherwise open it by hand."
+                },
+                "TextBody": {
+                  "Expression": "Everything overdue on it is paid and it was resumed. The client's site stays closed, because another agreement of the client is overdue or suspended, or that couldn't be checked. It opens again by itself once that one is paid; otherwise open it by hand."
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            },
+            {
+              "ActivityId": "4zey6m1h4z6zmdzdszhphmbtrr",
+              "Name": "CheckAgreementPaymentsTask",
+              "X": 1820,
+              "Y": 1080,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Is the agreement itself still suspended?"
+                },
+                "AgreementId": "{{ Workflow.Input.AgreementId }}",
+                "Check": "Overdue"
+              }
+            },
+            {
+              "ActivityId": "4d10f25y377gyyd3yfx4af9cbr",
+              "Name": "NotifyUserTask",
+              "X": 2120,
+              "Y": 1220,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Leave it to the team"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} is paid up, but still suspended"
+                },
+                "Summary": {
+                  "Expression": "Everything overdue on it is paid, but this workflow didn't suspend it, so it leaves it suspended. If the client may go on, resume the agreement by hand, and the client's site as well."
+                },
+                "TextBody": {
+                  "Expression": "Everything overdue on it is paid, but this workflow didn't suspend it, so it leaves it suspended. If the client may go on, resume the agreement by hand, and the client's site as well."
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            },
+            {
+              "ActivityId": "4hc9k2dh6p5w6cpgg3tw3sfw1j",
+              "Name": "CheckAgreementPaymentsTask",
+              "X": 2120,
+              "Y": 1080,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Is anything else of the client's overdue or suspended?"
+                },
+                "AgreementId": "{{ Workflow.Input.AgreementId }}",
+                "Check": "Overdue",
+                "AllOfAccount": true
+              }
+            },
+            {
+              "ActivityId": "4xbkhscxs6nhdbwt84har5r247",
+              "Name": "ResumeChildTenantTask",
+              "X": 2420,
+              "Y": 1080,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Resume the client's site, if a workflow suspended it"
+                },
+                "TenantName": "",
+                "Owner": "Content:{{ Workflow.Input.AccountId }}",
+                "AllOfOwner": true,
+                "IncludeSuspendedByPerson": false
+              }
+            },
+            {
+              "ActivityId": "4cfjadwk9swz0s6pqbnh4fenrz",
+              "Name": "IfElseTask",
+              "X": 2720,
+              "Y": 1080,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Was a site opened?"
+                },
+                "Condition": {
+                  "Expression": "workflow().Output.ChildTenant.Changed === true"
+                }
+              }
+            },
+            {
+              "ActivityId": "4k7c45jhdqtd16zbm50tnzdzac",
+              "Name": "NotifyUserTask",
+              "X": 3020,
+              "Y": 1080,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "The client's site is open again"
+                },
+                "Summary": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} is paid up, and nothing else of the client's is overdue or suspended, so their site was opened. It had been suspended by a workflow:{% for site in Workflow.Output.ChildTenant.ChildTenants %}{% if site.Changed %} {{ site.Name }} ({{ site.SuspensionReason }}).{% endif %}{% endfor %} If that was for something else than the payment, suspend it again."
+                },
+                "TextBody": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} is paid up, and nothing else of the client's is overdue or suspended, so their site was opened. It had been suspended by a workflow:{% for site in Workflow.Output.ChildTenant.ChildTenants %}{% if site.Changed %} {{ site.Name }} ({{ site.SuspensionReason }}).{% endif %}{% endfor %} If that was for something else than the payment, suspend it again."
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            },
+            {
+              "ActivityId": "4jfw05c09wgx56vn0x82re4nm0",
+              "Name": "IfElseTask",
+              "X": 2720,
+              "Y": 1220,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Is it about a site of the client?"
+                },
+                "Condition": {
+                  "Expression": "!workflow().Output.ChildTenant.ChildTenants || workflow().Output.ChildTenant.ChildTenants.Count + workflow().Output.ChildTenant.Skipped.Count > 0"
+                }
+              }
+            },
+            {
+              "ActivityId": "40tdmqzzrpx2mv30qatm9jmp4y",
+              "Name": "NotifyUserTask",
+              "X": 3020,
+              "Y": 1220,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team the site wasn't opened"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Agreement {{ Workflow.Input.Number }} is paid up, but the client's site wasn't opened"
+                },
+                "Summary": {
+                  "Expression": "Everything overdue is paid, but no site of the client was opened: {{ Workflow.Output.ChildTenant.Error }}"
+                },
+                "TextBody": {
+                  "Expression": "Everything overdue is paid, but no site of the client was opened: {{ Workflow.Output.ChildTenant.Error }}"
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            }
+          ],
+          "Transitions": [
+            {
+              "Id": 0,
+              "SourceActivityId": "4yj6850q3xms3dc4a81yp0nr5g",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "40t1f4rmdrva97d0taec690kj0"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "40t1f4rmdrva97d0taec690kj0",
+              "SourceOutcomeName": "Wait",
+              "DestinationActivityId": "4ns65yqzwbm3twynxf3bke9kwb"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "40t1f4rmdrva97d0taec690kj0",
+              "SourceOutcomeName": "Watch",
+              "DestinationActivityId": "4zmm0gvtcfn3ax0wfd26s822ra"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4ns65yqzwbm3twynxf3bke9kwb",
+              "SourceOutcomeName": "Iterate",
+              "DestinationActivityId": "4crhs8qhve0eaqcrxddaqsvk53"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4ns65yqzwbm3twynxf3bke9kwb",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4btf6trkg0dxw67mn8jyvh7gek"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4crhs8qhve0eaqcrxddaqsvk53",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4rckjvpjwva8z1shxrbs4qxavs"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4rckjvpjwva8z1shxrbs4qxavs",
+              "SourceOutcomeName": "False",
+              "DestinationActivityId": "4ns65yqzwbm3twynxf3bke9kwb"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4btf6trkg0dxw67mn8jyvh7gek",
+              "SourceOutcomeName": "Overdue",
+              "DestinationActivityId": "4s8vjapvghsc2c67dsvdd1dejp"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4btf6trkg0dxw67mn8jyvh7gek",
+              "SourceOutcomeName": "OnItsWay",
+              "DestinationActivityId": "4mz4fned0as5mgt0171pf6phss"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4mz4fned0as5mgt0171pf6phss",
+              "SourceOutcomeName": "Iterate",
+              "DestinationActivityId": "4ymqvymfspqd26rkbvbzmv849y"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4mz4fned0as5mgt0171pf6phss",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "41x9m6aqr5pvq3s0ydc4eeeh33"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4ymqvymfspqd26rkbvbzmv849y",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "48fq092ya9zsejnbsh90yzkbx6"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "48fq092ya9zsejnbsh90yzkbx6",
+              "SourceOutcomeName": "False",
+              "DestinationActivityId": "4t1rfprpp9xfvsdv5fp5ab7xc5"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4t1rfprpp9xfvsdv5fp5ab7xc5",
+              "SourceOutcomeName": "Overdue",
+              "DestinationActivityId": "4s8vjapvghsc2c67dsvdd1dejp"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4t1rfprpp9xfvsdv5fp5ab7xc5",
+              "SourceOutcomeName": "OnItsWay",
+              "DestinationActivityId": "4mz4fned0as5mgt0171pf6phss"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4s8vjapvghsc2c67dsvdd1dejp",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4kreb6jf08qygqwsmkp889mdzm"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4s8vjapvghsc2c67dsvdd1dejp",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "4fyjk80sj3xx4vmysfcxd8w1wb"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4kreb6jf08qygqwsmkp889mdzm",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "429xxhwzjx4wzejpbkwnbx8dcb"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "429xxhwzjx4wzejpbkwnbx8dcb",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "43hk9gabpy3m2m4hcbdqbrmxpn"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "429xxhwzjx4wzejpbkwnbx8dcb",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "43hk9gabpy3m2m4hcbdqbrmxpn"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "429xxhwzjx4wzejpbkwnbx8dcb",
+              "SourceOutcomeName": "Failed: no user found",
+              "DestinationActivityId": "43hk9gabpy3m2m4hcbdqbrmxpn"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "43hk9gabpy3m2m4hcbdqbrmxpn",
+              "SourceOutcomeName": "Busy",
+              "DestinationActivityId": "48qyhfgd4syde0xj1hnycz29p2"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "43hk9gabpy3m2m4hcbdqbrmxpn",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "48qyhfgd4syde0xj1hnycz29p2"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4zmm0gvtcfn3ax0wfd26s822ra",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4t0tjmxtg7fhtsftm3185asrsn"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4t0tjmxtg7fhtsftm3185asrsn",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "48zfbcfp2a90ad4mzqcbcv0cze"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "48zfbcfp2a90ad4mzqcbcv0cze",
+              "SourceOutcomeName": "True",
+              "DestinationActivityId": "4b1jwey7056t2wrp1x3rxc2mv0"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "48zfbcfp2a90ad4mzqcbcv0cze",
+              "SourceOutcomeName": "False",
+              "DestinationActivityId": "4x2f4f6dhtcmyes9xb2mp66z6m"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4x2f4f6dhtcmyes9xb2mp66z6m",
+              "SourceOutcomeName": "True",
+              "DestinationActivityId": "4mws7m6yf54z8tbc1dpv8zkxpt"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4b1jwey7056t2wrp1x3rxc2mv0",
+              "SourceOutcomeName": "True",
+              "DestinationActivityId": "40359atnpen3s6ervye0az1zg7"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4b1jwey7056t2wrp1x3rxc2mv0",
+              "SourceOutcomeName": "False",
+              "DestinationActivityId": "4zey6m1h4z6zmdzdszhphmbtrr"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "40359atnpen3s6ervye0az1zg7",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "42v0jxwv096e95e2cascx635qq"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "40359atnpen3s6ervye0az1zg7",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "49kk947zz30wdjye0qwpktxc5q"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "42v0jxwv096e95e2cascx635qq",
+              "SourceOutcomeName": "Clear",
+              "DestinationActivityId": "4n2mgexqeek4ebdw3xnem4wecj"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "42v0jxwv096e95e2cascx635qq",
+              "SourceOutcomeName": "Overdue",
+              "DestinationActivityId": "41mfvmzsa1bzy1jkawsjmvbe15"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "42v0jxwv096e95e2cascx635qq",
+              "SourceOutcomeName": "OnItsWay",
+              "DestinationActivityId": "41mfvmzsa1bzy1jkawsjmvbe15"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "42v0jxwv096e95e2cascx635qq",
+              "SourceOutcomeName": "Suspended",
+              "DestinationActivityId": "41mfvmzsa1bzy1jkawsjmvbe15"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "42v0jxwv096e95e2cascx635qq",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "41mfvmzsa1bzy1jkawsjmvbe15"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4n2mgexqeek4ebdw3xnem4wecj",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "43dneya89hqye3ay1gyeypmmp8"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4n2mgexqeek4ebdw3xnem4wecj",
+              "SourceOutcomeName": "Busy",
+              "DestinationActivityId": "4xy2j62t2bh4kp1y3ejrjr2212"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4n2mgexqeek4ebdw3xnem4wecj",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "4xy2j62t2bh4kp1y3ejrjr2212"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4zey6m1h4z6zmdzdszhphmbtrr",
+              "SourceOutcomeName": "Suspended",
+              "DestinationActivityId": "4d10f25y377gyyd3yfx4af9cbr"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4zey6m1h4z6zmdzdszhphmbtrr",
+              "SourceOutcomeName": "Clear",
+              "DestinationActivityId": "4hc9k2dh6p5w6cpgg3tw3sfw1j"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4hc9k2dh6p5w6cpgg3tw3sfw1j",
+              "SourceOutcomeName": "Clear",
+              "DestinationActivityId": "4xbkhscxs6nhdbwt84har5r247"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4xbkhscxs6nhdbwt84har5r247",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4cfjadwk9swz0s6pqbnh4fenrz"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4xbkhscxs6nhdbwt84har5r247",
+              "SourceOutcomeName": "Busy",
+              "DestinationActivityId": "4jfw05c09wgx56vn0x82re4nm0"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4xbkhscxs6nhdbwt84har5r247",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "4jfw05c09wgx56vn0x82re4nm0"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4cfjadwk9swz0s6pqbnh4fenrz",
+              "SourceOutcomeName": "True",
+              "DestinationActivityId": "4k7c45jhdqtd16zbm50tnzdzac"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4jfw05c09wgx56vn0x82re4nm0",
+              "SourceOutcomeName": "True",
+              "DestinationActivityId": "40tdmqzzrpx2mv30qatm9jmp4y"
+            }
+          ],
+          "Properties": {}
+        },
+        {
+          "WorkflowTypeId": "4gakkgtwchkvnzhrxj41ta3qzx",
+          "Name": "Tell the client before an agreement ends",
+          "IsEnabled": false,
+          "IsSingleton": false,
+          "LockTimeout": 0,
+          "LockExpiration": 0,
+          "DeleteFinishedWorkflows": true,
+          "Activities": [
+            {
+              "ActivityId": "4fm6rm9mesgtrt17j79zvcrzcw",
+              "Name": "AgreementExpiringEvent",
+              "X": 20,
+              "Y": 40,
+              "IsStart": true,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "The agreement is about to end"
+                }
+              }
+            },
+            {
+              "ActivityId": "43fmd7v4qzg8drwv06a61e051n",
+              "Name": "EmailTask",
+              "X": 320,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the client"
+                },
+                "Recipients": {
+                  "Expression": "{% assign account = Content.ContentItemId[Workflow.Input.AccountId] %}{% if account.Content.B2BAccountPart.BillingEmail %}{{ account.Content.B2BAccountPart.BillingEmail }}{% else %}{% for member in account.Content.AccountMembersPart.Members %}{{ member.Email }}{% unless forloop.last %},{% endunless %}{% endfor %}{% endif %}"
+                },
+                "Subject": {
+                  "Expression": "The term of your agreement {{ Workflow.Input.Number }} ends on {{ Workflow.Input.EndDate | date: \"%B %-d, %Y\" }}"
+                },
+                "BodyFormat": "Html",
+                "HtmlBody": {
+                  "Expression": "<p>Hello,</p><p>The current term of your agreement {{ Workflow.Input.Name }} ends on {{ Workflow.Input.EndDate | date: \"%B %-d, %Y\" }}. Your agreement says whether it renews by itself, and how and by when you can end it.</p><p>We will be in touch about the next term. If you have a question or want to change something, answer this e-mail.</p>"
+                }
+              }
+            },
+            {
+              "ActivityId": "4c3ye5fy0p6rjg9axzsw8xjjx8",
+              "Name": "CreateTicketTask",
+              "X": 620,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Open the renewal task"
+                },
+                "Subject": "Renew agreement {{ Workflow.Input.Number }}, whose term ends on {{ Workflow.Input.EndDate | date: \"%B %-d, %Y\" }}",
+                "Body": "Check the price and the hours of the next term, and talk to the client. They were told by e-mail that the term ends."
+              }
+            },
+            {
+              "ActivityId": "4yh5j0s2wtfwpsqtkpsm1k825j",
+              "Name": "CreateTicketTask",
+              "X": 620,
+              "Y": 200,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Open the renewal task, for a client who got no e-mail"
+                },
+                "Subject": "Renew agreement {{ Workflow.Input.Number }}, whose term ends on {{ Workflow.Input.EndDate | date: \"%B %-d, %Y\" }}",
+                "Body": "Check the price and the hours of the next term, and talk to the client. They weren't told that the term ends: the account has no e-mail address, or the e-mail couldn't be sent."
+              }
+            },
+            {
+              "ActivityId": "40nn90htjahcq4bw45gmmx7hgc",
+              "Name": "NotifyUserTask",
+              "X": 920,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team the task couldn't be opened"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "Renew agreement {{ Workflow.Input.Number }}, whose term ends on {{ Workflow.Input.EndDate | date: \"%B %-d, %Y\" }}"
+                },
+                "Summary": {
+                  "Expression": "Check the price and the hours of the next term, and talk to the client. No task could be opened for it in Tickets, and the client may not have been told by e-mail."
+                },
+                "TextBody": {
+                  "Expression": "Check the price and the hours of the next term, and talk to the client. No task could be opened for it in Tickets, and the client may not have been told by e-mail."
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            }
+          ],
+          "Transitions": [
+            {
+              "Id": 0,
+              "SourceActivityId": "4fm6rm9mesgtrt17j79zvcrzcw",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "43fmd7v4qzg8drwv06a61e051n"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "43fmd7v4qzg8drwv06a61e051n",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "4c3ye5fy0p6rjg9axzsw8xjjx8"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "43fmd7v4qzg8drwv06a61e051n",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "4yh5j0s2wtfwpsqtkpsm1k825j"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4c3ye5fy0p6rjg9axzsw8xjjx8",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "40nn90htjahcq4bw45gmmx7hgc"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "4yh5j0s2wtfwpsqtkpsm1k825j",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "40nn90htjahcq4bw45gmmx7hgc"
+            }
+          ],
+          "Properties": {}
+        },
+        {
+          "WorkflowTypeId": "40b23w9eknbmmmyaq5b3c56r9p",
+          "Name": "Offer more at 80 percent",
+          "IsEnabled": false,
+          "IsSingleton": false,
+          "LockTimeout": 0,
+          "LockExpiration": 0,
+          "DeleteFinishedWorkflows": true,
+          "Activities": [
+            {
+              "ActivityId": "4rkc97kj63pp9ag02bcws9g6wz",
+              "Name": "AgreementThresholdReachedEvent",
+              "X": 20,
+              "Y": 40,
+              "IsStart": true,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Most of what is included is used"
+                }
+              }
+            },
+            {
+              "ActivityId": "452kd6169y299wvjvb8xa1eezr",
+              "Name": "EmailTask",
+              "X": 320,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Offer more"
+                },
+                "Recipients": {
+                  "Expression": "{% assign account = Content.ContentItemId[Workflow.Input.AccountId] %}{% if account.Content.B2BAccountPart.BillingEmail %}{{ account.Content.B2BAccountPart.BillingEmail }}{% else %}{% for member in account.Content.AccountMembersPart.Members %}{{ member.Email }}{% unless forloop.last %},{% endunless %}{% endfor %}{% endif %}"
+                },
+                "Subject": {
+                  "Expression": "You have used {{ Workflow.Input.Percent }} percent of what your agreement includes"
+                },
+                "BodyFormat": "Html",
+                "HtmlBody": {
+                  "Expression": "<p>Hello,</p><p>You have used {{ Workflow.Input.Percent }} percent of what your agreement {{ Workflow.Input.Name }} includes for this period. Your agreement says what happens when all of it is used.</p><p>If you expect to need more, answer this e-mail and we will send you an offer.</p>"
+                }
+              }
+            },
+            {
+              "ActivityId": "4tjzrdyk0xgy44q7tjr5baxtxt",
+              "Name": "NotifyUserTask",
+              "X": 620,
+              "Y": 40,
+              "IsStart": false,
+              "Properties": {
+                "ActivityMetadata": {
+                  "Title": "Tell the team to call instead"
+                },
+                "UserNames": {
+                  "Expression": "{{ \"admin\" | upcase }}"
+                },
+                "Subject": {
+                  "Expression": "The offer for agreement {{ Workflow.Input.Number }} wasn't sent"
+                },
+                "Summary": {
+                  "Expression": "The account has no e-mail address, or the e-mail couldn't be sent. {{ Workflow.Input.Percent }} percent of what the agreement includes is used: call the client."
+                },
+                "TextBody": {
+                  "Expression": "The account has no e-mail address, or the e-mail couldn't be sent. {{ Workflow.Input.Percent }} percent of what the agreement includes is used: call the client."
+                },
+                "Url": {
+                  "Expression": "~/Admin/agreements/edit/{{ Workflow.Input.AgreementId }}"
+                }
+              }
+            }
+          ],
+          "Transitions": [
+            {
+              "Id": 0,
+              "SourceActivityId": "4rkc97kj63pp9ag02bcws9g6wz",
+              "SourceOutcomeName": "Done",
+              "DestinationActivityId": "452kd6169y299wvjvb8xa1eezr"
+            },
+            {
+              "Id": 0,
+              "SourceActivityId": "452kd6169y299wvjvb8xa1eezr",
+              "SourceOutcomeName": "Failed",
+              "DestinationActivityId": "4tjzrdyk0xgy44q7tjr5baxtxt"
+            }
+          ],
+          "Properties": {}
+        }
+      ]
+    }
+  ]
+}

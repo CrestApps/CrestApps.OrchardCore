@@ -167,7 +167,7 @@ public sealed class CheckoutTelemetryTests
             attemptStore,
             providerResolver.Object,
             new Mock<ICheckoutRecurringPaymentProviderResolver>().Object,
-            new CheckoutReconciliationService(attemptStore, providerResolver.Object, NullLogger<CheckoutReconciliationService>.Instance),
+            new CheckoutReconciliationService(attemptStore, providerResolver.Object, clock, NullLogger<CheckoutReconciliationService>.Instance),
             new Mock<ICheckoutRefundService>().Object,
             [],
             distributedLock.Object,

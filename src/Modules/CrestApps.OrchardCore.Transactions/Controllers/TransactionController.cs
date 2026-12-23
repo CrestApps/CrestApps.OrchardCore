@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce;
@@ -244,11 +245,26 @@ public sealed class TransactionController : Controller
             return RedirectToAction(nameof(Detail), new { itemId });
         }
 
-        var session = await engine.StartAsync(new StartCheckoutRequest
+        CheckoutSession session;
+
+        try
         {
-            ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
-            ReferenceId = transaction.ItemId,
-        });
+            session = await engine.StartAsync(new StartCheckoutRequest
+            {
+                ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
+                ReferenceId = transaction.ItemId,
+            });
+        }
+        catch (CheckoutRejectedException ex)
+        {
+            // Such as a payment of the same balance that is still being processed.
+            foreach (var error in ex.Errors)
+            {
+                await _notifier.WarningAsync(new LocalizedHtmlString(error, HtmlEncoder.Default.Encode(error)));
+            }
+
+            return RedirectToAction(nameof(Detail), new { itemId });
+        }
 
         // Send the customer straight into the checkout rather than back to the statement. The settlement
         // handler has already contributed the outstanding balance as this checkout's billing item, so the

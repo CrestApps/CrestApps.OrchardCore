@@ -1,0 +1,232 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using CrestApps.OrchardCore.Checkout
+@using CrestApps.OrchardCore.Parties.Models
+@model AgreementBillingStatusViewModel
+@inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
+@{
+    string PlanName(AgreementBillingPlanViewModel plan) => (plan.Frequency, plan.Timing) switch
+    {
+        (AdditionFrequency.Month, AdditionTiming.Advance) => T["Each month, in advance"].Value,
+        (AdditionFrequency.Month, _) => T["Each month, in arrears"].Value,
+        (AdditionFrequency.Quarter, AdditionTiming.Advance) => T["Each quarter, in advance"].Value,
+        (AdditionFrequency.Quarter, _) => T["Each quarter, in arrears"].Value,
+        (_, AdditionTiming.Advance) => T["Each year, in advance"].Value,
+        _ => T["Each year, in arrears"].Value,
+    };
+    string PlanStatus(RecurringPlanStatus status) => status switch
+    {
+        RecurringPlanStatus.Active => T["Active"].Value,
+        RecurringPlanStatus.Paused => T["Paused"].Value,
+        RecurringPlanStatus.Completed => T["Completed"].Value,
+        RecurringPlanStatus.Canceled => T["Canceled"].Value,
+        _ => T["Draft"].Value,
+    };
+    string InvoiceState(Invoice invoice) => invoice.Status switch
+    {
+        InvoiceStatus.Draft => T["Draft"].Value,
+        InvoiceStatus.PendingApproval => T["Waiting for approval"].Value,
+        InvoiceStatus.Void => T["Void"].Value,
+        InvoiceStatus.Uncollectible => T["Written off"].Value,
+        _ => invoice.Settlement switch
+        {
+            InvoiceSettlement.Paid => T["Paid"].Value,
+            InvoiceSettlement.PartiallyPaid => T["Partly paid"].Value,
+            _ => T["Unpaid"].Value,
+        },
+    };
+
+    Microsoft.AspNetCore.Html.IHtmlContent OpenInvoices(IReadOnlyList<Invoice> invoices)
+    {
+        var list = new TagBuilder("ul");
+        list.AddCssClass("list-unstyled mb-0");
+
+        foreach (var invoice in invoices)
+        {
+            var link = new TagBuilder("a");
+            link.Attributes["href"] = Url.Action("Detail", "InvoicesAdmin", new { area = InvoicingConstants.Features.Area, itemId = invoice.ItemId });
+            link.InnerHtml.Append(invoice.Number);
+            var item = new TagBuilder("li");
+            item.InnerHtml.AppendHtml(link).Append(" ").Append(MoneyFormatter.Format(invoice.AmountDue, invoice.Currency));
+            list.InnerHtml.AppendHtml(item);
+        }
+
+        return list;
+    }
+}
+<hr />
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset" data-agreement-billing>
+        @if (Model.IsPaymentMethodMissing)
+        {
+            <div class="alert alert-warning" role="status" data-agreement-payment-missing>
+                <p class="mb-1 fw-semibold">@T["No payment method to charge"]</p>
+                @if (Model.KeepsPaymentMethods)
+                {
+                    var link = Url.RouteUrl(CheckoutConstants.RouteNames.PartyPaymentMethods, new { kind = PartyKinds.Account, id = Model.AccountId }, Context.Request.Scheme);
+                    <p class="mb-0">
+                        @T["This agreement is charged automatically, and its account has no default payment method, so its invoices stay unpaid. Someone who manages the account's billing adds one on this page:"]
+                        <a href="@link" class="text-break">@T["Account payment methods"]</a>
+                    </p>
+                }
+                else
+                {
+                    <p class="mb-0">@T["This agreement is charged automatically, but this site keeps no payment methods. Enable Checkout and a payment provider, or collect it by hand."]</p>
+                }
+            </div>
+        }
+        @if (Model.IsAccountChanged)
+        {
+            <div class="alert alert-info" role="status" data-agreement-account-changed>@T["This agreement got another account, so nothing of it is charged automatically any more, neither to the new account nor to the one before. Someone who may issue invoices can choose Automatically again, for the new account."]</div>
+        }
+        @if (Model.IsOverdue)
+        {
+            <div class="alert alert-danger" role="status">@T["An invoice of this agreement is overdue."]</div>
+        }
+        @if (!string.IsNullOrEmpty(Model.Problem))
+        {
+            <div class="alert alert-warning" role="status">@Model.Problem</div>
+        }
+        <dl class="row mb-0">
+            <dt class="col-sm-4">@T["Next invoice"]</dt>
+            <dd class="col-sm-8" data-agreement-next-invoice>@(Model.NextInvoiceDate is { } next ? next.ToString("d", CultureInfo.CurrentCulture) : T["None planned"].Value)</dd>
+            @foreach (var plan in Model.Plans)
+            {
+                <dt class="col-sm-4">@T["Plan"]</dt>
+                <dd class="col-sm-8">
+                    @if (Model.CanOpenPlans)
+                    {
+                        <a asp-action="Detail" asp-controller="RecurringPlansAdmin" asp-area="@InvoicingConstants.Features.Area" asp-route-itemId="@plan.PlanId">@PlanName(plan)</a>
+                    }
+                    else
+                    {
+                        @PlanName(plan)
+                    }
+                    <span class="badge text-bg-light border fw-normal">@PlanStatus(plan.Status)</span>
+                    @if (plan.NextRunDate is { } run)
+                    {
+                        <span class="text-body-secondary d-block">@(plan.Total is { } total ? T["{0} on {1}", MoneyFormatter.Format(total, plan.Currency), run.ToString("d", CultureInfo.CurrentCulture)] : T["On {0}", run.ToString("d", CultureInfo.CurrentCulture)])</span>
+                    }
+                </dd>
+            }
+            @if (Model.Invoices.Count > 0)
+            {
+                <dt class="col-sm-4">@T["Last invoices"]</dt>
+                <dd class="col-sm-8">
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var invoice in Model.Invoices)
+                        {
+                            <li data-agreement-invoice>
+                                <a asp-action="Detail" asp-controller="InvoicesAdmin" asp-area="@InvoicingConstants.Features.Area" asp-route-itemId="@invoice.ItemId">@(string.IsNullOrEmpty(invoice.Number) ? T["Draft"].Value : invoice.Number)</a>
+                                <span>@MoneyFormatter.Format(invoice.Totals?.Total ?? 0m, invoice.Currency)</span>
+                                @if (invoice.IssueDate is { } issued)
+                                {
+                                    <span class="text-body-secondary">@issued.ToString("d", CultureInfo.CurrentCulture)</span>
+                                }
+                                <span class="badge text-bg-light border fw-normal">@InvoiceState(invoice)</span>
+                            </li>
+                        }
+                    </ul>
+                </dd>
+            }
+            @if (Model.OtherAccountInvoices.Count > 0)
+            {
+                <dt class="col-sm-4">@T["Owed by another account"]</dt>
+                <dd class="col-sm-8" data-agreement-other-account>
+                    <span class="d-block text-body-secondary">@T["These bill another account than the agreement has now. They are never charged automatically, so collect them by hand."]</span>
+                    @OpenInvoices(Model.OtherAccountInvoices)
+                </dd>
+            }
+            @if (Model.PausedInvoices.Count > 0)
+            {
+                <dt class="col-sm-4">@T["Reminders paused"]</dt>
+                <dd class="col-sm-8" data-agreement-paused>
+                    <span class="d-block text-body-secondary">@T["These aren't charged while their payment reminders are paused. They are once someone resumes the reminders."]</span>
+                    @OpenInvoices(Model.PausedInvoices)
+                </dd>
+            }
+            @if (Model.PendingRenewal is { } renewal)
+            {
+                <dt class="col-sm-4">@T["Waiting for the renewal"]</dt>
+                <dd class="col-sm-8" data-agreement-waiting>
+                    <span>@T["{0} h", Model.WaitingHours.ToString("0.##", CultureInfo.CurrentCulture)]</span>
+                    <span class="d-block text-body-secondary">@T["Logged for the days of the renewal {0}, which isn't active yet. The renewal counts them once it is; until then they are on no invoice.", renewal.Number]</span>
+                </dd>
+            }
+            @if (Model.Skipped.Count > 0)
+            {
+                <dt class="col-sm-4">@T["Not billed"]</dt>
+                <dd class="col-sm-8" data-agreement-skipped>
+                    @foreach (var group in Model.Skipped.GroupBy(skipped => skipped.Reason).OrderBy(group => group.Key))
+                    {
+                        <div data-agreement-skipped-reason="@group.Key">
+                            <span class="d-block text-body-secondary">@(group.Key == AgreementBillingSkipReason.NoOverageRate
+                                ? Model.CanAmend
+                                    ? T["Hours past what is included, without an overage rate. They stay unbilled; a rate that takes effect on the first day of their period, or earlier, bills them:"]
+                                    : T["Hours past what is included, without an overage rate. The agreement was renewed or canceled, so it can't get one any more. If the customer owes them, add them to an invoice by hand:"]
+                                : T["Due before {0}, the first day billed:", Model.BillFrom.ToString("d", CultureInfo.CurrentCulture)])</span>
+                            <ul class="list-unstyled mb-0">
+                                @foreach (var skipped in group)
+                                {
+                                    <li>
+                                        <span>@skipped.Description</span>
+                                        @if (skipped.Hours is { } hours)
+                                        {
+                                            <span>@T["{0} h", hours.ToString("0.##", CultureInfo.CurrentCulture)]</span>
+                                        }
+                                        <span class="text-body-secondary">@T.Plural(skipped.Count, "due on {1}", "{0} times, last on {1}", skipped.LastDueDate.ToString("d", CultureInfo.CurrentCulture))</span>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </dd>
+            }
+            @if (Model.Voided.Count > 0)
+            {
+                <dt class="col-sm-4">@T["Void invoices"]</dt>
+                <dd class="col-sm-8">
+                    <span class="d-block text-body-secondary">@T["What they asked for isn't billed again by itself."]</span>
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var invoice in Model.Voided)
+                        {
+                            <li class="d-flex flex-wrap align-items-center gap-2 mb-1" data-agreement-void-invoice>
+                                <a asp-action="Detail" asp-controller="InvoicesAdmin" asp-area="@InvoicingConstants.Features.Area" asp-route-itemId="@invoice.ItemId">@invoice.Number</a>
+                                <span>@MoneyFormatter.Format(invoice.Totals?.Total ?? 0m, invoice.Currency)</span>
+                                @if (Model.CanBill)
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary"
+                                       role="button"
+                                       href="@Url.Action("BillAgain", "AgreementBilling", new { area = AgreementInvoicingConstants.Features.Area, id = Model.AgreementId, invoiceId = invoice.ItemId })"
+                                       data-url-af="RemoveUrl UnsafeUrl"
+                                       data-title="@T["Bill again"]"
+                                       data-message="@(Model.CollectionMode == AgreementCollectionMode.AutoPay
+                                           ? T["Bill what the void invoice {0} asked for again, as it comes to now, and charge it to the account's payment method? Changes on this page that aren't saved are lost.", invoice.Number]
+                                           : T["Bill what the void invoice {0} asked for again, as it comes to now? Changes on this page that aren't saved are lost.", invoice.Number])"
+                                       data-ok-text="@T["Bill again"]"
+                                       data-cancel-text="@T["Cancel"]"
+                                       aria-label="@T["Bill invoice {0} again", invoice.Number]">@T["Bill again"]</a>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </dd>
+            }
+        </dl>
+        @if (Model.CanBill)
+        {
+            @* A link, not a button of the editor's form: TheAdmin posts its href with the antiforgery token after the
+               confirmation. *@
+            <a class="btn btn-sm btn-outline-secondary mt-2"
+               role="button"
+               href="@Url.Action("Run", "AgreementBilling", new { area = AgreementInvoicingConstants.Features.Area, id = Model.AgreementId })"
+               data-url-af="RemoveUrl UnsafeUrl"
+               data-title="@T["Bill now"]"
+               data-message="@(Model.CollectionMode == AgreementCollectionMode.AutoPay
+                   ? T["Invoice what is due and charge it to the account's payment method? Changes on this page that aren't saved are lost."]
+                   : T["Invoice what is due? Changes on this page that aren't saved are lost."])"
+               data-ok-text="@T["Bill now"]"
+               data-cancel-text="@T["Cancel"]">@T["Bill now"]</a>
+        }
+    </div>
+</div>

@@ -26,9 +26,14 @@ internal sealed class AgreementHoursDisplayDriver : DisplayDriver<Agreement>
         S = stringLocalizer;
     }
 
+    /// <summary>
+    /// The name the card's fields are posted under, apart from the General card's: both have a <c>Kind</c>.
+    /// </summary>
+    internal const string FieldPrefix = "AgreementHours";
+
     /// <inheritdoc/>
     public override IDisplayResult Edit(Agreement agreement, BuildEditorContext context)
-        => Initialize<AgreementHoursViewModel>("AgreementHours_Edit", async model =>
+        => !AgreementEntitlementsDisplayDriver.IsLegacy(agreement) ? null : Initialize<AgreementHoursViewModel>("AgreementHours_Edit", async model =>
         {
             var hours = agreement.Hours ?? new AgreementHours();
 
@@ -45,6 +50,12 @@ internal sealed class AgreementHoursDisplayDriver : DisplayDriver<Agreement>
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)
     {
+        // Only an agreement still counting its earlier hours shows them; the others have the Entitlements card.
+        if (!AgreementEntitlementsDisplayDriver.IsLegacy(agreement))
+        {
+            return null;
+        }
+
         var model = new AgreementHoursViewModel();
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
@@ -54,4 +65,8 @@ internal sealed class AgreementHoursDisplayDriver : DisplayDriver<Agreement>
 
         return Edit(agreement, context);
     }
+
+    /// <inheritdoc/>
+    protected override void BuildPrefix(Agreement model, string htmlFieldPrefix)
+        => Prefix = string.IsNullOrEmpty(htmlFieldPrefix) ? FieldPrefix : $"{htmlFieldPrefix}.{FieldPrefix}";
 }

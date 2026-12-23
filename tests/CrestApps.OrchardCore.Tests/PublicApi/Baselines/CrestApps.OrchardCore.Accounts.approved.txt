@@ -66,6 +66,14 @@ namespace CrestApps.OrchardCore.Accounts
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.EmailDomains")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Recipes"})]
+    public sealed class EmailDomainsRecipesSchemaStartup : OrchardCore.Modules.StartupBase
+    {
+        public EmailDomainsRecipesSchemaStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.EmailDomains")]
     public sealed class EmailDomainsStartup : OrchardCore.Modules.StartupBase
     {
         public EmailDomainsStartup(OrchardCore.Environment.Shell.Configuration.IShellConfiguration shellConfiguration) { }
@@ -196,6 +204,17 @@ namespace CrestApps.OrchardCore.Accounts
     public sealed class TimelineStartup : OrchardCore.Modules.StartupBase
     {
         public TimelineStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+}
+namespace CrestApps.OrchardCore.Accounts.Agreements
+{
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Agreements",
+            "CrestApps.OrchardCore.Accounts.Members"})]
+    public sealed class AgreementsStartup : OrchardCore.Modules.StartupBase
+    {
+        public AgreementsStartup() { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
 }

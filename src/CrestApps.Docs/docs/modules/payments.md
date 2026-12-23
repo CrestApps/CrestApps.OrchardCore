@@ -44,6 +44,7 @@ Gateways translate their webhooks into a normalized event stream through **`IPay
 | `CustomerSubscriptionCreatedAsync` | A recurring subscription is created at the gateway. |
 | `PaymentFailedAsync` | A payment fails at the gateway. Carries the gateway failure code and reason. |
 | `PaymentCanceledAsync` | A payment is canceled at the gateway. Carries the cancellation reason. |
+| `PaymentReturnedAsync` | A payment that had cleared is returned by the payer's bank. Raised by `IPaymentResolutionService.ReturnedAsync` after the return was saved, and raised again until every consumer succeeded, so a consumer handles a repeat. Carries the payment attempt, the amount, the kind and the bank's reason and code. A default interface method. See [Payments that take days](checkout.md#payments-that-take-days-and-answers-that-never-come). |
 | `PaymentRefundedAsync` | A refund is observed at the gateway — including one issued out-of-band from the provider dashboard — so the durable refund ledger can be reconciled. |
 | `PaymentDisputeCreatedAsync` | A dispute or chargeback is opened against a settled payment. |
 | `PaymentDisputeUpdatedAsync` | A dispute changes: its evidence goes under review, or it is won or lost (`IsClosed`). A default interface method, so existing implementers are unaffected. |
@@ -262,8 +263,11 @@ for through the provider-neutral `CheckoutPaymentDataKeys` on an ordinary checko
   created and confirmed server-side with `off_session = true`. A declined card is reported as a decline carrying
   Stripe's reason, and the engine records the attempt as failed; a bank that insists on authenticating the
   cardholder is reported with `PaymentBeginResult.AuthenticationRequired` (a decline that also sets
-  `RequiresAuthentication`), and that payment has to be made by the customer. A network
-  failure is not a decline, so it is retried without counting against the card. Only server code sets these keys:
+  `RequiresAuthentication`), and that payment has to be made by the customer. When the connection is lost, or
+  Stripe answers with a server error, a rate limit or an idempotency conflict, it isn't known whether the card was
+  charged: the payment stays open, and it is looked up at Stripe or repeated with the same idempotency key until
+  Stripe answers. Stripe's search finds a new payment only after a while, so a payment it doesn't find counts as not
+  taken only a day later, once the search works and the key can no longer be repeated. Only server code sets these keys:
   the down payment page strips them from anything the browser sends.
 
 A card kept this way is added to the customer's [kept payment methods](checkout.md#kept-payment-methods) when the checkout completes, and any module can charge it for a later transaction with [`ITransactionCommandService.ChargeSavedPaymentMethodAsync`](transactions.md#charging-a-kept-card).
@@ -276,6 +280,19 @@ A signed-in buyer paying for a one-time purchase can keep the card and pay with 
 - **`rememberCard`** with **`paymentMethodId`** — the card the browser tokenized is attached to the buyer's customer with `setup_future_usage = on_session` (`CreateCheckoutPaymentIntentRequest.SaveForOnSessionUse`). A guest's request pays without keeping the card.
 
 Either way the buyer confirms with Stripe.js as usual. `account/payment-methods` (`AccountPaymentMethods`) lists the cards in the storefront account and detaches one, again only after checking it is the buyer's. When the **Checkout** feature is on, the same page lists the buyer's [kept payment methods](checkout.md#kept-payment-methods) from any provider first, under **Cards for automatic payments**, where **Make default** (`account/payment-methods/kept/{id}/default`) and **Remove** (`account/payment-methods/kept/{id}/remove`) change only the buyer's own records; a card listed there is not listed again with the saved cards. `AccountPaymentMethodsViewModel.KeptPaymentMethods` carries them to the `AccountPaymentMethods` shape. The personal data contributor redacts wallet customers like the ones the checkout creates.
+
+### A card for an account
+
+Paying an account's invoice by card doesn't keep the card for the account. An admin of the account adds one on its [payment methods page](checkout.md#an-accounts-payment-methods), without paying anything, and invoices billed to the account are then charged to it without anyone present.
+
+**`StripePaymentMethodSetupProvider`** implements `ICheckoutPaymentMethodSetupProvider` with Stripe Checkout in setup mode, through **`IStripePaymentMethodSetupService`**:
+
+1. **Add a payment method** creates a Checkout Session with `mode=setup` for the account's Stripe customer and sends the admin to Stripe's page. Only cards are asked for. The card number and any 3-D Secure step stay on Stripe's page and never reach the site.
+2. Stripe sends the admin back with the session's id. The site reads the session from Stripe and keeps the card only when the setup succeeded for later charges and its metadata (`owner_kind`, `owner_id`, `user_id`) names the same account and the same user. An id from another account's setup keeps nothing.
+
+An account has one Stripe customer in each of Stripe's modes, test and live: the first card creates it, with the account's name and billing e-mail, and later cards reuse it, also after every card was removed (`IStripePartyCustomerStore`). A user's saved cards have one per mode too. An account's or a user's customer that was deleted at Stripe is replaced the next time a card is added or saved. Going back from Stripe's page keeps nothing. A card finished at Stripe by someone who closes the tab before returning isn't kept here either; they add it again.
+
+When a site moves from test keys to live keys, cards added in test mode stay on the page, marked **Test mode**, and are never charged; add the account's real card to charge its invoices. **Remove** forgets the card on this site and doesn't delete it at Stripe.
 
 ### Disputes and fraud rating
 
@@ -342,6 +359,8 @@ The checkout is extensible from both configuration and code. To surface a new ga
 2. **Render its checkout UI.** Provide an `IDisplayDriver<SubscriptionFlowPaymentMethod>` (Subscriptions) or the equivalent display driver for your flow, so the method renders its own fields/redirect on the payment step when selected.
 
 3. **Handle the money.** Add your endpoints/redirect to create the charge, and implement `IPaymentEvent` (or `PaymentEventBase`) to translate the provider's webhook into the normalized events the rest of the system already understands.
+
+4. **Report late outcomes.** A payment that takes days returns `PaymentStatus.Processing` from `VerifyAsync`, a request whose outcome is unknown returns `PaymentBeginResult.Unresolved`, and what the provider learns later goes to `IPaymentResolutionService`. See [Payments that take days, and answers that never come](checkout.md#payments-that-take-days-and-answers-that-never-come).
 
 Because consumers depend only on `ICheckoutPaymentProvider` and `IPaymentEvent`, no changes to the Subscriptions or Products modules are required to add a provider.
 

@@ -19,6 +19,10 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="OrchardCore.Application.Cms.Core.Targets" />
     <PackageReference Include="TheOldAdmin" ExcludeAssets="all" />
+    <!-- The front theme a journey can set, so public pages are reviewed styled: the Blank recipe has none. -->
+    <!-- The base theme of the storefront theme. A site references it itself, as Cms.Web does: a theme that only comes along
+         as a dependency is not registered as a module, so its style sheet and icon answer 404. -->
+    <PackageReference Include="TheTheme" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
@@ -27,6 +31,12 @@
     <ProjectReference Include="../../src/Targets/CrestApps.OrchardCore.Cms.Core.Targets/CrestApps.OrchardCore.Cms.Core.Targets.csproj" />
     <ProjectReference Include="../CrestApps.OrchardCore.Testing/CrestApps.OrchardCore.Testing.csproj" />
     <ProjectReference Include="../CrestApps.OrchardCore.Testing.Playwright/CrestApps.OrchardCore.Testing.Playwright.csproj" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.TenantHierarchy/CrestApps.OrchardCore.TenantHierarchy.csproj" PrivateAssets="none" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The bank files with returns, built once for every suite. -->
+    <Compile Include="../CrestApps.OrchardCore.Tests/AchOrigination/AchReturnFiles.cs" Link="Banking/AchReturnFiles.cs" />
   </ItemGroup>
 
   <ItemGroup>

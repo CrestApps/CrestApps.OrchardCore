@@ -1,0 +1,3 @@
+@model ShapeViewModel<SignatureRequestRow>
+
+@await DisplayAsync(await New.SignatureRequestStatusBadge(Status: Model.Value.Status))

@@ -65,7 +65,7 @@ Each time is a booking of its own under **Commerce** → **Bookings**. Its page 
 
 Enter a **Deposit (%)**, such as 15, and **Rest due (days before)**, such as 45. At checkout, the buyer can choose **Pay a deposit**: they pay that share now, and the rest is charged to the same card on its date. They can also pay it sooner from **Balances and invoices** in their account. A booking closer to its date than that is paid in full.
 
-The booking's page shows the balance and when it's charged. **Charge the card now** charges it early. If the card is declined, it's tried again the next day, three times, and the buyer can always pay from the reminder's link.
+The booking's page shows the balance and when it's charged. **Charge the card now** charges it early. If the balance was paid or canceled meanwhile, the page says so and nothing is charged. If the card is declined, it's tried again the next day, three times, and the buyer can always pay from the reminder's link.
 
 ## Cancellation policy
 
@@ -79,6 +79,8 @@ Buyers see the policy on the product's page. To cancel a booking, open it under 
 - What's still owed is let go.
 - The date is free again.
 - The buyer gets an email.
+
+While a payment of the balance is still being processed, the booking can't be canceled, and its page says so. Wait until the payment clears or fails.
 
 ## Confirm each booking first
 

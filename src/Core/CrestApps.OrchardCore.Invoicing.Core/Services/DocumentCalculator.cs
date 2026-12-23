@@ -91,7 +91,7 @@ public sealed class DocumentCalculator : IDocumentCalculator
         // 1. Each line's amount less its own discount, rounded to the currency: net, or gross when prices include tax.
         var lineItems = lines
             .Where(line => line.HasAmount)
-            .Select(line => new LineEntry(line, LineBase(line, currency)))
+            .Select(line => new LineEntry(line, AmountOf(line, currency)))
             .ToList();
 
         // 2. The document discounts, spread over the lines with a positive amount in proportion to it.
@@ -237,10 +237,18 @@ public sealed class DocumentCalculator : IDocumentCalculator
         return item;
     }
 
-    // A line's amount less its own discount. The discount is kept between nothing and the line amount, so a preview never
-    // shows a line that grows or goes negative from it; validation refuses such a discount before the document is saved.
-    private static decimal LineBase(DocumentLine line, string currency)
+    /// <summary>
+    /// Works out a line's amount less its own discount: net, or with its tax when the prices of the document include tax. The
+    /// discount is kept between nothing and the line amount, so a preview never shows a line that grows or goes negative from
+    /// it; validation refuses such a discount before the document is saved.
+    /// </summary>
+    /// <param name="line">The line.</param>
+    /// <param name="currency">The currency the amount is rounded to.</param>
+    /// <returns>The amount.</returns>
+    public static decimal AmountOf(DocumentLine line, string currency)
     {
+        ArgumentNullException.ThrowIfNull(line);
+
         var amount = Round(line.Quantity * line.UnitPrice, currency);
 
         if (amount <= 0m)

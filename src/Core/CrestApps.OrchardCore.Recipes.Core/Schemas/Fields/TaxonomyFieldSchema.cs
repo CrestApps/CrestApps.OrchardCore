@@ -27,7 +27,7 @@ public sealed class TaxonomyFieldSchema : FieldSchemaDefinitionBase
                     .AdditionalProperties(false)),
                 ("TaxonomyFieldTagsEditorSettings", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Object)
-                    .Properties(("Open", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)))
+                    .Properties(("Open", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true)))
                     .AdditionalProperties(false)))
             .AdditionalProperties(true);
     }

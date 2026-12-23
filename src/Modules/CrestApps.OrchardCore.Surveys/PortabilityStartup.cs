@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Surveys.Deployments;
+using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Recipes;
 using CrestApps.OrchardCore.Surveys.Services;
 using CrestApps.OrchardCore.Users.Core;
@@ -7,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Deployment;
 using OrchardCore.Modules;
 using OrchardCore.Recipes;
+using OrchardCore.Settings.Deployment;
 
 namespace CrestApps.OrchardCore.Surveys;
 
@@ -41,5 +43,8 @@ public sealed class PortabilityStartup : StartupBase
         services.AddDeployment<SurveyResponsesDeploymentSource, SurveyResponsesDeploymentStep, SurveyResponsesDeploymentStepDisplayDriver>();
         services.AddDeployment<SurveyOverridesDeploymentSource, SurveyOverridesDeploymentStep, SurveyOverridesDeploymentStepDisplayDriver>();
         services.AddDeployment<SurveyInvitationsDeploymentSource, SurveyInvitationsDeploymentStep, SurveyInvitationsDeploymentStepDisplayDriver>();
+        services.AddSiteSettingsPropertyDeploymentStep<SurveySettings, PortabilityStartup>(
+            S => S["Survey settings"],
+            S => S["What new surveys start with, the largest file a respondent may upload and how many invitation e-mails go out a day."]);
     }
 }

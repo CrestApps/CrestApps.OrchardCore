@@ -362,6 +362,14 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Activities")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Recipes"})]
+    public sealed class OmnichannelActivitiesRecipesSchemaStartup : OrchardCore.Modules.StartupBase
+    {
+        public OmnichannelActivitiesRecipesSchemaStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Activities")]
     public sealed class OmnichannelActivitiesStartup : OrchardCore.Modules.StartupBase
     {
         public OmnichannelActivitiesStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Managements.OmnichannelActivitiesStartup> stringLocalizer) { }
@@ -1276,6 +1284,35 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Models.Reports
         public long InProgress { get; set; }
         public long Pending { get; set; }
         public long Total { get; set; }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Managements.Quotes
+{
+    public sealed class OpportunityQuoteService
+    {
+        public const int MaxQuotes = 100;
+        public OpportunityQuoteService(CrestApps.OrchardCore.Invoicing.Services.IEstimateManager estimates, OrchardCore.ContentManagement.IContentManager contentManager, OrchardCore.Settings.ISiteService siteService) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Invoicing.Models.Estimate> CreateQuoteAsync(OrchardCore.ContentManagement.ContentItem opportunity, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Invoicing.Models.Estimate>> ListQuotesAsync(string opportunityId, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<bool> SyncAsync(string opportunityId, System.Threading.CancellationToken cancellationToken = default) { }
+        public static CrestApps.OrchardCore.Invoicing.Models.Estimate PrimaryOf(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Invoicing.Models.Estimate> quotes) { }
+        public static void SyncLater(string opportunityId) { }
+    }
+    [OrchardCore.Admin.Admin("opportunities/{opportunityId}/quotes/{action}", "OpportunityQuotes{action}")]
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Crm")]
+    public sealed class OpportunityQuotesController : Microsoft.AspNetCore.Mvc.Controller
+    {
+        public OpportunityQuotesController(OrchardCore.ContentManagement.IContentManager contentManager, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, OrchardCore.DisplayManagement.Notify.INotifier notifier, Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Omnichannel.Managements.Quotes.OpportunityQuotesController> htmlLocalizer) { }
+        [Microsoft.AspNetCore.Mvc.HttpPost]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Create(string opportunityId) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Crm")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Invoicing.Estimates"})]
+    public sealed class OpportunityQuotesStartup : OrchardCore.Modules.StartupBase
+    {
+        public OpportunityQuotesStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Reports
@@ -2565,6 +2602,17 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.ViewModels
         public string StageName { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public System.Collections.Generic.IList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Stages { get; set; }
+    }
+    public class OpportunityQuotesViewModel
+    {
+        public OpportunityQuotesViewModel() { }
+        public bool CanCreate { get; set; }
+        public string Currency { get; set; }
+        public decimal? OneTimeAmount { get; set; }
+        public string OpportunityId { get; set; }
+        public string PrimaryQuoteId { get; set; }
+        public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Invoicing.Models.Estimate> Quotes { get; set; }
+        public decimal? RecurringAmount { get; set; }
     }
     public class OpportunityStageViewModel
     {

@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Transactions.AI;
 /// Returns one transaction as its page on Commerce › Transactions shows it: its amounts, tax lines and exchange rate, its
 /// owner or guest contact and the party that owes it (named as the page names it, through <see cref="IPartyDirectory"/>),
 /// what it paid for (named by the module that owns it, <see cref="ICheckoutReferenceDescriber"/>), whether part payments
-/// are accepted online, its due date, reminders and scheduled card charge, its timeline with how and when each payment
+/// are accepted online, its due date, reminders and scheduled charge, its timeline with how and when each payment
 /// recorded by hand was received, the documents behind entries and the entries taken back, and which actions it allows
 /// now. Times are in the caller's or the site's time zone. The payer's contact is given by name and e-mail only.
 /// </summary>
@@ -54,7 +54,7 @@ internal sealed class GetTransactionTool : TransactionAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns one transaction with its amounts, tax lines, exchange rate, owner or guest contact, the payer and their customer credit, what it paid for (such as an order), whether part payments are accepted online, due date, reminders sent or paused, a scheduled card charge, its timeline of events (with receipt numbers, how and when a payment recorded by hand was received, the document behind an entry and the entries taken back), and what can be done with it now. Use it before recording a payment, adjusting, taking an entry back, paying with credit, canceling or chasing it.";
+    public override string Description => "Returns one transaction with its amounts, tax lines, exchange rate, owner or guest contact, the payer and their customer credit, what it paid for (such as an order), whether part payments are accepted online, due date, reminders sent or paused, a scheduled charge of a saved payment method, its timeline of events (with receipt numbers, how and when a payment recorded by hand was received, the document behind an entry and the entries taken back), and what can be done with it now. Use it before recording a payment, adjusting, taking an entry back, paying with credit, canceling or chasing it.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -157,12 +157,38 @@ internal sealed class GetTransactionTool : TransactionAIToolBase
         result["scheduledCharge"] = transaction.AutoCharge is { } charge
             ? new
             {
-                paymentMethod = transaction.AutoCollection?.PaymentMethodDescription,
+                paymentMethod = await ScheduledChargePaymentMethod.DescribeAsync(services, transaction, cancellationToken),
+                chargesPayersDefaultPaymentMethodOfTheDay = charge.ChargesDefaultPaymentMethod,
+                // While a payment is being processed, this is when it is checked again; nothing new is charged then.
                 nextAttemptAt = await LocalTimeAsync(services, charge.NextAttemptUtc),
+                paymentBeingProcessedSince = await LocalTimeAsync(services, charge.ProcessingSinceUtc),
                 declinedSoFar = charge.Attempts,
                 lastFailure = charge.Attempts > 0 ? charge.LastFailure : null,
             }
             : null;
+
+        if (await services.GetRequiredService<IPaymentsInFlight>().FindAsync(transaction.ItemId, cancellationToken) is { } inFlight)
+        {
+            result["paymentBeingProcessed"] = new
+            {
+                amount = inFlight.ExpectedAmount + inFlight.ExpectedTaxAmount,
+                startedAt = await LocalTimeAsync(services, inFlight.CreatedUtc),
+                providerConfirmedIt = !inFlight.IsUnanswered,
+                note = "The balance is still owed until it clears, but nobody should pay it again or be chased for it meanwhile.",
+            };
+        }
+
+        if (transaction.GetReturnedPayment() is { } returned)
+        {
+            result["lastPaymentReturnedByTheBank"] = new
+            {
+                amount = returned.Amount,
+                reason = returned.Reason,
+                code = returned.Reference,
+                returnedAt = await LocalTimeAsync(services, returned.CreatedUtc),
+            };
+        }
+
         result["canRecordPayment"] = TransactionStateMachine.CanRecordPayment(transaction);
         result["canAdjust"] = TransactionStateMachine.CanAdjust(transaction);
         result["canCancel"] = TransactionStateMachine.CanCancel(transaction);

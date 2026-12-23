@@ -50,7 +50,22 @@ public sealed class TransactionPayControllerTests
         Assert.False(string.IsNullOrEmpty(started.Title));
     }
 
-    private static TransactionPayController CreateController(ICheckoutEngine engine)
+    [Fact]
+    public async Task Pay_WhileAPaymentIsBeingProcessed_GoesBackToThePayLinkPage_WithoutACheckout()
+    {
+        // Arrange
+        var engine = new Mock<ICheckoutEngine>();
+        var controller = CreateController(engine.Object, new PaymentAttempt { ItemId = "attempt-1" });
+
+        // Act
+        var result = await controller.Pay("token-1");
+
+        // Assert
+        Assert.Equal(TransactionsConstants.RouteNames.Pay, Assert.IsType<RedirectToRouteResult>(result).RouteName);
+        engine.Verify(e => e.StartAsync(It.IsAny<StartCheckoutRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static TransactionPayController CreateController(ICheckoutEngine engine, PaymentAttempt inFlight = null)
     {
         var payLinks = new Mock<ITransactionPayLinkService>();
         payLinks.Setup(service => service.GetTransactionId("token-1")).Returns("transaction-1");
@@ -67,6 +82,7 @@ public sealed class TransactionPayControllerTests
 
         var services = new ServiceCollection();
         services.AddSingleton(engine);
+        services.AddSingleton(Mock.Of<IPaymentsInFlight>(payments => payments.FindAsync("transaction-1", It.IsAny<CancellationToken>()) == Task.FromResult(inFlight)));
 
         var urlHelper = new Mock<IUrlHelper>();
         urlHelper

@@ -19,4 +19,10 @@ public enum PaymentStatus
     /// The payment failed at the provider.
     /// </summary>
     Failed,
+
+    /// <summary>
+    /// The provider accepted the payment and is settling it, which can take days, such as a bank debit. It may still fail,
+    /// so nothing is paid yet, and nothing else may be charged for the same debt meanwhile.
+    /// </summary>
+    Processing,
 }

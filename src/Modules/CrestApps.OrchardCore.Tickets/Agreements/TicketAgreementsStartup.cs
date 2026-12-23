@@ -10,7 +10,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Data.Migration;
 using OrchardCore.Modules;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 
 namespace CrestApps.OrchardCore.Tickets.Agreements;
 
@@ -25,8 +27,20 @@ public sealed class TicketAgreementsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ITicketAgreementResolver, TicketAgreementResolver>();
+
+        // Coverage (WP06-T05): the ticket subject filters, the ticket terms read as rules until their migration is
+        // verified, and the step that writes them as rules.
+        services.AddScoped<TicketCoverageSubjects>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementUsageProvider, TicketIncidentUsageProvider>());
+        services.AddCoverageSubjectFilter<TicketDeskCoverageFilter>();
+        services.AddCoverageSubjectFilter<TicketTypeCoverageFilter>();
+        services.AddCoverageSubjectFilter<TicketCategoryCoverageFilter>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementCoverageFallback, TicketCoverageFallback>());
+        services.AddResumableStep<TicketAgreementCoverageStep>();
+        services.AddDataMigration<CrestApps.OrchardCore.Tickets.Migrations.TicketAgreementCoverageMigrations>();
         services.AddDisplayDriver<Agreement, TicketAgreementTermsDisplayDriver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementTermsValidator, TicketAgreementTermsValidator>());
+        services.AddAgreementPartDescriber<TicketAgreementPartDescriber>();
         services.AddContentPart<TicketPart>()
             .UseDisplayDriver<TicketAgreementDisplayDriver>();
     }

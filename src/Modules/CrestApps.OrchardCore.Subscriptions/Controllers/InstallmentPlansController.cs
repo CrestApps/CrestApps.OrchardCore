@@ -373,6 +373,7 @@ public sealed class InstallmentPlansController : Controller
         return View(new InstallmentPlanDetailViewModel
         {
             Plan = plan,
+            PaymentMethod = await InstallmentPlanPaymentMethod.FindAsync(HttpContext.RequestServices, plan, HttpContext.RequestAborted),
             Transactions = transactions,
             // Printable receipts come with the Receipts module, whether or not receipts are also sent.
             ShowReceipts = await IsFeatureEnabledAsync(ReceiptsConstants.Feature.Area),

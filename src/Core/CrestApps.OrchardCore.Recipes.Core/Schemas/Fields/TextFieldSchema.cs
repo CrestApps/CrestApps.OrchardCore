@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using Json.Schema;
 
 namespace CrestApps.OrchardCore.Recipes.Core.Schemas.Fields;
@@ -54,10 +55,9 @@ public sealed class TextFieldSchema : FieldSchemaDefinitionBase
                                 .Properties(
                                     ("name", new JsonSchemaBuilder().Type(SchemaValueType.String)),
                                     ("value", new JsonSchemaBuilder().Type(SchemaValueType.String)))
-                                .AdditionalProperties(false))),
-                        ("Editor", new JsonSchemaBuilder()
-                            .Type(SchemaValueType.String)
-                            .Enum("Radio", "Dropdown")),
+                                // The names of the members can also be written in Pascal case.
+                                .AdditionalProperties(true))),
+                        ("Editor", WorkflowActivitySchemaBuilders.EnumValue("How the options are shown.", "Radio", "Dropdown")),
                         ("DefaultValue", new JsonSchemaBuilder().Type(SchemaValueType.String)))
                     .AdditionalProperties(false)))
             .AdditionalProperties(true);

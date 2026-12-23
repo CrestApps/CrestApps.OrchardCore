@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using Json.Schema;
 
 namespace CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
@@ -28,16 +29,11 @@ public sealed class MediaProfilesRecipeStep : IRecipeStep
                 ("Hint", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("Short note shown to editors explaining when to use the media profile.")),
                 ("Width", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("Target width in pixels.")),
                 ("Height", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("Target height in pixels.")),
-                ("Mode", new JsonSchemaBuilder()
-                    .Type(SchemaValueType.String)
-                    .Enum(MediaProfileEnums.ResizeModes)
-                    .Description("The image resize mode.")),
-                ("Format", new JsonSchemaBuilder()
-                    .Type(SchemaValueType.String)
-                    .Enum(MediaProfileEnums.OutputFormats)
-                    .Description("The output image format.")),
+                ("Mode", WorkflowActivitySchemaBuilders.EnumValue("The image resize mode.", MediaProfileEnums.ResizeModes)),
+                ("Format", WorkflowActivitySchemaBuilders.EnumValue("The output image format. 'Bmp' and 'Tga' are obsolete: the image is written as a JPEG.", MediaProfileEnums.OutputFormats)),
                 ("Quality", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("Encoder quality percentage used by formats that support lossy compression.")),
-                ("BackgroundColor", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("Background color used by pad-style resize modes.")))
+                ("BackgroundColor", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("Background color used by pad-style resize modes.")),
+                ("AutoOrient", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true).Description("Whether the image is rotated as its EXIF orientation says.")))
             .AdditionalProperties(true);
 
         return new JsonSchemaBuilder()

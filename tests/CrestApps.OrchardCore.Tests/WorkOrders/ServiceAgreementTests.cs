@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
@@ -163,6 +164,94 @@ public sealed class ServiceAgreementTests
         });
     }
 
+    [Theory]
+    [InlineData(AgreementPricing.PerVisit, null, 1)]
+    [InlineData(AgreementPricing.PerVisit, "USD", 0)]
+    [InlineData(AgreementPricing.Included, null, 0)]
+    public async Task ThePriceOfAVisit_NeedsTheAgreementsCurrency(AgreementPricing pricing, string currency, int expected)
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+
+        // Act
+        var errors = await setup.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var agreement = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            agreement.Name = "Furnace care";
+            agreement.Currency = currency;
+            agreement.Put(new WorkOrderAgreementTerms { Pricing = pricing, PricePerVisit = 120 });
+
+            return (await manager.ValidateAsync(agreement, TestContext.Current.CancellationToken)).Errors.Select(error => error.ErrorMessage).ToList();
+        }, commit: false);
+
+        // Assert
+        Assert.Equal(expected, errors.Count(error => error.StartsWith("Enter the currency", StringComparison.Ordinal)));
+        Assert.Equal(expected, errors.Count);
+    }
+
+    // The type of the work order bills in USD. What the visit was agreed for stays so when the agreement changes later.
+    [Fact]
+    public async Task AVisitsPrice_IsBilledInTheCurrencyOfTheAgreement_ItWasAgreedIn()
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var agreementId = await setup.Harness.RunAsync(services => CreateAgreementAsync(services, setup.TypeId, (agreement, terms) =>
+        {
+            agreement.Currency = "EUR";
+            terms.Pricing = AgreementPricing.PerVisit;
+            terms.PricePerVisit = 120;
+            terms.Schedules = [new AgreementSchedule { Id = "today", Name = "Service", TypeId = setup.TypeId, Rule = "FREQ=WEEKLY;BYDAY=MO", LeadDays = 0 }];
+        }));
+        await setup.Harness.RunAsync(services => services.GetRequiredService<ServiceAgreementScheduler>().RunAsync());
+        await setup.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var agreement = await manager.FindByIdAsync(agreementId);
+            agreement.Currency = "GBP";
+            await manager.UpdateAsync(agreement);
+
+            return true;
+        });
+
+        // Act
+        await CompleteAsync(setup, await setup.Harness.RunAsync(async services => Assert.Single(await services.GetRequiredService<WorkOrderStore>().GetAllAsync()).ItemId, commit: false));
+
+        // Assert
+        Assert.Equal([(120m, "EUR")], setup.Billed);
+    }
+
+    // One made before visits kept their currency, one of an agreement that has none, and one no agreement priced.
+    [Theory]
+    [InlineData("EUR", true, "EUR")]
+    [InlineData(null, true, "USD")]
+    [InlineData("EUR", false, "USD")]
+    public async Task AVisitThatDoesntKeepItsCurrency_TakesTheAgreements_AndElseItsTypes(string currency, bool isAgreed, string expected)
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var agreementId = await setup.Harness.RunAsync(services => CreateAgreementAsync(services, setup.TypeId, (agreement, _) => agreement.Currency = currency));
+        var id = await setup.Harness.RunAsync(async services =>
+        {
+            var service = services.GetRequiredService<WorkOrderService>();
+            var workOrder = await service.NewAsync(setup.TypeId);
+            workOrder.Summary = "Furnace";
+            workOrder.CustomerId = "customer-1";
+            workOrder.AgreementId = agreementId;
+            workOrder.AgreedPrice = isAgreed ? 120 : null;
+            var created = await service.CreateAsync(workOrder, "dispatcher");
+            Assert.Empty(created.Errors);
+
+            return workOrder.ItemId;
+        });
+
+        // Act
+        await CompleteAsync(setup, id);
+
+        // Assert
+        Assert.Equal([(isAgreed ? 120m : 150m, expected)], setup.Billed);
+    }
+
     [Fact]
     public async Task AScheduleWithItsOwnAssets_UsesThem_AndTheOthersTheAgreements()
     {
@@ -257,6 +346,7 @@ public sealed class ServiceAgreementTests
                 TimeZoneId = "America/New_York",
                 Pricing = AgreementPricing.PerVisit,
                 PricePerVisit = 120,
+                Currency = "usd",
                 Schedules = [new AgreementSchedule { Id = "yearly", TypeId = setup.TypeId, Rule = "FREQ=YEARLY", LeadDays = 14 }],
             }, false, WorkOrdersConstants.CollectionName);
 
@@ -277,8 +367,37 @@ public sealed class ServiceAgreementTests
         Assert.True(moved.TryGet<WorkOrderAgreementTerms>(out var terms));
         Assert.Equal("customer-1", terms.CustomerId);
         Assert.Equal("Pat", terms.Contact.Name);
-        Assert.Equal(120, terms.PricePerVisit);
+        Assert.Equal((120m, "USD"), (terms.PricePerVisit, moved.Currency));
         Assert.Equal("yearly", Assert.Single(terms.Schedules).Id);
+    }
+
+    // The site is in New York; an agreement the site has already is in Paris.
+    [Theory]
+    [InlineData(false, false, null, "America/New_York")]
+    [InlineData(false, true, null, null)]
+    [InlineData(false, true, "Asia/Tokyo", "Asia/Tokyo")]
+    [InlineData(true, false, null, "Europe/Paris")]
+    [InlineData(true, true, null, null)]
+    [InlineData(true, true, "Asia/Tokyo", "Asia/Tokyo")]
+    public async Task AnOlderRecipe_SetsTheTimeZone_OnlyWhenItNamesOne(bool isKnown, bool namesOne, string timeZoneId, string expected)
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var id = isKnown
+            ? await setup.Harness.RunAsync(services => CreateAgreementAsync(services, setup.TypeId, (agreement, _) => agreement.TimeZoneId = "Europe/Paris"))
+            : "4recipeagreement0000000001";
+        var node = new JsonObject { ["ItemId"] = id, ["Name"] = "Furnace care", ["StartDate"] = "2026-10-01" };
+
+        if (namesOne)
+        {
+            node["TimeZoneId"] = timeZoneId;
+        }
+
+        // Act
+        var converted = await setup.Harness.RunAsync(services => services.GetRequiredService<ServiceAgreementUpgrade>().FromRecipeAsync(node, TestContext.Current.CancellationToken), commit: false);
+
+        // Assert
+        Assert.Equal((!isKnown, expected), (converted.Value.IsNew, converted.Value.Agreement.TimeZoneId));
     }
 
     [Fact]
@@ -313,17 +432,37 @@ public sealed class ServiceAgreementTests
         return agreement.ItemId;
     }
 
+    private static Task<bool> CompleteAsync(Setup setup, string id)
+        => setup.Harness.RunAsync(async services =>
+        {
+            var service = services.GetRequiredService<WorkOrderService>();
+            Assert.Empty((await service.ChangeStatusAsync(id, WorkOrderStatus.InProgress, null, null, "tech")).Errors);
+            Assert.Empty((await service.CompleteAsync(id, "tech")).Errors);
+
+            return true;
+        });
+
     private static async Task<Setup> SetupAsync(bool legacy = false)
     {
         var setup = new Setup();
         var clock = new Mock<IClock>();
+        var billing = new Mock<IWorkOrderBilling> { CallBase = true };
 
         clock.SetupGet(c => c.UtcNow).Returns(() => setup.Now);
+        billing
+            .Setup(value => value.InvoiceAsync(It.IsAny<WorkOrder>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((WorkOrder _, decimal amount, string currency, CancellationToken _) =>
+            {
+                setup.Billed.Add((amount, currency));
+
+                return "transaction-1";
+            });
 
         setup.Harness = await CalendarTestHarness.CreateAsync(
             services =>
             {
                 services.AddSingleton(clock.Object);
+                services.AddSingleton(billing.Object);
                 services.AddWorkOrdersWithServiceLevels();
                 services.AddServiceAgreementsCore();
                 services.AddScoped<ICatalogEntryHandler<Agreement>, AgreementHandler>();
@@ -375,6 +514,8 @@ public sealed class ServiceAgreementTests
         public CalendarTestHarness Harness { get; set; }
 
         public string TypeId { get; set; }
+
+        public List<(decimal Amount, string Currency)> Billed { get; } = [];
 
         public DateTime Now { get; set; } = CalendarTestHarness.Now;
 

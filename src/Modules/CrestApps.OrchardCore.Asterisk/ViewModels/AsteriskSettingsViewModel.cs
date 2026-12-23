@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Asterisk.ViewModels;
 
@@ -25,7 +26,7 @@ public class AsteriskSettingsViewModel
     /// <summary>
     /// Gets or sets the ARI password.
     /// </summary>
-    public string Password { get; set; }
+    public SecretInputViewModel Password { get; set; }
 
     /// <summary>
     /// Gets or sets the Stasis application name used for originated channels.
@@ -86,7 +87,7 @@ public class AsteriskSettingsViewModel
     /// <summary>
     /// Gets or sets the coturn REST shared secret.
     /// </summary>
-    public string TurnSharedSecret { get; set; }
+    public SecretInputViewModel TurnSharedSecret { get; set; }
 
     /// <summary>
     /// Gets or sets the ICE transport policy sent to browsers.
@@ -115,6 +116,11 @@ public class AsteriskSettingsViewModel
     public bool HasTurnSharedSecret { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to remove the stored TURN shared secret, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveTurnSharedSecret { get; set; }
+
+    /// <summary>
     /// Gets or sets the ADO.NET provider invariant name used for PJSIP Realtime writes.
     /// </summary>
     public string PjsipRealtimeProviderInvariantName { get; set; }
@@ -122,7 +128,7 @@ public class AsteriskSettingsViewModel
     /// <summary>
     /// Gets or sets the PJSIP Realtime connection string.
     /// </summary>
-    public string PjsipRealtimeConnectionString { get; set; }
+    public SecretInputViewModel PjsipRealtimeConnectionString { get; set; }
 
     /// <summary>
     /// Gets or sets the optional PJSIP Realtime table prefix.
@@ -134,4 +140,9 @@ public class AsteriskSettingsViewModel
     /// </summary>
     [BindNever]
     public bool HasPjsipRealtimeConnectionString { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored PJSIP Realtime connection string, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemovePjsipRealtimeConnectionString { get; set; }
 }

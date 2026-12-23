@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.BusinessDocuments;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce;
+using CrestApps.OrchardCore.Commerce.Core;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
@@ -43,6 +44,7 @@ using OrchardCore.Recipes;
 using OrchardCore.ResourceManagement;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using OrchardCore.Settings.Deployment;
 using OrchardCore.Workflows.Helpers;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
 
@@ -63,6 +65,7 @@ public sealed class Startup : StartupBase
         // The Taxation module, which Invoicing depends on, sets the taxes of a document's lines from its rules.
         services.AddDocumentTaxProvider<TaxationDocumentTaxProvider>();
         services.AddScoped<DocumentLinesEditorContext>();
+        services.AddScoped<InvoicePaymentStates>();
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, InvoicingResourceManagementOptionsConfiguration>();
 
         services
@@ -72,6 +75,7 @@ public sealed class Startup : StartupBase
             .AddScoped<CrestApps.OrchardCore.Customers.PersonalData.ICommercePersonalDataContributor, InvoicingPersonalDataContributor>()
             .AddIndexProvider<InvoiceIndexProvider>()
             .AddIndexProvider<CreditNoteIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<InvoicingMigrations>()
             .AddPermissionProvider<InvoicingPermissionProvider>()
             .AddSiteDisplayDriver<InvoicingSettingsDisplayDriver>()
@@ -87,10 +91,12 @@ public sealed class Startup : StartupBase
 
         services.AddScoped<ICheckoutReferenceDescriber, InvoiceCheckoutReferenceDescriber>();
 
-        // Each document kind has its own template, and each e-mail kind its own message a site can change.
+        // Each document kind has its own template, and each e-mail kind its own message a site can change. The sender is
+        // registered here too: the pages of invoices and estimates need it, and on a site without a store nothing else adds it.
         services
             .AddBusinessDocumentKind(InvoicingConstants.BusinessDocumentKinds.Invoice, _invoiceKindTitle)
             .AddBusinessDocumentKind(InvoicingConstants.BusinessDocumentKinds.CreditNote, _creditNoteKindTitle)
+            .AddCommerceEmailSender()
             .AddCommerceEmailKind(
                 InvoicingConstants.EmailKinds.InvoiceIssued,
                 LocalizationSource.Create<Startup>("Invoice sent to its customer"),
@@ -278,6 +284,9 @@ public sealed class DeploymentStartup : StartupBase
         services.AddDeployment<InvoicesDeploymentSource, InvoicesDeploymentStep>();
         services.AddDisplayDriver<DeploymentStep, InvoicesDeploymentStepDisplayDriver>();
         services.AddDeployment<CreditNotesDeploymentSource, CreditNotesDeploymentStep, SummaryDeploymentStepDisplayDriver<CreditNotesDeploymentStep>>();
+        services.AddSiteSettingsPropertyDeploymentStep<InvoicingSettings, DeploymentStartup>(
+            S => S["Invoicing settings"],
+            S => S["What a new invoice starts with: its payment term, currency, texts and whether customers may pay part of it."]);
     }
 }
 

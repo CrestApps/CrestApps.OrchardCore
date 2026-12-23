@@ -187,6 +187,7 @@ public sealed class RecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, LearningCredentialAwardsRecipeStepSchema>();
         services.AddDeploymentStepSchema<LearningCredentialAwardsDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, CredentialDefinitionPartSchemaDefinition>();
     }
 }
 

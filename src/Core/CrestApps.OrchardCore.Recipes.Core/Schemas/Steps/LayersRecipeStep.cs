@@ -37,7 +37,7 @@ public sealed class LayersRecipeStep : IRecipeStep
         _cached = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
-                ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const("Layers").Description("Recipe step discriminator. Must be 'Layers'.")),
+                ("name", RecipeStepSchemaBuilders.StepName("Layers", "layers")),
                 ("Layers", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(new JsonSchemaBuilder()

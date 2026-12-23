@@ -2,7 +2,6 @@ using CrestApps.OrchardCore.Addresses;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Taxation.Core;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
@@ -16,6 +15,7 @@ using OrchardCore.Environment.Options;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Taxation.TaxJar;
@@ -28,6 +28,7 @@ public sealed class TaxJarStartup : StartupBase
         services.AddHttpClient(TaxJarTaxDeterminationProvider.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddTransient<IConfigureOptions<TaxJarOptions>, TaxJarOptionsConfiguration>();
         services.AddSignalOptionsChangeTokenSource<TaxJarOptions>();
+        services.AddSecretOptionsCache<TaxJarOptions>();
         services.AddTaxDeterminationProvider<TaxJarTaxDeterminationProvider>();
         services.AddSiteDisplayDriver<TaxJarSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(TaxJarSettingsDisplayDriver.GroupId, TaxationPermissions.ManageTaxation);
@@ -48,7 +49,7 @@ public sealed class TaxJarSettingsDisplayDriver : SiteDisplayDriver<TaxJarSettin
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
 
     internal readonly IStringLocalizer S;
@@ -56,14 +57,14 @@ public sealed class TaxJarSettingsDisplayDriver : SiteDisplayDriver<TaxJarSettin
     public TaxJarSettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptionsUpdateNotifier optionsUpdateNotifier,
         IStringLocalizer<TaxJarSettingsDisplayDriver> stringLocalizer)
     {
         S = stringLocalizer;
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _optionsUpdateNotifier = optionsUpdateNotifier;
     }
 
@@ -83,7 +84,8 @@ public sealed class TaxJarSettingsDisplayDriver : SiteDisplayDriver<TaxJarSettin
 
     private static void Populate(TaxJarSettingsViewModel model, TaxJarSettings settings)
     {
-        model.HasApiKey = !string.IsNullOrEmpty(settings.ApiKey);
+        model.ApiKey = settings.StoredApiKey.ToInput();
+        model.HasApiKey = settings.StoredApiKey.IsSet;
         model.UseSandbox = settings.UseSandbox;
         model.Countries = string.Join(", ", settings.Countries ?? []);
     }
@@ -99,14 +101,7 @@ public sealed class TaxJarSettingsDisplayDriver : SiteDisplayDriver<TaxJarSettin
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (model.RemoveApiKey)
-        {
-            settings.ApiKey = null;
-        }
-        else if (!string.IsNullOrWhiteSpace(model.ApiKey))
-        {
-            settings.ApiKey = _dataProtectionProvider.ProtectSetting(TaxJarSettings.ProtectionPurpose, model.ApiKey.Trim());
-        }
+        (settings.ApiKey, settings.ApiKeySecretName) = await _serviceProvider.ApplySecretAsync(TaxJarSettings.ProtectionPurpose, settings.StoredApiKey, model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}", model.RemoveApiKey);
 
         settings.UseSandbox = model.UseSandbox;
         settings.Countries = [.. (model.Countries ?? string.Empty)
@@ -124,7 +119,7 @@ public sealed class TaxJarSettingsDisplayDriver : SiteDisplayDriver<TaxJarSettin
 
 public class TaxJarSettingsViewModel
 {
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     public bool RemoveApiKey { get; set; }
 

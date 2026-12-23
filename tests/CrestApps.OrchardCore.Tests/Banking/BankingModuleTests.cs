@@ -2,6 +2,8 @@ using System.Reflection;
 using CrestApps.OrchardCore.Banking;
 using CrestApps.OrchardCore.Banking.Checks;
 using CrestApps.OrchardCore.Banking.Checks.Navigation;
+using CrestApps.OrchardCore.Banking.AchOrigination;
+using CrestApps.OrchardCore.Banking.BankDebits;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Navigation;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -11,7 +13,7 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.Tests.Banking;
 
 /// <summary>
-/// Banking is one module with four features: its pages are one MVC area, and Payroll owns no banking feature.
+/// Banking is one module with several features: its pages are one MVC area, and Payroll owns no banking feature.
 /// </summary>
 public sealed class BankingModuleTests
 {
@@ -31,12 +33,12 @@ public sealed class BankingModuleTests
     }
 
     [Fact]
-    public void BankingModule_HasFourFinanceFeatures_AndPayrollNone()
+    public void BankingModule_HasOnlyFinanceFeatures_AndPayrollNone()
     {
         var banking = typeof(global::CrestApps.OrchardCore.Banking.Startup).Assembly.GetCustomAttributes<FeatureAttribute>().Where(feature => feature.GetType() == typeof(FeatureAttribute)).ToDictionary(feature => feature.Id);
 
         Assert.Equal(
-            [(BankingConstants.Features.Banking, "Bank Accounts"), (ChecksConstants.Features.Checks, "Checks"), (DisbursementsConstants.Features.Disbursements, "Disbursements"), (DisbursementsConstants.Features.DirectDeposit, "Direct Deposit")],
+            [(BankingConstants.Features.Banking, "Bank Accounts"), (ChecksConstants.Features.Checks, "Checks"), (DisbursementsConstants.Features.Disbursements, "Disbursements"), (AchOriginationConstants.Features.AchOrigination, "ACH Origination"), (DisbursementsConstants.Features.DirectDeposit, "Direct Deposit"), (BankDebitsConstants.Features.BankDebits, "Bank Debits")],
             banking.Values.Select(feature => (feature.Id, feature.Name)));
         Assert.All(banking.Values, feature => Assert.Equal("Finance", feature.Category));
         Assert.Equal(["CrestApps.OrchardCore.Banking.Checks", "CrestApps.OrchardCore.Banking.Disbursements", "CrestApps.OrchardCore.Banking.DirectDeposit"], [ChecksConstants.Features.Checks, DisbursementsConstants.Features.Disbursements, DisbursementsConstants.Features.DirectDeposit]);
@@ -48,7 +50,7 @@ public sealed class BankingModuleTests
     }
 
     [Fact]
-    public void EveryChecksAndDisbursementsController_BelongsToItsFeature()
+    public void EveryControllerOfAnotherFeature_BelongsToItsFeature()
     {
         // Without [Feature], Orchard puts a controller in the module's base feature (Bank Accounts),
         // so its pages answered while Checks or Disbursements was off.
@@ -57,14 +59,18 @@ public sealed class BankingModuleTests
             .Where(type => type.Namespace != "CrestApps.OrchardCore.Banking.Controllers")
             .ToList();
 
-        Assert.Equal(4, controllers.Count);
+        Assert.Equal(8, controllers.Count);
         Assert.All(controllers, controller =>
         {
             var feature = controller.GetCustomAttribute<global::OrchardCore.Modules.FeatureAttribute>();
 
             Assert.True(feature is not null, $"{controller.Name} has no [Feature].");
             Assert.Equal(
-                controller.Namespace.Contains(".Checks.", StringComparison.Ordinal) ? ChecksConstants.Features.Checks : DisbursementsConstants.Features.Disbursements,
+                controller.Namespace.Contains(".Checks.", StringComparison.Ordinal)
+                    ? ChecksConstants.Features.Checks
+                    : controller.Namespace.Contains(".BankDebits.", StringComparison.Ordinal)
+                    ? BankDebitsConstants.Features.BankDebits
+                    : controller.Namespace.Contains(".AchOrigination.", StringComparison.Ordinal) ? AchOriginationConstants.Features.AchOrigination : DisbursementsConstants.Features.Disbursements,
                 feature.FeatureName);
         });
     }

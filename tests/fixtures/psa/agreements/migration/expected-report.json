@@ -1,0 +1,456 @@
+{
+  "schemaVersion": 1,
+  "description": "The verification reports of the two migration steps, first run and re-run. See README.md.",
+  "cases": [
+    {
+      "id": "today-agreements",
+      "description": "First run writes and verifies; a second run writes nothing and verifies again.",
+      "timeZone": "America/New_York",
+      "input": {
+        "see": "input.json"
+      },
+      "expected": {
+        "entitlements": {
+          "step": "AgreementEntitlementsFromHours",
+          "agreementsRead": 12,
+          "written": 8,
+          "writtenIds": [
+            "agr-m01",
+            "agr-m02",
+            "agr-m03",
+            "agr-m04",
+            "agr-m05",
+            "agr-m06",
+            "agr-m07",
+            "agr-m10"
+          ],
+          "skippedNoHours": 2,
+          "skippedNoHoursIds": [
+            "agr-m08",
+            "agr-m09"
+          ],
+          "skippedAlreadyMigrated": 2,
+          "skippedAlreadyMigratedIds": [
+            "agr-m11",
+            "agr-m12"
+          ],
+          "balanceChecks": 15,
+          "mismatches": 0,
+          "balances": [
+            {
+              "agreement": "agr-m01",
+              "date": "2026-12-03",
+              "before": {
+                "periodStart": "2026-12-01",
+                "periodEnd": "2026-12-31",
+                "coveredMinutes": 600,
+                "usedMinutes": 75,
+                "leftMinutes": 525,
+                "overageMinutes": 0
+              },
+              "after": {
+                "periodStart": "2026-12-01",
+                "periodEnd": "2026-12-31",
+                "coveredMinutes": 600,
+                "usedMinutes": 75,
+                "leftMinutes": 525,
+                "overageMinutes": 0
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m01",
+              "date": "2026-11-15",
+              "before": {
+                "periodStart": "2026-11-01",
+                "periodEnd": "2026-11-30",
+                "coveredMinutes": 600,
+                "usedMinutes": 630,
+                "leftMinutes": 0,
+                "overageMinutes": 30
+              },
+              "after": {
+                "periodStart": "2026-11-01",
+                "periodEnd": "2026-11-30",
+                "coveredMinutes": 600,
+                "usedMinutes": 630,
+                "leftMinutes": 0,
+                "overageMinutes": 30
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m02",
+              "date": "2026-12-03",
+              "before": {
+                "periodStart": "2026-03-01",
+                "periodEnd": "2027-02-28",
+                "coveredMinutes": 2400,
+                "usedMinutes": 2442,
+                "leftMinutes": 0,
+                "overageMinutes": 42
+              },
+              "after": {
+                "periodStart": "2026-03-01",
+                "periodEnd": "2027-02-28",
+                "coveredMinutes": 2400,
+                "usedMinutes": 2442,
+                "leftMinutes": 0,
+                "overageMinutes": 42
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m03",
+              "date": "2026-12-03",
+              "before": {
+                "periodStart": "2026-12-01",
+                "periodEnd": "2026-12-31",
+                "coveredMinutes": 300,
+                "usedMinutes": 60,
+                "leftMinutes": 240,
+                "overageMinutes": 0
+              },
+              "after": {
+                "periodStart": "2026-12-01",
+                "periodEnd": "2026-12-31",
+                "coveredMinutes": 300,
+                "usedMinutes": 60,
+                "leftMinutes": 240,
+                "overageMinutes": 0
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m03",
+              "date": "2026-11-15",
+              "before": {
+                "periodStart": "2026-11-01",
+                "periodEnd": "2026-11-30",
+                "coveredMinutes": 300,
+                "usedMinutes": 350,
+                "leftMinutes": 0,
+                "overageMinutes": 50
+              },
+              "after": {
+                "periodStart": "2026-11-01",
+                "periodEnd": "2026-11-30",
+                "coveredMinutes": 300,
+                "usedMinutes": 350,
+                "leftMinutes": 0,
+                "overageMinutes": 50
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m04",
+              "date": "2026-12-03",
+              "before": {
+                "periodStart": "2026-09-01",
+                "periodEnd": null,
+                "coveredMinutes": 1200,
+                "usedMinutes": 270,
+                "leftMinutes": 930,
+                "overageMinutes": 0
+              },
+              "after": {
+                "periodStart": "2026-09-01",
+                "periodEnd": null,
+                "coveredMinutes": 1200,
+                "usedMinutes": 270,
+                "leftMinutes": 930,
+                "overageMinutes": 0
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m05",
+              "date": "2026-12-03",
+              "before": {
+                "periodStart": "2026-12-01",
+                "periodEnd": "2026-12-31",
+                "coveredMinutes": 450,
+                "usedMinutes": 15,
+                "leftMinutes": 435,
+                "overageMinutes": 0
+              },
+              "after": {
+                "periodStart": "2026-12-01",
+                "periodEnd": "2026-12-31",
+                "coveredMinutes": 450,
+                "usedMinutes": 15,
+                "leftMinutes": 435,
+                "overageMinutes": 0
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m05",
+              "date": "2026-11-15",
+              "before": {
+                "periodStart": "2026-11-01",
+                "periodEnd": "2026-11-30",
+                "coveredMinutes": 450,
+                "usedMinutes": 465,
+                "leftMinutes": 0,
+                "overageMinutes": 15
+              },
+              "after": {
+                "periodStart": "2026-11-01",
+                "periodEnd": "2026-11-30",
+                "coveredMinutes": 450,
+                "usedMinutes": 465,
+                "leftMinutes": 0,
+                "overageMinutes": 15
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m06",
+              "date": "2026-12-03",
+              "before": {
+                "periodStart": "2026-12-01",
+                "periodEnd": "2026-12-31",
+                "coveredMinutes": 240,
+                "usedMinutes": 0,
+                "leftMinutes": 240,
+                "overageMinutes": 0
+              },
+              "after": {
+                "periodStart": "2026-12-01",
+                "periodEnd": "2026-12-31",
+                "coveredMinutes": 240,
+                "usedMinutes": 0,
+                "leftMinutes": 240,
+                "overageMinutes": 0
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m06",
+              "date": "2026-11-15",
+              "before": {
+                "periodStart": "2026-11-01",
+                "periodEnd": "2026-11-30",
+                "coveredMinutes": 240,
+                "usedMinutes": 300,
+                "leftMinutes": 0,
+                "overageMinutes": 60
+              },
+              "after": {
+                "periodStart": "2026-11-01",
+                "periodEnd": "2026-11-30",
+                "coveredMinutes": 240,
+                "usedMinutes": 300,
+                "leftMinutes": 0,
+                "overageMinutes": 60
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m07",
+              "date": "2026-12-03",
+              "before": {
+                "periodStart": "2026-01-01",
+                "periodEnd": "2026-06-30",
+                "coveredMinutes": 600,
+                "usedMinutes": 630,
+                "leftMinutes": 0,
+                "overageMinutes": 30
+              },
+              "after": {
+                "periodStart": "2026-01-01",
+                "periodEnd": "2026-06-30",
+                "coveredMinutes": 600,
+                "usedMinutes": 630,
+                "leftMinutes": 0,
+                "overageMinutes": 30
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m10",
+              "date": "2026-12-03",
+              "before": {
+                "periodStart": "2026-12-01",
+                "periodEnd": "2026-12-31",
+                "coveredMinutes": 120,
+                "usedMinutes": 6,
+                "leftMinutes": 114,
+                "overageMinutes": 0
+              },
+              "after": {
+                "periodStart": "2026-12-01",
+                "periodEnd": "2026-12-31",
+                "coveredMinutes": 120,
+                "usedMinutes": 6,
+                "leftMinutes": 114,
+                "overageMinutes": 0
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m10",
+              "date": "2026-11-15",
+              "before": {
+                "periodStart": "2026-11-01",
+                "periodEnd": "2026-11-30",
+                "coveredMinutes": 120,
+                "usedMinutes": 102,
+                "leftMinutes": 18,
+                "overageMinutes": 0
+              },
+              "after": {
+                "periodStart": "2026-11-01",
+                "periodEnd": "2026-11-30",
+                "coveredMinutes": 120,
+                "usedMinutes": 102,
+                "leftMinutes": 18,
+                "overageMinutes": 0
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m11",
+              "date": "2026-12-03",
+              "before": {
+                "periodStart": "2026-02-01",
+                "periodEnd": null,
+                "coveredMinutes": 900,
+                "usedMinutes": 1000,
+                "leftMinutes": 0,
+                "overageMinutes": 100
+              },
+              "after": {
+                "periodStart": "2026-02-01",
+                "periodEnd": null,
+                "coveredMinutes": 900,
+                "usedMinutes": 1000,
+                "leftMinutes": 0,
+                "overageMinutes": 100
+              },
+              "match": true
+            },
+            {
+              "agreement": "agr-m12",
+              "date": "2026-12-03",
+              "before": {
+                "periodStart": "2026-04-01",
+                "periodEnd": null,
+                "coveredMinutes": 720,
+                "usedMinutes": 300,
+                "leftMinutes": 420,
+                "overageMinutes": 0
+              },
+              "after": {
+                "periodStart": "2026-04-01",
+                "periodEnd": null,
+                "coveredMinutes": 720,
+                "usedMinutes": 300,
+                "leftMinutes": 420,
+                "overageMinutes": 0
+              },
+              "match": true
+            }
+          ]
+        },
+        "coverage": {
+          "step": "AgreementCoverageFromTicketTerms",
+          "agreementsRead": 12,
+          "written": 8,
+          "writtenIds": [
+            "agr-m01",
+            "agr-m02",
+            "agr-m03",
+            "agr-m05",
+            "agr-m06",
+            "agr-m07",
+            "agr-m08",
+            "agr-m11"
+          ],
+          "skippedNoTerms": 3,
+          "skippedNoTermsIds": [
+            "agr-m04",
+            "agr-m09",
+            "agr-m10"
+          ],
+          "skippedAlreadyMigrated": 1,
+          "skippedAlreadyMigratedIds": [
+            "agr-m12"
+          ],
+          "probeCount": 7,
+          "coverageChanges": 1,
+          "probes": [
+            {
+              "probe": "acme-hw-incident",
+              "before": "agr-m01",
+              "after": "agr-m02",
+              "afterReason": "most-specific",
+              "changed": true
+            },
+            {
+              "probe": "acme-service-request",
+              "before": "agr-m01",
+              "after": "agr-m01",
+              "afterReason": "only-match",
+              "changed": false
+            },
+            {
+              "probe": "globex-service-incident",
+              "before": "agr-m03",
+              "after": "agr-m03",
+              "afterReason": "only-match",
+              "changed": false
+            },
+            {
+              "probe": "globex-service-task",
+              "before": null,
+              "after": null,
+              "afterReason": "not-covered",
+              "changed": false
+            },
+            {
+              "probe": "initech-incident-case",
+              "before": "agr-m05",
+              "after": "agr-m05",
+              "afterReason": "only-match",
+              "changed": false
+            },
+            {
+              "probe": "hooli-service-incident",
+              "before": null,
+              "after": null,
+              "afterReason": "not-covered",
+              "changed": false
+            },
+            {
+              "probe": "wayne-change",
+              "before": "agr-m11",
+              "after": "agr-m11",
+              "afterReason": "earliest-start",
+              "changed": false
+            }
+          ]
+        },
+        "entitlementsRerun": {
+          "step": "AgreementEntitlementsFromHours",
+          "agreementsRead": 12,
+          "written": 0,
+          "skippedNoHours": 2,
+          "skippedAlreadyMigrated": 10,
+          "balanceChecks": 15,
+          "mismatches": 0
+        },
+        "coverageRerun": {
+          "step": "AgreementCoverageFromTicketTerms",
+          "agreementsRead": 12,
+          "written": 0,
+          "skippedNoTerms": 3,
+          "skippedAlreadyMigrated": 9,
+          "probeCount": 7,
+          "coverageChanges": 1
+        }
+      }
+    }
+  ]
+}

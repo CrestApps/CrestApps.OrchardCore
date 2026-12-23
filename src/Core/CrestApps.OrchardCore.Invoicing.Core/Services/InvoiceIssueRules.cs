@@ -27,7 +27,8 @@ public static class InvoiceIssueRules
                 continue;
             }
 
-            if (line.Quantity <= 0m)
+            // One that is counted for each period may count nothing today.
+            if (line.Quantity < 0m || line.Quantity == 0m && line.EstimateOptions?.Recurrence is not { IsCounted: true })
             {
                 errors.Add(new InvoiceIssueError(InvoiceIssueErrorCode.InvalidQuantity, line.Id));
             }

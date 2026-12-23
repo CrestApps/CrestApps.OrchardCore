@@ -28,18 +28,9 @@
         <div class="ocat-wrapper">
             <label asp-for="ApiKey" class="ocat-label @(!Model.HasApiKey ? "ocat-label-required" : "")">@T["API key"]</label>
             <div class="ocat-end">
-                <input asp-for="ApiKey" type="password" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+                <secret-input asp-for="ApiKey" secret-name="HttpApiTool.ApiKey" />
                 <span asp-validation-for="ApiKey" class="text-danger"></span>
-                <span class="hint">
-                    @if (Model.HasApiKey)
-                    {
-                        @T["An API key is already stored. Leave this field empty to keep it."]
-                    }
-                    else
-                    {
-                        @T["The API key sent with every request. It is encrypted before it is stored."]
-                    }
-                </span>
+                <span class="hint">@T["The API key sent with every request."]</span>
             </div>
         </div>
     </div>
@@ -48,18 +39,9 @@
         <div class="ocat-wrapper">
             <label asp-for="BearerToken" class="ocat-label @(!Model.HasBearerToken ? "ocat-label-required" : "")">@T["Bearer token"]</label>
             <div class="ocat-end">
-                <input asp-for="BearerToken" type="password" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+                <secret-input asp-for="BearerToken" secret-name="HttpApiTool.BearerToken" />
                 <span asp-validation-for="BearerToken" class="text-danger"></span>
-                <span class="hint">
-                    @if (Model.HasBearerToken)
-                    {
-                        @T["A bearer token is already stored. Leave this field empty to keep it."]
-                    }
-                    else
-                    {
-                        @T["The token sent in the Authorization header. It is encrypted before it is stored."]
-                    }
-                </span>
+                <span class="hint">@T["The token sent in the Authorization header."]</span>
             </div>
         </div>
     </div>
@@ -77,18 +59,15 @@
         <div class="ocat-wrapper">
             <label asp-for="Password" class="ocat-label">@T["Password"]</label>
             <div class="ocat-end">
-                <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+                <secret-input asp-for="Password" secret-name="HttpApiTool.Password" />
                 <span asp-validation-for="Password" class="text-danger"></span>
-                <span class="hint">
-                    @if (Model.HasPassword)
-                    {
-                        @T["A password is already stored. Leave this field empty to keep it."]
-                    }
-                    else
-                    {
-                        @T["The password is encrypted before it is stored."]
-                    }
-                </span>
+                @if (Model.HasPassword)
+                {
+                    <div class="form-check mt-1">
+                        <input asp-for="RemovePassword" type="checkbox" class="form-check-input" />
+                        <label asp-for="RemovePassword" class="form-check-label">@T["Remove the saved password"]</label>
+                    </div>
+                }
             </div>
         </div>
     </div>
@@ -114,17 +93,15 @@
         <div class="ocat-wrapper">
             <label asp-for="ClientSecret" class="ocat-label">@T["Client secret"]</label>
             <div class="ocat-end">
-                <input asp-for="ClientSecret" type="password" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
-                <span class="hint">
-                    @if (Model.HasClientSecret)
-                    {
-                        @T["A client secret is already stored. Leave this field empty to keep it."]
-                    }
-                    else
-                    {
-                        @T["The client secret is encrypted before it is stored."]
-                    }
-                </span>
+                <secret-input asp-for="ClientSecret" secret-name="HttpApiTool.ClientSecret" />
+                <span asp-validation-for="ClientSecret" class="text-danger"></span>
+                @if (Model.HasClientSecret)
+                {
+                    <div class="form-check mt-1">
+                        <input asp-for="RemoveClientSecret" type="checkbox" class="form-check-input" />
+                        <label asp-for="RemoveClientSecret" class="form-check-label">@T["Remove the saved secret"]</label>
+                    </div>
+                }
             </div>
         </div>
 

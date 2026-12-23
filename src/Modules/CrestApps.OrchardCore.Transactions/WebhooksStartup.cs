@@ -26,5 +26,6 @@ public sealed class WebhooksStartup : StartupBase
         services.AddWebhookEvent(TransactionsConstants.WebhookEvents.Canceled, "Transaction canceled", "Transactions");
         services.AddWebhookEvent(TransactionsConstants.WebhookEvents.Refunded, "Transaction refunded", "Transactions");
         services.AddWebhookEvent(TransactionsConstants.WebhookEvents.EntryReversed, "Transaction entry taken back", "Transactions");
+        services.AddWebhookEvent(TransactionsConstants.WebhookEvents.PaymentReturned, "Transaction payment returned", "Transactions");
     }
 }

@@ -1,0 +1,3 @@
+@model ShapeViewModel<FollowUp>
+
+<a asp-action="Display" asp-controller="FollowUps" asp-route-area="@FollowUpsConstants.Features.FollowUps" asp-route-id="@Model.Value.ItemId" class="btn btn-primary btn-sm">@T["View"]</a>

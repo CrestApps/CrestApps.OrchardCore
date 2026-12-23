@@ -2,7 +2,6 @@ using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.DncRegistry.Models;
 using CrestApps.OrchardCore.DncRegistry.ViewModels;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
@@ -25,7 +24,7 @@ public sealed class UsaFtcDncRegistrySettingsDisplayDriver : SiteDisplayDriver<U
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
@@ -37,12 +36,12 @@ public sealed class UsaFtcDncRegistrySettingsDisplayDriver : SiteDisplayDriver<U
     public UsaFtcDncRegistrySettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<UsaFtcDncRegistrySettingsDisplayDriver> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -53,7 +52,8 @@ public sealed class UsaFtcDncRegistrySettingsDisplayDriver : SiteDisplayDriver<U
     {
         return Initialize<UsaFtcDncRegistrySettingsViewModel>("UsaFtcDncRegistrySettings_Edit", viewModel =>
         {
-            viewModel.HasApiKey = ProtectedSettingExtensions.HasSecret(settings.ProtectedApiKey);
+            viewModel.ApiKey = settings.StoredApiKey.ToInput();
+            viewModel.HasApiKey = settings.StoredApiKey.IsSet;
             viewModel.OrganizationId = settings.OrganizationId;
             viewModel.BaseUrl = settings.BaseUrl;
         }).Location(l => l.Zone("Content", "5").Card(_connectionSource, "10"))
@@ -89,9 +89,9 @@ public sealed class UsaFtcDncRegistrySettingsDisplayDriver : SiteDisplayDriver<U
             context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.BaseUrl), S["Base URL is required."]);
         }
 
-        settings.ProtectedApiKey = _dataProtectionProvider.ApplySecret(ProtectorPurpose, settings.ProtectedApiKey, viewModel.ApiKey);
+        (settings.ProtectedApiKey, settings.ApiKeySecretName) = await _serviceProvider.ApplySecretAsync(ProtectorPurpose, settings.StoredApiKey, viewModel.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(viewModel.ApiKey)}");
 
-        if (!ProtectedSettingExtensions.HasSecret(settings.ProtectedApiKey))
+        if (!settings.StoredApiKey.IsSet)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.ApiKey), S["API key is required."]);
         }

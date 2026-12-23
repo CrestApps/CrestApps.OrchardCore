@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Transactions.Models;
@@ -6,6 +5,7 @@ using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 
@@ -19,7 +19,7 @@ public sealed class InvoiceAutoCharge : IInvoiceObserver, ITransactionEventHandl
     private readonly ITransactionManager _transactions;
     private readonly IInvoiceStore _invoices;
     private readonly IClock _clock;
-    private readonly ILocalClock _localClock;
+    private readonly ISiteService _siteService;
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
@@ -27,14 +27,14 @@ public sealed class InvoiceAutoCharge : IInvoiceObserver, ITransactionEventHandl
         ITransactionManager transactions,
         IInvoiceStore invoices,
         IClock clock,
-        ILocalClock localClock,
+        ISiteService siteService,
         IServiceProvider serviceProvider,
         ILogger<InvoiceAutoCharge> logger)
     {
         _transactions = transactions;
         _invoices = invoices;
         _clock = clock;
-        _localClock = localClock;
+        _siteService = siteService;
         _serviceProvider = serviceProvider;
         _logger = logger;
     }
@@ -42,16 +42,33 @@ public sealed class InvoiceAutoCharge : IInvoiceObserver, ITransactionEventHandl
     /// <inheritdoc/>
     public async Task IssuedAsync(Invoice invoice, CancellationToken cancellationToken = default)
     {
-        // A payment schedule is charged payment by payment by its installment plan.
-        if (invoice?.Schedule is { Count: > 0 })
+        // A payment schedule is charged payment by payment by its installment plan, or handed back here by
+        // InvoiceScheduleStarter when it can't be set.
+        if (invoice is not { AutoCharge: true, Schedule: not { Count: > 0 } })
         {
             return;
         }
 
-        if (invoice is not { AutoCharge: true } ||
-            string.IsNullOrEmpty(invoice.TransactionId) ||
-            _serviceProvider.GetService<ISavedPaymentMethodChargeService>() is not { } charges)
+        await ChargeOrSendAsync(invoice, cancellationToken);
+    }
+
+    /// <summary>
+    /// Charges the whole of what an issued invoice owes to the payer's default payment method, now or on its due date, or
+    /// sends the invoice to be paid when nothing can be charged.
+    /// </summary>
+    /// <param name="invoice">The issued invoice.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    internal async Task ChargeOrSendAsync(Invoice invoice, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(invoice.TransactionId))
         {
+            return;
+        }
+
+        if (_serviceProvider.GetService<ISavedPaymentMethodChargeService>() is not { } charges)
+        {
+            await SendAsync(invoice.ItemId, cancellationToken);
+
             return;
         }
 
@@ -68,17 +85,18 @@ public sealed class InvoiceAutoCharge : IInvoiceObserver, ITransactionEventHandl
 
         if (invoice.DueDate is { } dueDate && invoice.IssueDate is { } issueDate && dueDate > issueDate)
         {
-            var dueStart = await _localClock.ToUtcLenientAsync(dueDate.ToDateTime(TimeOnly.MinValue));
+            var dueStart = await SiteDates.ToUtcAsync(_siteService, _clock, dueDate);
 
             chargeOn = dueStart > now ? dueStart : now;
         }
+
         var scheduled = await charges.ScheduleAsync(transaction.ItemId, savedPaymentMethodId: null, chargeOn, cancellationToken);
 
         if (!scheduled.Succeeded)
         {
             if (_logger.IsEnabled(LogLevel.Information))
             {
-                _logger.LogInformation("Invoice '{InvoiceId}' was not charged to a saved card ({Reason}); it is sent to be paid instead.", invoice.ItemId, string.Join(" ", scheduled.Errors));
+                _logger.LogInformation("Invoice '{InvoiceId}' was not charged to a saved payment method ({Reason}); it is sent to be paid instead.", invoice.ItemId, string.Join(" ", scheduled.Errors));
             }
 
             await SendAsync(invoice.ItemId, cancellationToken);
@@ -111,7 +129,12 @@ public sealed class InvoiceAutoCharge : IInvoiceObserver, ITransactionEventHandl
         await SendAsync(invoice.ItemId, cancellationToken);
     }
 
-    private async Task SendAsync(string invoiceId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Sends an issued invoice to the customer to pay.
+    /// </summary>
+    /// <param name="invoiceId">The identifier of the invoice.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    internal async Task SendAsync(string invoiceId, CancellationToken cancellationToken)
     {
         if (_serviceProvider.GetService<IInvoiceSender>() is not { } sender)
         {

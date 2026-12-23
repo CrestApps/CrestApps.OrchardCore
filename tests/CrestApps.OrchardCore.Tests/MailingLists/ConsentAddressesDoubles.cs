@@ -3,6 +3,7 @@ using System.Text;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Models;
+using CrestApps.OrchardCore.Signatures.Core.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Hosting;
 using Moq;
@@ -25,7 +26,7 @@ internal static class ConsentAddressesDoubles
         var siteService = new Mock<ISiteService>();
         siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site.Object);
 
-        return new MailingListConsentAddresses(Protector(), siteService.Object);
+        return new MailingListConsentAddresses(new EvidenceAddresses(Protector()), siteService.Object);
     }
 
     public static RemoteAddressProtector Protector()

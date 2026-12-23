@@ -4,11 +4,14 @@ using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
+using CrestApps.OrchardCore.Signatures.Core.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Invoicing.Controllers;
 
@@ -17,6 +20,7 @@ namespace CrestApps.OrchardCore.Invoicing.Controllers;
 /// declines it while it is valid. No sign-in is needed.
 /// </summary>
 [Feature(InvoicingConstants.Features.Estimates)]
+[RateLimitGroup(InvoicingConstants.EstimatePublicRateLimitGroup)]
 public sealed class EstimateController : Controller
 {
     private readonly EstimateShareLinkService _links;
@@ -55,17 +59,30 @@ public sealed class EstimateController : Controller
             return View("Invalid");
         }
 
+        // An estimate another module has signed opens on that module's page.
+        foreach (var provider in HttpContext.RequestServices.GetServices<IEstimatePageProvider>())
+        {
+            if (await provider.GetPageUrlAsync(estimate, token, HttpContext.RequestAborted) is { Length: > 0 } pageUrl)
+            {
+                return LocalRedirect(pageUrl);
+            }
+        }
+
         var today = await GetTodayAsync();
         var expired = estimate.Status == EstimateStatus.Expired || estimate.Status == EstimateStatus.Sent && estimate.ExpiryDate is { } expiry && expiry < today;
+
+        var document = await builder.BuildAsync(estimate, HttpContext.RequestAborted);
 
         return View(new EstimatePublicViewModel
         {
             Estimate = estimate,
-            Document = await builder.BuildAsync(estimate, HttpContext.RequestAborted),
+            Document = document,
+            DocumentSha256 = AssentHashing.Sha256(EstimateAcceptanceText.Write(estimate, document)),
             Token = token,
             PdfUrl = Url.RouteUrl(InvoicingConstants.RouteNames.EstimateView + "Pdf", new { token }),
-            CanAnswer = estimate.Status == EstimateStatus.Sent && !expired,
+            CanAnswer = estimate.Status == EstimateStatus.Sent && !expired && !estimate.RequiresSignature,
             IsExpired = expired,
+            AcceptanceStatement = GetAcceptanceStatement(estimate),
         });
     }
 
@@ -91,7 +108,7 @@ public sealed class EstimateController : Controller
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Accept(string token, string name)
+    public async Task<IActionResult> Accept(string token, string name, string shown)
     {
         var estimate = await FindAsync(token);
 
@@ -103,8 +120,11 @@ public sealed class EstimateController : Controller
         var result = await _commands.AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest
         {
             Name = name,
-            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+            IpAddress = (await HttpContext.RequestServices.GetRequiredService<IClientIPAddressAccessor>().GetIPAddressAsync())?.ToString(),
+            UserAgent = Request.Headers.UserAgent.ToString(),
             UserId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null,
+            StatementShown = GetAcceptanceStatement(estimate),
+            DocumentShownSha256 = shown,
             Today = await GetTodayAsync(),
         }, HttpContext.RequestAborted);
 
@@ -161,12 +181,17 @@ public sealed class EstimateController : Controller
         }
     }
 
+    // One place, so the evidence of an acceptance keeps the very statement the page shows. An estimate without terms shows
+    // none.
+    private string GetAcceptanceStatement(Estimate estimate)
+        => string.IsNullOrWhiteSpace(estimate.Terms) ? null : H["By accepting, you agree to the terms printed on the estimate."].Value;
+
     private async Task<Estimate> FindAsync(string token)
     {
         var id = _links.GetEstimateId(token);
 
-        // A draft has no public page.
-        return string.IsNullOrEmpty(id) || await _estimates.FindByIdAsync(id, HttpContext.RequestAborted) is not { } estimate || estimate.Status == EstimateStatus.Draft
+        // One that was never sent has no public page.
+        return string.IsNullOrEmpty(id) || await _estimates.FindByIdAsync(id, HttpContext.RequestAborted) is not { } estimate || !EstimatePortalService.IsSent(estimate)
             ? null
             : estimate;
     }

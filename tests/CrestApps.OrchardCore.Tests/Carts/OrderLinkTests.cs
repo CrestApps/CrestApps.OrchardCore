@@ -49,7 +49,7 @@ public sealed class OrderLinkTests
         var url = await service.CreateUrlAsync(new Order { ItemId = "order-1" });
         var token = Uri.UnescapeDataString(url["https://store.test/orders/view/".Length..]);
 
-        Assert.Null(service.GetOrderId(token[..^2] + (token.EndsWith('A') ? "BB" : "AA")));
+        Assert.Null(service.GetOrderId(AlteredToken.Of(token)));
         Assert.Null(service.GetOrderId("not-a-token"));
         Assert.Null(service.GetOrderId(null));
     }

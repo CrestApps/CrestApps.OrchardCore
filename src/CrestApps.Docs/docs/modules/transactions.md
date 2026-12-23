@@ -117,6 +117,23 @@ its due date (`SendUpcomingReminderAsync`). A transaction that will be collected
 installment charged to a saved card — carries a `TransactionAutoCollection` describing the card, and its notice
 says which card will be charged and when instead of asking the owner to pay.
 
+**When someone else owes it.** A buyer who ordered for an account owns the transaction, but the account owes it. A
+reminder or invoice that asks for a payment then goes to the payer's billing contacts (`TransactionBillingContacts`): the
+users who manage its billing (`PartyAccess.Billing`), or else the e-mail address of its [billing profile](parties.md). The
+buyer gets it only when the payer has none. A guest owner reached at the payer's own contact (`Transaction.PayerContact`),
+such as the bill-to contact of an invoice, still gets it. The notice that a payment will be charged goes to both: the
+billing contacts, and the buyer. The buyer isn't told which payment method pays, unless it is their own or they manage the
+payer's billing, and the billing contacts aren't told of one the buyer's own checkout kept
+(`TransactionPaymentMethodOwners.MayBeNamedToAsync`). A failed charge on the timeline of the buyer's page doesn't name it
+either. The same rule decides whether the export of a person's data names it.
+
+**When nobody can be told.** An account may have no billing contact, and its debt no buyer to reach, such as a work order
+that names only the contact at the job. The first notice that finds nobody records a payment issue
+(`PaymentIssueKinds.PayerNotTold`) and a note on the transaction, once (`Transaction.PayerNotToldUtc`). This covers
+reminders, invoices, receipts, refund notices and installment plan notices. A module that sends its own payment notice
+calls `IUnreachablePayerReporter.ReportAsync(transaction)` when it wasn't delivered; it does nothing when there was somebody
+to send it to, such as when the e-mail service failed.
+
 **Staged reminders.** `TransactionReminderSettings.Steps` lists the days, relative to the due date, a reminder is sent
 on, such as `[-3, 0, 7, 14, 30]`. When it is set it replaces the first delay, interval, maximum and upcoming reminder:
 `TransactionReminderSchedule.GetDueStep` gives the latest step whose day has come and that was not sent
@@ -138,24 +155,40 @@ A step before the due date is sent as the upcoming notice, the others as reminde
 `ISavedPaymentMethodChargeService` (`DefaultSavedPaymentMethodChargeService`, in the module) is the one
 charge-and-retry path for every debt collected with a card: invoices charged automatically, installment plan payments
 and booking balances. It charges a transaction on a day and retries a declined card. The charge is
-`Transaction.AutoCharge` (`TransactionAutoCharge`): the card (`SavedPaymentMethodId`, one of the owner's saved cards, or
-`SourceSessionId`, the checkout that kept it, which also reaches a guest's card), the next attempt, the declined
+`Transaction.AutoCharge` (`TransactionAutoCharge`): the card (`SavedPaymentMethodId`, a saved payment method
+someone chose, or `SourceSessionId`, the checkout that kept it, which also reaches a guest's card; with neither, the
+payer's default on the day it is charged, `ChargesDefaultPaymentMethod`), the next attempt, the day it was planned for when it is charged early (`PlannedUtc`), the declined
 attempts so far, and the debt's own retry days (`RetryDays`, `null` for the reminder settings' ones, empty for none). A
 module that owns a schedule sets it as the charge's inputs: installment plans their payments' due dates and
 `InstallmentPlanSettings.RetryDays`, Bookings the balance's due date and `[1, 1]`.
 
 | Member | What it does |
 | --- | --- |
-| `ScheduleAsync(id, savedPaymentMethodId, chargeOnUtc)` | Sets `Transaction.AutoCharge` (the card, the next attempt) and `AutoCollection` (the card's description, so the upcoming notice names it). `savedPaymentMethodId` `null` takes the owner's default card (`ISavedPaymentMethodStore.GetDefaultAsync`); refused when the owner kept none that can be charged, or without the Checkout feature. |
-| `ScheduleAsync(SavedPaymentMethodChargeRequest)` | The same with every input: `SavedPaymentMethodId` or `SourceSessionId` (the checkout's owner must be the transaction's, a guest's for a guest's transaction), `ChargeOnUtc` and `RetryDays`. It replaces any charge before, so its declined attempts count from zero. A module that creates the transaction can instead set `Transaction.AutoCharge` before saving it, as installment plans and booking balances do. |
-| `ChargeAsync(id)` | Charges now through `ChargeSavedPaymentMethodAsync`, or `ChargeKeptPaymentMethodAsync` for a card a checkout kept. `Succeeded` or `Pending` removes the charge. `Declined` counts an attempt and moves the next one by the charge's `RetryDays`, or else `ChargeRetryDays` (`[1, 3, 5]` by default, **Retry a declined card after (days)** in the settings), and raises `ITransactionEventHandler.AutoChargeDeclinedAsync` with the next attempt; the reason kept is the provider's own, from the failed charge on the timeline. `Failed` (the provider couldn't be reached) tries again in an hour without counting. `RequiresAuthentication`, a refusal before the provider was asked, or a decline with no retry left hands the transaction to its owner: the charge and `AutoCollection` are removed, a note is added, a `PaymentIssueKinds.AutoChargeFailed` payment issue is recorded, and `ITransactionEventHandler.AutoChargeAbandonedAsync` is raised so the module that owns the debt sends its own notice. |
-| `ChargeDueAsync(utcNow)` | Charges up to 100 transactions whose next attempt is due (`TransactionIndex.AutoChargeNextAttemptUtc`), each in a unit of work of its own. The **Saved card charges** background task calls it every hour, at half past. |
+| `ScheduleAsync(id, savedPaymentMethodId, chargeOnUtc)` | Sets `Transaction.AutoCharge` (the card, the next attempt) and `AutoCollection` (the card's description, so the upcoming notice names it). `savedPaymentMethodId` `null` charges the default payment method of the first party that pays the transaction and keeps one: its payer, then the parties that pay for the payer (see [Who pays](checkout.md#who-pays-payer-resolution)). That default is looked up again when it is charged, so **Make default** and **Remove** act on charges already scheduled, and the upcoming notice, the transaction's admin page and the `getTransaction` AI tool name the default of the moment, or say that no payment method is left to charge. When the default is removed just as it is charged, the one that takes its place is charged. Refused when none of them keeps one that can be charged now, or without the Checkout feature. |
+| `ScheduleAsync(SavedPaymentMethodChargeRequest)` | The same with every input: `SavedPaymentMethodId` or `SourceSessionId` (the checkout's owner must be the transaction's, a guest's for a guest's transaction), `ChargeOnUtc` and `RetryDays`. It replaces any charge before, so its declined attempts count from zero. A charge made before the day it was planned for sets `PlannedUtc` to that day: when it isn't taken, at once or days later, it is charged again on that day, without using up a retry. A module that creates the transaction can instead set `Transaction.AutoCharge` before saving it, as installment plans and booking balances do. |
+| `ChargeAsync(id)` | Charges now through `ChargeSavedPaymentMethodAsync`, or `ChargeKeptPaymentMethodAsync` for a card a checkout kept. `Succeeded` removes the charge. `Pending` keeps it, with its retries: a payment is being processed or its outcome is unknown, so `ProcessingAttemptId` and `ProcessingSinceUtc` are set, nothing new is charged, and it is looked at again every hour. `Declined` counts an attempt and moves the next one by the charge's `RetryDays`, or else `ChargeRetryDays` (`[1, 3, 5]` by default, **Retry a declined charge after (days)** in the settings), and raises `ITransactionEventHandler.AutoChargeDeclinedAsync` with the next attempt; the reason kept is the provider's own, from the failed charge on the timeline. A decline whose `FailureKind` is `MethodInvalid` or `AuthorizationRevoked` isn't retried. `Failed` (the provider said that nothing was charged, without saying anything about the payment method) tries again in an hour without counting. So does a [suspended](checkout.md#kept-payment-methods) payment method, which its provider is checking again (`TransactionCommandResult.IsMethodSuspended`); after a week of that a payment issue is recorded, once. `RequiresAuthentication`, a refusal before the provider was asked, or a decline with no retry left, hands the transaction to its owner: the charge and `AutoCollection` are removed, a note is added, a `PaymentIssueKinds.AutoChargeFailed` payment issue is recorded, and `ITransactionEventHandler.AutoChargeAbandonedAsync` is raised so the module that owns the debt sends its own notice. |
+| `ResolveAsync(id, attemptId)` | Records what became of a payment that was being processed: paid, retried or handed to the payer. The checkout calls it when a [late outcome](checkout.md#payments-that-take-days-and-answers-that-never-come) arrives. |
+| `ChargeDueAsync(utcNow)` | Charges up to 100 transactions whose next attempt is due (`TransactionIndex.AutoChargeNextAttemptUtc`), the longest due first, each in a unit of work of its own, so one that fails or times out doesn't keep the others from being charged. Each is charged with `ChargeIfDueAsync(id, utcNow)`, which is `ChargeAsync` for a charge that is still due: one that was declined, moved or canceled after the run listed it is skipped. There is no age limit: a charge that has been due for weeks is made. The **Saved card charges** background task calls it every hour, at half past. |
 | `CancelAsync(id)` | Removes the scheduled charge; the owner pays themselves. The transaction page's **Cancel the charge** button calls it. |
+
+:::warning[Overdue charges are made as soon as the task runs again]
+When the **Saved card charges** task hasn't run or has failed for a while, its next runs make every scheduled charge that became due in the meantime, up to 100 an hour. If you collected some of those balances another way, record the payments with **Record payment** first. On the transactions that must not be charged any more, choose **Cancel the charge**.
+:::
+
+A module can have a charge of its debts wait with an `ITransactionChargeHold`, registered with `TryAddEnumerable`:
+`GetReasonAsync(transaction)` says why it must not be charged now, or `null`. It is asked right before the payment method is
+charged. A charge that is held stays scheduled and is looked at again an hour later; nothing failed and no retry is
+used up. `AutoChargeHeldAsync(transaction, reason)` is raised once, when it starts to wait (`TransactionAutoCharge.HeldSinceUtc`),
+so the module that has it wait can ask the customer to pay another way. The caller finds the reason in
+`SavedPaymentMethodChargeResult.HeldReason`. A hold takes nothing back: a charge that was sent to the provider before
+(`ProcessingAttemptId`) can still take the money, and is followed while it is held: `ITransactionCommandService.FinishChargeAsync` asks the provider about it, and repeats one it never answered with its own
+idempotency key, but starts no other. The hold only reads: the transaction is locked. [Agreement Billing](agreements-invoicing.md) holds the charges of agreements this way.
 
 Each command takes the lock `Transactions:AutoCharge:{id}`. The ledger's charge commands
 (`ChargeSavedPaymentMethodAsync`, `ChargeKeptPaymentMethodAsync`) first apply any succeeded payment attempt for the
 transaction that is not on it yet (`ITransactionSettlementService`), so money a provider took whose recording was
 interrupted is never charged a second time, and they finish a charge still settling instead of starting another.
+See [Payments being processed](#payments-being-processed) for a charge that takes days or that the provider never answered.
 `CheckoutKeptPaymentMethods.ReadAsync` (Checkout.Abstractions) reads the card a checkout kept from its settled attempts.
 
 ### Payment receipts
@@ -239,7 +272,7 @@ refund of a whole payment that settled several transactions is split back over t
 | `RecordPaymentAsync(id, TransactionPaymentRequest)` | Records money received outside the site with its payment method and received time. Money above what is owed is returned in `UnappliedAmount`, or, with `CreditExcess`, added to the payer's [customer credit](#customer-credit) (`TransactionEvent.CreditedAmount`, `TransactionCommandResult.CreditedAmount`). |
 | `ApplyCreditAsync(id, amount, note)` | Pays toward the transaction with the payer's [customer credit](#customer-credit): spends the amount, or what is owed when that is less, and records it as a payment with the settlement method `customer-credit`. Refused when the credit is less than the amount. |
 | `MarkPaidAsync(id, note)` | Records what is still owed as an offline payment and marks the transaction `Paid`. |
-| `CancelAsync(id, reason)` | Cancels a collectable transaction; the reason goes to `TransactionEvent.Reason` and `ITransactionEventHandler.CanceledAsync`. |
+| `CancelAsync(id, reason)` | Cancels a collectable transaction with no [payment being processed](#payments-being-processed); the reason goes to `TransactionEvent.Reason` and `ITransactionEventHandler.CanceledAsync`. |
 | `AdjustAsync(id, amount, kind, reason)` | Lowers what is owed without money being received. `kind` is a `TransactionAdjustmentKind`: `Discount`, `Waiver`, `Credit` or `WriteOff`. Adds to `Transaction.AmountAdjusted` and records a `TransactionEventType.Adjusted` event (`Amount`, `AdjustmentKind`, `Reason`). An adjustment can never exceed `OutstandingAmount`. When nothing is left to pay, the transaction becomes `Paid` with `SettlementMethod = "adjusted"`, so it is never reminded. No payment handler runs, because no money moved. Adjustments are printed as negative lines on the invoice and noted on each receipt. |
 | `SendInvoiceAsync(id)` | Issues the invoice number when there is none and sends an *Invoice INV-1001* notice (not a reminder) with the pay link, through `ITransactionReminderService.SendInvoiceAsync`. It records a `TransactionEventType.InvoiceSent` event and counts as the first notice (`ReminderCount` and `LastReminderSentUtc`). Needs the **Transaction Reminders** feature; refused for a transaction collected automatically (`AutoCollection`). |
 | `RefundAsync(id, amount?, reason)` | Finds the confirmed payment attempts made for the transaction (from its timeline and `IPaymentAttemptStore.GetByReferenceAsync("Transaction", id)`), and refunds them through `ICheckoutRefundService`, newest first, each up to what it still has to give back, until `amount` (or everything refundable when `null`) is refunded. Attempts from a provider that defers payment, or with a refund waiting for manual settlement, are skipped. From a payment that settled several transactions at once, only this transaction's share can be refunded, and the refund names this transaction. An amount above what can be refunded is refused before anything is refunded. `IPaymentRefundHandler` then records each refund on the transaction. Needs the **Checkout** feature. |
@@ -287,7 +320,7 @@ public sealed class RegistrationPayments
 
 `ChargeSavedPaymentMethodAsync` lets a module collect a transaction from the card its owner agreed to keep, for example to renew a subscription charged to the card on file, and fall back to the invoice when that doesn't work:
 
-1. It refuses, without contacting the provider, a transaction that owes nothing or can't take a payment, a kept card that belongs to anyone but the transaction's owner (`Transaction.OwnerId` must match `CustomerPaymentMethod.OwnerId`), and an expired card. `ChargeStatus` is then `NotCharged`.
+1. It refuses, without contacting the provider, a transaction that owes nothing or can't take a payment, a kept payment method that belongs to none of the parties that pay the transaction (its payer and the parties that pay for the payer; see [Who pays](checkout.md#who-pays-payer-resolution)), one kept in the provider's other mode (test or live), and an expired card. `ChargeStatus` is then `NotCharged`.
 2. A charge of the same transaction still settling at the provider is finished (`ICheckoutEngine.TryCompleteAsync`) instead of being repeated, so calling the command twice never charges the owner twice. Charges of one transaction take their own lock, `Transactions:Charge:{id}`.
 3. It starts a checkout for the transaction on the owner's behalf (`StartCheckoutRequest.OwnerId`) and begins the payment with `CheckoutPaymentDataKeys.ForOffSessionCharge(card)`. The money moves through the checkout, so a charge that goes through is verified against the provider, recorded on the transaction as a `PaymentRecorded` event by the settlement handler, receipted, and raised to `ITransactionPaymentHandler` and `ITransactionEventHandler` like any checkout payment.
 4. A charge that is not taken is recorded on the timeline as a `TransactionEventType.PaymentFailed` event (**Payment failed**) with the amount, the card's description, the provider's reason and the failed attempt (`PaymentAttemptId`). The transaction stays as it was.
@@ -295,10 +328,10 @@ public sealed class RegistrationPayments
 | `ChargeStatus` | Meaning | `Succeeded` |
 | --- | --- | --- |
 | `Succeeded` | The payment was taken and recorded. `Event` is the recorded payment. | `true` |
-| `Pending` | The provider accepted the charge but hasn't confirmed it. The reconciliation sweep records it once it settles; don't charge again. | `true` |
-| `Declined` | The provider refused the payment. | `false` |
+| `Pending` | A payment is being processed, or its outcome is unknown. `InFlightAttempt` is that payment. It is recorded once the outcome is known; don't charge again. | `true` |
+| `Declined` | The provider refused the payment. `FailureKind` says what can be done about it, when the provider said. | `false` |
 | `RequiresAuthentication` | The card's bank asked the cardholder to approve the payment (`PaymentBeginResult.RequiresAuthentication`), which can't be done without them. The owner has to pay it, for example from the invoice's pay link. | `false` |
-| `Failed` | The payment couldn't be started, for example the provider was unreachable. Nothing was charged; try again later. | `false` |
+| `Failed` | The payment couldn't be started, and the provider is certain that nothing was charged. Try again later. | `false` |
 | `NotCharged` | The command was refused before the provider was asked. | `false` |
 
 ```csharp
@@ -330,7 +363,32 @@ public sealed class RenewalCollector
 }
 ```
 
-The command spends a card without its owner present, so only server code may call it; never pass it a kept payment method id taken from a request without checking whose card it is. The [test payment provider](checkout.md#magic-amounts) declines an off-session charge ending in `02` and refuses one ending in `03` as needing the cardholder's approval, so all three outcomes can be tested.
+The command spends a card without its owner present, so only server code may call it; never pass it a kept payment method id taken from a request without checking whose card it is. The [test payment provider](checkout.md#magic-amounts) declines an off-session charge ending in `02` and refuses one ending in `03` as needing the cardholder's approval, so all three outcomes can be tested. It has [more amounts](checkout.md#magic-amounts) for payments that take days, are returned, or are never answered.
+
+#### Payments being processed
+
+A debt has one open payment at a time. `IPaymentsInFlight` (`Transactions.Abstractions`) finds it: `FindAsync(transactionId)` for one transaction, `ListAsync()` for a sweep. It covers a payment that is settling, a charge the provider hasn't answered, and an invoice paid together with others. While there is one:
+
+- charging the transaction again asks the provider about that payment, or repeats the unanswered request with the same idempotency key and the payment method it was made to, even when the payer's default is another one by now, and never starts another charge (`TransactionCommandResult.IsEarlierPayment` says when that is what a command reports);
+- the pay link, **My transactions** and **My invoices** say the payment is being processed and take no other payment;
+- the transaction is not reminded, not reported overdue, and gets no late fee;
+- it can't be canceled, since the money may arrive. `CancelAsync` and `CancelUnpaidAsync` refuse it, and so do canceling its order and its installment plan, before they change anything.
+
+The transaction's page shows **Payment being processed**. When the provider never answered, it has **Not taken**: once the provider's dashboard shows that no money was taken, it closes the payment (`ITransactionCommandService.ConfirmPaymentNotTakenAsync`) so the balance can be paid again. It is refused until two hours after the provider was last asked for the charge, because a provider's search can take that long to show a payment. A scheduled charge is asked for again every hour while its idempotency key is good, about a day. It asks the provider once more first, and records the payment instead when the provider has it. The payer, and everything that is given the reason of a failed charge, such as notices and workflows, reads that the provider never answered and no money was found to be taken; who closed the payment is a note on the transaction, which only staff see, and a warning in the log with their user id. It needs **Manage transactions**.
+
+A payment the payer opened in their browser and left doesn't count as being processed. It is closed at the provider before the scheduled charge is made; see [Payments that take days](checkout.md#payments-that-take-days-and-answers-that-never-come). When it can't be closed for a day, the page says that the charge is waiting for another payment, and **Not taken** lets the charge go on when the provider can't be asked about that payment. While the provider says it was paid, or can still be, **Not taken** is refused: cancel the payment in the provider's dashboard, and the charge goes on by itself.
+
+A checkout opened before the payment, such as an old pay page, can't take more than is still owed: `PaymentInFlightGate` refuses the payment, and the payer opens the link again.
+
+#### Payments the bank returns
+
+When a payment that had cleared is [reported as returned](checkout.md#payments-that-take-days-and-answers-that-never-come), `RecordPaymentReturnAsync` posts one reversing entry with the bank's reason and code, and reopens the transaction. An invoice, a payment plan or a booking balance the transaction belongs to is owed again too. It is posted once, however often the return is reported.
+
+- **It isn't charged again on its own.** A payment issue asks a person to decide, and the reminders start again.
+- **A payment that was partly refunded** is reversed in full, because the bank gives back all of it: the payer got the refunded part twice, and it is part of what is owed again. The payment issue says so.
+- **A transaction that was canceled or fully refunded** meanwhile isn't reopened. The payment issue asks a person to look at it.
+
+A payment that clears after its transaction was paid another way is not lost: the part that isn't owed is recorded as a payment issue (`PaymentIssueKinds.PaymentNotApplied`), to be refunded or credited.
 
 ### Reacting to lifecycle changes
 
@@ -344,8 +402,9 @@ The command spends a card without its owner present, so only server code may cal
 | `BecameOverdueAsync(transaction)` | Once per transaction, by the reminder sweep, the first time it finds the transaction `Outstanding` or `PartiallyPaid` with money owed after the day it was due (a payment due today is not overdue yet). `Transaction.BecameOverdueUtc` records that it was raised, so it is never raised twice. |
 | `RefundedAsync(transaction, refund)` | Once per refund, after the refund was recorded on the timeline (`refund` is that `Refunded` entry, with the amount this transaction gave back). A refund reported twice by the provider raises it once. |
 | `ReversedAsync(transaction, reversal, reversed)` | Once, after a payment recorded by hand or an adjustment was taken back with a reversing entry (`reversal`, with the reason; `reversed` is the entry taken back), so what it paid or took off is owed again. |
+| `PaymentReturnedAsync(transaction, reversal, payment)` | Once, after a payment made online was returned by the payer's bank and taken back (`reversal`, whose `Reference` is the bank's code). `ReversedAsync` is raised as well. A handler that throws is called again until it succeeds. |
 
-`RefundedAsync` and `ReversedAsync` have default implementations that do nothing, so a handler that implements `ITransactionEventHandler` directly and was written before them keeps compiling.
+`RefundedAsync`, `PaymentReturnedAsync` and `ReversedAsync` have default implementations that do nothing, so a handler that implements `ITransactionEventHandler` directly and was written before them keeps compiling.
 
 Every place a transaction changes goes through the manager, so the events cover the console (**Cancel**, **Mark paid**, **Record payment**), an online settlement, a refund that brings what was kept to zero (`Refunded`), an installment charge that was declined (`Failed`, then `Outstanding` once no retries are left, or `Paid` when a retry goes through), and a canceled installment plan. The manager diffs the status itself, so a consumer no longer needs a catalog handler that re-reads every save.
 
@@ -353,7 +412,7 @@ Handlers run after the save, and they are resolved when the event is raised (not
 
 `AutoChargeDeclinedAsync(transaction, reason, nextAttemptUtc)` is raised when a scheduled charge was declined and a retry
 is set, so the module that owns the debt records it and tells the customer (installment plans, booking balances); a
-charge that could not be made at all is retried within the hour without it. `AutoChargeAbandonedAsync(transaction, reason)` is raised once when `ISavedPaymentMethodChargeService` stops charging a saved card and hands the transaction to its owner. It does nothing by default.
+charge that could not be made at all is retried within the hour without it. `AutoChargeAbandonedAsync(transaction, reason)` is raised once when `ISavedPaymentMethodChargeService` stops charging a saved card and hands the transaction to its owner. `AutoChargeHeldAsync(transaction, reason)` is raised once when a charge that is due is made to wait. All three do nothing by default.
 
 ```csharp
 public sealed class RegistrationPaymentStatusHandler : TransactionEventHandlerBase
@@ -391,7 +450,7 @@ The request and the reminders pass `{{ PayUrl }}` (the link that pays it without
 
 <YouTube video="transactions-automation" title="Video of the workflow events and tasks of transactions" start={249} end={293} />
 
-With **Workflows** on, the ledger starts these events, all in the **Transactions** category: **Transaction created**, **Transaction payment recorded**, **Transaction settled** (nothing more is owed), **Transaction overdue**, **Transaction canceled**, **Transaction refunded** and **Transaction entry taken back** (a payment recorded by hand or an adjustment was taken back; its input adds `Reason`, `ReversedEventId` and `ReversedEventType`). Each can be limited to some sources and some reference types (comma-separated, without regard to case). The workflow input holds `TransactionId`, `Title`, `Source`, `Status`, `Currency`, `TotalAmount`, `AmountPaid`, `AmountAdjusted`, `AmountRefunded`, `OutstandingAmount`, `OwnerId`, `PayerKind`, `PayerId`, `ReferenceType`, `ReferenceId`, `InvoiceNumber` and `DueUtc`; a payment or a refund also gives `EventId`, `Amount`, `Method` and `Reference`, and a cancellation `Reason`. The events start after the request's work is saved, so a workflow that runs a command on the same transaction never waits on the lock of the command that raised the event.
+With **Workflows** on, the ledger starts these events, all in the **Transactions** category: **Transaction created**, **Transaction payment recorded**, **Transaction settled** (nothing more is owed), **Transaction overdue**, **Transaction canceled**, **Transaction refunded** and **Transaction entry taken back** (a payment recorded by hand or an adjustment was taken back; its input adds `Reason`, `ReversedEventId` and `ReversedEventType`), and **Transaction payment returned** (the payer's bank took a payment back; its input adds `Reason`, `ReturnCode`, `PaymentAttemptId` and `ReversedEventId`). Each can be limited to some sources and some reference types (comma-separated, without regard to case). The workflow input holds `TransactionId`, `Title`, `Source`, `Status`, `Currency`, `TotalAmount`, `AmountPaid`, `AmountAdjusted`, `AmountRefunded`, `OutstandingAmount`, `OwnerId`, `PayerKind`, `PayerId`, `ReferenceType`, `ReferenceId`, `InvoiceNumber` and `DueUtc`; a payment or a refund also gives `EventId`, `Amount`, `Method` and `Reference`, and a cancellation `Reason`. The events start after the request's work is saved, so a workflow that runs a command on the same transaction never waits on the lock of the command that raised the event.
 
 Three tasks run ledger commands: **Record transaction payment** (amount, payment method, reference, note), **Cancel transaction** (reason) and **Adjust transaction** (amount, kind `Discount`, `Waiver`, `Credit` or `WriteOff`, reason). Their fields are Liquid. Each ends with `Done`, `NotFound` or `Failed`, and writes the transaction and the command's `Errors` to the output named `Transaction` (or the name you give). The tasks have schemas for the CrestApps Recipes feature.
 
@@ -399,7 +458,7 @@ Three tasks run ledger commands: **Record transaction payment** (amount, payment
 
 <YouTube video="transactions-automation" title="Video of the webhook events, the Report Builder data sets and the deployment step of transactions" start={293} end={335} />
 
-With **Commerce Webhooks** on, the ledger publishes `transaction.created`, `transaction.payment-recorded`, `transaction.settled`, `transaction.overdue`, `transaction.canceled`, `transaction.refunded` and `transaction.entry-reversed` (`TransactionsConstants.WebhookEvents`). The payload holds `transaction` (its id, title, source, status, currency, amounts, payer, reference, invoice number and dates) and, for a payment, a refund or a reversal, `entry` (the timeline entry, with its reason and document number); a reversal also has `reversedEntry`, the entry taken back, so a system that mirrored the payment learns it was withdrawn. Each delivery has a stable event id built from the transaction and the entry, so a receiver can drop a repeat.
+With **Commerce Webhooks** on, the ledger publishes `transaction.created`, `transaction.payment-recorded`, `transaction.settled`, `transaction.overdue`, `transaction.canceled`, `transaction.refunded`, `transaction.entry-reversed` and `transaction.payment-returned` (`TransactionsConstants.WebhookEvents`). The payload holds `transaction` (its id, title, source, status, currency, amounts, payer, reference, invoice number and dates) and, for a payment, a refund or a reversal, `entry` (the timeline entry, with its reason and document number); a reversal also has `reversedEntry`, the entry taken back, so a system that mirrored the payment learns it was withdrawn. Each delivery has a stable event id built from the transaction and the entry, so a receiver can drop a repeat.
 
 ### Adding a card to the transaction page
 
@@ -660,7 +719,7 @@ It is also the only place a refund starts. **Refund** isn't offered on a payment
 
 **Commerce** → **Refunds** lists what came of them. A refund against a payment method that has no executable refund operation is recorded as **needing manual settlement** rather than silently dropped, and this screen is where an operator records the reference once they have moved the money by hand. Only a refund in that state can be closed this way; marking a failed gateway refund as done would tell the ledger the customer was paid when they were not.
 
-**Commerce** → **Payment issues** (`ManageRefunds`) lists the money operations that failed and must be finished by hand, open ones first: a refund the checkout could not issue while undoing a checkout it could not complete, a cancel, pause or resume the payment provider refused for a subscription (so the customer may still be billed), and a promotion code whose use was not counted after a settled payment. Each row says what to do, why it failed, the provider and its reference; **Mark resolved** records what the operator did. The code that hits the failure still logs it.
+**Commerce** → **Payment issues** (`ManageRefunds`) lists the money operations that failed and must be finished by hand, open ones first: a refund the checkout could not issue while undoing a checkout it could not complete, a cancel, pause or resume the payment provider refused for a subscription (so the customer may still be billed), a promotion code whose use was not counted after a settled payment, a saved payment method that can't be charged any more, a payment the payer's bank returned, a payment whose outcome is still unknown after a day, a payment that was more than what was owed, and a notice about an account's payment that had nobody to go to. Each row says what to do, why it failed, the provider and its reference; **Mark resolved** records what the operator did. The code that hits the failure still logs it.
 
 <YouTube video="payments-issues" title="Video of the Payment Issues list and of marking an issue resolved" />
 

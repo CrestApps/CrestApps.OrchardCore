@@ -11,6 +11,11 @@
         PaymentIssueKinds.RefundFailed => T["A refund failed"],
         PaymentIssueKinds.GatewaySubscriptionChangeFailed => T["The payment provider did not change a subscription"],
         PaymentIssueKinds.DiscountRedemptionFailed => T["A promotion code's use was not recorded"],
+        PaymentIssueKinds.AutoChargeFailed => T["A saved payment method could not be charged"],
+        PaymentIssueKinds.PaymentReturned => T["A payment was returned by the bank"],
+        PaymentIssueKinds.PaymentUnresolved => T["The outcome of a payment is unknown"],
+        PaymentIssueKinds.PaymentNotApplied => T["A payment was more than what was owed"],
+        PaymentIssueKinds.PayerNotTold => T["Nobody was told about a payment"],
         _ => T["A payment operation failed"],
     };
 }

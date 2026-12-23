@@ -1,0 +1,32 @@
+@model AgreementRenewalProposalViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset" data-agreement-renewal-proposal>
+        @if (!string.IsNullOrEmpty(Model.EstimateId))
+        {
+            <p class="mb-0">
+                @T["The renewal proposal is waiting:"]
+                <a href="@Url.Action("Detail", "EstimatesAdmin", new { area = InvoicingConstants.Features.Area, itemId = Model.EstimateId })">@(string.IsNullOrEmpty(Model.EstimateNumber) ? T["Draft"].Value : Model.EstimateNumber)</a>
+            </p>
+        }
+        else
+        {
+            <p class="hint">@(Model.RenewsByProposal
+                ? T["A renewal proposal is made by itself when the end of the term comes near. You can make it now."]
+                : T["Make a proposal with the terms of the next version. Signing it renews this agreement."])</p>
+            @if (Model.CanCreate)
+            {
+                @* A link, not a button of the editor's form: the admin posts its href with the antiforgery token after the
+                   confirmation. *@
+                <a class="btn btn-sm btn-outline-secondary"
+                   role="button"
+                   href="@Url.Action("Renew", "ProposalsAdmin", new { area = ProposalsConstants.Features.Area, agreementId = Model.AgreementId })"
+                   data-url-af="RemoveUrl UnsafeUrl"
+                   data-title="@T["Create the renewal proposal"]"
+                   data-message="@T["Draft a proposal that renews this agreement? Changes on this page that aren't saved are lost."]"
+                   data-ok-text="@T["Create"]"
+                   data-cancel-text="@T["Cancel"]">@T["Create the renewal proposal"]</a>
+            }
+        }
+    </div>
+</div>

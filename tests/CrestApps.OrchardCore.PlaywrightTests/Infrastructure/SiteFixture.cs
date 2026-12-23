@@ -1,7 +1,11 @@
+using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.PlaywrightTests.FollowUps;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
+using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Themes.Services;
 
 [assembly: AssemblyFixture(typeof(SiteFixture))]
 
@@ -16,7 +20,8 @@ namespace CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 /// <remarks>
 /// <para>The site is hosted by the run (<see cref="OrchardTestHost"/>): its Default tenant is set up from the Blank
 /// recipe with the administrator in <see cref="TestSiteLogin"/> and the features in <see cref="Features"/>. A journey
-/// that needs a feature adds it there, or sets up a tenant of its own with <see cref="Host"/>. Set
+/// that needs a feature adds it there (and services no feature registers to <see cref="TenantServices"/>), or sets up a
+/// tenant of its own with <see cref="Host"/>. Set
 /// <see cref="SiteUrlVariable"/> to drive a running site instead, signed in to with <see cref="UserNameVariable"/> and
 /// <see cref="PasswordVariable"/> (by default the local test login).</para>
 /// <para>When there is no browser every test is skipped with the reason, unless
@@ -42,7 +47,27 @@ public sealed class SiteFixture : IAsyncLifetime
     /// <summary>
     /// The features the hosted site's Default tenant gets on top of the Blank recipe.
     /// </summary>
-    public static readonly string[] Features = [];
+    public static readonly string[] Features =
+    [
+        "CrestApps.OrchardCore.PaymentAuthorizations",
+        "CrestApps.OrchardCore.BusinessHours",
+        "CrestApps.OrchardCore.FollowUps",
+        "CrestApps.OrchardCore.Signatures",
+        "CrestApps.OrchardCore.Waivers.SigningLinks",
+        SiteTheme,
+    ];
+
+    /// <summary>
+    /// The services every tenant of the hosted site gets on top of its features: what a journey through a building block
+    /// needs that only a module using the block would register, such as a kind of follow-up.
+    /// </summary>
+    public static readonly Action<IServiceCollection>[] TenantServices =
+    [
+        services => services.AddJourneyFollowUps(),
+    ];
+
+    // The Blank recipe sets no site theme, and a public page has no layout without one.
+    private const string SiteTheme = "CrestApps.OrchardCore.StorefrontTheme";
 
     private BrowserPool _browsers;
 
@@ -100,9 +125,25 @@ public sealed class SiteFixture : IAsyncLifetime
 
             // Not UTC, so a time shown without conversion is wrong here as on any user's site, and a "UTC" label is never right.
             SiteTimeZone = "America/Los_Angeles",
+            ConfigureOrchard = builder => builder.ConfigureServices(services =>
+            {
+                foreach (var addServices in TenantServices)
+                {
+                    addServices(services);
+                }
+            }),
         });
 
         await Host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, Features);
+        await Host.InTenantAsync(ShellSettings.DefaultShellName, services => OrchardTestHost.RunRecipeAsync(services, new JsonObject
+        {
+            ["name"] = "PlaywrightSiteTheme",
+            ["steps"] = new JsonArray(new JsonObject
+            {
+                ["name"] = "Themes",
+                ["Site"] = SiteTheme,
+            }),
+        }));
 
         SiteUrl = Host.BaseAddress;
         UserName = TestSiteLogin.UserName;
@@ -133,6 +174,38 @@ public sealed class SiteFixture : IAsyncLifetime
         return page;
     }
 
+    /// <summary>
+    /// Opens a page of another site at a viewport, such as one a journey hosts itself because it needs its own host
+    /// configuration. Skips the calling test when there is no browser.
+    /// </summary>
+    /// <param name="address">The address of the site.</param>
+    /// <param name="viewport">The viewport.</param>
+    /// <returns>The page, not signed in.</returns>
+    public async Task<SitePage> OpenAsync(Uri address, Viewport viewport)
+    {
+        if (SkipReason is not null)
+        {
+            Assert.Skip(SkipReason);
+        }
+
+        return await SitePage.OpenAsync(_browsers.Next(), address, viewport);
+    }
+
+    /// <summary>
+    /// Shows the hosted site in another theme until the result is disposed, which brings back the theme it had: the
+    /// journeys share the site, so one that leaves its theme behind changes what the next one sees.
+    /// </summary>
+    /// <param name="themeId">The theme, whose feature is enabled.</param>
+    /// <returns>What brings the site's own theme back.</returns>
+    public async Task<IAsyncDisposable> UseThemeAsync(string themeId)
+    {
+        var previous = await Host.InTenantAsync(ShellSettings.DefaultShellName, services => services.GetRequiredService<ISiteThemeService>().GetSiteThemeNameAsync());
+
+        await SetThemeAsync(themeId);
+
+        return new ThemeInUse(this, previous);
+    }
+
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
@@ -145,5 +218,23 @@ public sealed class SiteFixture : IAsyncLifetime
         {
             await Host.DisposeAsync();
         }
+    }
+
+    private Task SetThemeAsync(string themeId)
+        => Host.InTenantAsync(ShellSettings.DefaultShellName, services => services.GetRequiredService<ISiteThemeService>().SetSiteThemeAsync(themeId));
+
+    private sealed class ThemeInUse : IAsyncDisposable
+    {
+        private readonly SiteFixture _site;
+        private readonly string _previous;
+
+        public ThemeInUse(SiteFixture site, string previous)
+        {
+            _site = site;
+            _previous = previous;
+        }
+
+        public async ValueTask DisposeAsync()
+            => await _site.SetThemeAsync(_previous);
     }
 }

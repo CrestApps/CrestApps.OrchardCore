@@ -18,6 +18,17 @@ public interface IAgreementBalanceService
     Task<AgreementBalance> GetBalanceAsync(Agreement agreement, DateOnly? date = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets how each of an agreement's entitlements stands on a day: its periods from the agreement's first (or, when
+    /// nothing carries over and nothing was bought, the one that holds the day), with what each used and carried. An
+    /// agreement without entitlements is read as one Hours entitlement from its earlier hours.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="date">The day, in the agreement's time zone; <see langword="null"/> for today.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The balance of each entitlement, in the agreement's order.</returns>
+    Task<IReadOnlyList<EntitlementBalance>> GetEntitlementBalancesAsync(Agreement agreement, DateOnly? date = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Finds the agreements of an account in force on a day.
     /// </summary>
     /// <param name="accountId">The account.</param>

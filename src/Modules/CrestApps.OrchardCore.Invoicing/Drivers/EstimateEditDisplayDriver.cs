@@ -87,5 +87,7 @@ internal sealed class EstimateEditDisplayDriver : DisplayDriver<EstimateEditView
         target.DepositAmount = source.DepositAmount;
         target.OnAcceptance = source.OnAcceptance;
         target.CanSend = source.CanSend;
+        target.QuoteOptions = source.QuoteOptions;
+        target.RecurringTotals = source.RecurringTotals;
     }
 }

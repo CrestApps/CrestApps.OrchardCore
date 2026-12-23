@@ -20,15 +20,18 @@ namespace CrestApps.OrchardCore.Tests.WorkOrders;
 /// <summary>
 /// A work order with no customer user is owned as a guest (the work order id), and nothing but its contact can reach the
 /// customer: the reminders and the receipt go to the contact's e-mail. The pay link carries only the transaction id, so it
-/// works for a guest owner as for any other.
+/// works for a guest owner as for any other. When an account pays, the contact is only who to meet at the job: they are
+/// neither asked to pay nor sent the receipt.
 /// </summary>
 public sealed class WorkOrderGuestInvoiceReachTests
 {
-    [Fact]
-    public async Task AReminder_ReachesTheWorkOrdersContact()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AReminder_ReachesTheWorkOrdersContact_UnlessAnAccountPays(bool accountPays)
     {
         // Arrange
-        var transaction = await WorkOrderIntegrationTests.InvoiceWithoutUserAsync();
+        var transaction = await WorkOrderIntegrationTests.InvoiceWithoutUserAsync(accountPays);
         var email = CaptureEmail(out var sent);
         var contacts = new Mock<ICustomerContactResolver>();
         contacts
@@ -48,15 +51,17 @@ public sealed class WorkOrderGuestInvoiceReachTests
         var delivered = await reminders.SendReminderAsync(transaction, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.True(delivered);
-        Assert.Equal("lee@contoso.example", Assert.Single(sent).To);
+        Assert.Equal(!accountPays, delivered);
+        Assert.Equal(accountPays ? null : "lee@contoso.example", sent.SingleOrDefault()?.To);
     }
 
-    [Fact]
-    public async Task TheReceipt_ReachesTheWorkOrdersContact()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheReceipt_ReachesTheWorkOrdersContact_UnlessAnAccountPays(bool accountPays)
     {
         // Arrange
-        var transaction = await WorkOrderIntegrationTests.InvoiceWithoutUserAsync();
+        var transaction = await WorkOrderIntegrationTests.InvoiceWithoutUserAsync(accountPays);
         var email = CaptureEmail(out var sent);
         var handler = PaymentReceiptTests.CreateHandler(new FakeTransactionStore(transaction), Mock.Of<INotificationService>(), Mock.Of<IUserService>(), email.Object);
 
@@ -66,7 +71,7 @@ public sealed class WorkOrderGuestInvoiceReachTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal("lee@contoso.example", Assert.Single(sent).To);
+        Assert.Equal(accountPays ? null : "lee@contoso.example", sent.SingleOrDefault()?.To);
     }
 
     private static Mock<IEmailService> CaptureEmail(out List<MailMessage> sent)

@@ -23,4 +23,20 @@ public sealed class WidgetsListPartSchema : PartSchemaDefinitionBase
                     .AdditionalProperties(false)))
             .AdditionalProperties(true);
     }
+
+    /// <inheritdoc />
+    protected override JsonSchemaBuilder BuildPartSchemaCore()
+        => new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object)
+            .Properties(
+                ("Widgets", new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Object)
+                    .AdditionalProperties(new JsonSchemaBuilder()
+                        .Type(SchemaValueType.Array)
+                        .Items(new JsonSchemaBuilder()
+                            .Type(SchemaValueType.Object)
+                            .Required("ContentType")
+                            .AdditionalProperties(true)))
+                    .Description("The widgets of the content item: an object of zone names to arrays of widget content items.")))
+            .AdditionalProperties(true);
 }

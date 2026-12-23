@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Banking.BankDebits.Workflows
+
+@model CreateBankDebitBatchTaskViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="OriginatorId">
+    <label asp-for="OriginatorId" class="ocat-label ocat-label-required">@T["ACH originator"]</label>
+    <div class="ocat-end">
+        <select asp-for="OriginatorId" class="form-select" asp-items="Model.OriginatorOptions"></select>
+        <span asp-validation-for="OriginatorId" class="text-danger"></span>
+        <span class="hint">@T["Its limits apply. The file is for the next banking day and is not sent by this task."]</span>
+    </div>
+</div>

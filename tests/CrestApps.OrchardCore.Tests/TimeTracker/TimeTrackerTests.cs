@@ -327,6 +327,212 @@ public sealed class TimeTrackerTests
         Assert.Equal(first.ItemId, entries[0].ItemId);
     }
 
+    // Cut in two, only its first piece would say that it is billed, and the rest would be billed again.
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(0, 1)]
+    [InlineData(0, 4)]
+    public async Task BilledTime_IsntCutAroundOtherTime_UntilItsInvoiceLetsItGo(int from, int to)
+    {
+        // Arrange: four hours of work, billed.
+        await using var kit = await Kit.CreateAsync();
+        var work = await kit.StageAsync("Work");
+        var other = await kit.StageAsync("Other");
+        kit.Now = _nine.AddHours(6);
+        await kit.InsertAsync(new TimeEntry { UserId = "ana", StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(4), Source = TimeTrackerConstants.Sources.Manager });
+        var id = Assert.Single(await kit.EntriesAsync()).ItemId;
+        await kit.SetBilledAsync(id, "invoice-1");
+
+        // Act
+        var refused = await kit.InsertAsync(Cut());
+        var kept = Assert.Single(await kit.EntriesAsync());
+        await kit.SetBilledAsync(id, null);
+        var accepted = await kit.InsertAsync(Cut());
+
+        // Assert
+        Assert.StartsWith("It overlaps time from", Assert.Single(refused.Errors), StringComparison.Ordinal);
+        Assert.Equal((id, _nine, (DateTime?)_nine.AddHours(4), "invoice-1"), (kept.ItemId, kept.StartUtc, kept.EndUtc, kept.BilledInvoiceId));
+        Assert.True(accepted.Succeeded, string.Join(" ", accepted.Errors));
+
+        TimeEntry Cut()
+            => new() { UserId = "ana", StageId = other.ItemId, StartUtc = _nine.AddHours(from), EndUtc = _nine.AddHours(to), Source = TimeTrackerConstants.Sources.Ticket, SourceRef = "Ticket:t1" };
+    }
+
+    // A clock says something else than what was billed: that entry stays as it is, and the rest of what the clock says is
+    // kept around it.
+    [Theory]
+    [InlineData("shorter")]
+    [InlineData("gone")]
+    [InlineData("longer")]
+    [InlineData("overridden")]
+    [InlineData("its range")]
+    public async Task ASync_LeavesBilledTimeAsItIs_AndKeepsTheRestAroundIt(string change)
+    {
+        // Arrange: four hours of work by a clock, billed.
+        await using var kit = await Kit.CreateAsync();
+        var work = await kit.StageAsync("Work");
+        var onCall = await kit.StageAsync("On a call");
+        kit.Now = _nine.AddHours(6);
+
+        if (change == "its range")
+        {
+            await kit.RangeSyncAsync(_nine.AddMinutes(-10), [], new TimeEntry { StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(4) });
+        }
+        else
+        {
+            await kit.SyncAsync(new TimeEntry { StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(4) });
+        }
+
+        var id = Assert.Single(await kit.EntriesAsync()).ItemId;
+        Assert.True((await kit.SetBilledAsync(id, "invoice-1")).Succeeded);
+
+        // Act
+        var result = change switch
+        {
+            "shorter" => await kit.SyncAsync(new TimeEntry { StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(2) }),
+            "gone" => await kit.SyncAsync(),
+            "longer" => await kit.SyncAsync(new TimeEntry { StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(5) }),
+            _ => await kit.RangeSyncAsync(_nine.AddHours(3), [Kit.ClockId], new TimeEntry { StageId = onCall.ItemId, StartUtc = _nine.AddHours(3), EndUtc = _nine.AddHours(5) }),
+        };
+
+        // Assert
+        var entries = await kit.EntriesAsync();
+        (string, DateTime, DateTime?)[] rest = change switch
+        {
+            "longer" => [(work.ItemId, _nine.AddHours(4), _nine.AddHours(5))],
+            "overridden" or "its range" => [(onCall.ItemId, _nine.AddHours(4), _nine.AddHours(5))],
+            _ => [],
+        };
+        var billed = Assert.Single(entries, entry => entry.ItemId == id);
+        Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+        Assert.Equal((_nine, (DateTime?)_nine.AddHours(4), "invoice-1"), (billed.StartUtc, billed.EndUtc, billed.BilledInvoiceId));
+        Assert.Equal(rest, entries.Where(entry => entry.ItemId != id).Select(entry => (entry.StageId, entry.StartUtc, entry.EndUtc)));
+    }
+
+    // The entry before the range goes on into it, but not over time on an invoice.
+    [Fact]
+    public async Task ASyncOfARange_GoesOnWithTheEntryBeforeIt_AroundBilledTime()
+    {
+        // Arrange: work until 10:30, and a visit from 11:00 to 12:00 that is billed.
+        await using var kit = await Kit.CreateAsync();
+        var work = await kit.StageAsync("Work");
+        var visit = await kit.StageAsync("Visit");
+        kit.Now = _nine.AddHours(6);
+        await kit.RangeSyncAsync(_nine.AddMinutes(-10), [], new TimeEntry { StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddMinutes(90) });
+        var id = Assert.Single(await kit.EntriesAsync()).ItemId;
+        await kit.InsertAsync(new TimeEntry { UserId = "ana", StageId = visit.ItemId, StartUtc = _nine.AddHours(2), EndUtc = _nine.AddHours(3), Source = TimeTrackerConstants.Sources.Manager });
+        Assert.True((await kit.SetBilledAsync(Assert.Single(await kit.EntriesAsync(), entry => entry.StageId == visit.ItemId).ItemId, "invoice-1")).Succeeded);
+
+        // Act: from 10:00 on it was all work, until 13:00; then the same again.
+        await kit.RangeSyncAsync(_nine.AddHours(1), [], new TimeEntry { StageId = work.ItemId, StartUtc = _nine.AddHours(1), EndUtc = _nine.AddHours(4) });
+        var once = await kit.EntriesAsync();
+        await kit.RangeSyncAsync(_nine.AddHours(1), [], new TimeEntry { StageId = work.ItemId, StartUtc = _nine.AddHours(1), EndUtc = _nine.AddHours(4) });
+        var twice = await kit.EntriesAsync();
+
+        // Assert
+        (string, DateTime, DateTime?, string, string)[] expected =
+        [
+            (work.ItemId, _nine, _nine.AddHours(2), null, null),
+            (visit.ItemId, _nine.AddHours(2), _nine.AddHours(3), "invoice-1", null),
+            (work.ItemId, _nine.AddHours(3), _nine.AddHours(4), null, id),
+        ];
+        Assert.Equal(expected, once.Select(entry => (entry.StageId, entry.StartUtc, entry.EndUtc, entry.BilledInvoiceId, entry.OriginId)));
+        Assert.Equal(expected, twice.Select(entry => (entry.StageId, entry.StartUtc, entry.EndUtc, entry.BilledInvoiceId, entry.OriginId)));
+        Assert.Equal(id, twice[0].ItemId);
+    }
+
+    // Whoever counts time only for so long after it was done counts from the day an invoice let it go.
+    [Fact]
+    public async Task TimeAnInvoiceLetsGo_SaysWhen_AndSoDoItsPieces()
+    {
+        // Arrange
+        await using var kit = await Kit.CreateAsync();
+        var work = await kit.StageAsync("Work");
+        var other = await kit.StageAsync("Other");
+        kit.Now = _nine.AddHours(6);
+        await kit.InsertAsync(new TimeEntry { UserId = "ana", StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(4), Source = TimeTrackerConstants.Sources.Manager });
+        var id = Assert.Single(await kit.EntriesAsync()).ItemId;
+        await kit.SetBilledAsync(id, "invoice-1");
+        var billed = Assert.Single(await kit.EntriesAsync());
+
+        // Act
+        kit.Now = _nine.AddDays(100);
+        await kit.SetBilledAsync(id, null);
+        kit.Now = _nine.AddDays(101);
+        await kit.SetBilledAsync(id, null);
+        await kit.InsertAsync(new TimeEntry { UserId = "ana", StageId = other.ItemId, StartUtc = _nine.AddHours(1), EndUtc = _nine.AddHours(2), Source = "tickets" });
+
+        // Assert
+        Assert.Null(billed.ReleasedUtc);
+        Assert.Equal(
+            [(DateTime?)_nine.AddDays(100), null, _nine.AddDays(100)],
+            (await kit.EntriesAsync()).Select(entry => entry.ReleasedUtc));
+    }
+
+    // The rest of an entry was logged when the entry was, however late it is cut.
+    [Fact]
+    public async Task ThePiecesOfASplitEntry_WereLoggedWhenItWas()
+    {
+        // Arrange
+        await using var kit = await Kit.CreateAsync();
+        var work = await kit.StageAsync("Work");
+        var other = await kit.StageAsync("Other");
+        kit.Now = _nine.AddHours(6);
+        await kit.InsertAsync(new TimeEntry { UserId = "ana", StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(4), Source = TimeTrackerConstants.Sources.Manager });
+
+        // Act
+        kit.Now = _nine.AddDays(100);
+        await kit.InsertAsync(new TimeEntry { UserId = "ana", StageId = other.ItemId, StartUtc = _nine.AddHours(1), EndUtc = _nine.AddHours(2), Source = TimeTrackerConstants.Sources.Ticket, SourceRef = "Ticket:t1" });
+
+        // Assert
+        var pieces = (await kit.EntriesAsync()).Where(entry => entry.StageId == work.ItemId).ToList();
+        Assert.Equal(2, pieces.Count);
+        Assert.All(pieces, piece => Assert.Equal(_nine.AddHours(6), piece.CreatedUtc));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThePiecesOfASplitEntry_KeepTheIdOfTheEntryTheyWereCutFrom(bool bySync)
+    {
+        // Arrange: four hours of work, of a manager or of a clock.
+        await using var kit = await Kit.CreateAsync();
+        var work = await kit.StageAsync("Work");
+        var other = await kit.StageAsync("Other");
+        kit.Now = _nine.AddHours(6);
+
+        if (bySync)
+        {
+            await kit.SyncAsync(new TimeEntry { StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(4) });
+        }
+        else
+        {
+            await kit.InsertAsync(new TimeEntry { UserId = "ana", StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(4), Source = TimeTrackerConstants.Sources.Manager });
+        }
+
+        var first = Assert.Single(await kit.EntriesAsync());
+
+        // Act: cut in two, and its second piece in two again; the clock then says the same as before.
+        foreach (var hour in new[] { 1.0, 2.5 })
+        {
+            var cut = new TimeEntry { UserId = "ana", StageId = other.ItemId, StartUtc = _nine.AddHours(hour), EndUtc = _nine.AddHours(hour + 0.5), Source = TimeTrackerConstants.Sources.Ticket, SourceRef = "Ticket:t1" };
+            var result = bySync ? await kit.RangeSyncAsync(cut.StartUtc, [Kit.ClockId], cut) : await kit.InsertAsync(cut);
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+
+            if (bySync)
+            {
+                await kit.SyncAsync(new TimeEntry { StageId = work.ItemId, StartUtc = _nine, EndUtc = _nine.AddHours(4) });
+            }
+        }
+
+        var pieces = (await kit.EntriesAsync()).Where(entry => entry.StageId == work.ItemId).OrderBy(entry => entry.StartUtc).ToList();
+
+        // Assert
+        Assert.Equal([_nine, _nine.AddHours(1.5), _nine.AddHours(3)], pieces.Select(entry => entry.StartUtc));
+        Assert.Equal(first.ItemId, pieces[0].ItemId);
+        Assert.Equal([null, first.ItemId, first.ItemId], pieces.Select(entry => System.Text.Json.JsonSerializer.SerializeToNode(entry)["OriginId"]?.GetValue<string>()));
+    }
+
     [Fact]
     public async Task ASyncThatOverridesAnotherClock_CutsItsTime_AndThatClocksNextSyncGoesAroundIt()
     {
@@ -582,6 +788,9 @@ public sealed class TimeTrackerTests
 
         public Task<TimeTrackerResult> InsertAsync(TimeEntry entry)
             => Harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().InsertAsync(entry, "ana", "Logged time"));
+
+        public Task<TimeTrackerResult> SetBilledAsync(string id, string invoiceId)
+            => Harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().SetBilledAsync(id, invoiceId, "line-1"));
 
         public Task<IReadOnlyList<TimeEntry>> EntriesAsync()
             => Harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery { UserIds = ["ana"] }), commit: false);

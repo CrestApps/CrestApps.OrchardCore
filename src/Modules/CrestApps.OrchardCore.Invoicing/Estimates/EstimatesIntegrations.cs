@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Deployments;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Recipes;
 using CrestApps.OrchardCore.Invoicing.Reports;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.Workflows;
@@ -59,9 +60,18 @@ internal static class EstimateWorkflowInput
             ["BillToName"] = estimate.BillTo?.Contact?.Name,
             ["BillToEmail"] = estimate.BillTo?.Contact?.Email,
             ["ExpiryDate"] = estimate.ExpiryDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["AcceptedBy"] = estimate.Acceptance?.Name,
+            ["AcceptedBy"] = estimate.GetAcceptanceEvidence()?.SignerName,
             ["DeclineReason"] = estimate.DeclineReason,
             ["InvoiceIds"] = estimate.InvoiceIds.ToArray(),
+            ["MonthlyRecurringTotal"] = estimate.MonthlyRecurringTotal,
+            ["OpportunityId"] = estimate.OpportunityId,
+            ["Conversions"] = estimate.Conversions.Select(conversion => new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["SectionId"] = conversion.SectionId,
+                ["Target"] = conversion.Target,
+                ["TargetRef"] = conversion.TargetRef,
+                ["Status"] = conversion.Status.ToString(),
+            }).ToArray(),
         };
     }
 }
@@ -135,6 +145,24 @@ public sealed class EstimateExpiredEvent : InvoiceEventActivity
 }
 
 /// <summary>
+/// Starts when a section of an accepted estimate is turned into another record, such as an agreement:
+/// <c>Workflow.Input.SectionId</c>, <c>Target</c> and <c>TargetRef</c> say which and into what.
+/// </summary>
+public sealed class EstimateSectionConvertedEvent : InvoiceEventActivity
+{
+    public EstimateSectionConvertedEvent(IStringLocalizer<EstimateSectionConvertedEvent> stringLocalizer)
+        : base(stringLocalizer)
+    {
+    }
+
+    /// <inheritdoc />
+    public override string Name => nameof(EstimateSectionConvertedEvent);
+
+    /// <inheritdoc />
+    public override LocalizedString DisplayText => S["Estimate Section Converted"];
+}
+
+/// <summary>
 /// Starts the estimate workflow events after the request's work is saved.
 /// </summary>
 internal sealed class EstimateWorkflowObserver : IEstimateObserver
@@ -158,9 +186,20 @@ internal sealed class EstimateWorkflowObserver : IEstimateObserver
     public Task ExpiredAsync(Estimate estimate, CancellationToken cancellationToken = default)
         => TriggerAsync(nameof(EstimateExpiredEvent), estimate);
 
-    private Task TriggerAsync(string eventName, Estimate estimate)
+    public Task SectionConvertedAsync(Estimate estimate, EstimateConversionRecord conversion, CancellationToken cancellationToken = default)
+        => TriggerAsync(nameof(EstimateSectionConvertedEvent), estimate, conversion);
+
+    private Task TriggerAsync(string eventName, Estimate estimate, EstimateConversionRecord conversion = null)
     {
         var input = EstimateWorkflowInput.ToDictionary(estimate);
+
+        if (conversion is not null)
+        {
+            input["SectionId"] = conversion.SectionId;
+            input["Target"] = conversion.Target;
+            input["TargetRef"] = conversion.TargetRef;
+        }
+
         var correlationId = estimate.ItemId;
 
         if (ShellScope.Current is null)
@@ -203,6 +242,9 @@ internal sealed class EstimateWebhookObserver : IEstimateObserver
     public Task ConvertedAsync(Estimate estimate, Invoice invoice, CancellationToken cancellationToken = default)
         => PublishAsync(InvoicingConstants.WebhookEvents.EstimateConverted, estimate, new { invoiceId = invoice.ItemId, kind = invoice.Kind.ToString() }, $"evt_estimate-converted_{estimate.ItemId}_{invoice.ItemId}", cancellationToken);
 
+    public Task SectionConvertedAsync(Estimate estimate, EstimateConversionRecord conversion, CancellationToken cancellationToken = default)
+        => PublishAsync(InvoicingConstants.WebhookEvents.EstimateSectionConverted, estimate, new { sectionId = conversion.SectionId, target = conversion.Target, targetRef = conversion.TargetRef }, $"evt_estimate-section-converted_{estimate.ItemId}_{conversion.SectionId}", cancellationToken);
+
     private Task PublishAsync(string eventName, Estimate estimate, object details, string eventId, CancellationToken cancellationToken)
     {
         var party = estimate.BillTo?.Party ?? default;
@@ -220,7 +262,7 @@ internal sealed class EstimateWebhookObserver : IEstimateObserver
                 billToId = party.IsEmpty ? null : party.Id,
                 billToName = estimate.BillTo?.Contact?.Name,
                 expiryDate = estimate.ExpiryDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                acceptedBy = estimate.Acceptance?.Name,
+                acceptedBy = estimate.GetAcceptanceEvidence()?.SignerName,
                 invoiceIds = estimate.InvoiceIds.ToArray(),
             },
             details,
@@ -239,6 +281,7 @@ public sealed class EstimateWorkflowsStartup : StartupBase
         services.AddActivity<EstimateAcceptedEvent, InvoiceEventDisplayDriver<EstimateAcceptedEvent>>();
         services.AddActivity<EstimateDeclinedEvent, InvoiceEventDisplayDriver<EstimateDeclinedEvent>>();
         services.AddActivity<EstimateExpiredEvent, InvoiceEventDisplayDriver<EstimateExpiredEvent>>();
+        services.AddActivity<EstimateSectionConvertedEvent, InvoiceEventDisplayDriver<EstimateSectionConvertedEvent>>();
     }
 }
 
@@ -252,7 +295,8 @@ public sealed class EstimateWorkflowsRecipesSchemaStartup : StartupBase
             .AddWorkflowActivitySchema<EstimateSentEventSchema>()
             .AddWorkflowActivitySchema<EstimateAcceptedEventSchema>()
             .AddWorkflowActivitySchema<EstimateDeclinedEventSchema>()
-            .AddWorkflowActivitySchema<EstimateExpiredEventSchema>();
+            .AddWorkflowActivitySchema<EstimateExpiredEventSchema>()
+            .AddWorkflowActivitySchema<EstimateSectionConvertedEventSchema>();
     }
 }
 
@@ -268,6 +312,7 @@ public sealed class EstimateWebhooksStartup : StartupBase
         services.AddWebhookEvent(InvoicingConstants.WebhookEvents.EstimateDeclined, "Estimate declined", "Invoicing");
         services.AddWebhookEvent(InvoicingConstants.WebhookEvents.EstimateExpired, "Estimate expired", "Invoicing");
         services.AddWebhookEvent(InvoicingConstants.WebhookEvents.EstimateConverted, "Estimate invoiced", "Invoicing");
+        services.AddWebhookEvent(InvoicingConstants.WebhookEvents.EstimateSectionConverted, "Estimate section converted", "Invoicing");
     }
 }
 
@@ -328,6 +373,22 @@ internal sealed class EstimateExpiredEventSchema : WorkflowActivitySchemaDefinit
     protected override string DisplayText => "Estimate Expired";
 
     protected override string Description => "Starts when an estimate expires unanswered";
+
+    protected override IEnumerable<string> Outcomes => ["Done"];
+
+    protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
+        => [];
+}
+
+internal sealed class EstimateSectionConvertedEventSchema : WorkflowActivitySchemaDefinitionBase
+{
+    public override string Name => "EstimateSectionConvertedEvent";
+
+    protected override string Category => "Invoicing";
+
+    protected override string DisplayText => "Estimate Section Converted";
+
+    protected override string Description => "Starts when a section of an accepted estimate is turned into another record, such as an agreement";
 
     protected override IEnumerable<string> Outcomes => ["Done"];
 
@@ -445,11 +506,14 @@ internal sealed class EstimatesRecipeStepSchema : IRecipeStep
                     .Items(new JsonSchemaBuilder()
                         .Type(SchemaValueType.Object)
                         .Properties(
+                        [
                             ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The estimate's 26-character id. A draft with this id is replaced; a sent estimate with this id is kept as it is.")),
                             ("Number", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The estimate's number, kept as it is. Required on a sent estimate.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Draft, Sent, Accepted, Declined, Expired, Canceled or Invoiced.")),
                             ("ExpiryDate", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The last day it can be accepted, yyyy-MM-dd.")),
-                            ("Lines", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The lines, as on an invoice.")))
+                            .. InvoicingDocumentSchema.GetDocumentMembers(),
+                            .. InvoicingDocumentSchema.GetEstimateMembers(),
+                        ])
                         .Required("ItemId")
                         .AdditionalProperties(true))
                     .Description("The estimates to import, as an Estimates deployment step writes them.")))
@@ -508,12 +572,14 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
         AddField(nameof(Estimate.Reference), S["Reference"], DataFieldType.Text, record => record.Reference, estimate);
         AddField("BillToId", S["Customer ID"], DataFieldType.Text, record => record.BillTo?.Party is { IsEmpty: false } party ? party.Id : null, estimate).Identifier();
         AddField("BillToName", S["Customer"], DataFieldType.Text, record => record.BillTo?.Contact?.Name, estimate);
-        AddField("AcceptedBy", S["Accepted by"], DataFieldType.Text, record => record.Acceptance?.Name, estimate);
+        AddField("AcceptedBy", S["Accepted by"], DataFieldType.Text, record => record.GetAcceptanceEvidence()?.SignerName, estimate);
+        AddField(nameof(Estimate.OpportunityId), S["Opportunity ID"], DataFieldType.Text, record => record.OpportunityId, estimate).Identifier();
         AddField("Invoiced", S["Invoiced"], DataFieldType.Boolean, record => record.Status == EstimateStatus.Invoiced, estimate);
 
         AddField(nameof(Estimate.Currency), S["Currency"], DataFieldType.Text, record => record.Currency, money);
         AddField("Total", S["Total"], DataFieldType.Decimal, record => record.Totals?.Total ?? 0m, money);
         AddField("TaxTotal", S["Tax"], DataFieldType.Decimal, record => record.Totals?.TaxTotal ?? 0m, money);
+        AddField(nameof(Estimate.MonthlyRecurringTotal), S["Recurring each month"], DataFieldType.Decimal, record => record.MonthlyRecurringTotal, money);
         AddField(nameof(Estimate.DepositPercent), S["Deposit (%)"], DataFieldType.Decimal, record => record.DepositPercent, money);
         AddField(nameof(Estimate.DepositAmount), S["Deposit (amount)"], DataFieldType.Decimal, record => record.DepositAmount, money);
 
