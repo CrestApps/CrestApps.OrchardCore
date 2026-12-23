@@ -26,7 +26,7 @@ internal enum AgreementChargeHoldKind
     /// <summary>Its reminders are paused.</summary>
     Paused,
 
-    /// <summary>Its payment was returned, and the charge isn't taken off yet.</summary>
+    /// <summary>Its payment, or that of the invoice it revises, was returned, or someone took that one's charge off.</summary>
     Returned,
 }
 
@@ -53,7 +53,7 @@ internal sealed class AgreementChargeHold : ITransactionChargeHold
             AgreementChargeHoldKind.ByHand => S["The agreement this bills isn't collected automatically, or no longer from this customer."],
             AgreementChargeHoldKind.Credit => S["Days on this invoice are to be credited first."],
             AgreementChargeHoldKind.Paused => S["Payment reminders are paused, so it isn't charged until they are resumed."],
-            AgreementChargeHoldKind.Returned => S["The payment of this invoice was taken back, so a person decides whether it is charged again."],
+            AgreementChargeHoldKind.Returned => S["The payment was taken back, or the automatic charge was taken off, so this invoice isn't charged automatically."],
             _ => null,
         };
 
@@ -92,8 +92,11 @@ internal sealed class AgreementChargeHold : ITransactionChargeHold
                 return (AgreementChargeHoldKind.ByHand, invoice);
             }
 
-            // It was paid, and is owed again. Billing takes the charge off once it looks.
-            if (record.Invoices.Exists(entry => entry.InvoiceId == invoice.ItemId && (entry.IsClosed || entry.TakesChargeOff)))
+            // It was paid, and is owed again, or revises one that lost its charge. Billing takes the charge off once it looks.
+            var entry = record.Invoices.Find(entry => entry.InvoiceId == invoice.ItemId);
+
+            if (entry is { IsClosed: true } or { TakesChargeOff: true }
+                || !AgreementRevisionCharge.IsSeen(entry) && await AgreementRevisionCharge.IsLostAsync(services, record, invoice, cancellationToken))
             {
                 return (AgreementChargeHoldKind.Returned, invoice);
             }
