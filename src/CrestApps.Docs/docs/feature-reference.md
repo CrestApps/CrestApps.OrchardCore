@@ -225,6 +225,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Skills.IssuedCertificates` | Skills: Issued Certificates | [Skills](modules/skills.md#issued-certificates) |
 | `CrestApps.OrchardCore.Teams` | Teams | [Teams](modules/teams.md) |
 | `CrestApps.OrchardCore.Agreements` | Agreements | [Agreements](modules/agreements.md) |
+| `CrestApps.OrchardCore.Agreements.Invoicing` | Agreement Billing | [Agreement Billing](modules/agreements-invoicing.md) |
 | `CrestApps.OrchardCore.Signatures` | Signatures | [Signatures](modules/signatures.md) |
 | `CrestApps.OrchardCore.PaymentAuthorizations` | Payment Authorizations | [Payment Authorizations](modules/payment-authorizations.md) |
 | `CrestApps.OrchardCore.Waivers` | Waivers and Consent Forms | [Waivers](modules/waivers.md) |

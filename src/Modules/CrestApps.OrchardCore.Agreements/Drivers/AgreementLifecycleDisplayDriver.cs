@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Records;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -21,7 +20,10 @@ namespace CrestApps.OrchardCore.Agreements.Drivers;
 /// </summary>
 internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
 {
-    private static readonly LocalizationSource _lifecycleSource = LocalizationSource.Create<AgreementLifecycleDisplayDriver>("Lifecycle");
+    /// <summary>
+    /// The card, which the reason of a change shares (<see cref="AgreementAmendmentDisplayDriver"/>).
+    /// </summary>
+    internal static readonly LocalizationSource LifecycleSource = LocalizationSource.Create<AgreementLifecycleDisplayDriver>("Lifecycle");
 
     private readonly IAgreementAmendmentService _amendments;
     private readonly IAuthorizationService _authorizationService;
@@ -30,8 +32,6 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
     private readonly IAgreementManager _agreements;
     private readonly IClock _clock;
     private readonly AgreementBillingOptions _billing;
-
-    internal readonly IStringLocalizer S;
 
     /// <summary>
     /// The record kind of project tasks, whose milestones an agreement milestone can wait for.
@@ -45,8 +45,7 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
         IServiceProvider services,
         IAgreementManager agreements,
         IClock clock,
-        IOptions<AgreementBillingOptions> billing,
-        IStringLocalizer<AgreementLifecycleDisplayDriver> stringLocalizer)
+        IOptions<AgreementBillingOptions> billing)
     {
         _services = services;
         _agreements = agreements;
@@ -55,7 +54,6 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
         _amendments = amendments;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
-        S = stringLocalizer;
     }
 
     /// <summary>
@@ -127,9 +125,8 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
             }
 
             model.AmendmentChanges = changes;
-
             model.CanPickProjectMilestones = _services.GetService<IRecordDirectory>()?.GetSource(ProjectTaskKind) is not null;
-        }).Location(l => l.Zone("Content", "5").Card(_lifecycleSource, "50"));
+        }).Location(l => l.Zone("Content", "5").Card(LifecycleSource, "50"));
 
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)
     {

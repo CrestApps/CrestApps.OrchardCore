@@ -37,6 +37,9 @@ namespace CrestApps.OrchardCore.Signatures.Controllers;
 [Admin]
 public sealed class SignatureRequestsController : Controller
 {
+    // More than the longest reason that is kept needs, also when the form writes every character as nine.
+    private const int MaxFormValueLength = 32 * 1024;
+
     private readonly SignatureRequestStore _store;
     private readonly ISignatureRequestService _requests;
     private readonly IAssentEvidenceFactory _evidence;
@@ -195,6 +198,7 @@ public sealed class SignatureRequestsController : Controller
     /// </summary>
     [HttpPost]
     [Admin("signatures/requests/{id}/revoke", "SignatureRequestsRevoke")]
+    [RequestFormLimits(ValueLengthLimit = MaxFormValueLength)]
     public async Task<IActionResult> Revoke(string id, string reason)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SignaturesPermissions.ManageSignatureRequests))

@@ -32,9 +32,6 @@ public sealed class FollowUpsJourneyTests
         "focus-visible: button \"Any time\":",
     ];
 
-    // The close button of Orchard Core's message, shown after an action.
-    private static readonly string[] _message = ["target-size: button.btn-close.btn-close-white:"];
-
     private readonly SiteFixture _site;
 
     public FollowUpsJourneyTests(SiteFixture site)
@@ -99,7 +96,7 @@ public sealed class FollowUpsJourneyTests
         await Expect(followUp).ToHaveAttributeAsync("data-state", "Paused");
         await Expect(followUp.GetByText("On hold")).ToBeVisibleAsync();
         await Expect(followUp.GetByText("Paused by admin")).ToBeVisibleAsync();
-        await CheckAsync(page, "follow-ups-timeline-paused", _message);
+        await CheckAsync(page, "follow-ups-timeline-paused");
 
         await page.GotoAsync("Admin/follow-ups?state=Paused");
         await Expect(page.Page.GetByText($"Proposal {number} for Contoso").First).ToBeVisibleAsync();
@@ -116,7 +113,7 @@ public sealed class FollowUpsJourneyTests
         await page.ScreenshotAsync("follow-ups-cancel-dialog");
         await confirm.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Cancel follow-up" }).ClickAsync();
         await Expect(followUp).ToHaveAttributeAsync("data-state", "Canceled");
-        await CheckAsync(page, "follow-ups-timeline-canceled", _message);
+        await CheckAsync(page, "follow-ups-timeline-canceled");
     }
 
     [Theory]
@@ -158,7 +155,7 @@ public sealed class FollowUpsJourneyTests
             // Assert: saved, with a warning there and on the follow-up that waits.
             await Expect(page.Page.Locator(".follow-up-never-open")).ToHaveCountAsync(1);
             await Expect(page.Page.GetByText("The send window is never open")).ToBeVisibleAsync();
-            await CheckAsync(page, "follow-ups-settings-never-open", _message);
+            await CheckAsync(page, "follow-ups-settings-never-open");
             await page.Page.GotoAsync(timelineUrl);
             await Expect(followUp.Locator(".follow-up-never-open")).ToBeVisibleAsync();
             await CheckAsync(page, "follow-ups-timeline-never-open");

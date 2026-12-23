@@ -5,7 +5,6 @@ using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.FileSources.Ftp.ViewModels;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -30,12 +29,12 @@ internal sealed class FtpFileSourceDisplayDriver : FtpConnectionDisplayDriverBas
     /// <summary>
     /// Initializes a new instance of the <see cref="FtpFileSourceDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider the password is encrypted with.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public FtpFileSourceDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<FtpFileSourceDisplayDriver> stringLocalizer)
-        : base(dataProtectionProvider, stringLocalizer)
+        : base(serviceProvider, stringLocalizer)
     {
     }
 
@@ -62,7 +61,7 @@ internal sealed class FtpFileSourceDisplayDriver : FtpConnectionDisplayDriverBas
         model.RemoteRecursive = folder.Recursive;
         model.RemoteMaxItems = folder.MaxItems;
 
-        PopulateConnectionFields(fileSource.GetOrCreate<FtpConnectionMetadata>(), model);
+        PopulateConnectionFields(fileSource, fileSource.GetOrCreate<FtpConnectionMetadata>(), model);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(FileSource fileSource, UpdateEditorContext context)
@@ -81,7 +80,7 @@ internal sealed class FtpFileSourceDisplayDriver : FtpConnectionDisplayDriverBas
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.RemoteMaxItems), S["The number of files must be a positive number."]);
         }
 
-        var connection = ApplyConnectionFields(context, model, fileSource.GetOrCreate<FtpConnectionMetadata>());
+        var connection = await ApplyConnectionFieldsAsync(context, model, fileSource, fileSource.GetOrCreate<FtpConnectionMetadata>());
 
         fileSource.Put(new RemoteFileSourceMetadata
         {

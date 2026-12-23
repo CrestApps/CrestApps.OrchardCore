@@ -934,11 +934,21 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 : (card, null, null);
         }, cancellationToken);
 
-    // Charges a transaction to a payment method the resolver finds: one the payer saved, or the one a checkout kept.
+    /// <inheritdoc/>
+    public Task<TransactionCommandResult> FinishChargeAsync(string transactionId, string paymentAttemptId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(paymentAttemptId);
+
+        return ChargeCardAsync(transactionId, resolveCard: null, cancellationToken, paymentAttemptId);
+    }
+
+    // Charges a transaction to a payment method the resolver finds: one the payer saved, or the one a checkout kept. With an
+    // attempt to finish, only that one is looked at, and nothing is charged after it.
     private async Task<TransactionCommandResult> ChargeCardAsync(
         string transactionId,
         Func<Transaction, ISavedPaymentMethodStore, ICheckoutSessionStore, Task<(SavedPaymentMethod Card, string SavedId, string Error)>> resolveCard,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string finishedAttemptId = null)
     {
         var result = new TransactionCommandResult();
         var checkoutEngine = _serviceProvider.GetService<ICheckoutEngine>();
@@ -989,11 +999,16 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         // One payment at a time for a debt: an earlier one without an outcome is asked about, and repeated with its own
         // idempotency key when it was never answered, but never replaced by a new charge.
-        if (await FinishEarlierPaymentsAsync(result, transaction, checkoutEngine, sessionStore, paymentMethods, cancellationToken) is { } unfinished)
+        if (await FinishEarlierPaymentsAsync(result, transaction, checkoutEngine, sessionStore, paymentMethods, finishedAttemptId, cancellationToken) is { } unfinished)
         {
             unfinished.IsEarlierPayment = true;
 
             return unfinished;
+        }
+
+        if (finishedAttemptId is not null)
+        {
+            return await RecordChargeOutcomeAsync(transactionId, finishedAttemptId, cancellationToken);
         }
 
         // What an earlier payment settled was saved, which detaches what was read before.
@@ -1149,6 +1164,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
         ICheckoutEngine checkoutEngine,
         ICheckoutSessionStore sessionStore,
         ISavedPaymentMethodStore paymentMethods,
+        string onlyAttemptId,
         CancellationToken cancellationToken)
     {
         if (_serviceProvider.GetService<IPaymentAttemptStore>() is not { } attemptStore)
@@ -1156,7 +1172,9 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
             return null;
         }
 
-        var attempts = (await attemptStore.GetByReferenceAsync(TransactionsConstants.ReferenceTypes.Transaction, transaction.ItemId, cancellationToken) ?? []).ToArray();
+        var attempts = (await attemptStore.GetByReferenceAsync(TransactionsConstants.ReferenceTypes.Transaction, transaction.ItemId, cancellationToken) ?? [])
+            .Where(attempt => onlyAttemptId is null || string.Equals(attempt.ItemId, onlyAttemptId, StringComparison.Ordinal))
+            .ToArray();
 
         var (withoutOutcome, isProcessing) = await RecoverForgottenChargesAsync(attempts, attemptStore, cancellationToken);
 
@@ -1173,7 +1191,10 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
         var open = attempts.Where(attempt => attempt.IsOpen()).ToList();
 
         // One payment of several balances names none of them, so it isn't among the transaction's own.
-        open.AddRange(await FindSharedOpenAsync(attemptStore, transaction.ItemId, cancellationToken));
+        if (onlyAttemptId is null)
+        {
+            open.AddRange(await FindSharedOpenAsync(attemptStore, transaction.ItemId, cancellationToken));
+        }
 
         foreach (var earlier in open)
         {

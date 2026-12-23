@@ -22,7 +22,8 @@ namespace CrestApps.OrchardCore.Tickets.Agreements;
 /// Counts the billable time logged on an agreement's tickets against its hours: the time charged to the agreement (its
 /// ticket worked under it when the time was logged, see <see cref="TicketTimeChargeResolver"/>) in a desk's ticket stage
 /// (not its stage for time not billed), unless the ticket is marked not billable or no charge. A change of a ticket's
-/// agreement leaves the time logged before it where it was.
+/// agreement leaves the time logged before it where it was. Time that is on an invoice of its own is paid for already, so it
+/// uses no hours until that invoice lets it go.
 /// </summary>
 internal sealed class TicketAgreementUsageProvider : ITimedAgreementUsageProvider
 {
@@ -70,7 +71,7 @@ internal sealed class TicketAgreementUsageProvider : ITimedAgreementUsageProvide
                 ChargedTo = new RecordRef(AgreementsConstants.RecordKind, id),
                 FromUtc = fromUtc,
                 ToUtc = toUtc,
-            }, cancellationToken)).Where(entry => entry.StartUtc >= fromUtc && entry.StartUtc < toUtc));
+            }, cancellationToken)).Where(entry => entry.StartUtc >= fromUtc && entry.StartUtc < toUtc && string.IsNullOrEmpty(entry.BilledInvoiceId)));
         }
 
         if (entries.Count == 0)

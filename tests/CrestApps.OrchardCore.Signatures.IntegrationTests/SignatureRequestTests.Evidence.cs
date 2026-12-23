@@ -230,6 +230,39 @@ public sealed partial class SignatureRequestTests
     }
 
     [Fact]
+    public async Task AReason_IsCutToItsLength_AndAPageAcceptsNoneOfAnyLength()
+    {
+        // Arrange
+        var declined = await CreateAsync(new RecordRef("TestRecord", Guid.NewGuid().ToString("n")), "Lou Long");
+        var revoked = await CreateAsync(new RecordRef("TestRecord", Guid.NewGuid().ToString("n")), "Lee Long");
+        var id = revoked.Request.ItemId;
+        var tooLong = new string('a', 40_000);
+
+        // The number stands where the reason is cut.
+        var start = new string('a', 1_990);
+        var reason = start + " 4242 4242 4242 4242 " + new string('b', 20_000);
+        using var signer = await _site.CreateClientAsync();
+        using var admin = await _site.CreateClientAsync(TestSiteLogin.UserName);
+        var (address, page) = await OpenAsync(signer, declined.Token);
+        var details = await admin.GetStringAsync($"Admin/signatures/requests/{id}", TestContext.Current.CancellationToken);
+
+        // Act
+        using var declineRefused = await signer.PostAsync($"{address}/decline", Form(page, ("declineReason", tooLong)), TestContext.Current.CancellationToken);
+        using var revokeRefused = await admin.PostAsync($"Admin/signatures/requests/{id}/revoke", Form(details, ("reason", tooLong)), TestContext.Current.CancellationToken);
+        var untouched = new[] { (await FindAsync(declined.Request.ItemId)).Status, (await FindAsync(id)).Status };
+
+        using var declineAnswer = await signer.PostAsync($"{address}/decline", Form(page, ("declineReason", reason)), TestContext.Current.CancellationToken);
+        using var revokeAnswer = await admin.PostAsync($"Admin/signatures/requests/{id}/revoke", Form(details, ("reason", reason)), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (declineRefused.StatusCode, revokeRefused.StatusCode));
+        Assert.Equal([SignatureRequestStatus.Pending, SignatureRequestStatus.Pending], untouched);
+        Assert.Equal((HttpStatusCode.Redirect, HttpStatusCode.Redirect), (declineAnswer.StatusCode, revokeAnswer.StatusCode));
+        Assert.Equal(start + " **** ****", (await FindAsync(declined.Request.ItemId)).DeclineReason);
+        Assert.Equal(start + " **** ****", (await FindAsync(id)).RevokeReason);
+    }
+
+    [Fact]
     public async Task TheAddressOfThePage_DoesNotHoldTheToken_AndEveryLinkOpensItsOwnDocument()
     {
         // Arrange: two requests, and a link that was replaced, opened in one browser.
@@ -608,11 +641,10 @@ public sealed partial class SignatureRequestTests
     private static int CountOf(string text, string within)
         => within.Split(text).Length - 1;
 
-    private static FormUrlEncodedContent Form(string page)
-        => new(new Dictionary<string, string>
-        {
-            ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(page),
-        });
+    private static FormUrlEncodedContent Form(string page, params (string Name, string Value)[] fields)
+        => new(fields
+            .Select(field => KeyValuePair.Create(field.Name, field.Value))
+            .Append(KeyValuePair.Create("__RequestVerificationToken", OrchardTestHost.AntiforgeryToken(page))));
 
     private sealed class TimedRecordAccess : ITimelineAccessProvider
     {

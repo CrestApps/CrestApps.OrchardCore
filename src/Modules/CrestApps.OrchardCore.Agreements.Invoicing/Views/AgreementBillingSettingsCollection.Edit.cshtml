@@ -1,0 +1,13 @@
+@model AgreementBillingSettingsViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="DefaultCollectionMode">
+    <label asp-for="DefaultCollectionMode" class="ocat-label">@T["New agreements are collected"]</label>
+    <div class="ocat-limited">
+        <select asp-for="DefaultCollectionMode" class="form-select">
+            <option value="@AgreementCollectionMode.Manual">@T["By hand"]</option>
+            <option value="@AgreementCollectionMode.AutoPay">@T["Automatically"]</option>
+        </select>
+        <span asp-validation-for="DefaultCollectionMode"></span>
+        <span class="hint">@T["By hand, invoices are issued and the account pays them itself. Automatically, they are also charged to the account's default payment method. Each agreement can say otherwise. A change here applies to agreements whose billing starts after it."]</span>
+    </div>
+</div>

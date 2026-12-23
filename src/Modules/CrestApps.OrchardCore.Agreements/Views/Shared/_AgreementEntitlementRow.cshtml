@@ -142,7 +142,7 @@
                 <label asp-for="OverageRate" class="ocat-label">@T["Overage rate"]</label>
                 <div class="ocat-limited">
                     <input asp-for="OverageRate" type="number" step="0.01" min="0" class="form-control" />
-                    <span class="hint">@T["For hours: the price of an hour past what a period gives, for a billing feature to bill when the period closes. Empty bills no overage."]</span>
+                    <span class="hint">@T["For hours: the price of an hour past what a period gives, for a billing feature to bill when the period closes. Zero makes those hours free. Empty bills none and shows them as not billed."]</span>
                 </div>
             </div>
         }

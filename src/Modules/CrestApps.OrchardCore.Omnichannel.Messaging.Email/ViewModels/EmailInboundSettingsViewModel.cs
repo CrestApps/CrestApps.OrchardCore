@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels;
 
@@ -15,7 +16,7 @@ public class EmailInboundSettingsViewModel
     /// <summary>
     /// Gets or sets a new Mailgun signing key; empty keeps the stored one.
     /// </summary>
-    public string MailgunSigningKey { get; set; }
+    public SecretInputViewModel MailgunSigningKey { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the stored Mailgun signing key is removed.

@@ -29,6 +29,8 @@ namespace CrestApps.OrchardCore.Signatures.Core.Services;
 /// </summary>
 public sealed class DefaultSignatureRequestService : ISignatureRequestService
 {
+    private const int MaxReasonLength = 2000;
+
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
 
@@ -362,11 +364,9 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
             }
 
             // Kept on the request and copied to the timeline of the record, so a number typed here would stay in both.
-            var text = AccountNumberMask.Apply(Clean(reason));
-
+            request.DeclineReason = AccountNumberMask.Apply(Clean(reason), MaxReasonLength);
             request.Status = SignatureRequestStatus.Declined;
             request.ClosedUtc = DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc);
-            request.DeclineReason = text?.Length > 2000 ? text[..2000] : text;
 
             followUps = await _followUps.AddAsync(request, SignatureRequestEvent.Declined, CancellationToken.None);
 
@@ -417,7 +417,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
             request.Status = SignatureRequestStatus.Revoked;
             request.ClosedUtc = DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc);
             request.RevokedByUserId = Clean(userId);
-            request.RevokeReason = AccountNumberMask.Apply(Clean(reason));
+            request.RevokeReason = AccountNumberMask.Apply(Clean(reason), MaxReasonLength);
 
             followUps = await _followUps.AddAsync(request, SignatureRequestEvent.Revoked, CancellationToken.None);
 

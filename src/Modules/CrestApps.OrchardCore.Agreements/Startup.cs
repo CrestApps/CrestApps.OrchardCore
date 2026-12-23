@@ -61,6 +61,7 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<AgreementCoverageIndexProvider>();
         services.AddIndexProvider<AgreementAmendmentIndexProvider>();
         services.AddDisplayDriver<Agreement, AgreementLifecycleDisplayDriver>();
+        services.AddDisplayDriver<Agreement, AgreementAmendmentDisplayDriver>();
         services.AddRecipeExecutionStep<AgreementAmendmentsRecipeStep>();
         services.AddScoped<IRecipeStep, AgreementAmendmentsRecipeStepSchema>();
         services.AddDeployment<AgreementAmendmentsDeploymentSource, AgreementAmendmentsDeploymentStep, AgreementAmendmentsDeploymentStepDisplayDriver>();

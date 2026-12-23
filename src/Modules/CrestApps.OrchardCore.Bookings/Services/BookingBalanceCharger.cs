@@ -143,7 +143,7 @@ public sealed class BookingBalanceCharger
 
         var stored = await _balances.FindByIdAsync(balance.ItemId, cancellationToken) ?? balance;
 
-        return stored.LastFailure ?? charged.Transaction?.AutoCharge?.LastFailure ?? string.Join(" ", charged.Errors);
+        return charged.HeldReason ?? stored.LastFailure ?? charged.Transaction?.AutoCharge?.LastFailure ?? string.Join(" ", charged.Errors);
     }
 
     /// <summary>
