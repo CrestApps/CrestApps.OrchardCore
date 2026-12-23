@@ -73,7 +73,7 @@ public sealed class ThemeSchemePalette
         OnPrimary = onPrimary ?? GetTextOn(primary);
 
         // The ink may itself be too light to darken toward, so black finishes the job.
-        var readable = OnPrimary.Luminance > 0.5
+        var readable = OnPrimary.IsLight
             ? primary.EnsureContrast([OnPrimary], TextContrast, ink).EnsureContrast([OnPrimary], TextContrast, ThemeColor.Black)
             : primary.EnsureContrast([OnPrimary], TextContrast, ThemeColor.White);
 
@@ -139,9 +139,12 @@ public sealed class ThemeSchemePalette
         return _ink.ContrastWith(background) >= TextContrast ? _ink : new ThemeColor(17, 17, 17);
     }
 
-    // Hovering and pressing move the primary color away from its text.
+    // Hovering and pressing move the primary color away from its text. The color it moves toward may itself be light, so
+    // black finishes the job.
     private ThemeColor Press(ThemeColor primary, ThemeColor towardDark, double amount)
-        => (OnPrimary.Luminance > 0.5 ? towardDark : ThemeColor.White).Mix(primary, amount);
+        => OnPrimary.IsLight
+            ? towardDark.Mix(primary, amount).EnsureContrast([OnPrimary], TextContrast, ThemeColor.Black)
+            : ThemeColor.White.Mix(primary, amount).EnsureContrast([OnPrimary], TextContrast, ThemeColor.White);
 
     private ThemeSchemeColors CreateLight(ThemeColor primary)
     {
@@ -161,8 +164,9 @@ public sealed class ThemeSchemePalette
         // White text needs a bar that is dark enough for it.
         var navbar = _hasLightNavbar ? _lightNavbar : _deep;
         var navbarStrong = _hasLightNavbar ? _text : GetTextOn(navbar);
+        var primarySubtle = primary.Mix(ThemeColor.White, 0.2);
 
-        if (navbarStrong.Luminance > 0.5)
+        if (navbarStrong.IsLight)
         {
             navbar = navbar.EnsureContrast([navbarStrong], TextContrast, ThemeColor.Black);
         }
@@ -172,9 +176,9 @@ public sealed class ThemeSchemePalette
             Primary = primary,
             PrimaryHover = Press(primary, _deep, 0.22),
             PrimaryActive = Press(primary, _deep, 0.34),
-            PrimarySubtle = primary.Mix(ThemeColor.White, 0.2),
+            PrimarySubtle = primarySubtle,
             PrimaryBorderSubtle = primary.Mix(ThemeColor.White, 0.4),
-            PrimaryEmphasis = primary.Mix(ThemeColor.Black, 0.4),
+            PrimaryEmphasis = primary.Mix(ThemeColor.Black, 0.4).EnsureContrast([.. textSurfaces, primarySubtle], TextContrast, ThemeColor.Black),
             Link = primary.EnsureContrast(textSurfaces, TextContrast, _ink).EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
             LinkHover = _deep.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
             Page = page,
@@ -215,15 +219,16 @@ public sealed class ThemeSchemePalette
         var navbar = ThemeColor.FromHsl(_hue, 0.6 * k, 0.1);
         var link = _accent.EnsureContrast(textSurfaces, TextContrast, ThemeColor.White);
         var subtleBase = ThemeColor.FromHsl(_hue, 0.57 * k, 0.12);
+        var primarySubtle = primary.Mix(subtleBase, 0.22);
 
         return new ThemeSchemeColors
         {
             Primary = primary,
             PrimaryHover = Press(primary, _ink, 0.14),
             PrimaryActive = Press(primary, _ink, 0.24),
-            PrimarySubtle = primary.Mix(subtleBase, 0.22),
+            PrimarySubtle = primarySubtle,
             PrimaryBorderSubtle = primary.Mix(subtleBase, 0.5),
-            PrimaryEmphasis = _accent.Mix(ThemeColor.White, 0.6),
+            PrimaryEmphasis = _accent.Mix(ThemeColor.White, 0.6).EnsureContrast([.. textSurfaces, primarySubtle], TextContrast, ThemeColor.White),
             Link = link,
             LinkHover = link.Mix(ThemeColor.White, 0.7),
             Page = page,
@@ -255,7 +260,7 @@ public sealed class ThemeSchemePalette
     {
         var strong = GetTextOn(navbar);
 
-        return strong.Mix(navbar, 0.72).EnsureContrast([navbar], TextContrast, strong.Luminance > 0.5 ? ThemeColor.White : ThemeColor.Black);
+        return strong.Mix(navbar, 0.72).EnsureContrast([navbar], TextContrast, strong.IsLight ? ThemeColor.White : ThemeColor.Black);
     }
 
     private static bool TryParseOptional(string value, out ThemeColor? color)

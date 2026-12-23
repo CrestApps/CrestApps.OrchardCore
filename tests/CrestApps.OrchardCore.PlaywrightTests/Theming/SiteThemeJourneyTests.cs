@@ -71,7 +71,7 @@ public sealed class SiteThemeJourneyTests
         await Assertions.Expect(admin.Page.Locator(".item").Filter(new() { HasText = "Brand" })).ToContainTextAsync("Default");
 
         // Act: upload a logo; a file that is not a picture is refused first.
-        await GotoAsync(admin, "Admin/Settings/" + ThemingConstants.BrandingSettingsGroupId);
+        await GotoAsync(admin, "Admin/Settings/" + ThemingConstants.SettingsGroupId);
         await Assertions.Expect(admin.Page.Locator("input[type='checkbox'][name$='.ShowLogo']")).ToBeCheckedAsync();
         await Assertions.Expect(admin.Page.Locator("input[type='checkbox'][name$='.ShowSiteName']")).ToBeCheckedAsync();
         await UploadAsync(admin, "logo.png", "<html></html>"u8.ToArray());

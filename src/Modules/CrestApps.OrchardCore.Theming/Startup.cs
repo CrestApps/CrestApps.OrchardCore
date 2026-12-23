@@ -24,6 +24,7 @@ using OrchardCore.Recipes;
 using OrchardCore.ResourceManagement;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using OrchardCore.Settings.Deployment;
 using OrchardCore.Themes.Models;
 
 namespace CrestApps.OrchardCore.Theming;
@@ -44,7 +45,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<ThemeScheme, ThemeSchemeDisplayDriver>();
         services.AddDisplayDriver<ThemeEntry, ThemeEntryThemingDisplayDriver>();
         services.AddSiteDisplayDriver<ThemeBrandingSettingsDisplayDriver>();
-        services.AddSiteSettingsPermission(ThemingConstants.BrandingSettingsGroupId, ThemingPermissions.ManageSiteTheme);
+        services.AddSiteSettingsPermission(ThemingConstants.SettingsGroupId, ThemingPermissions.ManageSiteTheme);
 
         services.AddPermissionProvider<ThemingPermissionProvider>();
         services.AddNavigationProvider<ThemingAdminMenu>();
@@ -60,14 +61,19 @@ public sealed class Startup : StartupBase
 }
 
 /// <summary>
-/// Color schemes travel with deployment plans.
+/// Color schemes and the logo settings travel with deployment plans.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class DeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddDeployment<ThemeSchemesDeploymentSource, ThemeSchemesDeploymentStep, SummaryDeploymentStepDisplayDriver<ThemeSchemesDeploymentStep>>();
+    {
+        services.AddDeployment<ThemeSchemesDeploymentSource, ThemeSchemesDeploymentStep, SummaryDeploymentStepDisplayDriver<ThemeSchemesDeploymentStep>>();
+        services.AddSiteSettingsPropertyDeploymentStep<ThemeBrandingSettings, DeploymentStartup>(
+            S => S["Site theme settings"],
+            S => S["Whether the site's header shows the logo and the site name, and where the logo is in the media library. The picture itself isn't exported."]);
+    }
 }
 
 /// <summary>
@@ -81,5 +87,6 @@ public sealed class RecipeSchemasStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, ThemeSchemesRecipeStepSchema>();
         services.AddScoped<ISiteSettingsSchemaDefinition, ThemeBrandingSettingsSchema>();
+        services.AddRecordsDeploymentStepSchema(nameof(ThemeSchemesDeploymentStep), "Color schemes of the site theme", "Exports the color schemes visitors can pick from, and which one is the default.");
     }
 }

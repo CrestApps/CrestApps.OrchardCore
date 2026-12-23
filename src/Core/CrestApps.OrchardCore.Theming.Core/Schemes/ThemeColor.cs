@@ -41,7 +41,7 @@ public readonly record struct ThemeColor(double R, double G, double B)
             hex = string.Concat(hex[0], hex[0], hex[1], hex[1], hex[2], hex[2]);
         }
 
-        if (hex.Length != 6 || !int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var rgb))
+        if (hex.Length != 6 || !int.TryParse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var rgb))
         {
             return false;
         }
@@ -159,6 +159,12 @@ public readonly record struct ThemeColor(double R, double G, double B)
     /// </summary>
     public double Luminance
         => (0.2126 * ChannelLuminance(R)) + (0.7152 * ChannelLuminance(G)) + (0.0722 * ChannelLuminance(B));
+
+    /// <summary>
+    /// Whether the color stands out more from black than from white, so it reads on a dark background.
+    /// </summary>
+    public bool IsLight
+        => ContrastWith(Black) >= ContrastWith(White);
 
     /// <summary>
     /// The contrast ratio of WCAG 2 between two colors.

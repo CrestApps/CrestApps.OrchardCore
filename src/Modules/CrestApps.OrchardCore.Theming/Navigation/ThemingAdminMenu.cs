@@ -5,14 +5,14 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.Theming.Navigation;
 
 /// <summary>
-/// Adds Design › Site theme › Color schemes and Logo and site name to the admin menu.
+/// Adds Design › Site theme › Color schemes and Settings to the admin menu.
 /// </summary>
 internal sealed class ThemingAdminMenu : AdminNavigationProvider
 {
-    private static readonly RouteValueDictionary _brandingRouteValues = new()
+    private static readonly RouteValueDictionary _settingsRouteValues = new()
     {
         { "area", "OrchardCore.Settings" },
-        { "groupId", ThemingConstants.BrandingSettingsGroupId },
+        { "groupId", ThemingConstants.SettingsGroupId },
     };
 
     internal readonly IStringLocalizer S;
@@ -39,9 +39,9 @@ internal sealed class ThemingAdminMenu : AdminNavigationProvider
                         .Permission(ThemingPermissions.ManageSiteTheme)
                         .LocalNav()
                     )
-                    .Add(S["Logo and site name"], S["Logo and site name"].PrefixPosition(), branding => branding
-                        .Id("themeBranding")
-                        .Action("Index", "Admin", _brandingRouteValues)
+                    .Add(S["Settings"], S["Settings"].PrefixPosition(), settings => settings
+                        .Id("siteThemeSettings")
+                        .Action("Index", "Admin", _settingsRouteValues)
                         .Permission(ThemingPermissions.ManageSiteTheme)
                         .LocalNav()
                     )

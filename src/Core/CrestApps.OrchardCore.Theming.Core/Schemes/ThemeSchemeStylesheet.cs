@@ -117,6 +117,9 @@ public static partial class ThemeSchemeStylesheet
         // The icons are images, which cannot read a custom property, so they are drawn in the color they need.
         tokens.Add(("navbar-toggler-icon", GetIcon(30, colors.NavbarText, 2, "M4 7h22M4 15h22M4 23h22")));
         tokens.Add(("check-icon", GetIcon(20, palette.OnPrimary, 3, "M5 10.5l3.5 3.5L15 7")));
+        tokens.Add(("indeterminate-icon", GetIcon(20, palette.OnPrimary, 3, "M6 10h8")));
+        tokens.Add(("radio-icon", GetDot(palette.OnPrimary, 2)));
+        tokens.Add(("switch-icon", GetDot(palette.OnPrimary, 3)));
 
         return tokens;
 
@@ -158,6 +161,9 @@ public static partial class ThemeSchemeStylesheet
     private static string GetIcon(int size, ThemeColor color, int width, string path)
         => string.Create(CultureInfo.InvariantCulture, $"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {size} {size}'%3e%3cpath fill='none' stroke='%23{color.ToHex()[1..]}' stroke-linecap='round' stroke-linejoin='round' stroke-width='{width}' d='{path}'/%3e%3c/svg%3e\")");
 
+    private static string GetDot(ThemeColor color, int radius)
+        => string.Create(CultureInfo.InvariantCulture, $"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='{radius}' fill='%23{color.ToHex()[1..]}'/%3e%3c/svg%3e\")");
+
     private static void AppendRule(StringBuilder css, string selector, IEnumerable<(string Name, string Value)> tokens)
     {
         css.Append(selector).Append('{');
@@ -170,6 +176,6 @@ public static partial class ThemeSchemeStylesheet
         css.Append("}\n");
     }
 
-    [GeneratedRegex("^[A-Za-z0-9-]+$")]
+    [GeneratedRegex(@"\A[A-Za-z0-9-]+\z")]
     private static partial Regex IdRegex();
 }

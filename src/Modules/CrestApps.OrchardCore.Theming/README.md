@@ -22,7 +22,7 @@ Enabling the feature enables the features it depends on:
 ## Configuration
 
 - **Design → Site theme → Color schemes**: add, change, order and delete the schemes, and pick the default.
-- **Design → Site theme → Logo and site name**: upload the logo and choose what the header shows.
+- **Design → Site theme → Settings**: upload the logo and choose what the header shows. Other modules and themes can add their settings to this page.
 
 Both need the **Manage the site's color schemes and logo** permission.
 

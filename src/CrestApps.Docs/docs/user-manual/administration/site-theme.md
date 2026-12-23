@@ -21,11 +21,11 @@ The **CrestApps Theme** is the look of your public site: its header, colors, fon
 1. Open **Design** → **Themes**.
 2. Find **CrestApps Theme** and click **Make current**.
 
-The card of the theme then has a **Schemes** and a **Logo** button, which open the screens described below.
+The card of the theme then has a **Schemes** and a **Settings** button, which open the screens described below.
 
 ## Upload your logo
 
-1. Open **Design** → **Site theme** → **Logo and site name**.
+1. Open **Design** → **Site theme** → **Settings**.
 2. Under **Upload a logo**, pick a PNG, JPEG, GIF or WebP picture of at most 1 MB.
 3. Click **Save**.
 

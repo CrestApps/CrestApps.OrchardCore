@@ -21,7 +21,7 @@
 						body: new FormData(form),
 						signal: request.signal
 					});
-					if (response.status === 200) sheet.replaceSync(await response.text());
+					if (response.status === 200 && !response.redirected) sheet.replaceSync(await response.text());
 				} catch (error) {
 					if (error.name !== "AbortError") console.error("The preview of the color scheme could not be loaded.", error);
 				}

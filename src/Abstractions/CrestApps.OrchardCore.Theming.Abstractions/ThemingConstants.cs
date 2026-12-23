@@ -17,9 +17,10 @@ public static class ThemingConstants
     public const string SchemeAttribute = "data-cs-scheme";
 
     /// <summary>
-    /// The group of the site settings page that holds the logo and the site name.
+    /// The group of the site theme's page in the site settings, which holds the logo and the site name. A module or a theme
+    /// adds its own settings to the page with a display driver for this group.
     /// </summary>
-    public const string BrandingSettingsGroupId = "site-theme";
+    public const string SettingsGroupId = "site-theme";
 
     /// <summary>
     /// The feature ids of the theming module.

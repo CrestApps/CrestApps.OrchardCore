@@ -17,7 +17,8 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Theming.Drivers;
 
 /// <summary>
-/// The settings of the site's logo and name in the header of its theme.
+/// The settings of the site's logo and name in the header of its theme. Each is a shape in a card of its own, so another
+/// driver for the same group can put its settings before, between or after them.
 /// </summary>
 internal sealed class ThemeBrandingSettingsDisplayDriver : SiteDisplayDriver<ThemeBrandingSettings>
 {
@@ -51,7 +52,7 @@ internal sealed class ThemeBrandingSettingsDisplayDriver : SiteDisplayDriver<The
 
     /// <inheritdoc/>
     protected override string SettingsGroupId
-        => ThemingConstants.BrandingSettingsGroupId;
+        => ThemingConstants.SettingsGroupId;
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(ISite site, ThemeBrandingSettings settings, BuildEditorContext context)

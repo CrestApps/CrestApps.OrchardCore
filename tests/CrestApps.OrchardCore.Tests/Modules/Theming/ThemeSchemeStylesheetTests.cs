@@ -45,6 +45,21 @@ public sealed class ThemeSchemeStylesheetTests
     public void Palette_OfAwkwardColors_IsReadable(string primary, string deep, string ink, string accent)
         => AssertReadable(new ThemeScheme { Primary = primary, Deep = deep, Ink = ink, Accent = accent });
 
+    [Theory]
+    [InlineData("#0d6efd", "#999999")]
+    [InlineData("#ffcc00", "#8a8a8a")]
+    [InlineData("#0d6efd", "#767676")]
+    [InlineData("#0d6efd", "#000000")]
+    [InlineData("#ffffff", "#ffffff")]
+    public void Palette_OfAPickedTextOnPrimary_IsReadable(string primary, string onPrimary)
+        => AssertReadable(new ThemeScheme { Primary = primary, Deep = "#212529", Ink = "#212529", Accent = "#6ea8fe", OnPrimary = onPrimary });
+
+    [Theory]
+    [InlineData("#ffffff", "#ffffff", "#ffffff")]
+    [InlineData("#00ff00", "#00ff00", "#000000")]
+    public void Palette_OfLightDeepAndInkColors_KeepsButtonsReadableUnderThePointer(string deep, string ink, string accent)
+        => AssertReadable(new ThemeScheme { Primary = "#0d6efd", Deep = deep, Ink = ink, Accent = accent });
+
     [Fact]
     public void Build_WritesLightAndDarkRulesOfEachScheme()
     {
@@ -59,6 +74,7 @@ public sealed class ThemeSchemeStylesheetTests
     [Theory]
     [InlineData("x\"]{}body{display:none}")]
     [InlineData("a b")]
+    [InlineData("one\n")]
     [InlineData("")]
     [InlineData(null)]
     public void Build_LeavesOutASchemeWithAnUnsafeId(string id)
@@ -116,6 +132,13 @@ public sealed class ThemeSchemeStylesheetTests
 
         foreach (var colors in new[] { palette.Light, palette.Dark })
         {
+            foreach (var primary in new[] { colors.Primary, colors.PrimaryHover, colors.PrimaryActive })
+            {
+                Assert.True(palette.OnPrimary.ContrastWith(primary) >= 4.5, $"Text {palette.OnPrimary} on the button {primary}.");
+            }
+
+            Assert.True(colors.PrimaryEmphasis.ContrastWith(colors.PrimarySubtle) >= 4.5, $"Highlighted text {colors.PrimaryEmphasis} on {colors.PrimarySubtle}.");
+
             foreach (var surface in new[] { colors.Page, colors.Surface, colors.Card })
             {
                 Assert.True(colors.Text.ContrastWith(surface) >= 4.5, $"Text on {surface}.");
