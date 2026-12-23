@@ -180,19 +180,13 @@ public sealed class SaveNestedContentItemTool : AIFunction
                 {
                     return error;
                 }
-
-                await services.GetRequiredService<ContentItemPreparationService>().PrepareNestedItemsAsync(nestedDefinition, payload, nestedNode, cancellationToken);
-
-                nestedNode.Merge(payload, _replaceArrays);
-
-                if (ContentItemPreparationService.GetTitle(nestedNode) is { } title)
-                {
-                    nestedNode[nameof(ContentItem.DisplayText)] = title;
-                }
             }
 
             target = entry.Container;
             newPosition = entry.Position;
+
+            var isFirst = false;
+            JsonObject sibling = null;
 
             var moves = hasPart || hasZone || hasParent || hasAfter;
 
@@ -223,20 +217,37 @@ public sealed class SaveNestedContentItemTool : AIFunction
                     }
                 }
 
-                var (first, sibling, siblingError) = FindSibling(target, nestedNode, hasAfter, afterId);
+                (isFirst, sibling, error) = FindSibling(target, nestedNode, hasAfter, afterId);
 
-                if (siblingError is not null)
+                if (error is not null)
                 {
-                    return siblingError;
+                    return error;
                 }
-
-                newPosition = ContentItemListTree.PlaceAfter(entry, nestedNode, target, first, sibling);
-                changedParts.Add(entry.Container.TopLevelPartName);
             }
 
             if (!updates && !moves)
             {
                 return "Nothing was saved: give contentItem to change the nested item, or afterId, part, zone or parentNestedContentItemId to move it.";
+            }
+
+            // Preparing the payload also changes the content items of their own that it names, so it comes after every check:
+            // a call that is refused changes nothing.
+            if (updates)
+            {
+                await services.GetRequiredService<ContentItemPreparationService>().PrepareNestedItemsAsync(nestedDefinition, payload, nestedNode, cancellationToken);
+
+                nestedNode.Merge(payload, _replaceArrays);
+
+                if (ContentItemPreparationService.GetTitle(nestedNode) is { } title)
+                {
+                    nestedNode[nameof(ContentItem.DisplayText)] = title;
+                }
+            }
+
+            if (moves)
+            {
+                newPosition = ContentItemListTree.PlaceAfter(entry, nestedNode, target, isFirst, sibling);
+                changedParts.Add(entry.Container.TopLevelPartName);
             }
 
             changedParts.Add(target.TopLevelPartName);
@@ -292,6 +303,15 @@ public sealed class SaveNestedContentItemTool : AIFunction
                 return error;
             }
 
+            // The item is not in the list yet, so there is none to compare the sibling with.
+            var (isFirst, sibling, siblingError) = FindSibling(target, null, hasAfter, afterId);
+
+            if (siblingError is not null)
+            {
+                return siblingError;
+            }
+
+            // As for an update, preparing the payload comes after every check.
             var nestedItem = await services.GetRequiredService<ContentItemPreparationService>().PrepareAsync(
                 nestedDefinition,
                 payload,
@@ -299,16 +319,9 @@ public sealed class SaveNestedContentItemTool : AIFunction
 
             nestedNode = NestedContentItemTree.ToJson(services, nestedItem);
 
-            var (first, sibling, siblingError) = FindSibling(target, nestedNode, hasAfter, afterId);
-
-            if (siblingError is not null)
-            {
-                return siblingError;
-            }
-
             AddMetadata(target, nestedNode);
 
-            newPosition = ContentItemListTree.PlaceAfter(null, nestedNode, target, first, sibling);
+            newPosition = ContentItemListTree.PlaceAfter(null, nestedNode, target, isFirst, sibling);
             changedParts.Add(target.TopLevelPartName);
             action = "added";
         }

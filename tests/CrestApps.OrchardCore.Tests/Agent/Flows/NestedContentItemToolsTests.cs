@@ -442,6 +442,70 @@ public sealed class NestedContentItemToolsTests
         Assert.True(removeParagraph.IsAllowed);
     }
 
+    [Theory]
+    [InlineData("section-1", "afterId", "missing", "is not a nested item of the target list")]
+    [InlineData("section-1", "part", "Missing", "no list that matches")]
+    [InlineData("section-1", "parentNestedContentItemId", "missing", "there is no nested item with the ID")]
+    [InlineData("section-1", "parentNestedContentItemId", "section-1", "cannot be moved into itself")]
+    [InlineData(null, "afterId", "missing", "is not a nested item of the target list")]
+    [InlineData(null, "part", "Missing", "no list that matches")]
+    public async Task SaveNestedContentItem_WhenThePlaceIsNotValid_ChangesNoContentItemOfItsOwn(string nestedContentItemId, string argument, string value, string expected)
+    {
+        // Arrange
+        var harness = new Harness();
+        var article = harness.AddArticle();
+        var arguments = new Dictionary<string, object>
+        {
+            ["contentItemId"] = "page-1",
+            ["contentItem"] = CreateSectionWithTheArticle(),
+            [argument] = value,
+        };
+
+        if (nestedContentItemId is not null)
+        {
+            arguments["nestedContentItemId"] = nestedContentItemId;
+        }
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, arguments);
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result);
+        Assert.Contains(expected, result);
+        Assert.Null(((JsonObject)article.Content)["TitlePart"]);
+        harness.VerifyNothingSaved();
+    }
+
+    [Fact]
+    public async Task SaveNestedContentItem_ThatUpdatesAndMovesTheItem_SavesBoth()
+    {
+        // Arrange
+        var harness = new Harness();
+        var article = harness.AddArticle();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["nestedContentItemId"] = "section-1",
+            ["afterId"] = string.Empty,
+            ["contentItem"] = CreateSectionWithTheArticle(),
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.True(json.GetProperty("saved").GetBoolean());
+        Assert.Equal("updatedAndMoved", json.GetProperty("action").GetString());
+        Assert.Equal(0, json.GetProperty("position").GetInt32());
+        Assert.Equal(new[] { "section-1", "widget-1" }, harness.Widgets.Select(widget => widget["ContentItemId"].GetValue<string>()));
+        Assert.Equal("article-1", harness.Widgets[0]["Columns"]["ContentItems"][0]["ContentItemId"].GetValue<string>());
+        Assert.Equal("Changed", ((JsonObject)article.Content)["TitlePart"]["Title"].GetValue<string>());
+    }
+
+    private static JsonNode CreateSectionWithTheArticle()
+        => JsonNode.Parse("""{ "ContentType": "Section", "Columns": { "ContentItems": [{ "ContentItemId": "article-1", "ContentType": "Article", "TitlePart": { "Title": "Changed" } }] } }""");
+
     /// <summary>
     /// A page with a Flow part that holds a paragraph and a section; the section has a Bag part named Columns that
     /// takes paragraphs only and holds one.
@@ -554,6 +618,22 @@ public sealed class NestedContentItemToolsTests
 
         public JsonArray Widgets
             => ((JsonObject)Page.Content)[nameof(FlowPart)][nameof(FlowPart.Widgets)].AsArray();
+
+        /// <summary>
+        /// Adds a content item of its own, which a payload can name by its ID.
+        /// </summary>
+        public ContentItem AddArticle()
+        {
+            var article = new ContentItem
+            {
+                ContentItemId = "article-1",
+                ContentType = "Article",
+            };
+
+            ContentManager.Setup(manager => manager.GetAsync("article-1", It.IsAny<VersionOptions>())).ReturnsAsync(article);
+
+            return article;
+        }
 
         public void VerifyNothingSaved()
         {
