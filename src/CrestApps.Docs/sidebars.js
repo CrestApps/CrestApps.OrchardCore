@@ -52,6 +52,7 @@ const sidebars = {
                 'user-manual/use-cases/text-your-contacts',
                 'user-manual/use-cases/automatic-follow-ups',
                 'user-manual/use-cases/leads-to-deals',
+                'user-manual/use-cases/proposal-to-payment',
                 'user-manual/use-cases/help-desk',
                 'user-manual/use-cases/ai-answers-customers',
                 'user-manual/use-cases/ai-assistant-on-your-website',
@@ -433,6 +434,7 @@ const sidebars = {
                 'user-manual/commerce/invoicing',
                 'user-manual/commerce/proposals',
                 'user-manual/administration/agreement-billing',
+                'user-manual/commerce/automate-agreements-and-payments',
                 'user-manual/commerce/transactions',
                 'user-manual/commerce/invoices-and-receipts',
                 'user-manual/commerce/payment-terms',
@@ -894,6 +896,7 @@ const sidebars = {
             className: icon('file-invoice-dollar'),
             link: { type: 'doc', id: 'invoicing-and-billing' },
             items: [
+                'contract-to-cash',
                 'modules/invoicing',
                 'modules/proposals',
                 'modules/agreements-invoicing',

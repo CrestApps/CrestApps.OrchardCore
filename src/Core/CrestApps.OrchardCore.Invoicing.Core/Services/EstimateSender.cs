@@ -3,7 +3,6 @@ using System.Net;
 using System.Security.Claims;
 using System.Text;
 using CrestApps.OrchardCore.Commerce.Emails;
-using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.AspNetCore.Http;
@@ -26,6 +25,7 @@ public sealed class EstimateSender
     private readonly IEstimateCommandService _commands;
     private readonly IInvoicePdfService _pdf;
     private readonly EstimateShareLinkService _links;
+    private readonly EstimateAmountText _amounts;
     private readonly ICommerceEmailSender _email;
     private readonly ISession _session;
     private readonly IClock _clock;
@@ -39,6 +39,7 @@ public sealed class EstimateSender
         IEstimateCommandService commands,
         IInvoicePdfService pdf,
         EstimateShareLinkService links,
+        EstimateAmountText amounts,
         ICommerceEmailSender email,
         ISession session,
         IClock clock,
@@ -50,6 +51,7 @@ public sealed class EstimateSender
         _commands = commands;
         _pdf = pdf;
         _links = links;
+        _amounts = amounts;
         _email = email;
         _session = session;
         _clock = clock;
@@ -163,7 +165,7 @@ public sealed class EstimateSender
         var values = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [InvoicingConstants.EmailKinds.NumberValueName] = estimate.Number,
-            [InvoicingConstants.EmailKinds.TotalValueName] = CurrencyFormat.WithCode(estimate.Totals?.Total ?? 0m, estimate.Currency),
+            [InvoicingConstants.EmailKinds.TotalValueName] = _amounts.Describe(estimate),
             [InvoicingConstants.EmailKinds.CustomerNameValueName] = estimate.BillTo?.Contact?.Name,
             [InvoicingConstants.EmailKinds.StoreNameValueName] = estimate.Issuer?.Name,
             [InvoicingConstants.EmailKinds.ViewUrlValueName] = await _links.CreateUrlAsync(estimate),

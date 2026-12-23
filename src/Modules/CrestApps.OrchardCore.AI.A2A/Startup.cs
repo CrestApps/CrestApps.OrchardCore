@@ -7,6 +7,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.AI.A2A.Deployments;
 using CrestApps.OrchardCore.AI.A2A.Drivers;
 using CrestApps.OrchardCore.AI.A2A.Handlers;
 using CrestApps.OrchardCore.AI.A2A.Migrations;
@@ -17,6 +18,7 @@ using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
 using CrestApps.OrchardCore.AI.Core.Workflows;
+using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Handlers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -24,6 +26,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.Data.Migration;
+using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -72,6 +75,19 @@ public sealed class RecipesStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddRecipeExecutionStep<A2AConnectionStep>();
+    }
+}
+
+/// <summary>
+/// Exports the A2A connections with a deployment.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
+public sealed class DeploymentStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddDeployment<A2AConnectionDeploymentSource, A2AConnectionDeploymentStep, SummaryDeploymentStepDisplayDriver<A2AConnectionDeploymentStep>>();
     }
 }
 

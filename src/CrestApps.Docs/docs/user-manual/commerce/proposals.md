@@ -11,7 +11,7 @@ A **proposal** is an [estimate](invoicing.md#estimates) your client signs online
 | | |
 | --- | --- |
 | **Menu** | **Commerce** → **Estimates**; **Settings** → **Proposals** |
-| **Permission** | Manage estimates and Manage agreements to write and send one; Issue invoices to choose how the client is charged; Manage the proposal settings |
+| **Permission** | Manage estimates and Manage agreements with accounts to write and send one; Issue invoices to choose how the client is charged; Manage the proposal settings |
 | **Feature** | Proposals |
 
 <AskYourAdmin />
@@ -41,6 +41,8 @@ A client who signs only one of the two documents finds the other one when they o
 They can also choose **I don't want to sign** and tell you why.
 
 ## After they sign
+
+To open an onboarding ticket, or a site for the client, when they sign, see [Automate agreements and payments](automate-agreements-and-payments.md).
 
 The estimate's page has a **Proposal** card with links to the agreement and the first invoice.
 

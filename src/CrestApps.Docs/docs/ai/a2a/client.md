@@ -59,6 +59,10 @@ Once connections are created, you can assign them to specific AI profiles, profi
 
 ---
 
+## Moving Connections to Another Site
+
+With **Recipes**, the `A2AConnection` recipe step creates or updates connections, matched by `ItemId`. With **Deployment**, the **A2A connections** deployment step writes every connection as that recipe step. The credentials and the additional headers are left out; the names of the Orchard Core secrets a connection uses are kept. Enter the credentials on the other site, or create the secrets there first.
+
 ## How Agent Connections Work
 
 When an AI profile has agent connections configured:

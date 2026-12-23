@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Transactions.LatePayments;
 
@@ -11,23 +12,47 @@ namespace CrestApps.OrchardCore.Tests.Transactions.LatePayments;
 /// </summary>
 public sealed class UnansweredChargeTests
 {
-    [Fact]
-    public async Task TheRetryAfterALostAnswer_DoesNotTakeTheMoneyTwice()
+    [Theory]
+    [InlineData(nameof(Connection.LostAfterTheCharge))]
+    [InlineData(nameof(Connection.TimesOutAfterTheCharge))]
+    public async Task TheRetryAfterALostAnswer_DoesNotTakeTheMoneyTwice(string connection)
     {
-        // Arrange: the provider took the money, its answer was lost, and its search doesn't find the payment.
+        // Arrange: the provider took the money, its answer was lost, and its search doesn't find the payment. The next try
+        // goes the same way: a look-up that times out ends it before anything is asked for, and reaches the caller.
         var harness = new LatePaymentHarness();
-        harness.Provider.Connection = Connection.LostAfterTheCharge;
+        harness.Provider.Connection = Enum.Parse<Connection>(connection);
         await harness.RunDueChargeAsync();
+        await Record.ExceptionAsync(() => harness.PassAsync(TimeSpan.FromHours(1)));
         harness.Provider.Connection = Connection.Works;
 
         // Act: the hourly task charges again.
         await harness.PassAsync(TimeSpan.FromHours(3));
 
         // Assert: the customer paid once, and it is recorded.
+        Assert.Single(harness.Provider.Requests.Distinct());
         Assert.Equal(ChargeState.Cleared, harness.Provider.Only.State);
         Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
         Assert.Equal(1, harness.Count(TransactionEventType.PaymentRecorded));
         Assert.Null(harness.Transaction.AutoCharge);
+    }
+
+    [Fact]
+    public async Task AReactionThatTimesOut_DoesNotKeepTheOthersFromHearingOfADecline()
+    {
+        // Arrange: the first of two modules that react times out, as a request to a mail or messaging service can.
+        var timingOut = new Mock<ITransactionEventHandler>();
+        timingOut
+            .Setup(handler => handler.AutoChargeDeclinedAsync(It.IsAny<Transaction>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new TaskCanceledException("The request timed out.", new TimeoutException()));
+        var harness = new LatePaymentHarness(chargeRetryDays: [2], firstEventHandler: timingOut.Object);
+        harness.Provider.Accepts = ChargeState.Declined;
+
+        // Act
+        var result = await harness.RunDueChargeAsync();
+
+        // Assert
+        Assert.Equal(SavedPaymentMethodChargeStatus.Declined, result.ChargeStatus);
+        Assert.Single(harness.Events.DeclineReasons);
     }
 
     [Fact]
@@ -376,7 +401,47 @@ public sealed class UnansweredChargeTests
     [Fact]
     public async Task AChargeForgottenBeforeTheUpdate_IsLookedUpBeforeTheDebtIsChargedAgain()
     {
-        // Arrange: before this version, a charge whose answer was lost was recorded as canceled although the money was taken.
+        // Arrange
+        var harness = await ForgetAChargeAsync();
+        harness.Provider.Connection = Connection.Works;
+        harness.Provider.SearchFinds = true;
+
+        // Act
+        await harness.PassAsync(TimeSpan.FromHours(1));
+
+        // Assert
+        Assert.Single(harness.Provider.Requests);
+        Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
+    }
+
+    [Fact]
+    public async Task AChargeForgottenBeforeTheUpdate_WhoseLookUpTimesOut_IsNotReplaced_AndIsReported()
+    {
+        // Arrange
+        var harness = await ForgetAChargeAsync();
+        harness.Provider.Connection = Connection.TimesOutAfterTheCharge;
+
+        // Act 1: every look-up times out for more than a day.
+        await harness.PassAsync(TimeSpan.FromHours(30));
+
+        // Assert 1: nothing else was charged, and a person was told once.
+        Assert.Single(harness.Provider.Requests);
+        var issue = Assert.Single(harness.Issues);
+        Assert.Equal((PaymentIssueKinds.PaymentUnresolved, LatePaymentHarness.TransactionId), (issue.Kind, issue.ReferenceId));
+
+        // Act 2
+        harness.Provider.Connection = Connection.Works;
+        harness.Provider.SearchFinds = true;
+        await harness.PassAsync(TimeSpan.FromHours(2));
+
+        // Assert 2: the money the first charge took is recorded.
+        Assert.Single(harness.Provider.Requests);
+        Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
+    }
+
+    // Before this version, a charge whose answer was lost was recorded as canceled although the money was taken.
+    private static async Task<LatePaymentHarness> ForgetAChargeAsync()
+    {
         var harness = new LatePaymentHarness();
         harness.Provider.Connection = Connection.LostAfterTheCharge;
         await harness.RunDueChargeAsync();
@@ -392,15 +457,8 @@ public sealed class UnansweredChargeTests
             SavedPaymentMethodId = LatePaymentHarness.CardId,
             NextAttemptUtc = LatePaymentHarness.Start.AddHours(1),
         };
-        harness.Provider.Connection = Connection.Works;
-        harness.Provider.SearchFinds = true;
 
-        // Act
-        await harness.PassAsync(TimeSpan.FromHours(1));
-
-        // Assert
-        Assert.Single(harness.Provider.Requests);
-        Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
+        return harness;
     }
 
     [Fact]

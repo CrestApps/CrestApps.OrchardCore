@@ -11,7 +11,7 @@ public sealed class SettingsRecipeStepTests
     {
         var step = new SettingsRecipeStep([]);
 
-        Assert.Equal("settings", step.Name);
+        Assert.Equal("Settings", step.Name);
     }
 
     [Fact]
@@ -24,7 +24,7 @@ public sealed class SettingsRecipeStepTests
 
         var json = JsonSerializer.Serialize(schema);
 
-        Assert.Contains("\"const\":\"settings\"", json);
+        Assert.Contains("\"enum\":[\"Settings\",\"settings\"]", json);
         Assert.Contains("\"HomeRoute\"", json);
         Assert.Contains("\"CacheMode\"", json);
     }

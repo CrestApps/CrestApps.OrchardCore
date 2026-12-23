@@ -12,7 +12,7 @@ internal sealed class EmailSuppressionsDeploymentStepSchema : DeploymentStepSche
     public override string StepType => nameof(EmailSuppressionsDeploymentStep);
 
     /// <inheritdoc/>
-    protected override string DisplayText => "Email Suppression List";
+    protected override string DisplayText => "Email suppression list";
 
     /// <inheritdoc/>
     protected override string Description => "Exports every suppressed email address with its reason and detail, so another site stops sending to the same addresses.";

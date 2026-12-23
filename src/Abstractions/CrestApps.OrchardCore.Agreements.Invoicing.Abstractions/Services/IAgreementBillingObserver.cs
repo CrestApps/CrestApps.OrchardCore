@@ -43,7 +43,8 @@ public interface IAgreementBillingObserver
         => Task.CompletedTask;
 
     /// <summary>
-    /// The agreement is paid up again: none of its invoices is overdue any more.
+    /// None of the agreement's invoices is overdue any more. <see cref="AgreementBillingRecord.OverdueEndedUnpaid"/> tells
+    /// whether they were paid: an invoice that is voided, credited or written off is no longer overdue either.
     /// </summary>
     /// <param name="agreement">The agreement.</param>
     /// <param name="billing">What was billed of it.</param>

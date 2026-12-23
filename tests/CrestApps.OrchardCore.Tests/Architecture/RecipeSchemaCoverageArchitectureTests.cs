@@ -3,8 +3,9 @@ using System.Text.RegularExpressions;
 namespace CrestApps.OrchardCore.Tests.Architecture;
 
 /// <summary>
-/// Guards that every recipe step and workflow activity a CrestApps module ships is described by a JSON schema, so
-/// CrestApps Recipes (and the exported schema reference AI agents read) knows about it.
+/// Guards that every recipe step, workflow activity, site settings type, deployment step and content part a CrestApps
+/// module ships is described by a JSON schema, so CrestApps Recipes (and the exported schema reference AI agents read)
+/// knows about it.
 /// </summary>
 /// <remarks>
 /// Schemas are owned by the modules, and most modules are not referenced by this test project, so the guard reads the
@@ -19,6 +20,21 @@ public sealed partial class RecipeSchemaCoverageArchitectureTests
     private static readonly string[] _activitySchemaRoots = ["WorkflowActivitySchemaDefinitionBase", "IWorkflowActivitySchemaDefinition"];
 
     private static readonly string[] _recipeStepSchemaRoots = ["IRecipeStep", "RecipeStepSchemaBase", "RecordsRecipeStepSchemaBase", "ContentDefinitionRecipeStepBase"];
+
+    private static readonly string[] _siteSettingsSchemaRoots = ["SiteSettingsSchemaBase", "ISiteSettingsSchemaDefinition"];
+
+    private static readonly string[] _contentSchemaRoots = ["PartSchemaDefinitionBase", "FieldSchemaDefinitionBase", "IContentSchemaDefinition"];
+
+    // Settings with a recipe step of their own, which checks what it writes. The Settings step is not the way to import
+    // them, so it does not describe them.
+    private static readonly string[] _settingsWithTheirOwnStep = ["BankDebitSettings", "PaymentAuthorizationSettings"];
+
+    // Parts that only mark a content type or hold content fields, which the field schemas describe.
+    private static readonly string[] _partsWithoutMembers =
+    [
+        "EmailInfoPart", "GiftCardPart", "HelpCenterSearchPart", "KnowledgeBaseCategoriesPart", "OmnichannelContactInfoPart",
+        "PhoneNumberInfoPart", "SalesSummaryPart", "SoftPhonePart", "UserAvatarPart",
+    ];
 
     private static readonly Lazy<SourceIndex> _index = new(SourceIndex.Load);
 
@@ -124,6 +140,83 @@ public sealed partial class RecipeSchemaCoverageArchitectureTests
         Assert.True(unregistered.Length == 0, "These recipe step schemas are never registered as an IRecipeStep:" + Environment.NewLine + string.Join(Environment.NewLine, unregistered));
     }
 
+    [Fact]
+    public void EverySiteSettingsType_HasASiteSettingsSchema()
+    {
+        var index = _index.Value;
+        var schemaNames = index.GetNamedClasses(_siteSettingsSchemaRoots, fallbackToClassName: false)
+            .Select(entry => entry.Name.Split('.')[^1])
+            .Concat(_settingsWithTheirOwnStep)
+            .ToHashSet(StringComparer.Ordinal);
+        var settings = index.GetSiteSettingsNames().ToArray();
+
+        // Guards the scan itself: a settings editor, an editor with a base of its own, and settings only a deployment names.
+        Assert.Contains(settings, entry => entry.Name == "CheckoutSettings");
+        Assert.Contains(settings, entry => entry.Name == "LoyaltySettings");
+        Assert.Contains(settings, entry => entry.Name == "ContactCenterTimeStages");
+
+        var missing = settings
+            .Where(entry => !schemaNames.Contains(entry.Name))
+            .Select(entry => $"{entry.Name} ({entry.File})")
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(missing.Length == 0, "These site settings have no ISiteSettingsSchemaDefinition:" + Environment.NewLine + string.Join(Environment.NewLine, missing));
+    }
+
+    [Fact]
+    public void EverySiteSettingsSchemaOwnedByAModule_IsRegistered()
+    {
+        var index = _index.Value;
+
+        var unregistered = index.GetNamedClasses(_siteSettingsSchemaRoots, fallbackToClassName: false)
+            .Where(entry => !IsInRecipesCore(entry.File) && !index.IsRegistered(entry.ClassName, "ISiteSettingsSchemaDefinition,"))
+            .Select(entry => $"{entry.ClassName} ({entry.File})")
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(unregistered.Length == 0, "These site settings schemas are never registered as an ISiteSettingsSchemaDefinition:" + Environment.NewLine + string.Join(Environment.NewLine, unregistered));
+    }
+
+    [Fact]
+    public void EveryDeploymentStep_HasADeploymentStepSchema()
+    {
+        var index = _index.Value;
+        var schemaNames = index.GetDeploymentStepSchemaNames();
+        var steps = index.GetDeploymentStepNames().ToArray();
+
+        // Guards the scan itself: a step described by a class of its own, and one described where it is registered.
+        Assert.Contains(steps, entry => entry.Name == "MailingListsDeploymentStep");
+        Assert.Contains(steps, entry => entry.Name == "TaxRuleDeploymentStep");
+
+        var missing = steps
+            .Where(entry => !schemaNames.Contains(entry.Name))
+            .Select(entry => $"{entry.Name} ({entry.File})")
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(missing.Length == 0, "These deployment steps have no IDeploymentStepSchemaDefinition:" + Environment.NewLine + string.Join(Environment.NewLine, missing));
+    }
+
+    [Fact]
+    public void EveryContentPart_HasAContentSchema()
+    {
+        var index = _index.Value;
+        var schemaNames = index.GetNamedClasses(_contentSchemaRoots, fallbackToClassName: false)
+            .Select(entry => entry.Name)
+            .Concat(_partsWithoutMembers)
+            .ToHashSet(StringComparer.Ordinal);
+        var parts = index.GetContentPartNames().ToArray();
+
+        Assert.Contains("CoursePart", parts);
+        Assert.Contains("ProductPart", parts);
+
+        var missing = parts.Where(name => !schemaNames.Contains(name)).ToArray();
+
+        Assert.True(missing.Length == 0, "These content parts have no IContentSchemaDefinition:" + Environment.NewLine + string.Join(Environment.NewLine, missing));
+    }
+
     private static bool IsInRecipesCore(string file)
         => file.Replace('\\', '/').Contains("/CrestApps.OrchardCore.Recipes.Core/", StringComparison.Ordinal);
 
@@ -144,6 +237,21 @@ public sealed partial class RecipeSchemaCoverageArchitectureTests
 
     [GeneratedRegex(@"\bstring\s+Name\s*(?:=>\s*(?<arrow>[^;]+)|\{\s*get;\s*\}\s*=\s*(?<init>[^;]+)|\{\s*get\s*=>\s*(?<getter>[^;]+);\s*\})")]
     private static partial Regex NamePropertyRegex();
+
+    [GeneratedRegex(@"\bstring\s+StepType\s*(?:=>|\{\s*get;\s*\}\s*=)\s*(?<token>[^;]+);")]
+    private static partial Regex StepTypePropertyRegex();
+
+    [GeneratedRegex(@"\bAddRecordsDeploymentStepSchema\(\s*(?<token>""[^""]*""|nameof\([\w.]+\))")]
+    private static partial Regex RecordsDeploymentStepSchemaRegex();
+
+    [GeneratedRegex(@"\bAddSiteSettingsPropertyDeploymentStep<(?<type>\w+)\s*,")]
+    private static partial Regex SettingsDeploymentStepRegex();
+
+    [GeneratedRegex(@"\bAddContentPart<(?<type>[\w.]+)>")]
+    private static partial Regex ContentPartRegex();
+
+    [GeneratedRegex(@"^\s*[\w.]+<\s*(?<type>\w+)")]
+    private static partial Regex FirstBaseArgumentRegex();
 
     private sealed record NamedEntry(string Name, string ClassName, string File);
 
@@ -245,12 +353,77 @@ public sealed partial class RecipeSchemaCoverageArchitectureTests
         public IEnumerable<NamedEntry> GetActivityNames()
             => GetNamedClasses(_activityRoots, fallbackToClassName: true);
 
+        /// <summary>
+        /// Gets the settings kept in the site document: the ones a site settings editor or a settings deployment step names.
+        /// </summary>
+        public IEnumerable<NamedEntry> GetSiteSettingsNames()
+        {
+            foreach (var declaration in _classes.Where(candidate => !candidate.IsAbstract && InheritsFrom(candidate, ["SiteDisplayDriver"])))
+            {
+                var match = FirstBaseArgumentRegex().Match(declaration.AllBases);
+
+                // An editor of a type parameter (TSettings) is a base for others, which name their own type.
+                if (match.Success && !Regex.IsMatch(match.Groups["type"].Value, "^T[A-Z]"))
+                {
+                    yield return new NamedEntry(match.Groups["type"].Value, declaration.Name, declaration.File);
+                }
+            }
+
+            foreach (var (file, text) in _sources)
+            {
+                foreach (Match match in SettingsDeploymentStepRegex().Matches(text))
+                {
+                    yield return new NamedEntry(match.Groups["type"].Value, null, file);
+                }
+            }
+        }
+
+        public IEnumerable<NamedEntry> GetDeploymentStepNames()
+            => _classes
+                .Where(candidate => !candidate.IsAbstract && InheritsFrom(candidate, ["DeploymentStep"]))
+                .Select(candidate => new NamedEntry(candidate.Name, candidate.Name, candidate.File));
+
+        public HashSet<string> GetDeploymentStepSchemaNames()
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var declaration in _classes.Where(candidate => !candidate.IsAbstract && InheritsFrom(candidate, ["DeploymentStepSchemaDefinitionBase", "IDeploymentStepSchemaDefinition"])))
+            {
+                var match = StepTypePropertyRegex().Match(declaration.Body);
+
+                if (match.Success && Resolve(match.Groups["token"].Value, declaration.File, declaration.Body) is { } name)
+                {
+                    names.Add(name);
+                }
+            }
+
+            foreach (var (file, text) in _sources)
+            {
+                foreach (Match match in RecordsDeploymentStepSchemaRegex().Matches(text))
+                {
+                    if (Resolve(match.Groups["token"].Value, file) is { } name)
+                    {
+                        names.Add(name);
+                    }
+                }
+            }
+
+            return names;
+        }
+
+        public IEnumerable<string> GetContentPartNames()
+            => _sources.Values
+                .SelectMany(text => ContentPartRegex().Matches(text))
+                .Select(match => match.Groups["type"].Value.Split('.')[^1])
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal);
+
         public bool IsRegistered(string className, string registrationMarker)
             => _sources.Values.Any(text =>
                 text.Contains(registrationMarker, StringComparison.Ordinal) &&
                 Regex.IsMatch(text, $@"(?:{Regex.Escape(registrationMarker)}\s*{Regex.Escape(className)}\s*>|{Regex.Escape(registrationMarker)}\s*[\w.]*\.{Regex.Escape(className)}\s*>)"));
 
-        private IEnumerable<NamedEntry> GetNamedClasses(string[] roots, bool fallbackToClassName)
+        public IEnumerable<NamedEntry> GetNamedClasses(string[] roots, bool fallbackToClassName)
         {
             foreach (var declaration in _classes.Where(candidate => !candidate.IsAbstract && InheritsFrom(candidate, roots)))
             {

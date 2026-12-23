@@ -730,6 +730,7 @@ public sealed class ProposalBillingTests
             commands(provider),
             pdf: null,
             links: null,
+            amounts: null,
             email.Object,
             provider.GetRequiredService<ISession>(),
             provider.GetRequiredService<IClock>(),

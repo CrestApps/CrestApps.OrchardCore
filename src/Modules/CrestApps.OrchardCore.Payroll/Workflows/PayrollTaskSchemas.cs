@@ -65,6 +65,7 @@ internal sealed class CalculatePayRunTaskSchema : PayrollTaskSchemaBase
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
     {
         yield return ("PayRunId", WorkflowActivitySchemaBuilders.String("The run's id or number." + Liquid));
+        yield return ("IncludeTotals", WorkflowActivitySchemaBuilders.String("'true' to write Gross, Net and CashNeeded to the output, when the user the workflow runs for may view payroll reports."));
     }
 }
 
@@ -131,5 +132,6 @@ internal sealed class ProcessPayRunTaskSchema : PayrollTaskSchemaBase
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
     {
         yield return ("PayRunId", WorkflowActivitySchemaBuilders.String("The run's id or number." + Liquid));
+        yield return ("IncludeTotals", WorkflowActivitySchemaBuilders.String("'true' to write Gross, Net and CashNeeded to the output, when the user the workflow runs for may view payroll reports."));
     }
 }

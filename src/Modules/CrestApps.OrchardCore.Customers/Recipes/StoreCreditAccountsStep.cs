@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Recipes.Models;
 
@@ -12,8 +13,8 @@ namespace CrestApps.OrchardCore.Customers.Recipes;
 
 /// <summary>
 /// Adds or updates customers' store credit, with its balance and activity, from a <c>StoreCreditAccounts</c> recipe
-/// step. An account is matched by its <c>ItemId</c>, then by its customer and currency, so a second run changes it
-/// instead of adding another.
+/// step. An account is matched by its <c>ItemId</c>, then by its holder (a customer, or another party such as a business
+/// account) and currency, so a second run changes it instead of adding another.
 /// </summary>
 /// <remarks>
 /// <code>
@@ -40,13 +41,18 @@ internal sealed class StoreCreditAccountsStep : CatalogStoreRecipeStep<StoreCred
     {
         var customerId = token[nameof(StoreCreditAccount.CustomerId)]?.GetValue<string>();
         var currency = token[nameof(StoreCreditAccount.Currency)]?.GetValue<string>()?.Trim().ToUpperInvariant();
+        var holder = string.IsNullOrEmpty(customerId)
+            ? StoreCreditHolder.ForParty(new PartyRef(
+                token[nameof(StoreCreditAccount.PartyKind)]?.GetValue<string>(),
+                token[nameof(StoreCreditAccount.PartyId)]?.GetValue<string>()))
+            : StoreCreditHolder.ForCustomer(customerId);
 
-        if (string.IsNullOrEmpty(customerId) || string.IsNullOrEmpty(currency))
+        if (holder.IsEmpty || string.IsNullOrEmpty(currency))
         {
             return CatalogRecipeLookup<StoreCreditAccount>.NotFound;
         }
 
-        var account = await _store.FindAsync(customerId, currency);
+        var account = await _store.FindAsync(holder, currency);
 
         return account is null ? CatalogRecipeLookup<StoreCreditAccount>.NotFound : CatalogRecipeLookup<StoreCreditAccount>.Found(account);
     }
@@ -61,7 +67,8 @@ internal sealed class StoreCreditAccountsStep : CatalogStoreRecipeStep<StoreCred
     {
         var result = new ValidationResultDetails();
 
-        if (string.IsNullOrEmpty(entry.CustomerId))
+        // Credit belongs to a customer, or to another party such as a business account.
+        if (string.IsNullOrEmpty(entry.CustomerId) && (string.IsNullOrEmpty(entry.PartyKind) || string.IsNullOrEmpty(entry.PartyId)))
         {
             result.Fail(new ValidationResult(S["A store credit account needs a customer."]));
         }

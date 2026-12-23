@@ -29,9 +29,17 @@ public static class CredentialDestination
             return string.Equals(currentAddress.Trim(), newAddress?.Trim(), StringComparison.Ordinal);
         }
 
-        return string.Equals(current.Scheme, next.Scheme, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(current.IdnHost, next.IdnHost, StringComparison.OrdinalIgnoreCase) &&
-            current.Port == next.Port;
+        try
+        {
+            return string.Equals(current.Scheme, next.Scheme, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(current.IdnHost, next.IdnHost, StringComparison.OrdinalIgnoreCase) &&
+                current.Port == next.Port;
+        }
+        catch (UriFormatException)
+        {
+            // An address can be created with a host that has no international form, and only says so when that is read.
+            return string.Equals(currentAddress.Trim(), newAddress.Trim(), StringComparison.Ordinal);
+        }
     }
 
     /// <summary>

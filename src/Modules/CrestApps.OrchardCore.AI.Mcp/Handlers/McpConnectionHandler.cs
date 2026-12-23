@@ -147,6 +147,11 @@ internal sealed class McpConnectionHandler : CatalogEntryAuditHandlerBase<McpCon
 
             foreach (var (key, value) in properties)
             {
+                if (_settingsHandlerProperties.Contains(key))
+                {
+                    continue;
+                }
+
                 // A recipe that names one secret keeps the others, such as the one of a certificate's password.
                 if (string.Equals(key, nameof(SecretReferences), StringComparison.OrdinalIgnoreCase))
                 {

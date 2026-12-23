@@ -16,6 +16,8 @@ public sealed class ImportedCredentialHandlerTests
     [InlineData("""{"Properties":{"SseMcpConnectionMetadata":{"ApiKey":"new-key"}}}""", null)]
     [InlineData("""{"Properties":{"ApiKey":"new-key"}}""", null)]
     [InlineData("""{"ApiKey":"new-key"}""", null)]
+    // The handlers of most records can't read a number, so it doesn't replace the secret.
+    [InlineData("""{"Properties":{"SseMcpConnectionMetadata":{"ApiKey":12345678}}}""", "Mcp.ApiKey")]
     // An exported plan leaves the credentials empty, and names the secret.
     [InlineData("""{"Properties":{"SseMcpConnectionMetadata":{"ApiKey":""}}}""", "Mcp.ApiKey")]
     [InlineData("""{"Properties":{"SseMcpConnectionMetadata":{"ApiKey":"key"},"SecretReferences":{"Names":{"ApiKey":"Mcp.ApiKey"}}}}""", "Mcp.ApiKey")]

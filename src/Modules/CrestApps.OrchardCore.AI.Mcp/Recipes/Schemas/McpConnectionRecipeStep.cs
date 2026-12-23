@@ -58,7 +58,7 @@ public sealed class McpConnectionRecipeStep : IRecipeStep
 
         return RecipeStepSchemaBuilders.BuildNamedStep(
             "McpConnection",
-            [("Connections", RecipeStepSchemaBuilders.Array(connectionSchema, 1).Description("The MCP connections to create or update."))],
+            [("Connections", RecipeStepSchemaBuilders.Array(connectionSchema).Description("The MCP connections to create or update."))],
             ["Connections"]);
     }
 }

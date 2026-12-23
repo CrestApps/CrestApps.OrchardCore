@@ -10,7 +10,7 @@ public sealed class ThemesRecipeStep : IRecipeStep
     private readonly IFeatureSchemaProvider _featureProvider;
 
     private JsonSchema _cached;
-    public string Name => "themes";
+    public string Name => "Themes";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ThemesRecipeStep"/> class.
@@ -36,7 +36,7 @@ public sealed class ThemesRecipeStep : IRecipeStep
         _cached = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
-                ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const("themes").Description("Recipe step discriminator. Must be 'themes'.")),
+                ("name", RecipeStepSchemaBuilders.StepName("Themes", "themes")),
                 ("site", new JsonSchemaBuilder()
                     .Type(SchemaValueType.String)
                     .Examples(RecipeStepSchemaBuilders.Suggestions(themeIds))

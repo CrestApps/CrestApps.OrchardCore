@@ -57,6 +57,12 @@ public sealed class AgreementBillingInvoice
     public bool RetriesCharge { get; set; }
 
     /// <summary>
+    /// Gets or sets whether an automatic charge that is still scheduled on it is to be taken off for good: its payment was
+    /// returned, or it is collected again after it was written off, so a person decides whether it is charged.
+    /// </summary>
+    public bool TakesChargeOff { get; set; }
+
+    /// <summary>
     /// Gets or sets the ledger transactions whose automatic charge was taken off, to put back once it may be charged again.
     /// </summary>
     public List<string> StoppedTransactionIds { get; set; } = [];

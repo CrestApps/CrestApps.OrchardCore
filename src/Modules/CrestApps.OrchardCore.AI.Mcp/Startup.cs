@@ -62,7 +62,8 @@ public sealed class Startup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
-        // Runs before the handler AddCoreAIMcpClient adds.
+        // These run before the handler AddCoreAIMcpClient adds.
+        services.AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionImportHandler>();
         services.AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionSignInHandler>();
 
         services

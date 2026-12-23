@@ -362,6 +362,14 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Activities")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Recipes"})]
+    public sealed class OmnichannelActivitiesRecipesSchemaStartup : OrchardCore.Modules.StartupBase
+    {
+        public OmnichannelActivitiesRecipesSchemaStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Activities")]
     public sealed class OmnichannelActivitiesStartup : OrchardCore.Modules.StartupBase
     {
         public OmnichannelActivitiesStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Managements.OmnichannelActivitiesStartup> stringLocalizer) { }

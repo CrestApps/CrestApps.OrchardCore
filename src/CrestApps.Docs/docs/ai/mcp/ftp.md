@@ -84,7 +84,7 @@ When creating an FTP resource in the admin UI, you can configure:
               "Port": 21,
               "Username": "user",
               "Password": "",
-              "UseSsl": false
+              "EncryptionMode": "Explicit"
             }
           }
         }
@@ -94,7 +94,11 @@ When creating an FTP resource in the admin UI, you can configure:
 }
 ```
 
-> **Note**: Passwords are not exported for security reasons. You must manually set the password after importing.
+A connection with a username needs the encryption mode `Explicit` or `Implicit`. It is refused otherwise, because the password would be sent unencrypted, unless the host allows that.
+
+A password given in the recipe is encrypted when it is imported. Leave it out or empty to keep the password the resource already has. A recipe that changes the host or the port must also bring the password, or name its [secret](../../modules/credentials-and-secrets.md): the stored one is removed, so it is never sent to another server. A recipe without a `Host` changes only the settings it brings. One with a `Host` replaces all of them, except the credentials it leaves out.
+
+> **Note**: Passwords are not exported for security reasons. You must manually set the password after importing into a site that does not have the resource yet.
 
 ### The folder a resource reads under
 

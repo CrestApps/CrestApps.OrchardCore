@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.BankDebits.Models;
+using CrestApps.OrchardCore.Banking.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
@@ -161,6 +162,7 @@ public sealed class SmallDepositsVerifier : IBankAccountVerifier
     {
         var disbursements = _serviceProvider.GetRequiredService<IDisbursementService>();
         var protector = _serviceProvider.GetRequiredService<ISensitiveValueProtector>();
+        var isBusiness = await BankAccountHolders.IsBusinessAsync(_serviceProvider, account, cancellationToken);
         var ids = new List<string>();
 
         for (var index = 0; index < check.Amounts.Count; index++)
@@ -169,6 +171,7 @@ public sealed class SmallDepositsVerifier : IBankAccountVerifier
             {
                 Payee = account.Owner,
                 PayeeName = account.HolderName,
+                IsBusinessPayee = isBusiness,
                 Amount = BankAccountCheckService.CentsOf(protector, check.Amounts[index]) / 100m,
                 Currency = BankDebitsConstants.Currency,
                 Method = DisbursementsConstants.Methods.Ach,

@@ -214,11 +214,15 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
 
         var invoices = new List<Invoice>();
 
+        // Asked now too, so an invoice shows as overdue before the next run finds it.
+        var isOverdue = record.OverdueSinceUtc is not null;
+
         foreach (var entry in record.Invoices.AsEnumerable().Reverse().Take(InvoicesShown))
         {
             if (await _invoices.FindByIdAsync(entry.InvoiceId) is { } invoice)
             {
                 invoices.Add(invoice);
+                isOverdue = isOverdue || await AgreementBillingPayments.IsOverdueAsync(_services, entry, invoice, today, CancellationToken.None);
             }
         }
 
@@ -235,7 +239,7 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
         model.Plans = plans;
         model.NextInvoiceDate = plans.Min(plan => plan.NextRunDate);
         model.Invoices = invoices;
-        model.IsOverdue = record.OverdueSinceUtc is not null || invoices.Exists(invoice => invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0 && invoice.DueDate < today);
+        model.IsOverdue = isOverdue;
         model.Problem = record.Problem;
         model.Voided = voided;
         model.Skipped = record.Skipped;
@@ -274,9 +278,9 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
 
             foreach (var transactionId in mode == AgreementCollectionMode.AutoPay ? AgreementBillingPayments.TransactionsOf(invoice) : [])
             {
-                // Scheduled or not, it is charged once the reminders are resumed, unless someone took its charge off.
+                // Only those that are charged once the reminders are resumed.
                 if (await _services.GetRequiredService<ITransactionManager>().FindByIdAsync(transactionId) is { OutstandingAmount: > 0 } transaction
-                    && (transaction.AutoCharge is not null || entry.ChargeState != AgreementInvoiceChargeState.Left)
+                    && AgreementBillingPayments.IsToBeCharged(entry, invoice, transaction)
                     && await AgreementChargeHold.IsPausedAsync(_services, invoice, transaction))
                 {
                     paused.Add(invoice);

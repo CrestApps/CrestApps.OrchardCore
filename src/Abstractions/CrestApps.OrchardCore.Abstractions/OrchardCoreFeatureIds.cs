@@ -12,6 +12,8 @@ public static class OrchardCoreFeatureIds
 
     public const string AdminMenu = "OrchardCore.AdminMenu";
 
+    public const string AdminTemplates = "OrchardCore.AdminTemplates";
+
     public const string Alias = "OrchardCore.Alias";
 
     public const string ArchiveLater = "OrchardCore.ArchiveLater";
@@ -36,7 +38,15 @@ public static class OrchardCoreFeatureIds
 
     public const string ContentsDeploymentExportContentToDeploymentTarget = "OrchardCore.Contents.Deployment.ExportContentToDeploymentTarget";
 
+    public const string ContentsQuickNavigation = "OrchardCore.Contents.QuickNavigation";
+
+    public const string ContentsVersionPruning = "OrchardCore.Contents.VersionPruning";
+
     public const string ContentTypes = "OrchardCore.ContentTypes";
+
+    public const string Cors = "OrchardCore.Cors";
+
+    public const string CustomSettings = "OrchardCore.CustomSettings";
 
     public const string DataLocalization = "OrchardCore.DataLocalization";
 
@@ -61,6 +71,8 @@ public static class OrchardCoreFeatureIds
     public const string FacebookLogin = "OrchardCore.Facebook.Login";
 
     public const string FacebookPixel = "OrchardCore.Facebook.Pixel";
+
+    public const string FacebookWidgets = "OrchardCore.Facebook.Widgets";
 
     public const string Features = "OrchardCore.Features";
 
@@ -88,8 +100,6 @@ public static class OrchardCoreFeatureIds
 
     public const string Liquid = "OrchardCore.Liquid";
 
-    public const string List = "OrchardCore.List";
-
     public const string Lists = "OrchardCore.Lists";
 
     public const string Localization = "OrchardCore.Localization";
@@ -111,6 +121,8 @@ public static class OrchardCoreFeatureIds
     public const string Notifications = "OrchardCore.Notifications";
 
     public const string NotificationsEmail = "OrchardCore.Notifications.Email";
+
+    public const string OpenApi = "OrchardCore.OpenApi";
 
     public const string OpenId = "OrchardCore.OpenId";
 
@@ -211,6 +223,8 @@ public static class OrchardCoreFeatureIds
 
     public const string Users2FASms = "OrchardCore.Users.2FA.Sms";
 
+    public const string UsersAuditTrail = "OrchardCore.Users.AuditTrail";
+
     public const string UsersChangeEmail = "OrchardCore.Users.ChangeEmail";
 
     public const string UsersCustomUserSettings = "OrchardCore.Users.CustomUserSettings";
@@ -220,6 +234,8 @@ public static class OrchardCoreFeatureIds
     public const string UsersRegistration = "OrchardCore.Users.Registration";
 
     public const string UsersResetPassword = "OrchardCore.Users.ResetPassword";
+
+    public const string UsersSecurity = "OrchardCore.Users.Security";
 
     public const string Widgets = "OrchardCore.Widgets";
 

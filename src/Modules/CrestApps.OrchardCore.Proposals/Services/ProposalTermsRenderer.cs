@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Core.Liquid;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Proposals.Models;
 using Fluid;
@@ -16,15 +17,18 @@ internal sealed class ProposalTermsRenderer
 {
     private readonly ILocalClock _localClock;
     private readonly ProposalSummary _summary;
+    private readonly EstimateAmountText _amounts;
     internal readonly IStringLocalizer S;
 
     public ProposalTermsRenderer(
         ILocalClock localClock,
         ProposalSummary summary,
+        EstimateAmountText amounts,
         IStringLocalizer<ProposalTermsRenderer> stringLocalizer)
     {
         _localClock = localClock;
         _summary = summary;
+        _amounts = amounts;
         S = stringLocalizer;
     }
 
@@ -72,12 +76,6 @@ internal sealed class ProposalTermsRenderer
     internal Dictionary<string, Dictionary<string, string>> GetValues(Estimate estimate, ProposalOffer offer, Agreement agreement)
     {
         var hours = (agreement?.Entitlements ?? []).FirstOrDefault(entitlement => entitlement.Kind == EntitlementKind.Hours);
-        var recurring = (estimate.RecurringTotals ?? []).Select(total => total.Frequency switch
-        {
-            EstimateRecurringFrequency.Quarter => S["{0} each quarter", ProposalSummary.Money(total.Total, estimate.Currency)].Value,
-            EstimateRecurringFrequency.Year => S["{0} each year", ProposalSummary.Money(total.Total, estimate.Currency)].Value,
-            _ => S["{0} each month", ProposalSummary.Money(total.Total, estimate.Currency)].Value,
-        });
 
         return new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal)
         {
@@ -97,7 +95,7 @@ internal sealed class ProposalTermsRenderer
             ["Plan"] = new(StringComparer.Ordinal)
             {
                 ["Name"] = agreement?.Name,
-                ["Price"] = string.Join(", ", recurring),
+                ["Price"] = _amounts.DescribeRecurring(estimate),
                 ["IncludedHours"] = agreement is null ? null : _summary.IncludedHours(agreement) ?? S["none"].Value,
                 ["OverageRate"] = hours?.OverageRate is { } rate ? ProposalSummary.Money(rate, estimate.Currency) : null,
             },
