@@ -1,5 +1,5 @@
 @using CrestApps.OrchardCore.Ach
-@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
 @inject Microsoft.Extensions.Localization.IStringLocalizer<Disbursement> Localizer
 @model ShapeViewModel<Disbursement>
 
@@ -8,7 +8,7 @@
 }
 
 <div class="admin-list-secondary">
-    @CurrencyScale.FormatForDisplay(disbursement.Amount, disbursement.Currency) @disbursement.Currency
+    @AccountCheckAmounts.Display(disbursement.SourceKind, disbursement.Amount, disbursement.Currency) @disbursement.Currency
     @if (disbursement.EffectiveDate is { } date)
     {
         <span> · @T["arrives {0}", date.ToString("d")]</span>

@@ -68,6 +68,8 @@ var result = await achFileService.CreateAsync(new AchFileCreateRequest
 });
 ```
 
+The module also registers an `IAchEntryHandler` for its `OwnerKind`, with `AddAchEntryHandler<T>()`. Without one the file is made but can't be sent: a file goes out only while something can answer for its payments, say that they may still go, and close the ones the bank returns.
+
 `result.File` is the recorded file and `result.TraceNumbers` the trace number of each entry by its `OwnerId`. When `Succeeded` is `false`, `Errors` says why and nothing was recorded. The file, its entries and your own changes are saved in the same unit of work.
 
 | Rule | How `IAchFileService` keeps it |
@@ -120,7 +122,7 @@ The library ships the manual transport. To deliver files another way, implement 
 | Notice of change (`C01`, `C02`, `C03`, `C05`, `C06`, `C07`) | Waits to be applied (`Pending`), or is applied at once when the import asks for it. |
 | Another change code, or a return of a payment that can't be returned | Waits for a person, with the reason. |
 | A return while the feature of its payment is off | Waits for a person (`CanRetry`). Turn the feature on and choose **Try again** (`RetryAsync`). |
-| A line for a file nobody sent, claimed or downloaded | Waits for a person (`CanRetry`), and leaves the file as it is. While it waits, the site does not send the file by itself: mark the file sent, reject it or answer the line. If the bank has the file, mark it sent, then choose **Try again** or import the bank's file again. |
+| A line for a file nobody sent, claimed or downloaded | Waits for a person (`CanRetry`), and leaves the file as it is. While it waits, the site does not send the file by itself: mark the file sent, reject it or answer the line. If the bank has the file, mark it sent, then choose **Try again** or import the bank's file again. When the bank also sent the same line before the payment was made, the note says both, and there is no **Try again**: a person asks the bank first. |
 | A return that names another bank, amount or account than its payment, or a trace number several payments have | Waits for a person, who asks the bank and then chooses **Apply to this payment** (`ListPaymentsAsync`, `ApplyToPaymentAsync`). |
 | A trace number no entry has, or only an entry that goes the other way or that was made after the line was received | Recorded as `Unmatched`; `Note` says when the entry goes the other way. Importing the file again looks once more, also after a person recorded it as reviewed, because that person may not have been allowed to see the payment. A line that has its payment is left as it is when someone who may not see the payment imports the file. While it can be about a payment of a file that is not recorded as sent, that file is not sent by itself, also when someone recorded the line as reviewed, until a person who may see the payment answers. |
 
@@ -132,13 +134,17 @@ A return, dishonored or contested ones included, holds the payments with its tra
 
 What a person must look at (a cut file, control counts that do not match, a line that needs review) is in `AchReturnImportResult.Problems`, on the import page, in the log, and in `IAchEntryHandler.ImportedAsync`, also when the file returned no payment. Each of them gets the first 100, and `MoreProblems` counts the rest. Direct Deposit passes it on to its batch observers, which start **Disbursement returns applied**.
 
-Applying a notice changes the bank account the entry was sent to, only while it still has the numbers the entry was sent with. When the numbers changed since, the notice waits for a person. A corrected account becomes **Unverified**, also when only its type (checking or savings) was corrected, and a closed account is not changed. `AchReturnItem.DueDate` is the banking day to apply it by, counted from the day it was imported.
+Applying a notice changes the bank account the entry was sent to, only while it still has the numbers the entry was sent with. When the numbers changed since, the notice waits for a person. A closed account is not changed. An account the business collects from, or that small deposits check, keeps its status, because its bank answers for the correction. See [When an account's numbers change](bank-debits.md#when-an-accounts-numbers-change). Any other corrected account becomes **Unverified**, also when only its type (checking or savings) was corrected. The item keeps the status the account has afterwards (`AccountStatus`) and whether it must be checked before money goes to it (`NeedsAccountCheck`), and the pages say so.
+
+A file someone imports by hand is not proof that the bank wrote it. When such a notice corrects a number, the account gets `NeedsCheckBeforePayout`: it keeps its status, but `CanReceivePayments()` is `false`, so no refund or deposit goes there. A notice `ReceiveAsync` fetched from the bank does not set it, also when a person applies it later. To lift it, set the account to **Unverified** and verify it again.
+
+ `AchReturnItem.DueDate` is the banking day to apply it by, counted from the day it was imported.
 
 ## Extension points
 
 | Contract | For |
 | --- | --- |
-| `IAchEntryHandler` (`AddAchEntryHandler<T>()`) | The module whose payments are in the files: `ReturnAsync` closes a returned payment, `RejectAsync` the payments of a rejected file, `FindUnregisteredAsync` finds a payment sent before files were recorded. It runs in the unit of work of the import. |
+| `IAchEntryHandler` (`AddAchEntryHandler<T>()`) | Required for each kind of payment in the files, or they can't be sent. The module whose payments they are: `ReturnAsync` closes a returned payment, `RejectAsync` the payments of a rejected file, `FindUnregisteredAsync` finds a payment sent before files were recorded. It runs in the unit of work of the import. |
 | `IAchOriginationObserver` (`AddAchOriginationObserver<T>()`) | Anything that follows files and returns. It runs in the unit of work of the change: start outside work, such as a workflow, after it commits. |
 | `IAchFileTransport` (`AddAchFileTransport<T>()`) | A way to deliver files and fetch return files. |
 

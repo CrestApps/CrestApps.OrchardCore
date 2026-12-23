@@ -25,4 +25,17 @@ public static class PaymentFailureKinds
     /// again; the payer is asked to pay another way.
     /// </summary>
     public const string AuthorizationRevoked = "AuthorizationRevoked";
+
+    /// <summary>
+    /// The payment was ended before any money moved, because what it pays was settled in part or in full another way.
+    /// Nothing is wrong with the payment method. What is still owed is charged on the next run, under the same rules as any
+    /// other charge, and the payer hears of no failed payment.
+    /// </summary>
+    public const string AmountChanged = "AmountChanged";
+
+    /// <summary>
+    /// The payment method may not be charged for this again by itself, although nothing is known to be wrong with it. The
+    /// payer is asked to pay, and is not asked for another payment method.
+    /// </summary>
+    public const string NotRepeatable = "NotRepeatable";
 }

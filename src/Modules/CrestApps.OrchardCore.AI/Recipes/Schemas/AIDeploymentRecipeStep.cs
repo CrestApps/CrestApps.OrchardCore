@@ -1,6 +1,7 @@
 ﻿using CrestApps.Core.AI;
 using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Models;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 using Json.Schema;
@@ -62,7 +63,7 @@ public sealed class AIDeploymentRecipeStep : IRecipeStep
         var modelCapabilitiesSchema = BuildModelCapabilitiesSchema();
         var pricingSchema = BuildPricingSchema();
 
-        const string ContainedApiKeyDescription = "Contained-connection API key (AzureSpeech, ElevenLabs and Cartesia deployments), stored protected with the 'AIProviderConnection' data protection purpose. The value is read as a protected value when the deployment is used, so a key in clear text does not work: keep the protected value an exported plan carries (it only decrypts on a site that shares the exporting site's data protection keys), or leave it out and enter the key on the deployment in the admin.";
+        const string ContainedApiKeyDescription = "Contained-connection API key (AzureSpeech, ElevenLabs and Cartesia deployments), stored protected with the 'AIProviderConnection' data protection purpose. The value is read as a protected value when the deployment is used, so a key in clear text does not work. An exported plan has no key: name a secret in SecretReferences, or enter the key on the deployment in the admin. Leaving it out keeps the key, or the secret, of a deployment the site already has.";
 
         var containedConnectionPropertiesSchema = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
@@ -71,6 +72,7 @@ public sealed class AIDeploymentRecipeStep : IRecipeStep
                 ("AuthenticationType", AzureAuthenticationType()),
                 ("ApiKey", new JsonSchemaBuilder().Type(SchemaValueType.String).Description(ContainedApiKeyDescription)),
                 ("IdentityId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("Optional client ID of a user-assigned managed identity. Used when AuthenticationType is ManagedIdentity.")),
+                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema("ApiKey")),
                 ("AIDeploymentMetadata", modelCapabilitiesSchema),
                 ("CascadedRealtimeMetadata", BuildCascadedRealtimeSchema()),
                 ("AIDeploymentPricing", BuildPricingSchema().Description("What the deployment costs with its provider. Read only when the deployment carries no top-level Pricing; prefer Pricing.")))

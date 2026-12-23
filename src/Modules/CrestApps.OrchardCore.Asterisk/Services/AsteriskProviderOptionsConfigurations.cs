@@ -48,7 +48,7 @@ public sealed class AsteriskProviderOptionsConfigurations : IConfigureOptions<Te
         var typeOptions = new TelephonyProviderTypeOptions(typeof(AsteriskTelephonyProvider))
         {
             IsEnabled = settings.IsEnabled &&
-                AsteriskSettingsUtilities.HasRequiredConfiguration(settings, settings.Password),
+                AsteriskSettingsUtilities.HasRequiredConfiguration(settings, string.IsNullOrWhiteSpace(settings.PasswordSecretName) ? settings.Password : settings.PasswordSecretName),
         };
 
         options.TryAddProvider(AsteriskConstants.ProviderTechnicalName, typeOptions);

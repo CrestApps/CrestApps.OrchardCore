@@ -44,6 +44,7 @@ When creating an SFTP resource in the admin UI, you can configure:
 |-------|-------------|
 | **Host** | The SFTP server hostname or IP address |
 | **Port** | The SSH port (default: 22) |
+| **Host key fingerprint** | Required. The fingerprint of the server's host key, such as `SHA256:...` (see [Host key fingerprint](#host-key-fingerprint)) |
 | **Username** | SSH authentication username |
 | **Password** | SSH authentication password (encrypted in storage) |
 | **Private key** | SSH private key for key-based authentication (encrypted in storage) |
@@ -59,7 +60,7 @@ When creating an SFTP resource in the admin UI, you can configure:
    - Display Text: A friendly name for the resource
    - URI: `sftp://auto-generated-id/path/to/file.txt`
    - Name: The MCP resource name
-   - Host, Port, Username, Password or Private Key
+   - Host, Port, Host key fingerprint, Username, Password or Private Key
 5. Save the resource
 
 ### Creating an SFTP Resource via Recipe
@@ -83,6 +84,7 @@ When creating an SFTP resource in the admin UI, you can configure:
             "SftpConnectionMetadata": {
               "Host": "ssh.example.com",
               "Port": 22,
+              "HostKeyFingerprint": "SHA256:...",
               "Username": "user",
               "Password": "",
               "PrivateKey": ""
@@ -98,6 +100,18 @@ When creating an SFTP resource in the admin UI, you can configure:
 Passwords, private keys and passphrases given in the recipe are encrypted when they are imported. Leave one out or empty to keep the value the resource already has.
 
 > **Note**: Passwords and private keys are not exported for security reasons. You must manually set them after importing into a site that does not have the resource yet.
+
+## Host key fingerprint
+
+The fingerprint proves that the site talks to your server and not to another one in between. A connection without one is refused, and so is a server that shows another key, so the credentials never go to a server that was not verified.
+
+Ask the server's administrator for it, or read it yourself and check it with them:
+
+```powershell
+ssh-keyscan sftp.example.com | ssh-keygen -lf -
+```
+
+Copy the part that starts with `SHA256:`. To change the server's key without an interruption, enter the old and the new fingerprint, separated by a comma. SFTP [file sources](../file-sources.md#ftp-and-sftp-connectors) have the same field.
 
 ## Authentication Methods
 

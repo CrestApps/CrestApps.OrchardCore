@@ -17,6 +17,18 @@ namespace CrestApps.OrchardCore.Core.Security;
 /// </remarks>
 public static class ProtectedSettingExtensions
 {
+    // Every value data protection writes starts with these bytes, Base64 encoded.
+    private const string ProtectedValuePrefix = "CfDJ8";
+
+    /// <summary>
+    /// Returns whether a stored value was written by data protection, for a setting that may also hold a value in clear
+    /// text, from before it was encrypted or from a recipe. A protected value that can't be read must not be taken for the
+    /// secret itself.
+    /// </summary>
+    /// <param name="storedValue">The stored value.</param>
+    public static bool IsProtectedValue(string storedValue)
+        => storedValue?.StartsWith(ProtectedValuePrefix, StringComparison.Ordinal) == true;
+
     /// <summary>
     /// Protects a secret for storage in settings.
     /// </summary>

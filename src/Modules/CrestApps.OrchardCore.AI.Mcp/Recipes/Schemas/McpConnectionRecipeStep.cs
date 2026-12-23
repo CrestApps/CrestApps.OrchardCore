@@ -31,7 +31,8 @@ public sealed class McpConnectionRecipeStep : IRecipeStep
             .Description("Transport-specific MCP client metadata grouped by metadata object name. Known built-in metadata objects are SseMcpConnectionMetadata and StdioMcpConnectionMetadata, and extra objects are allowed for future transport extensions.")
             .Properties(
                 ("SseMcpConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildSseMcpConnectionMetadataSchema()),
-                ("StdioMcpConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildStdioMcpConnectionMetadataSchema()))
+                ("StdioMcpConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildStdioMcpConnectionMetadataSchema()),
+                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema(AIConnectionMetadataSchemaBuilders.ConnectionCredentials)))
             .AdditionalProperties(true);
 
         var connectionSchema = new JsonSchemaBuilder()

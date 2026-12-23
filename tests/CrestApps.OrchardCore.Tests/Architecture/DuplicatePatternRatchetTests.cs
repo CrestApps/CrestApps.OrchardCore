@@ -73,6 +73,10 @@ public sealed class DuplicatePatternRatchetTests
         {
             // Orchard's synchronous scripting contract: recipe expressions call renderAITemplate() and read its value.
             ["src/Modules/CrestApps.OrchardCore.AI/Recipes/AITemplateMethodProvider.cs"] = 1,
+
+            // IConfigureOptions<T> is synchronous and Orchard's secrets are read asynchronously. This is the one place
+            // that waits for them, as Orchard Core's own options configurations do.
+            ["src/Core/CrestApps.OrchardCore.Core/Security/StoredSecretExtensions.cs"] = 1,
         },
         ["private FixedTimeEquals"] = new(StringComparer.OrdinalIgnoreCase)
         {

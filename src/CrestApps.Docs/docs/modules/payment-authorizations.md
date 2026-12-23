@@ -64,7 +64,7 @@ In a name, a title, a message or a reason, these are masked down to the last fou
 - Eight digits or more in a row, and twelve or more in groups, such as `4242 4242 4242 4242`.
 - Eight to eleven digits in groups near a word for an account or a card, such as `routing 021 000 021`, and five or more right behind one, such as `account 1234 567`. A whole amount right behind **debit** or **credit**, such as `ACH debit 25000`, stays. Without such a word, eight to eleven digits in groups stay on purpose: they are mostly phone numbers and record numbers.
 
-- An IBAN, also in groups, such as `NL91 ABNA 0417 1643 00`. One in groups needs the length its country uses, or a word for an account near it, so ordinary text such as `FY26 2027 2028 plan` stays. Its check digits don't matter, so a mistyped one is masked too.
+- An IBAN, also in groups, such as `NL91 ABNA 0417 1643 00`. One in groups needs the length its country uses, or a word for an account near it, so ordinary text such as `FY26 2027 2028 plan` stays. Its check digits don't matter, so a mistyped one is masked too, also right behind another one.
 
 These stay:
 

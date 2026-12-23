@@ -1,3 +1,4 @@
+using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.Telephony.Core.Indexes;
@@ -6,7 +7,7 @@ namespace CrestApps.OrchardCore.Telephony.Core.Indexes;
 /// Indexes <see cref="Models.TelephonyExtension"/> documents for lookup by dialed number and by owning user.
 /// The stable catalog identifier is provided by the <see cref="CatalogItemIndex"/> base as <c>ItemId</c>.
 /// </summary>
-public sealed class TelephonyExtensionIndex : CatalogItemIndex
+public sealed class TelephonyExtensionIndex : CatalogItemIndex, INameAwareIndex
 {
     /// <summary>
     /// Gets or sets the document identifier.

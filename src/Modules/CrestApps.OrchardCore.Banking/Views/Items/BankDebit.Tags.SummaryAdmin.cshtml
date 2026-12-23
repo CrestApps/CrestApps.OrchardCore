@@ -1,0 +1,21 @@
+@model ShapeViewModel<BankDebit>
+
+@{
+    var debit = Model.Value;
+    var (status, icon) = debit.Status switch
+    {
+        BankDebitStatus.Created when debit.Presentments.Count > 1 => (T["To present again"], "fa-solid fa-rotate-right text-warning"),
+        BankDebitStatus.Created => (T["Waiting for a file"], "fa-solid fa-hourglass-half text-warning"),
+        BankDebitStatus.Batched => (T["In a file, not sent"], "fa-solid fa-file-circle-exclamation text-warning"),
+        BankDebitStatus.Transmitted => (T["Sent to the bank"], "fa-solid fa-paper-plane text-info"),
+        BankDebitStatus.Settling => (T["Clearing"], "fa-solid fa-spinner text-info"),
+        BankDebitStatus.Cleared => (T["Cleared"], "fa-solid fa-circle-check text-success"),
+        BankDebitStatus.Returned => (T["Returned"], "fa-solid fa-rotate-left text-danger"),
+        _ => (T["Canceled"], "fa-solid fa-ban text-secondary"),
+    };
+}
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="@icon me-1" aria-hidden="true"></i>@status</span>
+@if (debit.NeedsReview)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Someone must look at it"]"><i class="fa-solid fa-triangle-exclamation text-danger me-1" aria-hidden="true"></i>@T["Needs a person"]</span>
+}

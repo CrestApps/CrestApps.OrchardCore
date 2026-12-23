@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.ViewModels;
+using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -222,7 +223,13 @@ public sealed class AchReturnsController : Controller
 
                 break;
             case { Status: AchReturnItemStatus.Applied }:
-                await _notifier.SuccessAsync(H["The bank account was corrected. It is unverified again: check it before money goes to it."]);
+                await _notifier.SuccessAsync(item switch
+                {
+                    { NeedsAccountCheck: false } => H["The bank account was corrected. It is still verified."],
+                    { AccountStatus: BankAccountStatus.Verified } => H["The bank account was corrected. It is still verified for debits, but the correction was imported by hand: set it to unverified and check it again before money goes to it."],
+                    { AccountStatus: BankAccountStatus.Unverified } => H["The bank account was corrected. It is unverified now: check it before money goes to it."],
+                    _ => H["The bank account was corrected. It is not verified, so no money goes to it."],
+                });
 
                 break;
             case { Status: AchReturnItemStatus.Pending }:

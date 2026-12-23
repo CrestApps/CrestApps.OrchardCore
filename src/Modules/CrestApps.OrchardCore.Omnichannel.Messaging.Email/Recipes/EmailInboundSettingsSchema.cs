@@ -23,7 +23,8 @@ internal sealed class EmailInboundSettingsSchema : SiteSettingsSchemaBase
                     .Description("The secret key every inbound email webhook call must carry, protected with the tenant's data protection keys. A clear value does not work, so set it in the admin instead of a recipe.")),
                 (nameof(EmailInboundSettings.MailgunSigningKey), new JsonSchemaBuilder()
                     .Type(SchemaValueType.String | SchemaValueType.Null)
-                    .Description("The Mailgun HTTP webhook signing key, protected with the tenant's data protection keys. A clear value does not work, so set it in the admin instead of a recipe.")),
+                    .Description("The Mailgun HTTP webhook signing key, protected with the tenant's data protection keys. A clear value does not work, so name a secret in 'MailgunSigningKeySecretName' or set it in the admin instead of a recipe.")),
+                (nameof(EmailInboundSettings.MailgunSigningKeySecretName), SecretName("Mailgun signing key")),
                 (nameof(EmailInboundSettings.AmazonSnsTopicArns), new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(new JsonSchemaBuilder().Type(SchemaValueType.String))

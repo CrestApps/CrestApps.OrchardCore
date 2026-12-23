@@ -63,7 +63,17 @@ Open the account and set **Status** under **Verification**:
 
 Write in **Reason** how you checked it, such as "Called the bank". When a feature that checks accounts for you is on, the page offers a **Check With** button for it.
 
-Changing the routing number or the account number always takes the account back to **Unverified**.
+Changing the routing number or the account number always takes the account back to **Unverified**. Save the new number first, then check the account and set it to **Verified**.
+
+If the status changed while you had the account open, for example because a payment came back, saving the page leaves the new status alone. If you chose a status yourself, the page tells you what the status is now and saves nothing. Check whether your choice is still right, and save again.
+
+### Check a corrected account
+
+A **Verified** account can also show **Check before paying**. Its number was corrected by a bank file that someone imported by hand. Debits go on, but no refund or deposit goes to the account.
+
+1. Ask the account holder for the new number, by a phone number you already have, and compare the last digits.
+2. Open the account, set it to **Unverified** and save.
+3. [Verify it](#check-an-account) again. Debits that were asked for wait until then.
 
 ## Link the bank instead
 

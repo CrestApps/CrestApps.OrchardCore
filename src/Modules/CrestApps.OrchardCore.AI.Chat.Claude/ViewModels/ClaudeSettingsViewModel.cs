@@ -1,6 +1,7 @@
 ﻿using CrestApps.Core.AI.Claude.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.Chat.Claude.ViewModels;
 
@@ -22,7 +23,7 @@ public class ClaudeSettingsViewModel
     /// <summary>
     /// Gets or sets the api key.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether has api key.

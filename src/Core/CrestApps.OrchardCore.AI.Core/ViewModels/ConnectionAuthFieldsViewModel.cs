@@ -1,5 +1,6 @@
 ﻿using CrestApps.Core.AI.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.Core.ViewModels;
 
@@ -29,7 +30,7 @@ public class ConnectionAuthFieldsViewModel
     /// <summary>
     /// Gets or sets the api key.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     // Basic auth fields.
 
@@ -41,7 +42,7 @@ public class ConnectionAuthFieldsViewModel
     /// <summary>
     /// Gets or sets the basic password.
     /// </summary>
-    public string BasicPassword { get; set; }
+    public SecretInputViewModel BasicPassword { get; set; }
 
     // OAuth 2.0 shared fields.
 
@@ -65,7 +66,7 @@ public class ConnectionAuthFieldsViewModel
     /// <summary>
     /// Gets or sets the o auth2 client secret.
     /// </summary>
-    public string OAuth2ClientSecret { get; set; }
+    public SecretInputViewModel OAuth2ClientSecret { get; set; }
 
     // OAuth 2.0 Private Key JWT fields.
 
@@ -84,12 +85,12 @@ public class ConnectionAuthFieldsViewModel
     /// <summary>
     /// Gets or sets the o auth2 client certificate.
     /// </summary>
-    public string OAuth2ClientCertificate { get; set; }
+    public SecretInputViewModel OAuth2ClientCertificate { get; set; }
 
     /// <summary>
     /// Gets or sets the o auth2 client certificate password.
     /// </summary>
-    public string OAuth2ClientCertificatePassword { get; set; }
+    public SecretInputViewModel OAuth2ClientCertificatePassword { get; set; }
 
     // Custom headers (advanced).
 
@@ -139,4 +140,9 @@ public class ConnectionAuthFieldsViewModel
     /// </summary>
     [BindNever]
     public bool HasOAuth2ClientCertificatePassword { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored password of the client certificate, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveOAuth2ClientCertificatePassword { get; set; }
 }

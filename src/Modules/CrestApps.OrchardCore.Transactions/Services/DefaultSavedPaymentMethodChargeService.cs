@@ -184,19 +184,22 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
 
         var result = await WithTransactionAsync(transactionId, async (transaction, result) =>
         {
+            if (!TransactionStateMachine.CanRecordPayment(transaction) || transaction.OutstandingAmount <= 0m)
+            {
+                // Paid or closed meanwhile: there is nothing left to charge. The charge that paid it, such as the scheduled
+                // one this waited for, took itself off the transaction.
+                var isScheduled = transaction.AutoCharge is not null;
+
+                transaction.AutoCharge = null;
+
+                return isScheduled;
+            }
+
             if (transaction.AutoCharge is not { } scheduled)
             {
                 result.Fail(S["No charge of a saved payment method is scheduled on this transaction."]);
 
                 return false;
-            }
-
-            if (!TransactionStateMachine.CanRecordPayment(transaction) || transaction.OutstandingAmount <= 0m)
-            {
-                // Paid or closed meanwhile: there is nothing left to charge.
-                transaction.AutoCharge = null;
-
-                return true;
             }
 
             // A charge that was in flight and has ended by now is this charge's outcome: it is recorded, and the schedule
@@ -382,6 +385,14 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         charge.ProcessingAttemptId = null;
         charge.ProcessingSinceUtc = null;
         charge.LastAttemptUtc = now;
+
+        if (charged.ChargeStatus == SavedPaymentMethodChargeStatus.Declined && charged.FailureKind == PaymentFailureKinds.AmountChanged)
+        {
+            ChargeTheRest(transaction, charge, result, now);
+
+            return true;
+        }
+
         charge.Attempts += charged.ChargeStatus == SavedPaymentMethodChargeStatus.Declined ? 1 : 0;
 
         switch (charged.ChargeStatus)
@@ -403,7 +414,8 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 charge.LastFailure = failure;
 
                 // Charged before its day because the payer asked: it isn't late, so the day it was planned for is its retry.
-                if (charge.PlannedUtc is { } plannedUtc && plannedUtc > now && !NeedsNewMethod(charged.FailureKind))
+                // One that may not be repeated has none.
+                if (charge.PlannedUtc is { } plannedUtc && plannedUtc > now && charged.FailureKind != PaymentFailureKinds.NotRepeatable && !NeedsNewMethod(charged.FailureKind))
                 {
                     charge.Attempts = 0;
                     charge.NextAttemptUtc = plannedUtc;
@@ -441,6 +453,26 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         await RecordIssueAsync(transaction, charge.LastFailure, needsNewMethod, cancellationToken);
 
         return true;
+    }
+
+    // The payer paid a part another way while the charge was on its way, so it ended before it took anything. Nobody hears
+    // of a failure and no retry is used up. The next run charges what is owed then, and checks as for every charge that the
+    // payer allowed it; when they didn't, the balance is handed to them and a person is told why.
+    private void ChargeTheRest(Transaction transaction, TransactionAutoCharge charge, SavedPaymentMethodChargeResult result, DateTime now)
+    {
+        if (!TransactionStateMachine.CanRecordPayment(transaction) || transaction.OutstandingAmount <= 0m)
+        {
+            transaction.AutoCharge = null;
+
+            return;
+        }
+
+        charge.LastFailure = null;
+        charge.NextAttemptUtc = charge.PlannedUtc is { } plannedUtc && plannedUtc > now ? plannedUtc : now.Add(_transientRetryDelay);
+        charge.PlannedUtc = null;
+        result.NextAttemptUtc = charge.NextAttemptUtc;
+
+        AddNote(transaction, S["The balance changed before {0} was charged, so nothing was taken from it. What is still owed is charged next.", transaction.AutoCollection?.PaymentMethodDescription ?? S["the saved payment method"].Value].Value);
     }
 
     private static bool NeedsNewMethod(string failureKind)
