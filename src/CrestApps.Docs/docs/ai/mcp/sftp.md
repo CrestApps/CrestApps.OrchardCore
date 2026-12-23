@@ -111,7 +111,7 @@ To get the fingerprint, run this command and copy the `SHA256:...` part of a lin
 ssh-keyscan -p 22 ssh.example.com | ssh-keygen -lf -
 ```
 
-Compare it with the fingerprint the server's owner gives you. When you change the host or port, enter the fingerprint of the new server. To accept more than one key, such as during a key change, separate the fingerprints with commas. The older MD5 form is accepted too.
+Compare it with the fingerprint the server's owner gives you. When you change the host or port, enter the fingerprint of the new server. When you add or change the fingerprint or the proxy of a saved connection, enter its password or private key again. To accept more than one key, such as during a key change, separate the fingerprints with commas. The older MD5 form is accepted too.
 
 ## Authentication Methods
 

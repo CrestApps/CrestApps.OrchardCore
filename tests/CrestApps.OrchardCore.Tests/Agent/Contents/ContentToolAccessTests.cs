@@ -40,7 +40,6 @@ public sealed class ContentToolAccessTests
     public static TheoryData<string, string, string, string> ItemTools => new()
     {
         { GetContentTool.TheName, null, "ViewContent", "v1" },
-        { GetContentItemTool.TheName, null, "ViewContent", "v2" },
         { GetContentItemTool.TheName, "version=published", "ViewContent", "v1" },
         { PublishContentTool.TheName, null, "PublishContent", "v2" },
         { UnpublishContentTool.TheName, null, "PublishContent", "v2" },
@@ -198,20 +197,98 @@ public sealed class ContentToolAccessTests
         Assert.False((await AIToolAccessTestServices.DecideAsync(CreateOrUpdateContentTool.TheName, services, new() { ["contentItem"] = contentItem })).IsAllowed);
     }
 
-    [Theory]
-    [InlineData(ListContentItemVersionsTool.TheName, "ViewContent")]
-    [InlineData(CompareContentItemVersionsTool.TheName, "EditContent")]
-    public async Task ReadingTheVersions_ChecksTheCurrentVersion(string toolName, string permission)
+    [Fact]
+    public async Task ComparingTheVersions_ChecksTheCurrentVersion()
     {
         // Arrange
         using var services = CreateServices();
 
         // Act
-        var decision = await AIToolAccessTestServices.DecideAsync(toolName, services, Arguments(null));
+        var decision = await AIToolAccessTestServices.DecideAsync(CompareContentItemVersionsTool.TheName, services, Arguments(null));
 
         // Assert
         Assert.True(decision.IsAllowed);
-        Assert.Equal((permission, (object)_draft), Assert.Single(Checks(services)));
+        Assert.Equal(("EditContent", (object)_draft), Assert.Single(Checks(services)));
+    }
+
+    [Theory]
+    [InlineData(null, "v1")]
+    [InlineData("PreviewContent", "v2")]
+    [InlineData("EditContent", "v2")]
+    public async Task ReadingAnItem_GivesTheDraftOnlyToThoseWhoMayPreviewOrEditIt(string held, string expectedVersionId)
+    {
+        // Arrange
+        using var services = CreateServices(authorize: (permission, _) => permission.Name == "ViewContent" || permission.Name == held);
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(GetContentItemTool.TheName, services, Arguments(null));
+
+        // Assert
+        var match = Assert.IsType<ContentItemMatch>(decision.Record);
+
+        Assert.True(decision.IsAllowed);
+        Assert.Equal(expectedVersionId, match.Current.ContentItemVersionId);
+        Assert.Equal(expectedVersionId, match.Latest.ContentItemVersionId);
+        Assert.Equal("v1", match.Published.ContentItemVersionId);
+    }
+
+    [Fact]
+    public async Task TheAnswer_ForSomeoneWhoMayOnlyView_SaysNothingOfTheDraft()
+    {
+        // Arrange
+        _published.DisplayText = "Public title";
+        _draft.DisplayText = "Draft title";
+        using var services = CreateServices(authorize: (permission, _) => permission.Name == "ViewContent");
+
+        // Act
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new GetContentItemTool(), services, Arguments(null));
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("Public title", json.GetProperty("displayText").GetString());
+        Assert.False(json.GetProperty("hasDraft").GetBoolean());
+        Assert.DoesNotContain("Draft title", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("v2", result, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(GetContentItemTool.TheName)]
+    [InlineData(ListContentItemVersionsTool.TheName)]
+    public async Task AnItemThatWasNeverPublished_IsNotFound_ForSomeoneWhoMayOnlyView(string toolName)
+    {
+        // Arrange
+        using var services = CreateServices(authorize: (permission, _) => permission.Name == "ViewContent");
+        _contentManager.Setup(manager => manager.GetAsync(ItemId, VersionOptions.Published)).ReturnsAsync((ContentItem)null);
+        _contentManager.Setup(manager => manager.GetAllVersionsAsync(ItemId)).ReturnsAsync([_draft]);
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(toolName, services, Arguments(null));
+        var missing = await AIToolAccessTestServices.DecideAsync(toolName, services, new() { ["contentItemId"] = "nothing" });
+
+        // Assert
+        Assert.False(decision.IsAllowed);
+        Assert.Equal(missing.Reason.Replace("nothing", ItemId, StringComparison.Ordinal), decision.Reason);
+    }
+
+    [Theory]
+    [InlineData(null, "v1")]
+    [InlineData("PreviewContent", "v1,v2")]
+    [InlineData("EditContent", "v1,v2")]
+    public async Task ListingTheVersions_NamesOnlyThePublishedOne_ToSomeoneWhoMayOnlyView(string held, string expectedVersionIds)
+    {
+        // Arrange
+        using var services = CreateServices(authorize: (permission, _) => permission.Name == "ViewContent" || permission.Name == held);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new ListContentItemVersionsTool(), services, Arguments(null));
+
+        // Assert
+        var versionIds = AgentToolTestContext.ReadJson(result).GetProperty("items").EnumerateArray()
+            .Select(item => item.GetProperty("contentItemVersionId").GetString())
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(expectedVersionIds.Split(','), versionIds);
     }
 
     [Fact]
@@ -312,22 +389,28 @@ public sealed class ContentToolAccessTests
     }
 
     [Fact]
-    public async Task ReadingTheTranslations_NeedsToSeeEachOfThem()
+    public async Task ReadingTheTranslations_LeavesOutThoseTheCallerMayNotSee()
     {
-        // Arrange
-        var french = new ContentItem { ContentItemId = "item-fr", ContentItemVersionId = "v-fr", ContentType = "Article", Latest = true };
+        // Arrange: the French item is not for the caller, and the German one was never published.
+        var french = new ContentItem { ContentItemId = "item-fr", ContentItemVersionId = "v-fr", ContentType = "Article", Latest = true, Published = true };
+        var german = new ContentItem { ContentItemId = "item-de", ContentItemVersionId = "v-de", ContentType = "Article", Latest = true };
+        var spanish = new ContentItem { ContentItemId = "item-es", ContentItemVersionId = "v-es", ContentType = "Article", Latest = true, Published = true };
+        _published.Alter<LocalizationPart>(part => part.LocalizationSet = "set-1");
         _draft.Alter<LocalizationPart>(part => part.LocalizationSet = "set-1");
         var localizations = new Mock<IContentLocalizationManager>();
-        localizations.Setup(manager => manager.GetItemsForSetAsync("set-1")).ReturnsAsync([_draft, french]);
-        using var services = CreateServices(authorize: (_, resource) => !ReferenceEquals(resource, french), configure: collection => collection.AddSingleton(localizations.Object));
+        localizations.Setup(manager => manager.GetItemsForSetAsync("set-1")).ReturnsAsync([_published, french, german, spanish]);
+        using var services = CreateServices(
+            authorize: (permission, resource) => permission.Name == "ViewContent" && !ReferenceEquals(resource, french),
+            configure: collection => collection.AddSingleton(localizations.Object));
 
         // Act
-        var item = await AIToolAccessTestServices.DecideAsync(GetContentItemTool.TheName, services, Arguments(null));
-        var withTranslations = await AIToolAccessTestServices.DecideAsync(GetContentItemTool.TheName, services, new() { ["contentItemId"] = ItemId, ["include"] = new[] { "localizations" } });
+        var decision = await AIToolAccessTestServices.DecideAsync(GetContentItemTool.TheName, services, new() { ["contentItemId"] = ItemId, ["include"] = new[] { "localizations" } });
 
         // Assert
-        Assert.True(item.IsAllowed);
-        Assert.False(withTranslations.IsAllowed);
+        var match = Assert.IsType<ContentItemMatch>(decision.Record);
+
+        Assert.True(decision.IsAllowed);
+        Assert.Equal([ItemId, "item-es"], match.Localizations.Select(item => item.ContentItemId));
     }
 
     private static Dictionary<string, object> Arguments(string argument)

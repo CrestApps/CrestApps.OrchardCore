@@ -1,3 +1,7 @@
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.AuditTrail.Models;
 using OrchardCore.DisplayManagement.Handlers;
@@ -12,6 +16,17 @@ namespace CrestApps.OrchardCore.AI.AuditTrail;
 /// </summary>
 public sealed class AIToolsAuditTrailEventDisplayDriver : DisplayDriver<AuditTrailEvent>
 {
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AIToolsAuditTrailEventDisplayDriver"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public AIToolsAuditTrailEventDisplayDriver(IStringLocalizer<AIToolsAuditTrailEventDisplayDriver> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
     /// <inheritdoc/>
     public override IDisplayResult Display(AuditTrailEvent auditTrailEvent, BuildDisplayContext context)
     {
@@ -23,9 +38,9 @@ public sealed class AIToolsAuditTrailEventDisplayDriver : DisplayDriver<AuditTra
         if (auditTrailEvent.TryGet<AIToolAccessChangeData>(out var change))
         {
             return Combine(
-                Initialize<AIToolAccessChangeEventViewModel>("AIToolAccessChangeEventData_SummaryAdmin", model => model.Data = change)
+                Initialize<AIToolAccessChangeEventViewModel>("AIToolAccessChangeEventData_SummaryAdmin", model => Populate(model, change))
                     .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "EventData:10"),
-                Initialize<AIToolAccessChangeEventViewModel>("AIToolAccessChangeEventDetail_DetailAdmin", model => model.Data = change)
+                Initialize<AIToolAccessChangeEventViewModel>("AIToolAccessChangeEventDetail_DetailAdmin", model => Populate(model, change))
                     .Location(OrchardCoreConstants.DisplayType.DetailAdmin, "Content:10"));
         }
 
@@ -40,6 +55,29 @@ public sealed class AIToolsAuditTrailEventDisplayDriver : DisplayDriver<AuditTra
 
         return null;
     }
+
+    private void Populate(AIToolAccessChangeEventViewModel model, AIToolAccessChangeData change)
+    {
+        model.Data = change;
+        model.ResourceType = GetResourceTypeName(change.ResourceType);
+    }
+
+    // What was recorded is a fixed name, for programs; another module may record its own.
+    private string GetResourceTypeName(string resourceType)
+        => resourceType switch
+        {
+            AIToolAccessChangeTypes.McpToolPin => S["Remote MCP tool"],
+            nameof(AIToolAccessResourceType.ToolInstance) => S["Tool instance"],
+            nameof(AIToolAccessResourceType.McpConnection) => S["MCP connection"],
+            nameof(AIToolAccessResourceType.A2AConnection) => S["A2A connection"],
+            nameof(AIToolAccessResourceType.AgentProfile) => S["Agent"],
+            nameof(AIToolAccessResourceType.McpPrompt) => S["MCP prompt"],
+            nameof(AIToolAccessResourceType.McpResource) => S["MCP resource"],
+            AIToolAccessSettingsChanges.SettingsResourceType => S["Settings"],
+            AIWorkflowTaskAccessChanges.ResourceType => S["Workflow task"],
+            AIApiKeyAccessSettings.ResourceType => S["API key"],
+            _ => resourceType,
+        };
 }
 
 /// <summary>
@@ -62,4 +100,9 @@ public class AIToolAccessChangeEventViewModel
     /// Gets or sets what was recorded.
     /// </summary>
     public AIToolAccessChangeData Data { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the type of record that changed, for the reader.
+    /// </summary>
+    public string ResourceType { get; set; }
 }

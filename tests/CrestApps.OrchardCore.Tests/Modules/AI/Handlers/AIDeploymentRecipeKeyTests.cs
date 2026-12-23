@@ -8,6 +8,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Core.Handlers;
+using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Recipes;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -332,7 +333,7 @@ public sealed class AIDeploymentRecipeKeyTests
             new PassThroughStringLocalizer<AIDeploymentHandler>());
         var manager = new NamedSourceCatalogManager<AIDeployment>(
             catalog.Object,
-            [mergeHandler, new AIDeploymentApiKeyHandler(_protection, logger)],
+            [mergeHandler, new AIDeploymentApiKeyHandler(_protection, Options.Create(new AIDeploymentAddressOptions()), logger)],
             NullLogger<NamedSourceCatalogManager<AIDeployment>>.Instance);
 
         return (manager, logger);

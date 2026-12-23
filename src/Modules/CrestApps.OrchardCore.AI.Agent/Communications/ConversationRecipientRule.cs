@@ -15,9 +15,9 @@ namespace CrestApps.OrchardCore.AI.Agent.Communications;
 /// runs in, read from the conversation and never from the arguments.
 /// </summary>
 /// <remarks>
-/// The tools check this themselves, and are registered with <c>AnonymousSafe()</c>, because CrestApps.Core refuses a caller
-/// who is not signed in before a <c>RequirePolicy</c> policy runs, and phone and SMS customers are not signed in. Phase 1
-/// of the AI tool security work moves this rule to a policy that can decide for visitors.
+/// The tools apply it themselves, because the decision names the only address a call may use. <c>sendEmail</c> also applies
+/// it before the call is approved, in <see cref="SendEmailPolicy"/>. <c>sendSmsMessage</c> is registered with
+/// <c>AnonymousSafe()</c>, because the customer of a phone call or a text conversation is not signed in.
 /// </remarks>
 internal abstract class ConversationRecipientRule
 {
@@ -62,12 +62,27 @@ internal abstract class ConversationRecipientRule
     /// <param name="services">The services of the call.</param>
     /// <param name="arguments">The arguments of the call.</param>
     /// <returns>The decision.</returns>
-    public async Task<ConversationRecipientDecision> DecideAsync(IServiceProvider services, AIFunctionArguments arguments)
+    public Task<ConversationRecipientDecision> DecideAsync(IServiceProvider services, AIFunctionArguments arguments)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        return DecideAsync(services, GetCaller(services), arguments);
+    }
+
+    /// <summary>
+    /// Decides whom a call of a caller may send to.
+    /// </summary>
+    /// <param name="services">The services of the call.</param>
+    /// <param name="caller">The caller.</param>
+    /// <param name="arguments">The arguments of the call.</param>
+    /// <returns>The decision.</returns>
+    public async Task<ConversationRecipientDecision> DecideAsync(IServiceProvider services, ClaimsPrincipal caller, AIFunctionArguments arguments)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(caller);
         ArgumentNullException.ThrowIfNull(arguments);
 
-        if (await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(GetCaller(services), Permission))
+        if (await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(caller, Permission))
         {
             return ConversationRecipientDecision.Anyone;
         }

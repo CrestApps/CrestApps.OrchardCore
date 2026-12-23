@@ -184,6 +184,44 @@ public static class AIToolPicker
     }
 
     /// <summary>
+    /// Gets the saved tools and tool instances that need an approval and that a user may pick, for a list whose callers
+    /// can't give an approval, such as the tools of the MCP server. Such a list doesn't offer them, but the user may remove
+    /// a saved one: add these names to the pickable ones of <see cref="Merge"/> and <see cref="GetKept"/>. They are saved
+    /// already, so that never adds one.
+    /// </summary>
+    /// <param name="evaluator">The tool access evaluator.</param>
+    /// <param name="user">The editing user.</param>
+    /// <param name="saved">The names saved before.</param>
+    /// <param name="toolDefinitions">The registered tools.</param>
+    /// <param name="instanceNames">The names of the tool instances that need an approval and that the user may pick.</param>
+    /// <returns>An entry for each saved one, ticked.</returns>
+    public static async Task<ToolEntry[]> GetSavedNeedingApprovalAsync(
+        this IAIToolAccessEvaluator evaluator,
+        ClaimsPrincipal user,
+        IEnumerable<string> saved,
+        AIToolDefinitionOptions toolDefinitions,
+        IEnumerable<string> instanceNames)
+    {
+        ArgumentNullException.ThrowIfNull(evaluator);
+        ArgumentNullException.ThrowIfNull(toolDefinitions);
+
+        var instances = ToLookup(instanceNames);
+        var tools = (await evaluator.GetPickableToolsAsync(user, toolDefinitions))
+            .Where(tool => tool.Value.RequiresApproval)
+            .ToDictionary(tool => tool.Key, tool => tool.Value, StringComparer.OrdinalIgnoreCase);
+
+        return [.. GetTicked(saved, toolDefinitions)
+            .Where(name => tools.ContainsKey(name) || instances.ContainsKey(name))
+            .Select(name => new ToolEntry
+            {
+                ItemId = tools.ContainsKey(name) ? tools.Keys.First(key => string.Equals(key, name, StringComparison.OrdinalIgnoreCase)) : instances[name],
+                DisplayText = tools.TryGetValue(name, out var tool) && !string.IsNullOrEmpty(tool.Title) ? tool.Title : name,
+                IsSelected = true,
+            })
+            .OrderBy(entry => entry.DisplayText, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
     /// Gets the saved names to show ticked: each read as its tool's current name when it is an old alias, compared without
     /// case, so a tool saved under an alias or in other casing is ticked in the editor.
     /// </summary>

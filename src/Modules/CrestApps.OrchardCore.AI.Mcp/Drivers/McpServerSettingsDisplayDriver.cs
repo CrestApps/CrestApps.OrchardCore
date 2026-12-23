@@ -102,10 +102,12 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         var accessibleInstances = await GetAccessibleInstancesAsync();
         var canExposeAllTools = await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.AccessAnyAITool);
 
+        var toolsNeedingApproval = await GetSavedNeedingApprovalAsync(settings);
+
         // The tools and instances someone with more access chose are shown, and the user can't change them.
         var keptTools = AIToolPicker.GetKeptEntries(
             settings.Tools,
-            accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)),
+            accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)).Concat(toolsNeedingApproval.Select(tool => tool.ItemId)),
             _toolDefinitions.GetSelectableToolNames().Concat(await _instanceAccessor.GetInstanceNamesAsync()),
             _toolDefinitions);
 
@@ -134,7 +136,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
             .OnGroup(SettingsGroupId),
         };
 
-        if (accessibleTools.Count > 0 || keptTools.Length > 0)
+        if (accessibleTools.Count > 0 || keptTools.Length > 0 || toolsNeedingApproval.Length > 0)
         {
             results.Add(Initialize<EditProfileToolsViewModel>("EditProfileTools_Edit", model =>
             {
@@ -142,6 +144,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
                 var selected = AIToolPicker.GetTicked(settings.Tools, _toolDefinitions);
 
                 model.KeptTools = keptTools;
+                model.ToolsNeedingApproval = toolsNeedingApproval;
                 model.Tools = accessibleTools
                     .GroupBy(tool => tool.Value.Category ?? S["Miscellaneous"])
                     .OrderBy(group => group.Key)
@@ -250,7 +253,9 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         var tools = AIToolPicker.Merge(
             selectedToolKeys.Concat(selectedInstanceNames),
             settings.Tools,
-            accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)),
+            accessibleTools.Keys
+                .Concat(accessibleInstances.Select(instance => instance.Name))
+                .Concat((await GetSavedNeedingApprovalAsync(settings)).Select(tool => tool.ItemId)),
             _toolDefinitions.GetSelectableToolNames().Concat(await _instanceAccessor.GetInstanceNamesAsync()),
             _toolDefinitions);
 
@@ -298,6 +303,12 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
             ("require access permission", AIToolAccessSettingsChanges.ForSwitch(settings.RequireAccessPermission) is { } required ? required with { Loosens = (_, after) => after == AIToolAccessChangeRecorder.ToJson("false") } : null),
             ("expose all tools", AIToolAccessSettingsChanges.ForSwitch(settings.ExposeAllTools)),
             ("tools", AIToolAccessSettingsChanges.ForList(settings.Tools)));
+
+    // A saved tool or instance that needs an approval isn't offered to MCP clients; a user who may pick it can remove it.
+    private async Task<ToolEntry[]> GetSavedNeedingApprovalAsync(McpServerSettings settings)
+        => await _toolAccessEvaluator.GetSavedNeedingApprovalAsync(_httpContextAccessor.HttpContext.User, settings.Tools, _toolDefinitions, (await _instanceAccessor.GetAccessibleInstancesAsync())
+            .Where(instance => _aiOptions.GetEffectiveAccess(instance).RequiresApproval)
+            .Select(instance => instance.Name));
 
     private async Task<List<AIToolInstance>> GetAccessibleInstancesAsync()
     {

@@ -30,11 +30,10 @@ internal static class ContentItemLookup
 
         // The list of the admin Content Items page is part of the Contents feature.
         var filterParser = services.GetService<IContentsAdminListFilterParser>();
-        var queryService = services.GetService<IContentsAdminListQueryService>();
 
         // The 'type' filter lists every content type when it is given one that does not exist.
         if (filterParser is null ||
-            queryService is null ||
+            services.GetService<IContentsAdminListQueryService>() is null ||
             await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(contentType) is null)
         {
             return [];
@@ -47,7 +46,7 @@ internal static class ContentItemLookup
 
         options.FilterResult.MapTo(options);
 
-        var query = await queryService.QueryAsync(options, new NullModelUpdater());
+        var query = await CallerContentsListQuery.GetQueryService(services).QueryAsync(options, new NullModelUpdater());
         var contentItems = await query
             .Take(MaxListed)
             .ListAsync(services.GetRequiredService<IContentManager>());

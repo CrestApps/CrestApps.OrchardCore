@@ -1,9 +1,11 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.AI.Core.Handlers;
 
@@ -19,18 +21,22 @@ public sealed class AIDeploymentApiKeyHandler : CatalogEntryHandlerBase<AIDeploy
 
     private readonly StoredApiKeys<AIDeployment> _storedKeys = new();
     private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly AIDeploymentAddressOptions _addressOptions;
     private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIDeploymentApiKeyHandler"/> class.
     /// </summary>
     /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="addressOptions">The addresses the providers use when a deployment names none.</param>
     /// <param name="logger">The logger.</param>
     public AIDeploymentApiKeyHandler(
         IDataProtectionProvider dataProtectionProvider,
+        IOptions<AIDeploymentAddressOptions> addressOptions,
         ILogger<AIDeploymentApiKeyHandler> logger)
     {
         _dataProtectionProvider = dataProtectionProvider;
+        _addressOptions = addressOptions.Value;
         _logger = logger;
     }
 
@@ -86,13 +92,20 @@ public sealed class AIDeploymentApiKeyHandler : CatalogEntryHandlerBase<AIDeploy
         }
     }
 
-    // Without an endpoint of its own, a deployment sends its key to its provider's default address, which only the provider
-    // knows. That address is compared by name, so leaving it for a given one counts as a move.
-    private static string GetAddress(AIDeployment deployment)
+    // Without an endpoint of its own, a deployment sends its key to its provider's default address, which the provider's
+    // module gives. One that isn't given is compared by name, so leaving it for a given address counts as a move.
+    private string GetAddress(AIDeployment deployment)
     {
         var endpoint = GetProperty(deployment, EndpointProperty);
 
-        return string.IsNullOrWhiteSpace(endpoint) ? $"the default address of {deployment.ClientName}" : endpoint;
+        if (!string.IsNullOrWhiteSpace(endpoint))
+        {
+            return endpoint;
+        }
+
+        return deployment.ClientName is { } clientName && _addressOptions.DefaultAddresses.TryGetValue(clientName, out var address)
+            ? address
+            : $"the default address of {deployment.ClientName}";
     }
 
     // Read as the provider reads it: ignoring case, and the last one wins when a recipe wrote the name in another case.

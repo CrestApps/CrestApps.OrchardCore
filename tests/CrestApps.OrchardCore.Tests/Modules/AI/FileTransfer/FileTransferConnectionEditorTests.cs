@@ -77,7 +77,7 @@ public sealed class FileTransferConnectionEditorTests
     {
         // Arrange
         var resource = new McpResource { Source = SftpResourceConstants.Type };
-        resource.Put(new SftpConnectionMetadata { Host = "sftp.example.com", Username = "deploy", PrivateKey = "stored-key", Passphrase = "stored-passphrase" });
+        resource.Put(new SftpConnectionMetadata { Host = "sftp.example.com", HostKeyFingerprint = Fingerprint, Username = "deploy", PrivateKey = "stored-key", Passphrase = "stored-passphrase" });
         var driver = new SftpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<SftpResourceDisplayDriver>());
         var context = CreateContext(new SftpConnectionFieldsViewModel { Host = host, Username = "deploy", HostKeyFingerprint = Fingerprint });
 

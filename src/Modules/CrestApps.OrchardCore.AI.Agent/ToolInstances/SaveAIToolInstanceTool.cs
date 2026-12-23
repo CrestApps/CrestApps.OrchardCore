@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Handlers;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -155,6 +156,11 @@ public sealed class SaveAIToolInstanceTool : AIFunction
             return $"Nothing was saved: {string.Join(" ", validation.Errors.Select(e => e.ErrorMessage))}";
         }
 
+        if (await GetRoleLockRefusalAsync(services, before: null, AISourceCatalogApi.AsStored(instance), cancellationToken) is { } refusal)
+        {
+            return refusal;
+        }
+
         await manager.CreateAsync(instance, cancellationToken);
 
         return Result(services, instance, created: true);
@@ -217,10 +223,13 @@ public sealed class SaveAIToolInstanceTool : AIFunction
         var current = JsonSerializer.SerializeToNode(instance) as JsonObject ?? [];
         var copy = await manager.NewAsync(instance.Source, AISourceCatalogApi.Merge(current, (JsonObject)data.DeepClone()), cancellationToken);
 
+        AIToolInstance changed = null;
+
         if (copy is not null)
         {
             copy.ItemId = instance.ItemId;
             copy.Name = instance.Name;
+            changed = AISourceCatalogApi.AsStored(copy);
             copy = ToolInstanceCredentialServers.CopyToValidate(copy);
 
             var validation = await manager.ValidateAsync(copy, cancellationToken);
@@ -231,10 +240,32 @@ public sealed class SaveAIToolInstanceTool : AIFunction
             }
         }
 
+        if (await GetRoleLockRefusalAsync(services, instance, changed, cancellationToken) is { } refusal)
+        {
+            return refusal;
+        }
+
         // The JSON update merges the given settings into the stored ones, so stored credentials stay.
         await manager.UpdateAsync(instance, data, cancellationToken);
 
         return Result(services, instance, created: false);
+    }
+
+    // Work that runs as a role trusts the instance, so a caller who may not choose the role can't change what it does.
+    private static async Task<string> GetRoleLockRefusalAsync(IServiceProvider services, AIToolInstance before, AIToolInstance after, CancellationToken cancellationToken)
+    {
+        if (after is null)
+        {
+            return null;
+        }
+
+        var locking = await services.GetRequiredService<AIServiceIdentityRecordLock>().GetLockingWorkAsync(
+            before is null ? null : AIServiceIdentityRecord.From(before),
+            AIServiceIdentityRecord.From(after),
+            AIModuleTools.GetCaller(services),
+            cancellationToken);
+
+        return locking.Count > 0 ? $"Nothing was saved: {AIServiceIdentityRecordLock.GetMessage(locking)}" : null;
     }
 
     private static string Result(IServiceProvider services, AIToolInstance instance, bool created)

@@ -68,7 +68,7 @@ public sealed class SearchForContentsTool : AIFunction
         }
 
         var contentManager = arguments.Services.GetRequiredService<IContentManager>();
-        var contentsAdminListQueryService = arguments.Services.GetRequiredService<IContentsAdminListQueryService>();
+        var contentsAdminListQueryService = CallerContentsListQuery.GetQueryService(arguments.Services);
 
         var options = arguments.Services.GetRequiredService<IOptions<DocumentJsonSerializerOptions>>().Value;
         var pagerOptions = arguments.Services.GetRequiredService<IOptions<PagerOptions>>().Value;

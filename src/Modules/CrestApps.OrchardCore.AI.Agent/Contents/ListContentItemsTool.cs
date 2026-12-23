@@ -223,7 +223,7 @@ public sealed class ListContentItemsTool : AIFunction
 
         options.FilterResult.MapTo(options);
 
-        var query = await services.GetRequiredService<IContentsAdminListQueryService>().QueryAsync(options, new NullModelUpdater());
+        var query = await CallerContentsListQuery.GetQueryService(services).QueryAsync(options, new NullModelUpdater());
         var (page, pageSize) = AgentToolResults.ReadPaging(arguments);
         var startIndex = (page - 1) * pageSize;
 

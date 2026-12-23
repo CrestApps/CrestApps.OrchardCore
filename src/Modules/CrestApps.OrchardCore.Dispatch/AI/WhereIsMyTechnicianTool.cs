@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core.Conversations;
@@ -10,6 +11,7 @@ using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Localization;
 using IClock = OrchardCore.Modules.IClock;
 
 namespace CrestApps.OrchardCore.Dispatch.AI;
@@ -35,7 +37,7 @@ public sealed class WhereIsMyTechnicianTool : AIFunction
         {
           "type": "object",
           "properties": {
-            "phone": { "type": "string", "description": "Leave it out: on a phone call or a text conversation the customer's own number is used. Only staff who view the dispatch board may name a number." },
+            "phone": { "type": "string", "description": "Leave it out: on a phone call or a text conversation the customer's own number is used. Only staff who view the dispatch board may name a number; a number without its country code is read in the country of the site." },
             "trackingToken": { "type": "string", "description": "The token from the tracking link the customer was sent, instead of a phone number." },
             "workOrderNumber": { "type": "string", "description": "Optional. The work order's number, when the customer has more than one visit." }
           },
@@ -71,7 +73,7 @@ public sealed class WhereIsMyTechnicianTool : AIFunction
         {
             visits = [await services.GetRequiredService<IVisitTrackingLinks>().ReadAsync(token, cancellationToken)];
         }
-        else if (await GetCallerPhoneAsync(services, Read(arguments, "phone")) is { HasValue: true } phone)
+        else if (await GetCallerPhoneAsync(services, Read(arguments, "phone")) is { } phone)
         {
             visits = await ForPhoneAsync(services, phone, Read(arguments, "workOrderNumber"), cancellationToken);
         }
@@ -110,21 +112,41 @@ public sealed class WhereIsMyTechnicianTool : AIFunction
         return JsonSerializer.Serialize(new { visits = answer, timeZone = zone }, _jsonOptions);
     }
 
-    // The phone number to look for: the customer's own on a phone call or a text conversation, or the one a dispatcher
-    // names. A number the arguments give is never trusted otherwise, so a visitor can't look up someone else's visits.
-    private static async Task<PhoneNumber> GetCallerPhoneAsync(IServiceProvider services, string named)
+    // The phone number to look for, as it was written: the customer's own on a phone call or a text conversation, or the one
+    // a dispatcher names. A number the arguments give is never trusted otherwise, so a visitor can't look up someone else's
+    // visits.
+    private static async Task<string> GetCallerPhoneAsync(IServiceProvider services, string named)
     {
-        var phoneNumberService = services.GetService<IPhoneNumberService>();
-
         if (named is not null && await IsDispatcherAsync(services))
         {
-            return Parse(phoneNumberService, named, regionCode: null);
+            return named;
         }
 
         return AIConversationScope.Current is { Channel: AIConversationChannels.Phone or AIConversationChannels.Sms } conversation &&
             !string.IsNullOrWhiteSpace(conversation.CustomerAddress)
-                ? Parse(phoneNumberService, conversation.CustomerAddress, regionCode: null)
-                : default;
+                ? conversation.CustomerAddress
+                : null;
+    }
+
+    // The country of the site's default culture, or null when the culture names none, such as "en".
+    private static async Task<string> GetSiteRegionCodeAsync(IServiceProvider services)
+    {
+        var localization = services.GetService<ILocalizationService>();
+        var culture = localization is null ? null : await localization.GetDefaultCultureAsync();
+
+        if (string.IsNullOrEmpty(culture))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new RegionInfo(culture).TwoLetterISORegionName;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
     }
 
     private static async Task<bool> IsDispatcherAsync(IServiceProvider services)
@@ -160,12 +182,19 @@ public sealed class WhereIsMyTechnicianTool : AIFunction
                 : default;
     }
 
-    // The caller's visits from today on: those of work orders whose contact phone is the same number. A contact phone
-    // saved without its country code is read in the caller's country.
-    private static async Task<List<ServiceVisit>> ForPhoneAsync(IServiceProvider services, PhoneNumber phone, string workOrderNumber, CancellationToken cancellationToken)
+    // The visits from today on of work orders whose contact phone is the number. A number written without its country code
+    // is read in the site's country, or in the work order's own country when the site's is not known or the number is not
+    // one there. A contact phone saved without it is read in the country of the number that is looked for.
+    private static async Task<List<ServiceVisit>> ForPhoneAsync(IServiceProvider services, string written, string workOrderNumber, CancellationToken cancellationToken)
     {
         var phoneNumberService = services.GetService<IPhoneNumberService>();
-        var regionCode = phoneNumberService?.GetRegionCode(phone);
+        var phone = Parse(phoneNumberService, written, regionCode: null);
+
+        if (!phone.HasValue)
+        {
+            phone = Parse(phoneNumberService, written, await GetSiteRegionCodeAsync(services));
+        }
+
         var now = services.GetRequiredService<IClock>().UtcNow;
         var dispatch = services.GetRequiredService<IDispatchService>();
         var workOrders = services.GetRequiredService<WorkOrderService>();
@@ -176,7 +205,17 @@ public sealed class WhereIsMyTechnicianTool : AIFunction
         {
             var workOrder = await workOrders.FindAsync(visit.WorkOrderId, cancellationToken);
 
-            if (!string.IsNullOrWhiteSpace(workOrder?.Contact?.Phone) && Parse(phoneNumberService, workOrder.Contact.Phone, regionCode) == phone)
+            if (string.IsNullOrWhiteSpace(workOrder?.Contact?.Phone))
+            {
+                continue;
+            }
+
+            var wanted = phone.HasValue
+                ? phone
+                : Parse(phoneNumberService, written, workOrder.ServiceAddress?.Country);
+
+            // A number that can't be read is nobody's, also when the contact phone can't be read either.
+            if (wanted.HasValue && Parse(phoneNumberService, workOrder.Contact.Phone, phoneNumberService?.GetRegionCode(wanted)) == wanted)
             {
                 found.Add(visit);
             }

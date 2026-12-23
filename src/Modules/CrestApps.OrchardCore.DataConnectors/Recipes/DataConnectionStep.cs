@@ -147,7 +147,7 @@ internal sealed class DataConnectionStep : NamedRecipeStepHandler
 
             if (removed.Any(secret => !_secretManager.Has(connection, secret)))
             {
-                _logger.LogWarning("The data connection '{ConnectionName}' now sends its credentials to another server, or signs in another way, and they were not given for it. The stored ones were removed, because they are only sent where they were entered for. Enter the credentials again.", connection.Name.SanitizeLogValue());
+                _logger.LogWarning("The data connection '{ConnectionName}' now sends its credentials to another server or less protected, or signs in another way, and they were not given for it. The stored ones were removed, because they are only sent where they were entered for. Enter the credentials again.", connection.Name.SanitizeLogValue());
             }
 
             if (isNew)

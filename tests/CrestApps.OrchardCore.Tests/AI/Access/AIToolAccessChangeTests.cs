@@ -166,6 +166,50 @@ public sealed class AIToolAccessChangeTests
     }
 
     /// <summary>
+    /// Verifies that the first save of a connection from before access rules, which writes out the default rule, is not
+    /// recorded as an access change, and that a rule that differs from the default is.
+    /// </summary>
+    [Theory]
+    [InlineData(AIToolCallers.Default, false)]
+    [InlineData(AIToolCallers.SignedInUsers, true)]
+    public async Task ARuleWrittenOutForTheFirstTime_IsRecorded_OnlyWhenItChangesAccess(AIToolCallers callers, bool recorded)
+    {
+        // Arrange
+        var (recorder, sink) = CreateRecorder();
+        var handler = new McpConnectionAccessChangeHandler(recorder);
+        var connection = new McpConnection { ItemId = "c1", DisplayText = "Billing" };
+
+        // Act
+        await handler.LoadedAsync(new LoadedContext<McpConnection>(connection), TestContext.Current.CancellationToken);
+        connection.Put(new McpConnectionAccessMetadata { Callers = callers });
+        await handler.UpdatedAsync(new UpdatedContext<McpConnection>(connection), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(recorded, sink.Changes.Count > 0);
+    }
+
+    /// <summary>
+    /// Verifies that the first rule of a tool instance is recorded, also when only its kind differs from the default: the
+    /// kind decides whether a call asks for approval.
+    /// </summary>
+    [Fact]
+    public async Task TheFirstRuleOfAToolInstance_IsRecorded_WhenItSetsOnlyTheKind()
+    {
+        // Arrange
+        var (recorder, sink) = CreateRecorder();
+        var handler = new AIToolInstanceAccessChangeHandler(recorder);
+        var instance = new AIToolInstance { ItemId = "i1", Name = "refunds" };
+
+        // Act
+        await handler.LoadedAsync(new LoadedContext<AIToolInstance>(instance), TestContext.Current.CancellationToken);
+        instance.Put(new AIToolInstanceAccessMetadata { Kind = AIToolKind.Write });
+        await handler.UpdatedAsync(new UpdatedContext<AIToolInstance>(instance), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(AIToolAccessChangeTypes.Added, Assert.Single(sink.Changes).Change);
+    }
+
+    /// <summary>
     /// Verifies that an A2A connection's rule opened to anyone is recorded as a loosening.
     /// </summary>
     [Fact]

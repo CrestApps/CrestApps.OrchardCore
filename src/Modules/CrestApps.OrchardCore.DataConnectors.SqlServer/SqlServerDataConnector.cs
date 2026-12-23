@@ -3,6 +3,7 @@ using CrestApps.Core;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Relational;
+using CrestApps.OrchardCore.DataConnectors.Services;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -131,11 +132,19 @@ internal sealed class SqlServerDataConnector : RelationalDataConnector, IDataCon
         var settings = connection.GetOrCreate<SqlServerConnectionSettings>();
         var server = $"server {settings.Server?.Trim()}";
 
+        // Without encryption, or with a certificate nobody checks, someone on the way can read the password or the token.
+        var protection = (settings.Encrypt, settings.TrustServerCertificate) switch
+        {
+            (true, false) => 2,
+            (true, true) => 1,
+            _ => 0,
+        };
+
         return settings.Authentication switch
         {
-            SqlServerAuthenticationType.SqlLogin => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [PasswordSecret] = server },
+            SqlServerAuthenticationType.SqlLogin => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [PasswordSecret] = DataConnectionSecretDestinations.WithProtection(server, protection) },
             // The client secret goes to Microsoft Entra, and the token it buys to the server.
-            SqlServerAuthenticationType.EntraServicePrincipal => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [PasswordSecret] = $"entra, {server}" },
+            SqlServerAuthenticationType.EntraServicePrincipal => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [PasswordSecret] = DataConnectionSecretDestinations.WithProtection($"entra, {server}", protection) },
             _ => new Dictionary<string, string>(),
         };
     }

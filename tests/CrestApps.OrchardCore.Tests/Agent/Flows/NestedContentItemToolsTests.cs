@@ -354,10 +354,23 @@ public sealed class NestedContentItemToolsTests
         harness.VerifyNothingSaved();
     }
 
-    /// <summary>
-    /// A page with a Flow part that holds a paragraph and a section; the section has a Bag part named Columns that
-    /// takes paragraphs only and holds one.
-    /// </summary>
+    [Fact]
+    public async Task TheContentOfTheCall_CountsForThePermissionOnThePage()
+    {
+        // Arrange: as Orchard Core's rule for Liquid, which refuses the page by the types of the items nested in it.
+        var harness = new Harness(authorize: (_, resource) =>
+            resource is not ContentItem { ContentType: "Page" } page ||
+            !((JsonObject)page.Content).ToJsonString().Contains("\"ContentType\":\"Article\"", StringComparison.Ordinal));
+
+        // Act
+        var paragraph = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "ContentType": "Paragraph" }""" });
+        var article = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "contentType": "Article" }""" });
+
+        // Assert
+        Assert.True(paragraph.IsAllowed);
+        Assert.False(article.IsAllowed);
+    }
+
     [Fact]
     public async Task ANestedItemOfASecurableType_NeedsThePermissionOnThatItem()
     {
@@ -372,6 +385,7 @@ public sealed class NestedContentItemToolsTests
         // Act
         var addQuote = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "ContentType": "Quote" }""" });
         var addParagraph = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "contentType": "Paragraph" }""" });
+        var addQuoteInside = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "ContentType": "Section", "Columns": { "ContentItems": [ { "contentType": "Quote" } ] } }""" });
         var removeSection = await AIToolAccessTestServices.DecideAsync(RemoveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["nestedContentItemId"] = "section-1" });
         var editSection = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["nestedContentItemId"] = "section-1" });
         var removeParagraph = await AIToolAccessTestServices.DecideAsync(RemoveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["nestedContentItemId"] = "widget-1" });
@@ -379,11 +393,16 @@ public sealed class NestedContentItemToolsTests
         // Assert
         Assert.False(addQuote.IsAllowed);
         Assert.True(addParagraph.IsAllowed);
+        Assert.False(addQuoteInside.IsAllowed);
         Assert.False(removeSection.IsAllowed);
         Assert.True(editSection.IsAllowed);
         Assert.True(removeParagraph.IsAllowed);
     }
 
+    /// <summary>
+    /// A page with a Flow part that holds a paragraph and a section; the section has a Bag part named Columns that
+    /// takes paragraphs only and holds one.
+    /// </summary>
     private sealed class Harness
     {
         private static readonly JsonSerializerOptions _serializerOptions = new DocumentJsonSerializerOptions().SerializerOptions;

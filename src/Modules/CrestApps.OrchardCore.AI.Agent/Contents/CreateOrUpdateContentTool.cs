@@ -147,18 +147,15 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         var contentItemId = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentItemId));
         var requestedContentType = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentType));
 
-        // An existing item is looked up on its latest version first, and only then is its draft asked for: asking for a
-        // required draft already queues a new version to be saved.
+        // An existing item is looked up on its latest version. Its draft is asked for only once the change is allowed:
+        // asking for a required draft already queues a new version to be saved.
         var existing = string.IsNullOrWhiteSpace(contentItemId)
             ? null
             : await contentManager.GetAsync(contentItemId, VersionOptions.Latest);
 
-        var contentItem = existing is null
-            ? null
-            : await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired);
-        var resolvedContentType = contentItem?.ContentType ?? requestedContentType;
+        var resolvedContentType = existing?.ContentType ?? requestedContentType;
 
-        if (contentItem is null)
+        if (existing is null)
         {
             if (string.IsNullOrEmpty(resolvedContentType))
             {
@@ -201,13 +198,20 @@ public sealed class CreateOrUpdateContentTool : AIFunction
                 cancellationToken);
         }
 
-        if (contentItem is null)
+        var contentItemPreparationService = arguments.Services.GetRequiredService<ContentItemPreparationService>();
+        ContentItem contentItem;
+
+        if (existing is null)
         {
-            var contentItemPreparationService = arguments.Services.GetRequiredService<ContentItemPreparationService>();
             contentItem = await contentItemPreparationService.PrepareAsync(
                 contentDefinition,
                 inputNode,
                 cancellationToken: cancellationToken);
+
+            if (!await ContentItemEditAuthorization.MaySaveAsync(arguments.Services, contentItem, null, isDraft))
+            {
+                return Refuse(logger, contentDefinition);
+            }
 
             // When no user is authenticated, try to resolve an owner from optional parameters
             // so that contentItem.Owner is set correctly.
@@ -232,16 +236,28 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         else
         {
-            var contentItemPreparationService = arguments.Services.GetRequiredService<ContentItemPreparationService>();
-            contentItem = await contentItemPreparationService.PrepareAsync(
+            // The change is made to a copy first, so a refusal leaves nothing behind: no draft and no change.
+            var changed = await contentItemPreparationService.PrepareAsync(
                 contentDefinition,
-                inputNode,
-                contentItem,
+                inputNode.DeepClone().AsObject(),
+                existing.Clone(),
                 cancellationToken);
 
-            await contentManager.UpdateAsync(contentItem);
+            if (!await ContentItemEditAuthorization.MaySaveAsync(arguments.Services, changed, existing, isDraft))
+            {
+                return Refuse(logger, contentDefinition);
+            }
 
-            var result = await contentManager.ValidateAsync(contentItem);
+            (contentItem, var result) = await ContentItemChange.ApplyAsync(
+                arguments.Services,
+                existing.ContentItemId,
+                draft => contentItemPreparationService.PrepareAsync(contentDefinition, inputNode, draft, cancellationToken),
+                cancellationToken: cancellationToken);
+
+            if (contentItem is null)
+            {
+                return $"Nothing was saved: no content item with the ID '{contentItemId}' was found.";
+            }
 
             if (!result.Succeeded)
             {
@@ -267,9 +283,9 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         else
         {
-            await contentManager.PublishAsync(contentItem);
-
-            response = $"A content item with id '{contentItem.ContentItemId}' was successfully published.";
+            response = await contentManager.PublishAsync(contentItem)
+                ? $"A content item with id '{contentItem.ContentItemId}' was successfully published."
+                : $"The content item with id '{contentItem.ContentItemId}' was saved but not published: {ContentItemChange.NotPublishedMessage}.";
         }
 
         // Flush the changes to allow other tools to access it in the same function execution, such as a tool that generates a link to the content item after creation.
@@ -312,6 +328,13 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         }
 
         return response;
+    }
+
+    private static string Refuse(ILogger logger, ContentTypeDefinition contentDefinition)
+    {
+        logger.LogWarning("AI tool '{ToolName}': The caller may not save the '{ContentType}' content item with the given content.", TheName, contentDefinition.Name);
+
+        return ContentItemEditAuthorization.Refusal;
     }
 
     private static string GetStringPropertyValue(JsonObject jsonObject, string propertyName)

@@ -58,7 +58,7 @@ public sealed class TemplatePromptAuthorizationTests
         var result = await (Task<IResult>)handle.Invoke(null, arguments);
 
         // Assert
-        Assert.IsType<ForbidHttpResult>(result);
+        AssertForbidden(result);
     }
 
     /// <summary>
@@ -70,10 +70,14 @@ public sealed class TemplatePromptAuthorizationTests
     [InlineData("ApiAIUtilityCompletionEndpoint")]
     public async Task TheCompletionApi_DoesNotTellWhichProfilesExist(string endpoint)
     {
-        Assert.IsType<ForbidHttpResult>(await CompleteAsync(endpoint, "template", mayQueryAny: false));
-        Assert.IsType<ForbidHttpResult>(await CompleteAsync(endpoint, "unknown", mayQueryAny: false));
+        AssertForbidden(await CompleteAsync(endpoint, "template", mayQueryAny: false));
+        AssertForbidden(await CompleteAsync(endpoint, "unknown", mayQueryAny: false));
         Assert.IsType<NotFound>(await CompleteAsync(endpoint, "unknown", mayQueryAny: true));
     }
+
+    // An API caller gets the refusal as JSON, not as the site's access denied page.
+    private static void AssertForbidden(IResult result)
+        => Assert.Equal(StatusCodes.Status403Forbidden, Assert.IsType<ProblemHttpResult>(result).StatusCode);
 
     private static async Task<IResult> CompleteAsync(string endpoint, string profileId, bool mayQueryAny)
     {

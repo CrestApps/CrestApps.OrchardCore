@@ -14,6 +14,7 @@ using CrestApps.Core.Security;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -29,7 +30,6 @@ using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.Entities;
 using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Liquid;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Omnichannel.Voice.Services;
@@ -79,7 +79,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
     private readonly ITurnBasedCallerKeys _callerKeys;
     private readonly IAIVoiceSessionTracker _sessionTracker;
     private readonly IAIVoiceCallShutdown _callShutdown;
-    private readonly ILiquidTemplateManager _liquidTemplateManager;
+    private readonly IAIProfileTextRenderer _textRenderer;
     private readonly IToolRegistry _toolRegistry;
     private readonly IOmnichannelConversationContextFactory _conversationContextFactory;
     private readonly IAIVoiceCallCommands _voiceCallCommands;
@@ -119,7 +119,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
         ITurnBasedCallerKeys callerKeys,
         IAIVoiceSessionTracker sessionTracker,
         IAIVoiceCallShutdown callShutdown,
-        ILiquidTemplateManager liquidTemplateManager,
+        IAIProfileTextRenderer textRenderer,
         IToolRegistry toolRegistry,
         IOmnichannelConversationContextFactory conversationContextFactory,
         IAIVoiceCallCommands voiceCallCommands,
@@ -157,7 +157,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
         _callerKeys = callerKeys;
         _sessionTracker = sessionTracker;
         _callShutdown = callShutdown;
-        _liquidTemplateManager = liquidTemplateManager;
+        _textRenderer = textRenderer;
         _toolRegistry = toolRegistry;
         _conversationContextFactory = conversationContextFactory;
         _voiceCallCommands = voiceCallCommands;

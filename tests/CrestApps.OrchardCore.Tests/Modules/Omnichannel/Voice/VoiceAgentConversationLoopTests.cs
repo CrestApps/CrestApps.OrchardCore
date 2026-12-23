@@ -9,6 +9,7 @@ using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -22,7 +23,6 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
-using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using HttpContextAccessor = Microsoft.AspNetCore.Http.HttpContextAccessor;
 
@@ -1530,7 +1530,7 @@ public sealed partial class VoiceAgentConversationLoopTests
                 CallerKeys,
                 SessionTracker,
                 CallShutdown,
-                Mock.Of<ILiquidTemplateManager>(),
+                Mock.Of<IAIProfileTextRenderer>(),
                 Mock.Of<CrestApps.Core.AI.Tooling.IToolRegistry>(),
                 new CrestApps.OrchardCore.Omnichannel.Core.Services.OmnichannelConversationContextFactory(Mock.Of<IContentManager>(), Mock.Of<CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelCampaign>>(), Mock.Of<CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointStore>()),
                 new CrestApps.OrchardCore.Omnichannel.Voice.Services.AIVoiceCallCommands(), Mock.Of<CrestApps.OrchardCore.AI.Core.Conversations.IAIConversationTurnNotifier>(),

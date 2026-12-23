@@ -360,9 +360,9 @@ The system automatically constructs the full URI by prepending the scheme and a 
 | Type | Supported Variables | Description |
 |------|---------------------|-------------|
 | **File** (`file`) | `{providerName}`, `{fileName}` | Files from the tenant's `App_Data/Sites/{tenant}/McpFiles` folder, or from a named file provider a module registers (see below) |
-| **Media** (`media`) | `{path}` | Orchard Core media library files |
-| **Content item** (`content-item`) | `{contentItemId}`, `{contentItemVersionId}` | Fetch a specific content item by ID or version |
-| **Content type** (`content-type`) | `{contentType}` | List all published content items of a type |
+| **Media** (`media`) | `{path}` | Orchard Core media library files the caller may view. The folder permissions are checked while the **Secure Media** feature is on; without it, media files are public. |
+| **Content item** (`content-item`) | `{contentItemId}`, `{contentItemVersionId}` | Fetch a specific content item the caller may view, by ID or version. Drafts and older versions need the permission to preview or edit the item. |
+| **Content type** (`content-type`) | `{contentType}` | List the published content items of a type that the caller may view |
 | **Recipe schema** (`recipe-schema`) | *(none)* | Full JSON schema for all recipe steps |
 | **Recipe step schema** (`recipe-step-schema`) | `{stepName}` | JSON schema for a specific recipe step |
 | **Recipe** (`recipe`) | `{recipeName}` | Recipe content by name |

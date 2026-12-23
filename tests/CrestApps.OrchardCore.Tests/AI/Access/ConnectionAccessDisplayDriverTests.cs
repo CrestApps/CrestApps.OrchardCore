@@ -269,6 +269,21 @@ public sealed class ConnectionAccessDisplayDriverTests
     }
 
     [Fact]
+    public async Task Mcp_Edit_ListsAcceptedTools_WhenTheConnectionNeverSavedARule()
+    {
+        // Arrange: a connection from before access rules, whose tools were accepted since.
+        var connection = Accept(new McpConnection { ItemId = "mcp1", DisplayText = "GitHub" }, "search");
+
+        // Act
+        var model = Assert.Single(await DisplayResultModels.BuildAsync<McpConnectionToolAccessViewModel>(CreateMcpDriver().Edit(connection, null)));
+
+        // Assert
+        var tool = Assert.Single(model.Tools);
+        Assert.Equal("search", tool.Name);
+        Assert.Equal(AIToolCallers.Default, tool.Callers);
+    }
+
+    [Fact]
     public async Task Mcp_Edit_ListsNoToolRows_ForAConnectionWhoseToolsNobodyAccepted()
     {
         // Arrange: a connection without stored pins offers no tools, so there is no tool to set a rule for.

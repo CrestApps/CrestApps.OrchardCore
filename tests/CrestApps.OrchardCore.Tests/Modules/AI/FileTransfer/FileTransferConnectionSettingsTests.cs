@@ -15,6 +15,7 @@ using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.FileTransfer;
 
@@ -75,7 +76,7 @@ public sealed class FileTransferConnectionSettingsTests
         var fileSource = new FileSource { Source = SftpIngestionConnector.ConnectorName };
         fileSource.Put(CreateStoredConnection());
         var driver = new SftpFileSourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughStringLocalizer<SftpFileSourceDisplayDriver>());
-        var context = CreateContext(new SftpFileSourceViewModel { Host = "sftp.example.com", Username = "deploy", HostKeyFingerprint = OtherFingerprint });
+        var context = CreateContext(new SftpFileSourceViewModel { Host = "sftp.example.com", Username = "deploy", HostKeyFingerprint = OtherFingerprint, Password = new SecretInputViewModel { Value = "entered-again" } });
 
         // Act
         await driver.UpdateAsync(fileSource, context);
@@ -120,9 +121,11 @@ public sealed class FileTransferConnectionSettingsTests
     [InlineData(Fingerprint + ", " + OtherFingerprint)]
     public async Task SftpResource_AcceptsEveryFormTheConnectionCanMatch(string fingerprint)
     {
-        // Arrange
+        // Arrange: another fingerprint would ask for the password again.
         var resource = new McpResource { Source = SftpResourceConstants.Type };
-        resource.Put(CreateStoredConnection());
+        var stored = CreateStoredConnection();
+        stored.HostKeyFingerprint = fingerprint;
+        resource.Put(stored);
 
         // Act
         var context = await SaveResourceAsync(resource, "sftp.example.com", fingerprint);

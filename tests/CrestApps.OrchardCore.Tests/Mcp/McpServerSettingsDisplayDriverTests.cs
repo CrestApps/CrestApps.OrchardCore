@@ -83,6 +83,40 @@ public sealed class McpServerSettingsDisplayDriverTests
     }
 
     [Fact]
+    public async Task UpdateAsync_RemovesASavedToolThatNeedsAnApproval_ButNeverAddsOne()
+    {
+        // Arrange: MCP clients can't give an approval, so the page doesn't offer the tool, but it is saved.
+        var settings = new McpServerSettings { Tools = ["refund", "lookup"] };
+        var driver = CreateDriver(pickable: ["lookup", "refund"], McpServerPermissionsProvider.ManageMcpServerSettings);
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, Post(exposeAllTools: false, "refund", "lookup"));
+        var kept = settings.Tools;
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, Post(exposeAllTools: false, "lookup"));
+        var removed = settings.Tools;
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, Post(exposeAllTools: false, "refund", "lookup"));
+
+        // Assert
+        Assert.Equal(["lookup", "refund"], kept.Order());
+        Assert.Equal(["lookup"], removed);
+        Assert.Equal(["lookup"], settings.Tools);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_KeepsASavedToolThatNeedsAnApproval_WhenTheEditorMayNotPickIt()
+    {
+        // Arrange
+        var settings = new McpServerSettings { Tools = ["refund", "lookup"] };
+        var driver = CreateDriver(pickable: ["lookup"], McpServerPermissionsProvider.ManageMcpServerSettings);
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, Post(exposeAllTools: false));
+
+        // Assert
+        Assert.Equal(["refund"], settings.Tools);
+    }
+
+    [Fact]
     public async Task UpdateAsync_RefusesAnEnteredKeyShorterThan32Characters()
     {
         // Arrange
@@ -271,6 +305,8 @@ public sealed class McpServerSettingsDisplayDriverTests
         services.AddCoreAITool<WireTool>("wire").WithTitle("Wire").AsRead().AnonymousSafe().Selectable();
         services.AddCoreAITool<SecretTool>("secret").WithTitle("Secret").AsRead().AnonymousSafe().Selectable();
 
+        services.AddCoreAITool<RefundTool>("refund").WithTitle("Refund").AsWrite().RequireApproval().Selectable();
+
         var provider = services.BuildServiceProvider();
 
         var evaluator = new Mock<IAIToolAccessEvaluator>();
@@ -393,4 +429,6 @@ public sealed class McpServerSettingsDisplayDriverTests
     private sealed class WireTool : StubTool;
 
     private sealed class SecretTool : StubTool;
+
+    private sealed class RefundTool : StubTool;
 }

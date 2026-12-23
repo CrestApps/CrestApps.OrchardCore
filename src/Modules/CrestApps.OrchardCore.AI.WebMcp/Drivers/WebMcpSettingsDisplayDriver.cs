@@ -71,10 +71,12 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
         var selected = settings.Tools ?? [];
         var canExposeAllTools = await _authorizationService.AuthorizeAsync(user, AIPermissions.AccessAnyAITool);
 
+        var toolsNeedingApproval = await _toolSelection.GetSavedNeedingApprovalAsync(user, selected);
+
         // The tools and instances someone with more access chose are shown, and the user can't change them.
         var keptTools = AIToolPicker.GetKeptEntries(
             selected,
-            accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)),
+            accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)).Concat(toolsNeedingApproval.Select(tool => tool.ItemId)),
             await _toolSelection.GetKnownNamesAsync(),
             _toolSelection.ToolDefinitions);
 
@@ -97,12 +99,13 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
             .OnGroup(SettingsGroupId),
         };
 
-        if (accessibleTools.Count > 0 || keptTools.Length > 0)
+        if (accessibleTools.Count > 0 || keptTools.Length > 0 || toolsNeedingApproval.Length > 0)
         {
             results.Add(Initialize<EditProfileToolsViewModel>("EditProfileTools_Edit", model =>
             {
                 _toolSelection.PopulateTools(model, accessibleTools, selected);
                 model.KeptTools = keptTools;
+                model.ToolsNeedingApproval = toolsNeedingApproval;
             }).Location(l => l.Zone("Content", "15.5").Card(_exposedToolsSource, "20"))
             .OnGroup(SettingsGroupId));
         }
@@ -143,7 +146,7 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
 
         var tools = WebMcpToolSelectionService.Merge(
             settings.Tools,
-            accessibleTools.Keys,
+            accessibleTools.Keys.Concat((await _toolSelection.GetSavedNeedingApprovalAsync(user, settings.Tools)).Select(tool => tool.ItemId)),
             accessibleInstances.Select(instance => instance.Name),
             await _toolSelection.GetKnownNamesAsync(),
             toolsModel,

@@ -195,6 +195,40 @@ public static class McpProtectedResource
             : trimmed + ", " + parameter;
     }
 
+    /// <summary>
+    /// Whether an entry of the allowed hosts can match a request's host: a host name, a name with a leading <c>*.</c>, an
+    /// IP address (an IPv6 one in brackets), or <c>*</c>. The port of a request is not compared, so an entry with a
+    /// scheme, a port or a path matches nothing.
+    /// </summary>
+    /// <param name="value">The entry.</param>
+    /// <returns><see langword="true"/> when the entry can match.</returns>
+    public static bool IsHostPattern(string value)
+    {
+        var host = value?.Trim();
+
+        if (string.IsNullOrEmpty(host))
+        {
+            return false;
+        }
+
+        if (host == "*")
+        {
+            return true;
+        }
+
+        if (host.StartsWith("*.", StringComparison.Ordinal))
+        {
+            host = host[2..];
+        }
+
+        return Uri.CheckHostName(host) switch
+        {
+            UriHostNameType.Dns or UriHostNameType.IPv4 => true,
+            UriHostNameType.IPv6 => host.StartsWith('[') && host.EndsWith(']'),
+            _ => false,
+        };
+    }
+
     private static bool IsTrustedHost(HttpRequest request, McpServerSettings settings)
     {
         var hostFiltering = request.HttpContext?.RequestServices?.GetService<IOptions<HostFilteringOptions>>()?.Value;

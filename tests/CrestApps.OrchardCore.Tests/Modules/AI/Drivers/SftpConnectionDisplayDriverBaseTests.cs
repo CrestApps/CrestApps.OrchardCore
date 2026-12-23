@@ -18,6 +18,8 @@ namespace CrestApps.OrchardCore.Tests.Modules.AI.Drivers;
 /// </summary>
 public sealed class SftpConnectionDisplayDriverBaseTests
 {
+    private const string Fingerprint = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU";
+
     private readonly EphemeralDataProtectionProvider _protection = new();
 
     [Theory]
@@ -30,12 +32,12 @@ public sealed class SftpConnectionDisplayDriverBaseTests
         source.SetSecretName(nameof(SftpConnectionMetadata.Passphrase), "Deleted.Passphrase");
         source.SetSecretName(nameof(SftpConnectionMetadata.ProxyPassword), "Deleted.ProxyPassword");
 
-        var stored = new SftpConnectionMetadata { Host = "sftp.example.com", Password = "stored-password", ProxyHost = "proxy.example.com" };
+        var stored = new SftpConnectionMetadata { Host = "sftp.example.com", HostKeyFingerprint = Fingerprint, Password = "stored-password", ProxyHost = "proxy.example.com" };
         var context = PostedFormUpdateModel.CreateContext(null);
         var model = new SftpConnectionFieldsViewModel
         {
             Host = "sftp.example.com",
-            HostKeyFingerprint = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU",
+            HostKeyFingerprint = Fingerprint,
             Username = "user",
             ProxyHost = "proxy.example.com",
             Passphrase = new SecretInputViewModel { Source = SecretInputSource.Secret },

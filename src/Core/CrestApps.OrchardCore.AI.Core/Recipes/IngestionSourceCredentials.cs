@@ -13,14 +13,15 @@ namespace CrestApps.OrchardCore.AI.Core.Recipes;
 /// <remarks>
 /// As in <see cref="IngestionSourceSecrets"/>, members are matched by name, ignoring case, so connection metadata added by
 /// other modules is covered without listing it: the secrets of an object go to the addresses in the same object, or in the
-/// one around it when it has none. Members that start with <c>Proxy</c> go to the proxy.
+/// one around it when it has none. Members that start with <c>Proxy</c> go to the proxy. A new host key or proxy, or a less
+/// protected FTP connection, counts as another server too, by the rules of <see cref="FileTransferDestination"/>.
 /// </remarks>
 public static class IngestionSourceCredentials
 {
     /// <summary>
-    /// What to tell a caller whose change moves a stored secret to another server, as the editors say it.
+    /// What to tell a caller whose change sends a stored secret to another server, or less protected, than it was entered for.
     /// </summary>
-    public const string MovedMessage = "The address changed to another server, so enter this credential again. The saved one is not sent to a new server.";
+    public const string MovedMessage = "This credential would go to another server, through another proxy or over a less protected connection, so enter it again. The saved one is only sent where it was entered for.";
 
     /// <summary>
     /// What to tell a caller that gives a secret already encrypted.
@@ -33,6 +34,19 @@ public static class IngestionSourceCredentials
 
     // Names the kind of server the other members address, so it is compared but is not an address itself.
     private const string EnvironmentType = "EnvironmentType";
+
+    // The members of a file transfer connection that say which server is accepted and how the connection is protected.
+    private const string HostKeyFingerprint = "HostKeyFingerprint";
+
+    private const string EncryptionMode = "EncryptionMode";
+
+    private const string ValidateAnyCertificate = "ValidateAnyCertificate";
+
+    private const string ProxyType = "ProxyType";
+
+    private const string ProxyHost = "ProxyHost";
+
+    private const string ProxyPort = "ProxyPort";
 
     // Names the server but is not a URL, although it can be parsed as one.
     private const string CloudId = "CloudId";
@@ -143,7 +157,8 @@ public static class IngestionSourceCredentials
     /// <param name="proxy">Whether to compare the proxy instead of the server.</param>
     /// <returns>
     /// <see langword="true"/> when the server changes, or when the change names one and the stored connection doesn't, as one
-    /// that uses its provider's default address; <see langword="false"/> when it stays.
+    /// that uses its provider's default address, or when the same server is reached with another host key, through another proxy
+    /// or less protected; <see langword="false"/> when it stays.
     /// </returns>
     public static bool HasMoved(string connectionName, JsonObject stored, JsonObject changed, bool proxy = false)
     {
@@ -165,9 +180,30 @@ public static class IngestionSourceCredentials
             return true;
         }
 
-        return !proxy &&
-            GetText(stored, EnvironmentType) is { } environmentType &&
-            !string.Equals(environmentType, GetText(changed, EnvironmentType), StringComparison.OrdinalIgnoreCase);
+        if (proxy)
+        {
+            return false;
+        }
+
+        if (GetText(stored, EnvironmentType) is { } environmentType &&
+            !string.Equals(environmentType, GetText(changed, EnvironmentType), StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return !FileTransferDestination.IsSameHostKey(GetText(stored, HostKeyFingerprint), GetText(changed, HostKeyFingerprint)) ||
+            !FileTransferDestination.IsSameProxy(
+                GetText(stored, ProxyType),
+                GetText(stored, ProxyHost),
+                GetPort(stored, ProxyPort),
+                GetText(changed, ProxyType),
+                GetText(changed, ProxyHost),
+                GetPort(changed, ProxyPort)) ||
+            FileTransferDestination.IsLessProtected(
+                GetText(stored, EncryptionMode),
+                IsTrue(stored, ValidateAnyCertificate),
+                GetText(changed, EncryptionMode),
+                IsTrue(changed, ValidateAnyCertificate));
     }
 
     private static string[] GetSecretNamesNotGiven(JsonObject changed, JsonObject given)
@@ -284,6 +320,11 @@ public static class IngestionSourceCredentials
             int.TryParse(value.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var port)
             ? port
             : null;
+
+    private static bool IsTrue(JsonObject connection, string name)
+        => GetMember(connection, name) is JsonValue value &&
+            bool.TryParse(value.ToString(), out var isTrue) &&
+            isTrue;
 
     // The trimmed text of a member, or null when it is missing or blank.
     private static string GetText(JsonObject connection, string name)

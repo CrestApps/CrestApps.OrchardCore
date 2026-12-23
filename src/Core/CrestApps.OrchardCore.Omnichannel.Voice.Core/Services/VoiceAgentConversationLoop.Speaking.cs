@@ -5,13 +5,10 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Voice.Models;
 using CrestApps.OrchardCore.Telephony.Services;
-using Fluid;
-using Fluid.Values;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Liquid;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Omnichannel.Voice.Services;
@@ -47,19 +44,19 @@ public sealed partial class VoiceAgentConversationLoop
             ? null
             : await _contentManager.GetAsync(activity.ContactContentItemId, VersionOptions.Latest);
 
-        var templateContext = new Dictionary<string, FluidValue>
+        var templateContext = new Dictionary<string, object>
         {
-            ["Activity"] = ObjectValue.Create(activity),
-            ["Profile"] = ObjectValue.Create(profile),
-            ["Session"] = ObjectValue.Create(session),
+            ["Activity"] = activity,
+            ["Profile"] = profile,
+            ["Session"] = session,
         };
 
         if (contact is not null)
         {
-            templateContext["Contact"] = ObjectValue.Create(contact);
+            templateContext["Contact"] = contact;
         }
 
-        var rendered = await _liquidTemplateManager.RenderStringAsync(pattern, NullEncoder.Default, templateContext);
+        var rendered = await _textRenderer.RenderAsync(pattern, templateContext);
 
         return rendered?.Trim();
     }

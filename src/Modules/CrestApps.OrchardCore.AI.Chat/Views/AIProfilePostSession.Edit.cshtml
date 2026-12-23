@@ -233,7 +233,7 @@
                         @for (var i = 0; i < (Model.KeptTools?.Length ?? 0); i++)
                         {
                             var kept = Model.KeptTools[i];
-                            var keptId = $"{Html.IdFor(m => m.KeptTools)}_{i}";
+                            var keptId = $"{Html.IdFor(m => m.SelectedPostSessionToolNames)}_kept_{i}";
 
                             @* Not posted: the tool stays chosen whatever the form says. *@
                             <div class="form-check">
@@ -249,7 +249,7 @@
                                 @for (var i = 0; i < Model.UnavailableToolNames.Length; i++)
                                 {
                                     var unavailable = Model.UnavailableToolNames[i];
-                                    var unavailableId = $"{Html.IdFor(m => m.UnavailableToolNames)}_{i}";
+                                    var unavailableId = $"{Html.IdFor(m => m.SelectedPostSessionToolNames)}_unavailable_{i}";
 
                                     <div class="form-check">
                                         @if (Model.CanRemoveUnavailableTools)

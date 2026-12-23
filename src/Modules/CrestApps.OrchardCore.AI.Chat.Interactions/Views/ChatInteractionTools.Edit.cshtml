@@ -3,7 +3,11 @@
 
 @model EditChatInteractionToolsViewModel
 
-<div class="mb-3">
+@{
+    var listId = Html.IdFor(m => m.SelectedToolNames);
+}
+
+<div class="mb-3 tool-picker">
     <div class="mb-3">
         <input type="text"
                class="form-control form-control-sm tool-search-input"
@@ -20,8 +24,8 @@
     <div class="form-check mb-2">
         <input class="form-check-input global-tool-toggle"
                type="checkbox"
-               id="selectAllTools" />
-        <label class="form-check-label fw-semibold" for="selectAllTools">
+               id="@(listId)_selectAll" />
+        <label class="form-check-label fw-semibold" for="@(listId)_selectAll">
             @T["Select all tools"]
         </label>
     </div>
@@ -39,9 +43,9 @@
                 <div class="form-check">
                     <input class="form-check-input group-toggle"
                            type="checkbox"
-                           id="selectAll_@groupId"
+                           id="@(listId)_selectAll_@groupId"
                            data-group="@groupId" />
-                    <label class="form-check-label" for="selectAll_@groupId">
+                    <label class="form-check-label" for="@(listId)_selectAll_@groupId">
                         @T["Select all"]
                     </label>
                 </div>
@@ -50,7 +54,7 @@
                     @for (var i = 0; i < tools.Value.Length; i++)
                     {
                         var tool = tools.Value[i];
-                        var toolId = $"{Html.IdFor(m => m.SelectedToolNames)}_{groupId}_{i}";
+                        var toolId = $"{listId}_{groupId}_{i}";
 
                         @* Each checkbox posts its tool's name, so only the ticked tools are posted. *@
                         <div class="form-check tool-item" data-tool-name="@tool.DisplayText" data-tool-description="@tool.Description">
@@ -83,7 +87,7 @@
             @for (var i = 0; i < Model.KeptTools.Length; i++)
             {
                 var kept = Model.KeptTools[i];
-                var keptId = $"{Html.IdFor(m => m.KeptTools)}_{i}";
+                var keptId = $"{listId}_kept_{i}";
 
                 @* Not posted: the tool stays chosen whatever the form says. *@
                 <div class="form-check">
@@ -101,7 +105,7 @@
             @for (var i = 0; i < Model.UnavailableToolNames.Length; i++)
             {
                 var unavailable = Model.UnavailableToolNames[i];
-                var unavailableId = $"{Html.IdFor(m => m.UnavailableToolNames)}_{i}";
+                var unavailableId = $"{listId}_unavailable_{i}";
 
                 <div class="form-check">
                     @if (Model.CanRemoveUnavailableTools)
@@ -130,14 +134,17 @@
 </div>
 
 <script at="Foot">
-    document.addEventListener('DOMContentLoaded', () => {
-        const container = document.querySelector('.tool-groups-container');
-        if (!container) return;
+    document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.tool-picker').forEach(picker => {
+        const container = picker.querySelector('.tool-groups-container');
 
-        const searchInput = document.querySelector('.tool-search-input');
-        const globalToggle = document.querySelector('.global-tool-toggle');
-        const noResults = document.querySelector('.tool-no-results');
-        const agentNote = document.querySelector('.tool-agent-note');
+        // Every list on the page brings this script, so each list is set up once.
+        if (!container || picker.dataset.toolPickerReady) return;
+        picker.dataset.toolPickerReady = 'true';
+
+        const searchInput = picker.querySelector('.tool-search-input');
+        const globalToggle = picker.querySelector('.global-tool-toggle');
+        const noResults = picker.querySelector('.tool-no-results');
+        const agentNote = picker.querySelector('.tool-agent-note');
         const agentCheckboxes = [...document.querySelectorAll('input[type="checkbox"][data-agent-tools]')];
 
         // A tool is out of view when the search leaves it out, or when a ticked agent already has it.
@@ -278,5 +285,5 @@
         container.querySelectorAll('.group-toggle').forEach(t => updateGroupToggle(t.dataset.group));
         updateGlobalToggle();
         hideAgentTools();
-    });
+    }));
 </script>

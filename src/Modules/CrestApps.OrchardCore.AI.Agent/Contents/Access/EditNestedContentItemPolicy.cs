@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Text.Json.Nodes;
+using System.Text.Json.Settings;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent.Flows;
@@ -14,10 +16,18 @@ namespace CrestApps.OrchardCore.AI.Agent.Contents.Access;
 /// <summary>
 /// Checks what changing an item nested in a content item needs on that content item: the permission to edit, and the one to
 /// publish unless the change is saved as a draft. When the content type of the nested item is securable, the
-/// permission on the nested item is needed too, as in the content item's editor: to edit it, or to remove it.
+/// permission on the nested item is needed too, as in the content item's editor: to edit it, or to remove it. The content
+/// item is checked with the content the call brings in as well, so Liquid in it needs the permission to manage Liquid
+/// templates.
 /// </summary>
 internal sealed class EditNestedContentItemPolicy : ContentItemToolPolicy
 {
+    // The tool replaces the lists of a nested item too.
+    private static readonly JsonMergeSettings _replaceArrays = new()
+    {
+        MergeArrayHandling = MergeArrayHandling.Replace,
+    };
+
     /// <summary>
     /// Initializes a new instance of the <see cref="EditNestedContentItemPolicy"/> class.
     /// </summary>
@@ -40,7 +50,45 @@ internal sealed class EditNestedContentItemPolicy : ContentItemToolPolicy
     {
         return await AuthorizationService.AuthorizeAsync(context.User, CommonPermissions.EditContent, record) &&
             (context.Arguments.GetFirstValueOrDefault("isDraft", true) || await AuthorizationService.AuthorizeAsync(context.User, CommonPermissions.PublishContent, record)) &&
-            await MayChangeTheNestedItemAsync(context, record);
+            await MayChangeTheNestedItemAsync(context, record) &&
+            await MayHoldTheChangeAsync(context, record);
+    }
+
+    // The content of the call, with the items nested in it at any depth.
+    private async Task<bool> MayHoldTheChangeAsync(AIToolAccessContext context, ContentItem record)
+    {
+        if (context.ToolName != SaveNestedContentItemTool.TheName ||
+            !AgentToolArguments.TryReadJsonObject(context.Arguments, "contentItem", out var payload) ||
+            payload is null)
+        {
+            return true;
+        }
+
+        if (!await ContentItemEditAuthorization.MayHoldAsync(context.Services, context.User, record, payload, context.Arguments.GetFirstValueOrDefault("isDraft", true)))
+        {
+            return false;
+        }
+
+        JsonObject before = null;
+        var after = payload;
+
+        if (context.Arguments.TryGetFirstString("nestedContentItemId", out var nestedContentItemId))
+        {
+            var root = NestedContentItemTree.ToJson(context.Services, record);
+
+            before = NestedContentItemTree.Find(await NestedContentItemTree.GetEntriesAsync(ContentDefinitionManager, root), nestedContentItemId)?.Item;
+
+            // The tool says that there is no such nested item, and changes nothing.
+            if (before is null)
+            {
+                return true;
+            }
+
+            after = before.DeepClone().AsObject();
+            after.Merge(payload, _replaceArrays);
+        }
+
+        return await ContentItemEditAuthorization.MayChangeNestedItemsAsync(context.Services, context.User, before, after);
     }
 
     // The nested item the call names, or the new one it adds, as the tools find it.

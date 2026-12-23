@@ -102,8 +102,9 @@ internal sealed class AzureSpeechDeploymentDisplayDriver : DisplayDriver<AIDeplo
         deployment.Properties["IdentityId"] = string.IsNullOrEmpty(trimmedIdentityId) ? null : trimmedIdentityId;
 
         // The editor never shows the stored key, so whoever changes the address may not know it. Moving the deployment to
-        // another server must not hand the key to that server.
-        var moved = !CredentialDestination.IsSameServer(currentAddress, GetPropertyString(deployment, "Endpoint"));
+        // another server must not hand the key to that server. A first address counts too: nobody knows which server a key
+        // stored without one, as by a recipe, was entered for.
+        var moved = CredentialDestination.IsAnotherServer(currentAddress, GetPropertyString(deployment, "Endpoint"));
 
         // The key is on screen only for this type. Its secret may be gone, which must not stop another type from saving.
         if (model.AuthenticationType == AzureAuthenticationType.ApiKey)

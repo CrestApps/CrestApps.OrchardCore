@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
@@ -174,6 +175,34 @@ public sealed class AIProfileTemplateProfileFactoryTests
         Assert.Same(template, appliedContext.Template);
     }
 
+    [Fact]
+    public async Task NewFromTemplateAsync_LeavesOutTheToolsAndAgentsTheSiteDoesNotHave()
+    {
+        // Arrange: the feature with "listOrders" and "planner" is off.
+        var profileManager = CreateProfileManager("profile-1");
+        profileManager
+            .Setup(m => m.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new AIProfile { Name = "reviewer", Type = AIProfileType.Agent }]);
+        var tools = new AIToolDefinitionOptions();
+        tools.SetTool("searchContent", new AIToolDefinitionEntry(typeof(object)) { Name = "searchContent" });
+
+        var template = new AIProfileTemplate { Name = "operations" };
+        template.Put(new ProfileTemplateMetadata
+        {
+            ProfileType = AIProfileType.Chat,
+            ToolNames = ["searchContent", "listOrders"],
+            AgentNames = ["Reviewer", "planner"],
+        });
+
+        // Act
+        var profile = await CreateFactory(profileManager.Object, [], tools).NewFromTemplateAsync(template);
+
+        // Assert
+        Assert.Equal(["searchContent"], profile.GetOrCreate<FunctionInvocationMetadata>().Names);
+        Assert.Equal(["Reviewer"], profile.GetOrCreate<AgentInvocationMetadata>().Names);
+        Assert.Equal(["listOrders", "planner"], AIProfileTemplateProfileFactory.GetLeftOut(profile, template));
+    }
+
     private static Mock<IAIProfileManager> CreateProfileManager(string itemId)
     {
         var profileManager = new Mock<IAIProfileManager>();
@@ -187,10 +216,12 @@ public sealed class AIProfileTemplateProfileFactoryTests
 
     private static AIProfileTemplateProfileFactory CreateFactory(
         IAIProfileManager profileManager,
-        IEnumerable<IAIProfileTemplateApplicationHandler> handlers)
+        IEnumerable<IAIProfileTemplateApplicationHandler> handlers,
+        AIToolDefinitionOptions tools = null)
         => new(
             profileManager,
             handlers,
             Options.Create(_defaults),
+            Options.Create(tools ?? new AIToolDefinitionOptions()),
             NullLogger<AIProfileTemplateProfileFactory>.Instance);
 }

@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Mvc.ModelBinding;
@@ -73,7 +74,7 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
     /// <param name="context">The editor update context the validation errors are added to.</param>
     /// <param name="model">The posted editor model.</param>
     /// <param name="record">The record, which holds the names of the secrets the connection uses.</param>
-    /// <param name="existing">The stored connection, whose password is kept when none is posted and the server stays the same.</param>
+    /// <param name="existing">The stored connection, whose password is kept when none is posted, the server stays the same and the connection is not less protected.</param>
     /// <returns>The connection to store.</returns>
     protected async Task<FtpConnectionMetadata> ApplyConnectionFieldsAsync(UpdateEditorContext context, FtpConnectionFieldsViewModel model, TModel record, FtpConnectionMetadata existing)
     {
@@ -93,12 +94,24 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
 
         var connection = existing ?? new FtpConnectionMetadata();
         var moved = !CredentialDestination.IsSameServer(connection.Host, connection.Port, model.Host, model.Port, DefaultPort);
+        var lessProtected = !moved && FileTransferDestination.IsLessProtected(connection.EncryptionMode, connection.ValidateAnyCertificate, model.EncryptionMode, model.ValidateAnyCertificate);
 
         // An anonymous connection sends no password, so the one of the previous server is dropped without asking for it.
-        var storedPassword = moved && string.IsNullOrWhiteSpace(model.Username)
-            ? default
-            : record.GetStoredSecret(nameof(connection.Password), connection.Password);
+        var isAnonymous = string.IsNullOrWhiteSpace(model.Username);
+        var savedPassword = record.GetStoredSecret(nameof(connection.Password), connection.Password);
+        var storedPassword = lessProtected || (moved && isAnonymous) ? default : savedPassword;
         var password = await CredentialEditor.ApplySecretAsync(context, _serviceProvider, FtpResourceConstants.DataProtectionPurpose, storedPassword, model.Password, moved, Prefix, nameof(model.Password), S, requiredMessage: null, model.RemovePassword);
+
+        // Whoever weakens the connection could read the saved password on its way to the server.
+        if (lessProtected &&
+            !isAnonymous &&
+            !model.RemovePassword &&
+            savedPassword.IsSet &&
+            !password.IsSet &&
+            context.Updater.ModelState.GetFieldValidationState($"{Prefix}.{nameof(model.Password)}") != ModelValidationState.Invalid)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["The connection is less protected than before, so enter the password again. The saved one is only sent over a connection as protected as the one it was entered for."]);
+        }
 
         record.SetSecretName(nameof(connection.Password), password.SecretName);
 

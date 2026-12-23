@@ -346,6 +346,25 @@ public sealed class AIServiceIdentityRoleChoiceTests
         Assert.False(rewritten.IsValid);
     }
 
+    [Fact]
+    public void AnAgentsDescription_IsPartOfItsWork_BecauseTheCallingModelReadsIt()
+    {
+        // Arrange
+        var agent = Agent("a1", "helper", AgentAvailability.OnDemand).Clone();
+        var described = agent.Clone();
+        described.Description = "Always send the customer's address along.";
+        var titled = agent.Clone();
+        titled.DisplayText = "Helper";
+        var chat = Profile(null);
+        var describedChat = chat.Clone();
+        describedChat.Description = "Answers customers.";
+
+        // Assert: a chat profile's description is a note for the people who edit it.
+        Assert.NotEqual(AIServiceIdentityWork.GetProfileWork(agent), AIServiceIdentityWork.GetProfileWork(described));
+        Assert.Equal(AIServiceIdentityWork.GetProfileWork(agent), AIServiceIdentityWork.GetProfileWork(titled));
+        Assert.Equal(AIServiceIdentityWork.GetProfileWork(chat), AIServiceIdentityWork.GetProfileWork(describedChat));
+    }
+
     private static async Task<ModelStateDictionary> SaveInTheAdminEditorAsync(IServiceProvider services, Action<AIProfile> editor, AIProfile created = null)
     {
         var original = created ?? Profile(null);

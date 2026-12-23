@@ -115,7 +115,7 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
         });
 
         // The editor never shows the stored password, so whoever changes the server may not know it. It isn't sent to a new
-        // one, and a client secret for Microsoft Entra isn't sent to the server as a password.
+        // one, nor over a connection that protects it less, and a client secret for Microsoft Entra isn't sent to the server as a password.
         var removed = DataConnectionSecretDestinations.RemoveMoved(_secretManager, connection, before, DataConnectionSecretDestinations.Get(_connectorManager, connection));
 
         // The password is only on screen for the ways to sign in that use it.
@@ -128,7 +128,7 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
             if (!_secretManager.Has(connection, SqlServerDataConnector.PasswordSecret) && context.Updater.ModelState.GetFieldValidationState(field) != ModelValidationState.Invalid)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), removed.Count > 0
-                    ? S["The server or the way of signing in changed, so enter this credential again. The saved one is only sent where it was entered for."]
+                    ? S["The server or the way of signing in changed, or the connection is less protected than before, so enter this credential again. The saved one is only sent where, and as protected as, it was entered for."]
                     : S["The password or client secret is required."]);
             }
         }

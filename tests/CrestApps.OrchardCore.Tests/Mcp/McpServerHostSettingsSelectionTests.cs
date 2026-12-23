@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.AI.Mcp.Drivers;
+using CrestApps.OrchardCore.AI.Mcp.Services;
 
 namespace CrestApps.OrchardCore.Tests.Mcp;
 
@@ -50,4 +51,24 @@ public sealed class McpServerHostSettingsSelectionTests
 
         Assert.Equal(["summary", "code-registered"], saved);
     }
+
+    /// <summary>
+    /// An allowed host that can never match, because it has a scheme, a port or a path, is refused when it is added.
+    /// Before, it was saved and every request was refused without a reason.
+    /// </summary>
+    [Theory]
+    [InlineData("example.com", true)]
+    [InlineData("*.example.com", true)]
+    [InlineData("localhost", true)]
+    [InlineData("10.0.0.1", true)]
+    [InlineData("[::1]", true)]
+    [InlineData("*", true)]
+    [InlineData("https://example.com", false)]
+    [InlineData("example.com:8080", false)]
+    [InlineData("example.com/mcp", false)]
+    [InlineData("*.", false)]
+    [InlineData("exa*mple.com", false)]
+    [InlineData(" ", false)]
+    public void AnAllowedHost_IsAHostName(string value, bool expected)
+        => Assert.Equal(expected, McpProtectedResource.IsHostPattern(value));
 }

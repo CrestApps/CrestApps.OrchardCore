@@ -214,6 +214,11 @@ public sealed class ProfileWizardController : Controller
 
         await _notifier.SuccessAsync(H["Created from <em>{0}</em>. Everything below is optional.", scenario.Title]);
 
+        if (AIProfileTemplateProfileFactory.GetLeftOut(profile, template) is { Length: > 0 } leftOut)
+        {
+            await _notifier.WarningAsync(H["These tools or agents of the starting point were left out, because their feature is off: {0}. Turn the feature on and add them below to use them.", string.Join(", ", leftOut)]);
+        }
+
         return RedirectToAction(nameof(ProfilesController.Edit), "Profiles", new { id = profile.ItemId });
     }
 

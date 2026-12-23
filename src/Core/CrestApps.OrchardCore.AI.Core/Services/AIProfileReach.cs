@@ -124,7 +124,7 @@ public static class AIProfileReach
                 continue;
             }
 
-            var agent = await profileManager.FindByNameAsync(agentName, cancellationToken);
+            var agent = await profileManager.FindProfileOrAgentByNameAsync(agentName, cancellationToken);
 
             if (agent is null)
             {

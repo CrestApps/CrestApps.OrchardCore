@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -141,6 +142,22 @@ public sealed class SaveAIApiKeyTool : AIFunction
         if (errors.Count > 0 && !onlyDisables)
         {
             return $"Nothing was saved: {string.Join(" ", errors.Select(error => error.ErrorMessage))} Change the key on its page: {AIApiKeyToolSupport.GetEditPath(services, key.ItemId)}";
+        }
+
+        if (key.Kind == AIApiKeyKind.Browser &&
+            AIApiKeyProfileLock.GetWidenedFields(key, changed.Enabled, changed.ExpiresUtc, key.AllowedOrigins).Count > 0)
+        {
+            var lockedProfileIds = await AIApiKeyProfileLock.GetLockedProfileIdsAsync(
+                services.GetRequiredService<IAuthorizationService>(),
+                services.GetRequiredService<IAIProfileManager>(),
+                AIToolCallerPrincipal.Get(services),
+                key.AllowedProfileIds,
+                cancellationToken);
+
+            if (lockedProfileIds.Count > 0)
+            {
+                return "Nothing was saved: the key names a profile the user may not chat with, so they can't enable it again or make it last longer. Someone who may chat with all its profiles can.";
+            }
         }
 
         var refusal = await CheckBrowserReachAsync(services, key, changed, cancellationToken);

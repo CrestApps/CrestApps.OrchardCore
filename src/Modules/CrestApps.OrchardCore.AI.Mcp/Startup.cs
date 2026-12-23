@@ -349,7 +349,7 @@ public sealed class McpResourceDeploymentsStartup : StartupBase
 /// Registers services and configuration for the McpContentResource feature.
 /// </summary>
 [Feature(McpPermissions.Feature.Server)]
-[RequireFeatures(OrchardCoreFeatureIds.ContentManagement)]
+[RequireFeatures(OrchardCoreFeatureIds.Contents)]
 public sealed class McpContentResourceStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -368,7 +368,7 @@ public sealed class McpContentResourceStartup : StartupBase
         services.AddCoreAIMcpResourceType<ContentByIdResourceTypeHandler>(ContentByIdResourceTypeHandler.TypeName, entry =>
         {
             entry.DisplayName = S["Content item"];
-            entry.Description = S["Retrieves a specific content item by its ID or version ID."];
+            entry.Description = S["Retrieves a specific content item the caller may view, by its ID or version ID."];
             entry.SupportedVariables =
             [
                 new McpResourceVariable("contentItemId") { Description = S["The content item ID to retrieve."] },
@@ -379,7 +379,7 @@ public sealed class McpContentResourceStartup : StartupBase
         services.AddCoreAIMcpResourceType<ContentByTypeResourceTypeHandler>(ContentByTypeResourceTypeHandler.TypeName, entry =>
         {
             entry.DisplayName = S["Content type"];
-            entry.Description = S["Lists all published content items of a given content type."];
+            entry.Description = S["Lists the published content items of a given content type that the caller may view."];
             entry.SupportedVariables =
             [
                 new McpResourceVariable("contentType") { Description = S["The content type to query."] },
@@ -459,7 +459,7 @@ public sealed class McpMediaResourceStartup : StartupBase
         services.AddCoreAIMcpResourceType<MediaResourceTypeHandler>(MediaResourceTypeHandler.TypeName, entry =>
         {
             entry.DisplayName = S["Media"];
-            entry.Description = S["Reads files from Orchard Core's media store."];
+            entry.Description = S["Reads files the caller may view from Orchard Core's media store."];
             entry.SupportedVariables =
             [
                 new McpResourceVariable("path") { Description = S["The media path to read."] },

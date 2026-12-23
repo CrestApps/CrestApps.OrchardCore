@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AI.Agent.Communications;
 using CrestApps.OrchardCore.AI.Core.Conversations;
@@ -6,6 +7,7 @@ using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.AI.Agents;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore;
 using OrchardCore.Email;
@@ -149,15 +151,52 @@ public sealed class SendToolAccessTests
     }
 
     [Fact]
-    public void SendSmsAndSendEmail_LetAnyoneCall_AndCheckTheRecipientThemselves()
+    public void SendSms_LetsAnyoneCall_AndChecksTheRecipientItself_AndSendEmailHasAPolicy()
     {
-        // Core refuses a visitor before a policy runs, so the tools are open to anyone and decide whom they send to.
+        // The customer of a phone call or a text conversation is not signed in, so anyone may call the SMS tool.
         var tools = AIAgentRosterTests.RegisteredTools.Tools;
 
         Assert.True(tools[SendSmsTool.TheName].AccessRule.IsAnonymousSafe);
-        Assert.True(tools[SendEmailTool.TheName].AccessRule.IsAnonymousSafe);
+        Assert.False(tools[SendEmailTool.TheName].AccessRule.IsAnonymousSafe);
+        Assert.Equal(typeof(SendEmailPolicy), tools[SendEmailTool.TheName].AccessRule.PolicyType);
         Assert.True(tools[SendSmsTool.TheName].RequiresApproval);
         Assert.True(tools[SendEmailTool.TheName].RequiresApproval);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("SendEmailWithAITools", true)]
+    public async Task SendEmail_ToSomeoneTheCallerMayNotWriteTo_IsRefusedBeforeAnyoneIsAskedToApproveIt(string grant, bool expected)
+    {
+        // Arrange
+        await using var services = CreateServices(signedIn: true, grant, new SentMessages());
+        AIAgentRosterTests.RegisteredTools.TryGetTool(SendEmailTool.TheName, out var tool);
+        var gate = new DefaultAIToolAccessGate(services, NullLogger<DefaultAIToolAccessGate>.Instance);
+
+        // Act: a call that needs an approval is checked with its rule before a person is asked.
+        var decision = await AIToolAccessTestServices.DecideAsync(SendEmailTool.TheName, services, new() { ["to"] = "someone@example.com", ["subject"] = "S", ["body"] = "B" });
+        var offered = await gate.CanOfferAsync(AIToolAccessSubject.ForDefinition(tool), AIToolCaller.From(services.GetRequiredService<IUserAccessor>()), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, decision.IsAllowed);
+        Assert.Equal(expected ? null : ConversationRecipientRule.Refusal, decision.Reason);
+        Assert.Equal(expected, offered);
+    }
+
+    [Fact]
+    public async Task SendEmail_InAnEmailConversation_LetsAVisitorWriteToTheCustomerOnly()
+    {
+        // Arrange
+        await using var services = CreateServices(signedIn: false, grant: null, new SentMessages());
+        using var conversation = AIConversationScope.Begin(new AIConversationContext { Channel = AIConversationChannels.Email, CustomerAddress = "ann@example.com" });
+
+        // Act
+        var customer = await AIToolAccessTestServices.DecideAsync(SendEmailTool.TheName, services, new() { ["to"] = "ann@example.com" });
+        var stranger = await AIToolAccessTestServices.DecideAsync(SendEmailTool.TheName, services, new() { ["to"] = "someone@example.com" });
+
+        // Assert
+        Assert.True(customer.IsAllowed);
+        Assert.False(stranger.IsAllowed);
     }
 
     [Fact]

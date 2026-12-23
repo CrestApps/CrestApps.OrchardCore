@@ -8,7 +8,9 @@ using CrestApps.Core.AI.Ingestion;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.FileSources.Services;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -521,7 +523,7 @@ public sealed class SaveAIFileSourceTool : AIFunction
                 errors.Add("The file source stores an FTP password, which would be sent to the new server. Change the host or the port on the file source's page, where the password is entered again.");
             }
 
-            if (IsEncrypted(stored) && !IsEncrypted(connection))
+            if (FileTransferDestination.IsLessProtected(FileSourceToolSupport.GetText(stored, "EncryptionMode"), currentAcceptsAnyCertificate: false, FileSourceToolSupport.GetText(connection, "EncryptionMode"), newAcceptsAnyCertificate: false))
             {
                 errors.Add("The file source stores an FTP password, which would be sent without encryption. Change the encryption mode on the file source's page, where the password is entered again.");
             }
@@ -567,9 +569,9 @@ public sealed class SaveAIFileSourceTool : AIFunction
         }
 
         if (FileSourceToolSupport.SftpSecretMembers.Any(member => FileSourceToolSupport.HasSecret(current, stored, member)) &&
-            Moved(stored, connection, "Host", "Port"))
+            IngestionSourceCredentials.HasMoved(FileSourceToolSupport.SftpConnectionKey, stored ?? [], connection))
         {
-            errors.Add("The file source stores an SFTP password or key, which would be sent to the new server. Change the host or the port on the file source's page, where the credential is entered again.");
+            errors.Add("The file source stores an SFTP password or key, which would be sent to another server. Change the host, the port, the host key fingerprint or the proxy on the file source's page, where the credential is entered again.");
         }
 
         if (FileSourceToolSupport.HasSecret(current, stored, FileSourceToolSupport.SftpProxySecretMember) &&
@@ -649,14 +651,6 @@ public sealed class SaveAIFileSourceTool : AIFunction
     private static bool Moved(JsonObject stored, JsonObject next, string hostMember, string portMember)
         => !string.Equals(FileSourceToolSupport.GetText(stored, hostMember), FileSourceToolSupport.GetText(next, hostMember), StringComparison.OrdinalIgnoreCase) ||
             FileSourceToolSupport.GetMember(stored, portMember)?.ToJsonString() != FileSourceToolSupport.GetMember(next, portMember)?.ToJsonString();
-
-    /// <summary>
-    /// Whether an FTP connection always encrypts: its mode is Explicit or Implicit. With any other mode, None and the
-    /// automatic one included, the connection can run in plain text.
-    /// </summary>
-    private static bool IsEncrypted(JsonObject connection)
-        => FileSourceToolSupport.GetText(connection, "EncryptionMode") is { } mode &&
-            (string.Equals(mode, "Explicit", StringComparison.OrdinalIgnoreCase) || string.Equals(mode, "Implicit", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Whether an FTP connection accepts any server certificate.

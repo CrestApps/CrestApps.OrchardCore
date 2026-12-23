@@ -80,6 +80,19 @@ internal sealed class WebMcpToolSelectionService
             .Where(instance => !_aiOptions.GetEffectiveAccess(instance).RequiresApproval)];
 
     /// <summary>
+    /// Gets the saved tools and tool instances that need an approval and that the user may pick. They aren't offered, and
+    /// the user may only remove them.
+    /// </summary>
+    /// <param name="user">The user.</param>
+    /// <param name="saved">The saved selection.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>An entry for each of them.</returns>
+    public async Task<ToolEntry[]> GetSavedNeedingApprovalAsync(ClaimsPrincipal user, IEnumerable<string> saved, CancellationToken cancellationToken = default)
+        => await _toolAccessEvaluator.GetSavedNeedingApprovalAsync(user, saved, _toolDefinitions, (await _instanceAccessor.GetAccessibleInstancesAsync(cancellationToken))
+            .Where(instance => _aiOptions.GetEffectiveAccess(instance).RequiresApproval)
+            .Select(instance => instance.Name));
+
+    /// <summary>
     /// Fills the tool picker with the accessible tools, grouped by category, and marks the selected ones.
     /// </summary>
     /// <param name="model">The tool picker.</param>

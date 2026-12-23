@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Agent.AIModels;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
 
@@ -358,6 +359,34 @@ public sealed class AIModelToolsTests
         Assert.Equal("Support", Assert.Single(deleted.GetProperty("profilesThatNamedIt").EnumerateArray()).GetString());
         Assert.Equal(2, json.GetProperty("skipped").GetArrayLength());
         Assert.Equal(2, harness.Deployments.Count);
+    }
+
+    [Fact]
+    public async Task DeleteAIDeployment_SkipsADeploymentThatWorkOfARoleRunsOn()
+    {
+        // Arrange: the post-session tasks run as a role the caller may not choose.
+        var harness = new AIModelToolHarness { HasRoles = true };
+        harness.AddDeployment("deployment-1", AIModelToolHarness.OpenAI, "gpt-4o", "openai");
+        harness.AddDeployment("deployment-2", AIModelToolHarness.OpenAI, "gpt-support", "openai");
+        harness.AddDeployment("deployment-3", AIModelToolHarness.OpenAI, "gpt-old", "openai");
+        harness.Defaults.DefaultChatDeploymentName = "gpt-4o";
+
+        var profile = new AIProfile { ItemId = "support", Name = "support", DisplayText = "Support", ChatDeploymentName = "gpt-support" };
+        profile.AlterSettings<AIServiceIdentitySettings>(settings => settings.RoleName = "Support");
+        profile.AlterSettings<AIProfilePostSessionSettings>(settings => settings.EnablePostSessionProcessing = true);
+        harness.Profiles.Add(profile);
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new DeleteAIDeploymentTool(), services, new() { ["deploymentIds"] = new[] { "deployment-2", "deployment-3" } });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("gpt-old", Assert.Single(json.GetProperty("deleted").EnumerateArray()).GetProperty("name").GetString());
+        Assert.Contains("a role you may not choose", Assert.Single(json.GetProperty("skipped").EnumerateArray()).GetProperty("reason").GetString(), StringComparison.Ordinal);
+        Assert.Equal(["gpt-4o", "gpt-support"], harness.Deployments.Select(deployment => deployment.Name));
     }
 
     [Fact]

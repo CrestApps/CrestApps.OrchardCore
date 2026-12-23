@@ -69,6 +69,7 @@ public static class ServiceCollectionExtensions
         services
             .AddScoped<AIServiceIdentityRoles>()
             .AddScoped<AIServiceIdentityWorkSnapshots>()
+            .AddScoped<AIServiceIdentityRecordLock>()
             .AddScoped<IAIProfileCapabilityAccessCheck, AIServiceIdentityProfileAccessCheck>()
             .AddScoped<IAIProfileCapabilityAccessCheck, AIServiceIdentityWorkflowProfileAccessCheck>()
             .AddScoped<IAIProfileCapabilityAccessCheck, AIAgentAccessProfileAccessCheck>()
@@ -104,6 +105,7 @@ public static class ServiceCollectionExtensions
             .AddScoped<ISearchIndexProfileStore, OrchardCoreSearchIndexProfileStore>()
             .AddScoped<DefaultSpeechVoicePresenter>()
             .AddScoped<AIToolAccessRuleEditor>()
+            .AddScoped<IAIProfileTextRenderer, AIProfileTextRenderer>()
             .AddScoped<TextToSpeechVoiceSelector>()
             .AddScoped<AIModelParameterViewService>();
 

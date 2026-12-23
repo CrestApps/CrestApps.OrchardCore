@@ -371,14 +371,16 @@ public sealed class FileSourceAIToolTests
     }
 
     [Theory]
-    [InlineData("None")]
-    [InlineData("")]
-    public async Task Save_DoesNotTurnOffFtpEncryptionWhileAPasswordIsStored(string encryptionMode)
+    [InlineData("Explicit", "None")]
+    [InlineData("Explicit", "")]
+    [InlineData("Explicit", "Auto")]
+    [InlineData("Auto", "None")]
+    public async Task Save_DoesNotTurnOffFtpEncryptionWhileAPasswordIsStored(string storedMode, string encryptionMode)
     {
         // Arrange
         var services = BuildServices();
         var source = AddFtpSource("ftp-1", password: Canary);
-        SetFtpMember(source, "EncryptionMode", "Explicit");
+        SetFtpMember(source, "EncryptionMode", storedMode);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new SaveAIFileSourceTool(), services, new()
@@ -391,7 +393,7 @@ public sealed class FileSourceAIToolTests
         Assert.StartsWith("Nothing was saved", result);
         Assert.Contains("would be sent without encryption", result);
         Assert.Empty(_fileSources.Updated);
-        Assert.Equal("Explicit", FileSourceToolSupport.GetText(FileSourceToolSupport.ReadConnection(source, FileSourceToolSupport.FtpConnectionKey), "EncryptionMode"));
+        Assert.Equal(storedMode, FileSourceToolSupport.GetText(FileSourceToolSupport.ReadConnection(source, FileSourceToolSupport.FtpConnectionKey), "EncryptionMode"));
     }
 
     [Fact]

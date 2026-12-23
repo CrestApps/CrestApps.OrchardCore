@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CrestApps.Core.AI.WebMcp.Services;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.WebMcp.Models;
 using CrestApps.OrchardCore.AI.WebMcp.Services;
@@ -136,20 +137,30 @@ internal sealed class WebMcpPartDisplayDriver : ContentPartDisplayDriver<WebMcpP
         var accessibleTools = await _toolSelection.GetAccessibleToolsAsync(user);
         var accessibleInstances = await _toolSelection.GetAccessibleInstancesAsync();
         var selected = part.Tools ?? [];
+        var toolsNeedingApproval = await _toolSelection.GetSavedNeedingApprovalAsync(user, selected);
+
+        // The tools and instances someone with more access chose are shown, and the user can't change them.
+        var keptTools = AIToolPicker.GetKeptEntries(
+            selected,
+            accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)).Concat(toolsNeedingApproval.Select(tool => tool.ItemId)),
+            await _toolSelection.GetKnownNamesAsync(),
+            _toolSelection.ToolDefinitions);
 
         var results = new List<IDisplayResult>
         {
             Initialize<WebMcpPartEditViewModel>(GetEditorShapeType(context), model =>
             {
-                model.HasTools = accessibleTools.Count > 0 || accessibleInstances.Count > 0;
+                model.HasTools = accessibleTools.Count > 0 || accessibleInstances.Count > 0 || keptTools.Length > 0 || toolsNeedingApproval.Length > 0;
             }).Location("Content:10"),
         };
 
-        if (accessibleTools.Count > 0)
+        if (accessibleTools.Count > 0 || keptTools.Length > 0 || toolsNeedingApproval.Length > 0)
         {
             results.Add(Initialize<EditProfileToolsViewModel>("EditProfileTools_Edit", model =>
             {
                 _toolSelection.PopulateTools(model, accessibleTools, selected);
+                model.KeptTools = keptTools;
+                model.ToolsNeedingApproval = toolsNeedingApproval;
             }).Location("Content:10.1"));
         }
 
@@ -178,7 +189,7 @@ internal sealed class WebMcpPartDisplayDriver : ContentPartDisplayDriver<WebMcpP
 
         part.Tools = WebMcpToolSelectionService.Merge(
             part.Tools,
-            accessibleTools.Keys,
+            accessibleTools.Keys.Concat((await _toolSelection.GetSavedNeedingApprovalAsync(user, part.Tools)).Select(tool => tool.ItemId)),
             accessibleInstances.Select(instance => instance.Name),
             await _toolSelection.GetKnownNamesAsync(),
             toolsModel,
