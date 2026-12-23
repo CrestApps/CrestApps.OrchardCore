@@ -434,6 +434,29 @@ public sealed class ProposalBillingTests
     }
 
     [Fact]
+    public async Task ATimeOutWhileOneIsToldOfAFailedRenewal_DoesNotKeepItFromTheOthers()
+    {
+        // Arrange: the first to be told times out, which is a canceled operation, and the signer has no address.
+        var reasons = new List<string>();
+        await using var kit = await CreateAsync(configure: services =>
+        {
+            var slow = new Mock<IAgreementObserver>();
+            slow.Setup(value => value.OnRenewalFailedAsync(It.IsAny<Agreement>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new TaskCanceledException("Too slow."));
+            services.AddSingleton(slow.Object);
+            SendRenewals(services, reasons, provider => Commands(provider, []));
+        });
+        var agreementId = await SignUntilTheEndOf2027Async(kit, AgreementCollectionMode.Manual, _ => null);
+        kit.GoTo(new DateOnly(2027, 12, 15));
+
+        // Act
+        var drafted = await RenewAsync(kit, agreementId);
+
+        // Assert
+        Assert.True(drafted.Succeeded, string.Join(" ", drafted.Errors));
+        Assert.Single(reasons);
+    }
+
+    [Fact]
     public async Task ARenewalThatFailsBecauseTheAgreementWasCanceledMeanwhile_IsToldToNobody()
     {
         // Arrange

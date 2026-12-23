@@ -134,8 +134,9 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
                 {
                     await observer.OnRenewalFailedAsync(agreement, reason, cancellationToken);
                 }
-                catch (Exception exception) when (exception is not OperationCanceledException)
+                catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
                 {
+                    // A time-out doesn't keep it from the others: nobody is told a second time.
                     _logger.LogError(exception, "The observer {Observer} couldn't be told that the agreement '{AgreementId}' wasn't renewed.", observer.GetType().Name, agreement.ItemId.SanitizeLogValue());
                 }
             }
