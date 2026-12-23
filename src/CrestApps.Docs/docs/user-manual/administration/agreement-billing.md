@@ -70,6 +70,8 @@ The **Billing** card shows the next invoice, the plans, and the last invoices wi
 
 When an agreement is collected automatically and its account has no default payment method, the card says **No payment method to charge**, and its invoices stay unpaid. Send the link shown there to someone who manages the account's billing; they add the payment method themselves. The message goes away once they have, and the open invoices are charged within the hour, or at once with **Bill now**.
 
+An invoice whose payment is taken back, by the bank or by you, and one that was written off and is collected again, is owed again but isn't charged automatically any more. Ask the customer to pay it, or take the payment yourself.
+
 ## Suspend, cancel or change an agreement
 
 - **Suspended**: nothing is billed until it resumes. An unpaid invoice for days it is suspended isn't charged automatically either. An agreement that reaches its end while it is suspended stays suspended: resume or cancel it to have its last extra hours billed.

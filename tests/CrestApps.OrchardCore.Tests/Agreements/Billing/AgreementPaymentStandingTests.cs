@@ -169,6 +169,233 @@ public sealed class AgreementPaymentStandingTests
         Assert.Equal((null, false), (record.OverdueSinceUtc, record.OverdueEndedUnpaid));
     }
 
+    // The bank just took the money back, so charging the same method again is for a person to decide.
+    [Theory]
+    [InlineData("charged")]
+    [InlineData("scheduled")]
+    [InlineData("held")]
+    [InlineData("stopped")]
+    [InlineData("awaiting")]
+    public async Task AnInvoiceWhosePaymentIsReturned_IsOverdueAgain_AndNeverChargedByItself(string how)
+    {
+        // Arrange (due on issue, or in ten days)
+        await using var kit = await CreateAsync(
+            new AgreementBillingSettings { DefaultCollectionMode = AgreementCollectionMode.AutoPay, PaymentTermId = how == "charged" ? null : "ten-days" },
+            how == "charged" ? null : DueInTenDays);
+        kit.SetCard(how != "awaiting");
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+
+        switch (how)
+        {
+            case "held":
+                await kit.ApplyAsync(agreement.ItemId, AgreementAction.Suspend);
+                await kit.SyncAsync(agreement.ItemId);
+                break;
+            case "stopped":
+                await kit.CollectAsync(agreement.ItemId, AgreementCollectionMode.Manual);
+                break;
+        }
+
+        if (how == "charged")
+        {
+            // As when it is charged before billing sees it.
+            await ChangeEntryAsync(kit, agreement.ItemId, entry => entry.ChargeState = AgreementInvoiceChargeState.None);
+        }
+
+        var before = Assert.Single((await kit.FindAsync(agreement.ItemId)).Invoices).ChargeState;
+
+        if (how != "charged")
+        {
+            await PayAsync(kit, invoice.TransactionId, invoice.AmountDue);
+        }
+
+        await kit.SyncAsync(agreement.ItemId);
+        Assert.True(Assert.Single((await kit.FindAsync(agreement.ItemId)).Invoices).IsClosed);
+
+        switch (how)
+        {
+            case "held":
+                await kit.ApplyAsync(agreement.ItemId, AgreementAction.Resume);
+                await kit.SyncAsync(agreement.ItemId);
+                break;
+            case "stopped":
+                await kit.CollectAsync(agreement.ItemId, AgreementCollectionMode.AutoPay);
+                break;
+            case "awaiting":
+                kit.SetCard(true);
+                break;
+        }
+
+        var charged = kit.Harness.ChargedCards.Count;
+
+        // Act
+        await ReturnAsync(kit, invoice.TransactionId);
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.ChargeDueAsync();
+        kit.Now = kit.Now.AddDays(12);
+        await kit.ChargeDueAsync();
+        await kit.SyncDueAsync();
+        await kit.SyncDueAsync();
+        await kit.ChargeDueAsync();
+
+        // Assert
+        var record = await kit.FindAsync(agreement.ItemId);
+        var entry = record.Invoices.Single(item => item.InvoiceId == invoice.ItemId);
+        Assert.Equal(how switch
+        {
+            "charged" => AgreementInvoiceChargeState.None,
+            "scheduled" => AgreementInvoiceChargeState.Scheduled,
+            "held" => AgreementInvoiceChargeState.Held,
+            "stopped" => AgreementInvoiceChargeState.Stopped,
+            _ => AgreementInvoiceChargeState.Awaiting,
+        }, before);
+        Assert.Equal(charged, kit.Harness.ChargedCards.Count);
+        Assert.NotNull(record.OverdueSinceUtc);
+        Assert.Equal((true, false, AgreementInvoiceChargeState.Left), (entry.IsOverdue, entry.IsClosed, entry.ChargeState));
+
+        // A person may have it charged after all.
+        var scheduled = await kit.RunAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().ScheduleAsync(invoice.TransactionId, savedPaymentMethodId: null, kit.Now, TestContext.Current.CancellationToken));
+        Assert.True(scheduled.Succeeded, string.Join(" ", scheduled.Errors));
+        await kit.SyncDueAsync();
+        await kit.ChargeDueAsync();
+        await kit.SyncDueAsync();
+        Assert.Equal(charged + 1, kit.Harness.ChargedCards.Count);
+        Assert.Null((await kit.FindAsync(agreement.ItemId)).OverdueSinceUtc);
+    }
+
+    // The charge couldn't be taken off as the payment was returned, or nobody looked yet.
+    [Fact]
+    public async Task AChargeThatIsStillScheduled_WaitsWhenThePaymentWasReturned_UntilItIsTakenOff()
+    {
+        // Arrange (due in ten days)
+        await using var kit = await CreateAsync(new AgreementBillingSettings { DefaultCollectionMode = AgreementCollectionMode.AutoPay, PaymentTermId = "ten-days" }, DueInTenDays);
+        kit.SetCard(true);
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        await PayAsync(kit, invoice.TransactionId, invoice.AmountDue);
+        await kit.SyncAsync(agreement.ItemId);
+        kit.RefuseCancel = true;
+
+        // Act
+        await ReturnAsync(kit, invoice.TransactionId);
+        kit.Now = kit.Now.AddDays(12);
+        await kit.ChargeDueAsync();
+        await kit.SyncDueAsync();
+        kit.Now = kit.Now.AddHours(2);
+        await kit.ChargeDueAsync();
+        var isScheduled = await kit.ChargedOnAsync(invoice.TransactionId) is not null;
+        kit.RefuseCancel = false;
+        await kit.SyncDueAsync();
+        kit.Now = kit.Now.AddHours(2);
+        await kit.ChargeDueAsync();
+
+        // Assert
+        Assert.True(isScheduled);
+        Assert.Null(await kit.ChargedOnAsync(invoice.TransactionId));
+        Assert.Empty(kit.Harness.ChargedCards);
+        Assert.Equal(AgreementInvoiceChargeState.Left, (await kit.FindAsync(agreement.ItemId)).Invoices.Single(item => item.InvoiceId == invoice.ItemId).ChargeState);
+    }
+
+    // Found by the first run after an upgrade: nobody was told as the bank took the money back.
+    [Fact]
+    public async Task APaymentReturnedLongAgo_MakesTheAgreementOverdueOnce_AndNothingIsCharged()
+    {
+        // Arrange (due on issue, and paid with the card; its return is written down where no handler hears of it)
+        await using var kit = await CreateAsync(new AgreementBillingSettings { DefaultCollectionMode = AgreementCollectionMode.AutoPay });
+        kit.SetCard(true);
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        await ReturnAsync(kit, invoice.TransactionId);
+        await ChangeEntryAsync(kit, agreement.ItemId, entry => (entry.IsClosed, entry.ChargeState) = (true, AgreementInvoiceChargeState.None));
+        Assert.Null((await kit.FindAsync(agreement.ItemId)).OverdueSinceUtc);
+        kit.Now = kit.Now.AddDays(5);
+
+        // Act
+        await kit.SyncDueAsync();
+        await kit.ChargeDueAsync();
+        await kit.SyncDueAsync();
+
+        // Assert
+        Assert.Single(kit.Harness.ChargedCards);
+        Assert.Equal(["Overdue"], kit.Told.Where(told => told is "Overdue" or "Current"));
+    }
+
+    [Fact]
+    public async Task AFinishedAgreement_IsLookedAtUntilWhatWasReturnedIsPaid()
+    {
+        // Arrange (over, paid and settled)
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.Additions = [Line()];
+        });
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        await PayAsync(kit, invoice.TransactionId, invoice.AmountDue);
+        kit.Now = new DateTime(2027, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+        await kit.RunLifecycleAsync();
+        kit.Now = kit.Now.AddDays(10);
+        await kit.RunLifecycleAsync();
+        await kit.SyncDueAsync();
+        await kit.SyncDueAsync();
+        var isSettled = (await kit.FindAsync(agreement.ItemId)).IsSettled;
+
+        // Act (the site stops before the run that follows)
+        await ReturnAsync(kit, invoice.TransactionId);
+        await kit.RunAsync(async services =>
+        {
+            await services.GetRequiredService<AgreementBillingPayments>().ReopenAsync(agreement.ItemId, invoice.ItemId, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+        var reopened = await kit.FindAsync(agreement.ItemId);
+        await kit.SyncDueAsync();
+
+        // Assert
+        Assert.Equal((true, false), (isSettled, reopened.IsSettled));
+        Assert.NotNull((await kit.FindAsync(agreement.ItemId)).OverdueSinceUtc);
+    }
+
+    // Staff forgive a part, and the customer pays what is left before anyone looks again.
+    [Theory]
+    [InlineData("a part is taken off, and the rest paid", false)]
+    [InlineData("a part is paid, and the rest taken off", true)]
+    public async Task WhatStaffTakeOff_CountsAsPaidOnlyWhenTheRestIsPaid(string how, bool endedUnpaid)
+    {
+        // Arrange (due on issue)
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var invoice = Assert.Single(await kit.InvoicesAsync());
+        kit.Now = kit.Now.AddDays(3);
+        await kit.SyncDueAsync();
+
+        // Act
+        if (endedUnpaid)
+        {
+            await PayAsync(kit, invoice.TransactionId, invoice.AmountDue - 50m);
+            await TakeOffAsync(50m);
+        }
+        else
+        {
+            await TakeOffAsync(50m);
+            await PayAsync(kit, invoice.TransactionId, invoice.AmountDue - 50m);
+        }
+
+        await kit.SyncDueAsync();
+
+        // Assert
+        var record = await kit.FindAsync(agreement.ItemId);
+        Assert.False(string.IsNullOrEmpty(how));
+        Assert.Equal((null, endedUnpaid), (record.OverdueSinceUtc, record.OverdueEndedUnpaid));
+
+        async Task TakeOffAsync(decimal amount)
+        {
+            var adjusted = await kit.Harness.OnLedgerAsync(ledger => ledger.AdjustAsync(invoice.TransactionId, amount, TransactionAdjustmentKind.Waiver, "Goodwill", TestContext.Current.CancellationToken));
+            Assert.True(adjusted.Succeeded, string.Join(" ", adjusted.Errors));
+        }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -354,6 +581,26 @@ public sealed class AgreementPaymentStandingTests
         Assert.True(paid.Succeeded, string.Join(" ", paid.Errors));
 
         return paid;
+    }
+
+    private static Task<bool> ChangeEntryAsync(AgreementBillingKit kit, string agreementId, Action<AgreementBillingInvoice> change)
+        => kit.RunAsync(async services =>
+        {
+            var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId);
+            change(Assert.Single(record.Invoices));
+            await AgreementBillingWork.SaveAsync(services, record, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+    // As a bank does: what was paid with a card or a debit is returned, what was written down by hand is taken back.
+    private static async Task ReturnAsync(AgreementBillingKit kit, string transactionId)
+    {
+        var payment = (await kit.Harness.FindTransactionAsync(transactionId)).Events.Last(entry => entry.Type == TransactionEventType.PaymentRecorded);
+        var returned = await kit.Harness.OnLedgerAsync(ledger => string.IsNullOrEmpty(payment.PaymentAttemptId)
+            ? ledger.ReverseAsync(transactionId, payment.Id, "R10", TestContext.Current.CancellationToken)
+            : ledger.RecordPaymentReturnAsync(transactionId, payment.PaymentAttemptId, "R10", "Not authorized", TestContext.Current.CancellationToken));
+        Assert.True(returned.Succeeded, string.Join(" ", returned.Errors));
     }
 
     private static async Task RunAsync(AgreementBillingKit kit, Func<IInvoiceCommandService, Task<InvoiceCommandResult>> command)

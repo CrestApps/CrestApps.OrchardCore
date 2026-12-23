@@ -23,7 +23,7 @@ A **workflow** does something when something else happens, such as opening a tas
 | **Set up a client whose proposal was signed** | A signed proposal became an agreement or an invoice | Opens an onboarding ticket and tells your team. For an agreement it then creates the client's site, and says whether that worked. A renewal only tells your team. |
 | **Chase a missing payment method** | An agreement is charged automatically, but the client has no card or bank account to charge | Tells your team. When it is still missing after three mornings, it e-mails the client and opens a ticket to call them. It stops when a payment method is added, or when the agreement ends or is collected by hand. |
 | **Suspend an agreement that stays overdue** | An invoice of the agreement is past its due date | Waits seven mornings, and up to seven more for a payment that is on its way. If it still isn't paid, it suspends the agreement and the client's sites. When everything is paid, it resumes both. |
-| **Tell the client before an agreement ends** | The end is near: as many days before as the agreement's notice says, 30 unless you change it | E-mails the client and opens a renewal ticket. |
+| **Tell the client before an agreement ends** | The end is near: as many days before as the agreement's notice says, 30 unless you change it | E-mails the client and opens a renewal ticket. The ticket says so when the e-mail couldn't be sent. |
 | **Offer more at 80 percent** | A client used 80 percent of the hours, money or incidents that the agreement includes for the period | E-mails the client. When it can't, it tells your team to call. |
 
 A sixth one, **Wait until the next morning**, does the waiting for the others. Leave it on.
@@ -61,11 +61,12 @@ Suspending a client for an unpaid invoice, and what you must tell a client befor
 - **Only money lets a client back in.** When you void, revise, credit or write off the overdue invoice, or give it a later due date, the workflow tells your team and leaves the agreement and the site suspended. Resume them yourself if the client may go on. An agreement you canceled stays canceled.
 - A client with several agreements gets the site back when none of them is overdue or suspended. Until then your team is told that the site stays closed.
 - While an agreement is suspended, its unpaid invoice isn't charged automatically, not even when the client adds another card or bank account. The client pays it with the link of the invoice or in **My account**, or you take the payment. When **Credit unused days** is off, it is charged as usual.
-- When a bank returns a payment weeks after it cleared, the invoice is overdue again and the seven mornings start again.
+- When a bank returns a payment weeks after it cleared, the invoice is overdue again and the seven mornings start again. It isn't charged automatically a second time, not even when the agreement is collected automatically: the bank just took the money back. The client pays it with its link or in **My account**, or you decide to take the payment again.
+- **A payment doesn't undo a suspension that wasn't made for it.** When someone suspended the agreement by hand, or it stayed suspended after an earlier invoice was voided or revised, your team is told that it is paid but still suspended. Resume it yourself.
 - While an agreement is suspended it isn't billed. The days it was suspended are credited afterwards, unless **Credit unused days** is off. See [Agreement Billing](../administration/agreement-billing.md).
-- A site that someone on your team suspended stays suspended, whatever the client pays.
+- A site that someone on your team suspended stays suspended, whatever the client pays. A site that a workflow suspended is opened, also when that was another workflow of yours, with another reason. When a client pays before you suspended the agreement, the notice that the site is open again gives the reason it was closed for. If it was for something else, suspend it again.
 - A second agreement for a client who has a site already doesn't need another one. The step then says that the site wasn't made, because its address is taken. Check the notice: if you gave the first site another address, the workflow makes a second site.
-- The first invoice of a proposal isn't followed by the workflow that suspends. The normal [reminders](transactions.md) cover it.
+- The invoice for the one-time work or the deposit of a proposal isn't followed by the workflow that suspends. The normal [reminders](transactions.md) cover it. Invoices of the agreement itself are followed, the first one too.
 
 ## See what a workflow did
 

@@ -31,12 +31,6 @@ public sealed class AgreementBillingInvoice
     public bool IsOverdue { get; set; }
 
     /// <summary>
-    /// Gets or sets, while it is overdue, how much has to be paid on it in all for its money to settle it, as last seen;
-    /// <see langword="null"/> while it isn't.
-    /// </summary>
-    public decimal? SettledWhenPaid { get; set; }
-
-    /// <summary>
     /// Gets or sets whether it is void and no revision took its place. What it billed isn't billed again unless someone asks.
     /// </summary>
     public bool IsVoid { get; set; }
@@ -61,6 +55,12 @@ public sealed class AgreementBillingInvoice
     /// reminders are paused.
     /// </summary>
     public bool RetriesCharge { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether an automatic charge that is still scheduled on it is to be taken off for good: its payment was
+    /// returned, or it is collected again after it was written off, so a person decides whether it is charged.
+    /// </summary>
+    public bool TakesChargeOff { get; set; }
 
     /// <summary>
     /// Gets or sets the ledger transactions whose automatic charge was taken off, to put back once it may be charged again.

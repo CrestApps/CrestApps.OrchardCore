@@ -231,7 +231,7 @@ internal sealed class AgreementBillingPayments
 
     private async Task FollowChargeAsync(string agreementId, string invoiceId, bool canCharge, bool isBack, AgreementBillingResult result, CancellationToken cancellationToken)
     {
-        var (isStopped, isWaiting) = (false, false);
+        var (isStopped, isWaiting, takesOff) = (false, false, false);
 
         // Looked at first, in a unit of work that changes nothing on the ledger: taking a charge off commits on its own.
         List<string> scheduled = [];
@@ -254,6 +254,7 @@ internal sealed class AgreementBillingPayments
             var before = entry.ChargeState;
             var sending = (entry.SendOnUtc, entry.SendTries);
 
+            takesOff = entry.TakesChargeOff && invoice is { Status: InvoiceStatus.Open, AmountDue: > 0 };
             isStopped = isByHand || isHeld;
 
             var off = isByHand ? AgreementInvoiceChargeState.Stopped : AgreementInvoiceChargeState.Held;
@@ -299,6 +300,11 @@ internal sealed class AgreementBillingPayments
                     // It was due, and waits for its reminders to be resumed (AgreementChargeHold).
                     isWaiting |= !isStopped && transaction.AutoCharge.HeldSinceUtc is not null && await AgreementChargeHold.IsPausedAsync(services, invoice, transaction, cancellationToken);
                 }
+            }
+
+            if (takesOff)
+            {
+                return;
             }
 
             var isUnseen = entry.ChargeState == AgreementInvoiceChargeState.None && invoice.AutoCharge && invoice.Schedule is not { Count: > 0 };
@@ -374,8 +380,10 @@ internal sealed class AgreementBillingPayments
             }
         });
 
-        if (isStopped)
+        if (isStopped || takesOff)
         {
+            var isOff = true;
+
             foreach (var transactionId in scheduled)
             {
                 await _work.RunAsync(async services =>
@@ -389,7 +397,23 @@ internal sealed class AgreementBillingPayments
 
                     if (!canceled.Succeeded)
                     {
+                        isOff = false;
                         result.Fail(S["An automatic charge couldn't be stopped, and is tried again on the next run: {0}", string.Join(" ", canceled.Errors)]);
+                    }
+                });
+            }
+
+            if (takesOff && isOff)
+            {
+                await _work.RunAsync(async services =>
+                {
+                    var record = await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken);
+
+                    // From now on, a charge on it is one that a person asked for.
+                    if (record?.Invoices.Find(item => item.InvoiceId == invoiceId) is { TakesChargeOff: true } entry)
+                    {
+                        entry.TakesChargeOff = false;
+                        await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
                     }
                 });
             }
@@ -760,7 +784,8 @@ internal sealed class AgreementBillingPayments
 
     /// <summary>
     /// Looks again at an invoice that was paid once its payment is returned, however long after, or that is collected again
-    /// after it was written off.
+    /// after it was written off. It isn't charged by itself again: the bank just took the money back, so a person has it
+    /// charged, or the customer pays it.
     /// </summary>
     /// <param name="agreementId">The agreement.</param>
     /// <param name="invoiceId">The invoice.</param>
@@ -816,25 +841,65 @@ internal sealed class AgreementBillingPayments
 
     private static async Task ReopenAsync(IServiceProvider services, AgreementBillingRecord record, List<Invoice> invoices, CancellationToken cancellationToken)
     {
-        var owed = invoices.Where(invoice => invoice is { Status: InvoiceStatus.Open, AmountDue: > 0m }).Select(invoice => invoice.ItemId).ToHashSet(StringComparer.Ordinal);
-        var closed = record.Invoices.FindAll(entry => entry.IsClosed && owed.Contains(entry.InvoiceId));
+        var isChanged = false;
 
-        if (closed.Count == 0)
+        foreach (var invoice in invoices.Where(invoice => invoice is { Status: InvoiceStatus.Open, AmountDue: > 0m }))
+        {
+            if (record.Invoices.Find(entry => entry.IsClosed && entry.InvoiceId == invoice.ItemId) is not { } entry)
+            {
+                continue;
+            }
+
+            entry.IsClosed = false;
+            entry.ChargeState = AgreementInvoiceChargeState.Left;
+            entry.StoppedTransactionIds = [];
+            entry.RetriesCharge = false;
+
+            // One paid before its day still has its charge, which FollowChargeAsync takes off.
+            entry.TakesChargeOff = true;
+
+            // It was to be charged, so the customer may never have got it.
+            AskToSendOnce(entry, invoice, services);
+            isChanged = true;
+        }
+
+        if (!isChanged)
         {
             return;
         }
 
-        foreach (var entry in closed)
-        {
-            entry.IsClosed = false;
-        }
-
+        // The agreement may have ended long ago: it is looked at each hour until this is paid.
+        record.IsSettled = false;
         await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
     }
 
-    // Whether money ended that an invoice is overdue: all that was still due of it when it was last seen, and nothing less.
-    private static bool IsPaid(AgreementBillingInvoice entry, Invoice invoice)
-        => invoice is { Status: InvoiceStatus.Open, AmountDue: <= 0m, AmountPaid: > 0m } && invoice.AmountPaid >= (entry.SettledWhenPaid ?? 0m);
+    // Whether money ended that an invoice is overdue: nothing is due any more, and the last thing that lowered what was due
+    // was a payment. What staff took off before that isn't asked of the customer; what they took off after it wasn't paid.
+    private static async Task<bool> IsPaidAsync(IServiceProvider services, Invoice invoice, CancellationToken cancellationToken)
+    {
+        if (invoice is not { Status: InvoiceStatus.Open, AmountDue: <= 0m, AmountPaid: > 0m })
+        {
+            return false;
+        }
+
+        var transactions = services.GetRequiredService<ITransactionManager>();
+        TransactionEvent last = null;
+
+        foreach (var id in TransactionsOf(invoice))
+        {
+            var events = (await transactions.FindByIdAsync(id, cancellationToken))?.Events ?? [];
+
+            foreach (var entry in events.Where(entry => entry.Type is TransactionEventType.PaymentRecorded or TransactionEventType.Adjusted))
+            {
+                if ((last is null || entry.CreatedUtc >= last.CreatedUtc) && !events.Any(other => other.ReversesEventId is { Length: > 0 } reversed && reversed == entry.Id))
+                {
+                    last = entry;
+                }
+            }
+        }
+
+        return last?.Type == TransactionEventType.PaymentRecorded;
+    }
 
     // Follows the invoices until nothing more happens to them, and keeps whether one is overdue.
     public Task FollowInvoicesAsync(string agreementId, CancellationToken cancellationToken)
@@ -894,17 +959,9 @@ internal sealed class AgreementBillingPayments
                     changed = true;
                 }
 
-                if (entry.IsOverdue && !isOverdue && !IsPaid(entry, invoice))
+                if (entry.IsOverdue && !isOverdue && !await IsPaidAsync(services, invoice, cancellationToken))
                 {
                     unpaid.Add(invoice?.ReplacedById);
-                }
-
-                decimal? settledWhenPaid = isOverdue ? invoice.AmountPaid + invoice.AmountDue : null;
-
-                if (entry.SettledWhenPaid != settledWhenPaid)
-                {
-                    entry.SettledWhenPaid = settledWhenPaid;
-                    changed = true;
                 }
 
                 if (entry.IsClosed != isClosed || entry.IsOverdue != isOverdue || entry.Number != (invoice?.Number ?? entry.Number))

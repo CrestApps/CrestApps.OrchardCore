@@ -10,7 +10,10 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Proposals;
 using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
@@ -48,7 +51,7 @@ public sealed class ContractToCashWorkflowTests
     public async Task AnAgreementSuspendedForAnOverdueInvoice_GoesOnOnlyOnceItIsPaid(string how, AgreementStatus expected, string notice)
     {
         // Arrange: suspended by the workflow.
-        var tenant = await _host.CreateTenantAsync(UsersConstants.Feature.Account, AccountsConstants.MembersFeature, AgreementInvoicingConstants.Features.Area, "CrestApps.OrchardCore.Recipes");
+        var tenant = await CreateTenantAsync();
         await _host.Host.RunRecipeAsync(tenant.Name, ReadRecipe());
         var accountId = await CreateAccountAsync(tenant);
         var (id, invoice) = await CreateOverdueAsync(tenant, accountId);
@@ -112,7 +115,7 @@ public sealed class ContractToCashWorkflowTests
     public async Task AClientWithoutAPaymentMethod_IsChasedOnlyWhileTheAgreementIsChargedAutomatically(bool isSwitchedToByHand, int tasks)
     {
         // Arrange
-        var tenant = await _host.CreateTenantAsync(UsersConstants.Feature.Account, AccountsConstants.MembersFeature, AgreementInvoicingConstants.Features.Area, "CrestApps.OrchardCore.Recipes");
+        var tenant = await CreateTenantAsync();
         var accountId = await CreateAccountAsync(tenant);
         var id = await CreateAgreementAsync(tenant, accountId, AgreementCollectionMode.AutoPay);
         await SyncAsync(tenant, id);
@@ -137,10 +140,82 @@ public sealed class ContractToCashWorkflowTests
             id));
 
         // Assert: the account has no e-mail address, so the task says that the client wasn't asked.
-        var opened = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ISession>().Query<ContentItem>().ListAsync(TestContext.Current.CancellationToken)).Where(item => item.ContentType == "Ticket").ToList());
+        var opened = await ReadTicketsAsync(tenant);
         Assert.Equal(tasks, opened.Count);
         Assert.All(opened, ticket => Assert.Contains("still has no payment method", ticket.DisplayText, StringComparison.Ordinal));
         Assert.Contains(await ReadNoticesAsync(tenant), text => text.Contains("No payment method for agreement SA-1", StringComparison.Ordinal));
+    }
+
+    // Someone, or a run that ended without the money, suspended it before: the workflow leaves it so, and says that it was paid.
+    [Fact]
+    public async Task AnAgreementTheWorkflowDidNotSuspend_StaysSuspendedOnceItIsPaid_AndTheTeamIsTold()
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync();
+        await _host.Host.RunRecipeAsync(tenant.Name, ReadRecipe());
+        var (id, invoice) = await CreateOverdueAsync(tenant, await CreateAccountAsync(tenant), isSuspended: true);
+        Assert.Contains(await ReadNoticesAsync(tenant), text => text.Contains("couldn't be suspended", StringComparison.Ordinal));
+
+        // Act
+        await _host.InTenantAsync(tenant, async services => Assert.True((await services.GetRequiredService<ITransactionCommandService>().RecordPaymentAsync(invoice.TransactionId, new TransactionPaymentRequest { Amount = invoice.AmountDue }, TestContext.Current.CancellationToken)).Succeeded));
+        await SyncAsync(tenant, id);
+
+        // Assert
+        Assert.Equal(AgreementStatus.Paused, await ReadStatusAsync(tenant, id));
+        Assert.Contains(await ReadNoticesAsync(tenant), text => text.Contains("is paid up, but still suspended", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AClientWhoCouldNotBeToldThatTheTermEnds_IsNamedInTheRenewalTask()
+    {
+        // Arrange (the account has no e-mail address)
+        var tenant = await CreateTenantAsync();
+        await _host.Host.RunRecipeAsync(tenant.Name, ReadRecipe());
+
+        // Act
+        await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IWorkflowManager>().TriggerEventAsync(
+            "AgreementExpiringEvent",
+            new Dictionary<string, object> { ["AgreementId"] = "a", ["AccountId"] = "b", ["Number"] = "SA-1", ["Name"] = "Managed services", ["EndDate"] = new DateOnly(2027, 1, 31) },
+            "a"));
+
+        // Assert
+        var ticket = Assert.Single(await ReadTicketsAsync(tenant));
+        Assert.Contains("Renew agreement SA-1", ticket.DisplayText, StringComparison.Ordinal);
+        var message = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ISession>().Query<TimelineEntry>(collection: TimelineConstants.CollectionName).ListAsync(TestContext.Current.CancellationToken)).Single(entry => entry.Subject.Id == ticket.ContentItemId && !string.IsNullOrEmpty(entry.Body)).Body);
+        Assert.Contains("They weren't told that the term ends: the account has no e-mail address", message, StringComparison.Ordinal);
+    }
+
+    // A site that makes no client sites still opens the onboarding task and tells the team.
+    [Theory]
+    [InlineData("agreement", "The onboarding task is in Tickets.", 1)]
+    [InlineData("one-time work", "The onboarding task is in Tickets.", 1)]
+    [InlineData("renewal", "It renews an agreement", 0)]
+    public async Task ASignedProposal_IsHandledWithoutClientSites(string what, string notice, int tasks)
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync(ProposalsConstants.Features.Area);
+        await _host.Host.RunRecipeAsync(tenant.Name, ReadRecipe());
+        var accountId = await CreateAccountAsync(tenant);
+
+        // Act
+        await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IWorkflowManager>().TriggerEventAsync(
+            "ProposalConvertedEvent",
+            new Dictionary<string, object>
+            {
+                ["EstimateId"] = "e",
+                ["Number"] = "EST-1",
+                ["Client"] = "Account:" + accountId,
+                ["SignerName"] = "Robin",
+                ["AgreementId"] = what == "one-time work" ? null : "a",
+                ["RenewsAgreementId"] = what == "renewal" ? "b" : null,
+            },
+            "e"));
+
+        // Assert
+        var tickets = await ReadTicketsAsync(tenant);
+        Assert.Equal(tasks, tickets.Count);
+        Assert.All(tickets, ticket => Assert.Equal("Onboard Fabrikam", ticket.DisplayText));
+        Assert.Contains(notice, Assert.Single(await ReadNoticesAsync(tenant)), StringComparison.Ordinal);
     }
 
     // The recipe as it is shipped, but turned on, and going on at once where it waits until the next morning.
@@ -174,6 +249,12 @@ public sealed class ContractToCashWorkflowTests
         return recipe;
     }
 
+    private Task<TestTenant> CreateTenantAsync(params string[] features)
+        => _host.CreateTenantAsync([UsersConstants.Feature.Account, AccountsConstants.MembersFeature, AgreementInvoicingConstants.Features.Area, "CrestApps.OrchardCore.Recipes", .. features]);
+
+    private Task<List<ContentItem>> ReadTicketsAsync(TestTenant tenant)
+        => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ISession>().Query<ContentItem>().ListAsync(TestContext.Current.CancellationToken)).Where(item => item.ContentType == "Ticket").ToList());
+
     private Task<string> CreateAccountAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
@@ -205,7 +286,7 @@ public sealed class ContractToCashWorkflowTests
         });
 
     // An agreement whose invoice was due the day before yesterday, and what its workflows did about it.
-    private async Task<(string AgreementId, Invoice Invoice)> CreateOverdueAsync(TestTenant tenant, string accountId)
+    private async Task<(string AgreementId, Invoice Invoice)> CreateOverdueAsync(TestTenant tenant, string accountId, bool isSuspended = false)
     {
         var id = await CreateAgreementAsync(tenant, accountId, AgreementCollectionMode.Manual);
         var billed = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementBillingService>().StartAsync(id, cancellationToken: TestContext.Current.CancellationToken));
@@ -221,6 +302,12 @@ public sealed class ContractToCashWorkflowTests
 
             return due;
         });
+
+        if (isSuspended)
+        {
+            await _host.InTenantAsync(tenant, async services => Assert.True((await services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(id, AgreementAction.Suspend, TestContext.Current.CancellationToken)).Succeeded));
+        }
+
         await SyncAsync(tenant, id);
 
         return (id, invoice);

@@ -25,6 +25,9 @@ internal enum AgreementChargeHoldKind
 
     /// <summary>Its reminders are paused.</summary>
     Paused,
+
+    /// <summary>Its payment was returned, and the charge isn't taken off yet.</summary>
+    Returned,
 }
 
 /// <summary>
@@ -50,6 +53,7 @@ internal sealed class AgreementChargeHold : ITransactionChargeHold
             AgreementChargeHoldKind.ByHand => S["The agreement this bills isn't collected automatically, or no longer from this customer."],
             AgreementChargeHoldKind.Credit => S["Days on this invoice are to be credited first."],
             AgreementChargeHoldKind.Paused => S["Payment reminders are paused, so it isn't charged until they are resumed."],
+            AgreementChargeHoldKind.Returned => S["The payment of this invoice was taken back, so a person decides whether it is charged again."],
             _ => null,
         };
 
@@ -86,6 +90,12 @@ internal sealed class AgreementChargeHold : ITransactionChargeHold
                 || AgreementInvoiceBuilder.BillsSomeoneElse(invoice, agreement))
             {
                 return (AgreementChargeHoldKind.ByHand, invoice);
+            }
+
+            // It was paid, and is owed again. Billing takes the charge off once it looks.
+            if (record.Invoices.Exists(entry => entry.InvoiceId == invoice.ItemId && (entry.IsClosed || entry.TakesChargeOff)))
+            {
+                return (AgreementChargeHoldKind.Returned, invoice);
             }
 
             if (await AgreementBillingPayments.IsHeldAsync(services, agreement, record, invoice, cancellationToken))
