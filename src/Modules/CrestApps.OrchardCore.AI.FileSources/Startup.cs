@@ -5,6 +5,7 @@ using CrestApps.Core.AI.FileSources.Connectors;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.FileSources.BackgroundTasks;
 using CrestApps.OrchardCore.AI.FileSources.Deployments;
 using CrestApps.OrchardCore.AI.FileSources.Drivers;
@@ -39,6 +40,10 @@ public sealed class Startup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Ahead of the file source handler of CrestApps.Core, which merges the data onto the record as it is. The
+        // connector features, such as FTP and SFTP, add the purpose their credentials are read back with.
+        services.AddImportedSecretProtection<FileSource>();
+
         // Registers the File AI data source handler, the connector resolver, the run service, the scheduler
         // and the knowledge ingestion the connectors feed. Nothing here grants access to a folder on its own.
         services.AddCoreFileSources()

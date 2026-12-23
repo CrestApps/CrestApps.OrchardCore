@@ -208,6 +208,8 @@ The **File sources** deployment step (Artificial Intelligence category) exports 
 
 An SFTP connection needs `HostKeyFingerprint` in its `SftpConnectionMetadata`; without it every run fails. The optional `MaxFileBytes` (the most bytes read from one file, 100 MB when it is left out) of `SftpConnectionMetadata` and `FtpConnectionMetadata` is set by a recipe only, and saving the source in the admin keeps it.
 
+A recipe or a file sources API call may also carry a password or a key in clear text. It is encrypted before it is stored, for FTP and SFTP connections. A secret of a connection whose feature is not enabled is not stored, and the log says so.
+
 ## Related
 
 - [AI Data Sources](data-sources/index.md) — the data source the ingested knowledge lands in.

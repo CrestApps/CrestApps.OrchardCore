@@ -1217,11 +1217,4 @@ public sealed class McpRecipeCredentialTests
             _provider.Dispose();
         }
     }
-
-    private sealed class InMemorySourceCatalog<T> : InMemoryCatalog<T>, ISourceCatalog<T>
-        where T : CatalogItem, ISourceAwareModel
-    {
-        public ValueTask<IReadOnlyCollection<T>> GetAsync(string source, CancellationToken cancellationToken = default)
-            => ValueTask.FromResult<IReadOnlyCollection<T>>(Entries.Where(entry => entry.Source == source).ToList());
-    }
 }

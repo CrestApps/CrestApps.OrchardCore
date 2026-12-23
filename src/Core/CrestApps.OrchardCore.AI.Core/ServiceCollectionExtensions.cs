@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Markdown;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Handlers;
 using CrestApps.Core.Infrastructure.Indexing;
 using CrestApps.Core.Security;
 using CrestApps.Core.Services;
@@ -33,6 +34,21 @@ namespace CrestApps.OrchardCore.AI.Core;
 /// </summary>
 public static class ServiceCollectionExtensions
 {
+    /// <summary>
+    /// Protects the secrets that a recipe, a deployment import or an API call brings for a record type, with the purposes
+    /// of <see cref="ImportedSecretOptions{T}"/>. Call it before the handlers that copy the data onto the record are
+    /// registered, the ones CrestApps.Core adds included, because handlers run in the order they are registered.
+    /// </summary>
+    /// <typeparam name="T">The record type.</typeparam>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddImportedSecretProtection<T>(this IServiceCollection services)
+        where T : ExtensibleEntity
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<T>, ImportedSecretProtectionHandler<T>>());
+
+        return services;
+    }
+
     /// <summary>
     /// Adds the AI core services.
     /// </summary>
