@@ -121,7 +121,7 @@
         function escape(value) {
             var div = document.createElement('div');
             div.textContent = value;
-            return div.innerHTML.replace(/"/g, '&quot;');
+            return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         function fillQuantities(select, meter, selected) {

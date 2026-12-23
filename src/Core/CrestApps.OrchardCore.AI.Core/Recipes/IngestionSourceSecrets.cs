@@ -146,34 +146,6 @@ public static class IngestionSourceSecrets
         }
     }
 
-    /// <summary>
-    /// Returns a copy of a JSON object whose names are matched ignoring case, as the properties of a record are, so a
-    /// secret written in another case is not taken for one that was left out. When a name is there in two cases, the last
-    /// one counts, as it does when the settings are read.
-    /// </summary>
-    /// <param name="json">The object to copy.</param>
-    public static JsonObject CopyIgnoringCase(JsonObject json)
-    {
-        ArgumentNullException.ThrowIfNull(json);
-
-        var copy = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
-
-        foreach (var (name, value) in json)
-        {
-            copy[name] = CopyNodeIgnoringCase(value);
-        }
-
-        return copy;
-    }
-
-    private static JsonNode CopyNodeIgnoringCase(JsonNode node)
-        => node switch
-        {
-            JsonObject json => CopyIgnoringCase(json),
-            JsonArray array => new JsonArray([.. array.Select(CopyNodeIgnoringCase)]),
-            _ => node?.DeepClone(),
-        };
-
     // A secret is text: a flag such as ValidateAnyCertificate ends like a secret but is a setting.
     private static bool IsSecretValue(string name, JsonNode value)
         => IsSecret(name) && value is JsonValue text && text.GetValueKind() == JsonValueKind.String;

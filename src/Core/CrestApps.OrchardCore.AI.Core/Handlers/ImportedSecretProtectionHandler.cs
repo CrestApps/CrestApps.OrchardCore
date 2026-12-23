@@ -22,8 +22,8 @@ namespace CrestApps.OrchardCore.AI.Core.Handlers;
 /// <see cref="ImportedSecretOptions{T}"/> gives its metadata. A value that data protection already wrote, such as a
 /// stored one sent back, is left as it is. A secret of metadata without a purpose, one of nothing but spaces, and a list
 /// or an object in the place of one are taken out of the data, so they are never stored in clear text and the record
-/// keeps what it has. The log names a secret that was not stored, except one of nothing but spaces. A handler that throws
-/// is only logged and the next one still runs, so every secret is taken out before any is protected.
+/// keeps what it has. The log names a clear-text secret that was not stored, except one of nothing but spaces. A handler
+/// that throws is only logged and the next one still runs, so every secret is taken out before any is protected.
 /// </remarks>
 /// <typeparam name="T">The record type.</typeparam>
 public sealed class ImportedSecretProtectionHandler<T> : CatalogEntryHandlerBase<T>
@@ -146,7 +146,11 @@ public sealed class ImportedSecretProtectionHandler<T> : CatalogEntryHandlerBase
             // Without a purpose the feature that reads the secret is off.
             if (!_options.DataProtectionPurposes.TryGetValue(metadataName, out var purpose))
             {
-                LogNotStored(model, data, metadataName, name, "no enabled feature protects it");
+                // One already protected is most often the record's own, which a recipe step copies into the data and which stays.
+                if (!ProtectedSettingExtensions.IsProtectedValue(value))
+                {
+                    LogNotStored(model, data, metadataName, name, "no enabled feature protects it");
+                }
 
                 continue;
             }

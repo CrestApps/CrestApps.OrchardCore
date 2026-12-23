@@ -135,7 +135,7 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
 
         // A copy that the other handlers of the data never see, matched ignoring case as the settings are read.
         var properties = data[nameof(A2AConnection.Properties)] is JsonObject brought
-            ? IngestionSourceSecrets.CopyIgnoringCase(brought)
+            ? RemoteConnectionCredentialGuard.CopyIgnoringCase(brought)
             : null;
 
         // Before the endpoint changes, so a failure here leaves the credentials with the server they were entered for.

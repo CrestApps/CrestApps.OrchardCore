@@ -347,12 +347,12 @@
             card.className = 'card mb-2 task-option-card';
             card.innerHTML =
             '<div class="card-header d-flex justify-content-between align-items-center py-1">' +
-            '<span class="option-value-display fw-semibold small">@T["New option"]</span>' +
-            '<button type="button" class="btn btn-sm btn-outline-danger remove-option-btn" title="@T["Remove"]"><i class="fa-solid fa-trash"></i></button>' +
+            '<span class="option-value-display fw-semibold small">' + @Json.Serialize(T["New option"].Value) + '</span>' +
+            '<button type="button" class="btn btn-sm btn-outline-danger remove-option-btn" title="' + @Json.Serialize(T["Remove"].Value) + '"><i class="fa-solid fa-trash"></i></button>' +
             '</div>' +
             '<div class="card-body py-2">' +
-            '<div class="mb-2"><label for="' + optionPrefix + '[' + optionIndex + '].Value" class="form-label small ocat-label-required">@T["Value"]</label><input id="' + optionPrefix + '[' + optionIndex + '].Value" type="text" class="form-control form-control-sm option-value-input" name="' + optionPrefix + '[' + optionIndex + '].Value" required placeholder="@T["e.g., resolved"]" /></div>' +
-            '<div class="mb-1"><label for="' + optionPrefix + '[' + optionIndex + '].Description" class="form-label small">@T["Description"]</label><input id="' + optionPrefix + '[' + optionIndex + '].Description" type="text" class="form-control form-control-sm" name="' + optionPrefix + '[' + optionIndex + '].Description" placeholder="@T["Optional: helps the AI understand when to select this option"]" /></div>' +
+            '<div class="mb-2"><label for="' + optionPrefix + '[' + optionIndex + '].Value" class="form-label small ocat-label-required">' + @Json.Serialize(T["Value"].Value) + '</label><input id="' + optionPrefix + '[' + optionIndex + '].Value" type="text" class="form-control form-control-sm option-value-input" name="' + optionPrefix + '[' + optionIndex + '].Value" required placeholder="' + @Json.Serialize(T["e.g., resolved"].Value) + '" /></div>' +
+            '<div class="mb-1"><label for="' + optionPrefix + '[' + optionIndex + '].Description" class="form-label small">' + @Json.Serialize(T["Description"].Value) + '</label><input id="' + optionPrefix + '[' + optionIndex + '].Description" type="text" class="form-control form-control-sm" name="' + optionPrefix + '[' + optionIndex + '].Description" placeholder="' + @Json.Serialize(T["Optional: helps the AI understand when to select this option"].Value) + '" /></div>' +
             '</div>';
             return card;
         }
@@ -367,18 +367,18 @@
                 '<div class="card-header d-flex justify-content-between align-items-center py-2">' +
                 '<a class="btn btn-sm btn-link text-start text-decoration-none flex-grow-1 px-0 task-collapse-toggle" data-bs-toggle="collapse" href="#' + collapseId + '" role="button" aria-expanded="true">' +
                 '<i class="fa-solid fa-chevron-down me-1"></i>' +
-                '<span class="task-name-display fw-semibold">@T["New task"]</span>' +
+                '<span class="task-name-display fw-semibold">' + @Json.Serialize(T["New task"].Value) + '</span>' +
                 '</a>' +
-                '<button type="button" class="btn btn-sm btn-danger remove-task-btn" title="@T["Remove"]"><i class="fa-solid fa-trash"></i></button>' +
+                '<button type="button" class="btn btn-sm btn-danger remove-task-btn" title="' + @Json.Serialize(T["Remove"].Value) + '"><i class="fa-solid fa-trash"></i></button>' +
                 '</div>' +
                 '<div id="' + collapseId + '" class="collapse show">' +
                 '<div class="card-body">' +
-                '<div class="mb-3"><label for="' + tasksPrefix + '[' + index + '].Name" class="form-label ocat-label-required">@T["Name"]</label><input id="' + tasksPrefix + '[' + index + '].Name" type="text" class="form-control task-name-input" name="' + tasksPrefix + '[' + index + '].Name" pattern="^[a-zA-Z0-9_]+$" required placeholder="@T["e.g., disposition"]" /><span class="hint">@T["A unique identifier for this task. Only alphanumeric characters and underscores are allowed."]</span></div>' +
-                '<div class="mb-3"><label for="' + tasksPrefix + '[' + index + '].Type" class="form-label">@T["Type"]</label><select id="' + tasksPrefix + '[' + index + '].Type" class="form-select task-type-select" name="' + tasksPrefix + '[' + index + '].Type"><option value="Semantic">@T["Semantic"]</option><option value="PredefinedOptions">@T["Predefined options"]</option></select><span class="hint">@T["'Predefined options': the AI selects from a list of values you define. 'Semantic': the AI generates freeform text based on your instructions."]</span></div>' +
-                '<div class="mb-3"><label for="' + tasksPrefix + '[' + index + '].Instructions" class="form-label">@T["Instructions"]</label><textarea id="' + tasksPrefix + '[' + index + '].Instructions" class="form-control post-session-instructions-editor" name="' + tasksPrefix + '[' + index + '].Instructions" rows="3" placeholder="@T["Optional instructions for the AI model"]"></textarea><span class="hint">@T["Additional instructions for the AI model when processing this task."]</span></div>' +
+                '<div class="mb-3"><label for="' + tasksPrefix + '[' + index + '].Name" class="form-label ocat-label-required">' + @Json.Serialize(T["Name"].Value) + '</label><input id="' + tasksPrefix + '[' + index + '].Name" type="text" class="form-control task-name-input" name="' + tasksPrefix + '[' + index + '].Name" pattern="^[a-zA-Z0-9_]+$" required placeholder="' + @Json.Serialize(T["e.g., disposition"].Value) + '" /><span class="hint">' + @Json.Serialize(T["A unique identifier for this task. Only alphanumeric characters and underscores are allowed."].Value) + '</span></div>' +
+                '<div class="mb-3"><label for="' + tasksPrefix + '[' + index + '].Type" class="form-label">' + @Json.Serialize(T["Type"].Value) + '</label><select id="' + tasksPrefix + '[' + index + '].Type" class="form-select task-type-select" name="' + tasksPrefix + '[' + index + '].Type"><option value="Semantic">' + @Json.Serialize(T["Semantic"].Value) + '</option><option value="PredefinedOptions">' + @Json.Serialize(T["Predefined options"].Value) + '</option></select><span class="hint">' + @Json.Serialize(T["'Predefined options': the AI selects from a list of values you define. 'Semantic': the AI generates freeform text based on your instructions."].Value) + '</span></div>' +
+                '<div class="mb-3"><label for="' + tasksPrefix + '[' + index + '].Instructions" class="form-label">' + @Json.Serialize(T["Instructions"].Value) + '</label><textarea id="' + tasksPrefix + '[' + index + '].Instructions" class="form-control post-session-instructions-editor" name="' + tasksPrefix + '[' + index + '].Instructions" rows="3" placeholder="' + @Json.Serialize(T["Optional instructions for the AI model"].Value) + '"></textarea><span class="hint">' + @Json.Serialize(T["Additional instructions for the AI model when processing this task."].Value) + '</span></div>' +
                 '<div class="task-options-group d-none">' +
-                '<div class="form-check mb-3"><input id="' + tasksPrefix + '[' + index + '].AllowMultipleValues" type="checkbox" class="form-check-input" name="' + tasksPrefix + '[' + index + '].AllowMultipleValues" value="true" /><label for="' + tasksPrefix + '[' + index + '].AllowMultipleValues" class="form-check-label">@T["Allow multiple values"]</label><span class="hint dashed">@T["When enabled, the AI model can select more than one option from the list."]</span></div>' +
-                '<div class="mb-3"><label class="form-label ocat-label-required">@T["Options"]</label><span class="hint dashed d-block mb-2">@T["Define the options the AI model can select from."]</span><div class="task-options-container"></div><button type="button" class="btn btn-sm btn-outline-success add-option-btn"><i class="fa-solid fa-plus"></i> @T["Add option"]</button></div>' +
+                '<div class="form-check mb-3"><input id="' + tasksPrefix + '[' + index + '].AllowMultipleValues" type="checkbox" class="form-check-input" name="' + tasksPrefix + '[' + index + '].AllowMultipleValues" value="true" /><label for="' + tasksPrefix + '[' + index + '].AllowMultipleValues" class="form-check-label">' + @Json.Serialize(T["Allow multiple values"].Value) + '</label><span class="hint dashed">' + @Json.Serialize(T["When enabled, the AI model can select more than one option from the list."].Value) + '</span></div>' +
+                '<div class="mb-3"><label class="form-label ocat-label-required">' + @Json.Serialize(T["Options"].Value) + '</label><span class="hint dashed d-block mb-2">' + @Json.Serialize(T["Define the options the AI model can select from."].Value) + '</span><div class="task-options-container"></div><button type="button" class="btn btn-sm btn-outline-success add-option-btn"><i class="fa-solid fa-plus"></i> ' + @Json.Serialize(T["Add option"].Value) + '</button></div>' +
                 '</div>' +
                 '</div>' +
                 '</div>';
@@ -426,7 +426,7 @@
                 if (card) {
                     var display = card.querySelector('.task-name-display');
                     if (display) {
-                        display.textContent = e.target.value || '@T["New task"]';
+                        display.textContent = e.target.value || @Json.Serialize(T["New task"].Value);
                     }
                 }
             }
@@ -439,7 +439,7 @@
                 if (card) {
                     var display = card.querySelector('.option-value-display');
                     if (display) {
-                        display.textContent = e.target.value || '@T["New option"]';
+                        display.textContent = e.target.value || @Json.Serialize(T["New option"].Value);
                     }
                 }
             }

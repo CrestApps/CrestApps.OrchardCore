@@ -188,6 +188,30 @@ public sealed class ImportedSecretRecipeTests
         Assert.Equal("second-password", site.Unprotect(FtpResourceConstants.DataProtectionPurpose, stored.Password));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("second-password")]
+    public async Task FileSourcesStep_WhenAnUpdateMovesToAnotherServer_ShouldStoreOnlyThePasswordItBrings(string password)
+    {
+        // Arrange
+        using var site = Site.Create();
+        await site.ImportFileSourceAsync(FtpSource(new JsonObject { ["Password"] = "first-password" }));
+        var update = new JsonObject { ["Host"] = "elsewhere.example.org" };
+
+        if (password is not null)
+        {
+            update["Password"] = password;
+        }
+
+        // Act
+        await site.ImportFileSourceAsync(FtpSource(update));
+
+        // Assert
+        Assert.True(Assert.Single(site.FileSources.Entries).TryGet<FtpConnectionMetadata>(out var stored));
+        Assert.Equal("elsewhere.example.org", stored.Host);
+        Assert.Equal(password, stored.Password is null ? null : site.Unprotect(FtpResourceConstants.DataProtectionPurpose, stored.Password));
+    }
+
     [Fact]
     public async Task FileSourcesStep_WhenNoFeatureProtectsTheConnection_ShouldNotStoreItsSecrets()
     {

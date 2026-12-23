@@ -62,7 +62,7 @@ else
                         <span class="badge text-bg-@tone">@DisplayText.StatusName(subscription.Status)</span>
                         @if (canCancel)
                         {
-                            <form action="@Url.RouteUrl("AccountSubscriptionCancel", new { itemId = subscription.ItemId })" method="post" onsubmit="return confirm('@T["Stop {0} from renewing? You keep access until {1:d}.", subscription.Title, await LocalAsync(subscription.CurrentPeriodEndUtc)]');">
+                            <form action="@Url.RouteUrl("AccountSubscriptionCancel", new { itemId = subscription.ItemId })" method="post" onsubmit="return confirm(this.dataset.confirm);" data-confirm="@T["Stop {0} from renewing? You keep access until {1:d}.", subscription.Title, await LocalAsync(subscription.CurrentPeriodEndUtc)]">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-sm btn-outline-danger">@T["Cancel"]</button>
                             </form>
