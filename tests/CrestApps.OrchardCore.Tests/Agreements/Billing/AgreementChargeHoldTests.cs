@@ -663,6 +663,42 @@ public sealed class AgreementChargeHoldTests
         Assert.Equal(expected ? [] : [nameof(Invoice.AutoCharge)], result.Errors.SelectMany(error => error.MemberNames));
     }
 
+    // The card promises a charge once reminders are resumed only where there will be one.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARevisionWithPausedReminders_IsOnTheCardOnlyWhenItIsToBeCharged(bool isCharged)
+    {
+        // Arrange (due on the 23rd)
+        await using var kit = await CreateAsync(_automaticInTenDays, services =>
+        {
+            DueInTenDays(services);
+            HaveAnAddress(services);
+            AddPage(services);
+        });
+        kit.SetCard(true);
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        await kit.SyncAsync(agreement.ItemId);
+        var original = Assert.Single(await kit.InvoicesAsync());
+
+        if (!isCharged)
+        {
+            await kit.RunAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().CancelAsync(original.TransactionId, TestContext.Current.CancellationToken));
+            await kit.SyncAsync(agreement.ItemId);
+        }
+
+        await kit.Harness.RunAsync(commands => commands.ReviseAsync(original.ItemId, TestContext.Current.CancellationToken));
+        var id = (await kit.InvoicesAsync()).Single(item => item.RevisionOfId == original.ItemId).ItemId;
+        await kit.Harness.RunAsync(commands => commands.IssueAsync(id, TestContext.Current.CancellationToken));
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Act
+        await PauseAsync(kit, await kit.Harness.FindInvoiceAsync(id), "transaction", true);
+
+        // Assert
+        Assert.Equal(isCharged ? [id] : [], await PausedOnTheCardAsync(kit, agreement.ItemId));
+    }
+
     // Other modules' charges go as they did, whatever is paused.
     [Fact]
     public async Task AnInvoiceThatBillsNoAgreement_IsChargedAsBefore()

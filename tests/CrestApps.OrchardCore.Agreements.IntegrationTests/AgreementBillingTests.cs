@@ -18,6 +18,8 @@ using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -434,6 +436,51 @@ public sealed class AgreementBillingTests
             Assert.True(agreement.TryGet<AgreementBillingTerms>(out var terms));
             Assert.Equal((AgreementCollectionMode.Manual, new DateOnly(2027, 1, 1)), (terms.CollectionMode, terms.BillFrom));
         }
+    }
+
+    [Fact]
+    public async Task AChargeTickedOnTheRevisionOfAReturnedInvoice_IsRefusedOnItsPage_WhichKeepsTheRest()
+    {
+        // Arrange: paid with the card and returned by the bank; then revised.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var accountId = await CreateAccountAsync(tenant);
+        await KeepCardAsync(tenant, accountId);
+        var id = await CreateAgreementAsync(tenant, accountId, AgreementCollectionMode.AutoPay, AgreementStatus.Active);
+        await BillAsync(tenant, id);
+        var invoice = Assert.Single(await ListInvoicesAsync(tenant));
+        Assert.Equal(InvoiceSettlement.Paid, invoice.Settlement);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var transaction = await services.GetRequiredService<ITransactionManager>().FindByIdAsync(invoice.TransactionId, TestContext.Current.CancellationToken);
+            var payment = transaction.Events.Last(entry => entry.Type == TransactionEventType.PaymentRecorded);
+            var returned = await services.GetRequiredService<ITransactionCommandService>().RecordPaymentReturnAsync(transaction.ItemId, payment.PaymentAttemptId, "R10", "Not authorized", TestContext.Current.CancellationToken);
+            Assert.True(returned.Succeeded, string.Join(" ", returned.Errors));
+        });
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var revised = await services.GetRequiredService<IInvoiceCommandService>().ReviseAsync(invoice.ItemId, TestContext.Current.CancellationToken);
+            Assert.True(revised.Succeeded, string.Join(" ", revised.Errors));
+        });
+        var revision = (await ListInvoicesAsync(tenant)).Single(item => item.RevisionOfId == invoice.ItemId);
+        using var client = await _host.CreateAdminClientAsync(tenant);
+
+        // Act
+        var path = $"Admin/invoices/Edit/{revision.ItemId}";
+
+        // The form has no action: it posts to the page itself.
+        var page = (await GetAsync(client, path)).Replace("<form method=\"post\" class=\"no-multisubmit\">", "<form action=\"draft-form\" method=\"post\">", StringComparison.Ordinal);
+        var fields = TestForm.Read(page, "draft-form").Fields;
+        using var content = new FormUrlEncodedContent([.. fields.Where(field => field.Key is not ("AutoCharge" or "Reference")), new("AutoCharge", "true"), new("Reference", "Project Contoso"), new("submit", "update")]);
+        using var response = await client.PostAsync(path, content, TestContext.Current.CancellationToken);
+        var refused = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var saved = (await ListInvoicesAsync(tenant)).Single(item => item.ItemId == revision.ItemId);
+
+        // Assert
+        Assert.DoesNotContain(fields, field => field.Key == "AutoCharge" && field.Value == "true");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("can&#x27;t be charged automatically either", refused, StringComparison.Ordinal);
+        Assert.Contains("Project Contoso", refused, StringComparison.Ordinal);
+        Assert.Equal((false, revision.Reference), (saved.AutoCharge, saved.Reference));
     }
 
     private Task<string> CreateAccountAsync(TestTenant tenant)

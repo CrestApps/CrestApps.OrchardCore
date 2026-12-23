@@ -497,6 +497,100 @@ public sealed class AgreementCollectionTests
         Assert.Equal((300m - credit, 0m), (paid.AmountPaid, paid.AmountDue));
     }
 
+    // The credit isn't what took the charge off, so it doesn't put it back.
+    [Fact]
+    public async Task ARevisionOfAnInvoiceWhoseChargeSomeoneTookOff_IsNotChargedOnceItIsCredited()
+    {
+        // Arrange (300 for November, due on the 23rd)
+        await using var kit = await CreateAsync(_automaticInTenDays, DueInTenDays);
+        kit.SetCard(true);
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        await kit.SyncAsync(agreement.ItemId);
+        var original = Assert.Single(await kit.InvoicesAsync());
+        var canceled = await kit.RunAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().CancelAsync(original.TransactionId, TestContext.Current.CancellationToken));
+        Assert.True(canceled.Succeeded, string.Join(" ", canceled.Errors));
+        await kit.SyncAsync(agreement.ItemId);
+        var state = Assert.Single((await kit.FindAsync(agreement.ItemId)).Invoices).ChargeState;
+
+        // Act (off from 14 to 21 November)
+        kit.Now = new DateTime(2026, 11, 14, 9, 0, 0, DateTimeKind.Utc);
+        await kit.ApplyAsync(agreement.ItemId, AgreementAction.Suspend);
+        await kit.SyncAsync(agreement.ItemId);
+        var revision = await OnInvoiceAsync(kit, commands => commands.ReviseAsync(original.ItemId, TestContext.Current.CancellationToken));
+        await kit.SyncAsync(agreement.ItemId);
+        var issued = await OnInvoiceAsync(kit, commands => commands.IssueAsync(revision.ItemId, TestContext.Current.CancellationToken));
+        kit.Now = new DateTime(2026, 11, 21, 9, 0, 0, DateTimeKind.Utc);
+        await kit.ApplyAsync(agreement.ItemId, AgreementAction.Resume);
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.IssueCreditNoteAsync(Assert.Single(await kit.CreditNotesAsync(revision.ItemId)).ItemId);
+        await kit.SyncAsync(agreement.ItemId);
+        kit.Now = new DateTime(2026, 11, 25, 9, 0, 0, DateTimeKind.Utc);
+        await kit.ChargeDueAsync();
+
+        // Assert
+        Assert.Equal(AgreementInvoiceChargeState.Left, state);
+        Assert.Null(await kit.ChargedOnAsync(issued.TransactionId));
+        Assert.Empty(kit.Harness.ChargedCards);
+    }
+
+    // Nothing is held: the revision would be charged as it is issued, or on the due date.
+    [Theory]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, true)]
+    public async Task ARevisionOfAnInvoiceWhoseChargeSomeoneTookOff_IsNeverCharged(bool isDraftedBefore, bool isSeen, bool isRevisedAgain)
+    {
+        // Arrange (due on the 23rd)
+        await using var kit = await CreateAsync(_automaticInTenDays, DueInTenDays);
+        kit.SetCard(true);
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        await kit.SyncAsync(agreement.ItemId);
+        var original = Assert.Single(await kit.InvoicesAsync());
+        var revision = isDraftedBefore ? await ReviseAsync(original) : null;
+        var canceled = await kit.RunAsync(services => services.GetRequiredService<ISavedPaymentMethodChargeService>().CancelAsync(original.TransactionId, TestContext.Current.CancellationToken));
+        Assert.True(canceled.Succeeded, string.Join(" ", canceled.Errors));
+
+        if (isSeen)
+        {
+            await kit.SyncAsync(agreement.ItemId);
+        }
+
+        // Act (issued before billing looks again)
+        revision ??= await ReviseAsync(original);
+        var refused = await kit.RunAsync(async services =>
+        {
+            var invoices = services.GetRequiredService<IInvoiceManager>();
+            var draft = await invoices.FindByIdAsync(revision.ItemId, TestContext.Current.CancellationToken);
+            draft.AutoCharge = true;
+
+            return await invoices.ValidateAsync(draft, TestContext.Current.CancellationToken);
+        });
+        var issued = await OnInvoiceAsync(kit, commands => commands.IssueAsync(revision.ItemId, TestContext.Current.CancellationToken));
+
+        if (isRevisedAgain)
+        {
+            issued = await ReviseAsync(issued);
+            issued = await OnInvoiceAsync(kit, commands => commands.IssueAsync(issued.ItemId, TestContext.Current.CancellationToken));
+        }
+
+        await kit.SyncAsync(agreement.ItemId);
+        kit.Now = new DateTime(2026, 11, 25, 9, 0, 0, DateTimeKind.Utc);
+        await kit.ChargeDueAsync();
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.ChargeDueAsync();
+
+        // Assert
+        Assert.Empty(kit.Harness.ChargedCards);
+        Assert.Null(await kit.ChargedOnAsync(issued.TransactionId));
+        Assert.Equal([nameof(Invoice.AutoCharge)], refused.Errors.SelectMany(error => error.MemberNames));
+
+        Task<Invoice> ReviseAsync(Invoice invoice)
+            => OnInvoiceAsync(kit, commands => commands.ReviseAsync(invoice.ItemId, TestContext.Current.CancellationToken));
+    }
+
     // Whoever may manage agreements may give one another account, not have that account's card charged; and the one before
     // no longer is.
     [Theory]
