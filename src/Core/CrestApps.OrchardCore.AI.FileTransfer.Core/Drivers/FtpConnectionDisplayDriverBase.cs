@@ -12,7 +12,8 @@ namespace CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 /// <summary>
 /// The base of a driver that edits an FTP or FTPS connection stored as <see cref="FtpConnectionMetadata"/>, such as an
 /// FTP file source or an FTP MCP resource. Both editors validate the connection the same way: a host is required and
-/// a port, when given, is a valid port. The password is protected, never shown, and kept when left blank.
+/// a port, when given, is a valid port. The password is protected, never shown, and kept when left blank as long as the
+/// server stays the same.
 /// </summary>
 /// <typeparam name="TModel">The record type the driver edits.</typeparam>
 public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TModel>
@@ -70,7 +71,7 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
     /// <param name="context">The editor update context the validation errors are added to.</param>
     /// <param name="model">The posted editor model.</param>
     /// <param name="record">The record, which holds the names of the secrets the connection uses.</param>
-    /// <param name="existing">The stored connection, whose password is kept when none is posted.</param>
+    /// <param name="existing">The stored connection, whose password is kept when none is posted and the server stays the same.</param>
     /// <returns>The connection to store.</returns>
     protected async Task<FtpConnectionMetadata> ApplyConnectionFieldsAsync(UpdateEditorContext context, FtpConnectionFieldsViewModel model, TModel record, FtpConnectionMetadata existing)
     {
@@ -88,16 +89,11 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Port), S["The port must be between 1 and 65535."]);
         }
 
-        var password = await _serviceProvider.ApplySecretAsync(FtpResourceConstants.DataProtectionPurpose, record.GetStoredSecret(nameof(existing.Password), existing?.Password), model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}", model.RemovePassword);
-
-        record.SetSecretName(nameof(existing.Password), password.SecretName);
-
-        return new FtpConnectionMetadata
+        var connection = new FtpConnectionMetadata
         {
             Host = model.Host?.Trim(),
             Port = model.Port,
             Username = FileTransferFields.Trimmed(model.Username),
-            Password = password.ProtectedValue,
             EncryptionMode = FileTransferFields.Trimmed(model.EncryptionMode),
             DataConnectionType = FileTransferFields.Trimmed(model.DataConnectionType),
             ValidateAnyCertificate = model.ValidateAnyCertificate,
@@ -105,5 +101,28 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
             ReadTimeout = model.ReadTimeout,
             RetryAttempts = model.RetryAttempts,
         };
+
+        // The stored password was entered for the stored server, so it is not kept for another one.
+        var stored = record.GetStoredSecret(nameof(connection.Password), existing?.Password);
+        var sameServer = FileTransferCredentials.IsSameServer(existing, connection);
+        var passwordKey = $"{Prefix}.{nameof(model.Password)}";
+        var password = await _serviceProvider.ApplySecretAsync(FtpResourceConstants.DataProtectionPurpose, sameServer ? stored : default, model.Password, context.Updater.ModelState, passwordKey, model.RemovePassword);
+
+        if (!sameServer && stored.IsSet && !password.IsSet && !model.RemovePassword)
+        {
+            // A missing host has its own error, and a secret the person may not choose too.
+            if (connection.Host is { Length: > 0 } && !FileTransferFields.HasErrors(context, passwordKey))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["The host or the port changed. Enter the password for this server, or remove the saved one."]);
+            }
+
+            // Nothing is saved, and the record still says that a password is stored, so the editor offers to remove it.
+            return existing;
+        }
+
+        record.SetSecretName(nameof(connection.Password), password.SecretName);
+        connection.Password = password.ProtectedValue;
+
+        return connection;
     }
 }

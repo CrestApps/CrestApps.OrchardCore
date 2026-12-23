@@ -566,14 +566,17 @@ public sealed class SaveAIFileSourceTool : AIFunction
             errors.Add("The file source has no password or private key. A person provides one on the file source's page.");
         }
 
+        var proxyMoved = Moved(stored, connection, "ProxyHost", "ProxyPort") ||
+            !string.Equals(FileSourceToolSupport.GetText(stored, "ProxyType"), FileSourceToolSupport.GetText(connection, "ProxyType"), StringComparison.OrdinalIgnoreCase);
+
+        // Through another proxy, another server can answer at the same address.
         if (FileSourceToolSupport.SftpSecretMembers.Any(member => FileSourceToolSupport.HasSecret(current, stored, member)) &&
-            Moved(stored, connection, "Host", "Port"))
+            (proxyMoved || Moved(stored, connection, "Host", "Port")))
         {
-            errors.Add("The file source stores an SFTP password or key, which would be sent to the new server. Change the host or the port on the file source's page, where the credential is entered again.");
+            errors.Add("The file source stores an SFTP password or key, which would be sent to the new server. Change the host, the port or the proxy on the file source's page, where the credential is entered again.");
         }
 
-        if (FileSourceToolSupport.HasSecret(current, stored, FileSourceToolSupport.SftpProxySecretMember) &&
-            Moved(stored, connection, "ProxyHost", "ProxyPort"))
+        if (FileSourceToolSupport.HasSecret(current, stored, FileSourceToolSupport.SftpProxySecretMember) && proxyMoved)
         {
             errors.Add("The file source stores a proxy password, which would be sent to the new proxy. Change the proxy on the file source's page.");
         }

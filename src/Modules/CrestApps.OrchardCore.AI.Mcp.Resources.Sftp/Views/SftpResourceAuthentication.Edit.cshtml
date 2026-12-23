@@ -22,6 +22,7 @@
                 <input asp-for="RemovePassword" type="checkbox" class="form-check-input" />
                 <label asp-for="RemovePassword" class="form-check-label">@T["Remove the saved password"]</label>
             </div>
+            <span class="hint">@T["Enter the password again when you change the host, the port or the proxy."]</span>
         }
         <span class="hint">@T["The password for password-based authentication. Optional if using private key."]</span>
     </div>
@@ -33,7 +34,7 @@
         @if (Model.HasPrivateKey)
         {
             <textarea asp-for="PrivateKey" class="form-control" rows="5" placeholder="@T["Keep current private key"]"></textarea>
-            <span class="hint">@T["Leave empty to keep the current private key."]</span>
+            <span class="hint">@T["Leave empty to keep the current private key. Paste it again when you change the host, the port or the proxy."]</span>
         }
         else
         {

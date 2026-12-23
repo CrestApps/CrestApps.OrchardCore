@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.Mcp.Core;
 using CrestApps.OrchardCore.Core.Handlers;
@@ -221,7 +222,7 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
 
             foreach (var (name, value) in storedMetadata)
             {
-                if (!metadata.ContainsKey(name) && !IsCredential(name, value))
+                if (!metadata.ContainsKey(name) && !RemoteConnectionCredentialGuard.IsCredential(name, value))
                 {
                     metadata[name] = value?.DeepClone();
                 }
@@ -233,62 +234,20 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
     private void RemoveCredentialsOfAnotherServer(McpResource entry, JsonObject incoming, JsonObject stored)
     {
         var named = SecretReferencesExtensions.GetCredentialsInSecrets(incoming).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var referenced = SecretReferencesExtensions.GetCredentialsInSecrets(stored).Where(credential => !named.Contains(credential)).ToArray();
 
-        foreach (var (name, value) in incoming)
+        foreach (var (name, credential) in RemoteConnectionCredentialGuard.RemoveOfAnotherServer(entry, entry.Source, _secretOptions, stored, incoming))
         {
-            if (IsReferences(name))
+            // One the import brings or names again is not missed.
+            if (named.Contains(credential) || RemoteConnectionCredentialGuard.Brings(incoming[name], credential))
             {
                 continue;
             }
 
-            // The name of a secret can be stored without the settings it is for, and must not go to the first server named.
-            var storedMetadata = stored[name] as JsonObject ?? [];
-
-            // Data that clears the settings leaves the server too, or the next import could name another one unnoticed.
-            var metadata = value as JsonObject ?? [];
-            var before = storedMetadata.DeepClone().AsObject();
-            var brought = FindCredentials(metadata)
-                .Where(found => !string.IsNullOrWhiteSpace(found.Holder[found.Credential].ToString()))
-                .Select(found => found.Credential)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var (holder, credential) in FindCredentials(storedMetadata))
-            {
-                if (!IsSameServer(name, before, metadata, credential))
-                {
-                    holder.Remove(credential);
-                    LogNotKept(entry, credential, brought);
-                }
-            }
-
-            foreach (var credential in referenced.Where(credential => MayHold(entry, name, credential)))
-            {
-                if (!IsSameServer(name, before, metadata, credential))
-                {
-                    entry.SetSecretName(credential, null);
-                    LogNotKept(entry, credential, brought);
-                }
-            }
+            _logger.LogWarning(
+                "The stored credential '{Credential}' of the MCP resource '{ResourceId}' was removed, because an import changed the server it was entered for. Enter it again.",
+                credential.SanitizeLogValue(),
+                entry.ItemId.SanitizeLogValue());
         }
-    }
-
-    // The names of secrets don't say which settings they are for. Settings no enabled feature describes may hold any of them,
-    // except one that belongs to the settings a feature describes for this type of resource.
-    private bool MayHold(McpResource entry, string metadataName, string credential)
-        => _secretOptions.Metadata.TryGetValue(metadataName, out var credentials)
-            ? credentials.MemberNames.Contains(credential)
-            : !_secretOptions.Metadata.Values.Any(described => described.ResourceType == entry.Source && described.MemberNames.Contains(credential));
-
-    private bool IsSameServer(string metadataName, JsonObject stored, JsonObject incoming, string credential)
-    {
-        if (_secretOptions.Metadata.TryGetValue(metadataName, out var credentials))
-        {
-            return credentials.IsSameServer(stored, incoming, credential);
-        }
-
-        // The feature that knows which members are the address is off, so any other setting may be part of it.
-        return JsonNode.DeepEquals(WithoutCredentials(stored), WithoutCredentials(incoming));
     }
 
     private void ProtectCredentials(McpResource entry, JsonObject properties, string name)
@@ -306,9 +265,9 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
             }
         }
 
-        var found = IsCredential(name, properties[name])
+        var found = RemoteConnectionCredentialGuard.IsCredential(name, properties[name])
             ? [(properties, name)]
-            : FindCredentials(properties[name]);
+            : RemoteConnectionCredentialGuard.FindCredentials(properties[name]);
 
         foreach (var (holder, credential) in found)
         {
@@ -344,71 +303,12 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
             entry.DisplayText.SanitizeLogValue(),
             reason);
 
-    private void LogNotKept(McpResource entry, string credential, HashSet<string> brought)
-    {
-        if (brought.Contains(credential))
-        {
-            return;
-        }
-
-        _logger.LogWarning(
-            "The stored credential '{Credential}' of the MCP resource '{ResourceId}' was removed, because an import changed the server it was entered for. Enter it again.",
-            credential.SanitizeLogValue(),
-            entry.ItemId.SanitizeLogValue());
-    }
-
-    private static JsonObject WithoutCredentials(JsonObject metadata)
-    {
-        var copy = metadata.DeepClone().AsObject();
-
-        foreach (var (holder, credential) in FindCredentials(copy))
-        {
-            holder.Remove(credential);
-        }
-
-        return copy;
-    }
-
-    // Every credential in a metadata object, at any depth, with the object that holds it.
-    private static List<(JsonObject Holder, string Credential)> FindCredentials(JsonNode node)
-    {
-        var found = new List<(JsonObject, string)>();
-
-        switch (node)
-        {
-            case JsonObject json:
-                foreach (var (name, value) in json)
-                {
-                    if (IsCredential(name, value))
-                    {
-                        found.Add((json, name));
-                    }
-                    else
-                    {
-                        found.AddRange(FindCredentials(value));
-                    }
-                }
-
-                break;
-            case JsonArray array:
-                found.AddRange(array.SelectMany(FindCredentials));
-
-                break;
-        }
-
-        return found;
-    }
-
-    // A password of digits may be written as a number. A flag such as ValidateAnyCertificate is a setting.
-    private static bool IsCredential(string name, JsonNode value)
-        => IngestionSourceSecrets.IsSecret(name) && value?.GetValueKind() is JsonValueKind.String or JsonValueKind.Number;
-
     private static bool IsReferences(string name)
         => string.Equals(name, nameof(SecretReferences), StringComparison.OrdinalIgnoreCase);
 
     private JsonObject Copy(JsonObject properties)
     {
-        var copy = CopyIgnoringCase(properties ?? []);
+        var copy = RemoteConnectionCredentialGuard.CopyIgnoringCase(properties ?? []);
 
         // The exports find the settings by their exact names.
         foreach (var credentials in _secretOptions.Metadata.Values)
@@ -432,27 +332,6 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
             json[name] = value;
         }
     }
-
-    // When a name is there in two cases, the last one counts, as it does when the settings are read.
-    private static JsonObject CopyIgnoringCase(JsonObject json)
-    {
-        var copy = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
-
-        foreach (var (name, value) in json)
-        {
-            copy[name] = CopyNodeIgnoringCase(value);
-        }
-
-        return copy;
-    }
-
-    private static JsonNode CopyNodeIgnoringCase(JsonNode node)
-        => node switch
-        {
-            JsonObject json => CopyIgnoringCase(json),
-            JsonArray array => new JsonArray([.. array.Select(CopyNodeIgnoringCase)]),
-            _ => node?.DeepClone(),
-        };
 
     /// <summary>
     /// Builds the full resource URI from source type, item ID, and user-provided path.
