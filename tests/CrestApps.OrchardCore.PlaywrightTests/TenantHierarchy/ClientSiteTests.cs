@@ -119,13 +119,16 @@ public sealed class ClientSiteTests : IClassFixture<ParentSiteFixture>
         await page.Page.Locator("[data-th-owner-kind]").SelectOptionAsync(client.Kind);
         await Assertions.Expect(picker).ToBeVisibleAsync();
         await CheckAsync(page, "tenant-hierarchy-edit-owner", "focus-visible: button \"Choose: Content item\"");
-        await picker.Locator(".dropdown-toggle").First.ClickAsync();
 
-        // The picker searches a moment after the text changes. Saving before that search ends would cancel it, which is
-        // recorded as a failed request.
+        // The picker lists its first records when it opens, and searches a moment after the text changes. Saving before both
+        // have ended would cancel one, which is recorded as a failed request.
+        var search = await picker.Locator("select[data-item-selector]").EvaluateAsync<string>("select => new URL(JSON.parse(select.dataset.itemSelectorConfig).endpoint, location.origin).pathname");
+        await page.Page.RunAndWaitForRequestFinishedAsync(
+            () => picker.Locator(".dropdown-toggle").First.ClickAsync(),
+            new() { Predicate = request => request.Url.Contains(search, StringComparison.Ordinal) });
         await page.Page.RunAndWaitForRequestFinishedAsync(
             () => picker.Locator(".bs-searchbox input").FillAsync(name),
-            new() { Predicate = request => request.Url.Contains("query=", StringComparison.Ordinal) });
+            new() { Predicate = request => request.Url.Contains(search, StringComparison.Ordinal) && request.Url.Contains("query=", StringComparison.Ordinal) });
         await picker.Locator(".dropdown-menu li a", new() { HasTextString = name }).First.ClickAsync();
         await page.Page.Locator("#th-child-form button[type='submit']").ClickAsync();
         await page.Page.WaitForURLAsync(url => !url.Contains("/edit", StringComparison.OrdinalIgnoreCase));
@@ -171,7 +174,7 @@ public sealed class ClientSiteTests : IClassFixture<ParentSiteFixture>
         await Assertions.Expect(input).ToHaveValueAsync(value);
         await Assertions.Expect(owner).ToHaveValueAsync(new Regex("ReferenceId"));
         Assert.True(overflow <= 1, $"The fields are {overflow}px wider than the panel.");
-        Assert.Empty(page.Problems);
+        Assert.True(page.Problems.Count == 0, string.Join(Environment.NewLine, page.Problems));
     }
 
     // The select pickers are the admin theme's, which shows no focus on their buttons.

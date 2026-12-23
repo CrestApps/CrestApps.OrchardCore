@@ -1,3 +1,4 @@
+using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.Banking.Core.Indexes;
@@ -5,7 +6,7 @@ namespace CrestApps.OrchardCore.Banking.Core.Indexes;
 /// <summary>
 /// Finds bank accounts by name, owner and status. It holds no number.
 /// </summary>
-public sealed class BankAccountIndex : CatalogItemIndex
+public sealed class BankAccountIndex : CatalogItemIndex, INameAwareIndex
 {
     /// <summary>
     /// Gets or sets the account's name.
