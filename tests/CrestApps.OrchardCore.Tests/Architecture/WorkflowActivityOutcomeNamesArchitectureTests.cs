@@ -29,14 +29,6 @@ public sealed partial class WorkflowActivityOutcomeNamesArchitectureTests
 
     private static readonly string[] _declaringMethods = ["GetPossibleOutcomes", "GetPossibleOutcomesAsync"];
 
-    // They declare "Drew blank" and return "Drew Blank". Remove them from here once
-    // https://github.com/CrestApps/CrestApps.OrchardCore/pull/1644, which restores the declared name, is merged.
-    private static readonly HashSet<string> _fixedByAnotherChange = new(StringComparer.Ordinal)
-    {
-        "AICompletionFromProfileTask",
-        "AICompletionWithConfigTask",
-    };
-
     // Returns the name of an ApprovalStatus value, which cannot be read from the activity's source.
     private static readonly HashSet<string> _returnsEnumNames = new(StringComparer.Ordinal)
     {
@@ -63,11 +55,6 @@ public sealed partial class WorkflowActivityOutcomeNamesArchitectureTests
             var returned = activity.ReadReturnedOutcomes();
             returnedCount += returned.Names.Count;
 
-            if (_fixedByAnotherChange.Contains(activity.Name))
-            {
-                continue;
-            }
-
             var undeclared = returned.Names
                 .Except(declared.Names, StringComparer.Ordinal)
                 .Where(name => !_neverReturned.Contains((activity.Name, name)))
@@ -76,6 +63,12 @@ public sealed partial class WorkflowActivityOutcomeNamesArchitectureTests
             if (undeclared.Length > 0)
             {
                 problems.Add($"{activity.Name} returns {Quote(undeclared)} but declares {Quote(declared.Names)} ({activity.File})");
+            }
+
+            // An outcome returned in a way the scan does not follow must not pass unnoticed.
+            if (returned.Names.Count == 0 && returned.Unreadable.Count == 0 && declared.Names.Count > 0)
+            {
+                problems.Add($"{activity.Name} declares {Quote(declared.Names)} but this test finds no outcome that it returns ({activity.File})");
             }
 
             // Outcomes that come from the activity's settings cannot be compared by reading the source.
@@ -100,7 +93,7 @@ public sealed partial class WorkflowActivityOutcomeNamesArchitectureTests
         foreach (var activity in _model.Value.GetActivities())
         {
             // RecipeSchemaCoverageArchitectureTests reports an activity without a schema.
-            if (_fixedByAnotherChange.Contains(activity.Name) || !schemas.TryGetValue(activity.Name, out var schema))
+            if (!schemas.TryGetValue(activity.Name, out var schema))
             {
                 continue;
             }
