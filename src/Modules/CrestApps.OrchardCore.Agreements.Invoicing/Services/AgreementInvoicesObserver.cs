@@ -58,19 +58,36 @@ internal sealed class AgreementInvoicesObserver : IInvoiceObserver
     /// <returns>A task.</returns>
     public static Task LookAgain(Invoice invoice)
     {
-        var agreements = AgreementsOf(invoice);
-
-        if (agreements.Count > 0 && ShellScope.Current is not null)
+        if (AgreementsOf(invoice).Count > 0)
         {
-            DeferredWork.Add("agreements.billing", async scope =>
-            {
-                foreach (var id in agreements)
-                {
-                    await scope.ServiceProvider.GetRequiredService<IAgreementBillingService>().SyncAsync(id);
-                }
-            });
+            LookAgain(_ => Task.FromResult(invoice));
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Has the billing of the agreements an invoice bills brought up to date once this unit of work is saved. The invoice is
+    /// found only then, for work that may be changing that invoice itself.
+    /// </summary>
+    /// <param name="find">Finds the invoice.</param>
+    public static void LookAgain(Func<IServiceProvider, Task<Invoice>> find)
+    {
+        if (ShellScope.Current is null)
+        {
+            return;
+        }
+
+        DeferredWork.Add("agreements.billing", async scope =>
+        {
+            var services = scope.ServiceProvider;
+            var invoice = await find(services);
+
+            foreach (var id in AgreementsOf(invoice))
+            {
+                await services.GetRequiredService<AgreementBillingPayments>().ReopenAsync(id, invoice.ItemId, CancellationToken.None);
+                await services.GetRequiredService<IAgreementBillingService>().SyncAsync(id);
+            }
+        });
     }
 }

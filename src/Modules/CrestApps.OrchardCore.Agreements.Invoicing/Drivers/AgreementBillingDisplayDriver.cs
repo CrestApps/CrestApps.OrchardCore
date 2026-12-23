@@ -214,11 +214,15 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
 
         var invoices = new List<Invoice>();
 
+        // Asked now too, so an invoice shows as overdue before the next run finds it.
+        var isOverdue = record.OverdueSinceUtc is not null;
+
         foreach (var entry in record.Invoices.AsEnumerable().Reverse().Take(InvoicesShown))
         {
             if (await _invoices.FindByIdAsync(entry.InvoiceId) is { } invoice)
             {
                 invoices.Add(invoice);
+                isOverdue = isOverdue || await AgreementBillingPayments.IsOverdueAsync(_services, entry, invoice, today, CancellationToken.None);
             }
         }
 
@@ -235,7 +239,7 @@ internal sealed class AgreementBillingDisplayDriver : DisplayDriver<Agreement>
         model.Plans = plans;
         model.NextInvoiceDate = plans.Min(plan => plan.NextRunDate);
         model.Invoices = invoices;
-        model.IsOverdue = record.OverdueSinceUtc is not null || invoices.Exists(invoice => invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0 && invoice.DueDate < today);
+        model.IsOverdue = isOverdue;
         model.Problem = record.Problem;
         model.Voided = voided;
         model.Skipped = record.Skipped;

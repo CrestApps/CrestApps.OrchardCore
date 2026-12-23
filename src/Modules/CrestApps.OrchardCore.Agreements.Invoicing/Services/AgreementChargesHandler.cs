@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 /// <summary>
 /// Has billing look at the agreement of an invoice whose automatic charge waits, and writes down that such a charge was
 /// given up, because no payment method is left or it was declined for good. That tells it from one someone took off: only the
-/// first is charged once there is a payment method again.
+/// first is charged once there is a payment method again. It also looks at the agreement when a payment is taken back.
 /// </summary>
 internal sealed class AgreementChargesHandler : TransactionEventHandlerBase
 {
@@ -50,6 +50,16 @@ internal sealed class AgreementChargesHandler : TransactionEventHandlerBase
         }
 
         await AgreementInvoicesObserver.LookAgain(invoice);
+    }
+
+    /// <inheritdoc/>
+    public override Task ReversedAsync(Transaction transaction, TransactionEvent reversal, TransactionEvent reversed, CancellationToken cancellationToken = default)
+    {
+        // A bank may return a payment weeks after it cleared: the invoice is owed again, so the agreement may be overdue. The
+        // invoice isn't read here, as a command on it may be what takes the entry back, such as reinstating it.
+        AgreementInvoicesObserver.LookAgain(services => InvoiceTransactionLink.FindInvoiceAsync(services.GetRequiredService<IInvoiceStore>(), transaction));
+
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc/>
