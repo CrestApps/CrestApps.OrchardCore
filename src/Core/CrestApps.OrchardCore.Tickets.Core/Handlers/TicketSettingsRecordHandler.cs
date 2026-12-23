@@ -49,6 +49,12 @@ public sealed class TicketSettingsRecordHandler<T> : CatalogEntryHandlerBase<T>
     /// <inheritdoc/>
     public override async Task InitializingAsync(InitializingContext<T> context, CancellationToken cancellationToken = default)
     {
+        // A new desk gives its tickets to the least loaded member, unless the JSON below says otherwise (empty is nobody).
+        if (context.Model is TicketDesk desk)
+        {
+            desk.AssignmentStrategy = TeamAssignmentStrategies.LeastLoaded;
+        }
+
         // A recipe creates the record from its JSON; the editor hands none.
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
         await ResolveOwnerAsync(context.Model, context.Data);
