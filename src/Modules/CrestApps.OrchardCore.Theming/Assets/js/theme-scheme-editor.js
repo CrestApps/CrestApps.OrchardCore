@@ -22,8 +22,8 @@
                     signal: request.signal,
                 });
 
-                // A color that is still being typed is refused, and the last preview stays.
-                if (response.ok) {
+                // There is nothing to draw while a color is still being typed (204), and the last preview stays.
+                if (response.status === 200) {
                     sheet.replaceSync(await response.text());
                 }
             } catch (error) {

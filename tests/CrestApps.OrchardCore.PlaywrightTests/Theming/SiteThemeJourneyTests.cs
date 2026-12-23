@@ -104,6 +104,9 @@ public sealed class SiteThemeJourneyTests
         await visitor.Page.GetByRole(AriaRole.Button, new() { Name = "Dark" }).ClickAsync();
         await Assertions.Expect(html).ToHaveAttributeAsync("data-bs-theme", "dark");
         await GotoAsync(visitor, "");
+        await OpenMenuAsync(visitor);
+        await CheckAsync(visitor, "home page with its menu open", "site-theme-menu-dark");
+        await GotoAsync(visitor, "");
         await CheckAsync(visitor, "home page", "site-theme-home-dark");
         await GotoAsync(visitor, "Login");
         await CheckAsync(visitor, "Login", "site-theme-login-dark", _loginForm);

@@ -33,6 +33,9 @@ internal static class SampleSite
             <div class="col-md-4"><div class="card h-100"><div class="card-body"><h2 class="h5 card-title">Lake shore</h2><p class="card-text">A flat walk with a picnic.</p><a href="#lake" class="btn btn-outline-primary">Details</a></div></div></div>
             <div class="col-md-4"><div class="card h-100"><div class="card-body"><h2 class="h5 card-title">Summit day</h2><p class="card-text">For people used to long climbs.</p><a href="#summit" class="btn btn-secondary">Details</a></div></div></div>
         </div>
+        <p><span class="text-primary">New</span> <span class="text-secondary">Old</span> <span class="text-success">Open</span> <span class="text-danger">Full</span> <span class="text-warning">Few left</span> <span class="text-info">Guided</span> <code>TRAIL10</code></p>
+        <p class="p-3 bg-dark text-white">Tonight: <span class="text-danger">storm</span>, <span class="text-warning">wind</span>, <span class="text-body-secondary">cold</span>.</p>
+        <p><button type="button" class="btn btn-outline-secondary">Share</button> <button type="button" class="btn btn-outline-danger">Cancel</button> <button type="button" class="btn btn-outline-success">Confirm</button></p>
         <div class="alert alert-primary" role="status">Bring water and good shoes.</div>
         <div class="row g-4">
             <div class="col-md-6" id="book">
@@ -44,7 +47,7 @@ internal static class SampleSite
             <div class="col-md-6" id="guides">
                 <h2 class="h4">Our guides</h2>
                 <div class="list-group"><a href="#ana" class="list-group-item list-group-item-action active" aria-current="true">Ana</a><a href="#ben" class="list-group-item list-group-item-action">Ben</a></div>
-                <table class="table mt-3"><thead><tr><th scope="col">Day</th><th scope="col">Tour</th></tr></thead><tbody><tr><td>Monday</td><td>Forest loop</td></tr><tr><td>Tuesday</td><td>Lake shore</td></tr></tbody></table>
+                <table class="table table-striped mt-3"><thead><tr><th scope="col">Day</th><th scope="col">Tour</th></tr></thead><tbody><tr><td>Monday</td><td><span class="text-danger">Forest loop</span></td></tr><tr><td>Tuesday</td><td>Lake shore</td></tr></tbody></table>
             </div>
         </div>
         """;
@@ -83,7 +86,7 @@ internal static class SampleSite
                             ["TitlePart"] = new JsonObject { ["Title"] = "Main menu" },
                             ["AliasPart"] = new JsonObject { ["Alias"] = "main-menu" },
                             ["MenuPart"] = new JsonObject(),
-                            ["MenuItemsListPart"] = new JsonObject { ["MenuItems"] = new JsonArray(Link("Home", "~/"), Link("Tours", "~/home")) },
+                            ["MenuItemsListPart"] = new JsonObject { ["MenuItems"] = new JsonArray(Link("Home", "~/"), Link("Tours", "~/home", Link("Lake shore", "~/home#lake"))) },
                         })),
                 }),
         };
@@ -100,13 +103,14 @@ internal static class SampleSite
         return item;
     }
 
-    private static JsonObject Link(string text, string url)
+    private static JsonObject Link(string text, string url, params JsonNode[] children)
         => new()
         {
             ["ContentItemId"] = Id(),
             ["ContentType"] = "LinkMenuItem",
             ["DisplayText"] = text,
             ["LinkMenuItemPart"] = new JsonObject { ["Url"] = url, ["Target"] = string.Empty },
+            ["MenuItemsListPart"] = new JsonObject { ["MenuItems"] = new JsonArray(children) },
         };
 
     private static string Id()

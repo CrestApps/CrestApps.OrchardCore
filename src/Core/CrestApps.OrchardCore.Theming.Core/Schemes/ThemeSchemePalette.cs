@@ -25,6 +25,13 @@ public sealed class ThemeSchemePalette
     private static readonly ThemeColor _lightNavbar = ThemeColor.Parse("#f1f3f5");
     private static readonly ThemeColor _lightNavbarText = ThemeColor.Parse("#495057");
 
+    // Bootstrap's own colors, which only read on white.
+    private static readonly ThemeColor _danger = ThemeColor.Parse("#dc3545");
+    private static readonly ThemeColor _success = ThemeColor.Parse("#198754");
+    private static readonly ThemeColor _warning = ThemeColor.Parse("#ffc107");
+    private static readonly ThemeColor _info = ThemeColor.Parse("#0dcaf0");
+    private static readonly ThemeColor _code = ThemeColor.Parse("#d63384");
+
     private readonly ThemeColor _primary;
     private readonly ThemeColor _deep;
     private readonly ThemeColor _ink;
@@ -147,6 +154,9 @@ public sealed class ThemeSchemePalette
         // A card stands out from the page: white on a tinted page, and a faint gray on a white one.
         var card = page.Luminance > 0.97 ? surfaceMuted : ThemeColor.White;
         ThemeColor[] surfaces = [page, ThemeColor.White, surfaceMuted, tint ?? page];
+
+        // Text also sits on secondary backgrounds and on the rows of striped tables and tables that react to the pointer.
+        ThemeColor[] textSurfaces = [.. surfaces, secondary, ThemeColor.Black.Mix(card, 0.075), ThemeColor.Black.Mix(ThemeColor.White, 0.075)];
         var border = ThemeColor.FromHsl(_hue, 0.38 * k, 0.88);
         // White text needs a bar that is dark enough for it.
         var navbar = _hasLightNavbar ? _lightNavbar : _deep;
@@ -165,17 +175,22 @@ public sealed class ThemeSchemePalette
             PrimarySubtle = primary.Mix(ThemeColor.White, 0.2),
             PrimaryBorderSubtle = primary.Mix(ThemeColor.White, 0.4),
             PrimaryEmphasis = primary.Mix(ThemeColor.Black, 0.4),
-            Link = primary.EnsureContrast(surfaces, TextContrast, _ink).EnsureContrast(surfaces, TextContrast, ThemeColor.Black),
-            LinkHover = _deep.EnsureContrast(surfaces, TextContrast, ThemeColor.Black),
+            Link = primary.EnsureContrast(textSurfaces, TextContrast, _ink).EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
+            LinkHover = _deep.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
             Page = page,
             PageTintStart = tint,
             Surface = ThemeColor.White,
             Card = card,
             SurfaceMuted = surfaceMuted,
             SecondaryBackground = secondary,
-            Text = _text.EnsureContrast([.. surfaces, secondary], TextContrast, ThemeColor.Black),
-            Heading = _deep.EnsureContrast(surfaces, TextContrast, ThemeColor.Black),
-            Muted = _muted.EnsureContrast(surfaces, TextContrast, ThemeColor.Black),
+            Text = _text.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
+            Heading = _deep.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
+            Muted = _muted.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
+            Danger = _danger.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
+            Success = _success.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
+            Warning = _warning.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
+            Info = _info.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
+            Code = _code.EnsureContrast(textSurfaces, TextContrast, ThemeColor.Black),
             Border = border,
             ControlBorder = border.EnsureContrast(surfaces, UiContrast, _text),
             Navbar = navbar,
@@ -195,9 +210,10 @@ public sealed class ThemeSchemePalette
         var secondary = ThemeColor.FromHsl(_hue, 0.55 * k, 0.233);
         ThemeColor? tint = _tintDark is { } picked ? picked.Mix(page, 0.12) : null;
         ThemeColor[] surfaces = [page, surface, surfaceMuted, tint ?? page];
+        ThemeColor[] textSurfaces = [.. surfaces, secondary, ThemeColor.White.Mix(surface, 0.075)];
         var border = ThemeColor.FromHsl(_hue, 0.49 * k, 0.3);
         var navbar = ThemeColor.FromHsl(_hue, 0.6 * k, 0.1);
-        var link = _accent.EnsureContrast(surfaces, TextContrast, ThemeColor.White);
+        var link = _accent.EnsureContrast(textSurfaces, TextContrast, ThemeColor.White);
         var subtleBase = ThemeColor.FromHsl(_hue, 0.57 * k, 0.12);
 
         return new ThemeSchemeColors
@@ -218,7 +234,12 @@ public sealed class ThemeSchemePalette
             SecondaryBackground = secondary,
             Text = ThemeColor.FromHsl(_hue, 0.2 * k, 0.88),
             Heading = ThemeColor.FromHsl(_hue, 0.3 * k, 0.94),
-            Muted = ThemeColor.FromHsl(_hue, 0.2 * k, 0.70).EnsureContrast(surfaces, TextContrast, ThemeColor.White),
+            Muted = ThemeColor.FromHsl(_hue, 0.2 * k, 0.70).EnsureContrast(textSurfaces, TextContrast, ThemeColor.White),
+            Danger = _danger.EnsureContrast(textSurfaces, TextContrast, ThemeColor.White),
+            Success = _success.EnsureContrast(textSurfaces, TextContrast, ThemeColor.White),
+            Warning = _warning.EnsureContrast(textSurfaces, TextContrast, ThemeColor.White),
+            Info = _info.EnsureContrast(textSurfaces, TextContrast, ThemeColor.White),
+            Code = _code.EnsureContrast(textSurfaces, TextContrast, ThemeColor.White),
             Border = border,
             ControlBorder = border.EnsureContrast(surfaces, UiContrast, ThemeColor.White),
             Navbar = navbar,

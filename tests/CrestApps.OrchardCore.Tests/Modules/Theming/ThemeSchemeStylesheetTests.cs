@@ -124,6 +124,14 @@ public sealed class ThemeSchemeStylesheetTests
                 Assert.True(colors.Heading.ContrastWith(surface) >= 4.5, $"Headings on {surface}.");
             }
 
+            foreach (var text in new[] { colors.Danger, colors.Success, colors.Warning, colors.Info, colors.Code, colors.Muted })
+            {
+                foreach (var surface in colors.Surfaces.Append(colors.SecondaryBackground))
+                {
+                    Assert.True(text.ContrastWith(surface) >= 4.5, $"{text} on {surface}.");
+                }
+            }
+
             Assert.True(colors.NavbarText.ContrastWith(colors.Navbar) >= 4.5, "The navigation bar.");
             Assert.True(colors.NavbarStrong.ContrastWith(colors.Navbar) >= 4.5, "The brand in the navigation bar.");
             Assert.True(colors.ControlBorder.ContrastWith(colors.Surface) >= 3, "The border of a field.");

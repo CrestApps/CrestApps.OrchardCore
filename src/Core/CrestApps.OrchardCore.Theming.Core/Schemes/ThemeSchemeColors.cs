@@ -93,6 +93,31 @@ public sealed class ThemeSchemeColors
     public ThemeColor Muted { get; init; }
 
     /// <summary>
+    /// Gets the color of text about errors and what can't be undone.
+    /// </summary>
+    public ThemeColor Danger { get; init; }
+
+    /// <summary>
+    /// Gets the color of text about success.
+    /// </summary>
+    public ThemeColor Success { get; init; }
+
+    /// <summary>
+    /// Gets the color of text about warnings.
+    /// </summary>
+    public ThemeColor Warning { get; init; }
+
+    /// <summary>
+    /// Gets the color of text about notes.
+    /// </summary>
+    public ThemeColor Info { get; init; }
+
+    /// <summary>
+    /// Gets the color of code in text.
+    /// </summary>
+    public ThemeColor Code { get; init; }
+
+    /// <summary>
     /// Gets the color of borders and dividers.
     /// </summary>
     public ThemeColor Border { get; init; }

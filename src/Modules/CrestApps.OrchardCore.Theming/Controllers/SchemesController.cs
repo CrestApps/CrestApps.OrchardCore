@@ -214,7 +214,7 @@ public sealed class SchemesController : CatalogAdminController<ThemeScheme>
     /// <summary>
     /// Writes the stylesheet of the scheme being edited, without saving it, for the editor's preview.
     /// </summary>
-    /// <returns>The CSS, or a bad request while the scheme has a value that saving would refuse.</returns>
+    /// <returns>The CSS, or no content while the scheme has a value that saving would refuse, such as a color that is still being typed.</returns>
     [HttpPost]
     [Admin("theming/schemes/preview", "ThemeSchemesPreview")]
     public async Task<IActionResult> Preview()
@@ -232,14 +232,14 @@ public sealed class SchemesController : CatalogAdminController<ThemeScheme>
         // The name is not drawn, so a scheme that has none yet, or one another scheme has, is previewed all the same.
         if (ModelState.Any(entry => entry.Value.Errors.Count > 0 && entry.Key.Split('.')[^1] != nameof(ThemeScheme.Name)))
         {
-            return BadRequest();
+            return NoContent();
         }
 
         scheme.ItemId = PreviewSchemeId;
 
         var css = ThemeSchemeStylesheet.Build([scheme]);
 
-        return css.Length > 0 ? Content(css, "text/css; charset=utf-8") : BadRequest();
+        return css.Length > 0 ? Content(css, "text/css; charset=utf-8") : NoContent();
     }
 
     /// <inheritdoc/>

@@ -99,6 +99,11 @@ public static partial class ThemeSchemeStylesheet
         AddWithRgb("text", colors.Text);
         Add("heading", colors.Heading);
         AddWithRgb("muted", colors.Muted);
+        AddWithRgb("danger", colors.Danger);
+        AddWithRgb("success", colors.Success);
+        AddWithRgb("warning", colors.Warning);
+        AddWithRgb("info", colors.Info);
+        Add("code", colors.Code);
         Add("border", colors.Border);
         Add("control-border", colors.ControlBorder);
         Add("navbar-bg", colors.Navbar);

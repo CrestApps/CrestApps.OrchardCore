@@ -20,7 +20,7 @@ How administrators use it is described in the User Manual: [Site theme](../user-
 
 ## Color schemes
 
-A scheme is a `ThemeScheme` record in a cached document. It needs four colors: `Primary`, `Deep`, `Ink` and `Accent`. Everything else is optional and worked out from them. Text, links and the borders of fields are deepened or lightened until they reach the contrast of WCAG 2.2 AA, whatever colors are picked.
+A scheme is a `ThemeScheme` record in a cached document. It needs four colors: `Primary`, `Deep`, `Ink` and `Accent`. Everything else is optional and worked out from them. Text, links, Bootstrap's status colors (`text-danger`, `text-success` and so on) and the borders of fields are deepened or lightened until they reach the contrast of WCAG 2.2 AA, whatever colors are picked.
 
 The site starts with seven schemes: Gray (the default), Blue, Ocean, Forest, Plum, Sunset and Graphite. Exactly one scheme is the default. It can't be deleted; making another scheme the default frees it.
 

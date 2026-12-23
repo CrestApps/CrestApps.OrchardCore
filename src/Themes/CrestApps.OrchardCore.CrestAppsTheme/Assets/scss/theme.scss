@@ -20,6 +20,13 @@
     --bs-body-bg-rgb: var(--cs-surface-rgb);
     --bs-secondary-color: var(--cs-muted);
     --bs-secondary-color-rgb: var(--cs-muted-rgb);
+    --bs-tertiary-color: var(--cs-muted);
+    --bs-tertiary-color-rgb: var(--cs-muted-rgb);
+    --bs-code-color: var(--cs-code);
+    --bs-form-invalid-color: var(--cs-danger);
+    --bs-form-invalid-border-color: var(--cs-danger);
+    --bs-form-valid-color: var(--cs-success);
+    --bs-form-valid-border-color: var(--cs-success);
     --bs-secondary-bg: var(--cs-secondary-bg);
     --bs-secondary-bg-rgb: var(--cs-secondary-bg-rgb);
     --bs-tertiary-bg: var(--cs-surface-muted);
@@ -82,6 +89,73 @@ html[data-cs-scheme] {
     .list-group-item.active,
     [class*="text-bg-"] {
         --bs-heading-color: currentcolor;
+    }
+
+    // Bootstrap's text colors read on white only. These are the same colors, deepened or lightened by the scheme until they
+    // read on its page and surfaces.
+    .text-primary,
+    .link-primary {
+        color: rgba(var(--cs-link-rgb), var(--bs-text-opacity, 1)) !important;
+    }
+
+    .text-secondary,
+    .link-secondary {
+        color: rgba(var(--cs-muted-rgb), var(--bs-text-opacity, 1)) !important;
+    }
+
+    @each $name in danger, success, warning, info {
+        .text-#{$name},
+        .link-#{$name} {
+            color: rgba(var(--cs-#{$name}-rgb), var(--bs-text-opacity, 1)) !important;
+        }
+
+        .btn-outline-#{$name} {
+            --bs-btn-color: var(--cs-#{$name});
+            --bs-btn-border-color: var(--cs-#{$name});
+            --bs-btn-disabled-color: var(--cs-#{$name});
+            --bs-btn-disabled-border-color: var(--cs-#{$name});
+        }
+    }
+
+    .btn-outline-secondary {
+        --bs-btn-color: var(--cs-muted);
+        --bs-btn-border-color: var(--cs-muted);
+        --bs-btn-disabled-color: var(--cs-muted);
+        --bs-btn-disabled-border-color: var(--cs-muted);
+    }
+
+    .btn-outline-dark {
+        --bs-btn-color: var(--cs-text);
+        --bs-btn-border-color: var(--cs-text);
+        --bs-btn-hover-color: var(--cs-surface);
+        --bs-btn-hover-bg: var(--cs-text);
+        --bs-btn-hover-border-color: var(--cs-text);
+        --bs-btn-active-color: var(--cs-surface);
+        --bs-btn-active-bg: var(--cs-text);
+        --bs-btn-active-border-color: var(--cs-text);
+        --bs-btn-disabled-color: var(--cs-text);
+        --bs-btn-disabled-border-color: var(--cs-text);
+    }
+
+    // On a dark box in light mode, those texts need their light tones.
+    .bg-dark,
+    .bg-black,
+    .text-bg-dark {
+        --cs-danger-rgb: 234, 134, 143;
+        --cs-success-rgb: 117, 183, 152;
+        --cs-warning-rgb: 255, 218, 106;
+        --cs-info-rgb: 110, 223, 246;
+        --cs-muted-rgb: 206, 212, 218;
+        --cs-link-rgb: 158, 197, 254;
+        --bs-secondary-color: rgb(206, 212, 218);
+        --bs-tertiary-color: rgb(206, 212, 218);
+        --bs-link-color-rgb: 158, 197, 254;
+        --bs-link-hover-color-rgb: 197, 220, 254;
+        --bs-code-color: rgb(230, 133, 181);
+    }
+
+    .badge.bg-primary {
+        --bs-badge-color: var(--cs-on-primary);
     }
 
     // Header.
@@ -248,6 +322,7 @@ html[data-cs-scheme] {
     }
 
     .dropdown-menu {
+        --bs-dropdown-header-color: var(--cs-muted);
         --bs-dropdown-link-active-color: var(--cs-on-primary);
         --bs-dropdown-link-active-bg: var(--cs-primary);
         --bs-dropdown-item-padding-y: calc(0.25rem * var(--cs-density));
@@ -354,6 +429,34 @@ html[data-cs-scheme] {
 
     .form-range::-moz-range-thumb {
         background-color: var(--cs-primary);
+    }
+}
+
+// A wide logo leaves room for the site's name on a phone.
+@media (max-width: 575.98px) {
+    [data-cs-scheme] .cs-brand-logo:not(:only-child) {
+        max-width: 6.5rem;
+    }
+}
+
+// The header stays at the top, so an open menu that is taller than the screen scrolls on its own. Without this its last items
+// could never be reached.
+@media (max-width: 767.98px) {
+    [data-cs-scheme] .cs-navbar .navbar-collapse {
+        max-height: calc(100vh - 5rem);
+        max-height: calc(100dvh - 5rem);
+        padding-inline: 0.25rem;
+        margin-inline: -0.25rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+}
+
+@media (min-width: 768px) {
+    [data-cs-scheme] .cs-theme-menu {
+        max-height: calc(100vh - 5rem);
+        max-height: calc(100dvh - 5rem);
+        overflow-y: auto;
     }
 }
 
