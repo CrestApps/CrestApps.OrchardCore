@@ -115,6 +115,7 @@ You can also configure the SSE connection programmatically using a recipe:
       "name": "McpConnection",
       "connections": [
         {
+          "Source": "sse",
           "DisplayText": "Example server",
           "Properties": {
             "SseMcpConnectionMetadata": {
@@ -190,6 +191,7 @@ Prefer configuration through code? Here's how to define the same connection usin
       "name": "McpConnection",
       "connections": [
         {
+          "Source": "stdIo",
           "DisplayText": "Global Time Capabilities",
           "Properties": {
             "StdioMcpConnectionMetadata": {

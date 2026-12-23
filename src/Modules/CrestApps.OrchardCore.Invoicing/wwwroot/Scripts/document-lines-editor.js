@@ -59,6 +59,9 @@
 		function hasAmount(kind) {
 			return kind !== "Text" && kind !== "Section";
 		}
+		function isOneTime(kind) {
+			return hasAmount(kind) && kind !== "Recurring";
+		}
 		globalThis.CrestAppsDocumentLines = {
 			parseAmount,
 			lineAmount,
@@ -66,7 +69,8 @@
 			totals,
 			renumber,
 			move,
-			hasAmount
+			hasAmount,
+			isOneTime
 		};
 		if (typeof document === "undefined" || !document.querySelectorAll) return;
 		function setUp(editor) {
@@ -123,6 +127,9 @@
 			function showKind(row) {
 				var kind = field(row, "kind");
 				row.classList.toggle("document-line-no-amount", !!kind && !hasAmount(kind.value));
+				row.querySelectorAll("[data-line-for-kinds]").forEach(function(element) {
+					element.hidden = !kind || (element.getAttribute("data-line-for-kinds") || "").split(" ").indexOf(kind.value) < 0;
+				});
 			}
 			function update() {
 				var result = totals(rows().map(function(row) {
@@ -139,10 +146,15 @@
 					var taxCell = row.querySelector("[data-line-tax]");
 					if (amountCell) amountCell.textContent = kind && !hasAmount(kind.value) ? "" : money(amount);
 					if (taxCell) taxCell.textContent = tax === null ? amount === 0 ? "" : editor.getAttribute("data-tax-on-save") || "" : money(tax) + (rate ? " (" + rate.toLocaleString(culture, { maximumFractionDigits: 3 }) + "%)" : "");
+					var oneTime = !kind || isOneTime(kind.value);
+					row.classList.toggle("document-line-recurring", !!kind && kind.value === "Recurring");
 					return {
 						amount,
-						rate
+						rate,
+						oneTime
 					};
+				}).filter(function(line) {
+					return line.oneTime;
 				}), {
 					pricesIncludeTax,
 					decimals

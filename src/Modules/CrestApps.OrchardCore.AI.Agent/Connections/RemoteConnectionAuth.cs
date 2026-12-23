@@ -1,3 +1,4 @@
+using CrestApps.Core;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Mcp.Models;
@@ -127,12 +128,14 @@ internal static class RemoteConnectionAuth
     }
 
     /// <summary>
-    /// Whether a connection stores any credential, custom header values included.
+    /// Whether a connection stores any credential, custom header values and the names of secrets included.
     /// </summary>
     /// <param name="metadata">The stored authentication.</param>
+    /// <param name="secrets">The names of the Orchard Core secrets the connection uses, or <see langword="null"/>.</param>
     /// <returns><see langword="true"/> when something secret is stored.</returns>
-    public static bool HasCredential(IConnectionAuthMetadata metadata)
-        => metadata is not null &&
+    public static bool HasCredential(IConnectionAuthMetadata metadata, SecretReferences secrets)
+        => secrets?.Names is { Count: > 0 } ||
+            metadata is not null &&
             (!string.IsNullOrEmpty(metadata.ApiKey) ||
             !string.IsNullOrEmpty(metadata.BasicPassword) ||
             !string.IsNullOrEmpty(metadata.OAuth2ClientSecret) ||
@@ -145,10 +148,13 @@ internal static class RemoteConnectionAuth
     /// Describes the authentication of a connection: its type and the fields that are not secret, and for each
     /// credential only whether one is stored. Custom headers are listed by name only.
     /// </summary>
+    /// <param name="connection">The connection, which holds the names of the secrets it uses.</param>
     /// <param name="metadata">The stored authentication, or <see langword="null"/>.</param>
     /// <returns>The description.</returns>
-    public static object Describe(IConnectionAuthMetadata metadata)
+    public static object Describe(ExtensibleEntity connection, IConnectionAuthMetadata metadata)
     {
+        ArgumentNullException.ThrowIfNull(connection);
+
         if (metadata is null)
         {
             return new { type = nameof(ClientAuthenticationType.Anonymous) };
@@ -159,17 +165,17 @@ internal static class RemoteConnectionAuth
             type = GetEffectiveType(metadata),
             apiKeyHeaderName = Blank(metadata.ApiKeyHeaderName),
             apiKeyPrefix = Blank(metadata.ApiKeyPrefix),
-            hasApiKey = !string.IsNullOrEmpty(metadata.ApiKey),
+            hasApiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey).IsSet,
             basicUsername = Blank(metadata.BasicUsername),
-            hasBasicPassword = !string.IsNullOrEmpty(metadata.BasicPassword),
+            hasBasicPassword = connection.GetStoredSecret(nameof(metadata.BasicPassword), metadata.BasicPassword).IsSet,
             oauth2TokenEndpoint = Blank(metadata.OAuth2TokenEndpoint),
             oauth2ClientId = Blank(metadata.OAuth2ClientId),
             oauth2Scopes = Blank(metadata.OAuth2Scopes),
-            hasOAuth2ClientSecret = !string.IsNullOrEmpty(metadata.OAuth2ClientSecret),
+            hasOAuth2ClientSecret = connection.GetStoredSecret(nameof(metadata.OAuth2ClientSecret), metadata.OAuth2ClientSecret).IsSet,
             oauth2KeyId = Blank(metadata.OAuth2KeyId),
             hasOAuth2PrivateKey = !string.IsNullOrEmpty(metadata.OAuth2PrivateKey),
-            hasOAuth2ClientCertificate = !string.IsNullOrEmpty(metadata.OAuth2ClientCertificate),
-            hasOAuth2ClientCertificatePassword = !string.IsNullOrEmpty(metadata.OAuth2ClientCertificatePassword),
+            hasOAuth2ClientCertificate = connection.GetStoredSecret(nameof(metadata.OAuth2ClientCertificate), metadata.OAuth2ClientCertificate).IsSet,
+            hasOAuth2ClientCertificatePassword = connection.GetStoredSecret(nameof(metadata.OAuth2ClientCertificatePassword), metadata.OAuth2ClientCertificatePassword).IsSet,
             customHeaderNames = metadata.AdditionalHeaders is { Count: > 0 } headers
                 ? headers.Keys.Order(StringComparer.OrdinalIgnoreCase).ToList()
                 : null,
@@ -180,11 +186,12 @@ internal static class RemoteConnectionAuth
     /// Whether moving a connection to another address would send its stored credentials to another host.
     /// </summary>
     /// <param name="metadata">The stored authentication.</param>
+    /// <param name="secrets">The names of the Orchard Core secrets the connection uses, or <see langword="null"/>.</param>
     /// <param name="currentAddress">The current address.</param>
     /// <param name="newAddress">The new address.</param>
     /// <returns><see langword="true"/> when a credential is stored and the host, scheme or port changes.</returns>
-    public static bool MovesCredentials(IConnectionAuthMetadata metadata, string currentAddress, string newAddress)
-        => HasCredential(metadata) && !CredentialDestination.IsSameServer(currentAddress, newAddress);
+    public static bool MovesCredentials(IConnectionAuthMetadata metadata, SecretReferences secrets, string currentAddress, string newAddress)
+        => HasCredential(metadata, secrets) && CredentialDestination.IsAnotherServer(currentAddress, newAddress);
 
     /// <summary>
     /// Applies the authentication arguments of a save tool onto a copy of the stored authentication.
@@ -276,7 +283,7 @@ internal static class RemoteConnectionAuth
                         return RemoteAuthChange.Fail("Invalid Token Endpoint URL.");
                     }
 
-                    if (MovesCredentials(fields, fields.OAuth2TokenEndpoint, value))
+                    if (MovesCredentials(fields, fields.Secrets, fields.OAuth2TokenEndpoint, value))
                     {
                         return RemoteAuthChange.Fail("the token endpoint cannot be moved to another host while a credential is stored, because the stored credential would be sent there. Change it on the admin page, where the credential is entered again.");
                     }
@@ -401,13 +408,22 @@ internal sealed class RemoteAuthFields : IConnectionAuthMetadata
     public Dictionary<string, string> AdditionalHeaders { get; set; }
 
     /// <summary>
+    /// Gets the names of the Orchard Core secrets the connection uses, or <see langword="null"/> when it uses none.
+    /// </summary>
+    public SecretReferences Secrets { get; private set; }
+
+    /// <summary>
     /// Copies stored authentication. The credentials are copied as stored, protected, and written back unchanged.
     /// </summary>
+    /// <param name="connection">The connection, or <see langword="null"/> for a new one.</param>
     /// <param name="metadata">The stored authentication, or <see langword="null"/> for none.</param>
     /// <returns>The copy.</returns>
-    public static RemoteAuthFields From(IConnectionAuthMetadata metadata)
+    public static RemoteAuthFields From(ExtensibleEntity connection, IConnectionAuthMetadata metadata)
     {
-        var fields = new RemoteAuthFields();
+        var fields = new RemoteAuthFields
+        {
+            Secrets = connection?.TryGet<SecretReferences>(out var secrets) == true ? secrets : null,
+        };
 
         if (metadata is null)
         {
@@ -453,15 +469,19 @@ internal sealed class RemoteAuthFields : IConnectionAuthMetadata
         OAuth2ClientCertificate = null;
         OAuth2ClientCertificatePassword = null;
         AdditionalHeaders = null;
+        Secrets = null;
     }
 
     /// <summary>
     /// Writes the fields onto an MCP server-sent events connection's authentication.
     /// </summary>
+    /// <param name="connection">The connection.</param>
     /// <param name="metadata">The authentication to write.</param>
-    public void WriteTo(SseMcpConnectionMetadata metadata)
+    public void WriteTo(McpConnection connection, SseMcpConnectionMetadata metadata)
     {
         ArgumentNullException.ThrowIfNull(metadata);
+
+        WriteSecretsTo(connection);
 
         metadata.AuthenticationType = AuthenticationType;
         metadata.ApiKeyHeaderName = ApiKeyHeaderName;
@@ -483,10 +503,13 @@ internal sealed class RemoteAuthFields : IConnectionAuthMetadata
     /// <summary>
     /// Writes the fields onto an A2A connection's authentication.
     /// </summary>
+    /// <param name="connection">The connection.</param>
     /// <param name="metadata">The authentication to write.</param>
-    public void WriteTo(A2AConnectionMetadata metadata)
+    public void WriteTo(A2AConnection connection, A2AConnectionMetadata metadata)
     {
         ArgumentNullException.ThrowIfNull(metadata);
+
+        WriteSecretsTo(connection);
 
         metadata.AuthenticationType = AuthenticationType;
         metadata.ApiKeyHeaderName = ApiKeyHeaderName;
@@ -503,5 +526,15 @@ internal sealed class RemoteAuthFields : IConnectionAuthMetadata
         metadata.OAuth2ClientCertificate = OAuth2ClientCertificate;
         metadata.OAuth2ClientCertificatePassword = OAuth2ClientCertificatePassword;
         metadata.AdditionalHeaders = AdditionalHeaders;
+    }
+
+    private void WriteSecretsTo(ExtensibleEntity connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+
+        if (Secrets is null)
+        {
+            connection.Remove<SecretReferences>();
+        }
     }
 }

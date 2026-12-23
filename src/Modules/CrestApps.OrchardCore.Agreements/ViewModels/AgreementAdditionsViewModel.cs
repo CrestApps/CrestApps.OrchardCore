@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Taxation.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -38,6 +39,12 @@ public class AgreementAdditionsViewModel
 
     [BindNever]
     public IReadOnlyDictionary<string, string> ProductNames { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Gets or sets the tax categories to pick from; empty without the Taxation feature.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> TaxCategories { get; set; } = [];
 }
 
 /// <summary>
@@ -83,6 +90,12 @@ public class AdditionRowViewModel
 
     /// <summary>Gets or sets the last day.</summary>
     public DateOnly? End { get; set; }
+
+    /// <summary>Gets or sets the tax category; empty for the product's.</summary>
+    public string TaxCategoryCode { get; set; }
+
+    /// <summary>Gets or sets how it is taxed whatever its category; empty as its category says.</summary>
+    public TaxTreatment? TaxTreatment { get; set; }
 
     /// <summary>Gets or sets whether to remove the line.</summary>
     public bool Remove { get; set; }

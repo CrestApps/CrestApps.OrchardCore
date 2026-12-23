@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Core;
 using CrestApps.OrchardCore.Core.Handlers;
 using Microsoft.AspNetCore.Http;
@@ -14,20 +15,25 @@ namespace CrestApps.OrchardCore.AI.Mcp.Handlers;
 
 internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResource>
 {
+    private readonly ICatalog<McpResource> _resources;
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="McpResourceHandler"/> class.
     /// </summary>
+    /// <param name="resources">The resources.</param>
     /// <param name="httpContextAccessor">The http context accessor.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public McpResourceHandler(
+        ICatalog<McpResource> resources,
         IHttpContextAccessor httpContextAccessor,
         IClock clock,
         IStringLocalizer<McpResourceHandler> stringLocalizer)
         : base(httpContextAccessor, clock)
     {
+        _resources = resources;
         S = stringLocalizer;
     }
 
@@ -52,7 +58,7 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
         return PopulateAsync(context.Model, context.Data, false);
     }
 
-    public override Task ValidatingAsync(ValidatingContext<McpResource> context, CancellationToken cancellationToken = default)
+    public override async Task ValidatingAsync(ValidatingContext<McpResource> context, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(context.Model.Source))
         {
@@ -74,7 +80,17 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
             context.Result.Fail(new ValidationResult(S["Name is required."], ["Resource.Name"]));
         }
 
-        return Task.CompletedTask;
+        // The MCP settings list the exposed resources by id, so a resource named after another one's id would be exposed
+        // with it by someone who may not change those settings.
+        if (await McpResourceIds.IsAnotherResourceIdAsync(_resources, context.Model, context.Model.Resource?.Name, cancellationToken))
+        {
+            context.Result.Fail(new ValidationResult(S["The name can't be the id of a resource."], ["Resource.Name"]));
+        }
+
+        if (await McpResourceIds.IsAnotherResourceIdAsync(_resources, context.Model, context.Model.Resource?.Uri, cancellationToken))
+        {
+            context.Result.Fail(new ValidationResult(S["The URI can't be the id of a resource."], ["Resource.Uri"]));
+        }
     }
 
     private Task PopulateAsync(McpResource entry, JsonNode data, bool isNew)

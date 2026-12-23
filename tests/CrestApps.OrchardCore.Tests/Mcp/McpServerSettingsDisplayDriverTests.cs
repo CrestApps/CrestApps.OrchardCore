@@ -13,6 +13,8 @@ using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.SigningKeys;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.AI;
@@ -24,6 +26,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.Entities;
 using OrchardCore.Environment.Options;
+using OrchardCore.Secrets;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 
@@ -77,6 +80,40 @@ public sealed class McpServerSettingsDisplayDriverTests
 
         // Assert
         Assert.Equal(["wire", "notes"], settings.Tools);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_RemovesASavedToolThatNeedsAnApproval_ButNeverAddsOne()
+    {
+        // Arrange: MCP clients can't give an approval, so the page doesn't offer the tool, but it is saved.
+        var settings = new McpServerSettings { Tools = ["refund", "lookup"] };
+        var driver = CreateDriver(pickable: ["lookup", "refund"], McpServerPermissionsProvider.ManageMcpServerSettings);
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, Post(exposeAllTools: false, "refund", "lookup"));
+        var kept = settings.Tools;
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, Post(exposeAllTools: false, "lookup"));
+        var removed = settings.Tools;
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, Post(exposeAllTools: false, "refund", "lookup"));
+
+        // Assert
+        Assert.Equal(["lookup", "refund"], kept.Order());
+        Assert.Equal(["lookup"], removed);
+        Assert.Equal(["lookup"], settings.Tools);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_KeepsASavedToolThatNeedsAnApproval_WhenTheEditorMayNotPickIt()
+    {
+        // Arrange
+        var settings = new McpServerSettings { Tools = ["refund", "lookup"] };
+        var driver = CreateDriver(pickable: ["lookup"], McpServerPermissionsProvider.ManageMcpServerSettings);
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, Post(exposeAllTools: false));
+
+        // Assert
+        Assert.Equal(["refund"], settings.Tools);
     }
 
     [Fact]
@@ -209,6 +246,34 @@ public sealed class McpServerSettingsDisplayDriverTests
         Assert.Equal(expected, settings.ExposeAllResources);
     }
 
+    // A key anyone may try has to be strong, also when it is kept in a secret.
+    [Theory]
+    [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef", true, true)]
+    [InlineData("short", true, false)]
+    [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef", false, false)]
+    public async Task ASecretChosenForTheKey_ReplacesTheHash_WhenItIsStrongAndTheUserMayViewSecrets(string value, bool canViewSecrets, bool isSaved)
+    {
+        // Arrange
+        var secrets = new InMemorySecretManager();
+        await secrets.SaveSecretAsync("Mcp.Key", new TextSecret { Text = value });
+        var hash = AIApiKeys.Hash(_strongKey);
+        var settings = new McpServerSettings { ApiKeyHash = hash, AuthenticationType = McpServerAuthenticationType.ApiKey };
+        var driver = CreateDriver([], snapshots: null, SecretServices.Create(new EphemeralDataProtectionProvider(), secrets, canViewSecrets), McpServerPermissionsProvider.ManageMcpServerSettings);
+        var context = CreateContext(new PostedMcpServerSettings
+        {
+            AuthenticationType = McpServerAuthenticationType.ApiKey,
+            ApiKey = new SecretInputViewModel { Source = SecretInputSource.Secret, SecretName = "Mcp.Key" },
+        });
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+
+        // Assert
+        Assert.Equal(isSaved, context.Updater.ModelState.IsValid);
+        Assert.Equal(isSaved ? "Mcp.Key" : null, settings.ApiKeySecretName);
+        Assert.Equal(isSaved ? null : hash, settings.ApiKeyHash);
+    }
+
     private sealed class PostedHostSettings
     {
         public bool ExposeAllPrompts { get; set; }
@@ -229,6 +294,9 @@ public sealed class McpServerSettingsDisplayDriverTests
         => CreateDriver(pickable, snapshots: null, grants);
 
     private static McpServerSettingsDisplayDriver CreateDriver(string[] pickable, AIServiceIdentityWorkSnapshots snapshots, params Permission[] grants)
+        => CreateDriver(pickable, snapshots, SecretServices.Create(new EphemeralDataProtectionProvider()), grants);
+
+    private static McpServerSettingsDisplayDriver CreateDriver(string[] pickable, AIServiceIdentityWorkSnapshots snapshots, IServiceProvider secretServices, params Permission[] grants)
     {
         var services = new ServiceCollection();
 
@@ -236,6 +304,8 @@ public sealed class McpServerSettingsDisplayDriverTests
         services.AddCoreAITool<NotesTool>("notes").WithTitle("Notes").AsRead().AnonymousSafe().Selectable();
         services.AddCoreAITool<WireTool>("wire").WithTitle("Wire").AsRead().AnonymousSafe().Selectable();
         services.AddCoreAITool<SecretTool>("secret").WithTitle("Secret").AsRead().AnonymousSafe().Selectable();
+
+        services.AddCoreAITool<RefundTool>("refund").WithTitle("Refund").AsWrite().RequireApproval().Selectable();
 
         var provider = services.BuildServiceProvider();
 
@@ -252,8 +322,10 @@ public sealed class McpServerSettingsDisplayDriverTests
             instances.Object,
             TestSecurity.Granting(grants),
             evaluator.Object,
-            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } },
+            // The current request is one for the whole test, so the services that check View secrets belong to this one too.
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { RequestServices = secretServices, User = TestSecurity.User("ana") } },
             Mock.Of<IOptionsUpdateNotifier>(),
+            secretServices,
             new PassThroughStringLocalizer<McpServerSettingsDisplayDriver>(),
             snapshots);
     }
@@ -267,9 +339,9 @@ public sealed class McpServerSettingsDisplayDriverTests
     private static UpdateEditorContext PostWithKey(bool exposeAllTools, string apiKey, string roleName, params string[] ticked)
         => CreateContext(new PostedMcpServerSettings
         {
-            AuthenticationType = McpServerAuthenticationType.OpenId,
+            AuthenticationType = apiKey is null ? McpServerAuthenticationType.OpenId : McpServerAuthenticationType.ApiKey,
             ExposeAllTools = exposeAllTools,
-            ApiKey = apiKey,
+            ApiKey = new SecretInputViewModel { Value = apiKey },
             RoleName = roleName,
             SelectedToolNames = ticked,
         });
@@ -291,7 +363,7 @@ public sealed class McpServerSettingsDisplayDriverTests
 
         public bool ExposeAllTools { get; set; }
 
-        public string ApiKey { get; set; }
+        public SecretInputViewModel ApiKey { get; set; }
 
         public string RoleName { get; set; }
 
@@ -357,4 +429,6 @@ public sealed class McpServerSettingsDisplayDriverTests
     private sealed class WireTool : StubTool;
 
     private sealed class SecretTool : StubTool;
+
+    private sealed class RefundTool : StubTool;
 }

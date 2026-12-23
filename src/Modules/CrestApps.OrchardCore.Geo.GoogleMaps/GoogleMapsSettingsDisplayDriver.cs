@@ -1,13 +1,13 @@
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Geo;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 using Microsoft.Extensions.Localization;
 
@@ -22,7 +22,7 @@ public sealed class GoogleMapsSettingsDisplayDriver : SiteDisplayDriver<GoogleMa
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
@@ -36,13 +36,13 @@ public sealed class GoogleMapsSettingsDisplayDriver : SiteDisplayDriver<GoogleMa
     public GoogleMapsSettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<GoogleMapsSettingsDisplayDriver> stringLocalizer)
     {
         S = stringLocalizer;
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
     }
 
     /// <inheritdoc/>
@@ -50,7 +50,11 @@ public sealed class GoogleMapsSettingsDisplayDriver : SiteDisplayDriver<GoogleMa
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(ISite site, GoogleMapsSettings settings, BuildEditorContext context)
-        => Initialize<GoogleMapsSettingsViewModel>("GoogleMapsSettings_Edit", model => model.HasKey = ProtectedSettingExtensions.HasSecret(settings.Key))
+        => Initialize<GoogleMapsSettingsViewModel>("GoogleMapsSettings_Edit", model =>
+            {
+                model.Key = settings.StoredKey.ToInput();
+                model.HasKey = settings.StoredKey.IsSet;
+            })
             .Location(l => l.Zone("Content", "5").Card(_googleMapsSource, "50"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, GeoPermissions.ManageGeoSettings))
             .OnGroup(SettingsGroupId);
@@ -67,7 +71,7 @@ public sealed class GoogleMapsSettingsDisplayDriver : SiteDisplayDriver<GoogleMa
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        settings.Key = _dataProtectionProvider.ApplySecret(GoogleMapsSettings.ProtectionPurpose, settings.Key, model.Key, model.RemoveKey);
+        (settings.Key, settings.KeySecretName) = await _serviceProvider.ApplySecretAsync(GoogleMapsSettings.ProtectionPurpose, settings.StoredKey, model.Key, context.Updater.ModelState, $"{Prefix}.{nameof(model.Key)}", model.RemoveKey);
 
 
         return Edit(site, settings, context);
@@ -82,7 +86,7 @@ public class GoogleMapsSettingsViewModel
     /// <summary>
     /// Gets or sets a new key.
     /// </summary>
-    public string Key { get; set; }
+    public SecretInputViewModel Key { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether to remove the key.

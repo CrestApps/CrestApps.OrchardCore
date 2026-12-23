@@ -2,7 +2,7 @@ using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Stripe.Core;
 using CrestApps.OrchardCore.Stripe.Drivers;
 using CrestApps.OrchardCore.Stripe.Models;
-using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Settings;
 
@@ -26,17 +26,20 @@ namespace CrestApps.OrchardCore.Stripe.Services;
 internal sealed class StripeOptionsConfiguration : IConfigureOptions<StripeOptions>
 {
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly StripeConfigurationOptions _configurationOptions;
+    private readonly ILogger _logger;
 
     public StripeOptionsConfiguration(
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
-        IOptions<StripeConfigurationOptions> configurationOptions)
+        IServiceProvider serviceProvider,
+        IOptions<StripeConfigurationOptions> configurationOptions,
+        ILogger<StripeOptionsConfiguration> logger)
     {
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _configurationOptions = configurationOptions.Value;
+        _logger = logger;
     }
 
     public void Configure(StripeOptions options)
@@ -47,8 +50,6 @@ internal sealed class StripeOptionsConfiguration : IConfigureOptions<StripeOptio
         var configured = _configurationOptions.GetKeys(isLive);
 
         var storedPublishableKey = isLive ? settings.LivePublishableKey : settings.TestPublishableKey;
-        var storedSecretKey = isLive ? settings.LivePrivateSecret : settings.TestPrivateSecret;
-        var storedWebhookSecret = isLive ? settings.LiveWebhookSecret : settings.TestWebhookSecret;
 
         options.IsLive = isLive;
 
@@ -60,10 +61,10 @@ internal sealed class StripeOptionsConfiguration : IConfigureOptions<StripeOptio
         // live in configuration never depends on the database holding a readable value.
         options.ApiKey = configured.HasSecretKey
             ? configured.SecretKey.Trim()
-            : _dataProtectionProvider.UnprotectSetting(StripeSettingsDisplayDriver.ProtectionPurpose, storedSecretKey);
+            : _serviceProvider.ReadOptionsSecret<StripeOptions>(StripeSettingsDisplayDriver.ProtectionPurpose, settings.GetPrivateSecret(isLive), _logger);
 
         options.WebhookSecret = configured.HasWebhookSecret
             ? configured.WebhookSecret.Trim()
-            : _dataProtectionProvider.UnprotectSetting(StripeSettingsDisplayDriver.ProtectionPurpose, storedWebhookSecret);
+            : _serviceProvider.ReadOptionsSecret<StripeOptions>(StripeSettingsDisplayDriver.ProtectionPurpose, settings.GetWebhookSecret(isLive), _logger);
     }
 }

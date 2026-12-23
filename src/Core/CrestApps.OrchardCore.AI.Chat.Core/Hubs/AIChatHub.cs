@@ -20,8 +20,6 @@ using CrestApps.OrchardCore.AI.Chat.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Cysharp.Text;
-using Fluid;
-using Fluid.Values;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.AI;
@@ -31,7 +29,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 
@@ -641,7 +638,7 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
     /// <summary>
     /// Processes a TemplatePrompt profile by rendering a Liquid template and streaming
     /// the AI response. This is OrchardCore-specific because it depends on
-    /// <see cref="ILiquidTemplateManager"/>.
+    /// <see cref="IAIProfileTextRenderer"/>.
     /// </summary>
     protected override async Task ProcessGeneratedPromptAsync(
         ChannelWriter<CompletionPartialMessage> writer,
@@ -653,7 +650,7 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
     {
         var sessionManager = services.GetRequiredService<IAIChatSessionManager>();
         var promptStore = services.GetRequiredService<IAIChatSessionPromptStore>();
-        var liquidTemplateManager = services.GetRequiredService<ILiquidTemplateManager>();
+        var textRenderer = services.GetRequiredService<IAIProfileTextRenderer>();
         var completionContextBuilder = services.GetRequiredService<IAICompletionContextBuilder>();
         var completionService = services.GetRequiredService<IAICompletionService>();
         AIChatSession chatSession;
@@ -678,12 +675,18 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
             return;
         }
 
-        var generatedPrompt = await liquidTemplateManager.RenderStringAsync(profile.PromptTemplate, NullEncoder.Default,
-        new Dictionary<string, FluidValue>
+        var generatedPrompt = await textRenderer.RenderAsync(profile.PromptTemplate, new Dictionary<string, object>
         {
-            ["Profile"] = ObjectValue.Create(profile),
-            ["Session"] = ObjectValue.Create(chatSession),
+            ["Profile"] = profile,
+            ["Session"] = chatSession,
         });
+
+        if (string.IsNullOrWhiteSpace(generatedPrompt))
+        {
+            await Clients.Caller.ReceiveError(S["The prompt of this profile could not be prepared. Its template may be invalid or use a filter that isn't available."].Value);
+
+            return;
+        }
 
         var assistantMessage = new AIChatSessionPrompt
         {

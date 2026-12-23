@@ -33,7 +33,7 @@ internal sealed class McpServerOptionsConfiguration : IConfigureOptions<McpServe
     /// <summary>
     /// Configures the <see cref="McpServerOptions"/> from the stored site settings, then lets the shell
     /// configuration (for example <c>appsettings.json</c>) override the values for deployment scenarios. The site keeps
-    /// only the hash of its API key, which <see cref="Handlers.McpApiKeyAuthenticationHandler"/> reads from the settings,
+    /// only the hash of its API key, or the name of the secret that holds it, which <see cref="Handlers.McpApiKeyAuthenticationHandler"/> reads from the settings,
     /// so <see cref="McpServerOptions.ApiKey"/> holds only a key from the shell configuration.
     /// </summary>
     /// <param name="options">The options.</param>

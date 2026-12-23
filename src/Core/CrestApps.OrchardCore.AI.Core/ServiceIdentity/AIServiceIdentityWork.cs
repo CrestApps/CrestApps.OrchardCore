@@ -65,7 +65,7 @@ public static class AIServiceIdentityWork
 
     /// <summary>
     /// Gets everything a workflow AI task runs when it runs a profile: its tools, tool instances, agents, connections,
-    /// instructions, deployments and settings; not its names, texts for people, owner or version history.
+    /// instructions, deployments and settings, and the description of an agent; not its names, other texts for people, owner or version history.
     /// </summary>
     /// <param name="profile">The profile.</param>
     /// <returns>A text that changes when the work changes.</returns>
@@ -78,7 +78,7 @@ public static class AIServiceIdentityWork
             return string.Empty;
         }
 
-        foreach (var key in node.Select(property => property.Key).Where(_notProfileWork.Contains).ToList())
+        foreach (var key in node.Select(property => property.Key).Where(key => _notProfileWork.Contains(key) && !IsReadByTheModel(profile, key)).ToList())
         {
             node.Remove(key);
         }
@@ -96,16 +96,32 @@ public static class AIServiceIdentityWork
         return Canonical(node).ToJsonString();
     }
 
-    private static JsonNode Canonical(JsonNode node)
+    // The work that may invoke an agent offers it to the model with its description, which tells the model when to use it.
+    private static bool IsReadByTheModel(AIProfile profile, string key)
+        => profile.Type == AIProfileType.Agent && string.Equals(key, nameof(AIProfile.Description), StringComparison.OrdinalIgnoreCase);
+
+    internal static JsonNode Canonical(JsonNode node, bool dropEmpty = false)
         => node switch
         {
             JsonObject obj => new JsonObject(obj
                 .Where(property => property.Value is not null)
                 .OrderBy(property => property.Key, StringComparer.OrdinalIgnoreCase)
-                .Select(property => KeyValuePair.Create(property.Key, Canonical(property.Value)))),
-            JsonArray array => new JsonArray([.. array.Select(Canonical)]),
+                .Select(property => KeyValuePair.Create(property.Key, Canonical(property.Value, dropEmpty)))
+                .Where(property => !dropEmpty || !IsEmpty(property.Value))),
+            JsonArray array => new JsonArray([.. array.Select(item => Canonical(item, dropEmpty))]),
             null => null,
             _ => node.DeepClone(),
+        };
+
+    private static bool IsEmpty(JsonNode node)
+        => node switch
+        {
+            JsonObject obj => obj.Count == 0,
+            JsonArray array => array.Count == 0,
+            JsonValue value => value.TryGetValue<string>(out var text) && string.IsNullOrWhiteSpace(text) ||
+                value.TryGetValue<bool>(out var flag) && !flag ||
+                value.TryGetValue<double>(out var number) && number == 0,
+            _ => true,
         };
 
     /// <summary>

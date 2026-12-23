@@ -191,6 +191,7 @@ internal sealed class LatePaymentHarness
         {
             options.RetryDays[PaymentFailureKinds.MethodInvalid] = [];
             options.RetryDays[PaymentFailureKinds.AuthorizationRevoked] = [];
+            options.RetryDays[PaymentFailureKinds.NotRepeatable] = [];
         });
         services.AddSingleton<IPaymentResolutionService>(sp => new DefaultPaymentResolutionService(
             Attempts,
@@ -201,7 +202,7 @@ internal sealed class LatePaymentHarness
             distributedLock,
             session,
             Clock,
-            Options.Create(new PaymentResolutionOptions()),
+            Options.Create(ResolutionOptions),
             sp,
             NullLogger<DefaultPaymentResolutionService>.Instance,
             new PassThroughStringLocalizer<DefaultPaymentResolutionService>()));
@@ -210,6 +211,8 @@ internal sealed class LatePaymentHarness
     }
 
     public TestClock Clock { get; }
+
+    public PaymentResolutionOptions ResolutionOptions { get; } = new();
 
     public SlowPaymentProvider Provider { get; } = new();
 

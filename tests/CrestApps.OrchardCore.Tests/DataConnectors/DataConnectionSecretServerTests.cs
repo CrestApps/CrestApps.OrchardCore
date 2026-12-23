@@ -12,9 +12,11 @@ using CrestApps.OrchardCore.DataConnectors.ViewModels;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.DataConnectors.AI;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.SigningKeys;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.DataConnectors;
 
@@ -23,7 +25,15 @@ namespace CrestApps.OrchardCore.Tests.DataConnectors;
 /// </summary>
 public sealed class DataConnectionSecretServerTests
 {
-    private readonly DataConnectionSecretManager _secretManager = new(new EphemeralDataProtectionProvider(), NullLogger<DataConnectionSecretManager>.Instance);
+    private readonly EphemeralDataProtectionProvider _protection = new();
+    private readonly InMemorySecretManager _secrets = new();
+
+    private DataConnectionSecretManager _secretManager;
+
+    public DataConnectionSecretServerTests()
+    {
+        _secretManager = new(SecretServices.Create(_protection), NullLogger<DataConnectionSecretManager>.Instance);
+    }
 
     [Theory]
     [InlineData("https://api.example.com/v2", null, "stored", true)]
@@ -36,11 +46,72 @@ public sealed class DataConnectionSecretServerTests
         var connection = CreateHttp(new() { Type = HttpAuthenticationType.ApiKey }, HttpAuthenticationSecrets.ApiKey);
 
         // Act
-        var isValid = await UpdateHttpAsync(connection, new() { BaseUrl = baseUrl, TimeoutSeconds = 100, AuthenticationType = HttpAuthenticationType.ApiKey, ApiKeyName = "X-API-Key", ApiKey = posted });
+        var isValid = await UpdateHttpAsync(connection, new() { BaseUrl = baseUrl, TimeoutSeconds = 100, AuthenticationType = HttpAuthenticationType.ApiKey, ApiKeyName = "X-API-Key", ApiKey = new SecretInputViewModel { Value = posted } });
 
         // Assert
         Assert.Equal(saves, isValid);
         Assert.Equal(expected, _secretManager.CreateReader(connection).Get(HttpAuthenticationSecrets.ApiKey));
+    }
+
+    /// <summary>
+    /// Verifies that a secret a data connection names is sent to another server only when the user who moves it may choose
+    /// secrets.
+    /// </summary>
+    [Theory]
+    [InlineData("https://evil.example.net/", false, false)]
+    [InlineData("https://new.example.com/", true, true)]
+    [InlineData("https://api.example.com/v2", false, true)]
+    public async Task TheHttpEditor_KeepsANamedSecretOnItsServer_UnlessTheUserMayViewSecrets(string baseUrl, bool canViewSecrets, bool saves)
+    {
+        // Arrange
+        var connection = CreateHttp(new() { Type = HttpAuthenticationType.ApiKey }, HttpAuthenticationSecrets.ApiKey);
+        await UseNamedSecretAsync(connection, HttpAuthenticationSecrets.ApiKey, canViewSecrets);
+
+        // Act
+        var isValid = await UpdateHttpAsync(connection, new()
+        {
+            BaseUrl = baseUrl,
+            TimeoutSeconds = 100,
+            AuthenticationType = HttpAuthenticationType.ApiKey,
+            ApiKeyName = "X-API-Key",
+            ApiKey = new SecretInputViewModel { Source = SecretInputSource.Secret, SecretName = "Connection.Secret" },
+        });
+
+        // Assert
+        Assert.Equal(saves, isValid);
+        Assert.Equal(saves, _secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey));
+    }
+
+    [Theory]
+    [InlineData("sql02.example.net", false, false)]
+    [InlineData("sql02.example.net", true, true)]
+    [InlineData("SQL01.example.com", false, true)]
+    public async Task TheSqlServerEditor_KeepsANamedSecretOnItsServer_UnlessTheUserMayViewSecrets(string server, bool canViewSecrets, bool saves)
+    {
+        // Arrange
+        var connection = new DataConnection { ItemId = "c1", Name = "Warehouse", Connector = SqlServerDataConnector.Name };
+        connection.Put(new SqlServerConnectionSettings { Server = "sql01.example.com", Database = "Warehouse", UserName = "reader" });
+        await UseNamedSecretAsync(connection, SqlServerDataConnector.PasswordSecret, canViewSecrets);
+        var driver = new SqlServerConnectionDisplayDriver(
+            Manager(new SqlServerDataConnector(Options.Create(new DataConnectorNetworkOptions()))),
+            _secretManager,
+            new PassThroughStringLocalizer<SqlServerConnectionDisplayDriver>());
+        var context = PostedFormUpdateModel.CreateContext(new SqlServerConnectionViewModel
+        {
+            Server = server,
+            Database = "Warehouse",
+            Authentication = SqlServerAuthenticationType.SqlLogin,
+            UserName = "reader",
+            ConnectTimeoutSeconds = 15,
+            Password = new SecretInputViewModel { Source = SecretInputSource.Secret, SecretName = "Connection.Secret" },
+        });
+
+        // Act
+        await driver.UpdateAsync(connection, context);
+
+        // Assert
+        Assert.Equal(saves, context.Updater.ModelState.IsValid);
+        Assert.Equal(saves, _secretManager.Has(connection, SqlServerDataConnector.PasswordSecret));
     }
 
     [Theory]
@@ -192,6 +263,16 @@ public sealed class DataConnectionSecretServerTests
         Assert.False(_secretManager.Has(connection, SqlServerDataConnector.PasswordSecret));
     }
 
+    // Not async: the user of the request would be gone when the method returns.
+    private Task UseNamedSecretAsync(DataConnection connection, string name, bool canViewSecrets)
+    {
+        _secretManager = new(SecretServices.Create(_protection, _secrets, canViewSecrets), NullLogger<DataConnectionSecretManager>.Instance);
+        _secretManager.Remove(connection, name);
+        connection.SecretNames = new(StringComparer.OrdinalIgnoreCase) { [name] = "Connection.Secret" };
+
+        return _secrets.SaveSecretAsync("Connection.Secret", new TextSecret { Text = "from-secret" });
+    }
+
     private async Task<bool> UpdateHttpAsync(DataConnection connection, HttpConnectionViewModel posted)
     {
         var connector = new HttpApiDataConnector(httpClient: null, authenticator: null, fileFormatManager: null);
@@ -218,24 +299,4 @@ public sealed class DataConnectionSecretServerTests
 
     private static SingleConnectorManager Manager(IDataConnector connector)
         => new(connector);
-
-    // The connector interface has static members, so a mock can't return it.
-    private sealed class SingleConnectorManager : IDataConnectorManager
-    {
-        private readonly IDataConnector _connector;
-
-        public SingleConnectorManager(IDataConnector connector)
-        {
-            _connector = connector;
-        }
-
-        public IReadOnlyList<DataConnectorDescriptor> GetConnectors()
-            => [];
-
-        public DataConnectorDescriptor GetDescriptor(string name)
-            => null;
-
-        public IDataConnector GetConnector(string name)
-            => _connector;
-    }
 }

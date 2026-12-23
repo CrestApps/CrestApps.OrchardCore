@@ -170,7 +170,7 @@ internal static class InvoiceDraftEditor
     /// editor doesn't show, such as the line it credits or its manual taxes), a row ticked Remove goes, and a blank row is
     /// ignored.
     /// </summary>
-    public static void ApplyLines(IEnumerable<InvoiceLineEditViewModel> rows, InvoicingDocument document, bool keepText)
+    public static void ApplyLines(IEnumerable<InvoiceLineEditViewModel> rows, InvoicingDocument document, bool keepText, Action<InvoiceLineEditViewModel, DocumentLine> applyRow = null)
     {
         ArgumentNullException.ThrowIfNull(document);
 
@@ -192,6 +192,14 @@ internal static class InvoiceDraftEditor
             // A credit note's line keeps what the line it credits says; only its amounts change.
             if (!keepText || string.IsNullOrEmpty(line.Name))
             {
+                // Why a line isn't taxed was said of the product and category it had.
+                if (!string.Equals(line.ProductId ?? string.Empty, Clean(row.ProductId) ?? string.Empty, StringComparison.Ordinal) ||
+                    !string.Equals(line.TaxCategoryCode ?? string.Empty, Clean(row.TaxCategoryCode) ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+                {
+                    line.TaxTreatment = null;
+                    line.TaxTreatmentReason = null;
+                }
+
                 line.Kind = row.Kind;
                 line.Name = Clean(row.Name);
                 line.Description = Clean(row.Description);
@@ -214,6 +222,8 @@ internal static class InvoiceDraftEditor
                 line.DiscountPercent = null;
                 line.DiscountAmount = null;
             }
+
+            applyRow?.Invoke(row, line);
 
             lines.Add(line);
         }

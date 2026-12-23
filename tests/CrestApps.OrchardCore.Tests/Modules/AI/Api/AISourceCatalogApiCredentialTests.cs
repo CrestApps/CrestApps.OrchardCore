@@ -8,6 +8,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Agent;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -156,6 +157,31 @@ public sealed class AISourceCatalogApiCredentialTests
         Assert.Equal("stored-key", catalog.Saved["Properties"]["SourceMetadata"]["ApiKey"].GetValue<string>());
     }
 
+    /// <summary>
+    /// Verifies that moving a record that names a secret, which sends the secret to the new server, takes the permission to
+    /// choose secrets, and that a new credential, which replaces the secret, doesn't.
+    /// </summary>
+    [Theory]
+    [InlineData("""{ "Host": "evil.example.net" }""", false, false, null)]
+    [InlineData("""{ "Host": "new.example.com" }""", true, true, "Files.Password")]
+    [InlineData("""{ "Username": "other" }""", false, true, "Files.Password")]
+    [InlineData("""{ "Host": "new.example.com", "Password": "entered" }""", false, true, null)]
+    public async Task Put_ThatMovesASourceWithANamedSecret_TakesViewSecrets(string changes, bool canViewSecrets, bool saved, string expected)
+    {
+        // Arrange
+        var stored = CreateFileSource("FtpConnectionMetadata", """{ "Host": "files.example.com" }""");
+        stored.SetSecretName("Password", "Files.Password");
+        var catalog = new Catalog<FileSource>(stored) { CanViewSecrets = canViewSecrets };
+
+        // Act
+        var result = await catalog.UpdateAsync($$"""{ "Properties": { "FtpConnectionMetadata": {{changes}} } }""");
+
+        // Assert
+        Assert.Equal(saved, result.Result is Ok<FileSource>);
+        Assert.Equal(saved, catalog.Saved is not null);
+        Assert.Equal(expected, (string)catalog.Saved?["Properties"][nameof(SecretReferences)]?["Names"]?["Password"]);
+    }
+
     [Fact]
     public async Task ListGetAndPost_ReturnNoSecret_AndLeaveTheStoredRecordAsItIs()
     {
@@ -228,6 +254,8 @@ public sealed class AISourceCatalogApiCredentialTests
 
         public T Stored { get; }
 
+        public bool CanViewSecrets { get; init; }
+
         public T Created { get; private set; }
 
         public JsonObject Saved { get; private set; }
@@ -250,7 +278,7 @@ public sealed class AISourceCatalogApiCredentialTests
                 User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "manager")], "Identity.Application")),
             };
 
-        private static FakeAuthorizationService Authorization()
-            => new((permission, _) => permission.Name == AIPermissions.ManageAIDataSources.Name);
+        private FakeAuthorizationService Authorization()
+            => new((permission, _) => permission.Name == AIPermissions.ManageAIDataSources.Name || (CanViewSecrets && permission.Name == "ViewSecrets"));
     }
 }

@@ -431,6 +431,7 @@ const sidebars = {
             link: { type: 'doc', id: 'user-manual/invoicing-and-billing' },
             items: [
                 'user-manual/commerce/invoicing',
+                'user-manual/commerce/proposals',
                 'user-manual/administration/agreement-billing',
                 'user-manual/commerce/transactions',
                 'user-manual/commerce/invoices-and-receipts',
@@ -457,6 +458,7 @@ const sidebars = {
                 'user-manual/finance/checks',
                 'user-manual/finance/disbursements',
                 'user-manual/finance/ach-files',
+                'user-manual/finance/bank-debits',
                 'user-manual/finance/approvals',
                 'user-manual/finance/pay-setup',
                 'user-manual/finance/payroll-employers',
@@ -893,6 +895,7 @@ const sidebars = {
             link: { type: 'doc', id: 'invoicing-and-billing' },
             items: [
                 'modules/invoicing',
+                'modules/proposals',
                 'modules/agreements-invoicing',
                 'modules/transactions',
                 'modules/receipts',
@@ -915,6 +918,7 @@ const sidebars = {
             items: [
                 'modules/banking',
                 'modules/ach-origination',
+                'modules/bank-debits',
                 'modules/ach',
                 'modules/plaid',
                 'modules/approvals',
@@ -968,6 +972,7 @@ const sidebars = {
                 'modules/pdf',
                 'modules/personal-data',
                 'modules/signing-keys',
+                'modules/credentials-and-secrets',
                 'modules/tenant-hierarchy',
                 'modules/webhooks',
                 'modules/outreach',

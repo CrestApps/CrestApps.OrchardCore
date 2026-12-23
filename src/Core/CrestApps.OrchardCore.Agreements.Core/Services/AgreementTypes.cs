@@ -130,6 +130,21 @@ internal sealed class AgreementTypeHandler : CatalogEntryHandlerBase<AgreementTy
             context.Result.Fail(new ValidationResult(S["An agreement runs between 1 and 120 months, or until cancelled."], [nameof(AgreementType.TermMonths)]));
         }
 
+        if (type.RenewalPolicy?.TermMonths is < 1 or > AgreementsConstants.MaxRenewalMonths)
+        {
+            context.Result.Fail(new ValidationResult(S["The renewal term is between 1 and {0} months.", AgreementsConstants.MaxRenewalMonths], [nameof(AgreementType.RenewalPolicy)]));
+        }
+
+        if (type.RenewalPolicy is { } policy && Math.Abs(policy.UpliftPercent) > AgreementsConstants.MaxUpliftPercent)
+        {
+            context.Result.Fail(new ValidationResult(S["The renewal uplift is between -{0}% and {0}%.", AgreementsConstants.MaxUpliftPercent], [nameof(AgreementType.RenewalPolicy)]));
+        }
+
+        if (type.RenewalPolicy is { AutoRenew: true, ByProposal: true })
+        {
+            context.Result.Fail(new ValidationResult(S["The agreement renews on its own or by a proposal, not both."], [nameof(AgreementType.RenewalPolicy)]));
+        }
+
         foreach (var entitlement in type.Entitlements ?? [])
         {
             if (string.IsNullOrWhiteSpace(entitlement.Id))
@@ -198,7 +213,7 @@ public sealed class AgreementTypeService : IAgreementTypeService
     }
 
     /// <summary>
-    /// Copies a type's template onto an agreement: its kind, term, rounding, currency and a copy of its entitlements with
+    /// Copies a type's template onto an agreement: its kind, term, renewal, rounding, currency and a copy of its entitlements with
     /// new ids. The agreement keeps no link to change with the type except <see cref="Agreement.TypeId"/>.
     /// </summary>
     /// <param name="type">The type.</param>
@@ -220,6 +235,14 @@ public sealed class AgreementTypeService : IAgreementTypeService
         {
             agreement.EndDate = agreement.StartDate.AddMonths(months).AddDays(-1);
         }
+
+        agreement.RenewalPolicy = new AgreementRenewalPolicy
+        {
+            AutoRenew = type.RenewalPolicy?.AutoRenew ?? false,
+            ByProposal = type.RenewalPolicy?.ByProposal ?? false,
+            UpliftPercent = type.RenewalPolicy?.UpliftPercent ?? 0,
+            TermMonths = type.RenewalPolicy?.TermMonths,
+        };
 
         // The ids are the agreement's own, and the same each time the type is applied: the form is filled from the type when
         // it opens and again when it is posted, and finds its entitlements by them.

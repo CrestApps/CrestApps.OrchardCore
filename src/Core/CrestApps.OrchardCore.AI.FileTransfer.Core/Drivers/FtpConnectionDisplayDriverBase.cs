@@ -1,8 +1,9 @@
+using CrestApps.Core;
 using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Mvc.ModelBinding;
@@ -16,22 +17,22 @@ namespace CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 /// </summary>
 /// <typeparam name="TModel">The record type the driver edits.</typeparam>
 public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TModel>
-    where TModel : class
+    where TModel : ExtensibleEntity
 {
     private const int DefaultPort = 21;
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FtpConnectionDisplayDriverBase{TModel}"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The provider the password is protected with.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The localizer of the derived driver, which owns the validation messages.</param>
     protected FtpConnectionDisplayDriverBase(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -43,16 +44,21 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
     /// <summary>
     /// Fills the connection fields of the editor from the stored connection.
     /// </summary>
+    /// <param name="record">The record, which holds the names of the secrets the connection uses.</param>
     /// <param name="connection">The stored connection.</param>
     /// <param name="model">The editor model to fill.</param>
-    protected static void PopulateConnectionFields(FtpConnectionMetadata connection, FtpConnectionFieldsViewModel model)
+    protected static void PopulateConnectionFields(TModel record, FtpConnectionMetadata connection, FtpConnectionFieldsViewModel model)
     {
+        ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(model);
 
         model.Host = connection?.Host;
         model.Port = connection?.Port;
         model.Username = connection?.Username;
-        model.HasPassword = ProtectedSettingExtensions.HasSecret(connection?.Password);
+
+        var password = record.GetStoredSecret(nameof(FtpConnectionMetadata.Password), connection?.Password);
+        model.Password = password.ToInput();
+        model.HasPassword = password.IsSet;
         model.EncryptionMode = connection?.EncryptionMode;
         model.DataConnectionType = connection?.DataConnectionType;
         model.ValidateAnyCertificate = connection?.ValidateAnyCertificate ?? false;
@@ -67,11 +73,13 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
     /// </summary>
     /// <param name="context">The editor update context the validation errors are added to.</param>
     /// <param name="model">The posted editor model.</param>
-    /// <param name="existing">The stored connection, whose password is kept when none is posted and the server stays the same.</param>
+    /// <param name="record">The record, which holds the names of the secrets the connection uses.</param>
+    /// <param name="existing">The stored connection, whose password is kept when none is posted, the server stays the same and the connection is not less protected.</param>
     /// <returns>The connection to store.</returns>
-    protected FtpConnectionMetadata ApplyConnectionFields(UpdateEditorContext context, FtpConnectionFieldsViewModel model, FtpConnectionMetadata existing)
+    protected async Task<FtpConnectionMetadata> ApplyConnectionFieldsAsync(UpdateEditorContext context, FtpConnectionFieldsViewModel model, TModel record, FtpConnectionMetadata existing)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(model);
 
         if (string.IsNullOrWhiteSpace(model.Host))
@@ -84,17 +92,33 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Port), S["The port must be between 1 and 65535."]);
         }
 
-        var moved = !CredentialDestination.IsSameServer(existing?.Host, existing?.Port, model.Host, model.Port, DefaultPort);
+        var connection = existing ?? new FtpConnectionMetadata();
+        var moved = !CredentialDestination.IsSameServer(connection.Host, connection.Port, model.Host, model.Port, DefaultPort);
+        var lessProtected = !moved && FileTransferDestination.IsLessProtected(connection.EncryptionMode, connection.ValidateAnyCertificate, model.EncryptionMode, model.ValidateAnyCertificate);
 
         // An anonymous connection sends no password, so the one of the previous server is dropped without asking for it.
-        var storedPassword = moved && string.IsNullOrWhiteSpace(model.Username) ? null : existing?.Password;
+        var isAnonymous = string.IsNullOrWhiteSpace(model.Username);
+        var savedPassword = record.GetStoredSecret(nameof(connection.Password), connection.Password);
+        var storedPassword = lessProtected || (moved && isAnonymous) ? default : savedPassword;
+        var password = await CredentialEditor.ApplySecretAsync(context, _serviceProvider, FtpResourceConstants.DataProtectionPurpose, storedPassword, model.Password, moved, Prefix, nameof(model.Password), S, requiredMessage: null, model.RemovePassword);
 
-        var connection = existing ?? new FtpConnectionMetadata();
+        // Whoever weakens the connection could read the saved password on its way to the server.
+        if (lessProtected &&
+            !isAnonymous &&
+            !model.RemovePassword &&
+            savedPassword.IsSet &&
+            !password.IsSet &&
+            context.Updater.ModelState.GetFieldValidationState($"{Prefix}.{nameof(model.Password)}") != ModelValidationState.Invalid)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["The connection is less protected than before, so enter the password again. The saved one is only sent over a connection as protected as the one it was entered for."]);
+        }
+
+        record.SetSecretName(nameof(connection.Password), password.SecretName);
 
         connection.Host = model.Host?.Trim();
         connection.Port = model.Port;
         connection.Username = FileTransferFields.Trimmed(model.Username);
-        connection.Password = CredentialEditor.ApplySecret(context, _dataProtectionProvider, FtpResourceConstants.DataProtectionPurpose, storedPassword, model.Password, moved, Prefix, nameof(model.Password), S);
+        connection.Password = password.ProtectedValue;
         connection.EncryptionMode = FileTransferFields.Trimmed(model.EncryptionMode);
         connection.DataConnectionType = FileTransferFields.Trimmed(model.DataConnectionType);
         connection.ValidateAnyCertificate = model.ValidateAnyCertificate;

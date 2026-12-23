@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.OrchardCore.DataConnectors.Http;
@@ -12,6 +13,8 @@ namespace CrestApps.OrchardCore.DataConnectors.Services;
 /// </summary>
 public static class DataConnectionSecretDestinations
 {
+    private const string ProtectionMarker = "\u001fprotection ";
+
     /// <summary>
     /// Gets where each secret of a connection is sent, as its connector names the places.
     /// </summary>
@@ -43,7 +46,18 @@ public static class DataConnectionSecretDestinations
     }
 
     /// <summary>
-    /// Removes the stored secrets a change of the connection would send to another place than before.
+    /// Adds to a place how well the connection protects the secrets on their way there, for a connector with settings that
+    /// weaken it, such as one that turns encryption off. A stored secret is then kept while the place stays the same and the
+    /// protection doesn't get weaker; a stronger one never asks for the secret again.
+    /// </summary>
+    /// <param name="place">The place a secret is sent to.</param>
+    /// <param name="level">The protection of the connection; a higher level protects more.</param>
+    /// <returns>The place to return from <see cref="IDataConnector.GetSecretDestinations"/>.</returns>
+    public static string WithProtection(string place, int level)
+        => string.Create(CultureInfo.InvariantCulture, $"{place}{ProtectionMarker}{level}");
+
+    /// <summary>
+    /// Removes the stored secrets a change of the connection would send to another place than before, or there less protected.
     /// </summary>
     /// <param name="secretManager">The manager of the connection's secrets.</param>
     /// <param name="connection">The changed connection.</param>
@@ -65,7 +79,7 @@ public static class DataConnectionSecretDestinations
         var names = GetStoredNames(connection)
             .Where(name => secretManager.Has(connection, name) &&
                 after.TryGetValue(name, out var next) &&
-                !(before.TryGetValue(name, out var current) && string.Equals(current, next, StringComparison.OrdinalIgnoreCase)))
+                !(before.TryGetValue(name, out var current) && IsKept(current, next)))
             .ToArray();
 
         foreach (var name in names)
@@ -128,8 +142,34 @@ public static class DataConnectionSecretDestinations
         }
     }
 
+    private static bool IsKept(string current, string next)
+    {
+        if (string.Equals(current, next, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return TrySplitProtection(current, out var currentPlace, out var currentLevel) &&
+            TrySplitProtection(next, out var nextPlace, out var nextLevel) &&
+            string.Equals(currentPlace, nextPlace, StringComparison.OrdinalIgnoreCase) &&
+            nextLevel >= currentLevel;
+    }
+
+    // The last marker is the one the connector added: the place may hold text a person entered.
+    private static bool TrySplitProtection(string destination, out string place, out int level)
+    {
+        var index = destination?.LastIndexOf(ProtectionMarker, StringComparison.Ordinal) ?? -1;
+
+        place = index < 0 ? null : destination[..index];
+        level = 0;
+
+        return index >= 0 && int.TryParse(destination.AsSpan(index + ProtectionMarker.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out level);
+    }
+
+    // Every name as it is stored: a connection may hold a secret under two names that differ only in case.
     private static IEnumerable<string> GetStoredNames(DataConnection connection)
-        => connection.Secrets?.Keys ?? Enumerable.Empty<string>();
+        => (connection.Secrets?.Keys ?? Enumerable.Empty<string>())
+            .Union(connection.SecretNames?.Keys ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
 
     private static string GetServer(string address)
         => Uri.TryCreate(address?.Trim(), UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.IdnHost)

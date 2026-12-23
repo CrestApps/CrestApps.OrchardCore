@@ -217,6 +217,7 @@ public sealed class AIApiKeyIdentityTests
             services.GetRequiredService<AIServiceIdentityRoles>(),
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = editor, RequestServices = services } },
             Mock.Of<IAIProfileManager>(),
+            services.GetRequiredService<IAuthorizationService>(),
             UtcClock(),
             Mock.Of<INotifier>(),
             Microsoft.Extensions.Options.Options.Create(new AIToolDefinitionOptions()),

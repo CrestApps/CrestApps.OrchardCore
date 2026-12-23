@@ -27,6 +27,11 @@ public sealed class AchReturnImportResult
     public int Corrected { get; set; }
 
     /// <summary>
+    /// Gets or sets how many of the corrected bank accounts must be checked before money goes to them.
+    /// </summary>
+    public int AccountsToCheck { get; set; }
+
+    /// <summary>
     /// Gets or sets how many notices of change wait to be applied.
     /// </summary>
     public int Pending { get; set; }

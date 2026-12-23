@@ -8,6 +8,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.DataSources.Deployments;
 using CrestApps.OrchardCore.AI.DataSources.Recipes;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
@@ -124,6 +125,44 @@ public sealed class AIDataSourceRecipeKeyTests
         Assert.Contains("AzureAISearchSourceMetadata.ApiKey", warnings[0], StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Verifies that a data source keeps the secret it names when a recipe leaves it out, though its handler replaces the
+    /// stored settings, that the secret stays with its server, and that a new key of the recipe replaces it.
+    /// </summary>
+    [Theory]
+    [InlineData(AzureAddress, null, null, "Search.ApiKey", 0)]
+    [InlineData(AzureAddress, null, "Other.ApiKey", "Other.ApiKey", 0)]
+    [InlineData(AzureAddress, "new-key", null, null, 0)]
+    [InlineData(OtherServer, null, null, null, 1)]
+    [InlineData(OtherServer, null, "Search.ApiKey", "Search.ApiKey", 0)]
+    public async Task ANamedSecret_StaysWithItsServer(string endpoint, string apiKey, string namedInRecipe, string expected, int reported)
+    {
+        // Arrange
+        var dataSource = CreateDataSource(AIDataSourceSourceTypes.AzureAISearch);
+        dataSource.Put(new AzureAISearchSourceMetadata { Endpoint = AzureAddress, AuthenticationType = AzureAISearchSourceMetadata.ApiKeyAuthenticationType, IndexName = "hotels" });
+        dataSource.SetSecretName("ApiKey", "Search.ApiKey");
+        var metadata = new JsonObject { ["Endpoint"] = endpoint, ["AuthenticationType"] = AzureAISearchSourceMetadata.ApiKeyAuthenticationType, ["IndexName"] = "hotels" };
+        var properties = new JsonObject { [nameof(AzureAISearchSourceMetadata)] = metadata };
+
+        if (apiKey is not null)
+        {
+            metadata["ApiKey"] = apiKey;
+        }
+
+        if (namedInRecipe is not null)
+        {
+            properties[nameof(SecretReferences)] = new JsonObject { ["Names"] = new JsonObject { ["ApiKey"] = namedInRecipe } };
+        }
+
+        // Act
+        var warnings = await ImportAsync(dataSource, properties);
+
+        // Assert
+        Assert.Equal(expected, dataSource.GetStoredSecret("ApiKey", null).SecretName);
+        Assert.Equal(apiKey, dataSource.GetOrCreate<AzureAISearchSourceMetadata>().ApiKey);
+        Assert.Equal(reported, warnings.Count);
+    }
+
     [Fact]
     public async Task ANewDataSource_IsNotGivenAProtectedKey()
     {
@@ -204,6 +243,38 @@ public sealed class AIDataSourceRecipeKeyTests
         Assert.Equal(Stored, dataSource.GetOrCreate<AzureAISearchSourceMetadata>().ApiKey);
         Assert.Equal("Renamed", dataSource.DisplayText);
         Assert.Empty(warnings);
+    }
+
+    /// <summary>
+    /// Verifies that settings the recipe brings twice, under names that differ only in letter case, are checked as the store
+    /// reads them.
+    /// </summary>
+    [Fact]
+    public async Task SettingsBroughtTwice_AreCheckedAsTheyAreStored()
+    {
+        // Arrange
+        var dataSource = CreateDataSource(AIDataSourceSourceTypes.AzureAISearch);
+        dataSource.Put(new AzureAISearchSourceMetadata { Endpoint = AzureAddress, AuthenticationType = AzureAISearchSourceMetadata.ApiKeyAuthenticationType, IndexName = "hotels" });
+        dataSource.SetSecretName("ApiKey", "Search.ApiKey");
+
+        static JsonObject Settings(string endpoint) => new()
+        {
+            ["Endpoint"] = endpoint,
+            ["AuthenticationType"] = AzureAISearchSourceMetadata.ApiKeyAuthenticationType,
+            ["IndexName"] = "hotels",
+        };
+
+        // Act
+        var warnings = await ImportAsync(dataSource, new JsonObject
+        {
+            [nameof(AzureAISearchSourceMetadata)] = Settings(AzureAddress),
+            ["azureaisearchsourcemetadata"] = Settings(OtherServer),
+        });
+
+        // Assert
+        Assert.Equal(OtherServer, dataSource.GetOrCreate<AzureAISearchSourceMetadata>().Endpoint);
+        Assert.Null(dataSource.GetStoredSecret("ApiKey", null).SecretName);
+        Assert.Single(warnings);
     }
 
     private static async Task<(AzureAISearchSourceMetadata Metadata, List<string> Warnings)> ImportAzureAsync(string endpoint, string apiKey)

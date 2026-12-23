@@ -44,7 +44,11 @@ They are set by the **Set Conversation Variables** task, by a starting handler, 
 
 ## Liquid in the system message
 
-`AIConversationLiquidCompletionContextBuilderHandler` renders the composed system message as Liquid when it contains Liquid markup. The template values are `Variables`, `Conversation` (an `AIConversationTemplateModel`), `Session`, `Profile`, `Contact` and each entry of `Values`. A template that fails to render is logged and used as written.
+`AIConversationLiquidCompletionContextBuilderHandler` renders the author's own instructions inside the composed system message: the system message of the profile or of the chat interaction. What other handlers add, such as the note about a contact, stays as written, because it may repeat braces a customer typed.
+
+The template values are `Variables`, `Conversation` (an `AIConversationTemplateModel`), `Session`, `Profile`, `Contact` and each entry of `Values`.
+
+`IAIProfileTextRenderer` renders the instructions, and the opening message and prompt template of a profile too. It allows the standard Liquid filters and `date`, `format_date`, `local`, `utc` and `t`. Orchard Core's other filters, such as `users_by_name` and `query`, are not available: a person who may edit profiles would otherwise read records they have no permission for. Instructions that use another filter, or don't parse, are used as written and the reason is logged.
 
 ## Tools on automated conversations
 

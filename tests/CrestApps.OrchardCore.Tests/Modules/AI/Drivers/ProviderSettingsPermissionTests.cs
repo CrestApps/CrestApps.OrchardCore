@@ -37,12 +37,12 @@ public sealed class ProviderSettingsPermissionTests
         var driver = new ClaudeSettingsDisplayDriver(
             _httpContextAccessor,
             isAllowed ? TestSecurity.Granting(ClaudePermissionProvider.ManageClaudeSettings) : TestSecurity.Granting(AIPermissions.ManageAIProfiles),
-            new EphemeralDataProtectionProvider(),
+            SecretServices.Create(new EphemeralDataProtectionProvider()),
             null,
             new PassThroughStringLocalizer<ClaudeSettingsDisplayDriver>());
 
         // Act
-        var result = await driver.UpdateAsync(Mock.Of<ISite>(), settings, PostedFormUpdateModel.CreateContext(new ClaudeSettingsViewModel()));
+        var result = await driver.UpdateAsync(new SiteSettings(), settings, PostedFormUpdateModel.CreateContext(new ClaudeSettingsViewModel()));
 
         // Assert
         Assert.Equal(isAllowed, result is not null);
@@ -61,14 +61,14 @@ public sealed class ProviderSettingsPermissionTests
         var driver = new CopilotSettingsDisplayDriver(
             _httpContextAccessor,
             isAllowed ? TestSecurity.Granting(CopilotPermissionProvider.ManageCopilotSettings) : TestSecurity.Granting(AIPermissions.ManageAIProfiles),
-            new EphemeralDataProtectionProvider(),
+            SecretServices.Create(new EphemeralDataProtectionProvider()),
             null,
             Mock.Of<IOptionsUpdateNotifier>(),
             new PassThroughHtmlLocalizer<CopilotSettingsDisplayDriver>(),
             new PassThroughStringLocalizer<CopilotSettingsDisplayDriver>());
 
         // Act
-        var result = await driver.UpdateAsync(Mock.Of<ISite>(), settings, PostedFormUpdateModel.CreateContext(new CopilotSettingsViewModel()));
+        var result = await driver.UpdateAsync(new SiteSettings(), settings, PostedFormUpdateModel.CreateContext(new CopilotSettingsViewModel()));
 
         // Assert
         Assert.Equal(isAllowed, result is not null);

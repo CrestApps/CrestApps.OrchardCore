@@ -124,8 +124,13 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
             var moved = ToolInstanceCredentialServers.HasAlgoliaMoved(stored.ApplicationId, algolia.ApplicationId);
             var isRemoved = false;
 
-            algolia.ApiKey = GetSecretToSave(DocumentationToolConstants.AlgoliaDataProtectionPurpose, stored.ApiKey, algolia.ApiKey, moved, ref isRemoved);
+            algolia.ApiKey = GetCredentialsInSecrets(json).Contains(nameof(algolia.ApiKey))
+                ? null
+                : GetSecretToSave(DocumentationToolConstants.AlgoliaDataProtectionPurpose, stored.ApiKey, algolia.ApiKey, moved, ref isRemoved);
             instance.Put(algolia);
+
+            // A secret the tool names is a stored credential too.
+            isRemoved |= instance.RemoveMovedSecretNames(json, _ => moved).Count > 0;
 
             LogRemoved(instance, isRemoved);
         }
@@ -142,14 +147,22 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
         var passwordMoved = ToolInstanceCredentialServers.HasPasswordMoved(stored, settings.BaseUrl, settings.AuthenticationType, settings.TokenEndpoint);
         var isRemoved = false;
 
-        settings.ApiKey = GetHttpSecretToSave(stored.ApiKey, settings.ApiKey, moved, ref isRemoved);
-        settings.BearerToken = GetHttpSecretToSave(stored.BearerToken, settings.BearerToken, moved, ref isRemoved);
-        settings.Password = GetHttpSecretToSave(stored.Password, settings.Password, passwordMoved, ref isRemoved);
-        settings.ClientSecret = GetHttpSecretToSave(stored.ClientSecret, settings.ClientSecret, moved, ref isRemoved);
+        // A secret the update names takes the place of the stored value.
+        var named = GetCredentialsInSecrets(json);
+
+        settings.ApiKey = named.Contains(nameof(settings.ApiKey)) ? null : GetHttpSecretToSave(stored.ApiKey, settings.ApiKey, moved, ref isRemoved);
+        settings.BearerToken = named.Contains(nameof(settings.BearerToken)) ? null : GetHttpSecretToSave(stored.BearerToken, settings.BearerToken, moved, ref isRemoved);
+        settings.Password = named.Contains(nameof(settings.Password)) ? null : GetHttpSecretToSave(stored.Password, settings.Password, passwordMoved, ref isRemoved);
+        settings.ClientSecret = named.Contains(nameof(settings.ClientSecret)) ? null : GetHttpSecretToSave(stored.ClientSecret, settings.ClientSecret, moved, ref isRemoved);
 
         ApplyHeaders(json, stored, settings, moved, ref isRemoved);
 
         instance.Put(settings);
+
+        // A secret the tool names is a stored credential too.
+        isRemoved |= instance.RemoveMovedSecretNames(
+            json,
+            credential => string.Equals(credential, nameof(settings.Password), StringComparison.OrdinalIgnoreCase) ? passwordMoved : moved).Count > 0;
 
         ApplyParameters(instance, storedParameters, ToolInstanceCredentialServers.HaveParametersMoved(stored, settings.BaseUrl), ref isRemoved);
 
@@ -199,11 +212,12 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
 
         var given = GetMember(GetMember(GetMember(json, nameof(AIToolInstance.Properties)), nameof(HttpApiRequestToolSettings)), nameof(HttpApiRequestToolSettings.DefaultHeaders));
 
-        foreach (var name in settings.DefaultHeaders.Keys.ToArray())
+        foreach (var (name, value) in settings.DefaultHeaders.ToArray())
         {
+            // A value counts as given only when the tool got it: one under a name in another letter case may not be merged.
             if (!stored.DefaultHeaders.TryGetValue(name, out var storedValue) ||
                 string.IsNullOrWhiteSpace(storedValue) ||
-                !string.IsNullOrWhiteSpace(GetMember(given, name)?.ToString()))
+                (!string.IsNullOrWhiteSpace(value) && string.Equals(GetMember(given, name)?.ToString(), value, StringComparison.Ordinal)))
             {
                 continue;
             }
@@ -219,6 +233,9 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
             }
         }
     }
+
+    private static HashSet<string> GetCredentialsInSecrets(JsonObject json)
+        => SecretReferencesExtensions.GetCredentialsInSecrets(GetMember(json, nameof(AIToolInstance.Properties)) as JsonObject).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private string GetHttpSecretToSave(string stored, string value, bool moved, ref bool isRemoved)
         => GetSecretToSave(HttpApiRequestToolConstants.DataProtectionPurpose, stored, value, moved, ref isRemoved);

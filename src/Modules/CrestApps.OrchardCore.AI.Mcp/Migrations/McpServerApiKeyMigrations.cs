@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using CrestApps.OrchardCore.AI.Mcp.Services;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Data.Migration;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Settings;
@@ -20,7 +22,10 @@ internal sealed class McpServerApiKeyMigrations : DataMigration
     [SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Orchard Core looks the create step up as a public instance method.")]
     public int Create()
     {
-        ShellScope.AddDeferredTask(scope => McpServerApiKeys.ProtectStoredKeyAsync(scope.ServiceProvider.GetRequiredService<ISiteService>()));
+        ShellScope.AddDeferredTask(scope => McpServerApiKeys.ProtectStoredKeyAsync(
+            scope.ServiceProvider.GetRequiredService<ISiteService>(),
+            scope.ServiceProvider.GetRequiredService<IDataProtectionProvider>(),
+            scope.ServiceProvider.GetRequiredService<ILogger<McpServerApiKeyMigrations>>()));
 
         return 1;
     }

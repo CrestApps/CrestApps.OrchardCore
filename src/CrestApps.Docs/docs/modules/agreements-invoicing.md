@@ -55,7 +55,7 @@ Amounts are `decimal`, rounded to the currency's own precision, halves away from
 - **Prorated lines** (`ProRata` `Daily`) are billed by the day: the amount through a day is the period's amount times the days so far over the days of the period, rounded, and a part is the difference between two such amounts. The parts of a period always add up to the whole.
 - **Other lines** are billed whole, once per period, however few days it covers, and are never credited. A period that runs past the end of a renewed agreement is billed by the renewal, when it bills the same line for that whole period. When it doesn't, because it has no such line, or bills it by the day or for another length of time, each of the two bills its own days.
 - **Quantities** from a quantity source are read when the period is first billed and kept. While one can't be read, the line waits and the agreement's page says so.
-- **Taxes** follow the product a line sells: its tax category, or not taxable (`TaxationPart`). A top-up is a service.
+- **Taxes** are those the line says (`TaxCategoryCode`, `TaxTreatment`), which a [proposal](proposals.md) writes as they were signed. Otherwise they follow the product the line sells: its tax category, or not taxable (`TaxationPart`). Recurring lines and top-ups are services.
 - **Lines below zero** come off an invoice whose sum is above zero. An invoice of zero or less is never made: the discount waits for the next one.
 - **Currency** is the agreement's own, and is fixed by its first charge. An older agreement with prices and no currency isn't billed, and its card says so: Invoicing's default currency is never taken for it. Changing it afterwards stops the billing with a message.
 
@@ -112,7 +112,7 @@ A charge that waited for a payment method, or was given up for want of one, is m
 
 ### Sending
 
-An invoice of an agreement collected by hand is sent when it is issued, when the settings say so, and one whose automatic charge is taken off or waits for paused reminders is sent then. `AgreementBillingInvoice.SendOnUtc` says when it is sent next, and each billing run sends what is due:
+An invoice of an agreement collected by hand is sent when it is issued, when the settings say so, and one whose automatic charge is taken off or waits for paused reminders is sent then. So is a draft left for the account an agreement had before, when billing issues it: that account pays it by hand, however the agreement is collected now. One that somebody issued already is theirs to send. `AgreementBillingInvoice.SendOnUtc` says when it is sent next, and each billing run sends what is due:
 
 - One with a payment in flight ([`IPaymentsInFlight`](transactions.md)), for the whole or for a part of its payment schedule, waits: the payment clears, or the invoice is sent on the next run after it fell through.
 - One that couldn't be sent, such as while the mail server is down, is tried again after 1, 4, 12, 24 and 48 hours, and then left to people. Each failed try is in the log. One without an e-mail address is tried once, which tells staff of it.
@@ -152,6 +152,10 @@ var result = await billing.StartAsync(agreement.ItemId);
 | `BillAgainAsync(agreementId, invoiceId)` | Bills again what a void invoice asked for, once |
 | `SyncDueAsync()` | Every agreement that needs it; the **Agreement billing** background task runs it hourly |
 | `FindAsync(agreementId)` | The billing record, or `null` |
+
+### What an agreement will be billed
+
+`IAgreementBillingForecaster.ForecastAsync(agreement, until)` tells what an agreement comes to before it exists: each charge of its recurring lines until a day, and what a whole period of each line comes to, without tax, the tax and together. It asks the billing's own reader, invoice lines, taxes and calculator, so don't work these out a second time. It saves nothing, uses today's count for a counted line, and says in `Problems` why something can't be billed. Taxes are at today's rates.
 
 `IAgreementBillingObserver` hears `OnPaymentSetupMissingAsync`, `OnPaymentSetupCompletedAsync`, `OnOverdueAsync` (with the invoice) and `OnPaymentsCurrentAsync` (nothing is overdue any more), each at least once, so do nothing the second time.
 

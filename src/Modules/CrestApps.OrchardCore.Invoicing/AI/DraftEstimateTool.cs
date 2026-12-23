@@ -203,7 +203,7 @@ internal sealed class DraftEstimateTool : InvoiceAIToolBase
             return "Nothing was drafted: give the currency, a three-letter code such as USD. The site has no default invoice currency, and an estimate without one can't be sent.";
         }
 
-        await InvoiceCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), estimate, settings, issueDate: null, cancellationToken);
+        await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), estimate, settings, issueDate: null, cancellationToken);
 
         var validation = await estimates.ValidateAsync(estimate, cancellationToken);
 

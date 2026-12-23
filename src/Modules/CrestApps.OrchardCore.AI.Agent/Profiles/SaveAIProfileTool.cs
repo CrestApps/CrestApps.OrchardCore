@@ -247,7 +247,7 @@ public sealed class SaveAIProfileTool : AIFunction
             return "Nothing was saved: a new profile needs a title.";
         }
 
-        if (await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, name, cancellationToken) is not null)
+        if (await profileManager.FindProfileOrAgentByNameAsync(name, cancellationToken) is not null)
         {
             return $"Nothing was saved: another profile is named '{name}'. Pick another technical name, or update that profile by its ID.";
         }
@@ -346,7 +346,7 @@ public sealed class SaveAIProfileTool : AIFunction
             return "Nothing was saved: a new profile needs a title.";
         }
 
-        if (await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, profile.Name, cancellationToken) is not null)
+        if (await profileManager.FindProfileOrAgentByNameAsync(profile.Name, cancellationToken) is not null)
         {
             return $"Nothing was saved: another profile is named '{profile.Name}'. Pick another technical name.";
         }
@@ -387,6 +387,7 @@ public sealed class SaveAIProfileTool : AIFunction
             templateId = template.ItemId,
             toolNames = capabilities.ToolNames.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
             agentNames = capabilities.AgentNames.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
+            leftOut = AIProfileTemplateProfileFactory.GetLeftOut(profile, template),
             editPath = AIProfileToolSupport.GetProfileEditPath(services, profile.ItemId),
         });
     }

@@ -20,6 +20,7 @@ using CrestApps.OrchardCore.AI.Mcp.Migrations;
 using CrestApps.OrchardCore.AI.Mcp.Recipes;
 using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
@@ -61,6 +62,9 @@ public sealed class Startup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Runs before the handler AddCoreAIMcpClient adds.
+        services.AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionSignInHandler>();
+
         services
             .AddCoreAIMcpClient(includeStdIoTransport: false)
             .AddCoreAIMcpClientStoresYesSql()
@@ -76,6 +80,7 @@ public sealed class Startup : StartupBase
             .AddPermissionProvider<McpConnectionAccessPermissionsProvider>()
             .AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionHandler>()
             .AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionAccessChangeHandler>()
+            .AddScoped<ICatalogEntryHandler<McpConnection>, ImportedCredentialHandler<McpConnection>>()
             .AddDisplayDriver<McpConnection, McpConnectionDisplayDriver>()
             .AddDisplayDriver<McpConnection, SseMcpConnectionDisplayDriver>()
             .AddDisplayDriver<McpConnection, McpConnectionAccessDisplayDriver>()
@@ -196,7 +201,8 @@ public sealed class McpServerStartup : StartupBase
         services.RemoveAll<IAuthorizationMiddlewareResultHandler>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler>(serviceProvider => new McpAuthorizationResultHandler(CreatePreviousResultHandler(serviceProvider, previousResultHandler)));
 
-        // Register API key authentication scheme.
+        // Register API key authentication scheme. The key kept in a secret is read once for the tenant every few seconds.
+        services.AddSingleton<McpServerApiKeyCache>();
         services.AddAuthentication()
             .AddScheme<McpApiKeyAuthenticationOptions, McpApiKeyAuthenticationHandler>(
                 McpApiKeyAuthenticationDefaults.AuthenticationScheme, options => { });
@@ -215,6 +221,7 @@ public sealed class McpServerStartup : StartupBase
         services.AddNavigationProvider<McpResourcesAdminMenu>()
             .AddScoped<ICatalogEntryHandler<McpResource>, McpResourceHandler>()
             .AddScoped<ICatalogEntryHandler<McpResource>, McpResourceAccessChangeHandler>()
+            .AddScoped<ICatalogEntryHandler<McpResource>, ImportedCredentialHandler<McpResource>>()
             .AddDisplayDriver<McpResource, McpResourceDisplayDriver>()
             .AddDisplayDriver<McpResource, McpResourceAccessDisplayDriver>();
 
@@ -342,7 +349,7 @@ public sealed class McpResourceDeploymentsStartup : StartupBase
 /// Registers services and configuration for the McpContentResource feature.
 /// </summary>
 [Feature(McpPermissions.Feature.Server)]
-[RequireFeatures(OrchardCoreFeatureIds.ContentManagement)]
+[RequireFeatures(OrchardCoreFeatureIds.Contents)]
 public sealed class McpContentResourceStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -361,7 +368,7 @@ public sealed class McpContentResourceStartup : StartupBase
         services.AddCoreAIMcpResourceType<ContentByIdResourceTypeHandler>(ContentByIdResourceTypeHandler.TypeName, entry =>
         {
             entry.DisplayName = S["Content item"];
-            entry.Description = S["Retrieves a specific content item by its ID or version ID."];
+            entry.Description = S["Retrieves a specific content item the caller may view, by its ID or version ID."];
             entry.SupportedVariables =
             [
                 new McpResourceVariable("contentItemId") { Description = S["The content item ID to retrieve."] },
@@ -372,7 +379,7 @@ public sealed class McpContentResourceStartup : StartupBase
         services.AddCoreAIMcpResourceType<ContentByTypeResourceTypeHandler>(ContentByTypeResourceTypeHandler.TypeName, entry =>
         {
             entry.DisplayName = S["Content type"];
-            entry.Description = S["Lists all published content items of a given content type."];
+            entry.Description = S["Lists the published content items of a given content type that the caller may view."];
             entry.SupportedVariables =
             [
                 new McpResourceVariable("contentType") { Description = S["The content type to query."] },
@@ -452,7 +459,7 @@ public sealed class McpMediaResourceStartup : StartupBase
         services.AddCoreAIMcpResourceType<MediaResourceTypeHandler>(MediaResourceTypeHandler.TypeName, entry =>
         {
             entry.DisplayName = S["Media"];
-            entry.Description = S["Reads files from Orchard Core's media store."];
+            entry.Description = S["Reads files the caller may view from Orchard Core's media store."];
             entry.SupportedVariables =
             [
                 new McpResourceVariable("path") { Description = S["The media path to read."] },

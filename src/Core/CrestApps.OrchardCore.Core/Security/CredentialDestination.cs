@@ -35,6 +35,17 @@ public static class CredentialDestination
     }
 
     /// <summary>
+    /// Whether a stored credential would be sent to another server than before. Unlike <see cref="IsSameServer(string, string)"/>,
+    /// a first address counts too: nobody knows which server a credential stored without an address was entered for.
+    /// </summary>
+    /// <param name="currentAddress">The stored address, or a blank one when none is stored.</param>
+    /// <param name="newAddress">The new address.</param>
+    /// <returns><see langword="true"/> when the server changes or gets its first address.</returns>
+    public static bool IsAnotherServer(string currentAddress, string newAddress)
+        => !IsSameServer(currentAddress, newAddress) ||
+            (string.IsNullOrWhiteSpace(currentAddress) && !string.IsNullOrWhiteSpace(newAddress));
+
+    /// <summary>
     /// Whether two hosts and ports are the same server.
     /// </summary>
     /// <param name="currentHost">The stored host, or a blank one when none is stored yet.</param>

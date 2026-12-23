@@ -52,13 +52,26 @@ internal static class AgreementInvoiceBuilder
             return false;
         }
 
+        WriteLines(invoice, agreement, items);
+
+        return true;
+    }
+
+    /// <summary>
+    /// Adds a line for each item, whatever they come to.
+    /// </summary>
+    /// <param name="invoice">The invoice.</param>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="items">The items.</param>
+    public static void WriteLines(Invoice invoice, Agreement agreement, IReadOnlyCollection<AgreementBillingItem> items)
+    {
         foreach (var item in items)
         {
             var charge = item.Charge;
             charge.InvoiceId = invoice.ItemId;
             charge.LineId = IdGenerator.GenerateId();
 
-            invoice.Lines.Add(new DocumentLine
+            invoice.Lines.Add(AgreementProductTax.WriteAgreed(item.Terms, new DocumentLine
             {
                 Id = charge.LineId,
                 Kind = charge.Kind switch
@@ -78,10 +91,8 @@ internal static class AgreementInvoiceBuilder
                 ServiceEnd = charge.ServiceEnd,
                 SourceType = AgreementsConstants.RecordKind,
                 SourceId = agreement.ItemId + "|" + charge.Key,
-            });
+            }));
         }
-
-        return true;
     }
 
     /// <summary>

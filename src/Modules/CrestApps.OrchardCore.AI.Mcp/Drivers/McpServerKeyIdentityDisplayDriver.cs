@@ -120,5 +120,5 @@ public sealed class McpServerKeyIdentityDisplayDriver : SiteDisplayDriver<McpSer
     /// <param name="settings">The settings.</param>
     /// <returns>A text that changes when either changes.</returns>
     internal static string GetKeyWork(McpServerSettings settings)
-        => settings is null ? string.Empty : $"{settings.AuthenticationType}|{McpServerApiKeys.GetHash(settings)}";
+        => settings is null ? string.Empty : $"{settings.AuthenticationType}|{McpServerApiKeys.GetHash(settings)}|{settings.ApiKeySecretName}";
 }

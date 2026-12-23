@@ -308,6 +308,12 @@ public sealed class AIToolAccessChangeRecorder
 
             var (stored, posted) = GetLevels(hadBefore ? old : null, hasAfter ? current : null);
 
+            // An editor writes out the rule of a record that never had one. The default it writes changes nobody's access.
+            if (before is not null && !hadBefore && stored is { } unset && posted is { } written && IsSameAccess(unset, written))
+            {
+                continue;
+            }
+
             yield return new AccessDifference(
                 new AIToolAccessChangeRecord
                 {
@@ -321,6 +327,12 @@ public sealed class AIToolAccessChangeRecorder
                 posted);
         }
     }
+
+    // The kind has to be the same too: the baseline of a tool instance knows none, so a first rule that sets one is recorded.
+    private static bool IsSameAccess(AIToolAccessLevel left, AIToolAccessLevel right)
+        => left.Kind == right.Kind &&
+            AIToolAccessRuleEditor.GetLoosening(left, right) == AIToolAccessLoosening.None &&
+            AIToolAccessRuleEditor.GetLoosening(right, left) == AIToolAccessLoosening.None;
 
     // A change with nothing known before compares with the setting's baseline: what applies when it is not set.
     private static (AIToolAccessLevel? Stored, AIToolAccessLevel? Posted) GetLevels(AIToolAccessSnapshot? before, AIToolAccessSnapshot? after)

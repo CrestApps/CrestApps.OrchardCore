@@ -1,3 +1,5 @@
+using CrestApps.Core.AI.Extensions;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Authorization;
 using OrchardCore.Deployment;
@@ -7,7 +9,8 @@ using OrchardCore.Workflows;
 namespace CrestApps.OrchardCore.AI.Agent.Workflows.Access;
 
 /// <summary>
-/// Checks what saving a workflow from a recipe needs: the permission to import and the one to manage workflows.
+/// Checks what saving a workflow from a recipe needs: the permission to import, the one to manage workflows, and the one to
+/// view secrets when the recipe names a secret.
 /// </summary>
 internal sealed class ImportWorkflowPolicy : AllPermissionsPolicy
 {
@@ -25,4 +28,17 @@ internal sealed class ImportWorkflowPolicy : AllPermissionsPolicy
 
     /// <inheritdoc/>
     protected override IEnumerable<Permission> OtherPermissions => [WorkflowsPermissions.ManageWorkflows];
+
+    /// <inheritdoc/>
+    public override async ValueTask<AIToolAccessDecision> AuthorizeAsync(AIToolAccessContext context, CancellationToken cancellationToken = default)
+    {
+        var decision = await base.AuthorizeAsync(context, cancellationToken);
+
+        if (!decision.IsAllowed || !context.Arguments.TryGetFirstString("recipe", out var recipe))
+        {
+            return decision;
+        }
+
+        return await WorkflowSecretReferences.AuthorizeAsync(AuthorizationService, context, WorkflowSecretReferences.Parse(recipe));
+    }
 }

@@ -1,6 +1,8 @@
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Agreements.ViewModels;
+using CrestApps.OrchardCore.Taxation.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -27,6 +29,7 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
     private readonly IStringLocalizerFactory _localizerFactory;
     private readonly LinkGenerator _linkGenerator;
     private readonly IContentManager _contentManager;
+    private readonly IEnumerable<INamedCatalog<TaxCategory>> _taxCategories;
 
     internal readonly IStringLocalizer S;
 
@@ -37,10 +40,12 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
         IStringLocalizerFactory localizerFactory,
         LinkGenerator linkGenerator,
         IContentManager contentManager,
+        IEnumerable<INamedCatalog<TaxCategory>> taxCategories,
         IStringLocalizer<AgreementAdditionsDisplayDriver> stringLocalizer)
     {
         _linkGenerator = linkGenerator;
         _contentManager = contentManager;
+        _taxCategories = taxCategories;
         _sources = sources;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
@@ -93,6 +98,13 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
                 addition.ProRata = row.ProRata;
                 addition.Start = row.Start;
                 addition.End = row.End;
+                addition.TaxCategoryCode = string.IsNullOrWhiteSpace(row.TaxCategoryCode) ? null : row.TaxCategoryCode;
+
+                if (addition.TaxTreatment != row.TaxTreatment)
+                {
+                    addition.TaxTreatment = row.TaxTreatment;
+                    addition.TaxTreatmentReason = null;
+                }
 
                 return addition;
             })];
@@ -115,6 +127,8 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
             model.Rows = [.. (agreement.Additions ?? []).Select(ToRow)];
             model.RowKeys = postedKeys;
             model.Sources = [.. _sources.Select(source => new SelectListItem(_localizerFactory.Localize(source.DisplayName).Value, source.Kind))];
+
+            model.TaxCategories = await GetTaxCategoriesAsync(model.Rows);
 
             // The product picker searches Products' catalog; without the Products feature the route is missing and a
             // line keeps the product it has.
@@ -152,7 +166,33 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
             ProRata = addition.ProRata,
             Start = addition.Start,
             End = addition.End,
+            TaxCategoryCode = addition.TaxCategoryCode,
+            TaxTreatment = addition.TaxTreatment,
         };
+
+    // Those of the Taxation feature, and one a line still has though it was deleted.
+    private async Task<IReadOnlyList<SelectListItem>> GetTaxCategoriesAsync(IEnumerable<AdditionRowViewModel> rows)
+    {
+        if (_taxCategories.FirstOrDefault() is not { } catalog)
+        {
+            return [];
+        }
+
+        var items = (await catalog.GetAllAsync())
+            .Where(category => !string.IsNullOrEmpty(category.Code))
+            .OrderBy(category => category.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(category => new SelectListItem(string.IsNullOrEmpty(category.Name) ? category.Code : category.Name, category.Code))
+            .ToList();
+
+        items.AddRange(rows
+            .Select(row => row.TaxCategoryCode)
+            .Where(code => !string.IsNullOrEmpty(code) && !items.Exists(item => string.Equals(item.Value, code, StringComparison.Ordinal)))
+            .Distinct(StringComparer.Ordinal)
+            .ToList()
+            .Select(code => new SelectListItem(code, code)));
+
+        return items;
+    }
 
     private async Task<bool> CanSeeMoneyAsync()
         => await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);

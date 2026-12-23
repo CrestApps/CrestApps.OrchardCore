@@ -457,7 +457,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Voice.Services
                     CrestApps.OrchardCore.Omnichannel.Voice.Services.ITurnBasedCallerKeys callerKeys,
                     CrestApps.OrchardCore.Omnichannel.Voice.Services.IAIVoiceSessionTracker sessionTracker,
                     CrestApps.OrchardCore.Omnichannel.Voice.Services.IAIVoiceCallShutdown callShutdown,
-                    OrchardCore.Liquid.ILiquidTemplateManager liquidTemplateManager,
+                    CrestApps.OrchardCore.AI.Core.Services.IAIProfileTextRenderer textRenderer,
                     CrestApps.Core.AI.Tooling.IToolRegistry toolRegistry,
                     CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelConversationContextFactory conversationContextFactory,
                     CrestApps.OrchardCore.Omnichannel.Voice.Services.IAIVoiceCallCommands voiceCallCommands,

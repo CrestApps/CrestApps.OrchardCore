@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI;
 using CrestApps.OrchardCore.AI.AuditTrail;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -239,7 +240,7 @@ public sealed class AuditTrailAIToolAuditSinkTests
     public async Task TheAuditTrail_ShowsWhatAnAIToolsEventRecorded()
     {
         // Arrange
-        var driver = new AIToolsAuditTrailEventDisplayDriver();
+        var driver = new AIToolsAuditTrailEventDisplayDriver(new PassThroughStringLocalizer<AIToolsAuditTrailEventDisplayDriver>());
         var call = new AuditTrailEvent { Category = AIToolsAuditTrailEvents.CategoryName };
         call.Put(new AIToolAuditData { ToolName = "refundOrder", Outcome = nameof(AIToolAuditOutcome.Denied), Reason = "call_access" });
         var change = new AuditTrailEvent { Category = AIToolsAuditTrailEvents.CategoryName };

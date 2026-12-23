@@ -40,6 +40,9 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
     // How long a charge waits for another payment of the same balance before a person is asked to look at it.
     private static readonly TimeSpan _longestWait = TimeSpan.FromHours(24);
 
+    // A check of a payment method takes a few banking days, such as with small deposits. Then a person is asked to look at it.
+    private static readonly TimeSpan _longestSuspension = TimeSpan.FromDays(7);
+
     private readonly ITransactionManager _transactionManager;
     private readonly ITransactionCommandService _commands;
     private readonly IDistributedLock _distributedLock;
@@ -161,6 +164,8 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 ProcessingAttemptId = transaction.AutoCharge?.ProcessingAttemptId,
                 WaitingSinceUtc = waiting?.WaitingSinceUtc,
                 WaitingReportedUtc = waiting?.WaitingReportedUtc,
+                SuspendedSinceUtc = waiting?.SuspendedSinceUtc,
+                SuspensionReportedUtc = waiting?.SuspensionReportedUtc,
                 PlannedUtc = request.PlannedUtc,
             };
             transaction.AutoCollection = new TransactionAutoCollection
@@ -184,19 +189,22 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
 
         var result = await WithTransactionAsync(transactionId, async (transaction, result) =>
         {
+            if (!TransactionStateMachine.CanRecordPayment(transaction) || transaction.OutstandingAmount <= 0m)
+            {
+                // Paid or closed meanwhile: there is nothing left to charge. The charge that paid it, such as the scheduled
+                // one this waited for, took itself off the transaction.
+                var isScheduled = transaction.AutoCharge is not null;
+
+                transaction.AutoCharge = null;
+
+                return isScheduled;
+            }
+
             if (transaction.AutoCharge is not { } scheduled)
             {
                 result.Fail(S["No charge of a saved payment method is scheduled on this transaction."]);
 
                 return false;
-            }
-
-            if (!TransactionStateMachine.CanRecordPayment(transaction) || transaction.OutstandingAmount <= 0m)
-            {
-                // Paid or closed meanwhile: there is nothing left to charge.
-                transaction.AutoCharge = null;
-
-                return true;
             }
 
             // A charge that was in flight and has ended by now is this charge's outcome: it is recorded, and the schedule
@@ -358,6 +366,17 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
             charge.WaitingReportedUtc = null;
         }
 
+        if (charged.IsMethodSuspended)
+        {
+            charge.SuspendedSinceUtc ??= now;
+            await ReportSuspensionAsync(transaction, charge, cancellationToken);
+        }
+        else
+        {
+            charge.SuspendedSinceUtc = null;
+            charge.SuspensionReportedUtc = null;
+        }
+
         if (charged.ChargeStatus == SavedPaymentMethodChargeStatus.Pending)
         {
             // The charge keeps its place and its retries, and nothing new is charged: it is looked at again until the
@@ -382,6 +401,14 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         charge.ProcessingAttemptId = null;
         charge.ProcessingSinceUtc = null;
         charge.LastAttemptUtc = now;
+
+        if (charged.ChargeStatus == SavedPaymentMethodChargeStatus.Declined && charged.FailureKind == PaymentFailureKinds.AmountChanged)
+        {
+            ChargeTheRest(transaction, charge, result, now);
+
+            return true;
+        }
+
         charge.Attempts += charged.ChargeStatus == SavedPaymentMethodChargeStatus.Declined ? 1 : 0;
 
         switch (charged.ChargeStatus)
@@ -403,7 +430,8 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 charge.LastFailure = failure;
 
                 // Charged before its day because the payer asked: it isn't late, so the day it was planned for is its retry.
-                if (charge.PlannedUtc is { } plannedUtc && plannedUtc > now && !NeedsNewMethod(charged.FailureKind))
+                // One that may not be repeated has none.
+                if (charge.PlannedUtc is { } plannedUtc && plannedUtc > now && charged.FailureKind != PaymentFailureKinds.NotRepeatable && !NeedsNewMethod(charged.FailureKind))
                 {
                     charge.Attempts = 0;
                     charge.NextAttemptUtc = plannedUtc;
@@ -443,6 +471,26 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         return true;
     }
 
+    // The payer paid a part another way while the charge was on its way, so it ended before it took anything. Nobody hears
+    // of a failure and no retry is used up. The next run charges what is owed then, and checks as for every charge that the
+    // payer allowed it; when they didn't, the balance is handed to them and a person is told why.
+    private void ChargeTheRest(Transaction transaction, TransactionAutoCharge charge, SavedPaymentMethodChargeResult result, DateTime now)
+    {
+        if (!TransactionStateMachine.CanRecordPayment(transaction) || transaction.OutstandingAmount <= 0m)
+        {
+            transaction.AutoCharge = null;
+
+            return;
+        }
+
+        charge.LastFailure = null;
+        charge.NextAttemptUtc = charge.PlannedUtc is { } plannedUtc && plannedUtc > now ? plannedUtc : now.Add(_transientRetryDelay);
+        charge.PlannedUtc = null;
+        result.NextAttemptUtc = charge.NextAttemptUtc;
+
+        AddNote(transaction, S["The balance changed before {0} was charged, so nothing was taken from it. What is still owed is charged next.", transaction.AutoCollection?.PaymentMethodDescription ?? S["the saved payment method"].Value].Value);
+    }
+
     private static bool NeedsNewMethod(string failureKind)
         => failureKind is PaymentFailureKinds.MethodInvalid or PaymentFailureKinds.AuthorizationRevoked;
 
@@ -474,6 +522,33 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
         }, cancellationToken))
         {
             charge.WaitingReportedUtc = now;
+        }
+    }
+
+    // The charge goes on by itself once the payment method is checked, but nothing says that anyone finishes the check.
+    private async Task ReportSuspensionAsync(Transaction transaction, TransactionAutoCharge charge, CancellationToken cancellationToken)
+    {
+        var now = _clock.UtcNow;
+
+        if (charge.SuspensionReportedUtc.HasValue ||
+            now - charge.SuspendedSinceUtc < _longestSuspension ||
+            _serviceProvider.GetService<IPaymentIssueRecorder>() is not { } recorder)
+        {
+            return;
+        }
+
+        if (await recorder.RecordAsync(new PaymentIssue
+        {
+            Kind = PaymentIssueKinds.AutoChargeFailed,
+            Message = S["The saved payment method for {0} is still being checked after a week, so it hasn't been charged. Finish the check and the charge is tried again by itself, or cancel the charge and ask the payer to pay another way.", transaction.Title].Value,
+            ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
+            ReferenceId = transaction.ItemId,
+            Amount = transaction.OutstandingAmount,
+            Currency = transaction.Currency,
+            CreatedUtc = now,
+        }, cancellationToken))
+        {
+            charge.SuspensionReportedUtc = now;
         }
     }
 

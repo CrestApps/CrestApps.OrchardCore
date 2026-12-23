@@ -17,6 +17,7 @@ using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Services;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -250,7 +251,7 @@ public sealed class AIDataSourceToolTests
     public async Task Save_RenamesADataSourceImportedWithoutItsKey(string authenticationType, string endpoint, bool isSaved)
     {
         // Arrange: an export leaves the key out, and a person enters it on the data source's page.
-        var handler = new AzureAISearchAIDataSourceSourceHandler(new EphemeralDataProtectionProvider(), NullLogger<AzureAISearchAIDataSourceSourceHandler>.Instance, Mock.Of<IDataConnectionResolver>());
+        var handler = new AzureAISearchAIDataSourceSourceHandler(SecretServices.Create(new EphemeralDataProtectionProvider()), NullLogger<AzureAISearchAIDataSourceSourceHandler>.Instance, Mock.Of<IDataConnectionResolver>());
         var services = BuildServices(configure: collection => collection.AddKeyedSingleton<IAIDataSourceSourceHandler>(AIDataSourceSourceTypes.AzureAISearch, handler));
         var dataSource = AddLockedDataSource();
         dataSource.Source = AIDataSourceSourceTypes.AzureAISearch;
@@ -277,7 +278,7 @@ public sealed class AIDataSourceToolTests
     public async Task AMissingElasticsearchCredential_CountsAsEntered_WhenTheCopyIsValidated(string authenticationType, string userName, string apiKeyId)
     {
         // Arrange
-        var handler = new ElasticsearchAIDataSourceSourceHandler(new EphemeralDataProtectionProvider(), Options.Create(new ElasticsearchDataSourceOptions()), NullLogger<ElasticsearchAIDataSourceSourceHandler>.Instance, Mock.Of<IDataConnectionResolver>());
+        var handler = new ElasticsearchAIDataSourceSourceHandler(SecretServices.Create(new EphemeralDataProtectionProvider()), Options.Create(new ElasticsearchDataSourceOptions()), NullLogger<ElasticsearchAIDataSourceSourceHandler>.Instance, Mock.Of<IDataConnectionResolver>());
         var copy = new AIDataSource { Source = AIDataSourceSourceTypes.Elasticsearch };
         copy.Put(new ElasticsearchSourceMetadata { Url = "https://search.example.com", IndexName = "docs", AuthenticationType = authenticationType, Username = userName, ApiKeyId = apiKeyId });
         var validation = new ValidationResultDetails();

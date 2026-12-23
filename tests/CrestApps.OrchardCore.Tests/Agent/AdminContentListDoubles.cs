@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Agent;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -51,5 +52,6 @@ internal static class AdminContentListDoubles
 
         services.AddSingleton<IContentsAdminListFilterParser>(new DefaultContentsAdminListFilterParser(builder.Build()));
         services.AddSingleton(queryService.Object);
+        services.AddSingleton(new CallerContentsListQuery(services));
     }
 }

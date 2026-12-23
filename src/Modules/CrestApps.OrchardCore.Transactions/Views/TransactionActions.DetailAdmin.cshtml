@@ -51,6 +51,7 @@
                         @T["A payment of {0} {1} started on {2} is being processed. It can take a few days to clear. Reminders and late fees wait until it clears or fails.", inFlight.Currency, CurrencyScale.Format(inFlight.ExpectedAmount + inFlight.ExpectedTaxAmount, inFlight.Currency), (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(inFlight.CreatedUtc, DateTimeKind.Utc))).DateTime.ToString("g")]
                     }
                 </p>
+                <p class="mb-1">@T["Recording a payment, a credit or a write-off here does not stop it. If the money of both arrives, the payer paid twice, so cancel it first or wait for its outcome."]</p>
                 @if (canCloseAsNotTaken)
                 {
                     <p class="text-muted mb-1">@T["If the provider's dashboard shows that no money was taken, close the payment so the balance can be paid again."]</p>
@@ -114,7 +115,7 @@
                 {
                     <p class="text-muted mb-1">@T["This is the payer's default payment method. If another one is the default on that day, that one is charged."]</p>
                 }
-                @if (autoCharge.WaitingSinceUtc.HasValue && !isProcessing)
+                @if ((autoCharge.WaitingSinceUtc ?? autoCharge.SuspendedSinceUtc).HasValue && !isProcessing)
                 {
                     <p class="text-muted mb-1">@T["The last try waited: {0}", autoCharge.LastFailure]</p>
                 }

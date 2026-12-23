@@ -131,7 +131,7 @@ Use **Charge now** to collect a payment before its due date, or to retry a decli
 1. Click **Charge now** on the payment.
 2. The confirmation names the amount, the card and the payment. Click **Charge now** to charge the card immediately, or **Don't charge**.
 
-The page then says whether the payment was charged and received, or that it was sent to the card and is still being confirmed. If the card is declined, the reason appears under the payment and in **History**. A declined early charge leaves the payment on its schedule: it is still charged on its due date.
+The page then says whether the payment was charged and received, or that it was sent to the card and is still being confirmed. If the card is declined, the reason appears under the payment and in **History**. A declined early charge leaves the payment on its schedule: it is still charged on its due date. If the customer paid it themselves just before your charge, the page says that the payment doesn't need collecting, and the card isn't charged.
 
 ### Cancel a plan
 

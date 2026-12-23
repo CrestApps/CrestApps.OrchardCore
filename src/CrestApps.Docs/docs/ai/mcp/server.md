@@ -135,7 +135,7 @@ For deployment scenarios, the same options can be set in `appsettings.json`, whi
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `AuthenticationType` | `string` | `OpenId` | Authentication type: `OpenId`, `ApiKey`, or `None` |
-| `ApiKey` | `string` | `null` | API key for `ApiKey` authentication. A key set here is compared as given and wins over the key set on the settings page. |
+| `ApiKey` | `string` | `null` | API key for `ApiKey` authentication. A key set here is compared as given and wins over the key of the settings page, which keeps only the hash of its key or reads it from an [Orchard Core secret](../../modules/credentials-and-secrets.md). A secret is read again every 5 seconds, so a changed key is used within 5 seconds |
 | `RequireAccessPermission` | `bool` | `true` | Whether to require the `AccessMcpServer` permission in `OpenId` mode |
 | `ExposeAllTools` | `bool` | `false` | When `true`, every non-hidden tool and tool instance is exposed except destructive and security ones, which `Tools` must still name. A tool or instance that requires approval is never exposed |
 | `Tools` | `string[]` | `[]` | The allow-list of tool and tool instance names exposed when `ExposeAllTools` is `false`. Matching is case-insensitive |
@@ -360,9 +360,9 @@ The system automatically constructs the full URI by prepending the scheme and a 
 | Type | Supported Variables | Description |
 |------|---------------------|-------------|
 | **File** (`file`) | `{providerName}`, `{fileName}` | Files from the tenant's `App_Data/Sites/{tenant}/McpFiles` folder, or from a named file provider a module registers (see below) |
-| **Media** (`media`) | `{path}` | Orchard Core media library files |
-| **Content item** (`content-item`) | `{contentItemId}`, `{contentItemVersionId}` | Fetch a specific content item by ID or version |
-| **Content type** (`content-type`) | `{contentType}` | List all published content items of a type |
+| **Media** (`media`) | `{path}` | Orchard Core media library files the caller may view. The folder permissions are checked while the **Secure Media** feature is on; without it, media files are public. |
+| **Content item** (`content-item`) | `{contentItemId}`, `{contentItemVersionId}` | Fetch a specific content item the caller may view, by ID or version. Drafts and older versions need the permission to preview or edit the item. |
+| **Content type** (`content-type`) | `{contentType}` | List the published content items of a type that the caller may view |
 | **Recipe schema** (`recipe-schema`) | *(none)* | Full JSON schema for all recipe steps |
 | **Recipe step schema** (`recipe-step-schema`) | `{stepName}` | JSON schema for a specific recipe step |
 | **Recipe** (`recipe`) | `{recipeName}` | Recipe content by name |

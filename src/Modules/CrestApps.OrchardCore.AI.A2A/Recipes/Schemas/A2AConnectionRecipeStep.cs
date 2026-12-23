@@ -31,6 +31,7 @@ public sealed class A2AConnectionRecipeStep : IRecipeStep
             .Description("Connection metadata grouped by metadata object name. Known built-in metadata currently lives under A2AConnectionMetadata, and extra objects are allowed for future extensions.")
             .Properties(
                 ("A2AConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildA2AConnectionMetadataSchema()),
+                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema(AIConnectionMetadataSchemaBuilders.ConnectionCredentials)),
                 ("A2AConnectionAccessMetadata", AIToolAccessRecipeSchemas.BuildConnectionAccessSchema("Who may call the connection's remote agents, what they do and whether each call needs an approval. A connection without it needs its own permission (AccessA2AConnection_{id}) and is External.")))
             .AdditionalProperties(true);
 

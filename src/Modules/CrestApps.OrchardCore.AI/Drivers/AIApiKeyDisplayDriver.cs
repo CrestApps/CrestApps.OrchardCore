@@ -1,10 +1,14 @@
+using System.Security.Claims;
+using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Calendars;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -32,6 +36,7 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
     private readonly AIServiceIdentityRoles _serviceIdentityRoles;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAIProfileManager _profileManager;
+    private readonly IAuthorizationService _authorizationService;
     private readonly ILocalClock _localClock;
     private readonly INotifier _notifier;
     private readonly AIToolDefinitionOptions _toolDefinitions;
@@ -45,6 +50,7 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
     /// <param name="serviceIdentityRoles">Decides the roles a server key may act as, and which of them the editor may choose.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor, for the person who saves the key.</param>
     /// <param name="profileManager">Lists the profiles a browser key may chat with.</param>
+    /// <param name="authorizationService">Decides which of those profiles the person who saves the key may query.</param>
     /// <param name="localClock">Shows and reads the expiry in the site's time zone.</param>
     /// <param name="notifier">Warns when a browser key opens a profile with tools not safe for visitors.</param>
     /// <param name="toolDefinitions">The registered tools.</param>
@@ -54,6 +60,7 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
         AIServiceIdentityRoles serviceIdentityRoles,
         IHttpContextAccessor httpContextAccessor,
         IAIProfileManager profileManager,
+        IAuthorizationService authorizationService,
         ILocalClock localClock,
         INotifier notifier,
         IOptions<AIToolDefinitionOptions> toolDefinitions,
@@ -63,6 +70,7 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
         _serviceIdentityRoles = serviceIdentityRoles;
         _httpContextAccessor = httpContextAccessor;
         _profileManager = profileManager;
+        _authorizationService = authorizationService;
         _localClock = localClock;
         _notifier = notifier;
         _toolDefinitions = toolDefinitions.Value;
@@ -155,13 +163,18 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
             }
         }
 
+        var origins = (model.AllowedOrigins ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var lockedProfileIds = key.Kind == AIApiKeyKind.Browser
+            ? await CheckProfilesAsync(key, model, expiresUtc, origins, context)
+            : [];
+
         var errors = AIApiKeyValidator.Apply(key, new AIApiKeyValues
         {
             Name = model.Name,
             Enabled = model.Enabled,
             ExpiresUtc = expiresUtc,
-            AllowedOrigins = (model.AllowedOrigins ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-            AllowedProfileIds = model.AllowedProfileIds,
+            AllowedOrigins = origins,
+            AllowedProfileIds = (model.AllowedProfileIds ?? []).Union(lockedProfileIds, StringComparer.Ordinal),
             Scopes = model.Scopes,
             Roles = model.Roles,
         }, S);
@@ -174,7 +187,8 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
         // A browser key is public: whoever opens the page that carries it can chat with its profiles.
         if (context.Updater.ModelState.IsValid && key.Kind == AIApiKeyKind.Browser && key.Enabled)
         {
-            foreach (var profileId in key.AllowedProfileIds ?? [])
+            // The editor isn't told about a profile they may not query.
+            foreach (var profileId in (key.AllowedProfileIds ?? []).Except(lockedProfileIds, StringComparer.Ordinal))
             {
                 var profile = await _profileManager.FindByIdAsync(profileId);
                 var notSafe = profile is null ? [] : AIProfileReach.GetNotSafeForVisitors(profile, _toolDefinitions);
@@ -190,6 +204,47 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
 
         return Edit(key, context);
     }
+
+    // A browser key lets anyone chat with its profiles, so only a profile the person saving it may chat with can be added. A
+    // profile saved before that they may not query stays, although the form can't name it, but the key can't open it further.
+    private async Task<IReadOnlyList<string>> CheckProfilesAsync(AIApiKey key, AIApiKeyViewModel model, DateTime? expiresUtc, string[] origins, UpdateEditorContext context)
+    {
+        var user = _httpContextAccessor.HttpContext?.User;
+        var saved = context.IsNew ? [] : key.AllowedProfileIds?.ToArray() ?? [];
+        var added = (model.AllowedProfileIds ?? [])
+            .Where(id => !string.IsNullOrEmpty(id))
+            .Except(saved, StringComparer.Ordinal)
+            .ToArray();
+
+        foreach (var profileId in added)
+        {
+            // The same answer whether the profile is missing or not allowed, so an ID can't be guessed.
+            if (await _profileManager.FindByIdAsync(profileId) is not { } profile || !await CanQueryAsync(user, profile))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.AllowedProfileIds), S["You can't add this profile. A browser key may only name profiles you may chat with yourself."]);
+
+                break;
+            }
+        }
+
+        var locked = await AIApiKeyProfileLock.GetLockedProfileIdsAsync(_authorizationService, _profileManager, user, saved);
+
+        if (locked.Count > 0)
+        {
+            foreach (var field in AIApiKeyProfileLock.GetWidenedFields(key, model.Enabled, expiresUtc, origins))
+            {
+                context.Updater.ModelState.AddModelError(
+                    Prefix,
+                    field == nameof(AIApiKeyValues.ExpiresUtc) ? nameof(model.Expires) : field,
+                    S["The key names a profile you may not chat with, so you can't open it further: add a web site, enable it again or make it last longer. Ask someone who may chat with all its profiles."]);
+            }
+        }
+
+        return locked;
+    }
+
+    private Task<bool> CanQueryAsync(ClaimsPrincipal user, AIProfile profile)
+        => _authorizationService.AuthorizeAsync(user ?? new ClaimsPrincipal(new ClaimsIdentity()), AIPermissions.QueryAnyAIProfile, profile);
 
     private static void Populate(AIApiKey key, BuildEditorContext context, AIApiKeyViewModel model)
     {
@@ -213,7 +268,23 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
             .Order(StringComparer.OrdinalIgnoreCase)
             .Select(role => new SelectListItem(role, role, model.Roles.Contains(role, StringComparer.OrdinalIgnoreCase)))
             .ToList();
-        model.AvailableProfiles = (await _profileManager.GetAllAsync())
+
+        var user = _httpContextAccessor.HttpContext?.User;
+        var profiles = new List<AIProfile>();
+
+        foreach (var profile in await _profileManager.GetAllAsync())
+        {
+            if (await CanQueryAsync(user, profile))
+            {
+                profiles.Add(profile);
+            }
+            else if (model.AllowedProfileIds.Contains(profile.ItemId))
+            {
+                model.HiddenProfileCount++;
+            }
+        }
+
+        model.AvailableProfiles = profiles
             .OrderBy(profile => profile.DisplayText ?? profile.Name, StringComparer.OrdinalIgnoreCase)
             .Select(profile => new SelectListItem(profile.DisplayText ?? profile.Name, profile.ItemId, model.AllowedProfileIds.Contains(profile.ItemId)))
             .ToList();

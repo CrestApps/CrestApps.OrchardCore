@@ -101,6 +101,10 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
         }
 
         /// <inheritdoc/>
+        protected override IReadOnlyList<string> SearchedColumns
+            => [nameof(BillableItemIndex.Description), nameof(BillableItemIndex.PartyName)];
+
+        /// <inheritdoc/>
         public async Task<IReadOnlyList<BillableItem>> ListUnbilledAsync(Parties.Models.PartyRef party, string currency, DateOnly? through, CancellationToken cancellationToken = default)
         {
             if (party.IsEmpty)

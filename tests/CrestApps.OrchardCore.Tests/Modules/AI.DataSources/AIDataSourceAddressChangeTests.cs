@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.DataSources;
 
@@ -47,13 +48,13 @@ public sealed class AIDataSourceAddressChangeTests
             ApiKey = Protect(Stored),
         });
 
-        var driver = new AzureAISearchAIDataSourceDisplayDriver(_protection, CreatePicker(), new PassThroughStringLocalizer<AzureAISearchAIDataSourceDisplayDriver>());
+        var driver = new AzureAISearchAIDataSourceDisplayDriver(SecretServices.Create(_protection), CreatePicker(), new PassThroughStringLocalizer<AzureAISearchAIDataSourceDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new EditAzureAISearchAIDataSourceViewModel
         {
             Endpoint = endpoint,
             AuthenticationType = AzureAISearchSourceMetadata.ApiKeyAuthenticationType,
             IndexName = "hotels",
-            ApiKey = apiKey,
+            ApiKey = new SecretInputViewModel { Value = apiKey },
         });
 
         // Act
@@ -76,7 +77,7 @@ public sealed class AIDataSourceAddressChangeTests
         // Act
         var moved = await SaveElasticsearchAsync(authenticationType, new() { Url = Url }, new() { Url = "https://other.example.net:9200/a" });
         var samePath = await SaveElasticsearchAsync(authenticationType, new() { Url = Url }, new() { Url = "https://search.example.com:9200/b" });
-        var newSecret = await SaveElasticsearchAsync(authenticationType, new() { Url = Url }, new() { Url = "https://other.example.net:9200/a", Password = "new", ApiKey = "new", Base64ApiKey = "new" });
+        var newSecret = await SaveElasticsearchAsync(authenticationType, new() { Url = Url }, new() { Url = "https://other.example.net:9200/a", Password = NewSecret(), ApiKey = NewSecret(), Base64ApiKey = NewSecret() });
 
         // Assert
         AssertSaved(moved.Context, field, saves: false);
@@ -138,13 +139,16 @@ public sealed class AIDataSourceAddressChangeTests
         posted.Username = "elastic";
         posted.ApiKeyId = "id";
 
-        var driver = new ElasticsearchAIDataSourceDisplayDriver(_protection, Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
+        var driver = new ElasticsearchAIDataSourceDisplayDriver(SecretServices.Create(_protection), Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(posted);
 
         await driver.UpdateAsync(dataSource, context);
 
         return (context, dataSource.GetOrCreate<ElasticsearchSourceMetadata>());
     }
+
+    private static SecretInputViewModel NewSecret()
+        => new() { Value = "new" };
 
     private static string GetEnvironmentType(string cloudId)
         => cloudId is null ? ElasticsearchSourceMetadata.SelfManagedEnvironmentType : ElasticsearchSourceMetadata.CloudHostedEnvironmentType;

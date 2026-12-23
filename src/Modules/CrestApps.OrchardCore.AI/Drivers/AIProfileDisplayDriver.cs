@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.ViewModels;
+using CrestApps.OrchardCore.Core.Liquid;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -14,7 +15,6 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
-using OrchardCore.Liquid;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
@@ -25,7 +25,6 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
     private static readonly LocalizationSource _parametersSource = LocalizationSource.Create<AIProfileDisplayDriver>("Parameters");
 
     private readonly IAIProfileStore _profileStore;
-    private readonly ILiquidTemplateManager _liquidTemplateManager;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly DefaultAIOptions _defaultAIOptions;
@@ -37,7 +36,6 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
     /// Initializes a new instance of the <see cref="AIProfileDisplayDriver"/> class.
     /// </summary>
     /// <param name="profileStore">The store for retrieving AI profiles.</param>
-    /// <param name="liquidTemplateManager">The Liquid template manager for template validation.</param>
     /// <param name="defaultAIOptions">The default AI configuration options.</param>
     /// <param name="orchestratorOptions">The orchestrator configuration options.</param>
     /// <param name="authorizationService">The authorization service for permission checks.</param>
@@ -45,7 +43,6 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
     /// <param name="stringLocalizer">The string localizer for this driver.</param>
     public AIProfileDisplayDriver(
         IAIProfileStore profileStore,
-        ILiquidTemplateManager liquidTemplateManager,
         IOptions<DefaultAIOptions> defaultAIOptions,
         IOptions<OrchestratorOptions> orchestratorOptions,
         IAuthorizationService authorizationService,
@@ -53,7 +50,6 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
         IStringLocalizer<AIProfileDisplayDriver> stringLocalizer)
     {
         _profileStore = profileStore;
-        _liquidTemplateManager = liquidTemplateManager;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
         _defaultAIOptions = defaultAIOptions.Value;
@@ -236,9 +232,9 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["Prompt template is required."]);
             }
-            else if (!_liquidTemplateManager.Validate(model.PromptTemplate, out _))
+            else if (!RestrictedLiquid.TryValidate(model.PromptTemplate, out var promptTemplateError))
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["Invalid Liquid template used for prompt template."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["The prompt template isn't valid Liquid: {0}", promptTemplateError]);
             }
         }
 
@@ -276,6 +272,10 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
         if (model.ProfileType == AIProfileType.Chat && model.AddInitialPrompt && string.IsNullOrWhiteSpace(metadata.InitialPrompt))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialPrompt), S["An opening message is required when 'Start the conversation automatically' is enabled."]);
+        }
+        else if (!RestrictedLiquid.TryValidate(metadata.InitialPrompt, out var initialPromptError))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialPrompt), S["The opening message isn't valid Liquid: {0}", initialPromptError]);
         }
 
         if (model.ProfileType == AIProfileType.Chat)

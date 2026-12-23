@@ -234,7 +234,7 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
         {
             foreach (var name in pins.Tools.Keys)
             {
-                if (access.GetToolSettings(name) is { } enforced)
+                if (access?.GetToolSettings(name) is { } enforced)
                 {
                     rules[name] = enforced;
                 }

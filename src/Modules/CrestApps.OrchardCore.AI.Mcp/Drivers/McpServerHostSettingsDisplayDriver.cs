@@ -131,6 +131,16 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
         var audienceBefore = settings.OpenIdAudience;
 
         settings.AllowedHosts = SplitLines(hostsModel.AllowedHosts);
+
+        // The page is shared with other AI settings, so a host saved before this check doesn't keep them from being saved.
+        foreach (var host in settings.AllowedHosts.Except(allowedHostsBefore, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!McpProtectedResource.IsHostPattern(host))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(hostsModel.AllowedHosts), S["'{0}' is not a host name. Enter only the name, without a scheme, a port or a path, such as example.com or *.example.com.", host]);
+            }
+        }
+
         settings.AllowedOrigins = [.. SplitLines(hostsModel.AllowedOrigins).Select(origin => origin.TrimEnd('/'))];
 
         foreach (var origin in settings.AllowedOrigins)

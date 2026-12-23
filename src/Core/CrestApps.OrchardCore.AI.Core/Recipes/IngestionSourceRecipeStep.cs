@@ -144,11 +144,16 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
 
         IngestionSourceSecrets.KeepStored(changed, stored);
 
-        var removed = IngestionSourceCredentials.ClearMovedSecrets(stored, changed);
+        IngestionSourceCredentials.ReplaceSecretNames(changed, properties);
+
+        // The names of secrets first: clearing one doesn't change what moves.
+        var removed = IngestionSourceCredentials.ClearMovedSecretNames(stored, changed, properties)
+            .Concat(IngestionSourceCredentials.ClearMovedSecrets(stored, changed))
+            .ToArray();
 
         token[nameof(IngestionSource.Properties)] = changed;
 
-        if (removed.Count > 0)
+        if (removed.Length > 0)
         {
             _logger.LogWarning(
                 "A recipe moved the source '{SourceName}' ({SourceId}) to another server without giving its credential again. The stored {Secrets} was removed, because it is not sent to a new server. Enter the credential of the new server.",

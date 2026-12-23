@@ -209,7 +209,7 @@
 | `dialFromSoftPhone` | Telephony | External | Permission `UseTelephonySoftPhone` |
 | `disableSiteFeature` | AI.Agent | Security | Permission `ManageFeatures` |
 | `disableTenant` | AI.Agent | Security | Permission `ManageTenants` |
-| `discardChildTenant` | TenantHierarchy | Destructive | Policy `CreateOrManageChildTenantPolicy` |
+| `discardChildTenant` | TenantHierarchy | Security | Policy `CreateOrManageChildTenantPolicy` |
 | `discardContentItemDraft` | AI.Agent | Destructive | Policy `DeleteContentItemPolicy` |
 | `disconnectStripe` | Stripe | Security | Permission `ManageStripeSettings` |
 | `dispatchFindTechnician` | Dispatch | Read | Permission `ViewDispatch` |
@@ -219,7 +219,7 @@
 | `draftEstimate` | Invoicing | Write | Permission `ManageEstimates` |
 | `draftInvoice` | Invoicing | Write | Permission `ManageInvoices` |
 | `duplicate_slide` | CrestApps.Core.AI.Documents | - | Anyone |
-| `editWorkflowDraft` | AI.Agent | Write | Permission `ManageWorkflows` |
+| `editWorkflowDraft` | AI.Agent | Write | Policy `EditWorkflowDraftPolicy` |
 | `edit_pdf_content` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `edit_pdf_form` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `edit_pdf_metadata` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
@@ -630,15 +630,15 @@
 | `refundPayment` | Transactions | External | Permission `ManageRefunds` |
 | `regenerateProductFeedKey` | Products | Security | Permission `ManageProductFeeds` |
 | `reloadTenant` | AI.Agent | Write | Permission `ManageTenants` |
-| `removeChildTenant` | TenantHierarchy | Destructive | Permission `RemoveChildTenants` |
+| `removeChildTenant` | TenantHierarchy | Security | Permission `RemoveChildTenants` |
 | `removeContentPartDefinition` | AI.Agent | Destructive | Permission `EditContentTypes` |
 | `removeContentPartField` | AI.Agent | Destructive | Permission `EditContentTypes` |
 | `removeContentTypeDefinition` | AI.Agent | Destructive | Permission `EditContentTypes` |
 | `removeContentTypePart` | AI.Agent | Destructive | Permission `EditContentTypes` |
 | `removeFromAppointmentWaitlist` | Scheduling | Write | Permission `ManageAppointments` |
 | `removeNestedContentItem` | AI.Agent | Destructive | Policy `EditNestedContentItemPolicy` |
-| `removeParentTenant` | TenantHierarchy | Destructive | Permission `ManageTenantHierarchy` |
-| `removeTenant` | AI.Agent | Destructive | Permission `ManageTenants` |
+| `removeParentTenant` | TenantHierarchy | Security | Permission `ManageTenantHierarchy` |
+| `removeTenant` | AI.Agent | Security | Permission `ManageTenants` |
 | `removeTimesheetLine` | Workforce | Destructive | Policy `TeamTimesheetsPolicy` |
 | `removeTimesheetPunch` | Workforce | Destructive | Policy `TeamTimesheetsPolicy` |
 | `remove_pdf_security` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
@@ -766,7 +766,7 @@
 | `search_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
 | `search_user_memories` | CrestApps.Core.AI | - | Anyone |
 | `search_word_document` | CrestApps.Core.AI.Documents.Word | - | Anyone |
-| `sendEmail` | AI.Agent | External | Anyone |
+| `sendEmail` | AI.Agent | External | Policy `SendEmailPolicy` |
 | `sendEstimate` | Invoicing | External | Permission `ManageEstimates` |
 | `sendInvoiceReminder` | Invoicing | External | Permission `ManageInvoices` |
 | `sendInvoiceStatement` | Invoicing | External | Permission `ManageInvoices` |

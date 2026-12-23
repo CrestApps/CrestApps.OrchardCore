@@ -1,3 +1,5 @@
+using OrchardCore.Secrets;
+
 namespace CrestApps.OrchardCore.AI.ViewModels;
 
 /// <summary>
@@ -13,7 +15,7 @@ public class AlgoliaDocumentationToolInstanceViewModel
     /// <summary>
     /// Gets or sets the Algolia search-only API key.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether an API key is already stored for the instance.

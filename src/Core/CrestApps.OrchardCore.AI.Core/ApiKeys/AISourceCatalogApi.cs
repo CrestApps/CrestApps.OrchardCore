@@ -4,6 +4,7 @@ using CrestApps.Core;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -162,7 +163,14 @@ public static class AISourceCatalogApi
 
         body.Remove(nameof(CatalogItem.ItemId));
         var item = await manager.NewAsync(source, body, httpContext.RequestAborted);
-        var validation = await manager.ValidateAsync(AsStored(item), httpContext.RequestAborted);
+        var stored = AsStored(item);
+
+        if (stored.ReferencesOtherSecretsThan(null) && !await MayChooseSecretsAsync(authorizationService, httpContext))
+        {
+            return SecretForbidden();
+        }
+
+        var validation = await manager.ValidateAsync(stored, httpContext.RequestAborted);
 
         if (!validation.Succeeded)
         {
@@ -208,9 +216,14 @@ public static class AISourceCatalogApi
         var current = JsonSerializer.SerializeToNode(item) as JsonObject ?? [];
         var stored = current[nameof(ExtensibleEntity.Properties)]?.DeepClone() as JsonObject;
 
+        // What the caller gives, under the names the record uses, to tell it from what the merge keeps.
+        var given = Merge(new JsonObject { [nameof(ExtensibleEntity.Properties)] = new JsonObject() }, body)[nameof(ExtensibleEntity.Properties)] as JsonObject;
+
         Merge(current, body);
 
         var changed = current[nameof(ExtensibleEntity.Properties)] as JsonObject;
+        IngestionSourceCredentials.ReplaceSecretNames(changed, given);
+
         var movedSecrets = IngestionSourceCredentials.GetMovedSecrets(stored, changed);
 
         // A caller of the API never sees a stored secret, so whoever moves the record may not know it.
@@ -225,7 +238,17 @@ public static class AISourceCatalogApi
 
         var copy = await manager.NewAsync(item.Source, current, httpContext.RequestAborted);
         copy.ItemId = item.ItemId;
-        var validation = await manager.ValidateAsync(AsStored(copy), httpContext.RequestAborted);
+        copy = AsStored(copy);
+
+        // A record that moves to another server sends its secrets there, so keeping one is choosing it again.
+        var known = IngestionSourceCredentials.Moves(stored, changed) ? null : AsStored(item);
+
+        if (copy.ReferencesOtherSecretsThan(known) && !await MayChooseSecretsAsync(authorizationService, httpContext))
+        {
+            return SecretForbidden();
+        }
+
+        var validation = await manager.ValidateAsync(copy, httpContext.RequestAborted);
 
         if (!validation.Succeeded)
         {
@@ -365,6 +388,13 @@ public static class AISourceCatalogApi
             .GroupBy(error => error.MemberNames?.FirstOrDefault() ?? string.Empty)
             .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).ToArray()));
     }
+
+    // Without this check, whoever may manage these records could send any secret of the site to an address of their own.
+    private static Task<bool> MayChooseSecretsAsync(IAuthorizationService authorizationService, HttpContext httpContext)
+        => AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, SecretPermissions.ViewSecrets);
+
+    private static ProblemHttpResult SecretForbidden()
+        => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden", detail: "Naming a secret, or moving a record that uses one to another server, takes the 'View secrets' permission.");
 
     private static ProblemHttpResult Forbidden()
         => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden");

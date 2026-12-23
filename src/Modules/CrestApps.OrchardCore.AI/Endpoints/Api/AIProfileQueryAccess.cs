@@ -25,7 +25,7 @@ internal static class AIProfileQueryAccess
         if (!AIApiKeys.AllowsScope(httpContext.User, AIApiKeys.Scopes.Chat) ||
             !await authorizationService.AuthorizeAsync(httpContext.User, AIPermissions.QueryAnyAIProfile, profile))
         {
-            return TypedResults.Forbid();
+            return TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden");
         }
 
         return profile is null ? TypedResults.NotFound() : null;

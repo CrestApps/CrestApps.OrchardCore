@@ -2,6 +2,7 @@ using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.AI.Handlers;
@@ -69,7 +70,7 @@ internal sealed class AIAgentAccessCompletionContextBuilderHandler : IAICompleti
 
             try
             {
-                var agent = await _profileManager.FindByNameAsync(agentName);
+                var agent = await _profileManager.FindProfileOrAgentByNameAsync(agentName);
 
                 isAllowed = agent is { Type: AIProfileType.Agent } &&
                     await _serviceProvider.IsAIToolOfferedAsync(AIToolAccessSubject.ForAgentProfile(agent));

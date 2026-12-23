@@ -10,10 +10,12 @@ using CrestApps.OrchardCore.AI.FileSources.Sftp.ViewModels;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Sftp.Drivers;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.FileTransfer;
 
@@ -34,7 +36,7 @@ public sealed class FileTransferConnectionSettingsTests
         // Arrange
         var resource = new McpResource { Source = FtpResourceConstants.Type };
         resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", MaxResourceBytes = 1000, MaxFileBytes = 2000 });
-        var driver = new FtpResourceDisplayDriver(_dataProtectionProvider, new PassThroughStringLocalizer<FtpResourceDisplayDriver>());
+        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughStringLocalizer<FtpResourceDisplayDriver>());
         var context = CreateContext(new FtpConnectionFieldsViewModel { Host = "ftp.example.com", Port = 2121 });
 
         // Act
@@ -73,8 +75,8 @@ public sealed class FileTransferConnectionSettingsTests
         // Arrange
         var fileSource = new FileSource { Source = SftpIngestionConnector.ConnectorName };
         fileSource.Put(CreateStoredConnection());
-        var driver = new SftpFileSourceDisplayDriver(_dataProtectionProvider, new PassThroughStringLocalizer<SftpFileSourceDisplayDriver>());
-        var context = CreateContext(new SftpFileSourceViewModel { Host = "sftp.example.com", Username = "deploy", HostKeyFingerprint = OtherFingerprint });
+        var driver = new SftpFileSourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughStringLocalizer<SftpFileSourceDisplayDriver>());
+        var context = CreateContext(new SftpFileSourceViewModel { Host = "sftp.example.com", Username = "deploy", HostKeyFingerprint = OtherFingerprint, Password = new SecretInputViewModel { Value = "entered-again" } });
 
         // Act
         await driver.UpdateAsync(fileSource, context);
@@ -119,9 +121,11 @@ public sealed class FileTransferConnectionSettingsTests
     [InlineData(Fingerprint + ", " + OtherFingerprint)]
     public async Task SftpResource_AcceptsEveryFormTheConnectionCanMatch(string fingerprint)
     {
-        // Arrange
+        // Arrange: another fingerprint would ask for the password again.
         var resource = new McpResource { Source = SftpResourceConstants.Type };
-        resource.Put(CreateStoredConnection());
+        var stored = CreateStoredConnection();
+        stored.HostKeyFingerprint = fingerprint;
+        resource.Put(stored);
 
         // Act
         var context = await SaveResourceAsync(resource, "sftp.example.com", fingerprint);
@@ -148,7 +152,7 @@ public sealed class FileTransferConnectionSettingsTests
 
     private async Task<UpdateEditorContext> SaveResourceAsync(McpResource resource, string host, string fingerprint)
     {
-        var driver = new SftpResourceDisplayDriver(_dataProtectionProvider, new PassThroughStringLocalizer<SftpResourceDisplayDriver>());
+        var driver = new SftpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughStringLocalizer<SftpResourceDisplayDriver>());
         var context = CreateContext(new SftpConnectionFieldsViewModel { Host = host, Username = "deploy", HostKeyFingerprint = fingerprint });
 
         await driver.UpdateAsync(resource, context);

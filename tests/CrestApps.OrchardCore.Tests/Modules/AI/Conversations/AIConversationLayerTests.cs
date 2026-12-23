@@ -1,16 +1,16 @@
-using System.Text.Encodings.Web;
+using System.Text.Json.Nodes;
+using CrestApps.Core;
 using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Handlers;
-using Fluid;
-using Fluid.Values;
+using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
-using OrchardCore.Liquid;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Conversations;
 
@@ -132,60 +132,82 @@ public sealed class AIConversationLayerTests
     }
 
     [Fact]
-    public async Task TemplateProperties_LetASystemMessageReadVariablesAndTheConversation()
+    public async Task Instructions_ReadVariablesTheConversationAndTheContact()
     {
         var session = new AIChatSession { SessionId = "s1" };
         session.SetConversationVariable("first_name", "Ada");
 
-        var properties = AIConversationLiquidCompletionContextBuilderHandler.BuildProperties(
-            new AIConversationContext { Channel = AIConversationChannels.Phone, Session = session },
-            new AIProfile());
+        var contact = new ContentItem { ContentItemId = "c1", ContentType = "Person", DisplayText = "Ada Lovelace" };
+        contact.Content.TitlePart = new JsonObject { ["Title"] = "Countess" };
 
-        var options = TemplateOptions.Default;
+        var message = await RenderAsync(
+            "Hi {{ Variables.first_name }} on {{ Conversation.Channel }}: {{ Contact.DisplayText }}, {{ Contact.Content.TitlePart.Title }}, {{ Session.SessionId }}.",
+            new AIConversationContext { Channel = AIConversationChannels.Phone, Session = session, Contact = contact });
 
-        var parser = new FluidParser();
-        Assert.True(parser.TryParse("Hi {{ Variables.first_name }} on {{ Conversation.Channel }}", out var template, out var error), error);
+        Assert.Equal("Hi Ada on Phone: Ada Lovelace, Countess, s1.", message);
+    }
 
-        var templateContext = new TemplateContext(options);
+    [Theory]
+    [InlineData("{{ 'admin' | users_by_name }}")]
+    [InlineData("{% assign user = 'admin' | users_by_name %}{{ user.Email }}")]
+    [InlineData("{{ 'everyone' | query }}")]
+    [InlineData("Greet {{ broken")]
+    public async Task Instructions_ThatReachTheSite_OrDontParse_AreUsedAsWritten(string instructions)
+        => Assert.Equal(instructions, await RenderAsync(instructions));
 
-        foreach (var (name, value) in properties)
+    [Fact]
+    public async Task Instructions_WithoutLiquid_AreLeftAlone()
+        => Assert.Equal("Be kind.", await RenderAsync("Be kind."));
+
+    [Fact]
+    public async Task OnlyTheAuthorsInstructions_AreRendered()
+    {
+        // The note about a customer, and anything else a handler adds, may repeat braces the customer wrote.
+        var message = await RenderAsync("Answer {{ 7 | times: 6 }}.", before: "Persona {{ 1 | plus: 1 }}\n\n", after: "\n\nNote: {{ 7 | times: 6 }} {{ Contact.DisplayText }}");
+
+        Assert.Equal("Persona {{ 1 | plus: 1 }}\n\nAnswer 42.\n\nNote: {{ 7 | times: 6 }} {{ Contact.DisplayText }}", message);
+    }
+
+    [Fact]
+    public async Task ASystemMessageTheCallerSet_IsNotRendered()
+    {
+        var context = new AICompletionContext { SystemMessage = "Summarize: the customer wrote {{ 7 | times: 6 }}." };
+
+        await Handler().BuiltAsync(new AICompletionContextBuiltContext(Profile("Answer {{ 7 | times: 6 }}."), context));
+
+        Assert.Equal("Summarize: the customer wrote {{ 7 | times: 6 }}.", context.SystemMessage);
+    }
+
+    [Fact]
+    public async Task TheInstructionsOfAChatInteraction_AreRenderedToo()
+    {
+        var context = new AICompletionContext { SystemMessage = "Answer {{ 7 | times: 6 }}." };
+
+        await Handler().BuiltAsync(new AICompletionContextBuiltContext(new ChatInteraction { SystemMessage = "Answer {{ 7 | times: 6 }}." }, context));
+
+        Assert.Equal("Answer 42.", context.SystemMessage);
+    }
+
+    private static async Task<string> RenderAsync(string instructions, AIConversationContext conversation = null, string before = null, string after = null)
+    {
+        var context = new AICompletionContext { SystemMessage = before + instructions + after };
+
+        using (conversation is null ? default(IDisposable) : AIConversationScope.Begin(conversation))
         {
-            templateContext.SetValue(name, value);
+            await Handler().BuiltAsync(new AICompletionContextBuiltContext(Profile(instructions), context));
         }
 
-        Assert.Equal("Hi Ada on Phone", await template.RenderAsync(templateContext));
+        return context.SystemMessage;
     }
 
-    [Fact]
-    public async Task Handler_RendersASystemMessageWithLiquid_AndLeavesPlainTextAlone()
+    private static AIConversationLiquidCompletionContextBuilderHandler Handler()
+        => new(new AIProfileTextRenderer(LiquidTestClocks.In("Europe/Paris"), NullLogger<AIProfileTextRenderer>.Instance));
+
+    private static AIProfile Profile(string instructions)
     {
-        var liquid = new Mock<ILiquidTemplateManager>();
-        liquid.Setup(x => x.RenderStringAsync(It.IsAny<string>(), It.IsAny<TextEncoder>(), It.IsAny<object>(), It.IsAny<IEnumerable<KeyValuePair<string, FluidValue>>>()))
-            .ReturnsAsync("rendered");
+        var profile = new AIProfile { ItemId = "p1", Name = "support" };
+        profile.Put(new AIProfileMetadata { SystemMessage = instructions });
 
-        var handler = new AIConversationLiquidCompletionContextBuilderHandler(liquid.Object, NullLogger<AIConversationLiquidCompletionContextBuilderHandler>.Instance);
-
-        var plain = new AICompletionContext { SystemMessage = "Be kind." };
-        await handler.BuiltAsync(new AICompletionContextBuiltContext(new AIProfile(), plain));
-        Assert.Equal("Be kind.", plain.SystemMessage);
-
-        var templated = new AICompletionContext { SystemMessage = "Greet {{ Variables.first_name }}." };
-        await handler.BuiltAsync(new AICompletionContextBuiltContext(new AIProfile(), templated));
-        Assert.Equal("rendered", templated.SystemMessage);
-    }
-
-    [Fact]
-    public async Task Handler_KeepsTheMessageAsWritten_WhenTheTemplateFails()
-    {
-        var liquid = new Mock<ILiquidTemplateManager>();
-        liquid.Setup(x => x.RenderStringAsync(It.IsAny<string>(), It.IsAny<TextEncoder>(), It.IsAny<object>(), It.IsAny<IEnumerable<KeyValuePair<string, FluidValue>>>()))
-            .ThrowsAsync(new InvalidOperationException("bad template"));
-
-        var handler = new AIConversationLiquidCompletionContextBuilderHandler(liquid.Object, NullLogger<AIConversationLiquidCompletionContextBuilderHandler>.Instance);
-
-        var context = new AICompletionContext { SystemMessage = "Greet {{ broken" };
-        await handler.BuiltAsync(new AICompletionContextBuiltContext(new AIProfile(), context));
-
-        Assert.Equal("Greet {{ broken", context.SystemMessage);
+        return profile;
     }
 }

@@ -1,10 +1,10 @@
 using CrestApps.Core.AI.Copilot.Models;
 using CrestApps.OrchardCore.AI.Chat.Copilot.Services;
+using CrestApps.OrchardCore.AI.Chat.Copilot.Settings;
 using CrestApps.OrchardCore.AI.Chat.Copilot.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -12,6 +12,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Entities;
 using OrchardCore.Environment.Options;
 using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
@@ -30,7 +31,7 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly CopilotCallbackUrlProvider _callbackUrlProvider;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
 
@@ -42,14 +43,14 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
     /// </summary>
     /// <param name="httpContextAccessor">The http context accessor.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="callbackUrlProvider">The callback url provider.</param>
     /// <param name="htmlLocalizer">The html localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public CopilotSettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         CopilotCallbackUrlProvider callbackUrlProvider,
         IOptionsUpdateNotifier optionsUpdateNotifier,
         IHtmlLocalizer<CopilotSettingsDisplayDriver> htmlLocalizer,
@@ -57,7 +58,7 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _callbackUrlProvider = callbackUrlProvider;
         _optionsUpdateNotifier = optionsUpdateNotifier;
         H = htmlLocalizer;
@@ -70,15 +71,21 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
     {
         return Initialize<CopilotSettingsViewModel>("CopilotSettings_Edit", async model =>
         {
+            var secretSettings = site.GetOrCreate<CopilotSecretSettings>();
+            var clientSecret = new StoredSecret(settings.ProtectedClientSecret, secretSettings.ClientSecretSecretName);
+            var apiKey = new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName);
+
             model.AuthenticationType = settings.AuthenticationType;
             model.ClientId = settings.ClientId;
-            model.HasSecret = ProtectedSettingExtensions.HasSecret(settings.ProtectedClientSecret);
+            model.ClientSecret = clientSecret.ToInput();
+            model.HasSecret = clientSecret.IsSet;
             model.ComputedCallbackUrl = await _callbackUrlProvider.GetCallbackUrlAsync();
 
             // BYOK fields
             model.ProviderType = settings.ProviderType;
             model.BaseUrl = settings.BaseUrl;
-            model.HasApiKey = ProtectedSettingExtensions.HasSecret(settings.ProtectedApiKey);
+            model.ApiKey = apiKey.ToInput();
+            model.HasApiKey = apiKey.IsSet;
             model.WireApi = settings.WireApi ?? "completions";
             model.DefaultModel = settings.DefaultModel;
             model.AzureApiVersion = settings.AzureApiVersion;
@@ -124,6 +131,8 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
 
         settings.AuthenticationType = model.AuthenticationType;
 
+        var secretSettings = site.GetOrCreate<CopilotSecretSettings>();
+
         if (settings.AuthenticationType == CopilotAuthenticationType.GitHubOAuth)
         {
             // GitHub OAuth validation
@@ -134,9 +143,13 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.ClientId), S["Client ID is required."]);
             }
 
-            settings.ProtectedClientSecret = _dataProtectionProvider.ApplySecret(ProtectorPurpose, settings.ProtectedClientSecret, model.ClientSecret);
+            var clientSecret = await _serviceProvider.ApplySecretAsync(ProtectorPurpose, new StoredSecret(settings.ProtectedClientSecret, secretSettings.ClientSecretSecretName), model.ClientSecret, context.Updater.ModelState, $"{Prefix}.{nameof(model.ClientSecret)}");
 
-            if (!ProtectedSettingExtensions.HasSecret(settings.ProtectedClientSecret))
+            settings.ProtectedClientSecret = clientSecret.ProtectedValue;
+            secretSettings.ClientSecretSecretName = clientSecret.SecretName;
+            site.Put(secretSettings);
+
+            if (!clientSecret.IsSet)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.ClientSecret), S["Client secret is required."]);
             }
@@ -173,17 +186,22 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
             // server must not hand the key to that server.
             var moved = !string.IsNullOrWhiteSpace(settings.BaseUrl) && !CredentialDestination.IsSameServer(currentBaseUrl, settings.BaseUrl);
 
-            settings.ProtectedApiKey = CredentialEditor.ApplySecret(
+            var apiKey = await CredentialEditor.ApplySecretAsync(
                 context,
-                _dataProtectionProvider,
+                _serviceProvider,
                 ProtectorPurpose,
-                settings.ProtectedApiKey,
+                new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName),
                 model.ApiKey,
                 moved,
                 Prefix,
                 nameof(model.ApiKey),
                 S,
-                isAzure ? S["API key is required for Azure provider."] : null);
+                isAzure ? S["API key is required for Azure provider."] : null,
+                model.RemoveApiKey);
+
+            settings.ProtectedApiKey = apiKey.ProtectedValue;
+            secretSettings.ApiKeySecretName = apiKey.SecretName;
+            site.Put(secretSettings);
 
             if (isAzure && string.IsNullOrWhiteSpace(settings.AzureApiVersion))
             {

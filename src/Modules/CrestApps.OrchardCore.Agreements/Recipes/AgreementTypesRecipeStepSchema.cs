@@ -29,6 +29,7 @@ internal sealed class AgreementTypesRecipeStepSchema : RecipeStepSchemaBase
                             ("Entitlements", AgreementsRecipeSchemas.Entitlements()),
                             ("CoverageRules", AgreementsRecipeSchemas.CoverageRules()),
                             ("Additions", AgreementsRecipeSchemas.Additions()),
+                            ("RenewalPolicy", AgreementsRecipeSchemas.RenewalPolicy()),
                             ("Enabled", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether it is offered.")))
                         .Required("Name", "Kind")
                         .AdditionalProperties(true))

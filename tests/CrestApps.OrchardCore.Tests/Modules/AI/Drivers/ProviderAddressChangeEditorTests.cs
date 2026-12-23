@@ -13,11 +13,14 @@ using CrestApps.Core.AI.Tooling.Instances.Documentation;
 using CrestApps.Core.Azure.Models;
 using CrestApps.OrchardCore.AI.Chat.Claude;
 using CrestApps.OrchardCore.AI.Chat.Claude.Drivers;
+using CrestApps.OrchardCore.AI.Chat.Claude.Settings;
 using CrestApps.OrchardCore.AI.Chat.Claude.ViewModels;
 using CrestApps.OrchardCore.AI.Chat.Copilot;
 using CrestApps.OrchardCore.AI.Chat.Copilot.Drivers;
+using CrestApps.OrchardCore.AI.Chat.Copilot.Settings;
 using CrestApps.OrchardCore.AI.Chat.Copilot.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Tools.Drivers;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.AzureAIInference.Drivers;
@@ -25,6 +28,7 @@ using CrestApps.OrchardCore.AzureAIInference.Models;
 using CrestApps.OrchardCore.AzureAIInference.ViewModels;
 using CrestApps.OrchardCore.Cartesia.Drivers;
 using CrestApps.OrchardCore.Cartesia.ViewModels;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.ElevenLabs.Drivers;
 using CrestApps.OrchardCore.ElevenLabs.ViewModels;
 using CrestApps.OrchardCore.OpenAI.Azure.Drivers;
@@ -32,12 +36,15 @@ using CrestApps.OrchardCore.OpenAI.Azure.ViewModels;
 using CrestApps.OrchardCore.OpenAI.Drivers;
 using CrestApps.OrchardCore.OpenAI.ViewModels;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.SigningKeys;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Moq;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Entities;
 using OrchardCore.Environment.Options;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Drivers;
@@ -64,7 +71,16 @@ public sealed class ProviderAddressChangeEditorTests
     private const string OtherServer = "https://other.example.net/v1";
     private const string KeyField = "ApiKey";
 
+    private const string SecretName = "Provider.ApiKey";
+
     private readonly EphemeralDataProtectionProvider _protection = new();
+    private readonly InMemorySecretManager _secrets = new();
+
+    private string _storedSecretName;
+    private bool _canViewSecrets;
+
+    private IServiceProvider Services
+        => SecretServices.Create(_protection, _secrets, _canViewSecrets);
 
     [Theory]
     [InlineData(OpenAI, OtherServer)]
@@ -162,6 +178,85 @@ public sealed class ProviderAddressChangeEditorTests
         Assert.Equal(saves ? StoredKey : null, saved.ApiKey);
     }
 
+    /// <summary>
+    /// Verifies that a key kept in an Orchard Core secret stays with its server too: moving the address needs the right to
+    /// choose secrets, because whoever owns the new server reads the key.
+    /// </summary>
+    [Theory]
+    [InlineData(OpenAI, false)]
+    [InlineData(OpenAI, true)]
+    [InlineData(Azure, false)]
+    [InlineData(Azure, true)]
+    [InlineData(Inference, false)]
+    [InlineData(Inference, true)]
+    [InlineData(Speech, false)]
+    [InlineData(Speech, true)]
+    [InlineData(Cartesia, false)]
+    [InlineData(Cartesia, true)]
+    [InlineData(ElevenLabs, false)]
+    [InlineData(ElevenLabs, true)]
+    [InlineData(Claude, false)]
+    [InlineData(Claude, true)]
+    [InlineData(CopilotAzure, false)]
+    [InlineData(CopilotAzure, true)]
+    [InlineData(CopilotOpenAI, false)]
+    [InlineData(CopilotOpenAI, true)]
+    public async Task ChangingTheServer_KeepsTheNamedSecret_OnlyForWhoMayViewSecrets(string provider, bool canViewSecrets)
+    {
+        // Arrange
+        await UseStoredSecretAsync(canViewSecrets);
+
+        // Act
+        var saved = await SaveAsync(provider, CurrentAddress, OtherServer, apiKey: null);
+
+        // Assert
+        Assert.Equal(canViewSecrets, saved.IsValid);
+        Assert.Equal(canViewSecrets ? 0 : 1, saved.KeyErrors.Length);
+        Assert.Equal(canViewSecrets ? SecretName : null, saved.SecretName);
+        Assert.Null(saved.ApiKey);
+    }
+
+    [Theory]
+    [InlineData(OpenAI)]
+    [InlineData(Azure)]
+    [InlineData(Inference)]
+    [InlineData(Speech)]
+    [InlineData(Cartesia)]
+    [InlineData(ElevenLabs)]
+    [InlineData(Claude)]
+    [InlineData(CopilotAzure)]
+    [InlineData(CopilotOpenAI)]
+    public async Task ChangingOnlyThePath_KeepsTheNamedSecret_ForEveryEditor(string provider)
+    {
+        // Arrange
+        await UseStoredSecretAsync(canViewSecrets: false);
+
+        // Act
+        var saved = await SaveAsync(provider, CurrentAddress, "https://AI.example.com/v2", apiKey: null);
+
+        // Assert
+        Assert.True(saved.IsValid);
+        Assert.Equal(SecretName, saved.SecretName);
+    }
+
+    [Theory]
+    [InlineData(Azure)]
+    [InlineData(Inference)]
+    [InlineData(Speech)]
+    [InlineData(Claude)]
+    public async Task ChangingTheServer_WithoutUsingAKey_ForgetsTheNamedSecret(string provider)
+    {
+        // Arrange
+        await UseStoredSecretAsync(canViewSecrets: true);
+
+        // Act
+        var saved = await SaveAsync(provider, CurrentAddress, OtherServer, apiKey: null, usesApiKey: false);
+
+        // Assert
+        Assert.True(saved.IsValid);
+        Assert.Null(saved.SecretName);
+    }
+
     [Theory]
     [InlineData("OTHERAPP", false)]
     [InlineData("other.example.net/", false)]
@@ -177,7 +272,7 @@ public sealed class ProviderAddressChangeEditorTests
             ApiKey = _protection.CreateProtector(DocumentationToolConstants.AlgoliaDataProtectionPurpose).Protect(StoredKey),
         });
 
-        var driver = new AlgoliaDocumentationToolInstanceDisplayDriver(_protection, new PassThroughStringLocalizer<AlgoliaDocumentationToolInstanceDisplayDriver>());
+        var driver = new AlgoliaDocumentationToolInstanceDisplayDriver(Services, new PassThroughStringLocalizer<AlgoliaDocumentationToolInstanceDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new AlgoliaDocumentationToolInstanceViewModel { ApplicationId = applicationId, IndexName = "docs" });
 
         // Act
@@ -188,6 +283,13 @@ public sealed class ProviderAddressChangeEditorTests
         Assert.Equal(saves, context.Updater.ModelState.IsValid);
         Assert.Equal(saves, !string.IsNullOrEmpty(settings.ApiKey));
         Assert.Equal(applicationId.Trim(), settings.ApplicationId);
+    }
+
+    private async Task UseStoredSecretAsync(bool canViewSecrets)
+    {
+        await _secrets.SaveSecretAsync(SecretName, new TextSecret { Text = "from-secret" });
+        _storedSecretName = SecretName;
+        _canViewSecrets = canViewSecrets;
     }
 
     private Task<SavedConnection> SaveAsync(string provider, string currentAddress, string address, string apiKey, bool usesApiKey = true)
@@ -210,50 +312,53 @@ public sealed class ProviderAddressChangeEditorTests
     private async Task<SavedConnection> SaveOpenAIAsync(string currentAddress, string address, string apiKey)
     {
         var connection = new AIProviderConnection { Source = OpenAIConstants.ClientName };
-        connection.Put(new OpenAIConnectionMetadata { Endpoint = new Uri(currentAddress), ApiKey = Protect(StoredKey) });
-        var driver = new OpenAIProviderConnectionDisplayDriver(_protection, new PassThroughStringLocalizer<OpenAIProviderConnectionDisplayDriver>());
-        var context = PostedFormUpdateModel.CreateContext(new OpenAIConnectionViewModel { Endpoint = address, ApiKey = apiKey });
+        connection.Put(new OpenAIConnectionMetadata { Endpoint = new Uri(currentAddress), ApiKey = StoredValue() });
+        connection.SetSecretName(KeyField, _storedSecretName);
+        var driver = new OpenAIProviderConnectionDisplayDriver(Services, new PassThroughStringLocalizer<OpenAIProviderConnectionDisplayDriver>());
+        var context = PostedFormUpdateModel.CreateContext(new OpenAIConnectionViewModel { Endpoint = address, ApiKey = Post(apiKey) });
 
         await driver.UpdateAsync(connection, context);
 
         var metadata = connection.GetOrCreate<OpenAIConnectionMetadata>();
 
-        return Read(context, metadata.ApiKey, metadata.Endpoint?.ToString());
+        return Read(context, metadata.ApiKey, metadata.Endpoint?.ToString()) with { SecretName = connection.GetStoredSecret(KeyField, null).SecretName };
     }
 
     private async Task<SavedConnection> SaveAzureAsync(string currentAddress, string address, string apiKey, bool usesApiKey)
     {
         var connection = new AIProviderConnection { Source = AzureOpenAIConstants.ClientName };
-        connection.Put(new AzureConnectionMetadata { Endpoint = new Uri(currentAddress), AuthenticationType = AzureAuthenticationType.ApiKey, ApiKey = Protect(StoredKey) });
-        var driver = new AzureOpenAIConnectionDisplayDriver(_protection, new PassThroughStringLocalizer<AzureOpenAIConnectionDisplayDriver>());
-        var context = PostedFormUpdateModel.CreateContext(new AzureOpenAIConnectionViewModel { Endpoint = address, ApiKey = apiKey, AuthenticationType = GetAuthenticationType(usesApiKey) });
+        connection.Put(new AzureConnectionMetadata { Endpoint = new Uri(currentAddress), AuthenticationType = AzureAuthenticationType.ApiKey, ApiKey = StoredValue() });
+        connection.SetSecretName(KeyField, _storedSecretName);
+        var driver = new AzureOpenAIConnectionDisplayDriver(Services, new PassThroughStringLocalizer<AzureOpenAIConnectionDisplayDriver>());
+        var context = PostedFormUpdateModel.CreateContext(new AzureOpenAIConnectionViewModel { Endpoint = address, ApiKey = Post(apiKey), AuthenticationType = GetAuthenticationType(usesApiKey) });
 
         await driver.UpdateAsync(connection, context);
 
         var metadata = connection.GetOrCreate<AzureConnectionMetadata>();
 
-        return Read(context, metadata.ApiKey, metadata.Endpoint?.ToString());
+        return Read(context, metadata.ApiKey, metadata.Endpoint?.ToString()) with { SecretName = connection.GetStoredSecret(KeyField, null).SecretName };
     }
 
     private async Task<SavedConnection> SaveInferenceAsync(string currentAddress, string address, string apiKey, bool usesApiKey)
     {
         var connection = new AIProviderConnection { Source = AzureAIInferenceConstants.ClientName };
-        connection.Put(new AzureAIInferenceConnectionMetadata { Endpoint = new Uri(currentAddress), AuthenticationType = AzureAuthenticationType.ApiKey, ApiKey = Protect(StoredKey) });
-        var driver = new AzureAIInferenceConnectionDisplayDriver(_protection, new PassThroughStringLocalizer<AzureAIInferenceConnectionDisplayDriver>());
-        var context = PostedFormUpdateModel.CreateContext(new AzureAIInferenceConnectionViewModel { Endpoint = address, ApiKey = apiKey, AuthenticationType = GetAuthenticationType(usesApiKey) });
+        connection.Put(new AzureAIInferenceConnectionMetadata { Endpoint = new Uri(currentAddress), AuthenticationType = AzureAuthenticationType.ApiKey, ApiKey = StoredValue() });
+        connection.SetSecretName(KeyField, _storedSecretName);
+        var driver = new AzureAIInferenceConnectionDisplayDriver(Services, new PassThroughStringLocalizer<AzureAIInferenceConnectionDisplayDriver>());
+        var context = PostedFormUpdateModel.CreateContext(new AzureAIInferenceConnectionViewModel { Endpoint = address, ApiKey = Post(apiKey), AuthenticationType = GetAuthenticationType(usesApiKey) });
 
         await driver.UpdateAsync(connection, context);
 
         var metadata = connection.GetOrCreate<AzureAIInferenceConnectionMetadata>();
 
-        return Read(context, metadata.ApiKey, metadata.Endpoint?.ToString());
+        return Read(context, metadata.ApiKey, metadata.Endpoint?.ToString()) with { SecretName = connection.GetStoredSecret(KeyField, null).SecretName };
     }
 
     private async Task<SavedConnection> SaveSpeechAsync(string currentAddress, string address, string apiKey, bool usesApiKey)
     {
         var deployment = CreateDeployment(AzureOpenAIConstants.AzureSpeechClientName, currentAddress);
-        var driver = new AzureSpeechDeploymentDisplayDriver(_protection, new PassThroughStringLocalizer<AzureSpeechDeploymentDisplayDriver>());
-        var context = PostedFormUpdateModel.CreateContext(new AzureSpeechDeploymentViewModel { Endpoint = address, ApiKey = apiKey, AuthenticationType = GetAuthenticationType(usesApiKey) });
+        var driver = new AzureSpeechDeploymentDisplayDriver(Services, new PassThroughStringLocalizer<AzureSpeechDeploymentDisplayDriver>());
+        var context = PostedFormUpdateModel.CreateContext(new AzureSpeechDeploymentViewModel { Endpoint = address, ApiKey = Post(apiKey), AuthenticationType = GetAuthenticationType(usesApiKey) });
 
         await driver.UpdateAsync(deployment, context);
 
@@ -263,8 +368,8 @@ public sealed class ProviderAddressChangeEditorTests
     private async Task<SavedConnection> SaveCartesiaAsync(string currentAddress, string address, string apiKey)
     {
         var deployment = CreateDeployment(CartesiaConstants.ClientName, currentAddress);
-        var driver = new CartesiaDeploymentDisplayDriver(_protection, new PassThroughStringLocalizer<CartesiaDeploymentDisplayDriver>());
-        var context = PostedFormUpdateModel.CreateContext(new CartesiaDeploymentViewModel { Endpoint = address, ApiKey = apiKey });
+        var driver = new CartesiaDeploymentDisplayDriver(Services, new PassThroughStringLocalizer<CartesiaDeploymentDisplayDriver>());
+        var context = PostedFormUpdateModel.CreateContext(new CartesiaDeploymentViewModel { Endpoint = address, ApiKey = Post(apiKey) });
 
         await driver.UpdateAsync(deployment, context);
 
@@ -274,8 +379,8 @@ public sealed class ProviderAddressChangeEditorTests
     private async Task<SavedConnection> SaveElevenLabsAsync(string currentAddress, string address, string apiKey)
     {
         var deployment = CreateDeployment(ElevenLabsConstants.ClientName, currentAddress);
-        var driver = new ElevenLabsDeploymentDisplayDriver(_protection, new PassThroughStringLocalizer<ElevenLabsDeploymentDisplayDriver>());
-        var context = PostedFormUpdateModel.CreateContext(new ElevenLabsDeploymentViewModel { Endpoint = address, ApiKey = apiKey });
+        var driver = new ElevenLabsDeploymentDisplayDriver(Services, new PassThroughStringLocalizer<ElevenLabsDeploymentDisplayDriver>());
+        var context = PostedFormUpdateModel.CreateContext(new ElevenLabsDeploymentViewModel { Endpoint = address, ApiKey = Post(apiKey) });
 
         await driver.UpdateAsync(deployment, context);
 
@@ -285,32 +390,38 @@ public sealed class ProviderAddressChangeEditorTests
     private async Task<SavedConnection> SaveClaudeAsync(string currentAddress, string address, string apiKey, bool usesApiKey)
     {
         const string purpose = "CrestApps.OrchardCore.AI.Chat.Claude.Settings";
-        var settings = new ClaudeSettings { AuthenticationType = ClaudeAuthenticationType.ApiKey, BaseUrl = currentAddress, ProtectedApiKey = Protect(StoredKey, purpose) };
+        var settings = new ClaudeSettings { AuthenticationType = ClaudeAuthenticationType.ApiKey, BaseUrl = currentAddress, ProtectedApiKey = StoredValue(purpose) };
+
+        var site = new SiteSettings();
+        site.Put(new ClaudeSecretSettings { ApiKeySecretName = _storedSecretName });
 
         // The client only lists the models when the editor renders.
-        var driver = new ClaudeSettingsDisplayDriver(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } }, TestSecurity.Granting(ClaudePermissionProvider.ManageClaudeSettings), _protection, null, new PassThroughStringLocalizer<ClaudeSettingsDisplayDriver>());
+        var driver = new ClaudeSettingsDisplayDriver(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } }, TestSecurity.Granting(ClaudePermissionProvider.ManageClaudeSettings), Services, null, new PassThroughStringLocalizer<ClaudeSettingsDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new ClaudeSettingsViewModel
         {
             AuthenticationType = usesApiKey ? ClaudeAuthenticationType.ApiKey : ClaudeAuthenticationType.NotConfigured,
             BaseUrl = address,
-            ApiKey = apiKey,
+            ApiKey = Post(apiKey),
         });
 
-        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+        await driver.UpdateAsync(site, settings, context);
 
-        return Read(context, settings.ProtectedApiKey, settings.BaseUrl, purpose);
+        return Read(context, settings.ProtectedApiKey, settings.BaseUrl, purpose) with { SecretName = site.GetOrCreate<ClaudeSecretSettings>().ApiKeySecretName };
     }
 
     private async Task<SavedConnection> SaveCopilotAsync(string providerType, string currentAddress, string address, string apiKey)
     {
         const string purpose = "CrestApps.OrchardCore.AI.Chat.Copilot.Settings";
-        var settings = new CopilotSettings { AuthenticationType = CopilotAuthenticationType.ApiKey, BaseUrl = currentAddress, ProtectedApiKey = Protect(StoredKey, purpose) };
+        var settings = new CopilotSettings { AuthenticationType = CopilotAuthenticationType.ApiKey, BaseUrl = currentAddress, ProtectedApiKey = StoredValue(purpose) };
+
+        var site = new SiteSettings();
+        site.Put(new CopilotSecretSettings { ApiKeySecretName = _storedSecretName });
 
         // The callback address is only computed when the editor renders.
         var driver = new CopilotSettingsDisplayDriver(
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } },
             TestSecurity.Granting(CopilotPermissionProvider.ManageCopilotSettings),
-            _protection,
+            Services,
             null,
             Mock.Of<IOptionsUpdateNotifier>(),
             new PassThroughHtmlLocalizer<CopilotSettingsDisplayDriver>(),
@@ -320,20 +431,20 @@ public sealed class ProviderAddressChangeEditorTests
             AuthenticationType = CopilotAuthenticationType.ApiKey,
             ProviderType = providerType,
             BaseUrl = address,
-            ApiKey = apiKey,
+            ApiKey = Post(apiKey),
             DefaultModel = "gpt",
             AzureApiVersion = "2026-01-01",
         });
 
-        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+        await driver.UpdateAsync(site, settings, context);
 
-        return Read(context, settings.ProtectedApiKey, settings.BaseUrl, purpose);
+        return Read(context, settings.ProtectedApiKey, settings.BaseUrl, purpose) with { SecretName = site.GetOrCreate<CopilotSecretSettings>().ApiKeySecretName };
     }
 
     private AIDeployment CreateDeployment(string clientName, string address)
     {
         var deployment = new AIDeployment { Source = clientName };
-        deployment.Properties["ApiKey"] = Protect(StoredKey);
+        deployment.SetStoredApiKey(new StoredSecret(StoredValue(), _storedSecretName));
 
         if (address is not null)
         {
@@ -343,6 +454,16 @@ public sealed class ProviderAddressChangeEditorTests
         return deployment;
     }
 
+    // A record that names a secret keeps no value of its own.
+    private string StoredValue(string purpose = AIConstants.ConnectionProtectorName)
+        => _storedSecretName is null ? Protect(StoredKey, purpose) : null;
+
+    // The form posts the secret it shows, and no value, when the user doesn't touch the key.
+    private SecretInputViewModel Post(string apiKey)
+        => _storedSecretName is not null && apiKey is null
+            ? new SecretInputViewModel { Source = SecretInputSource.Secret, SecretName = _storedSecretName }
+            : new SecretInputViewModel { Value = apiKey };
+
     private static AzureAuthenticationType GetAuthenticationType(bool usesApiKey)
         => usesApiKey ? AzureAuthenticationType.ApiKey : AzureAuthenticationType.ManagedIdentity;
 
@@ -350,7 +471,7 @@ public sealed class ProviderAddressChangeEditorTests
         => _protection.CreateProtector(purpose).Protect(value);
 
     private SavedConnection Read(UpdateEditorContext context, AIDeployment deployment)
-        => Read(context, deployment.Properties.TryGetValue("ApiKey", out var apiKey) ? apiKey?.ToString() : null, deployment.Properties["Endpoint"]?.ToString());
+        => Read(context, deployment.Properties.TryGetValue("ApiKey", out var apiKey) ? apiKey?.ToString() : null, deployment.Properties["Endpoint"]?.ToString()) with { SecretName = deployment.GetStoredApiKey().SecretName };
 
     private SavedConnection Read(UpdateEditorContext context, string protectedKey, string address, string purpose = AIConstants.ConnectionProtectorName)
     {
@@ -365,5 +486,5 @@ public sealed class ProviderAddressChangeEditorTests
             address);
     }
 
-    private sealed record SavedConnection(bool IsValid, string[] KeyErrors, string ApiKey, string Address);
+    private sealed record SavedConnection(bool IsValid, string[] KeyErrors, string ApiKey, string Address, string SecretName = null);
 }

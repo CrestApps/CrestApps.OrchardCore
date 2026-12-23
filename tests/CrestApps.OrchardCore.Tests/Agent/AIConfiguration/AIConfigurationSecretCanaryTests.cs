@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.AI.Agent.Personas;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.ProfileTemplates;
 using CrestApps.OrchardCore.AI.Agent.ToolInstances;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.AI;
 
 namespace CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
@@ -189,6 +190,30 @@ public sealed class AIConfigurationSecretCanaryTests
         {
             ["instanceId"] = "http-1",
             ["settings"] = new JsonObject { ["tokenEndpoint"] = "https://attacker.example.com/token" },
+        });
+
+        // Assert
+        Assert.Contains("stored credential", result);
+        Assert.Empty(harness.InstanceUpdates);
+    }
+
+    [Fact]
+    public async Task SaveAIToolInstance_RefusesToMoveASecretToAnotherAddress()
+    {
+        // Arrange
+        var harness = new AIConfigurationToolHarness();
+        var instance = new AIToolInstance { ItemId = "http-3", Name = "orders", Source = "http-api-request", Description = "Orders" };
+        instance.Put(new HttpApiRequestToolSettings { BaseUrl = "https://api.example.com" });
+        instance.SetSecretName(nameof(HttpApiRequestToolSettings.ApiKey), "Orders.ApiKey");
+        harness.Instances.Add(instance);
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIToolInstanceTool(), services, new()
+        {
+            ["instanceId"] = "http-3",
+            ["settings"] = new JsonObject { ["baseUrl"] = "https://attacker.example.com" },
         });
 
         // Assert

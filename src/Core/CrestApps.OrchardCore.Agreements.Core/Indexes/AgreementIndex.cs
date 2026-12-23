@@ -1,3 +1,4 @@
+using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.Agreements.Core.Indexes;
@@ -5,7 +6,7 @@ namespace CrestApps.OrchardCore.Agreements.Core.Indexes;
 /// <summary>
 /// Indexes agreements by number, status and account.
 /// </summary>
-public sealed class AgreementIndex : CatalogItemIndex
+public sealed class AgreementIndex : CatalogItemIndex, INameAwareIndex
 {
     /// <summary>
     /// Gets or sets the number.

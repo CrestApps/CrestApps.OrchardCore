@@ -175,6 +175,7 @@ transaction by `ProcessAsync` when it is due, with its declined attempts and nex
 | The card was declined on the last retry | The payment is handed to the customer: its transaction becomes `Outstanding` with no automatic collection. The payer is told *Your payment is overdue* ([who that is](#customer-notices)), and the overdue reminders take over. It is not charged again unless an administrator clicks **Charge now**. |
 | An administrator's **Charge now** on or after the due date was declined | The charge counts as one of the payment's attempts: the payment and its transaction are `Failed` and the next retry follows `RetryDays` (no notice to the customer). A payment already handed to the customer is charged once, with no retry. |
 | An administrator's **Charge now** before the due date was declined, or failed days later | The payment stays `Scheduled`, and it is still charged (with its retries) from its due date. An early charge is a favor, not a deadline. |
+| The payment was paid from the pay link, or canceled, while an administrator's **Charge now** waited for its turn | Nothing is charged. The plan is brought up to date, and the administrator reads *This payment does not need collecting.* |
 
 ### Statuses
 

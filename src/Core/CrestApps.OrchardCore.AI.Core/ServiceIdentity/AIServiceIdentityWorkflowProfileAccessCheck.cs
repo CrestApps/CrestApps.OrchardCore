@@ -98,6 +98,7 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
         var locked = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         var invokers = new Dictionary<string, AIProfile>(StringComparer.Ordinal);
         var profileManager = _services.GetService<IAIProfileManager>();
+        AIProfile[] agents = null;
         var locking = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
 
         async Task<bool> IsLockedAsync(string roleName)
@@ -179,8 +180,40 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
                 invokers[profileId] = invoker;
             }
 
-            return invoker?.GetOrCreate<AgentInvocationMetadata>().Names?.Contains(profile.Name, StringComparer.OrdinalIgnoreCase) == true;
+            return await ReachesAsync(invoker);
         }
+
+        // An agent runs its own agents, so the work reaches them through every agent on the way.
+        async Task<bool> ReachesAsync(AIProfile invoker)
+        {
+            var pending = new Queue<string>(GetAgentNames(invoker));
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            while (pending.TryDequeue(out var name))
+            {
+                if (string.Equals(name, profile.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+
+                if (string.IsNullOrWhiteSpace(name) || !visited.Add(name))
+                {
+                    continue;
+                }
+
+                agents ??= [.. await profileManager.GetAsync(AIProfileType.Agent, cancellationToken) ?? []];
+
+                foreach (var nested in GetAgentNames(agents.FirstOrDefault(agent => string.Equals(agent.Name, name, StringComparison.OrdinalIgnoreCase))))
+                {
+                    pending.Enqueue(nested);
+                }
+            }
+
+            return false;
+        }
+
+        static string[] GetAgentNames(AIProfile source)
+            => source is not null && source.TryGet<AgentInvocationMetadata>(out var metadata) ? metadata.Names ?? [] : [];
     }
 
     /// <summary>

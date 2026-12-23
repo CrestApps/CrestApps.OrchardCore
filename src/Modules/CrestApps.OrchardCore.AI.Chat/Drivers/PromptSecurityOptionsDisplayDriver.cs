@@ -52,6 +52,13 @@ public sealed class PromptSecurityOptionsDisplayDriver : SiteDisplayDriver<Promp
 
     public override IDisplayResult Edit(ISite site, PromptSecurityOptions settings, BuildEditorContext context)
     {
+        PromptSecurityTiers.UseSaved(site, settings);
+
+        return BuildEditor(settings, context);
+    }
+
+    private CombinedResult BuildEditor(PromptSecurityOptions settings, BuildEditorContext context)
+    {
         context.AddTenantReloadWarningWrapper();
 
         return Combine(
@@ -88,6 +95,8 @@ public sealed class PromptSecurityOptionsDisplayDriver : SiteDisplayDriver<Promp
         {
             return null;
         }
+
+        PromptSecurityTiers.UseSaved(site, settings);
 
         var model = new PromptSecurityOptionsViewModel();
 
@@ -130,7 +139,7 @@ public sealed class PromptSecurityOptionsDisplayDriver : SiteDisplayDriver<Promp
 
         if (!context.Updater.ModelState.IsValid)
         {
-            return Edit(site, settings, context);
+            return BuildEditor(settings, context);
         }
 
         var rateLimitWindow = TimeSpan.FromSeconds(model.RateLimitWindowSeconds);
@@ -169,7 +178,6 @@ public sealed class PromptSecurityOptionsDisplayDriver : SiteDisplayDriver<Promp
             _shellReleaseManager.RequestRelease();
         }
 
-        return Edit(site, settings, context);
+        return BuildEditor(settings, context);
     }
-
 }

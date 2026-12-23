@@ -7,7 +7,10 @@ using CrestApps.OrchardCore.Ach.Models;
 using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
+using CrestApps.OrchardCore.Banking.BankDebits;
 using CrestApps.OrchardCore.Banking.DirectDeposit;
+using CrestApps.OrchardCore.Banking.Disbursements;
+using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Currencies;
@@ -165,11 +168,11 @@ public sealed class AchFileService : IAchFileService
 
         CheckBatches(request, settings, today, errors);
 
-        var accounts = await CheckEntriesAsync(entries, errors, cancellationToken);
+        var accounts = await CheckEntriesAsync(entries, request.SourceKind, errors, cancellationToken);
         var credits = CurrencyScale.Round(entries.Where(entry => !entry.IsDebit).Sum(entry => entry.Amount), Currency);
         var debits = CurrencyScale.Round(entries.Where(entry => entry.IsDebit).Sum(entry => entry.Amount), Currency);
 
-        CheckLimit(credits, profile.MaxFileCredits, S["The file sends out {0}, and {1} may send {2} in one file.", Money(credits), profile.Name, Money(profile.MaxFileCredits)], errors);
+        CheckLimit(credits, profile.MaxFileCredits, S["The file sends out {0}, and {1} may send {2} in one file.", Money(credits, request.SourceKind), profile.Name, Money(profile.MaxFileCredits)], errors);
         CheckLimit(debits, profile.MaxFileDebits, S["The file collects {0}, and {1} may collect {2} in one file.", Money(debits), profile.Name, Money(profile.MaxFileDebits)], errors);
 
         if (errors.Count > 0)
@@ -200,7 +203,7 @@ public sealed class AchFileService : IAchFileService
 
         if (sent.Count > 0)
         {
-            return Refused([.. sent.Select(entry => S["{0} to {1} is in another bank file already. A payment is never sent twice.", Money(entry.Amount), entry.Name].Value)]);
+            return Refused([.. sent.Select(entry => S["{0} to {1} is in another bank file already. A payment is never sent twice.", Money(entry.Amount, entry.SourceKind), entry.Name].Value)]);
         }
 
         var filesToday = await _files.ListByDayAsync(originKey, today, cancellationToken);
@@ -208,7 +211,7 @@ public sealed class AchFileService : IAchFileService
         var dayCredits = sentToday.Sum(file => file.TotalCredits) + credits;
         var dayDebits = sentToday.Sum(file => file.TotalDebits) + debits;
 
-        CheckLimit(dayCredits, profile.MaxDayCredits, S["With this file, {0} leaves today, and {1} may send {2} in a day.", Money(dayCredits), profile.Name, Money(profile.MaxDayCredits)], errors);
+        CheckLimit(dayCredits, profile.MaxDayCredits, S["With this file, {0} leaves today, and {1} may send {2} in a day.", Money(dayCredits, request.SourceKind), profile.Name, Money(profile.MaxDayCredits)], errors);
         CheckLimit(dayDebits, profile.MaxDayDebits, S["With this file, {0} is collected today, and {1} may collect {2} in a day.", Money(dayDebits), profile.Name, Money(profile.MaxDayDebits)], errors);
 
         // The bank tells the files of a day apart by one letter or digit, so it is never used twice, even after a file
@@ -393,7 +396,7 @@ public sealed class AchFileService : IAchFileService
         {
             await _session.SaveChangesAsync(cancellationToken);
 
-            return Refused([S["{0} to {1} is in another bank file already. A payment is never sent twice.", Money(sent.Amount), sent.Name]]);
+            return Refused([S["{0} to {1} is in another bank file already. A payment is never sent twice.", Money(sent.Amount, sent.SourceKind), sent.Name]]);
         }
 
         var file = new AchOriginatedFile
@@ -459,6 +462,13 @@ public sealed class AchFileService : IAchFileService
         {
             // The payments of a rejected file may be in another one: sending both pays twice.
             if (file.Status == AchFileStatus.Rejected || await _contents.ReadAsync(file.ItemId, token) is not { } read)
+            {
+                return new AchFileActionResult(false, file);
+            }
+
+            // Somebody who downloads a file that was not given out before is about to upload it. A copy of one that is out is
+            // only read.
+            if (file.Status == AchFileStatus.Created && file.DownloadedUtc is null && await AskOwnerAsync(file, token) is not null)
             {
                 return new AchFileActionResult(false, file);
             }
@@ -531,7 +541,7 @@ public sealed class AchFileService : IAchFileService
 
         return file.Batches.Any(batch => batch.EffectiveDate < today)
             ? S["The day the money of the file arrives has passed. Mark the file not sent, then make its payments again with a later day."]
-            : null;
+            : await AskOwnerAsync(file, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -669,6 +679,36 @@ public sealed class AchFileService : IAchFileService
 
             return await SaveAsync(file, AchFileStatus.Rejected, AchFileChangeKind.Rejected, null, token);
         }, cancellationToken);
+
+    // The feature the payments belong to may know that one of them must not be made any more. While it is off nobody knows, so
+    // the file stays here.
+    private async Task<string> AskOwnerAsync(AchOriginatedFile file, CancellationToken cancellationToken)
+    {
+        var handlers = _handlers.Where(handler => handler.OwnerKind == file.OwnerKind).ToList();
+
+        if (handlers.Count == 0)
+        {
+            return S["Nobody can check whether the payments of the file may still be made, because the feature they belong to is off: {0}. Turn it on first.", FeatureOf(file.OwnerKind)];
+        }
+
+        foreach (var handler in handlers)
+        {
+            if (await handler.CheckSendAsync(file, cancellationToken) is { } refusal)
+            {
+                return refusal;
+            }
+        }
+
+        return null;
+    }
+
+    private static string FeatureOf(string ownerKind)
+        => ownerKind switch
+        {
+            BankDebitsConstants.AchOwnerKind => "Bank Debits",
+            DisbursementsConstants.AchOwnerKind => "Direct Deposit",
+            _ => ownerKind,
+        };
 
     // One change at a time per file, from a fresh read to the commit, so two people never both send it.
     private async Task<AchFileActionResult> ChangeAsync(string id, Func<AchOriginatedFile, CancellationToken, Task<AchFileActionResult>> change, CancellationToken cancellationToken)
@@ -918,8 +958,8 @@ public sealed class AchFileService : IAchFileService
     private static AchFileCreateResult Refused(IReadOnlyList<string> errors)
         => new() { Errors = errors };
 
-    private static string Money(decimal? amount)
-        => CurrencyScale.Format(amount ?? 0, Currency);
+    private static string Money(decimal? amount, string sourceKind = null)
+        => AccountCheckAmounts.AreHidden(sourceKind) ? AccountCheckAmounts.Mask : CurrencyScale.Format(amount ?? 0, Currency);
 
     private static void CheckLimit(decimal amount, decimal? limit, string message, List<string> errors)
     {
@@ -1020,7 +1060,12 @@ public sealed class AchFileService : IAchFileService
             : null;
     }
 
-    private async Task<Dictionary<string, BankAccount>> CheckEntriesAsync(List<AchFileCreateEntry> entries, List<string> errors, CancellationToken cancellationToken)
+    // The small deposits that check an account go to one that isn't verified yet. They never collect money, and never carry
+    // a dollar or more.
+    private static bool ChecksAccount(AchFileCreateEntry entry, string sourceKind)
+        => !entry.IsDebit && entry.Amount < DisbursementsConstants.AccountCheckAmountLimit && AccountCheckAmounts.AreHidden(sourceKind);
+
+    private async Task<Dictionary<string, BankAccount>> CheckEntriesAsync(List<AchFileCreateEntry> entries, string sourceKind, List<string> errors, CancellationToken cancellationToken)
     {
         var accounts = new Dictionary<string, BankAccount>(StringComparer.Ordinal);
 
@@ -1055,9 +1100,11 @@ public sealed class AchFileService : IAchFileService
             {
                 errors.Add(S["The routing number of {0} is not valid for a bank in the United States.", entry.Name]);
             }
-            else if (entry.IsPrenote ? account.Status == BankAccountStatus.Closed : !account.CanReceivePayments())
+            else if (entry.IsPrenote || ChecksAccount(entry, sourceKind)
+                ? account.Status == BankAccountStatus.Closed
+                : entry.IsDebit ? account.Status != BankAccountStatus.Verified : !account.CanReceivePayments())
             {
-                errors.Add(entry.IsPrenote ? S["The bank account of {0} is closed.", entry.Name] : S["The bank account of {0} is no longer verified.", entry.Name]);
+                errors.Add(entry.IsPrenote || ChecksAccount(entry, sourceKind) ? S["The bank account of {0} is closed.", entry.Name] : S["The bank account of {0} is no longer verified.", entry.Name]);
             }
 
             if (entry.IsPrenote ? entry.Amount != 0 : entry.Amount <= 0)

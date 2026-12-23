@@ -106,20 +106,8 @@ Both connectors share the remote folder fields:
 **FTP** adds the host, port (21 when empty), username, password, encryption mode, data connection type, an
 *accept any certificate* switch, connect and read timeouts in seconds, and a retry count.
 
-**SFTP** adds the host, port, host key fingerprint, username, and either a password or a private key with an
-optional passphrase, plus optional proxy settings, a connection timeout, and a keep-alive interval, both in seconds.
-
-The **Host key fingerprint** is required: the site connects only when the server shows a key with this
-fingerprint, so nobody who intercepts the connection can pose as the server. To get it, run this command and
-copy the `SHA256:...` part of a line it prints:
-
-```bash
-ssh-keyscan -p 22 sftp.example.com | ssh-keygen -lf -
-```
-
-Compare it with the fingerprint the server's owner gives you. When you change the host or port, enter the
-fingerprint of the new server. To accept more than one key, such as during a key change, separate the
-fingerprints with commas. The older MD5 form is accepted too.
+**SFTP** adds the host, port, the [fingerprint of the server's host key](./mcp/sftp.md#host-key-fingerprint), username, and either a password or a private key with an optional passphrase,
+plus optional proxy settings, a connection timeout, and a keep-alive interval.
 
 A stored password, private key, or passphrase is never sent back to the editor. Leaving the field blank on
 save keeps the stored value; type a new one to replace it. A stored secret is used only for the server it was

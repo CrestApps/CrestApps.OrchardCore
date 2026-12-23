@@ -16,15 +16,15 @@
     <div class="ocat-end">
         @if (Model.HasApiKey)
         {
-            <div class="form-text mb-1"><i class="fa-solid fa-key" aria-hidden="true"></i> @T["An API key is set. The site keeps only its hash, so it can't be shown again."]</div>
+            <div class="form-text mb-1"><i class="fa-solid fa-key" aria-hidden="true"></i> @T["An API key is set. The site keeps only its hash, or reads it from a secret, so it isn't shown again."]</div>
         }
-        <div class="input-group">
-            <input asp-for="ApiKey" type="password" class="form-control" autocomplete="new-password" minlength="@McpServerApiKeys.MinimumLength" placeholder="@(Model.HasApiKey ? T["Enter a new API key to replace the current one."] : T["Enter an API key."])" data-1p-ignore data-lpignore="true" data-bwignore="true" />
-            <button type="button" class="btn btn-outline-secondary" data-mcp-generate-api-key>@T["Generate"]</button>
+        <div data-mcp-api-key>
+            <secret-input asp-for="ApiKey" secret-name="McpServer.ApiKey" />
         </div>
         <span asp-validation-for="ApiKey" class="text-danger"></span>
+        <button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-mcp-generate-api-key>@T["Generate"]</button>
         <div class="form-text text-warning d-none" data-mcp-generated-api-key-note>@T["Copy this key now and give it to your MCP clients. After you save, it can't be shown again."]</div>
-        <span class="hint">@T["The API key MCP clients must send in the Authorization header, at least {0} characters. Required when the API key authentication type is selected. Copy it before you save: the site keeps only its hash.", McpServerApiKeys.MinimumLength]</span>
+        <span class="hint">@T["The API key MCP clients must send in the Authorization header, at least {0} characters. Required when the API key authentication type is selected. Copy a key you enter here before you save: the site keeps only its hash.", McpServerApiKeys.MinimumLength]</span>
     </div>
 </div>
 
@@ -42,7 +42,7 @@
 
 <script at="Foot">
     document.addEventListener('DOMContentLoaded', () => {
-        const authSelect = document.querySelector('[name$="AuthenticationType"]');
+        const authSelect = document.querySelector('[name$="McpServerSettings.AuthenticationType"]');
 
         if (authSelect) {
             function toggleAuthSections() {
@@ -61,8 +61,17 @@
         const generateButton = document.querySelector('[data-mcp-generate-api-key]');
 
         if (generateButton) {
+            const keyEditor = document.querySelector('[data-mcp-api-key]');
+            const input = keyEditor.querySelector('input[type="password"]');
+            const source = keyEditor.querySelector('select[name$=".Source"]');
+
+            // A key kept in a secret is created with the secret.
+            const toggleGenerate = () => generateButton.classList.toggle('d-none', !!source && source.value !== 'Value');
+
+            source?.addEventListener('change', toggleGenerate);
+            toggleGenerate();
+
             generateButton.addEventListener('click', () => {
-                const input = generateButton.closest('.input-group').querySelector('input');
                 const bytes = new Uint8Array(32);
                 crypto.getRandomValues(bytes);
 

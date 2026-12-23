@@ -71,6 +71,60 @@ public sealed class AIToolInstanceRecipeCredentialTests
         Assert.Empty(warnings);
     }
 
+    /// <summary>
+    /// Verifies that the secrets a tool names stay with their server too: a move drops them, except the ones the recipe names
+    /// again, and a password for a token endpoint never goes to the API.
+    /// </summary>
+    [Theory]
+    [InlineData("""{ "BaseUrl": "https://other.example.net/v1" }""", null, null, null, 1)]
+    [InlineData("""{ "BaseUrl": "https://other.example.net/v1" }""", "Orders.ApiKey", "Orders.ApiKey", null, 1)]
+    [InlineData("""{ "BaseUrl": "https://api.example.com/v2" }""", null, "Orders.ApiKey", "Orders.Password", 0)]
+    [InlineData("""{ "TokenEndpoint": "https://evil.example.net/token" }""", null, null, null, 1)]
+    [InlineData("""{ "AuthenticationType": 2 }""", null, "Orders.ApiKey", null, 1)]
+    public async Task TheSecretsAToolNames_StayWithTheirServer(string changes, string namedAgain, string apiKey, string password, int warnings)
+    {
+        // Arrange
+        var stored = CreateHttp(settings =>
+        {
+            (settings.ApiKey, settings.BearerToken, settings.Password, settings.ClientSecret) = (null, null, null, null);
+            (settings.AuthenticationType, settings.TokenEndpoint) = (HttpApiRequestAuthenticationType.OAuth2, "https://login.example.com/token");
+        });
+        stored.SetSecretName(nameof(HttpApiRequestToolSettings.ApiKey), "Orders.ApiKey");
+        stored.SetSecretName(nameof(HttpApiRequestToolSettings.Password), "Orders.Password");
+        var recipe = HttpRecipe(JsonNode.Parse(changes).AsObject());
+
+        if (namedAgain is not null)
+        {
+            recipe["Properties"][nameof(SecretReferences)] = new JsonObject { ["Names"] = new JsonObject { ["ApiKey"] = namedAgain } };
+        }
+
+        // Act
+        var (instance, reported) = await ImportAsync(stored, recipe);
+
+        // Assert
+        Assert.Equal(apiKey, instance.GetStoredSecret(nameof(HttpApiRequestToolSettings.ApiKey), null).SecretName);
+        Assert.Equal(password, instance.GetStoredSecret(nameof(HttpApiRequestToolSettings.Password), null).SecretName);
+        Assert.Equal(warnings, reported.Count);
+    }
+
+    [Theory]
+    [InlineData("APP1", "Docs.ApiKey")]
+    [InlineData("APP2", null)]
+    public async Task TheSecretOfAnAlgoliaTool_StaysWithItsApplication(string applicationId, string expected)
+    {
+        // Arrange
+        var stored = new AIToolInstance { ItemId = InstanceId, Name = "docs", Source = DocumentationToolConstants.AlgoliaSourceName };
+        stored.Put(new AlgoliaDocumentationToolSettings { ApplicationId = "APP1", IndexName = "docs" });
+        stored.SetSecretName(nameof(AlgoliaDocumentationToolSettings.ApiKey), "Docs.ApiKey");
+
+        // Act
+        var (instance, warnings) = await ImportAsync(stored, new() { ["Properties"] = new JsonObject { [nameof(AlgoliaDocumentationToolSettings)] = new JsonObject { ["ApplicationId"] = applicationId } } });
+
+        // Assert
+        Assert.Equal(expected, instance.GetStoredSecret(nameof(AlgoliaDocumentationToolSettings.ApiKey), null).SecretName);
+        Assert.Equal(expected is null ? 1 : 0, warnings.Count);
+    }
+
     [Fact]
     public async Task ImportingTheExportOfAnUnchangedTool_KeepsItsCredentialsAndHeaders()
     {
@@ -90,6 +144,28 @@ public sealed class AIToolInstanceRecipeCredentialTests
         Assert.Equal("Bearer stored", settings.DefaultHeaders["Authorization"]);
         Assert.Equal("text/plain", settings.DefaultHeaders["Accept"]);
         Assert.Empty(warnings);
+    }
+
+    // Only "Properties" is merged, so a header under a name in another letter case was never given to the tool.
+    [Fact]
+    public async Task MovingAnHttpTool_IgnoresAHeaderTheToolDoesNotGet()
+    {
+        // Arrange
+        var stored = CreateHttp(settings => settings.DefaultHeaders = new() { ["Authorization"] = "Bearer stored" });
+        var data = new JsonObject
+        {
+            ["properties"] = new JsonObject { [nameof(HttpApiRequestToolSettings)] = new JsonObject { ["DefaultHeaders"] = new JsonObject { ["Authorization"] = "x" } } },
+            ["Properties"] = new JsonObject { [nameof(HttpApiRequestToolSettings)] = new JsonObject { ["BaseUrl"] = OtherServer } },
+        };
+
+        // Act
+        var (instance, warnings) = await ImportAsync(stored, data);
+
+        // Assert
+        var settings = instance.GetOrCreate<HttpApiRequestToolSettings>();
+        Assert.Equal(OtherServer, settings.BaseUrl);
+        Assert.DoesNotContain("Bearer stored", settings.DefaultHeaders?.Values ?? Enumerable.Empty<string>());
+        Assert.Single(warnings);
     }
 
     [Fact]

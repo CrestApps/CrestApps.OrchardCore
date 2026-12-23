@@ -13,8 +13,6 @@ using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Endpoints.Models;
 using Cysharp.Text;
-using Fluid;
-using Fluid.Values;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -24,7 +22,6 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
-using OrchardCore.Liquid;
 using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.AI.Endpoints.Api;
@@ -78,7 +75,7 @@ internal static class ApiAICompletionEndpoint
         [FromServices] INamedCatalogManager<AIProfile> chatProfileManager,
         [FromServices] IAIChatSessionManager sessionManager,
         [FromServices] IAIChatSessionPromptStore promptStore,
-        [FromServices] ILiquidTemplateManager liquidTemplateManager,
+        [FromServices] IAIProfileTextRenderer textRenderer,
         [FromServices] IHttpContextAccessor httpContextAccessor,
         [FromServices] IAICompletionService completionService,
         [FromServices] IAICompletionContextBuilder completionContextBuilder,
@@ -128,12 +125,19 @@ internal static class ApiAICompletionEndpoint
 
             (chatSession, isNew) = await GetSessionsAsync(sessionManager, requestData.SessionId, parentProfile, completionService, userPrompt: profile.Name, completionContextBuilder, aiTemplateService, deploymentManager);
 
-            userPrompt = await liquidTemplateManager.RenderStringAsync(profile.PromptTemplate, NullEncoder.Default,
-            new Dictionary<string, FluidValue>()
+            userPrompt = await textRenderer.RenderAsync(profile.PromptTemplate, new Dictionary<string, object>
             {
-                ["Profile"] = ObjectValue.Create(profile),
-                ["Session"] = ObjectValue.Create(chatSession),
+                ["Profile"] = profile,
+                ["Session"] = chatSession,
             });
+
+            if (string.IsNullOrWhiteSpace(userPrompt))
+            {
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]>()
+                {
+                    { nameof(requestData.ProfileId), ["The prompt template of the profile is empty, isn't valid Liquid, or uses a filter that isn't available."] },
+                });
+            }
         }
         else
         {

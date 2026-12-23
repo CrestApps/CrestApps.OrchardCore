@@ -243,7 +243,7 @@ public sealed class TenantsStartup : StartupBase
             .WithTitle(S["Remove tenant"])
             .WithDescription(S["Removes an existing tenant that can be safely deleted."])
             .WithCategory(S["Tenants management"])
-            .AsDestructive()
+            .AsSecurity()
             .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
@@ -613,16 +613,15 @@ public sealed class EmailStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
-        // Anyone may call it, and the tool checks whom it may send to itself (ConversationRecipientRule): the permission sends
-        // anywhere, anyone else only to the customer of an e-mail conversation. No channel opens an e-mail conversation yet, so
-        // without the permission it sends nothing today. The rule stays in the tool: the decision
-        // hands the tool the only address it may use, which an offer, made before there is a recipient, can't know. The tool is External, so it still asks for approval.
+        // The policy decides whom a call may send to (ConversationRecipientRule) before a person is asked to approve it: the
+        // permission sends anywhere, anyone else only to the customer of an e-mail conversation. No channel opens an e-mail
+        // conversation yet, so without the permission the tool is not offered today.
         services.AddCoreAITool<SendEmailTool>(SendEmailTool.TheName)
             .WithTitle(S["Send emails"])
             .WithDescription(S["Sends an email using the configured email provider."])
             .WithCategory(S["Communications"])
             .AsExternal()
-            .AnonymousSafe()
+            .RequirePolicy<SendEmailPolicy>()
             .Selectable();
 
         services.AddPermissionProvider<SendEmailToolPermissionProvider>();

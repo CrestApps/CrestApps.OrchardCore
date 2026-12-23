@@ -4,7 +4,6 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Core.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -21,12 +20,12 @@ internal sealed class SseMcpConnectionDisplayDriver : ConnectionAuthDisplayDrive
     /// <summary>
     /// Initializes a new instance of the <see cref="SseMcpConnectionDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public SseMcpConnectionDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<SseMcpConnectionDisplayDriver> stringLocalizer)
-        : base(dataProtectionProvider, McpConstants.DataProtectionPurpose, stringLocalizer)
+        : base(serviceProvider, McpConstants.DataProtectionPurpose, stringLocalizer)
     {
     }
 
@@ -49,7 +48,7 @@ internal sealed class SseMcpConnectionDisplayDriver : ConnectionAuthDisplayDrive
         var metadata = connection.GetOrCreate<SseMcpConnectionMetadata>();
         model.Endpoint = metadata.Endpoint?.ToString();
 
-        PopulateAuthFields(metadata, model, McpJOptions.SchemaSerializerOptions);
+        PopulateAuthFields(connection, metadata, model, McpJOptions.SchemaSerializerOptions);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(McpConnection connection, UpdateEditorContext context)
@@ -83,7 +82,7 @@ internal sealed class SseMcpConnectionDisplayDriver : ConnectionAuthDisplayDrive
 
         metadata.Endpoint = endpoint;
 
-        ApplyAuthFields(context, model, metadata, currentAddress, endpoint?.ToString());
+        await ApplyAuthFieldsAsync(context, model, connection, metadata, currentAddress, endpoint?.ToString());
 
         connection.Put(metadata);
 

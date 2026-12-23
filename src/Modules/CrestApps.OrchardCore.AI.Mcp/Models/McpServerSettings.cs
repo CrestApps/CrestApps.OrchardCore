@@ -6,10 +6,16 @@ namespace CrestApps.OrchardCore.AI.Mcp.Models;
 /// The site settings that configure the MCP server feature. The values are loaded into
 /// <see cref="McpServerOptions"/> by <see cref="Services.McpServerOptionsConfiguration"/>, so an operator can
 /// configure authentication and control which tools are exposed to MCP clients from the admin UI. The API key is kept
-/// only as its hash, in <see cref="ApiKeyHash"/>.
+/// only as its hash, in <see cref="ApiKeyHash"/>, or in the Orchard Core secret named by <see cref="ApiKeySecretName"/>.
 /// </summary>
 public sealed class McpServerSettings
 {
+    /// <summary>
+    /// The data protection purpose of the API key. The site keeps only the hash of a key entered in the settings; an earlier
+    /// version stored it protected for this purpose.
+    /// </summary>
+    internal const string ProtectionPurpose = "CrestApps.OrchardCore.AI.Mcp.ServerApiKey";
+
     /// <summary>
     /// Gets or sets the authentication type used by the MCP server.
     /// </summary>
@@ -26,6 +32,11 @@ public sealed class McpServerSettings
     /// <see cref="McpServerAuthenticationType.ApiKey"/>.
     /// </summary>
     public string ApiKeyHash { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the API key. It wins over <see cref="ApiKeyHash"/>.
+    /// </summary>
+    public string ApiKeySecretName { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the <c>AccessMcpServer</c> permission is required. Applies

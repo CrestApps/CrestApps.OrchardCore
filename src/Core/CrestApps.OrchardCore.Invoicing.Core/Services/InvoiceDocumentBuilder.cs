@@ -62,7 +62,7 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
         var culture = string.IsNullOrEmpty(document.Culture) ? null : CultureInfo.GetCultureInfo(document.Culture);
 
         string Money(decimal amount)
-            => string.IsNullOrEmpty(currency) ? amount.ToString("0.00", CultureInfo.InvariantCulture) : _moneyFormatter.Format(amount, currency, culture);
+            => string.IsNullOrEmpty(currency) ? amount.ToString("N2", culture ?? CultureInfo.CurrentCulture) : _moneyFormatter.Format(amount, currency, culture);
 
         var business = new BusinessDocument
         {
@@ -118,7 +118,10 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
             business.Fields.Add(new BusinessDocumentField(S["Reference"], document.Reference));
         }
 
-        business.Fields.Add(new BusinessDocumentField(S["Currency"], currency));
+        if (!string.IsNullOrEmpty(currency))
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Currency"], currency));
+        }
 
         business.Columns =
         [
@@ -129,10 +132,59 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
             new BusinessDocumentColumn(_amount, S["Amount"], BusinessDocumentAlignment.End, 16),
         ];
 
+        // An estimate of several titled sections shows what each section comes to, under its last line.
+        var sectionSubtotals = estimate is not null && document.Lines.Count(line => line?.Kind == DocumentLineKind.Section) > 1;
+        DocumentLine currentSection = null;
+        var sectionLines = 0;
+        var sectionAmount = 0m;
+
+        void CloseSection()
+        {
+            if (sectionSubtotals && currentSection is not null && sectionLines > 0)
+            {
+                business.Rows.Add(new BusinessDocumentRow
+                {
+                    Kind = BusinessDocumentRowKind.Subtotal,
+                    Cells =
+                    {
+                        [_description] = S["{0} subtotal", currentSection.Name].Value,
+                        [_amount] = Money(sectionAmount),
+                    },
+                });
+            }
+        }
+
         foreach (var line in document.Lines)
         {
-            business.Rows.Add(GetRow(line, Money, culture));
+            if (line is null)
+            {
+                continue;
+            }
+
+            if (line.Kind == DocumentLineKind.Section)
+            {
+                CloseSection();
+                currentSection = line;
+                sectionLines = 0;
+                sectionAmount = 0m;
+            }
+            else if (line.HasAmount)
+            {
+                sectionLines++;
+                sectionAmount += line.Net;
+            }
+
+            var row = GetRow(line, Money, culture);
+
+            if (estimate is not null)
+            {
+                DescribeEstimateLine(row, line);
+            }
+
+            business.Rows.Add(row);
         }
+
+        CloseSection();
 
         AddTotals(business, document, invoice, Money);
 
@@ -224,6 +276,26 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
         };
     }
 
+    // How a recurring line of an estimate recurs.
+    private void DescribeEstimateLine(BusinessDocumentRow row, DocumentLine line)
+    {
+        if (line.Kind != DocumentLineKind.Recurring)
+        {
+            return;
+        }
+
+        var recurrence = line.EstimateOptions?.Recurrence;
+        var every = recurrence?.Frequency switch
+        {
+            EstimateRecurringFrequency.Quarter => S["Billed each quarter"].Value,
+            EstimateRecurringFrequency.Year => S["Billed each year"].Value,
+            _ => S["Billed each month"].Value,
+        };
+        var text = recurrence?.TermMonths is > 0 ? S["{0} for {1} months", every, recurrence.TermMonths.Value].Value : every;
+
+        row.Detail = string.IsNullOrWhiteSpace(row.Detail) ? text : $"{row.Detail}\n{text}";
+    }
+
     private void AddTotals(BusinessDocument business, InvoicingDocument document, Invoice invoice, Func<decimal, string> money)
     {
         var totals = document.Totals ?? new DocumentTotals();
@@ -255,7 +327,25 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
             business.Totals.Add(new BusinessDocumentTotal(S["Rounding"], money(totals.RoundingAmount)));
         }
 
-        business.Totals.Add(new BusinessDocumentTotal(S["Total"], money(totals.Total), emphasized: invoice is null || !document.IssuedUtc.HasValue));
+        var recurring = (document as Estimate)?.RecurringTotals ?? [];
+
+        business.Totals.Add(new BusinessDocumentTotal(recurring.Count > 0 ? S["One-time total"] : S["Total"], money(totals.Total), emphasized: invoice is null || !document.IssuedUtc.HasValue));
+
+        // The paid prepayments the offer promises to deduct from the invoice it makes.
+        foreach (var credit in (document as Estimate)?.PrepaymentCredits ?? [])
+        {
+            business.Totals.Add(new BusinessDocumentTotal(S["Less the payment on invoice {0}", credit.InvoiceNumber], money(-credit.Amount)));
+        }
+
+        foreach (var period in recurring)
+        {
+            business.Totals.Add(new BusinessDocumentTotal(period.Frequency switch
+            {
+                EstimateRecurringFrequency.Quarter => S["Recurring each quarter"],
+                EstimateRecurringFrequency.Year => S["Recurring each year"],
+                _ => S["Recurring each month"],
+            }, money(period.Total), emphasized: true));
+        }
 
         if (invoice is null || !invoice.IssuedUtc.HasValue)
         {

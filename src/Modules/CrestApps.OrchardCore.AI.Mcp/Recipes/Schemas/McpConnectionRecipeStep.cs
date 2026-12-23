@@ -32,6 +32,7 @@ public sealed class McpConnectionRecipeStep : IRecipeStep
             .Properties(
                 ("SseMcpConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildSseMcpConnectionMetadataSchema()),
                 ("StdioMcpConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildStdioMcpConnectionMetadataSchema()),
+                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema(AIConnectionMetadataSchemaBuilders.ConnectionCredentials)),
                 ("McpConnectionAccessMetadata", AIToolAccessRecipeSchemas.BuildConnectionAccessSchema("Who may call the connection's remote tools, what they do and whether each call needs an approval, with per-tool overrides. A connection without it needs its own permission (AccessMcpConnection_{id}) and is External.", withToolOverrides: true)),
                 ("McpConnectionToolPins", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Object)

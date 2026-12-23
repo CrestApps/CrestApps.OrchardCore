@@ -7,6 +7,7 @@ using CrestApps.Core.AI.Tooling.Instances.DataSources;
 using CrestApps.Core.AI.Tooling.Instances.Documentation;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.Core.Http;
+using CrestApps.OrchardCore.Core.Security;
 
 namespace CrestApps.OrchardCore.AI.Agent.ToolInstances;
 
@@ -135,10 +136,10 @@ internal static class ToolInstanceSettings
             var http = instance.TryGet<HttpApiRequestToolSettings>(out var httpSettings) ? httpSettings : null;
             var tokens = instance.TryGet<HttpApiRequestTokenState>(out var tokenState) ? tokenState : null;
 
-            credentials["hasApiKey"] = !string.IsNullOrEmpty(http?.ApiKey);
-            credentials["hasBearerToken"] = !string.IsNullOrEmpty(http?.BearerToken);
-            credentials["hasPassword"] = !string.IsNullOrEmpty(http?.Password);
-            credentials["hasClientSecret"] = !string.IsNullOrEmpty(http?.ClientSecret);
+            credentials["hasApiKey"] = instance.GetStoredSecret(nameof(http.ApiKey), http?.ApiKey).IsSet;
+            credentials["hasBearerToken"] = instance.GetStoredSecret(nameof(http.BearerToken), http?.BearerToken).IsSet;
+            credentials["hasPassword"] = instance.GetStoredSecret(nameof(http.Password), http?.Password).IsSet;
+            credentials["hasClientSecret"] = instance.GetStoredSecret(nameof(http.ClientSecret), http?.ClientSecret).IsSet;
             credentials["hasAccessToken"] = !string.IsNullOrEmpty(tokens?.AccessToken) || !string.IsNullOrEmpty(tokens?.RefreshToken);
 
             // Header values can carry a token, so only their names are shown.
@@ -149,7 +150,9 @@ internal static class ToolInstanceSettings
         }
         else if (string.Equals(instance.Source, DocumentationToolConstants.AlgoliaSourceName, StringComparison.OrdinalIgnoreCase))
         {
-            credentials["hasApiKey"] = instance.TryGet<AlgoliaDocumentationToolSettings>(out var algolia) && !string.IsNullOrEmpty(algolia.ApiKey);
+            var algolia = instance.TryGet<AlgoliaDocumentationToolSettings>(out var algoliaSettings) ? algoliaSettings : null;
+
+            credentials["hasApiKey"] = instance.GetStoredSecret(nameof(algolia.ApiKey), algolia?.ApiKey).IsSet;
         }
 
         return (settings, credentials);

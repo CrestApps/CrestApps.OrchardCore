@@ -39,7 +39,8 @@
 <div class="ocat-wrapper">
     <label asp-for="SftpPassword" class="ocat-label">@T["Password"]</label>
     <div class="ocat-end">
-        <input asp-for="SftpPassword" type="password" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" placeholder="@(Model.HasSftpPassword ? T["A password is saved; enter a new one to replace it"] : T["None"])" />
+        <secret-input asp-for="SftpPassword" secret-name="AgentFeeds.SftpPassword" />
+        <span asp-validation-for="SftpPassword" class="text-danger"></span>
         @if (Model.HasSftpPassword)
         {
             <div class="form-check mt-1">
@@ -68,7 +69,15 @@
 <div class="ocat-wrapper">
     <label asp-for="SftpPrivateKeyPassphrase" class="ocat-label">@T["Key passphrase"]</label>
     <div class="ocat-end">
-        <input asp-for="SftpPrivateKeyPassphrase" type="password" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" placeholder="@(Model.HasSftpPrivateKeyPassphrase ? T["A passphrase is saved"] : T["None"])" />
+        <secret-input asp-for="SftpPrivateKeyPassphrase" secret-name="AgentFeeds.SftpPrivateKeyPassphrase" />
+        <span asp-validation-for="SftpPrivateKeyPassphrase" class="text-danger"></span>
+        @if (Model.HasSftpPrivateKeyPassphrase)
+        {
+            <div class="form-check mt-1">
+                <input asp-for="RemoveSftpPrivateKeyPassphrase" type="checkbox" class="form-check-input" />
+                <label asp-for="RemoveSftpPrivateKeyPassphrase" class="form-check-label">@T["Remove the saved passphrase"]</label>
+            </div>
+        }
     </div>
 </div>
 

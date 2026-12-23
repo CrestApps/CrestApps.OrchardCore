@@ -36,6 +36,14 @@ public static class PaymentAuthorizationsConstants
     public const string MyAuthorizationsPath = "~/payment-authorizations";
 
     /// <summary>
+    /// Gets the path of the page where a payer reads, signs or revokes one authorization. Other modules link to it with this
+    /// path: a link by the name of the route has no address without the area of this module.
+    /// </summary>
+    /// <param name="authorizationId">The ID of the authorization.</param>
+    public static string GetMyAuthorizationPath(string authorizationId)
+        => $"{MyAuthorizationsPath}/{Uri.EscapeDataString(authorizationId)}";
+
+    /// <summary>
     /// The longest charge key.
     /// </summary>
     public const int MaxChargeKeyLength = 128;

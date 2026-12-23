@@ -44,7 +44,7 @@
 
             const sections = new Set();
 
-            document.querySelectorAll('.tool-groups-container input, [id^="tool-instance-"]').forEach(input => {
+            document.querySelectorAll('.tool-picker input, .tool-instance-picker input').forEach(input => {
                 if (input.name && input.name.startsWith(prefix)) {
                     const section = input.closest('.ocat-wrapper');
 

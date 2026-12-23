@@ -41,6 +41,14 @@ public class EditProfileToolsViewModel
     public bool CanRemoveUnavailableTools { get; set; }
 
     /// <summary>
+    /// Gets or sets the saved tools and tool instances that need an approval, on a list for callers who can't give one,
+    /// such as the clients of the MCP server. They aren't offered; the editor shows them ticked so the user can remove
+    /// them, and never lists one that isn't saved.
+    /// </summary>
+    [BindNever]
+    public ToolEntry[] ToolsNeedingApproval { get; set; } = [];
+
+    /// <summary>
     /// Gets the names of the ticked tools: the posted <see cref="SelectedToolNames"/>, or the ticked entries of
     /// <see cref="Tools"/> when a form posts every tool with whether it is ticked.
     /// </summary>

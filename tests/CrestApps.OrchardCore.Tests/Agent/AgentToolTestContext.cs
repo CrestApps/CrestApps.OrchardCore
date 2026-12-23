@@ -3,6 +3,7 @@ using System.Text.Json;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.Tests.AI.Access;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -64,6 +65,7 @@ internal static class AgentToolTestContext
         services.AddSingleton<IAuthorizationService>(provider => provider.GetRequiredService<FakeAuthorizationService>());
         services.AddSingleton(Options.Create(new DocumentJsonSerializerOptions()));
         services.AddSingleton(CreateLocalClock());
+        services.AddScoped<AIServiceIdentityRecordLock>();
 
         return services;
     }

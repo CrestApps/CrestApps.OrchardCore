@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.DataSources.AzureAI.Services;
 using CrestApps.OrchardCore.AI.DataSources.AzureAI.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -18,7 +17,7 @@ internal sealed class AzureAISearchAIDataSourceDisplayDriver : DisplayDriver<AID
 {
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<AzureAISearchAIDataSourceDisplayDriver>("Connection");
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly AIDataSourceConnectionPicker _connectionPicker;
 
     internal readonly IStringLocalizer S;
@@ -26,15 +25,15 @@ internal sealed class AzureAISearchAIDataSourceDisplayDriver : DisplayDriver<AID
     /// <summary>
     /// Initializes a new instance of the <see cref="AzureAISearchAIDataSourceDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="connectionPicker">The data connection picker.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AzureAISearchAIDataSourceDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         AIDataSourceConnectionPicker connectionPicker,
         IStringLocalizer<AzureAISearchAIDataSourceDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _connectionPicker = connectionPicker;
         S = stringLocalizer;
     }
@@ -64,7 +63,10 @@ internal sealed class AzureAISearchAIDataSourceDisplayDriver : DisplayDriver<AID
             model.AuthenticationType = metadata.GetAuthenticationType();
             model.IndexName = metadata.IndexName;
             model.IdentityClientId = metadata.IdentityClientId;
-            model.HasApiKey = ProtectedSettingExtensions.HasSecret(metadata.ApiKey);
+
+            var apiKey = dataSource.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
+            model.ApiKey = apiKey.ToInput();
+            model.HasApiKey = apiKey.IsSet;
         }).Location(l => l.Zone("Content", "11").Card(_connectionSource, "20"));
     }
 
@@ -124,7 +126,7 @@ internal sealed class AzureAISearchAIDataSourceDisplayDriver : DisplayDriver<AID
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.IndexName), S["Azure AI Search index name is required."]);
         }
 
-        string apiKey = null;
+        var apiKey = default(StoredSecret);
 
         if (string.Equals(authenticationType, AzureAISearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
@@ -132,11 +134,11 @@ internal sealed class AzureAISearchAIDataSourceDisplayDriver : DisplayDriver<AID
             // source to another server must not hand the key to that server.
             var moved = !string.IsNullOrWhiteSpace(model.Endpoint) && !CredentialDestination.IsSameServer(existingMetadata.Endpoint, model.Endpoint);
 
-            apiKey = CredentialEditor.ApplySecret(
+            apiKey = await CredentialEditor.ApplySecretAsync(
                 context,
-                _dataProtectionProvider,
+                _serviceProvider,
                 AIDataSourceProtectionConstants.SourceSecretPurpose,
-                existingMetadata.ApiKey,
+                dataSource.GetStoredSecret(nameof(existingMetadata.ApiKey), existingMetadata.ApiKey),
                 model.ApiKey,
                 moved,
                 Prefix,
@@ -153,8 +155,9 @@ internal sealed class AzureAISearchAIDataSourceDisplayDriver : DisplayDriver<AID
             IdentityClientId = string.Equals(authenticationType, AzureAISearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase)
                 ? null
                 : model.IdentityClientId?.Trim(),
-            ApiKey = apiKey,
+            ApiKey = apiKey.ProtectedValue,
         });
+        dataSource.SetSecretName(nameof(AzureAISearchSourceMetadata.ApiKey), apiKey.SecretName);
 
         return Edit(dataSource, context);
     }
