@@ -68,3 +68,9 @@ services.AddDeploymentStepSchema<WeatherDeploymentStepSchema>();
 ```
 
 The `StepType` must match the `IDeploymentStepFactory.Name` Orchard Core registers for the step, which is the deployment step's CLR type name.
+
+A step whose only option is which records it exports needs no class. Describe it where you register its recipe step schema, with the member that lists the records, if it has one:
+
+```csharp
+services.AddRecordsDeploymentStepSchema(nameof(CityDeploymentStep), "Cities", "Exports the cities.", nameof(CityDeploymentStep.CityNames));
+```
