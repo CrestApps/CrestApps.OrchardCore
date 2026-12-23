@@ -20,7 +20,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Interactions.Hubs;
@@ -86,18 +85,15 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
         }
 
         var authorizationService = services.GetRequiredService<IAuthorizationService>();
-        var user = Context.GetHttpContext().User;
 
-        // The connection keeps the user from when it opened.
-        _isSignInCurrent = await services.GetRequiredService<IAIUserSignInCheck>().IsCurrentAsync(user, Context.ConnectionAborted);
+        // The caller is the one of the connection. Its HttpContext is not read here: a turn can outlive the request, and
+        // reading a request that ended throws.
+        var user = Context.User;
+
+        // The connection keeps the user from when it opened. The check goes on when the connection has ended, as the turn does.
+        _isSignInCurrent = await services.GetRequiredService<IAIUserSignInCheck>().IsCurrentAsync(user, CancellationToken.None);
 
         return _isSignInCurrent && await authorizationService.AuthorizeAsync(user, AIPermissions.EditChatInteractions, interaction);
-    }
-
-    protected override DateTime GetUtcNow()
-    {
-        var clock = Context.GetHttpContext()?.RequestServices?.GetService<IClock>();
-        return clock?.UtcNow ?? base.GetUtcNow();
     }
 
     protected override string GenerateId()

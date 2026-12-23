@@ -29,7 +29,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Hubs;
@@ -85,10 +84,13 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
     protected override async Task<bool> AuthorizeProfileAsync(IServiceProvider services, AIProfile profile)
     {
         var accessEvaluator = services.GetRequiredService<AIChatProfileAccessEvaluator>();
-        var user = Context.GetHttpContext()?.User ?? Context.User;
 
-        // The connection keeps the user from when it opened.
-        _isSignInCurrent = await services.GetRequiredService<IAIUserSignInCheck>().IsCurrentAsync(user, Context.ConnectionAborted);
+        // The caller is the one of the connection. Its HttpContext is not read here: a turn can outlive the request, and
+        // reading a request that ended throws.
+        var user = Context.User;
+
+        // The connection keeps the user from when it opened. The check goes on when the connection has ended, as the turn does.
+        _isSignInCurrent = await services.GetRequiredService<IAIUserSignInCheck>().IsCurrentAsync(user, CancellationToken.None);
 
         return _isSignInCurrent && await accessEvaluator.CanAccessProfileAsync(user, profile);
     }
@@ -417,12 +419,6 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
                 Logger.LogWarning(writeEx, "Failed to write speech synthesis error message.");
             }
         }
-    }
-
-    protected override DateTime GetUtcNow()
-    {
-        var clock = Context.GetHttpContext()?.RequestServices?.GetService<IClock>();
-        return clock?.UtcNow ?? base.GetUtcNow();
     }
 
     protected override string GenerateId()
