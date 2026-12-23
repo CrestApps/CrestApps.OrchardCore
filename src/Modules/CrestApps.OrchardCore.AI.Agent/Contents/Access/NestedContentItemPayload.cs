@@ -135,8 +135,13 @@ internal static class NestedContentItemPayload
         }
     }
 
-    // A widgets list part holds one list for each of its zones.
-    private static IEnumerable<JsonArray> GetLists(JsonNode value)
+    /// <summary>
+    /// Gets the lists of nested content items in the value of a list property. A widgets list part holds one list for each
+    /// of its zones.
+    /// </summary>
+    /// <param name="value">The value of the property.</param>
+    /// <returns>The lists.</returns>
+    public static IEnumerable<JsonArray> GetLists(JsonNode value)
     {
         return value switch
         {

@@ -97,6 +97,28 @@ public sealed class EditNestedContentItemPolicyTests
         Assert.Equal(isAllowed, decision.IsAllowed);
     }
 
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("[]")]
+    [InlineData("{}")]
+    [InlineData("""{ "ContentType": "Quote" }""")]
+    public async Task ARemoval_IsCheckedTheSame_WhenTheCallAlsoSendsAContentItem(string contentItem)
+    {
+        // Arrange
+        using var services = NestedContentItemTestPage.CreateServices(_contentManager, NestedContentItemTestPage.MayChangePagesAndTheirOwn);
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(RemoveNestedContentItemTool.TheName, services, new()
+        {
+            ["contentItemId"] = NestedContentItemTestPage.Id,
+            ["nestedContentItemId"] = "quote-other",
+            ["contentItem"] = contentItem,
+        });
+
+        // Assert
+        Assert.False(decision.IsAllowed);
+    }
+
     [Fact]
     public async Task ANewItem_IsCheckedForEveryContentTypeItClaims()
     {

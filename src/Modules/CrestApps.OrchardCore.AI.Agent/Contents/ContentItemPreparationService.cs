@@ -186,31 +186,41 @@ internal sealed class ContentItemPreparationService
         {
             if (!TryGetPropertyValue(contentItemNode, container.PartName, out var partNode) ||
                 partNode is not JsonObject partObject ||
-                !TryGetPropertyValue(partObject, container.NestedItemsPropertyName, out var nestedItemsNode) ||
-                nestedItemsNode is not JsonArray nestedItems)
+                !TryGetPropertyValue(partObject, container.NestedItemsPropertyName, out var nestedItemsNode))
             {
                 continue;
             }
 
-            for (var index = 0; index < nestedItems.Count; index++)
+            foreach (var nestedItems in NestedContentItemPayload.GetLists(nestedItemsNode))
             {
-                if (nestedItems[index] is not JsonObject nestedItemNode)
-                {
-                    continue;
-                }
-
-                var nestedContentDefinition = await ResolveContentDefinitionAsync(nestedItemNode);
-                var nestedContentItem = await PrepareAsync(
-                    nestedContentDefinition,
-                    nestedItemNode,
-                    existingContentItem: null,
-                    replacedItems,
-                    cancellationToken);
-
-                nestedItems[index] = JsonSerializer.SerializeToNode(
-                    nestedContentItem,
-                    _jsonSerializerOptions.SerializerOptions);
+                await PrepareListAsync(nestedItems, replacedItems, cancellationToken);
             }
+        }
+    }
+
+    private async ValueTask PrepareListAsync(
+        JsonArray nestedItems,
+        Dictionary<string, ContentItem> replacedItems,
+        CancellationToken cancellationToken)
+    {
+        for (var index = 0; index < nestedItems.Count; index++)
+        {
+            if (nestedItems[index] is not JsonObject nestedItemNode)
+            {
+                continue;
+            }
+
+            var nestedContentDefinition = await ResolveContentDefinitionAsync(nestedItemNode);
+            var nestedContentItem = await PrepareAsync(
+                nestedContentDefinition,
+                nestedItemNode,
+                existingContentItem: null,
+                replacedItems,
+                cancellationToken);
+
+            nestedItems[index] = JsonSerializer.SerializeToNode(
+                nestedContentItem,
+                _jsonSerializerOptions.SerializerOptions);
         }
     }
 
@@ -256,7 +266,7 @@ internal sealed class ContentItemPreparationService
             foreach (var nestedItemPropertyName in _fallbackNestedItemPropertyNames)
             {
                 if (TryGetPropertyValue(partObject, nestedItemPropertyName, out var nestedItemsNode) &&
-                    nestedItemsNode is JsonArray)
+                    nestedItemsNode is JsonArray or JsonObject)
                 {
                     containers.Add(new ContainedContentContainer(part.Name, nestedItemPropertyName));
                 }

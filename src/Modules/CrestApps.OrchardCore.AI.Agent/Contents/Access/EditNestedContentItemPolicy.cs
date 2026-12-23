@@ -59,14 +59,23 @@ internal sealed class EditNestedContentItemPolicy : NestedContentItemsPolicy
     // The nested item the call names, or the new one it adds, as the tools find it.
     private async Task<bool> MayChangeTheNestedItemAsync(AIToolAccessContext context, ContentItem record)
     {
-        // The tools refuse a contentItem that is not a JSON object, and change nothing.
+        var root = NestedContentItemTree.ToJson(context.Services, record);
+        var entries = await NestedContentItemTree.GetEntriesAsync(ContentDefinitionManager, root);
+
+        // The remove tool reads no contentItem, so one that is sent anyway must not decide anything here.
+        if (context.ToolName == RemoveNestedContentItemTool.TheName)
+        {
+            // The tool says that there is no such nested item, and changes nothing.
+            return !context.Arguments.TryGetFirstString("nestedContentItemId", out var removedContentItemId) ||
+                NestedContentItemTree.Find(entries, removedContentItemId) is not { } removed ||
+                (await MayEditWithHoldersAsync(context, entries, removed.Container.Owner) && await MayRemoveNestedItemAsync(context, removed.Item));
+        }
+
+        // The tool refuses a contentItem that is not a JSON object, and changes nothing.
         if (!AgentToolArguments.TryReadJsonObject(context.Arguments, "contentItem", out var payload))
         {
             return true;
         }
-
-        var root = NestedContentItemTree.ToJson(context.Services, record);
-        var entries = await NestedContentItemTree.GetEntriesAsync(ContentDefinitionManager, root);
 
         // The nested item that takes the item, when the call adds it to one or moves it there.
         if (context.Arguments.TryGetFirstString("parentNestedContentItemId", out var parentNestedContentItemId) &&
@@ -86,16 +95,12 @@ internal sealed class EditNestedContentItemPolicy : NestedContentItemsPolicy
                 return true;
             }
 
-            if (context.ToolName == RemoveNestedContentItemTool.TheName)
-            {
-                return await MayEditWithHoldersAsync(context, entries, entry.Container.Owner) && await MayRemoveNestedItemAsync(context, entry.Item);
-            }
-
             return await MayEditWithHoldersAsync(context, entries, entry.Item) &&
                 (payload is null || await MaySaveNestedItemsAsync(context, record, entry.Item, payload));
         }
 
-        if (context.ToolName != SaveNestedContentItemTool.TheName || payload is null)
+        // The tool asks for what is missing, and changes nothing.
+        if (payload is null)
         {
             return true;
         }

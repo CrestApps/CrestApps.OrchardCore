@@ -481,6 +481,46 @@ public sealed class ContentItemPreparationServiceTests
     }
 
     [Fact]
+    public async Task PrepareAsync_WhenAWidgetZoneIsSavedAgain_ShouldPrepareItsWidgetsAndKeepTheirOwners()
+    {
+        // Arrange
+        var page = CreateContentTypeDefinition("Page", ("WidgetsListPart", "WidgetsListPart"));
+        var quote = CreateContentTypeDefinition("Quote");
+        var contentManager = CreateContentManager(new Dictionary<string, ContentItem>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Quote"] = new() { ContentItemId = "new-quote", ContentType = "Quote", Owner = "caller" },
+        });
+        var stored = Deserialize(
+            """
+            {
+              "ContentItemId": "page-1",
+              "ContentType": "Page",
+              "WidgetsListPart": {
+                "Widgets": {
+                  "Header": [{ "ContentItemId": "quote-1", "ContentType": "Quote", "Owner": "owner-1" }],
+                  "Footer": [{ "ContentItemId": "quote-2", "ContentType": "Quote", "Owner": "owner-2" }]
+                }
+              }
+            }
+            """);
+
+        // Act: the footer gets a new quote, and the header is left out.
+        var prepared = await CreateService(contentManager, page, quote).PrepareAsync(
+            page,
+            JsonNode.Parse("""{ "ContentType": "Page", "WidgetsListPart": { "Widgets": { "Footer": [{ "ContentItemId": "quote-2", "ContentType": "Quote", "Owner": "caller", "TitlePart": { "Title": "Changed" } }, { "ContentType": "Quote" }] } } }""").AsObject(),
+            stored,
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        var zones = ((JsonObject)prepared.Content)["WidgetsListPart"]["Widgets"].Deserialize<Dictionary<string, ContentItem[]>>(new DocumentJsonSerializerOptions().SerializerOptions);
+
+        Assert.Equal("owner-1", Assert.Single(zones["Header"]).Owner);
+        Assert.Equal(["quote-2", "new-quote"], zones["Footer"].Select(widget => widget.ContentItemId));
+        Assert.Equal(["owner-2", "caller"], zones["Footer"].Select(widget => widget.Owner));
+        Assert.Equal("Changed", zones["Footer"][0].DisplayText);
+    }
+
+    [Fact]
     public async Task PrepareAsync_WhenThePayloadPullsInAnItemOfItsOwn_ShouldKeepTheOwnerOfThatItem()
     {
         // Arrange
