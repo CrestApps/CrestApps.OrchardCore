@@ -104,9 +104,11 @@ public sealed class SiteThemeSettingsJourneyTests
             await Assertions.Expect(toggler).ToHaveAttributeAsync("aria-expanded", "true");
         }
 
-        // The site's own menu.
+        // The site's own menu, which opens over the page: the header keeps its height.
+        var header = await page.Locator(".cs-navbar").BoundingBoxAsync();
         await page.Locator("#navbar .dropdown-toggle").Filter(new() { HasText = "Tours" }).ClickAsync();
         await Assertions.Expect(page.Locator("#navbar .dropdown-menu.show").GetByText("Lake shore")).ToBeVisibleAsync();
+        Assert.Equal(header?.Height, (await page.Locator(".cs-navbar").BoundingBoxAsync())?.Height);
         await page.Keyboard.PressAsync("Escape");
 
         // The theme menu, to its last scheme.

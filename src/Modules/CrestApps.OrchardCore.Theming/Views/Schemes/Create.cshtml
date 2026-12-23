@@ -2,6 +2,7 @@
 
 <zone Name="Title">
     <breadcrumb name="ThemeSchemesCreate" title="@T["New color scheme"]">
+        <breadcrumb-item id="Themes" action="Index" controller="Admin" area="OrchardCore.Themes" permission="ApplyTheme">@T["Themes"]</breadcrumb-item>
         <breadcrumb-item id="ThemeSchemes" action="Index" controller="Schemes" area="CrestApps.OrchardCore.Theming" permission="@ThemingPermissions.ManageSiteTheme.Name">@T["Color schemes"]</breadcrumb-item>
     </breadcrumb>
 </zone>

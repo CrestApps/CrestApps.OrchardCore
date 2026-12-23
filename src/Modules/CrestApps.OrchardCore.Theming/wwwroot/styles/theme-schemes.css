@@ -18,6 +18,15 @@
   justify-content: space-between;
 }
 
+.theme-card .card-footer {
+  container-type: inline-size;
+}
+
+@container (max-width: 25rem) {
+  .cs-theme-card-label {
+    display: none;
+  }
+}
 .cs-color-field {
   display: flex;
   gap: 0.5rem;

@@ -44,7 +44,6 @@ Site-wide settings live under **Settings** and **Tools**. Each screen appears wh
 | **Settings** → **Content import** | Which do-not-call registries every contact import checks. | [Do-not-call lists](../administration/do-not-call-lists.md) |
 | **Settings** → **Phone Number Verifications** | The phone number lookup provider. | [Phone number verification](../administration/phone-number-verification.md) |
 | **Settings** → **User Display Name**, **Settings** → **User avatars** | How people's names and pictures are shown. | [Users](../administration/users.md) |
-| **Design** → **Site theme** | The colors, fonts and logo of the public site. | [Site theme](../administration/site-theme.md) |
 | **Tools** → **Features** | Turn features on and off. | This page |
 | **Tools** → **Recipes** | Run ready-made setups. | [CrestApps Recipes](../../modules/recipes.md) |
 | **Tools** → **Time Zones** | The friendly time zone names people pick from. | [Time zones](../administration/time-zones.md) |
@@ -117,7 +116,7 @@ Find the feature by the name shown in **Tools** → **Features**. The [feature r
 | **User Display Name**, **User Avatar** | Full names and pictures for users. | [Users](../administration/users.md) |
 | **Enhanced Roles** | A role picker for content items. | [Roles](../administration/roles.md) |
 | **Time Zones** | Friendly time zone names. | [Time zones](../administration/time-zones.md) |
-| **CrestApps Theme** (under **Design** → **Themes**) | The look of the public site, with color schemes and your logo. | [Site theme](../administration/site-theme.md) |
+| **CrestApps Theme** (under **Design** → **Themes**) | The look of the public site, with color schemes and your logo. Set it up with the **Schemes** and **Settings** buttons on its card. | [Site theme](../administration/site-theme.md) |
 | **Email Code Sign In** | Sign in with a code sent by email instead of a password. | [Users](../administration/users.md) |
 | **Wizard** | Ask visitors for information one step at a time, and let them resume. | [Wizard](../../modules/wizard.md) |
 | **CrestApps Recipes** | Descriptions for recipes, and a JSON editor that suggests steps and checks a pasted recipe. | [CrestApps Recipes](../../modules/recipes.md) |

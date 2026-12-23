@@ -2,7 +2,9 @@
 @inject IThemeSchemeService Schemes
 
 <zone Name="Title">
-    <breadcrumb name="ThemeSchemes" title="@T["Color schemes"]" />
+    <breadcrumb name="ThemeSchemes" title="@T["Color schemes"]">
+        <breadcrumb-item id="Themes" action="Index" controller="Admin" area="OrchardCore.Themes" permission="ApplyTheme">@T["Themes"]</breadcrumb-item>
+    </breadcrumb>
 </zone>
 
 <style asp-name="theme-schemes" at="Head"></style>

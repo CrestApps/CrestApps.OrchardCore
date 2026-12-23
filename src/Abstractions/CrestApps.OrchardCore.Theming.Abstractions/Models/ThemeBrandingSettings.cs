@@ -19,4 +19,10 @@ public sealed class ThemeBrandingSettings
     /// Gets or sets the path of the logo in the media library, such as <c>site-theme/logo.png</c>.
     /// </summary>
     public string LogoPath { get; set; }
+
+    /// <summary>
+    /// Gets or sets the path of the logo for dark mode in the media library. When only one of the two logos is set, it is
+    /// shown in both modes.
+    /// </summary>
+    public string DarkLogoPath { get; set; }
 }

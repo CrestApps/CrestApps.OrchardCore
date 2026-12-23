@@ -21,8 +21,8 @@ Enabling the feature enables the features it depends on:
 
 ## Configuration
 
-- **Design → Site theme → Color schemes**: add, change, order and delete the schemes, and pick the default.
-- **Design → Site theme → Logo and site name**: upload the logo and choose what the header shows.
+- **Design → Themes → Schemes**, on the card of the theme: add, change, order and delete the schemes, and pick the default.
+- **Design → Themes → Settings**, on the card of the theme: upload the logo, and another one for dark mode, and choose what the header shows.
 
 Both need the **Manage the site's color schemes and logo** permission.
 

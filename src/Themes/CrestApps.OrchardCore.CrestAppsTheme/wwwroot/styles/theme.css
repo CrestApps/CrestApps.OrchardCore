@@ -200,9 +200,39 @@ html[data-cs-scheme] {
   height: 2.5rem;
   object-fit: contain;
 }
+[data-cs-scheme] .cs-brand-logo-dark {
+  display: none;
+}
+[data-cs-scheme][data-bs-theme=dark] .cs-brand-logo-light {
+  display: none;
+}
+[data-cs-scheme][data-bs-theme=dark] .cs-brand-logo-dark {
+  display: block;
+}
 [data-cs-scheme] .cs-brand-name {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+[data-cs-scheme] .cs-navbar .navbar-nav {
+  gap: 0.25rem;
+}
+[data-cs-scheme] .cs-navbar .nav-link {
+  padding-inline: 0.75rem;
+  border-radius: var(--bs-border-radius);
+}
+[data-cs-scheme] .cs-navbar .nav-link:hover, [data-cs-scheme] .cs-navbar .nav-link:focus-visible, [data-cs-scheme] .cs-navbar .nav-link.show {
+  background-color: color-mix(in srgb, var(--cs-navbar-strong) 15%, transparent);
+}
+[data-cs-scheme] .cs-navbar .dropdown-menu {
+  --bs-dropdown-padding-x: 0.375rem;
+  --bs-dropdown-padding-y: 0.375rem;
+  --bs-dropdown-item-padding-x: 0.75rem;
+  --bs-dropdown-header-padding-x: 0.75rem;
+  --bs-dropdown-link-hover-bg: var(--cs-secondary-bg);
+}
+[data-cs-scheme] .cs-navbar .dropdown-item {
+  margin-block: 0.0625rem;
+  border-radius: var(--bs-border-radius-sm);
 }
 [data-cs-scheme] .cs-skip-link {
   position: absolute;
@@ -222,6 +252,14 @@ html[data-cs-scheme] {
 }
 [data-cs-scheme] .cs-main:focus {
   outline: 0;
+}
+[data-cs-scheme] .cs-main:has(> .row .auth-form) {
+  display: flex;
+  flex-direction: column;
+  padding-block: calc(1.5rem * var(--cs-density));
+}
+[data-cs-scheme] .cs-main:has(> .row .auth-form) > .row:has(.auth-form) {
+  margin-block: auto;
 }
 [data-cs-scheme] .cs-footer {
   position: static;
@@ -329,6 +367,38 @@ html[data-cs-scheme] {
 [data-cs-scheme] .table-sm > :not(caption) > * > * {
   padding-block: calc(0.25rem * var(--cs-density));
 }
+[data-cs-scheme] .table:not(.table-borderless, .card .table) {
+  --cs-table-radius: calc(var(--bs-border-radius) - 1px);
+  border-spacing: 0;
+  border-collapse: separate;
+  border: 1px solid var(--cs-border);
+  border-radius: var(--bs-border-radius);
+}
+[data-cs-scheme] .table:not(.table-borderless, .card .table) > :is(:first-child, caption + *, colgroup + *) > tr:first-child > *:first-child {
+  border-start-start-radius: var(--cs-table-radius);
+}
+[data-cs-scheme] .table:not(.table-borderless, .card .table) > :is(:first-child, caption + *, colgroup + *) > tr:first-child > *:last-child {
+  border-start-end-radius: var(--cs-table-radius);
+}
+[data-cs-scheme] .table:not(.table-borderless, .card .table) > :last-child > tr:last-child > * {
+  border-bottom-width: 0;
+}
+[data-cs-scheme] .table:not(.table-borderless, .card .table) > :last-child > tr:last-child > *:first-child {
+  border-end-start-radius: var(--cs-table-radius);
+}
+[data-cs-scheme] .table:not(.table-borderless, .card .table) > :last-child > tr:last-child > *:last-child {
+  border-end-end-radius: var(--cs-table-radius);
+}
+[data-cs-scheme] .table:not(.table-borderless, .card .table) > .table-group-divider > tr:first-child > * {
+  border-top: calc(var(--bs-border-width) * 2) solid currentcolor;
+}
+[data-cs-scheme] .table-bordered:not(.card .table) > :not(caption) > * > * {
+  border-block-width: 0 var(--bs-border-width);
+  border-inline-width: 0 var(--bs-border-width);
+}
+[data-cs-scheme] .table-bordered:not(.card .table) > :not(caption) > * > *:last-child {
+  border-inline-end-width: 0;
+}
 [data-cs-scheme] .form-control,
 [data-cs-scheme] .form-select {
   padding-block: calc(0.375rem * var(--cs-density));
@@ -388,7 +458,7 @@ html[data-cs-scheme] {
 }
 
 @media (max-width: 575.98px) {
-  [data-cs-scheme] .cs-brand-logo:not(:only-child) {
+  [data-cs-scheme] .cs-brand:has(.cs-brand-name) .cs-brand-logo {
     max-width: 6.5rem;
   }
 }
@@ -400,6 +470,32 @@ html[data-cs-scheme] {
     margin-inline: -0.25rem;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  [data-cs-scheme] .cs-navbar .nav-link {
+    width: fit-content;
+    margin-inline-start: auto;
+  }
+  [data-cs-scheme] .cs-navbar .dropdown-menu {
+    position: fixed;
+    inset: auto 0.75rem auto auto;
+    max-width: calc(100% - 1.5rem);
+    max-height: calc(100vh - 1rem);
+    max-height: calc(100dvh - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: var(--bs-dropdown-box-shadow);
+  }
+  [data-cs-scheme][dir=rtl] .cs-navbar .dropdown-menu {
+    inset: auto auto auto 0.75rem;
+  }
+}
+@media (min-width: 576px) and (max-width: 767.98px) {
+  [data-cs-scheme] .cs-navbar .dropdown-menu {
+    right: calc(50% - 270px + 0.75rem);
+  }
+  [data-cs-scheme][dir=rtl] .cs-navbar .dropdown-menu {
+    right: auto;
+    left: calc(50% - 270px + 0.75rem);
   }
 }
 @media (min-width: 768px) {

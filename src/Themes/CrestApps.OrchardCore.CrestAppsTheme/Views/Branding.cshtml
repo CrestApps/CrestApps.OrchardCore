@@ -1,17 +1,24 @@
 @*
-    The site's logo and name, from Design › Site theme › Logo and site name. A theme or a template that replaces this shape
+    The site's logo and name, from the Settings button of the theme in Design › Themes. A theme or a template that replaces this shape
     takes them over, and those settings no longer apply.
 *@
 @inject IThemeBrandingService BrandingService
 
 @{
     var branding = await BrandingService.GetAsync();
+    var logoText = branding.ShowSiteName ? string.Empty : branding.SiteName;
 }
 
 <a class="navbar-brand cs-brand" href="~/">
-    @if (!string.IsNullOrEmpty(branding.LogoUrl))
+    @if (!string.IsNullOrEmpty(branding.DarkLogoUrl))
     {
-        <img src="@branding.LogoUrl" alt="@(branding.ShowSiteName ? string.Empty : branding.SiteName)" class="cs-brand-logo" />
+        @* Only the logo of the visitor's mode is displayed, and a lazy picture that isn't displayed is not downloaded. *@
+        <img src="@branding.LogoUrl" alt="@logoText" class="cs-brand-logo cs-brand-logo-light" loading="lazy" />
+        <img src="@branding.DarkLogoUrl" alt="@logoText" class="cs-brand-logo cs-brand-logo-dark" loading="lazy" />
+    }
+    else if (!string.IsNullOrEmpty(branding.LogoUrl))
+    {
+        <img src="@branding.LogoUrl" alt="@logoText" class="cs-brand-logo" />
     }
     @if (branding.ShowSiteName)
     {

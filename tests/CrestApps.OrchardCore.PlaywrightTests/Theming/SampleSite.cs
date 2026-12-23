@@ -34,7 +34,7 @@ internal static class SampleSite
             <div class="col-md-4"><div class="card h-100"><div class="card-body"><h2 class="h5 card-title">Summit day</h2><p class="card-text">For people used to long climbs.</p><a href="#summit" class="btn btn-secondary">Details</a></div></div></div>
         </div>
         <p><span class="text-primary">New</span> <span class="text-secondary">Old</span> <span class="text-success">Open</span> <span class="text-danger">Full</span> <span class="text-warning">Few left</span> <span class="text-info">Guided</span> <code>TRAIL10</code></p>
-        <p class="p-3 bg-dark text-white">Tonight: <span class="text-danger">storm</span>, <span class="text-warning">wind</span>, <span class="text-body-secondary">cold</span>.</p>
+        <p class="p-3 rounded bg-dark text-white">Tonight: <span class="text-danger">storm</span>, <span class="text-warning">wind</span>, <span class="text-body-secondary">cold</span>.</p>
         <p><button type="button" class="btn btn-outline-secondary">Share</button> <button type="button" class="btn btn-outline-danger">Cancel</button> <button type="button" class="btn btn-outline-success">Confirm</button></p>
         <div class="alert alert-primary" role="status">Bring water and good shoes.</div>
         <div class="row g-4">

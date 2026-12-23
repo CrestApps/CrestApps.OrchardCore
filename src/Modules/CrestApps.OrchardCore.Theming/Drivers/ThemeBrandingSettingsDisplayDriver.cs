@@ -71,6 +71,7 @@ internal sealed class ThemeBrandingSettingsDisplayDriver : SiteDisplayDriver<The
             model.ShowSiteName = settings.ShowSiteName;
             model.ShowLogo = settings.ShowLogo;
             model.LogoUrl = _logoStore.GetUrl(settings.LogoPath);
+            model.DarkLogoUrl = _logoStore.GetUrl(settings.DarkLogoPath);
             model.SiteName = site.SiteName;
             model.AcceptedExtensions = ThemeLogoStore.AcceptedExtensions;
         }
@@ -91,34 +92,42 @@ internal sealed class ThemeBrandingSettingsDisplayDriver : SiteDisplayDriver<The
         settings.ShowSiteName = model.ShowSiteName;
         settings.ShowLogo = model.ShowLogo;
 
-        var previous = settings.LogoPath;
+        settings.LogoPath = await UpdateLogoAsync(settings.LogoPath, model.LogoFile, nameof(model.LogoFile), model.RemoveLogo, context);
+        settings.DarkLogoPath = await UpdateLogoAsync(settings.DarkLogoPath, model.DarkLogoFile, nameof(model.DarkLogoFile), model.RemoveDarkLogo, context);
 
-        if (model.LogoFile is { Length: > 0 } file)
+        return Edit(site, settings, context);
+    }
+
+    private async Task<string> UpdateLogoAsync(string current, IFormFile file, string fieldName, bool remove, UpdateEditorContext context)
+    {
+        var path = current;
+
+        if (file is { Length: > 0 })
         {
             if (file.Length > ThemeLogoStore.MaxBytes)
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.LogoFile), S["The logo can be at most {0} KB.", ThemeLogoStore.MaxBytes / 1024]);
+                context.Updater.ModelState.AddModelError(Prefix, fieldName, S["The logo can be at most {0} KB.", ThemeLogoStore.MaxBytes / 1024]);
             }
-            else if (await _logoStore.SaveAsync(file) is { } path)
+            else if (await _logoStore.SaveAsync(file) is { } saved)
             {
-                settings.LogoPath = path;
+                path = saved;
             }
             else
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.LogoFile), S["The logo must be a JPEG, PNG, GIF or WebP picture."]);
+                context.Updater.ModelState.AddModelError(Prefix, fieldName, S["The logo must be a JPEG, PNG, GIF or WebP picture."]);
             }
         }
-        else if (model.RemoveLogo)
+        else if (remove)
         {
-            settings.LogoPath = null;
+            path = null;
         }
 
-        if (previous != settings.LogoPath)
+        if (path != current)
         {
-            DeleteUnusedAfterSaving(previous, settings.LogoPath);
+            DeleteUnusedAfterSaving(current, path);
         }
 
-        return Edit(site, settings, context);
+        return path;
     }
 
     // The settings are saved only when every driver of the page finds them valid, so which of the two files is no longer
@@ -127,12 +136,12 @@ internal sealed class ThemeBrandingSettingsDisplayDriver : SiteDisplayDriver<The
         => ShellScope.AddDeferredTask(async scope =>
         {
             var site = await scope.ServiceProvider.GetRequiredService<ISiteService>().GetSiteSettingsAsync();
-            var used = site.TryGet<ThemeBrandingSettings>(out var settings) ? settings.LogoPath : null;
+            var settings = site.TryGet<ThemeBrandingSettings>(out var stored) ? stored : new ThemeBrandingSettings();
             var store = scope.ServiceProvider.GetRequiredService<ThemeLogoStore>();
 
             foreach (var path in paths)
             {
-                if (path != used)
+                if (path != settings.LogoPath && path != settings.DarkLogoPath)
                 {
                     await store.DeleteAsync(path);
                 }

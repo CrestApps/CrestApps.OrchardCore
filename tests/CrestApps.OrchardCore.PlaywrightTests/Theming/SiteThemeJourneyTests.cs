@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Testing;
@@ -50,8 +52,16 @@ public sealed class SiteThemeJourneyTests
         await using var admin = await _site.OpenAsync(tenant.BaseAddress, viewport);
         await admin.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
 
+        // Act: open the schemes from the card of the theme, whose buttons stay inside it at every width.
+        await GotoAsync(admin, "Admin/Themes");
+        var card = admin.Page.Locator(".theme-card").Filter(new() { Has = admin.Page.GetByRole(AriaRole.Link, new() { Name = "Theme settings", Exact = true }) }).First;
+        var cardBox = await card.BoundingBoxAsync();
+        var logoBox = await card.GetByRole(AriaRole.Link, new() { Name = "Theme settings", Exact = true }).BoundingBoxAsync();
+        Assert.True(logoBox?.X + logoBox?.Width <= cardBox?.X + cardBox?.Width, "The buttons of the theme leave its card.");
+        await card.GetByRole(AriaRole.Link, new() { Name = "Color schemes", Exact = true }).ClickAsync();
+        await Assertions.Expect(admin.Page).ToHaveURLAsync(new Regex("/Admin/theming/schemes$"));
+
         // Act: add a scheme, watching the preview follow the color.
-        await GotoAsync(admin, "Admin/theming/schemes");
         await Assertions.Expect(admin.Page.GetByRole(AriaRole.Link, new() { Name = "Graphite", Exact = true })).ToBeVisibleAsync();
         await CheckAsync(admin, "Admin/theming/schemes", "site-theme-schemes");
 
@@ -110,6 +120,45 @@ public sealed class SiteThemeJourneyTests
         await CheckAsync(visitor, "home page", "site-theme-home-dark");
         await GotoAsync(visitor, "Login");
         await CheckAsync(visitor, "Login", "site-theme-login-dark", _loginForm);
+        var offCenter = await visitor.Page.EvaluateAsync<double>("""
+            () => {
+                const main = document.querySelector('.cs-main').getBoundingClientRect();
+                const form = document.querySelector('.cs-main > .row').getBoundingClientRect();
+
+                return Math.abs((form.top - main.top) - (main.bottom - form.bottom));
+            }
+            """);
+        Assert.True(offCenter <= 2, $"The login form is {offCenter}px off the middle of the page.");
+
+        // Act: the administrator adds a logo for dark mode.
+        await GotoAsync(admin, "Admin/Settings/" + ThemingConstants.BrandingSettingsGroupId);
+        await UploadAsync(admin, "logo-dark.png", await DrawLogoAsync(admin), "DarkLogoFile");
+        await Assertions.Expect(admin.Page.GetByAltText("The logo for dark mode")).ToBeVisibleAsync();
+        await CheckAsync(admin, "Admin/Settings/site-theme", "site-theme-branding-dark-logo");
+
+        // Assert: a visitor loads the logo of their own mode, and the other one once they switch.
+        await using var newcomer = await _site.OpenAsync(tenant.BaseAddress, viewport);
+        var logos = new ConcurrentBag<string>();
+        newcomer.Page.Request += (_, request) =>
+        {
+            if (request.Url.Contains("/site-theme/logo-", StringComparison.Ordinal))
+            {
+                logos.Add(request.Url);
+            }
+        };
+        await newcomer.Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
+        await GotoAsync(newcomer, "");
+        await newcomer.Page.WaitForFunctionAsync("() => document.querySelector('.cs-brand-logo-light').naturalWidth > 0");
+        await Assertions.Expect(newcomer.Page.Locator(".cs-brand-logo-dark")).ToBeHiddenAsync();
+        await newcomer.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        Assert.Single(logos.Distinct());
+
+        await OpenMenuAsync(newcomer);
+        await newcomer.Page.GetByRole(AriaRole.Button, new() { Name = "Dark" }).ClickAsync();
+        await Assertions.Expect(newcomer.Page.Locator(".cs-brand-logo-dark")).ToBeVisibleAsync();
+        await Assertions.Expect(newcomer.Page.Locator(".cs-brand-logo-light")).ToBeHiddenAsync();
+        await newcomer.Page.WaitForFunctionAsync("() => document.querySelector('.cs-brand-logo-dark').naturalWidth > 0");
+        Assert.Equal(2, logos.Distinct().Count());
 
         // Act: one scheme is left.
         await _site.Host.InTenantAsync(tenant.Name, KeepOnlyTheDefaultSchemeAsync);
@@ -145,9 +194,9 @@ public sealed class SiteThemeJourneyTests
         await Assertions.Expect(page.Page.Locator(".cs-theme-menu.show")).ToBeVisibleAsync();
     }
 
-    private static async Task UploadAsync(SitePage admin, string name, byte[] content)
+    private static async Task UploadAsync(SitePage admin, string name, byte[] content, string field = "LogoFile")
     {
-        await admin.Page.Locator("input[type='file'][name$='.LogoFile']").SetInputFilesAsync(new FilePayload { Name = name, MimeType = "image/png", Buffer = content });
+        await admin.Page.Locator($"input[type='file'][name$='.{field}']").SetInputFilesAsync(new FilePayload { Name = name, MimeType = "image/png", Buffer = content });
         await SaveAsync(admin);
     }
 

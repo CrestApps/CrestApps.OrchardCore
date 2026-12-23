@@ -205,9 +205,54 @@ html[data-cs-scheme] {
         object-fit: contain;
     }
 
+    // The browser loads a lazy picture only once it is displayed, so a visitor downloads the logo of their own mode, and the
+    // other one if they switch.
+    .cs-brand-logo-dark {
+        display: none;
+    }
+
+    &[data-bs-theme="dark"] {
+        .cs-brand-logo-light {
+            display: none;
+        }
+
+        .cs-brand-logo-dark {
+            display: block;
+        }
+    }
+
     .cs-brand-name {
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    // The links of the header are highlighted as buttons.
+    .cs-navbar .navbar-nav {
+        gap: 0.25rem;
+    }
+
+    .cs-navbar .nav-link {
+        padding-inline: 0.75rem;
+        border-radius: var(--bs-border-radius);
+
+        &:hover,
+        &:focus-visible,
+        &.show {
+            background-color: color-mix(in srgb, var(--cs-navbar-strong) 15%, transparent);
+        }
+    }
+
+    .cs-navbar .dropdown-menu {
+        --bs-dropdown-padding-x: 0.375rem;
+        --bs-dropdown-padding-y: 0.375rem;
+        --bs-dropdown-item-padding-x: 0.75rem;
+        --bs-dropdown-header-padding-x: 0.75rem;
+        --bs-dropdown-link-hover-bg: var(--cs-secondary-bg);
+    }
+
+    .cs-navbar .dropdown-item {
+        margin-block: 0.0625rem;
+        border-radius: var(--bs-border-radius-sm);
     }
 
     .cs-skip-link {
@@ -232,6 +277,17 @@ html[data-cs-scheme] {
 
         &:focus {
             outline: 0;
+        }
+
+        // The login form sits in the middle of the space between the bar and the footer. Messages stay at the top.
+        &:has(> .row .auth-form) {
+            display: flex;
+            flex-direction: column;
+            padding-block: calc(1.5rem * var(--cs-density));
+
+            > .row:has(.auth-form) {
+                margin-block: auto;
+            }
         }
     }
 
@@ -361,6 +417,52 @@ html[data-cs-scheme] {
         padding-block: calc(0.25rem * var(--cs-density));
     }
 
+    // A table has the frame and the corners of a card. Inside a card, which has its own, it stays plain. Borders are drawn by
+    // the cells, since a table with collapsed borders can't be rounded.
+    .table:not(.table-borderless, .card .table) {
+        --cs-table-radius: calc(var(--bs-border-radius) - 1px);
+
+        border-spacing: 0;
+        border-collapse: separate;
+        border: 1px solid var(--cs-border);
+        border-radius: var(--bs-border-radius);
+
+        > :is(:first-child, caption + *, colgroup + *) > tr:first-child > * {
+            &:first-child {
+                border-start-start-radius: var(--cs-table-radius);
+            }
+
+            &:last-child {
+                border-start-end-radius: var(--cs-table-radius);
+            }
+        }
+
+        > :last-child > tr:last-child > * {
+            border-bottom-width: 0;
+
+            &:first-child {
+                border-end-start-radius: var(--cs-table-radius);
+            }
+
+            &:last-child {
+                border-end-end-radius: var(--cs-table-radius);
+            }
+        }
+
+        > .table-group-divider > tr:first-child > * {
+            border-top: calc(var(--bs-border-width) * 2) solid currentcolor;
+        }
+    }
+
+    .table-bordered:not(.card .table) > :not(caption) > * > * {
+        border-block-width: 0 var(--bs-border-width);
+        border-inline-width: 0 var(--bs-border-width);
+
+        &:last-child {
+            border-inline-end-width: 0;
+        }
+    }
+
     // Forms.
     .form-control,
     .form-select {
@@ -434,7 +536,7 @@ html[data-cs-scheme] {
 
 // A wide logo leaves room for the site's name on a phone.
 @media (max-width: 575.98px) {
-    [data-cs-scheme] .cs-brand-logo:not(:only-child) {
+    [data-cs-scheme] .cs-brand:has(.cs-brand-name) .cs-brand-logo {
         max-width: 6.5rem;
     }
 }
@@ -449,6 +551,40 @@ html[data-cs-scheme] {
         margin-inline: -0.25rem;
         overflow-y: auto;
         overscroll-behavior: contain;
+    }
+
+    [data-cs-scheme] .cs-navbar .nav-link {
+        width: fit-content;
+        margin-inline-start: auto;
+    }
+
+    // A menu opens over the page, below its link, so the header keeps its height. It is fixed, since the header would clip it
+    // otherwise. theme-menus.js moves it up when it would leave the screen.
+    [data-cs-scheme] .cs-navbar .dropdown-menu {
+        position: fixed;
+        inset: auto 0.75rem auto auto;
+        max-width: calc(100% - 1.5rem);
+        max-height: calc(100vh - 1rem);
+        max-height: calc(100dvh - 1rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        box-shadow: var(--bs-dropdown-box-shadow);
+    }
+
+    [data-cs-scheme][dir="rtl"] .cs-navbar .dropdown-menu {
+        inset: auto auto auto 0.75rem;
+    }
+}
+
+// The content of the header is narrower than the screen here (Bootstrap's container), so its menus line up with it.
+@media (min-width: 576px) and (max-width: 767.98px) {
+    [data-cs-scheme] .cs-navbar .dropdown-menu {
+        right: calc(50% - 270px + 0.75rem);
+    }
+
+    [data-cs-scheme][dir="rtl"] .cs-navbar .dropdown-menu {
+        right: auto;
+        left: calc(50% - 270px + 0.75rem);
     }
 }
 

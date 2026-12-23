@@ -42,6 +42,7 @@
 
     <script asp-name="bootstrap" version="5" at="Foot"></script>
     <script asp-name="theme-manager" at="Foot"></script>
+    <script asp-name="CrestAppsThemeMenus" depends-on="bootstrap" asp-src="~/CrestApps.OrchardCore.CrestAppsTheme/scripts/theme-menus.min.js" debug-src="~/CrestApps.OrchardCore.CrestAppsTheme/scripts/theme-menus.js" at="Foot"></script>
 
     <resources type="Header" />
     @await RenderSectionAsync("HeadMeta", required: false)

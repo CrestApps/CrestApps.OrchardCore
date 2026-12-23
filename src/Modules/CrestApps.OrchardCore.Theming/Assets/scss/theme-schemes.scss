@@ -21,6 +21,18 @@
     justify-content: space-between;
 }
 
+// The buttons on a theme's card in Design › Themes. The width of a card depends on the columns of the page and on the admin
+// menu, so a narrow card, and not a narrow screen, leaves their text out.
+.theme-card .card-footer {
+    container-type: inline-size;
+}
+
+@container (max-width: 25rem) {
+    .cs-theme-card-label {
+        display: none;
+    }
+}
+
 // The scheme editor.
 .cs-color-field {
     display: flex;

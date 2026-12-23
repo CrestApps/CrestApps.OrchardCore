@@ -35,6 +35,22 @@ public class ThemeBrandingSettingsViewModel
     public string LogoUrl { get; set; }
 
     /// <summary>
+    /// Gets or sets the logo for dark mode to upload.
+    /// </summary>
+    public IFormFile DarkLogoFile { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the current logo for dark mode is removed.
+    /// </summary>
+    public bool RemoveDarkLogo { get; set; }
+
+    /// <summary>
+    /// Gets or sets the address of the current logo for dark mode.
+    /// </summary>
+    [BindNever]
+    public string DarkLogoUrl { get; set; }
+
+    /// <summary>
     /// Gets or sets the site's name, shown beside the setting.
     /// </summary>
     [BindNever]

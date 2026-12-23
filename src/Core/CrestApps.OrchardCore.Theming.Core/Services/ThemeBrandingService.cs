@@ -32,11 +32,14 @@ public sealed class ThemeBrandingService : IThemeBrandingService
     {
         var site = await _siteService.GetSiteSettingsAsync();
         var settings = site.TryGet<ThemeBrandingSettings>(out var stored) ? stored : new ThemeBrandingSettings();
-        var logoUrl = settings.ShowLogo && !string.IsNullOrWhiteSpace(settings.LogoPath)
-            ? _mediaFileStore.MapPathToPublicUrl(settings.LogoPath)
-            : null;
+        var lightLogoUrl = GetLogoUrl(settings, settings.LogoPath);
+        var darkLogoUrl = GetLogoUrl(settings, settings.DarkLogoPath);
+        var logoUrl = lightLogoUrl ?? darkLogoUrl;
 
         // A header with neither a logo nor a name would have no way home.
-        return new ThemeBranding(site.SiteName, logoUrl, settings.ShowSiteName || logoUrl is null);
+        return new ThemeBranding(site.SiteName, logoUrl, darkLogoUrl == logoUrl ? null : darkLogoUrl, settings.ShowSiteName || logoUrl is null);
     }
+
+    private string GetLogoUrl(ThemeBrandingSettings settings, string path)
+        => settings.ShowLogo && !string.IsNullOrWhiteSpace(path) ? _mediaFileStore.MapPathToPublicUrl(path) : null;
 }

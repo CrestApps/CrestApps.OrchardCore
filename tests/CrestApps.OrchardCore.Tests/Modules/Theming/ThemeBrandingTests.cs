@@ -30,21 +30,24 @@ public sealed class ThemeBrandingTests
     }
 
     [Theory]
-    [InlineData(true, true, "logo.png", "/media/logo.png", true)]
-    [InlineData(false, true, "logo.png", "/media/logo.png", false)]
-    [InlineData(true, false, "logo.png", null, true)]
-    [InlineData(false, false, "logo.png", null, true)]
-    [InlineData(false, true, null, null, true)]
-    public async Task Branding_FollowsTheSettings_AndNeverLeavesTheHeaderEmpty(bool showName, bool showLogo, string path, string expectedUrl, bool expectedName)
+    [InlineData(true, true, "logo.png", null, "/media/logo.png", null, true)]
+    [InlineData(false, true, "logo.png", null, "/media/logo.png", null, false)]
+    [InlineData(true, false, "logo.png", "dark.png", null, null, true)]
+    [InlineData(false, false, "logo.png", null, null, null, true)]
+    [InlineData(false, true, null, null, null, null, true)]
+    [InlineData(false, true, "logo.png", "dark.png", "/media/logo.png", "/media/dark.png", false)]
+    [InlineData(false, true, null, "dark.png", "/media/dark.png", null, false)]
+    [InlineData(false, true, "logo.png", "logo.png", "/media/logo.png", null, false)]
+    public async Task Branding_FollowsTheSettings_AndNeverLeavesTheHeaderEmpty(bool showName, bool showLogo, string path, string darkPath, string expectedUrl, string expectedDarkUrl, bool expectedName)
     {
         var site = new SiteSettings { SiteName = "Contoso" };
-        site.Put(new ThemeBrandingSettings { ShowSiteName = showName, ShowLogo = showLogo, LogoPath = path });
+        site.Put(new ThemeBrandingSettings { ShowSiteName = showName, ShowLogo = showLogo, LogoPath = path, DarkLogoPath = darkPath });
         var siteService = new Mock<ISiteService>();
         siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site);
 
         var branding = await new ThemeBrandingService(siteService.Object, _media.Object).GetAsync();
 
-        Assert.Equal(new ThemeBranding("Contoso", expectedUrl, expectedName), branding);
+        Assert.Equal(new ThemeBranding("Contoso", expectedUrl, expectedDarkUrl, expectedName), branding);
     }
 
     [Fact]

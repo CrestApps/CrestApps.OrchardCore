@@ -26,6 +26,9 @@ internal sealed class ThemeBrandingSettingsSchema : SiteSettingsSchemaBase
                     .Description("Whether the logo is shown. The default is true.")),
                 (nameof(ThemeBrandingSettings.LogoPath), new JsonSchemaBuilder()
                     .Type(SchemaValueType.String | SchemaValueType.Null)
-                    .Description("The path of the logo in the media library, such as images/logo.png.")))
+                    .Description("The path of the logo in the media library, such as images/logo.png.")),
+                (nameof(ThemeBrandingSettings.DarkLogoPath), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.String | SchemaValueType.Null)
+                    .Description("The path of the logo for dark mode in the media library. When only one of the two logos is set, it is shown in both modes.")))
             .AdditionalProperties(true);
 }

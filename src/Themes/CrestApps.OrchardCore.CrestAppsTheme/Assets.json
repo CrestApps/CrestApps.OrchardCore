@@ -4,5 +4,11 @@
     "name": "crestapps-theme.css",
     "source": "Assets/scss/theme.scss",
     "dest": "wwwroot/styles/theme.css"
+  },
+  {
+    "action": "vite",
+    "name": "crestapps-theme-menus.js",
+    "source": "Assets/js/theme-menus.js",
+    "dest": "wwwroot/scripts/theme-menus.js"
   }
 ]

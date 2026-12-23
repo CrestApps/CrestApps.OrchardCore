@@ -47,7 +47,7 @@ public sealed class Startup : StartupBase
         services.AddSiteSettingsPermission(ThemingConstants.BrandingSettingsGroupId, ThemingPermissions.ManageSiteTheme);
 
         services.AddPermissionProvider<ThemingPermissionProvider>();
-        services.AddNavigationProvider<ThemingAdminMenu>();
+        services.AddBreadcrumbProvider<ThemesBreadcrumbProvider>();
         services.AddResourceConfiguration<ResourceManagementOptionsConfiguration>();
 
         services.AddRecipeExecutionStep<ThemeSchemesStep>();

@@ -50,7 +50,7 @@ Front-end views should use Bootstrap's classes and variables (`btn-primary`, `te
 
 ## Logo and site name
 
-`ThemeBrandingSettings` holds `ShowSiteName` and `ShowLogo`, both `true` by default, and `LogoPath`, a path in the media library. An uploaded logo is a JPEG, PNG, GIF or WebP picture of at most 1 MB, checked by its bytes and saved under `site-theme/`. SVG is not accepted, because it can carry scripts. The name is shown whenever there is no logo to show, so the header always has a link home.
+`ThemeBrandingSettings` holds `ShowSiteName` and `ShowLogo`, both `true` by default, and `LogoPath` and `DarkLogoPath`, paths in the media library. `DarkLogoPath` is shown in dark mode; when only one of the two is set, it is shown in both modes. The header writes both as lazy pictures and hides the one of the other mode, so a browser downloads it only when the visitor switches. An uploaded logo is a JPEG, PNG, GIF or WebP picture of at most 1 MB, checked by its bytes and saved under `site-theme/`. SVG is not accepted, because it can carry scripts. The name is shown whenever there is no logo to show, so the header always has a link home.
 
 The theme's `Branding` shape shows them. A template or a theme that replaces `Branding` takes over, and the settings then have no effect unless it reads `IThemeBrandingService`.
 
@@ -69,10 +69,10 @@ A theme that is not based on it can depend on `ThemingConstants.Features.Area` a
 | Contract | Use it for |
 | --- | --- |
 | `IThemeSchemeService` | The schemes, the default and the current one, and the address of the stylesheet |
-| `IThemeBrandingService` | The site name and the address of the logo, after the settings |
+| `IThemeBrandingService` | The site name and the addresses of the logo and of its dark mode version, after the settings |
 | `ThemeSchemePicker` shape | The scheme items of a dropdown menu. It renders nothing when there is a single scheme |
 
-A theme that depends on the feature gets **Schemes** and **Logo** buttons on its card under **Design** → **Themes**.
+A theme that depends on the feature gets **Schemes** and **Settings** buttons on its card under **Design** → **Themes**.
 
 ## Recipe support
 
@@ -100,7 +100,8 @@ The `ThemeSchemes` step adds or updates schemes. A scheme without an `ItemId` up
       "ThemeBrandingSettings": {
         "ShowSiteName": false,
         "ShowLogo": true,
-        "LogoPath": "images/logo.png"
+        "LogoPath": "images/logo.png",
+        "DarkLogoPath": "images/logo-dark.png"
       }
     },
     {
