@@ -562,7 +562,7 @@ internal sealed class AgreementBillingPayments
     // Whether everything still owed on an invoice has a payment on its way. As on the ledger, a transaction with a payment
     // in flight isn't late, whatever the amount: no other payment is taken meanwhile, and what is left is late once it
     // clears. Each part of a payment schedule is a transaction of its own.
-    private static async Task<bool> IsRestInFlightAsync(IServiceProvider services, Invoice invoice, CancellationToken cancellationToken)
+    internal static async Task<bool> IsRestInFlightAsync(IServiceProvider services, Invoice invoice, CancellationToken cancellationToken)
     {
         if (services.GetService<IPaymentsInFlight>() is not { } payments)
         {
@@ -758,6 +758,84 @@ internal sealed class AgreementBillingPayments
         return found;
     }
 
+    /// <summary>
+    /// Looks again at an invoice that was paid once its payment is returned, however long after, or that is collected again
+    /// after it was written off.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="invoiceId">The invoice.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task.</returns>
+    public Task ReopenAsync(string agreementId, string invoiceId, CancellationToken cancellationToken)
+        => _work.RunAsync(async services =>
+        {
+            if (await services.GetRequiredService<AgreementBillingStore>().FindByIdAsync(agreementId, cancellationToken) is { } record
+                && record.Invoices.Exists(entry => entry.IsClosed && entry.InvoiceId == invoiceId)
+                && await services.GetRequiredService<IInvoiceManager>().FindByIdAsync(invoiceId, cancellationToken) is { } invoice)
+            {
+                await ReopenAsync(services, record, [invoice], cancellationToken);
+            }
+        });
+
+    /// <summary>
+    /// Finds the closed invoices that are owed again and that nobody told of, as when the ledger's change was missed. It
+    /// asks for what the account owes past its due date, which is short, rather than read every invoice there ever was.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task.</returns>
+    public Task ReopenOwedAsync(string agreementId, CancellationToken cancellationToken)
+        => _work.RunAsync(async services =>
+        {
+            const int PageSize = 100;
+
+            var (agreement, record) = await AgreementBillingWork.LoadAsync(services, agreementId, cancellationToken);
+
+            if (string.IsNullOrEmpty(agreement.AccountId) || !record.Invoices.Exists(entry => entry.IsClosed))
+            {
+                return;
+            }
+
+            var owed = new List<Invoice>();
+            var query = new InvoiceQuery { OverdueOn = await AgreementBillingWork.TodayAsync(services), BillTo = [AgreementInvoiceBuilder.PayerOf(agreement)], OnlyBillTo = true };
+
+            for (var page = 1; ; page++)
+            {
+                var entries = (await services.GetRequiredService<IInvoiceManager>().PageAsync(page, PageSize, query, cancellationToken)).Entries.ToList();
+
+                owed.AddRange(entries);
+
+                if (entries.Count < PageSize)
+                {
+                    break;
+                }
+            }
+
+            await ReopenAsync(services, record, owed, cancellationToken);
+        });
+
+    private static async Task ReopenAsync(IServiceProvider services, AgreementBillingRecord record, List<Invoice> invoices, CancellationToken cancellationToken)
+    {
+        var owed = invoices.Where(invoice => invoice is { Status: InvoiceStatus.Open, AmountDue: > 0m }).Select(invoice => invoice.ItemId).ToHashSet(StringComparer.Ordinal);
+        var closed = record.Invoices.FindAll(entry => entry.IsClosed && owed.Contains(entry.InvoiceId));
+
+        if (closed.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var entry in closed)
+        {
+            entry.IsClosed = false;
+        }
+
+        await AgreementBillingWork.SaveAsync(services, record, cancellationToken);
+    }
+
+    // Whether money ended that an invoice is overdue: all that was still due of it when it was last seen, and nothing less.
+    private static bool IsPaid(AgreementBillingInvoice entry, Invoice invoice)
+        => invoice is { Status: InvoiceStatus.Open, AmountDue: <= 0m, AmountPaid: > 0m } && invoice.AmountPaid >= (entry.SettledWhenPaid ?? 0m);
+
     // Follows the invoices until nothing more happens to them, and keeps whether one is overdue.
     public Task FollowInvoicesAsync(string agreementId, CancellationToken cancellationToken)
         => _work.RunAsync(async services =>
@@ -767,8 +845,20 @@ internal sealed class AgreementBillingPayments
             var today = await AgreementBillingWork.TodayAsync(services);
             var changed = false;
 
-            foreach (var entry in record.Invoices.Where(entry => !entry.IsClosed).ToList())
+            // Of each invoice that stopped being overdue without its money, the one that took its place, if any.
+            var unpaid = new List<string>();
+
+            // By index: a revision found on the way is looked at in the same run, so the agreement doesn't count as paid up
+            // between the invoice that was revised and the one that took its place.
+            for (var i = 0; i < record.Invoices.Count; i++)
             {
+                var entry = record.Invoices[i];
+
+                if (entry.IsClosed)
+                {
+                    continue;
+                }
+
                 var invoice = await invoices.FindByIdAsync(entry.InvoiceId, cancellationToken);
 
                 if (invoice is null && string.IsNullOrEmpty(entry.Number))
@@ -804,6 +894,19 @@ internal sealed class AgreementBillingPayments
                     changed = true;
                 }
 
+                if (entry.IsOverdue && !isOverdue && !IsPaid(entry, invoice))
+                {
+                    unpaid.Add(invoice?.ReplacedById);
+                }
+
+                decimal? settledWhenPaid = isOverdue ? invoice.AmountPaid + invoice.AmountDue : null;
+
+                if (entry.SettledWhenPaid != settledWhenPaid)
+                {
+                    entry.SettledWhenPaid = settledWhenPaid;
+                    changed = true;
+                }
+
                 if (entry.IsClosed != isClosed || entry.IsOverdue != isOverdue || entry.Number != (invoice?.Number ?? entry.Number))
                 {
                     entry.IsClosed = isClosed;
@@ -815,9 +918,23 @@ internal sealed class AgreementBillingPayments
 
             var overdue = record.Invoices.Find(entry => entry.IsOverdue);
 
+            // A revision that is overdue itself asks for the same money, so what becomes of that one counts.
+            if (!record.OverdueEndedUnpaid && unpaid.Exists(replacement => !record.Invoices.Exists(entry => entry.IsOverdue && entry.InvoiceId == replacement)))
+            {
+                record.OverdueEndedUnpaid = true;
+                changed = true;
+            }
+
             if (overdue is not null && record.OverdueSinceUtc is null)
             {
                 record.OverdueSinceUtc = services.GetRequiredService<IClock>().UtcNow;
+
+                // Nobody was told that it was over yet, so for them it still goes on.
+                if (!record.Notices.Exists(notice => notice.Kind == AgreementBillingNoticeKind.PaymentsCurrent))
+                {
+                    record.OverdueEndedUnpaid = false;
+                }
+
                 AddNotice(record, AgreementBillingNoticeKind.Overdue, AgreementBillingNoticeKind.PaymentsCurrent, overdue.InvoiceId);
                 changed = true;
             }

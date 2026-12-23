@@ -31,6 +31,12 @@ public sealed class AgreementBillingInvoice
     public bool IsOverdue { get; set; }
 
     /// <summary>
+    /// Gets or sets, while it is overdue, how much has to be paid on it in all for its money to settle it, as last seen;
+    /// <see langword="null"/> while it isn't.
+    /// </summary>
+    public decimal? SettledWhenPaid { get; set; }
+
+    /// <summary>
     /// Gets or sets whether it is void and no revision took its place. What it billed isn't billed again unless someone asks.
     /// </summary>
     public bool IsVoid { get; set; }

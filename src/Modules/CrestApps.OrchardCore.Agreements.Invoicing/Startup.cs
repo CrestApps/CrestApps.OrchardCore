@@ -49,6 +49,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<AgreementBillingStore>();
         services.AddScoped<AgreementBillingReader>();
         services.AddScoped<AgreementPaymentSetup>();
+        services.AddScoped<AgreementPaymentStandingReader>();
         services.AddScoped<AgreementBillingWork>();
         services.AddScoped<AgreementBillingReleases>();
         services.AddScoped<AgreementProductTax>();
@@ -82,7 +83,7 @@ public sealed class Startup : StartupBase
 }
 
 /// <summary>
-/// Starts workflows when the billing of an agreement needs someone.
+/// Starts workflows when the billing of an agreement needs someone, and lets them ask how its payments stand.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.Workflows)]
 public sealed class WorkflowsStartup : StartupBase
@@ -94,12 +95,13 @@ public sealed class WorkflowsStartup : StartupBase
         services.AddActivity<AgreementPaymentSetupCompletedEvent, AgreementBillingEventDisplayDriver<AgreementPaymentSetupCompletedEvent>>();
         services.AddActivity<AgreementOverdueEvent, AgreementBillingEventDisplayDriver<AgreementOverdueEvent>>();
         services.AddActivity<AgreementPaymentsCurrentEvent, AgreementBillingEventDisplayDriver<AgreementPaymentsCurrentEvent>>();
+        services.AddActivity<CheckAgreementPaymentsTask, CheckAgreementPaymentsTaskDisplayDriver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementBillingObserver, AgreementBillingWorkflowObserver>());
     }
 }
 
 /// <summary>
-/// Describes the workflow events to CrestApps Recipes.
+/// Describes the workflow events and the task to CrestApps Recipes.
 /// </summary>
 [RequireFeatures(CrestAppsRecipesConstants.Feature.Area, OrchardCoreFeatureIds.Workflows)]
 public sealed class WorkflowsRecipeSchemaStartup : StartupBase
@@ -111,7 +113,8 @@ public sealed class WorkflowsRecipeSchemaStartup : StartupBase
             .AddWorkflowActivitySchema<AgreementPaymentSetupMissingEventSchema>()
             .AddWorkflowActivitySchema<AgreementPaymentSetupCompletedEventSchema>()
             .AddWorkflowActivitySchema<AgreementOverdueEventSchema>()
-            .AddWorkflowActivitySchema<AgreementPaymentsCurrentEventSchema>();
+            .AddWorkflowActivitySchema<AgreementPaymentsCurrentEventSchema>()
+            .AddWorkflowActivitySchema<CheckAgreementPaymentsTaskSchema>();
     }
 }
 

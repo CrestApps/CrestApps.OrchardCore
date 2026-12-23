@@ -76,7 +76,7 @@ public sealed class AgreementOverdueEvent(IStringLocalizer<AgreementOverdueEvent
     public override LocalizedString DisplayText => S["Agreement Overdue"];
 }
 
-/// <summary>Starts when no invoice of an agreement is overdue any more.</summary>
+/// <summary>Starts when no invoice of an agreement is overdue any more; input IsPaid tells whether the money came in.</summary>
 public sealed class AgreementPaymentsCurrentEvent(IStringLocalizer<AgreementPaymentsCurrentEvent> stringLocalizer) : AgreementBillingEventActivity(stringLocalizer)
 {
     /// <inheritdoc/>
@@ -114,9 +114,9 @@ internal sealed class AgreementBillingWorkflowObserver : IAgreementBillingObserv
 
     /// <inheritdoc/>
     public Task OnPaymentsCurrentAsync(Agreement agreement, AgreementBillingRecord billing, CancellationToken cancellationToken = default)
-        => Trigger(nameof(AgreementPaymentsCurrentEvent), agreement, billing);
+        => Trigger(nameof(AgreementPaymentsCurrentEvent), agreement, billing, isPaid: !billing.OverdueEndedUnpaid);
 
-    private static Task Trigger(string name, Agreement agreement, AgreementBillingRecord billing, string invoiceId = null)
+    private static Task Trigger(string name, Agreement agreement, AgreementBillingRecord billing, string invoiceId = null, bool? isPaid = null)
     {
         // The input the events of Agreements have, so one workflow can use either.
         var input = new Dictionary<string, object>
@@ -133,6 +133,11 @@ internal sealed class AgreementBillingWorkflowObserver : IAgreementBillingObserv
             ["CollectionMode"] = billing.CollectionMode.ToString(),
             ["InvoiceId"] = invoiceId,
         };
+
+        if (isPaid is { } paid)
+        {
+            input["IsPaid"] = paid;
+        }
 
         ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<IWorkflowManager>().TriggerEventAsync(name, input, agreement.ItemId));
 

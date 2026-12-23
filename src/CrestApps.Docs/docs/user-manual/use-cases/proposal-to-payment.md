@@ -25,7 +25,7 @@ When it is done:
 | The features **Proposals**, **Follow-ups**, **Transaction Reminders** and **Send Payment Receipts**, and **Checkout** with a payment provider for cards. For bank accounts also **Pay by Bank Account** | Your administrator, in **Tools** → **Features** |
 | **Accounts** with **Account Members**, so a client's people can sign in and pay | Your administrator |
 | The e-mail settings of the site, so clients get proposals, invoices and receipts | Your administrator |
-| **Manage estimates**, **Manage agreements** and **Issue invoices** for the person who sends proposals | Your administrator; see [Roles and permissions](../getting-started/roles-and-permissions.md) |
+| **Manage estimates**, **Manage agreements with accounts** and **Issue invoices** for the person who sends proposals | Your administrator; see [Roles and permissions](../getting-started/roles-and-permissions.md) |
 | An agreement with your bank to collect by ACH, if you want to debit bank accounts | You, with your bank |
 | Your master agreement, your payment authorization texts and your renewal terms, reviewed | Your attorney |
 
@@ -78,7 +78,8 @@ Nothing here is legal advice. Have an attorney review what your clients sign and
 
 ## Tips
 
-- An invoice paid from a bank account shows as processing for about a week. No reminder or late fee goes out while it does.
+- An invoice paid from a bank account shows as processing for about a week. No reminder or late fee goes out while it does. An invoice that was overdue already stays overdue until the money is there.
+- A payment from a bank account waits until you put it in a bank file and send it. Until then it shows as on its way, however long that takes.
 - When a bank returns a debit because the customer didn't allow it, don't try again. Talk to the customer first.
 - Give the people who send bank files and the people who import returns their own permissions. For two pairs of eyes, let one person make the file and another one send it.
 - When the bank corrects a client's account number, the client signs the authorization again.

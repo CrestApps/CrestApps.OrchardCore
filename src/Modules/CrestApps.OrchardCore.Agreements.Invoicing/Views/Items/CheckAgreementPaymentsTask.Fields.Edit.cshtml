@@ -1,0 +1,30 @@
+@using CrestApps.OrchardCore.Agreements.Invoicing.Workflows
+
+@model CheckAgreementPaymentsTaskViewModel
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="AgreementId" class="ocat-label">@T["Agreement ID"]</label>
+    <div class="ocat-limited">
+        <input asp-for="AgreementId" class="form-control" />
+        <span class="hint">@T["A plain string that supports Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Check" class="ocat-label">@T["What to look at"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Check" class="form-select">
+            <option value="@AgreementPaymentsCheck.Overdue">@T["Overdue invoices and suspended agreements"]</option>
+            <option value="@AgreementPaymentsCheck.PaymentMethod">@T["A missing payment method"]</option>
+        </select>
+        <span class="hint">@T["The first ends with Overdue, OnItsWay (what is overdue has a payment on its way), Suspended or Clear; the second with Missing or Clear. Save the task before you connect its outcomes."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="AllOfAccount" class="form-check-input" />
+            <label asp-for="AllOfAccount" class="form-check-label">@T["Look at every agreement of the account"]</label>
+            <span class="hint dashed">@T["Otherwise only the agreement counts."]</span>
+        </div>
+    </div>
+</div>

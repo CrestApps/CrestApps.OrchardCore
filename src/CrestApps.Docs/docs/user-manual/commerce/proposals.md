@@ -11,7 +11,7 @@ A **proposal** is an [estimate](invoicing.md#estimates) your client signs online
 | | |
 | --- | --- |
 | **Menu** | **Commerce** → **Estimates**; **Settings** → **Proposals** |
-| **Permission** | Manage estimates and Manage agreements to write and send one; Issue invoices to choose how the client is charged; Manage the proposal settings |
+| **Permission** | Manage estimates and Manage agreements with accounts to write and send one; Issue invoices to choose how the client is charged; Manage the proposal settings |
 | **Feature** | Proposals |
 
 <AskYourAdmin />

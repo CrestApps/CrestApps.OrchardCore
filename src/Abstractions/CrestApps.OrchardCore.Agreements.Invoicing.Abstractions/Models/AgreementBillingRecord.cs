@@ -85,6 +85,13 @@ public sealed class AgreementBillingRecord : CatalogItem
     public DateTime? OverdueSinceUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets whether, since the agreement last fell behind, an overdue invoice stopped being overdue without its money:
+    /// it was voided, revised, credited, written off, deleted or given a later due date. Then the agreement is no longer
+    /// overdue, but nobody paid all of it.
+    /// </summary>
+    public bool OverdueEndedUnpaid { get; set; }
+
+    /// <summary>
     /// Gets or sets what the observers still have to be told.
     /// </summary>
     public List<AgreementBillingNotice> Notices { get; set; } = [];

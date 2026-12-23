@@ -105,21 +105,34 @@ They use the events of each module instead of a scheduled search, so they start 
 
 | Workflow | Starts on | Does |
 | --- | --- | --- |
-| Set up a client whose proposal was signed | **Proposal Converted** (`ProposalConvertedEvent`) | For a first agreement: **Create Child Tenant**, then **Create Ticket** with the onboarding steps. Always: a notification |
-| Chase a missing payment method | **Agreement Payment Setup Missing** (`AgreementPaymentSetupMissingEvent`) | A notification. After three mornings without **Agreement Payment Setup Completed**: an e-mail to the client, then a ticket |
-| Suspend an agreement that stays overdue | **Agreement Overdue** (`AgreementOverdueEvent`) | After seven mornings without **Agreement Payments Current**: **Change Agreement Status** (`Suspend`) and **Suspend Child Tenant**. When everything is paid: `Resume` and **Resume Child Tenant** |
+| Set up a client whose proposal was signed | **Proposal Converted** (`ProposalConvertedEvent`) | **Create Ticket** with the onboarding steps and a notification, then, when there is an agreement, **Create Child Tenant** and a notification of how that went. For a renewal: a notification |
+| Chase a missing payment method | **Agreement Payment Setup Missing** (`AgreementPaymentSetupMissingEvent`) | A notification. **Check Agreement Payments** on each of three mornings. Still missing: an e-mail to the client, then a ticket |
+| Suspend an agreement that stays overdue | **Agreement Overdue** (`AgreementOverdueEvent`) | After seven mornings, **Check Agreement Payments**. Overdue: **Change Agreement Status** (`Suspend`) and **Suspend Child Tenant**. A payment on its way: up to seven more mornings, then a notification. When **Agreement Payments Current** says it was paid: `Resume`, and **Resume Child Tenant** when no agreement of the account is overdue or suspended. When it wasn't paid: a notification |
 | Tell the client before an agreement ends | **Agreement Expiring** (`AgreementExpiringEvent`) | An e-mail to the client and a ticket |
-| Offer more hours at 80 percent | **Agreement Threshold Reached** (`AgreementThresholdReachedEvent`) | An e-mail to the client, or a notification when it can't be sent |
+| Offer more at 80 percent | **Agreement Threshold Reached** (`AgreementThresholdReachedEvent`) | An e-mail to the client, or a notification when it can't be sent |
 
 ### What the events carry
 
-All agreement events have `AgreementId`, `Number`, `Name`, `Status`, `Kind`, `AccountId`, `StartDate`, `EndDate` and `VersionNumber` in `Workflow.Input`, and the agreement's id as their correlation id. **Agreement Overdue** adds `InvoiceId`, and **Agreement Threshold Reached** adds `Percent`. At 100 percent **Agreement Exhausted** starts instead. **Proposal Converted** has the client as a [party](modules/parties.md), such as `Account:4d33nzx1h8tcms96qw9qsjn9xj`, and `RenewsAgreementId` when the proposal renews an agreement.
+All agreement events have `AgreementId`, `Number`, `Name`, `Status`, `Kind`, `AccountId`, `StartDate`, `EndDate` and `VersionNumber` in `Workflow.Input`, and the agreement's id as their correlation id. **Agreement Overdue** adds `InvoiceId`, **Agreement Payments Current** adds `IsPaid`, and **Agreement Threshold Reached** adds `Percent`, of any allowance: hours, money or incidents. At 100 percent **Agreement Exhausted** starts instead. **Proposal Converted** has the client as a [party](modules/parties.md), such as `Account:4d33nzx1h8tcms96qw9qsjn9xj`, `AgreementId`, which is empty for a proposal of one-time work only, and `RenewsAgreementId` when the proposal renews an agreement.
 
 The tenant tasks take a record as `Kind:Id`, and an account is a content item, so its owner reference is `Content:` and the same id:
 
 ```liquid
 {{ Workflow.Input.Client | replace: 'Account:', 'Content:' }}
 ```
+
+### Paid, or only no longer overdue
+
+**Agreement Payments Current** starts whenever nothing is overdue any more. That is also so after an invoice is voided, revised, credited or written off, after its due date was moved, and after the agreement was canceled and credited. `IsPaid` is `true` only when money ended it. The example resumes a client only then.
+
+Before a workflow acts on something it was told days ago, it should ask how things stand. **Check Agreement Payments** (`CheckAgreementPaymentsTask`) reads that by the same rules as the agreement's **Billing** card, and changes nothing:
+
+| Look at | Outcomes |
+| --- | --- |
+| Overdue invoices (`Overdue`) | **Overdue**, **On its way** (everything overdue has a payment that hasn't cleared), **Suspended** (nothing is overdue, but an agreement is suspended), **Clear**, **Failed** |
+| The payment method (`PaymentMethod`) | **Missing**, **Clear** (there is one, or none is needed: collected by hand, ended or canceled), **Failed** |
+
+With **All agreements of the account** ticked, the most pressing answer of all of them counts. **Failed** means that the agreement wasn't found.
 
 ### Wait for days, and stop when the client pays
 
@@ -128,23 +141,32 @@ A **Timer Event** fires at the times of its schedule. It can't say "in seven day
 The workflows that wait have this shape:
 
 1. The event, then a **Fork Task** with two branches.
-2. The first branch is a **For Loop Task** that counts mornings. Each pass runs **Wait until the next morning** with **Execute Workflow Task**, which waits for it to finish, and then an **If Else Task** looks whether the other branch set a property, such as `IsPaid`.
+2. The first branch is a **For Loop Task** that counts mornings. Each pass runs **Wait until the next morning** with **Execute Workflow Task**, which waits for it to finish, and then an **If Else Task** looks whether the other branch set a property, such as `IsCurrent`. After the last morning, **Check Agreement Payments** looks again before anything is suspended.
 3. The second branch is the event that ends the wait. The correlation id sends it only to the workflow of the same agreement. It sets the property, and undoes what the first branch did, if it did it.
+
+A workflow that only has to stop when nothing is left to do needs no second branch: the one that chases a payment method asks **Check Agreement Payments** each morning, and ends when the answer isn't **Missing**.
 
 To change the grace period, change the **To** value of the loop. Keep **Wait until the next morning** turned on: a workflow that waits needs it.
 
 ### What to know before you turn them on
 
+- **Nothing starts for what is overdue already.** The events tell of a change, so an agreement that is overdue or misses a payment method before you turn a workflow on starts nothing. Find those in the **Receivables aging** report and on the **Billing** card of the agreements.
 - **Agreement Overdue** is about invoices the agreement's billing made. The first invoice of a proposal isn't one of them. To act on that one too, use **Invoice Overdue** from [Invoicing](modules/invoicing.md).
-- An invoice with a payment on its way doesn't fall overdue: a bank debit takes days to clear. That is so for a part payment too, and what is left is overdue as soon as it clears. When an invoice is paid in parts, each part counts on its own. An invoice that was overdue already stays overdue until the money is there, because the bank can still return it.
+- An invoice with a payment on its way doesn't fall overdue: a bank debit takes days to clear. That is so for a part payment too, and what is left is overdue as soon as it clears. When an invoice is paid in parts, each part counts on its own. An invoice that was overdue already stays overdue until the money is there, because the bank can still return it. The example waits for such a payment before it suspends.
+- **A debit is on its way for as long as nobody handles it.** It counts from the moment the client asks for it, in a bank file or not, and there is no time limit. Make a file from the waiting debits every banking day. The example tells the team after seven more mornings.
+- **A payment can come back after it cleared.** A person can dispute a debit about 60 days long. The invoice is then owed again, **Agreement Overdue** starts again, and so does the grace period.
 - **Tasks are tickets.** No workflow task adds an activity to the [CRM](omnichannel/crm.md), so the examples open a ticket on a desk for the team. The ticket isn't linked to the account or the deal.
 - **A missing payment method isn't a follow-up.** [Follow-ups](modules/follow-ups.md) reminds about unsigned proposals and has no kind for this, so its settings don't change when the client is reminded. The workflow waits three mornings and sends one e-mail.
 - A suspended agreement isn't billed. With **Credit unused days** on, the days it was suspended are credited when it resumes. Turn that setting off if a client who didn't pay shouldn't get them back.
-- **Suspend Child Tenant** is set to every site of the account. An account with two agreements loses its sites when either one stays unpaid. Name the site in `TenantName` if that isn't what you want.
+- **With that setting on, a suspended agreement's unpaid invoice isn't charged automatically**, because its amount may still go down. A client who adds a card or a bank account while suspended isn't charged by that. They pay the invoice with its link or in **My account**, or the team takes the payment.
+- **Suspend Child Tenant** is set to every site of the account. An account with two agreements loses its sites when either one stays unpaid, and gets them back when none is overdue or suspended. Name the site in `TenantName` if that isn't what you want.
+- **Create Child Tenant** makes one site for each run. For a second agreement of an account the address is taken, so the step fails and a notification says so. If the first site has another address than the example gives it, the second agreement makes a second site.
+- A parent whose policy allows several setup recipes needs one named in `RecipeName` of **Create Child Tenant**. The example leaves it empty, which works with one.
+- **Notify User** looks for the user name as it is kept, in capital letters. The examples write `{{ "admin" | upcase }}`, which works on every database. Without it, a database that tells capitals from small letters may find nobody, and the workflow goes on.
 - **Resume Child Tenant** leaves a site that a person suspended as it is.
-- With the Tenant Hierarchy off, the workflow editor shows its tasks as missing, and a workflow stops there. Remove these steps if you don't run client sites.
+- With the Tenant Hierarchy off, the workflow editor shows its tasks as missing, and that branch of a workflow ends there. The tickets and notifications of the examples come before these steps, except those that say how the step went. Remove these steps if you don't run client sites.
 - Agreements also notifies the account's manager at 80 and 100 percent of the hours and before the end, without a workflow (see [Agreements](modules/agreements.md)). That is the **Owner** on the account's team. An account without one has nobody to tell.
-- An agreement task in a workflow that nobody started by hand acts for the site. Read [Workflow tasks](modules/agreements.md#workflow-tasks) before you give anyone else the right to edit workflows.
+- An agreement task acts for the person whose action started the workflow, if they are signed in, and otherwise for the site. A client who pays online while signed in so resumes their own agreement; that needs no permission. A change that charges a customer for days before today does. Read [Workflow tasks](modules/agreements.md#workflow-tasks) before you give anyone else the right to edit workflows.
 
 ## See how it goes
 
@@ -160,6 +182,8 @@ For the last one, keep the rows whose status is `Active` and add this formula, w
 ```text
 SUM([l.CurrentQuantity] * [l.UnitPrice] / IF([l.Frequency] = 'Month', 1, IF([l.Frequency] = 'Quarter', 3, 12)))
 ```
+
+Amounts aren't converted. If you bill in several currencies, group by `Currency` or filter on one. The data set has no first and last day of a line, so a line that ended, or that starts later than its agreement, counts as well.
 
 A next term that is signed already is active before its first day, and so counts beside the term it follows. To leave it out, join **Agreement register** on the agreement and filter on its first day.
 

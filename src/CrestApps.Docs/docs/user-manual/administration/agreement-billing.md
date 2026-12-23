@@ -11,7 +11,7 @@ technical_manual:
 | | |
 | --- | --- |
 | **Menu** | **Content** → **Agreements**, the **Billing** card; **Settings** → **Agreements** → **Billing** |
-| **Permission** | Manage agreements; View invoices to see how the billing stands; Issue invoices to bill now, bill again, and change how or from when an agreement is billed; Manage the agreement billing settings |
+| **Permission** | Manage agreements with accounts; View invoices to see how the billing stands; Issue invoices to bill now, bill again, and change how or from when an agreement is billed; Manage the agreement billing settings |
 | **Feature** | Agreement Billing |
 
 <AskYourAdmin />
