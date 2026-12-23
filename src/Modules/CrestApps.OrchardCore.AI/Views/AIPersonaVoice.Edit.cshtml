@@ -54,7 +54,7 @@
             const element = document.createElement('div');
             element.textContent = value == null ? '' : String(value);
 
-            return element.innerHTML;
+            return element.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         function renderVoices(voices) {

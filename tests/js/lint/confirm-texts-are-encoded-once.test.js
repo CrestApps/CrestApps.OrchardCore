@@ -46,7 +46,8 @@ function confirmTexts(text) {
     return [...text.matchAll(/\bdata-(?:title|message|ok-text|cancel-text)="/g)].map(match => attributeValue(text, match.index + match[0].length));
 }
 
-const encodesAgain = value => /\bHtml\.(?:Encode|Raw)\(|\bHtmlEncode\(|\bHtmlEncoder\b/.test(value);
+// Html.Raw, HtmlString and an interpolated text skip the encoding of Razor; the rest does it a second time.
+const wrong = value => /\bHtml\.Raw\(|\bHtmlString\(|\bHtmlContentString\(|T\[\$@?"|\.?\b(?:Html)?Encode\(|\bHtmlEncoder\b/.test(value);
 
 describe('the texts of a confirm dialog', () => {
     const texts = views('src').flatMap(path => confirmTexts(readFileSync(path, 'utf8')).map(value => ({ path, value })));
@@ -62,7 +63,13 @@ describe('the texts of a confirm dialog', () => {
         ]);
     });
 
+    it('are in quotes, so they are not cut at the first space', () => {
+        const cut = views('src').filter(path => /\sdata-(?:title|message|ok-text|cancel-text)=(?!")/.test(readFileSync(path, 'utf8')));
+
+        expect(cut).toEqual([]);
+    });
+
     it('never encode a name again, or leave it unencoded', () => {
-        expect(texts.filter(({ value }) => encodesAgain(value)).map(({ path, value }) => `${path}: ${value}`)).toEqual([]);
+        expect(texts.filter(({ value }) => wrong(value)).map(({ path, value }) => `${path}: ${value}`)).toEqual([]);
     });
 });

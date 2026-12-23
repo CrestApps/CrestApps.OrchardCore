@@ -15,7 +15,7 @@
             <p class="mb-2"><strong>@T["The kiosk's address"]</strong></p>
             <div class="input-group mb-2">
                 <input type="text" class="form-control font-monospace" value="@Model.NewAddress" id="kiosk-address" readonly aria-label="@T["The kiosk's address"]" />
-                <button type="button" class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('kiosk-address').value).then(() => { this.textContent = '@T["Copied"]'; })">@T["Copy"]</button>
+                <button type="button" class="btn btn-outline-secondary" data-copied="@T["Copied"]" onclick="navigator.clipboard.writeText(document.getElementById('kiosk-address').value).then(() => { this.textContent = this.dataset.copied; })">@T["Copy"]</button>
             </div>
             <p class="mb-0 small">@T["Open it on the device and keep it open. It is shown only now; if it is lost, give the kiosk a new address."]</p>
         </div>

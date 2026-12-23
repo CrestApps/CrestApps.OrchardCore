@@ -56,8 +56,12 @@ public sealed class ConfirmDialogNameTests
         await Assertions.Expect(message).ToContainTextAsync($"Delete the ACH originator {name}?");
         await Assertions.Expect(message.Locator("img")).ToHaveCountAsync(0);
         await page.ScreenshotAsync("confirm-dialog-name");
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         Assert.False(await page.Page.EvaluateAsync<bool>("() => window.nameRan === true"), "The name ran as a script.");
+        Assert.Empty(page.Problems);
+
+        // Answered, it deletes the record, which leaves nothing behind for the other tests of the site.
+        await page.Page.Locator(".modal.show #modalOkButton").ClickAsync();
+        await Assertions.Expect(page.Page.Locator(selector)).ToHaveCountAsync(0);
     }
 
     private async Task<string> AddOriginatorAsync(string name)

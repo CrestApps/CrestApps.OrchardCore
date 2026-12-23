@@ -425,7 +425,7 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
         function escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text;
-            return div.innerHTML;
+            return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         async function readJson(response) {
@@ -478,7 +478,7 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
             if (!removeBtn) return;
 
             const documentId = removeBtn.getAttribute('data-document-id');
-            if (!confirm('@T["Are you sure you want to remove this file?"]')) return;
+            if (!confirm(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(T["Are you sure you want to remove this file?"].Value)))) return;
 
             try {
                 const response = await fetch(removeUrl, {
