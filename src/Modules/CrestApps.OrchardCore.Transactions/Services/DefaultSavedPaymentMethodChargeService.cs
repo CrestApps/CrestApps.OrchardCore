@@ -533,7 +533,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 {
                     await handler.AutoChargeDeclinedAsync(declined, reactions.DeclinedReason, nextAttemptUtc, cancellationToken);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
                     _logger.LogError(ex, "The transaction event handler '{Handler}' failed when the charge of transaction '{TransactionId}' was declined.", handler.GetType().FullName, declined.ItemId);
                 }
@@ -548,7 +548,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 {
                     await handler.AutoChargeHeldAsync(held, reactions.HeldReason, cancellationToken);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
                     _logger.LogError(ex, "The transaction event handler '{Handler}' failed when the charge of transaction '{TransactionId}' was made to wait.", handler.GetType().FullName, held.ItemId);
                 }
@@ -563,7 +563,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 {
                     await handler.AutoChargeAbandonedAsync(handedOver, reactions.AbandonedReason, cancellationToken);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
                     _logger.LogError(ex, "The transaction event handler '{Handler}' failed when the charge of transaction '{TransactionId}' was abandoned.", handler.GetType().FullName, handedOver.ItemId);
                 }
@@ -597,8 +597,10 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                     charged++;
                 }
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
+                // A request to a payment provider that timed out is canceled too, and must not end the sweep: the same
+                // transaction would be the first of the next one again.
                 _logger.LogError(ex, "The scheduled charge of transaction '{TransactionId}' failed.", transactionId);
             }
         }
@@ -749,7 +751,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
                 CreatedUtc = _clock.UtcNow,
             }, cancellationToken);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             _logger.LogError(ex, "The payment issue for the abandoned charge of transaction '{TransactionId}' could not be recorded.", transaction.ItemId);
         }

@@ -133,6 +133,11 @@ internal sealed class SlowPaymentProvider : ICheckoutPaymentProvider
             throw new HttpRequestException("The answer never arrived.");
         }
 
+        if (Connection == Connection.TimesOutAfterTheCharge)
+        {
+            throw TimedOut();
+        }
+
         return charge.State == ChargeState.Declined
             ? PaymentBeginResult.Decline("Insufficient funds.", charge.Reference)
             : PaymentBeginResult.Success(charge.Reference);
@@ -140,6 +145,11 @@ internal sealed class SlowPaymentProvider : ICheckoutPaymentProvider
 
     public Task<PaymentVerificationResult> VerifyAsync(VerifyPaymentContext context, CancellationToken cancellationToken = default)
     {
+        if (Connection == Connection.TimesOutAfterTheCharge)
+        {
+            throw TimedOut();
+        }
+
         var charge = CannotLookUp ? null : Find(context.Attempt.ProviderReference, context.Attempt.IdempotencyKey);
 
         if (charge is null)
@@ -187,6 +197,10 @@ internal sealed class SlowPaymentProvider : ICheckoutPaymentProvider
             TaxAmount = attempt.ExpectedTaxAmount,
             Currency = attempt.Currency,
         };
+
+    // As HttpClient: a request that times out is canceled, though the caller canceled nothing.
+    private static TaskCanceledException TimedOut()
+        => new("The request timed out.", new TimeoutException());
 
     private Charge Find(string reference, string idempotencyKey)
         => !string.IsNullOrEmpty(reference)
@@ -244,4 +258,5 @@ internal enum Connection
     Works,
     LostBeforeTheProvider,
     LostAfterTheCharge,
+    TimesOutAfterTheCharge,
 }

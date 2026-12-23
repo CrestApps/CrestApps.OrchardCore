@@ -37,13 +37,24 @@ public sealed partial class IndexNumberReadingArchitectureTests
     [InlineData("float", ".AddIndexProvider<AIndexProvider>()", 1)]
     [InlineData("int", ".AddIndexProvider<AIndexProvider>()", 0)]
     [InlineData("decimal", "", 1)]
+    [InlineData("required decimal", ".AddIndexProvider<AIndexProvider>()", 1)]
+    [InlineData("virtual double", ".AddIndexProvider<AIndexProvider>()", 1)]
+    [InlineData("override float?", ".AddIndexProvider<AIndexProvider>()", 1)]
+    [InlineData("Nullable<decimal>", ".AddIndexProvider<AIndexProvider>()", 1)]
+    [InlineData("Decimal", ".AddIndexProvider<AIndexProvider>()", 1)]
+    [InlineData("System.Decimal?", ".AddIndexProvider<AIndexProvider>()", 1)]
+    [InlineData("DecimalOptions", ".AddIndexProvider<AIndexProvider>()", 0)]
+    [InlineData("decimal", ".AddIndexProvider<AIndexProvider>(); // .AddIndexNumberReading()", 1)]
+    [InlineData("decimal", ".AddIndexProvider<AIndexProvider>() /* .AddIndexNumberReading() */", 1)]
+    [InlineData("decimal", ".AddRoute(\"/files/*\").AddIndexProvider<AIndexProvider>().AddIndexNumberReading().AddTask(\"*/5 * * * *\")", 0)]
     public void TheScan_FindsAStartupThatDoesNot(string type, string registration, int expected)
     {
         // A guard whose only evidence is that it passes is a guard nobody has checked.
         var sources = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["AIndex.cs"] = $"public sealed class AIndex : MapIndex\n{{\n    public {type} Amount {{ get; set; }}\n}}",
-            ["AIndexProvider.cs"] = "public sealed class AIndexProvider : IndexProvider<A>\n{\n    void Describe() => context.For<AIndex>().Map(a => new AIndex());\n}",
+            // Named as no index has to be: what a provider maps is an index.
+            ["ARow.cs"] = $"public sealed class ARow : MapIndex\n{{\n    public {type} Amount {{ get; set; }}\n}}",
+            ["AIndexProvider.cs"] = "public sealed class AIndexProvider : IndexProvider<A>\n{\n    void Describe() => context.For<ARow>().Map(a => new ARow());\n}",
 
             // The second startup of the file adds it, which says nothing about the first.
             ["Startup.cs"] = $"public sealed class Startup : StartupBase\n{{\n    void ConfigureServices() => services{registration};\n}}\n\npublic sealed class OtherStartup : StartupBase\n{{\n    void ConfigureServices() => services.AddIndexNumberReading();\n}}",
@@ -58,9 +69,13 @@ public sealed partial class IndexNumberReadingArchitectureTests
 
     private static (HashSet<string> Indexes, List<string> Violations) Scan(IReadOnlyDictionary<string, string> sources)
     {
-        var classes = sources.SelectMany(source => ReadClasses(source.Key, source.Value)).ToList();
+        var classes = sources.SelectMany(source => ReadClasses(source.Key, WithoutComments(source.Value))).ToList();
+        var providersByIndex = classes
+            .Where(type => ProviderPattern().IsMatch(type.Body))
+            .SelectMany(type => ForPattern().Matches(type.Body).Select(match => (Index: match.Groups["index"].Value, Provider: type)))
+            .ToLookup(mapped => mapped.Index, mapped => mapped.Provider, StringComparer.Ordinal);
         var indexes = classes
-            .Where(type => type.Name.EndsWith("Index", StringComparison.Ordinal) && NumberPattern().IsMatch(type.Body))
+            .Where(type => (providersByIndex.Contains(type.Name) || IndexPattern().IsMatch(type.Body)) && NumberPattern().IsMatch(type.Body))
             .Select(type => type.Name)
             .ToHashSet(StringComparer.Ordinal);
         var registrations = classes
@@ -70,14 +85,12 @@ public sealed partial class IndexNumberReadingArchitectureTests
 
         foreach (var index in indexes.Order(StringComparer.Ordinal))
         {
-            var providers = classes.Where(type => type.Body.Contains($".For<{index}>()", StringComparison.Ordinal)).ToList();
-
-            if (providers.Count == 0)
+            if (!providersByIndex.Contains(index))
             {
                 violations.Add($"'{index}' has decimal, double or float columns, and the provider that maps it wasn't found.");
             }
 
-            foreach (var provider in providers)
+            foreach (var provider in providersByIndex[index].DistinctBy(provider => provider.Name))
             {
                 var startups = registrations[provider.Name].ToList();
 
@@ -110,6 +123,10 @@ public sealed partial class IndexNumberReadingArchitectureTests
             .ToDictionary(source => source.Path, source => source.Text, StringComparer.Ordinal);
     }
 
+    // A commented-out call calls nothing. Texts are kept as they are, because routes and schedules hold /* and */ too.
+    private static string WithoutComments(string source)
+        => TextOrCommentPattern().Replace(source, match => match.Value.StartsWith('/') ? string.Empty : match.Value);
+
     // Each class with the text up to the next one: enough for indexes, their providers and startups, which nest no classes.
     private static IEnumerable<SourceClass> ReadClasses(string path, string source)
     {
@@ -127,8 +144,21 @@ public sealed partial class IndexNumberReadingArchitectureTests
     [GeneratedRegex(@"^[ \t]*(?:(?:public|internal|private|protected|sealed|abstract|static|partial)\s+)*class\s+(?<name>\w+)", RegexOptions.Multiline)]
     private static partial Regex ClassPattern();
 
-    [GeneratedRegex(@"\bpublic\s+(?:decimal|double|float)\??\s+\w+\s*\{\s*get")]
+    [GeneratedRegex(@"\bpublic\s+(?:(?:required|virtual|override|sealed|new)\s+)*(?:(?:System\.)?Nullable<\s*)?(?:decimal|double|float|(?:System\.)?(?:Decimal|Double|Single))\s*[?>]?\s+\w+\s*\{\s*get")]
     private static partial Regex NumberPattern();
+
+    // An index whose provider can't be found, such as one that maps a type parameter, is reported rather than passed over.
+    [GeneratedRegex(@"^[^{:]*:\s*(?:\w+\.)*(?:MapIndex|ReduceIndex|\w+ItemIndex)\b")]
+    private static partial Regex IndexPattern();
+
+    [GeneratedRegex(@":\s*(?:Scoped)?IndexProvider<")]
+    private static partial Regex ProviderPattern();
+
+    [GeneratedRegex(@"\.For<(?:\w+\.)*(?<index>\w+)>\(")]
+    private static partial Regex ForPattern();
+
+    [GeneratedRegex("\"\"\"[\\s\\S]*?\"\"\"|@\"(?:\"\"|[^\"])*\"|\"(?:\\\\.|[^\"\\\\\\r\\n])*\"|'(?:\\\\.|[^'\\\\\\r\\n])'|//[^\\r\\n]*|/\\*[\\s\\S]*?\\*/")]
+    private static partial Regex TextOrCommentPattern();
 
     [GeneratedRegex(@"\.Add(?:Scoped)?IndexProvider<(?:\w+\.)*(?<provider>\w+)>\(\)")]
     private static partial Regex RegistrationPattern();

@@ -89,13 +89,56 @@ public sealed class ChargeSweepSqliteTests : IAsyncLifetime
         Assert.Equal(["due-yesterday", "due-now"], _charged);
     }
 
-    private async Task<int> SweepAsync()
+    [Fact]
+    public async Task ATimeOutOfOneCharge_DoesNotKeepTheOthersFromBeingCharged()
+    {
+        // Arrange: a request that times out is canceled, though nobody canceled the sweep.
+        await SaveAsync(
+            Due("times-out", 10m, _now.AddHours(-2)),
+            Due("fine", 20m, _now.AddHours(-1)));
+
+        // Act
+        var charged = await SweepAsync(transactionId => transactionId == "times-out"
+            ? throw new TaskCanceledException("The request timed out.", new TimeoutException())
+            : Task.CompletedTask);
+
+        // Assert
+        Assert.Equal(1, charged);
+        Assert.Equal(["fine"], _charged);
+    }
+
+    [Fact]
+    public async Task TheSweep_Stops_WhenItIsCanceled()
+    {
+        // Arrange
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        await SaveAsync(
+            Due("first", 10m, _now.AddHours(-2)),
+            Due("second", 20m, _now.AddHours(-1)));
+
+        // Act
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => SweepAsync(async _ =>
+        {
+            await stopping.CancelAsync();
+            stopping.Token.ThrowIfCancellationRequested();
+        }, stopping));
+
+        // Assert
+        Assert.Empty(_charged);
+    }
+
+    private async Task<int> SweepAsync(Func<string, Task> beforeCharge = null, CancellationTokenSource stopping = null)
     {
         var charges = new Mock<ISavedPaymentMethodChargeService>();
         charges
             .Setup(service => service.ChargeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns(async (string transactionId, CancellationToken cancellationToken) =>
             {
+                if (beforeCharge is not null)
+                {
+                    await beforeCharge(transactionId);
+                }
+
                 // A charge writes in a session of its own while the sweep's session is open.
                 await using var session = _store.CreateSession();
                 var transaction = await session
@@ -123,7 +166,7 @@ public sealed class ChargeSweepSqliteTests : IAsyncLifetime
             NullLogger<DefaultSavedPaymentMethodChargeService>.Instance,
             new PassThroughStringLocalizer<DefaultSavedPaymentMethodChargeService>());
 
-        return await service.ChargeDueAsync(_now, TestContext.Current.CancellationToken);
+        return await service.ChargeDueAsync(_now, stopping?.Token ?? TestContext.Current.CancellationToken);
     }
 
     private async Task SaveAsync(params Transaction[] transactions)
