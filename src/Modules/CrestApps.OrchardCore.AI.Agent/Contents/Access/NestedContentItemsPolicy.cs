@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.AspNetCore.Authorization;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents.Access;
@@ -67,7 +68,7 @@ internal abstract class NestedContentItemsPolicy : ContentItemToolPolicy
         // draft. That is an edit of that item, so it is needed whether or not the content type is securable.
         var ownItems = contentItemIds.Count == 0
             ? []
-            : await ContentManager.GetAsync(contentItemIds, VersionOptions.Latest);
+            : (await ContentManager.GetAsync(contentItemIds, VersionOptions.Latest)).ToList();
 
         foreach (var contentItem in ownItems)
         {
@@ -87,12 +88,26 @@ internal abstract class NestedContentItemsPolicy : ContentItemToolPolicy
             }
         }
 
-        // An item the payload has anywhere is kept or moved. The others in a list it replaces are removed. When the payload
-        // has a property twice, only one of them is saved, so an item it has can still be removed.
-        var isAmbiguous = NestedContentItemPayload.HasRepeatedProperty(payload);
+        if (ownItems.Count > 0 && await FindsAnotherTextAsync(contentItemIds, storedItems))
+        {
+            return false;
+        }
+
+        // An item the payload keeps or moves stays the same item. The others in a list it replaces are removed. When the
+        // payload has a property twice, or writes an item twice, only one of them is saved, so an item it has can still be
+        // removed.
+        var isAmbiguous = NestedContentItemPayload.HasRepeatedProperty(payload) ||
+            nestedItems.Any(item => HasId(item, record.ContentItemId)) ||
+            ownItems.Any(ownItem => nestedItems.Count(item => HasId(item, ownItem.ContentItemId)) > 1);
+
+        var definition = await GetDefinitionAsync(GetStrings(storedItem ?? payload, nameof(ContentItem.ContentType)).FirstOrDefault());
+        var keptTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        await AddKeptTypesAsync(definition, payload, true, ownItems, storedItems, keptTypes);
+
         var removedItems = replacedItems
             .Select(item => NestedContentItemTree.ToContentItem(context.Services, item))
-            .Where(item => isAmbiguous || !contentItemIds.Contains(item.ContentItemId, StringComparer.OrdinalIgnoreCase));
+            .Where(item => isAmbiguous || !IsKept(item, keptTypes));
 
         return await MayRemoveAsync(context, removedItems) && await MaySaveAsync(context, nestedItems, storedItems);
     }
@@ -124,6 +139,62 @@ internal abstract class NestedContentItemsPolicy : ContentItemToolPolicy
 
     private static bool HasId(JsonObject item, string contentItemId)
         => GetStrings(item, nameof(ContentItem.ContentItemId)).Contains(contentItemId, StringComparer.OrdinalIgnoreCase);
+
+    // An item that gets another content type is no longer the stored one: a type that is not securable needs no permission.
+    private static bool IsKept(ContentItem item, Dictionary<string, string> keptTypes)
+        => !string.IsNullOrEmpty(item.ContentItemId) &&
+            keptTypes.TryGetValue(item.ContentItemId, out var contentType) &&
+            string.Equals(contentType, item.ContentType, StringComparison.OrdinalIgnoreCase);
+
+    // Some databases find an item by an ID that is another text, such as one that ends with a space, and so do the tools.
+    // The rules here compare the texts, so they can't tell what the payload does to that item.
+    private async Task<bool> FindsAnotherTextAsync(List<string> contentItemIds, List<ContentItem> storedItems)
+    {
+        foreach (var contentItemId in contentItemIds.Where(id => !storedItems.Any(item => string.Equals(item.ContentItemId, id, StringComparison.OrdinalIgnoreCase))))
+        {
+            if (await ContentManager.GetAsync(contentItemId, VersionOptions.Latest) is not null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Adds the content type of each nested item that stays in a list of its parent, by its ID. The tools go through the same
+    // lists in the same order, and use an ID once: the first item that has it is the stored one. An item in a list that no
+    // part reads gets no content type here, because the parent doesn't show it any more.
+    private async Task AddKeptTypesAsync(
+        ContentTypeDefinition definition,
+        JsonObject contentItem,
+        bool isStored,
+        List<ContentItem> ownItems,
+        List<ContentItem> storedItems,
+        Dictionary<string, string> keptTypes)
+    {
+        foreach (var list in NestedContentItemList.GetAll(definition, contentItem, _schemaDefinitions))
+        {
+            foreach (var nestedItem in list.Items.OfType<JsonObject>())
+            {
+                // The content type of a content item of its own never changes. Without a type, the tools save nothing.
+                var ownItem = ownItems.Find(item => HasId(nestedItem, item.ContentItemId));
+                var contentType = ownItem?.ContentType ??
+                    GetStrings(nestedItem, nameof(ContentItem.ContentType)).FirstOrDefault() ??
+                    storedItems.Find(item => HasId(nestedItem, item.ContentItemId))?.ContentType;
+                var isKept = isStored && list.IsStored;
+
+                if (GetStrings(nestedItem, nameof(ContentItem.ContentItemId)).FirstOrDefault() is { } contentItemId)
+                {
+                    keptTypes.TryAdd(contentItemId, isKept ? contentType : null);
+                }
+
+                await AddKeptTypesAsync(await GetDefinitionAsync(contentType), nestedItem, isKept || ownItem is not null, ownItems, storedItems, keptTypes);
+            }
+        }
+    }
+
+    private async Task<ContentTypeDefinition> GetDefinitionAsync(string contentType)
+        => string.IsNullOrEmpty(contentType) ? null : await ContentDefinitionManager.GetTypeDefinitionAsync(contentType.Trim());
 
     private async Task<bool> MayRemoveAsync(AIToolAccessContext context, IEnumerable<ContentItem> removedItems)
     {

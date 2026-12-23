@@ -234,13 +234,21 @@ public sealed class SaveNestedContentItemTool : AIFunction
             // a call that is refused changes nothing.
             if (updates)
             {
+                var title = ContentItemPreparationService.SettleTitle(nestedDefinition, payload, ContentItemPreparationService.GetTitle(nestedNode));
+
                 await services.GetRequiredService<ContentItemPreparationService>().PrepareNestedItemsAsync(nestedDefinition, payload, nestedNode, cancellationToken);
 
                 nestedNode.Merge(payload, _replaceArrays);
 
-                if (ContentItemPreparationService.GetTitle(nestedNode) is { } title)
+                // The content editor shows the display text as the title of a nested item.
+                if (title is not null)
                 {
                     nestedNode[nameof(ContentItem.DisplayText)] = title;
+                }
+                else if (string.IsNullOrEmpty(NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.DisplayText))) &&
+                    ContentItemPreparationService.GetTitle(nestedNode) is { } storedTitle)
+                {
+                    nestedNode[nameof(ContentItem.DisplayText)] = storedTitle;
                 }
             }
 
@@ -453,7 +461,16 @@ public sealed class SaveNestedContentItemTool : AIFunction
         shape.Remove(FlowMetadataName);
         shape.Remove(WidgetMetadataName);
 
-        return await ContentItemPayloadCheck.GetErrorAsync(services, definition, shape, "nested content item", "contentItem", cancellationToken);
+        var error = await ContentItemPayloadCheck.GetErrorAsync(services, definition, shape, "nested content item", "contentItem", cancellationToken);
+
+        if (error is not null)
+        {
+            return error;
+        }
+
+        error = await services.GetRequiredService<ContentItemPreparationService>().GetErrorAsync(definition, payload, cancellationToken);
+
+        return error is null ? null : $"Nothing was saved: {error}";
     }
 
     /// <summary>
