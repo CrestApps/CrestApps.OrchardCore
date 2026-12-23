@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Banking.BankDebits.Models;
 using CrestApps.OrchardCore.Banking.BankDebits.Services;
+using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Payments;
@@ -25,6 +26,7 @@ internal sealed class BankDebitPaymentProvider :
     private readonly BankDebitPayments _payments;
     private readonly BankDebitRefunds _refunds;
     private readonly BankAuthorizationIssues _authorizationIssues;
+    private readonly IBankAccountManager _bankAccounts;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly LinkGenerator _links;
     private readonly IClock _clock;
@@ -38,6 +40,7 @@ internal sealed class BankDebitPaymentProvider :
     /// <param name="payments">Turns a payment into the debit it asks for.</param>
     /// <param name="refunds">Sends money back.</param>
     /// <param name="authorizationIssues">Tells staff about an authorization to correct.</param>
+    /// <param name="bankAccounts">The bank accounts.</param>
     /// <param name="httpContextAccessor">Says who pays.</param>
     /// <param name="links">Makes the address of the page that adds a bank account.</param>
     /// <param name="clock">The clock.</param>
@@ -47,6 +50,7 @@ internal sealed class BankDebitPaymentProvider :
         BankDebitPayments payments,
         BankDebitRefunds refunds,
         BankAuthorizationIssues authorizationIssues,
+        IBankAccountManager bankAccounts,
         IHttpContextAccessor httpContextAccessor,
         LinkGenerator links,
         IClock clock,
@@ -56,6 +60,7 @@ internal sealed class BankDebitPaymentProvider :
         _payments = payments;
         _refunds = refunds;
         _authorizationIssues = authorizationIssues;
+        _bankAccounts = bankAccounts;
         _httpContextAccessor = httpContextAccessor;
         _links = links;
         _clock = clock;
@@ -119,6 +124,13 @@ internal sealed class BankDebitPaymentProvider :
         if (method is null)
         {
             return Refuse(named is null ? S["Choose the bank account to pay from."] : S["That bank account can't be used for this payment."], isOffSession, PaymentFailureKinds.MethodInvalid);
+        }
+
+        // No final no, also without anyone there: the same account can be charged again once it is checked. The account itself
+        // says so, because it can have changed while this feature was off.
+        if (BankPaymentMethods.IsBeingChecked(await _bankAccounts.FindByIdAsync(method.PaymentMethod.PaymentMethodReference, cancellationToken)))
+        {
+            return PaymentBeginResult.Failure(S["The bank account is being checked again. It can be used once it is verified."]);
         }
 
         var request = await _payments.DescribeAsync(

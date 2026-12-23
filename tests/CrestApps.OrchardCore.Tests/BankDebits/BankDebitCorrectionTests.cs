@@ -103,6 +103,52 @@ public sealed class BankDebitCorrectionTests
         Assert.Equal((BankDebitStatus.Batched, (string)null), (debit.Status, debit.WaitingReason));
     }
 
+    // No number changed: staff only want the account checked again.
+    [Theory]
+    [InlineData(BankAccountStatus.Unverified)]
+    [InlineData(BankAccountStatus.VerificationSent)]
+    public async Task ACheckOfAnAccountThatDidNotChange_LeavesWaitingDebitsWaiting(BankAccountStatus status)
+    {
+        // Arrange
+        var (account, debit) = await WaitingAsync();
+        var originator = await _context.Ach.OriginatorAsync();
+
+        Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, BankAccountStatus.Unverified, "Check it again", cancellationToken: TestContext.Current.CancellationToken));
+
+        if (status != BankAccountStatus.Unverified)
+        {
+            Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, status, "Deposits sent", cancellationToken: TestContext.Current.CancellationToken));
+        }
+
+        // Act
+        await _context.Service.StopAsync(account.ItemId, null, TestContext.Current.CancellationToken);
+        var refused = await _context.Service.CreateFileAsync(new BankDebitFileRequest { OriginatorId = originator.ItemId }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((null, 1, 0), (refused.FileId, refused.Waiting, refused.Ended));
+        Assert.Equal(BankDebitStatus.Created, debit.Status);
+        Assert.Contains("checked again", debit.WaitingReason, StringComparison.Ordinal);
+
+        // Act and assert
+        Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, BankAccountStatus.Verified, "Called the bank", cancellationToken: TestContext.Current.CancellationToken));
+        await _context.FileAsync(originator);
+        Assert.Equal(BankDebitStatus.Batched, debit.Status);
+    }
+
+    [Fact]
+    public async Task ACheckOfAnAccountThatDidNotChange_LeavesTheSentDebitAlone()
+    {
+        // Arrange
+        var (account, debit) = await SentAsync();
+
+        // Act
+        Assert.True(await _context.Ach.Banking.Service.ChangeStatusAsync(account, BankAccountStatus.Unverified, "Check it again", cancellationToken: TestContext.Current.CancellationToken));
+        await _context.Service.StopAsync(account.ItemId, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(debit.NeedsReview, debit.ReviewNote);
+    }
+
     [Fact]
     public async Task ACorrectionThatNeedsANewCheck_GivesUpTheFileThatWasNotSent_AndItsDebitWaits()
     {

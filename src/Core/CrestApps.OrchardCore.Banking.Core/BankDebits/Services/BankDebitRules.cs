@@ -108,7 +108,7 @@ public sealed class BankDebitRules
         var needsCheck = !verdict.IsAllowed;
 
         // A debit is only made for a verified account, so it was verified when this one was made.
-        if (needsCheck && !IsOnlyCorrected(account, batchedUtc ?? debit.CreatedUtc))
+        if (needsCheck && !IsOnlyCheckedAgain(account, batchedUtc ?? debit.CreatedUtc))
         {
             return verdict;
         }
@@ -146,7 +146,7 @@ public sealed class BankDebitRules
         // What the bank has already goes on. What is still here waits, out of the file it is in.
         return (needsCheck, debit.Status) switch
         {
-            (true, BankDebitStatus.Created) => Waits(S["The bank corrected the bank account, and it has to be checked again before anything is collected from it."]),
+            (true, BankDebitStatus.Created) => Waits(S["The bank account has to be checked again before anything is collected from it."]),
             (true, BankDebitStatus.Batched) => new BankDebitVerdict(S["The bank account has to be checked again before anything is collected from it."], BankDebitFailure.None) { Kind = BankDebitVerdictKind.NeedsNewFile },
             _ => verdict,
         };
@@ -294,11 +294,10 @@ public sealed class BankDebitRules
             BankDebitFailure.NoLongerOwed);
     }
 
-    // An account that also receives money is checked again after the bank corrected it. It is the same account all along. A
-    // number a person imported is checked again whenever staff get to it, so a debit can be younger than the correction.
-    private static bool IsOnlyCorrected(BankAccount account, DateTime sinceUtc)
+    // Staff check an account again, or the bank corrected one that also receives money. It is the same account all along,
+    // unless a person entered other numbers.
+    private static bool IsOnlyCheckedAgain(BankAccount account, DateTime sinceUtc)
         => account is { Status: BankAccountStatus.Unverified or BankAccountStatus.VerificationSent }
-            && (account.NeedsCheckBeforePayout || BankAccountNumberHistory.WasCorrectedSince(account, sinceUtc))
             && !BankAccountNumberHistory.WasReplacedSince(account, sinceUtc);
 
     internal static BankDebitVerdict Waits(string reason, BankDebitFailure failure = BankDebitFailure.None)
