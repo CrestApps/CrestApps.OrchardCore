@@ -134,20 +134,22 @@ function confirmsWithRazor(line) {
         let quote = '';
 
         for (let position = index + call.length; position < line.length && depth > 0; position++) {
-            const character = line[position];
+            // An escaped character counts as one: \' ends no '...' string, and opens a string of its own in a call that is
+            // written inside a longer one.
+            const token = line.slice(position, position + (line[position] === '\\' ? 2 : 1));
 
-            if (character === '\\') {
-                position++;
-            } else if (quote) {
-                if (character === '@') {
+            position += token.length - 1;
+
+            if (quote) {
+                if (token === '@') {
                     return true;
                 }
 
-                quote = character === quote ? '' : quote;
-            } else if (/['"`]/.test(character)) {
-                quote = character;
-            } else if (/[()]/.test(character)) {
-                depth += character === '(' ? 1 : -1;
+                quote = token === quote ? '' : quote;
+            } else if (/^\\?['"`]$/.test(token)) {
+                quote = token;
+            } else if (/^[()]$/.test(token)) {
+                depth += token === '(' ? 1 : -1;
             }
         }
     }
@@ -191,7 +193,7 @@ describe('views', () => {
             const f = \`<b>\${ list.map(x => { return '@T["inside a template"]'; }) } it's @T["template"]</b>\`, g = '@H["last"]';
         `)).toEqual(['@T["after a regex"]', '@(many ? T["one"] : T["other"])', '@Html.Raw(T["raw"])', '@T["inside a template"]', '@H["last"]']);
         expect(quotedTexts("return /'/.test(name) || type === 'image/*'; const a = '@T[\"last\"]';")).toEqual(['@T["last"]']);
-        expect(quotedTexts('/* no end')).toEqual([]);
+        expect(quotedTexts('a /* no end')).toEqual([]);
         expect(quotedTexts('// no end')).toEqual([]);
         expect(quotedTexts('@* no end')).toEqual([]);
         expect(quotedTexts("'@T[\"no end")).toEqual(['@T["no end']);
@@ -211,8 +213,11 @@ describe('views', () => {
             "confirm((many ? 'a' : 'b') + ' @Model.Name')",
             "confirm(document.getElementById('x').value + ' @Model.Name')",
             "onclick=\"return confirm('Delete ' + name.trim() + ' from @Model.Title?')\"",
+            "html += '<button onclick=\"return confirm(\\'Delete @Model.Name?\\')\">';",
+            'html += "<button onclick=\'return confirm(\\"Delete @Model.Name?\\")\'>";',
         ];
         const right = [
+            "html += '<button onclick=\"return confirm(\\'Delete it?\\')\" formaction=\"' + '@Url.Action(\"Delete\")' + '\">';",
             "if (confirm(message)) location.href = '@Url.Action(\"Edit\")';",
             'onclick="return confirm(this.dataset.confirm)" data-confirm="@T["Delete?"]"',
             "confirm(@Json.Serialize(T[\"Delete it?\"].Value)) && post('@Url.Action(\"Delete\")')",
