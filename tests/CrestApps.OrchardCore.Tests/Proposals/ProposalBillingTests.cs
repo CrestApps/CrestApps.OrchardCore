@@ -504,6 +504,29 @@ public sealed class ProposalBillingTests
         Assert.Contains("No e-mail is sent here.", answer, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task AJunkPhoneNumberOnTheRecordOfTheSigner_MakesNoTermPersonal()
+    {
+        // Arrange
+        var contact = new ContentItem { ContentItemId = "contact-1", DisplayText = "Pat Doe" };
+        await using var kit = await CreateAsync(configure: services =>
+        {
+            var contents = new Mock<IContentManager>();
+            contents.Setup(value => value.GetAsync("contact-1", It.IsAny<VersionOptions>())).ReturnsAsync(contact);
+            var methods = new Mock<IContactMethodsAccessor>();
+            methods.Setup(value => value.Get(contact)).Returns(new ContactMethodSet([new ContactPhoneNumber { PhoneNumber = "1" }, new ContactPhoneNumber { PhoneNumber = "x-2" }], []));
+            services.AddSingleton(contents.Object).AddSingleton(methods.Object);
+            services.AddAgreementPartDescriber<WorkOrderAgreementPartDescriber>().AddAgreementPartPersonalData<WorkOrderAgreementPersonalData>();
+        });
+        var old = await CreateVisitsAsync(kit, "Visit 1 of the year, by 2 people");
+
+        // Act
+        var renewal = await kit.SendRenewalAsync(old.ItemId, item => SetSigner(item, "Pat Doe", "pat@example.com", new PartyRef(PartyKinds.Contact, "contact-1")));
+
+        // Assert: all of the visits is still compared with what was signed.
+        Assert.DoesNotContain(renewal.GetProposalOffer().AgreementPersonalPaths, path => path.StartsWith("/WorkOrderAgreementTerms/Schedules", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("Maintenance, call +17025550142 first")]
     [InlineData("Maintenance, write to pat.home@example.com first")]
