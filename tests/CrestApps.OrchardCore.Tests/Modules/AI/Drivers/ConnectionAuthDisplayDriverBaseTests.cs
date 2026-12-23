@@ -173,6 +173,7 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
         var metadata = new SseMcpConnectionMetadata
         {
             AuthenticationType = ClientAuthenticationType.OAuth2Mtls,
+            OAuth2TokenEndpoint = "https://login.example.com/token",
             OAuth2ClientCertificate = _dataProtectionProvider.CreateProtector(Purpose).Protect("certificate"),
         };
         var model = new ConnectionAuthFieldsViewModel

@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
@@ -28,6 +29,7 @@ public sealed class McpConnectionSignInHandlerTests
             .AddSingleton(Mock.Of<IHttpContextAccessor>())
             .AddSingleton(Mock.Of<IClock>())
             .AddSingleton(Mock.Of<IAIToolAccessChangeSink>())
+            .AddSingleton(Mock.Of<IConnectionAuthHeaderBuilder>())
             .AddScoped<AIToolAccessChangeRecorder>();
         new Startup(new PassThroughStringLocalizer<Startup>()).ConfigureServices(services);
 

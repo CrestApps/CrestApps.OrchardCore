@@ -286,7 +286,8 @@ public sealed class McpServerSettingsDisplayDriverTests
             instances.Object,
             TestSecurity.Granting(grants),
             evaluator.Object,
-            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } },
+            // The current request is one for the whole test, so the services that check View secrets belong to this one too.
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { RequestServices = secretServices, User = TestSecurity.User("ana") } },
             Mock.Of<IOptionsUpdateNotifier>(),
             secretServices,
             new PassThroughStringLocalizer<McpServerSettingsDisplayDriver>(),

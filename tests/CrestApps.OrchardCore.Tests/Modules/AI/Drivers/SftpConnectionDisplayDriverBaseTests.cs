@@ -30,13 +30,14 @@ public sealed class SftpConnectionDisplayDriverBaseTests
         source.SetSecretName(nameof(SftpConnectionMetadata.Passphrase), "Deleted.Passphrase");
         source.SetSecretName(nameof(SftpConnectionMetadata.ProxyPassword), "Deleted.ProxyPassword");
 
-        var stored = new SftpConnectionMetadata { Host = "sftp.example.com", Password = "stored-password" };
+        var stored = new SftpConnectionMetadata { Host = "sftp.example.com", Password = "stored-password", ProxyHost = "proxy.example.com" };
         var context = PostedFormUpdateModel.CreateContext(null);
         var model = new SftpConnectionFieldsViewModel
         {
             Host = "sftp.example.com",
             HostKeyFingerprint = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU",
             Username = "user",
+            ProxyHost = "proxy.example.com",
             Passphrase = new SecretInputViewModel { Source = SecretInputSource.Secret },
             RemovePassphrase = remove,
             ProxyPassword = new SecretInputViewModel { Source = SecretInputSource.Secret },
