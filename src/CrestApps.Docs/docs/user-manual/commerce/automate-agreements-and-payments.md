@@ -52,7 +52,8 @@ Suspending a client for an unpaid invoice, and what you must tell a client befor
 ## What to expect
 
 - The seven mornings start when the site finds the invoice overdue, within an hour after its due date has passed.
-- An invoice whose payment is on its way isn't overdue. A payment from a bank account takes about a week to clear.
+- An invoice whose payment is on its way isn't overdue. A payment from a bank account takes about a week to clear. If the client paid only a part, the rest is overdue once that part has cleared.
+- The tasks for your team are tickets. They don't show on the account or the deal in the CRM.
 - A client who was suspended is let back in when the money has arrived, not when they press **Pay**. For a bank account that is days later. To let them in sooner, resume the agreement and the site yourself.
 - While an agreement is suspended it isn't billed. The days it was suspended are credited afterwards, unless **Credit unused days** is off. See [Agreement Billing](../administration/agreement-billing.md).
 - A site that someone on your team suspended stays suspended, whatever the client pays.

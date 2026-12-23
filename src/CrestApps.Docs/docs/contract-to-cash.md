@@ -126,7 +126,9 @@ To change the grace period, change the **To** value of the loop. Keep **Wait unt
 ### What to know before you turn them on
 
 - **Agreement Overdue** is about invoices the agreement's billing made. The first invoice of a proposal isn't one of them. To act on that one too, use **Invoice Overdue** from [Invoicing](modules/invoicing.md).
-- An invoice with a payment on its way doesn't fall overdue: a bank debit takes days to clear. One that was overdue already stays overdue until the money is there, because the bank can still return it.
+- An invoice with a payment on its way doesn't fall overdue: a bank debit takes days to clear. That is so for a part payment too, and what is left is overdue as soon as it clears. When an invoice is paid in parts, each part counts on its own. An invoice that was overdue already stays overdue until the money is there, because the bank can still return it.
+- **Tasks are tickets.** No workflow task adds an activity to the [CRM](omnichannel/crm.md), so the examples open a ticket on a desk for the team. The ticket isn't linked to the account or the deal.
+- **A missing payment method isn't a follow-up.** [Follow-ups](modules/follow-ups.md) reminds about unsigned proposals and has no kind for this, so its settings don't change when the client is reminded. The workflow waits three mornings and sends one e-mail.
 - A suspended agreement isn't billed. With **Credit unused days** on, the days it was suspended are credited when it resumes. Turn that setting off if a client who didn't pay shouldn't get them back.
 - **Suspend Child Tenant** is set to every site of the account. An account with two agreements loses its sites when either one stays unpaid. Name the site in `TenantName` if that isn't what you want.
 - **Resume Child Tenant** leaves a site that a person suspended as it is.
