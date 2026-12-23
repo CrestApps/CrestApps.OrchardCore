@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Taxation.Deployments;
 using Json.Schema;
+using static CrestApps.OrchardCore.Recipes.Core.Schemas.RecordSchemaBuilders;
 
 namespace CrestApps.OrchardCore.Taxation.Schemas;
 
@@ -31,10 +32,6 @@ public sealed class TaxJurisdictionRecipeStep : IRecipeStep
             new JsonSchemaBuilder().Type(SchemaValueType.Integer))
             .Description("The administrative level of the jurisdiction.");
 
-        var dateSchema = new JsonSchemaBuilder().AnyOf(
-            new JsonSchemaBuilder().Type(SchemaValueType.String),
-            new JsonSchemaBuilder().Type(SchemaValueType.Null));
-
         var itemSchema = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
@@ -42,14 +39,14 @@ public sealed class TaxJurisdictionRecipeStep : IRecipeStep
                 ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The display name of the jurisdiction.")),
                 ("Code", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The code of the jurisdiction.")),
                 ("Level", levelSchema),
-                ("Country", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The ISO country code the jurisdiction belongs to.")),
-                ("Region", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The state, province, or region code the jurisdiction belongs to.")),
-                ("County", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The county the jurisdiction belongs to.")),
-                ("City", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The city the jurisdiction belongs to.")),
-                ("PostalCode", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The postal code the jurisdiction covers.")),
-                ("ParentId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The identifier of the parent jurisdiction, forming a hierarchy.")),
-                ("EffectiveFromUtc", dateSchema.Description("The UTC date the jurisdiction becomes effective.")),
-                ("EffectiveToUtc", dateSchema.Description("The UTC date the jurisdiction stops being effective.")))
+                ("Country", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The ISO country code the jurisdiction belongs to.")),
+                ("Region", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The state, province, or region code the jurisdiction belongs to.")),
+                ("County", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The county the jurisdiction belongs to.")),
+                ("City", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The city the jurisdiction belongs to.")),
+                ("PostalCode", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The postal code the jurisdiction covers.")),
+                ("ParentId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The identifier of the parent jurisdiction, forming a hierarchy.")),
+                ("EffectiveFromUtc", UtcDateTime("The UTC date the jurisdiction becomes effective.", optional: true)),
+                ("EffectiveToUtc", UtcDateTime("The UTC date the jurisdiction stops being effective.", optional: true)))
             .Required("Name", "Code")
             .AdditionalProperties(true);
 
@@ -60,7 +57,6 @@ public sealed class TaxJurisdictionRecipeStep : IRecipeStep
                 ("TaxJurisdictions", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(itemSchema)
-                    .MinItems(1)
                     .Description("The tax jurisdictions to create or update.")))
             .Required("name", "TaxJurisdictions")
             .AdditionalProperties(true)

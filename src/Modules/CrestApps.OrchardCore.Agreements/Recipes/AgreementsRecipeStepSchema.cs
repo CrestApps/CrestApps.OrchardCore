@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Recipes.Core.Schemas;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 using Json.Schema;
 
@@ -41,6 +42,11 @@ internal sealed class AgreementsRecipeStepSchema : RecipeStepSchemaBase
                             ("Additions", AgreementsRecipeSchemas.Additions()),
                             ("VersionNumber", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Description("The version: 1, then one more for each renewal.")),
                             ("ParentAgreementId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The earlier version it renewed.")),
+                            ("RenewedById", RecordSchemaBuilders.Text("The version that renewed this one, if any.")),
+                            ("SignedUtc", RecordSchemaBuilders.UtcDateTime("When it was signed, in UTC.", optional: true)),
+                            ("CanceledUtc", RecordSchemaBuilders.UtcDateTime("When it was canceled, in UTC.", optional: true)),
+                            ("Suspensions", RecordSchemaBuilders.ListOf(RecordSchemaBuilders.Record("A time it was suspended.", ("FromUtc", RecordSchemaBuilders.UtcDateTime("When the suspension started, in UTC.")), ("ToUtc", RecordSchemaBuilders.UtcDateTime("When it ended, in UTC, or null while it lasts.", optional: true))), "The times it was suspended, the earliest first.")),
+                            ("ClosedPeriods", new JsonSchemaBuilder().Type(SchemaValueType.Array | SchemaValueType.Null).Description("The periods of its entitlements that are over, as an Agreements deployment step writes them. Leave it out when you write an agreement by hand.")),
                             ("RenewalPolicy", AgreementsRecipeSchemas.RenewalPolicy()),
                             ("Milestones", new JsonSchemaBuilder().Type(SchemaValueType.Array | SchemaValueType.Null).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
                                 ("Id", new JsonSchemaBuilder().Type(SchemaValueType.String)),

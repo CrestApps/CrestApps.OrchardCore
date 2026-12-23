@@ -83,7 +83,7 @@ public sealed class AIToolInstanceRecipeStep : IRecipeStep
 
         return RecipeStepSchemaBuilders.BuildNamedStep(
             "AIToolInstances",
-            [("instances", RecipeStepSchemaBuilders.Array(instanceSchema, 1).Description("The AI tool instances to create or update."))],
+            [("instances", RecipeStepSchemaBuilders.Array(instanceSchema).Description("The AI tool instances to create or update."))],
             ["instances"]);
     }
 

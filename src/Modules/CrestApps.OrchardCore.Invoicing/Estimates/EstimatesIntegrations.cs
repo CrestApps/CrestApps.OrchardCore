@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Deployments;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Recipes;
 using CrestApps.OrchardCore.Invoicing.Reports;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.Workflows;
@@ -505,11 +506,14 @@ internal sealed class EstimatesRecipeStepSchema : IRecipeStep
                     .Items(new JsonSchemaBuilder()
                         .Type(SchemaValueType.Object)
                         .Properties(
+                        [
                             ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The estimate's 26-character id. A draft with this id is replaced; a sent estimate with this id is kept as it is.")),
                             ("Number", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The estimate's number, kept as it is. Required on a sent estimate.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Draft, Sent, Accepted, Declined, Expired, Canceled or Invoiced.")),
                             ("ExpiryDate", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The last day it can be accepted, yyyy-MM-dd.")),
-                            ("Lines", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The lines, as on an invoice.")))
+                            .. InvoicingDocumentSchema.GetDocumentMembers(),
+                            .. InvoicingDocumentSchema.GetEstimateMembers(),
+                        ])
                         .Required("ItemId")
                         .AdditionalProperties(true))
                     .Description("The estimates to import, as an Estimates deployment step writes them.")))

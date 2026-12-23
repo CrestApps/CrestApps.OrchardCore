@@ -168,7 +168,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The A2A connections to create or update."
       }
     },
@@ -283,7 +282,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI data sources to create or update."
       }
     },
@@ -684,7 +682,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI deployments to create or update."
       }
     },
@@ -770,7 +767,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI personas to create or update."
       }
     },
@@ -1970,7 +1966,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI profiles to create or update."
       }
     },
@@ -3215,7 +3210,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI profile templates to create or update."
       }
     },
@@ -3410,7 +3404,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI provider connections to create or update."
       }
     },
@@ -3808,7 +3801,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI tool instances to create or update."
       }
     },
@@ -5164,7 +5156,6 @@
           },
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The MCP connections to create or update."
       }
     },
@@ -5299,7 +5290,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The MCP prompts to create or update."
       }
     },
@@ -5554,7 +5544,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The MCP resources to create or update."
       }
     },
