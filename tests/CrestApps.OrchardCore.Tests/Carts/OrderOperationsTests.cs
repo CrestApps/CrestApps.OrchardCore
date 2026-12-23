@@ -47,6 +47,7 @@ public sealed class OrderOperationsTests
     private readonly InMemoryOrderStore _orders = new();
     private readonly InMemoryTimelineService _timeline = new();
     private readonly RecordingHandler _handler = new();
+    private readonly FakeDistributedLock _locks = new();
 
     [Fact]
     public async Task ARefund_ShowsOnTheOrder_Once_AndOnlyAFullRefundPutsTheStockBack()
@@ -372,7 +373,7 @@ public sealed class OrderOperationsTests
         Assert.Equal(OrderReturnStatus.Approved, orderReturn.Status);
         Assert.Equal(refunded, orderReturn.RefundedAmount);
         store.Verify(value => value.UpdateAsync(orderReturn, It.IsAny<CancellationToken>()), refunded > 0 ? Times.Once() : Times.Never());
-        session.Verify(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once());
+        session.Verify(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.AtLeastOnce());
     }
 
     [Fact]
@@ -461,7 +462,10 @@ public sealed class OrderOperationsTests
             Answer = transactionId => transactionId == failing ? RefundStatus.Failed : RefundStatus.Succeeded,
         };
         var session = new Mock<ISession>();
-        session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new ConcurrencyException(new Document()));
+        session
+            .SetupSequence(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask)
+            .ThrowsAsync(new ConcurrencyException(new Document()));
         var notifier = new RecordingNotifier();
         var controller = ReturnsPage(ApprovedReturn(), payments, session.Object, notifier);
 
@@ -580,6 +584,7 @@ public sealed class OrderOperationsTests
             Mock.Of<ISiteService>(),
             Clock(),
             session,
+            _locks,
             new PassThroughLocalizer<OrderReturnService>());
 
     // The Returns page for staff who may manage orders, with what it doesn't need for a step left out.
@@ -623,6 +628,8 @@ public sealed class OrderOperationsTests
             services.GetService<IPaymentAttemptStore>() ?? Mock.Of<IPaymentAttemptStore>(),
             services.GetService<IPaymentRefundStore>() ?? Mock.Of<IPaymentRefundStore>(),
             services.GetService<ICheckoutPaymentProviderResolver>() ?? Mock.Of<ICheckoutPaymentProviderResolver>(),
+            _locks,
+            Mock.Of<ISession>(),
             Clock(),
             services,
             NullLogger<OrderOperationsService>.Instance,

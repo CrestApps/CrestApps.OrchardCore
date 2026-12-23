@@ -258,6 +258,13 @@ settled several), the payment's reference or, for a purchase checkout, through t
 refund of a whole payment that settled several transactions is split back over them (see
 [Paying several transactions at once](#paying-several-transactions-at-once)). A handler that fails is logged and never undoes the refund.
 
+The refund is saved before any handler runs. Each handler then runs in a service scope of its own, with its own YesSql
+session, and what it changed is saved when it returns. When someone else saved the same order or transaction meanwhile,
+the handler runs again in a new scope (up to five times), so refunds made at the same moment are all recorded. A handler
+therefore checks whether it already recorded a refund, by the refund's identifier, and moves no money and sends nothing
+before its own changes can be saved. Raising it saves the caller's session too: read an order or transaction again after
+a refund before you change one, or the copy read before drops what the handler recorded.
+
 ### Transaction commands
 
 `ITransactionCommandService` (in `CrestApps.OrchardCore.Transactions.Abstractions`, registered by the **Transactions** feature) runs the actions staff take on a transaction, so a module can offer them on its own screens with the same timeline entries, receipts and handler calls as the Commerce console. The console's **Record payment**, **Mark as paid**, **Cancel transaction**, **Adjust** and **Send invoice** actions call it and hold no logic of their own.

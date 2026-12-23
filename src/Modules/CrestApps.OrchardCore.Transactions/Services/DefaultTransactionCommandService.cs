@@ -868,7 +868,9 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 result.Fail(S["{0} {1} could not be refunded.", CurrencyScale.Format(left, transaction.Currency), transaction.Currency]);
             }
 
-            // The refund handlers record each refund on the transaction and save it themselves.
+            // The refund handlers record each refund on the transaction and save it themselves, so it is read again.
+            result.Transaction = await _transactionManager.FindByIdAsync(transactionId, cancellationToken) ?? transaction;
+
             return NoFollowUp;
         }, saveOnFailure: true, save: false, cancellationToken);
     }

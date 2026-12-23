@@ -292,6 +292,10 @@ internal sealed class RefundOrderTool : OrderRefundAIToolBase
         }
 
         var saved = await SaveAsync(services, cancellationToken);
+
+        // The service records the refund on the return as it is now, not on the copy read before it.
+        orderReturn = await services.GetRequiredService<IOrderReturnStore>().FindByIdAsync(orderReturn.ItemId, cancellationToken) ?? orderReturn;
+
         var recorded = orderReturn.RefundedAmount - before;
 
         return new IdempotentOperationAnswer(Json(new

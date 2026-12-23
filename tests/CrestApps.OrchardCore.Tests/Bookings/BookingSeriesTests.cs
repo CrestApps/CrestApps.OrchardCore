@@ -40,6 +40,7 @@ public sealed class BookingSeriesTests : IDisposable
     private readonly List<BookingSlot> _slots = [];
     private readonly List<Booking> _bookings = [];
     private readonly List<decimal> _refunds = [];
+    private readonly Mock<IOrderService> _orderService = new();
     private (decimal Refunded, string Error)? _stoppedRefund;
     private readonly List<decimal> _waived = [];
     private readonly Transaction _balanceTransaction = new() { ItemId = "tx1", Currency = "USD" };
@@ -423,6 +424,31 @@ public sealed class BookingSeriesTests : IDisposable
     }
 
     [Fact]
+    public async Task Canceling_NotesIt_OnTheOrderAsItsRefundLeftIt()
+    {
+        // Arrange: the refund is recorded on the order as it is then, not on the copy the cancellation read before it.
+        var service = CreateService(Field());
+
+        _order = NewOrder(lineTotal: 100m, repeat: null);
+        await service.BookAsync(_order, TestContext.Current.CancellationToken);
+        Pay(100m);
+
+        var refunded = NewOrder(lineTotal: 100m, repeat: null);
+        _whileRefunding = () =>
+        {
+            _order = refunded;
+
+            return Task.CompletedTask;
+        };
+
+        // Act
+        await service.CancelAsync(_bookings[0], refund: null, null, "admin", TestContext.Current.CancellationToken);
+
+        // Assert: the note saves the order it is given, so an older copy would drop the refund.
+        _orderService.Verify(orders => orders.AddNoteAsync(refunded, It.IsAny<string>(), OrderNoteKind.Event, "admin", It.IsAny<CancellationToken>()), Times.Once());
+    }
+
+    [Fact]
     public async Task ABooking_IsNotCanceled_WhileAPaymentOfItsBalanceIsBeingProcessed()
     {
         // Arrange: the bank is still settling the charge of the balance.
@@ -767,7 +793,7 @@ public sealed class BookingSeriesTests : IDisposable
             CreateCapacity(),
             contentManager.Object,
             orders.Object,
-            Mock.Of<IOrderService>(),
+            _orderService.Object,
             emails,
             CreateClock(),
             NullLogger<BookingService>.Instance,

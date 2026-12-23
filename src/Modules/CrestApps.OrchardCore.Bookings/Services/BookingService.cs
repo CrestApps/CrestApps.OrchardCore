@@ -667,6 +667,9 @@ public sealed class BookingService
             refunded = done;
             refundErrors = errors;
 
+            // The refund is on the order as it is now: saving the copy read before it, as the note below does, would drop it.
+            order = await _orders.FindByIdAsync(order.ItemId, cancellationToken) ?? order;
+
             // A refund commits what it changed, which detaches what was read before it: the bookings are read again, so
             // they're updated rather than stored twice.
             var reread = new List<Booking>();

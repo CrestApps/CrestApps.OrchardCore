@@ -80,6 +80,8 @@ For a buyer who wants their money back, **Refund** shows the **Amount**, which s
 
 When the refund stops part way, such as when one of two cards declines it, the page says why and how much was refunded. The return stays open, and **Amount** then starts at the rest. It can't be declined any more, because the buyer already has part of the money.
 
+If the page says the return can't be refunded now, or that another refund of it is in progress, someone else refunded it at the same moment, or the button was clicked twice. No more money went back: reload the page to see what was refunded.
+
 If the page says the money may already have gone back but wasn't recorded, look the payment up at your payment provider before you try again. Otherwise the buyer could be refunded twice.
 
 ### Exchange

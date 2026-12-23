@@ -269,7 +269,7 @@ public sealed class ReturnAndGiftCardToolTests
         if (returnsOn)
         {
             // The tools these tests run stop before the service needs anything else.
-            services.AddSingleton(new OrderReturnService(_returns.Object, _orders.Object, null, [], null, null, null, null, null, null, null));
+            services.AddSingleton(new OrderReturnService(_returns.Object, _orders.Object, null, [], null, null, null, null, null, null, null, null));
         }
 
         if (planner is not null)
