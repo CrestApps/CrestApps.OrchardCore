@@ -210,6 +210,10 @@ Use `FieldSchemaDefinitionBase` when the schema belongs to a **content field**. 
 
 Implement `IContentSchemaDefinition` directly only when the contribution does **not** fit either base class.
 
+To add one settings object to a part or field that another module describes, call `AddContentPartSettingsSchema` or `AddContentFieldSettingsSchema` with the name of the settings object and its schema.
+
+`RecordSchemaBuilders` builds the members of a part or a settings object with a description each: `Text`, `Flag`, `WholeNumber`, `DecimalNumber`, `UtcDateTime`, `CalendarDate`, `Choice<TEnum>`, `TextList`, `ListOf`, `MapOf`, `Record`, `Party` and `PostalAddress`.
+
 ### Why these types exist
 
 The `ContentDefinition` and `ReplaceContentDefinition` recipe steps have two nested settings surfaces:

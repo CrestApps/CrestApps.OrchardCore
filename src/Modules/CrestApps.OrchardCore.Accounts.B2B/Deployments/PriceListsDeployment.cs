@@ -73,7 +73,7 @@ internal sealed class PriceListsDeploymentStepSchema : DeploymentStepSchemaDefin
 {
     public override string StepType => nameof(PriceListsDeploymentStep);
 
-    protected override string DisplayText => "Price Lists";
+    protected override string DisplayText => "Price lists";
 
     protected override string Description => "Exports every price list with its prices.";
 

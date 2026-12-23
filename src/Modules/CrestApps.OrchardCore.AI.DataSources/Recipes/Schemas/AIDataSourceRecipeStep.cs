@@ -73,7 +73,7 @@ public sealed class AIDataSourceRecipeStep : IRecipeStep
 
         return RecipeStepSchemaBuilders.BuildNamedStep(
             "AIDataSource",
-            [("DataSources", RecipeStepSchemaBuilders.Array(dataSourceSchema, 1).Description("The AI data sources to create or update."))],
+            [("DataSources", RecipeStepSchemaBuilders.Array(dataSourceSchema).Description("The AI data sources to create or update."))],
             ["DataSources"]);
     }
 

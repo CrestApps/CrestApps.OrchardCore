@@ -126,7 +126,6 @@ public sealed class AIDeploymentRecipeStep : IRecipeStep
                 ("Deployments", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(deploymentSchema)
-                    .MinItems(1)
                     .Description("The AI deployments to create or update.")))
             .Required("name", "Deployments")
             .AdditionalProperties(true)

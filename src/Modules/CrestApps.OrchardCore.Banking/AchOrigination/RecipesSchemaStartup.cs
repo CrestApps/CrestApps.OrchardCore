@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Banking.AchOrigination.Deployments;
 using CrestApps.OrchardCore.Banking.AchOrigination.Recipes;
+using CrestApps.OrchardCore.Banking.Recipes;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -18,5 +19,6 @@ public sealed class RecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, AchOriginatorProfilesRecipeStepSchema>();
         services.AddDeploymentStepSchema<AchOriginatorProfilesDeploymentStepSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, AchOriginationSettingsSchema>();
     }
 }
