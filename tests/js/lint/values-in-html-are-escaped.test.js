@@ -41,10 +41,26 @@ describe('values written into HTML', () => {
 
     // Leaflet writes a string label with innerHTML. An element, or the helper of crestapps-map.js that makes one, is safe.
     it('do not reach the label of a map as a string', () => {
-        const labels = all.flatMap(({ path, text }) => [...text.matchAll(/\.(?:bindTooltip|bindPopup|setTooltipContent|setPopupContent)\((.{0,60})/g)]
+        const labels = all.flatMap(({ path, text }) => [...text.matchAll(/\.(?:bindTooltip|bindPopup|setTooltipContent|setPopupContent|setContent)\(\s*([^\n]{0,60})/g)]
             .filter(([, argument]) => !/^(?:content|element)\(/.test(argument))
             .map(([call]) => `${path}: ${call}`));
 
         expect(labels).toEqual([]);
+    });
+
+    // Html.Raw around a tag and a value writes the value as HTML: an option of a content field reached the import page so.
+    it('are not joined to a tag inside Html.Raw', () => {
+        const joined = all.filter(({ path }) => path.endsWith('.cshtml')).flatMap(({ path, text }) => [...text.matchAll(/Html\.Raw\((?:\$@?"[^\n]*\{|"[^\n]*"\s*\+|[\w.]+\s*\+)[^\n]*/g)]
+            .map(([call]) => `${path}: ${call.slice(0, 120)}`));
+
+        expect(joined).toEqual([]);
+    });
+
+    // An element of the page loads the images of the HTML it is given, attached or not; DOMParser only reads it.
+    it('are not parsed in an element to read their text', () => {
+        const parsed = all.flatMap(({ path, text }) => [...text.matchAll(/\b(\w+)\.innerHTML\s*=[^;]+;[\s\S]{0,500}?\b\1\.(?:textContent|innerText)\b(?!\s*=[^=])/g)]
+            .map(([call]) => `${path}: ${call.slice(0, 80)}`));
+
+        expect(parsed).toEqual([]);
     });
 });

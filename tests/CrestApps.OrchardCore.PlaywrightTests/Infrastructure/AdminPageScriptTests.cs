@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.Testing;
@@ -37,7 +38,8 @@ public sealed class AdminPageScriptTests
             ContactCenterConstants.Feature.Agents,
             ContactCenterConstants.Feature.InboundVoice,
             AIConstants.Feature.Chat,
-            TimeTrackerConstants.Features.TimeTracker);
+            TimeTrackerConstants.Features.TimeTracker,
+            "OrchardCore.Media");
 
         await _site.Host.InTenantAsync(tenant.Name, async services =>
         {
@@ -53,11 +55,13 @@ public sealed class AdminPageScriptTests
 
         await page.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
 
-        // Act and assert: an uploaded greeting can be saved.
+        // Act and assert: an uploaded greeting is saved.
         await OpenAsync(page, "Admin/contact-center/my-voicemail-greeting");
         await page.Page.Locator("#vm-source-file").CheckAsync();
         await page.Page.Locator("[data-vm-file]").SetInputFilesAsync(new FilePayload { Name = "greeting.wav", MimeType = "audio/wav", Buffer = [82, 73, 70, 70] });
         await Assertions.Expect(page.Page.Locator("[data-vm-save]")).ToBeEnabledAsync();
+        await page.Page.Locator("[data-vm-save]").ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("Your voicemail greeting was saved")).ToBeVisibleAsync();
         await page.ScreenshotAsync("voicemail-greeting");
 
         // A post-session task is added to an AI profile, with the hint whose text has apostrophes.
@@ -79,6 +83,69 @@ public sealed class AdminPageScriptTests
         await page.Page.Locator(".modal.show #modalOkButton").ClickAsync();
         await Assertions.Expect(links).ToHaveCountAsync(before - 1);
         await Assertions.Expect(page.Page.GetByText("Overnight work")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task TheValidValuesOfAField_AreShownAsText_OnTheImportPage()
+    {
+        if (_site.Host is null)
+        {
+            Assert.Skip("The test sets up a tenant on the hosted site.");
+        }
+
+        // Arrange
+        const string option = "Bolts & <b data-from-option>nuts</b>";
+
+        var tenant = await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, "OrchardCore.ContentFields", "CrestApps.OrchardCore.ContentTransfer");
+
+        await _site.Host.InTenantAsync(tenant.Name, services => OrchardTestHost.RunRecipeAsync(services, new JsonObject
+        {
+            ["name"] = "SupplyType",
+            ["steps"] = new JsonArray(new JsonObject
+            {
+                ["name"] = "ContentDefinition",
+                ["ContentTypes"] = new JsonArray(new JsonObject
+                {
+                    ["Name"] = "Supply",
+                    ["DisplayName"] = "Supply",
+                    ["Settings"] = new JsonObject
+                    {
+                        ["ContentTypeSettings"] = new JsonObject { ["Creatable"] = true, ["Listable"] = true },
+                        ["ContentTypeTransferSettings"] = new JsonObject { ["AllowBulkImport"] = true },
+                    },
+                    ["ContentTypePartDefinitionRecords"] = new JsonArray(new JsonObject { ["PartName"] = "Supply", ["Name"] = "Supply", ["Settings"] = new JsonObject() }),
+                }),
+                ["ContentParts"] = new JsonArray(new JsonObject
+                {
+                    ["Name"] = "Supply",
+                    ["Settings"] = new JsonObject(),
+                    ["ContentPartFieldDefinitionRecords"] = new JsonArray(new JsonObject
+                    {
+                        ["FieldName"] = "TextField",
+                        ["Name"] = "Kind",
+                        ["Settings"] = new JsonObject
+                        {
+                            ["ContentPartFieldSettings"] = new JsonObject { ["DisplayName"] = "Kind", ["Editor"] = "PredefinedList" },
+                            ["TextFieldPredefinedListEditorSettings"] = new JsonObject
+                            {
+                                ["Options"] = new JsonArray(new JsonObject { ["name"] = "Bolts and nuts", ["value"] = option }),
+                            },
+                        },
+                    }),
+                }),
+            }),
+        }));
+
+        await using var page = await _site.OpenAsync(tenant.BaseAddress, Viewport.Named("desktop"));
+
+        await page.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
+
+        // Act
+        await OpenAsync(page, "Admin/import/contents/Supply");
+
+        // Assert
+        await Assertions.Expect(page.Page.Locator("td code").Filter(new() { HasText = "Bolts" })).ToHaveTextAsync($"\"{option}\"");
+        await Assertions.Expect(page.Page.Locator("[data-from-option]")).ToHaveCountAsync(0);
     }
 
     private static async Task OpenAsync(SitePage page, string path)

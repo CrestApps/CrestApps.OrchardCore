@@ -50,7 +50,9 @@ function confirmTexts(text) {
 const wrong = value => /\bHtml\.Raw\(|\bHtmlString\(|\bHtmlContentString\(|T\[\$@?"|\.?\b(?:Html)?Encode\(|\bHtmlEncoder\b/.test(value);
 
 describe('the texts of a confirm dialog', () => {
-    const texts = views('src').flatMap(path => confirmTexts(readFileSync(path, 'utf8')).map(value => ({ path, value })));
+    // Read once while the file is collected: reading every view inside a test runs into its time limit on a busy machine.
+    const all = views('src').map(path => ({ path, text: readFileSync(path, 'utf8') }));
+    const texts = all.flatMap(({ path, text }) => confirmTexts(text).map(value => ({ path, value })));
 
     it('are found with their arguments, so the check below is not passing on nothing', () => {
         expect(texts.filter(({ value }) => /^@T\["(?:[^"\\]|\\.)*", .+\]$/.test(value)).length).toBeGreaterThan(20);
@@ -64,7 +66,7 @@ describe('the texts of a confirm dialog', () => {
     });
 
     it('are in quotes, which a plain element needs to keep more than the first word', () => {
-        const cut = views('src').filter(path => /\sdata-(?:title|message|ok-text|cancel-text)=(?!")/.test(readFileSync(path, 'utf8')));
+        const cut = all.filter(({ text }) => /\sdata-(?:title|message|ok-text|cancel-text)=(?!")/.test(text)).map(({ path }) => path);
 
         expect(cut).toEqual([]);
     });
